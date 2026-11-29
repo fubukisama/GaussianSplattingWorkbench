@@ -168,6 +168,7 @@ class AutomaticFlow(unittest.TestCase):
         # deterministically without altering the signed updater or its schedule.
         path = ARGS.evidence / "marker-sharing-contract.json"
         self.assertIsNone(E2E.read_fixture_marker(path))
+        self.assertIsNone(E2E.read_fixture_marker(ARGS.evidence / "not-created-yet" / "marker.json"))
         record = {"phase": "shown", "testOnly": True}
         E2E.write_json(path, record)
         kernel = ctypes.WinDLL("kernel32", use_last_error=True)

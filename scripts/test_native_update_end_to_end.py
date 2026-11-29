@@ -51,7 +51,9 @@ def read_fixture_marker(path: Path):
         # The producer may not have published yet, or be committing its next
         # snapshot. Only these transient states use the caller's existing poll
         # deadline. Do not suppress access-control failures or malformed JSON.
-        if error in (2, 32, 33, 303):  # file not found, sharing/lock violation, delete pending
+        # Fixture A creates its evidence directory after the launcher has
+        # spawned it, so a missing parent is also a normal prepublication state.
+        if error in (2, 3, 32, 33, 303):  # file/path not found, sharing/lock violation, delete pending
             return None
         raise ctypes.WinError(error)
     try:
