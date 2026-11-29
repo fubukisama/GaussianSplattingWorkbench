@@ -42,7 +42,9 @@
 #include <atomic>
 #include <cmath>
 #include <cstdlib>
+#include <limits>
 #include <memory>
+#include <optional>
 #include <thread>
 #ifdef Q_OS_WIN
 #include <qt_windows.h>
@@ -164,12 +166,72 @@ void drag(QWidget &target, const QPoint &delta) {
   mouse(target, QEvent::MouseButtonRelease, start + delta, Qt::LeftButton, Qt::NoButton, Qt::ControlModifier);
   settle();
 }
-void captionDoubleClick(QWidget &window) {
+bool captionDoubleClick(QWidget &window, bool maximize) {
 #ifdef Q_OS_WIN
-  PostMessageW(reinterpret_cast<HWND>(window.winId()), WM_NCLBUTTONDBLCLK, HTCAPTION, 0);
-  settle();
+  const auto ownedHandle = [&]() -> HWND {
+    const HWND hwnd = reinterpret_cast<HWND>(window.effectiveWinId());
+    DWORD process = 0;
+    return hwnd && GetWindowThreadProcessId(hwnd, &process) == GetCurrentThreadId() &&
+        process == GetCurrentProcessId() ? hwnd : nullptr;
+  };
+  const auto inState = [&](HWND hwnd, bool maximized) {
+    return hwnd && IsWindowVisible(hwnd) && IsWindowEnabled(hwnd) && !IsIconic(hwnd) &&
+        !window.isFullScreen() && window.isMaximized() == maximized &&
+        bool(IsZoomed(hwnd)) == maximized;
+  };
+  const auto captionPoint = [](HWND hwnd) -> std::optional<LPARAM> {
+    // WM_NCLBUTTONDBLCLK takes signed screen coordinates, not a client
+    // position. Find an actual HTCAPTION on the current native frame, outside
+    // the resize border, caption buttons and system menu, at the active DPI.
+    RECT band{};
+    POINT client{0, 0};
+    if (!GetWindowRect(hwnd, &band) || !ClientToScreen(hwnd, &client)) return {};
+    band.bottom = client.y;
+    if (band.right <= band.left || band.bottom <= band.top) return {};
+    for (const int yPart : {2, 3, 1}) for (const int xPart : {2, 1, 3}) {
+      const LONG x = band.left + (band.right - band.left) * xPart / 4;
+      const LONG y = band.top + (band.bottom - band.top) * yPart / 4;
+      constexpr auto lo = (std::numeric_limits<short>::min)();
+      constexpr auto hi = (std::numeric_limits<short>::max)();
+      if (x < lo || x > hi || y < lo || y > hi) continue;
+      const LPARAM at = MAKELPARAM(static_cast<WORD>(x), static_cast<WORD>(y));
+      if (SendMessageW(hwnd, WM_NCHITTEST, 0, at) == HTCAPTION) return at;
+    }
+    return {};
+  };
+  HWND hwnd = nullptr;
+  std::optional<LPARAM> point;
+  QElapsedTimer clock;
+  clock.start();
+  do {
+    hwnd = ownedHandle();
+    if (inState(hwnd, !maximize)) point = captionPoint(hwnd);
+    if (point && hwnd == ownedHandle()) break;
+    point.reset();
+    settle();
+  } while (clock.elapsed() < 1800);
+  if (!point || hwnd != ownedHandle() || !PostMessageW(hwnd, WM_NCLBUTTONDBLCLK, HTCAPTION, *point)) {
+    qWarning() << "Native caption: no eligible hit or input was not posted" << window.metaObject()->className()
+               << "target maximized" << maximize << "Qt state" << window.windowState() << "IsZoomed" << bool(IsZoomed(ownedHandle()));
+    return false;
+  }
+  // Post exactly once. Wait for the transition; do not retry a toggle, use
+  // SC_MAXIMIZE/SC_RESTORE, move the real cursor or manipulate another HWND.
+  clock.restart();
+  do {
+    settle();
+    if (inState(ownedHandle(), maximize)) {
+      qInfo() << "Native caption double-click:" << AppLanguage::current() << window.metaObject()->className()
+              << "HTCAPTION; Qt and Windows maximized:" << maximize;
+      return true;
+    }
+  } while (clock.elapsed() < 1800);
+  qWarning() << "Native caption: posted HTCAPTION but state did not settle" << window.metaObject()->className()
+             << "target maximized" << maximize << "Qt state" << window.windowState() << "IsZoomed" << bool(IsZoomed(ownedHandle()));
+  return false;
 #else
   WindowUi::toggleMaximized(&window); settle();
+  return !window.isFullScreen() && window.isMaximized() == maximize;
 #endif
 }
 
@@ -838,10 +900,10 @@ bool runWindowUiSmokeTest(QMainWindow &workbench) {
   hostAction->trigger(); settle();
   check(host.isMaximized() && !host.isFullScreen(), "full screen restores previous maximized state");
   host.showNormal(); settle();
-  captionDoubleClick(host);
-  check(host.isMaximized() && !host.isFullScreen(), "native title-bar double-click maximizes, not full screen");
-  captionDoubleClick(host);
-  check(!host.isMaximized() && !host.isFullScreen(), "native title-bar second double-click restores");
+  check(captionDoubleClick(host, true) && host.isMaximized() && !host.isFullScreen(),
+        "native title-bar double-click maximizes, not full screen");
+  check(captionDoubleClick(host, false) && !host.isMaximized() && !host.isFullScreen(),
+        "native title-bar second double-click restores");
   // Content double-clicks must not be interpreted as window commands.
   auto *editor = static_cast<QLineEdit *>(host.centralWidget());
   QMouseEvent doubleClick(QEvent::MouseButtonDblClick, QPointF(20, 10), QPointF(editor->mapToGlobal(QPoint(20,10))),
@@ -895,10 +957,10 @@ bool runWindowUiSmokeTest(QMainWindow &workbench) {
   check(AppLanguage::apply(locale, false), "restore original UI language");
   key(*name, Qt::Key_Escape);
   check(!file.isFullScreen() && file.isVisible(), "first Esc leaves full screen without rejecting file dialog");
-  captionDoubleClick(file);
-  check(file.isMaximized() && !file.isFullScreen(), "dialog native caption double-click maximizes");
-  captionDoubleClick(file);
-  check(!file.isMaximized() && !file.isFullScreen() && name->text() == filename, "dialog restore retains filename");
+  check(captionDoubleClick(file, true) && file.isMaximized() && !file.isFullScreen(),
+        "dialog native caption double-click maximizes");
+  check(captionDoubleClick(file, false) && !file.isMaximized() && !file.isFullScreen() && name->text() == filename,
+        "dialog restore retains filename");
   file.hide(); file.show(); settle();
   check(file.findChildren<QWidget *>(QStringLiteral("windowControlsBar")).isEmpty(), "reopening and translation never add duplicate controls");
   // Exercise the real QFileDialog detail view after asynchronous filesystem
@@ -998,8 +1060,7 @@ bool runWindowUiSmokeTest(QMainWindow &workbench) {
       const int normalViewportWidth = tree->viewport()->width();
       const int normalNameWidth = header->sectionSize(0);
       const bool normalColumnsFit = header->length() == normalViewportWidth;
-      captionDoubleClick(file);
-      check(file.isMaximized(), "file detail matrix enters maximized mode through the native caption");
+      check(captionDoubleClick(file, true) && file.isMaximized(), "file detail matrix enters maximized mode through the native caption");
       checkFileColumns();
       if (normalColumnsFit && tree->viewport()->width() > normalViewportWidth)
         check(header->sectionSize(0) > normalNameWidth, "maximizing expands the file-name column with the viewport");
@@ -1009,8 +1070,7 @@ bool runWindowUiSmokeTest(QMainWindow &workbench) {
       key(*name, Qt::Key_Escape);
       check(file.isMaximized() && !file.isFullScreen(), "file detail matrix restores its maximized state after full screen");
       checkFileColumns();
-      captionDoubleClick(file);
-      check(!file.isMaximized() && !file.isFullScreen(), "file detail matrix returns to normal mode");
+      check(captionDoubleClick(file, false) && !file.isMaximized() && !file.isFullScreen(), "file detail matrix returns to normal mode");
       checkFileColumns();
     }
     // A user may intentionally prefer a compact metadata column. With the
@@ -1023,12 +1083,10 @@ bool runWindowUiSmokeTest(QMainWindow &workbench) {
     const int narrowTypeWidth = header->sectionSize(2);
     check(narrowTypeWidth == 80 && narrowTypeWidth < retainedTypeWidth,
           "narrow-column regression starts with a real user-sized type column below the automatic width");
-    captionDoubleClick(file);
-    check(file.isMaximized() && header->sectionSize(2) == narrowTypeWidth,
+    check(captionDoubleClick(file, true) && file.isMaximized() && header->sectionSize(2) == narrowTypeWidth,
           "same-font maximization preserves the user's narrow type column");
     checkFileColumns();
-    captionDoubleClick(file);
-    check(!file.isMaximized() && !file.isFullScreen() && header->sectionSize(2) == narrowTypeWidth,
+    check(captionDoubleClick(file, false) && !file.isMaximized() && !file.isFullScreen() && header->sectionSize(2) == narrowTypeWidth,
           "same-font restoration preserves the user's narrow type column");
     checkFileColumns();
     for (const UiTheme theme : {UiTheme::Dark, UiTheme::Light}) {
