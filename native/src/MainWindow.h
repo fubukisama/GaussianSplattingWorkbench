@@ -25,6 +25,7 @@ class QDialog;
 class QDockWidget;
 class QFileSystemWatcher;
 class QFrame;
+class QKeyEvent;
 class QLabel;
 class QListWidget;
 class QMenu;
@@ -63,6 +64,7 @@ public:
 
 protected:
   bool eventFilter(QObject *watched, QEvent *event) override;
+  void keyPressEvent(QKeyEvent *event) override;
   void closeEvent(QCloseEvent *event) override;
   void moveEvent(QMoveEvent *event) override;
   void resizeEvent(QResizeEvent *event) override;

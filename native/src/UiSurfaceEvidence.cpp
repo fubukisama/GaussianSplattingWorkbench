@@ -190,6 +190,25 @@ public:
 
   bool ready() const { return !mStopped; }
 
+  bool hasRecordedShell(QMainWindow &window) const {
+    const auto found = mWindows.constFind(&window);
+    if (mStopped || found == mWindows.cend() || !window.effectiveWinId()) return false;
+    const QJsonObject live = identity(*found);
+    const int scale = qApp->property("gswUiScalePercent").toInt();
+    const QString nativeId = QString::number(quintptr(window.effectiveWinId()), 16);
+    for (const QJsonValue &value : mRecords) {
+      const QJsonObject row = value.toObject();
+      if (row.value("status").toString() != QLatin1String("captured") ||
+          row.value("nativeWindowId").toString() != nativeId || row.value("uiScalePercent").toInt() != scale)
+        continue;
+      bool same = true;
+      for (auto i = live.begin(); i != live.end(); ++i)
+        if (row.value(i.key()) != i.value()) { same = false; break; }
+      if (same) return true;
+    }
+    return false;
+  }
+
 protected:
   bool eventFilter(QObject *object, QEvent *event) override {
     if (mCapturing || mFinished || mStopped) return false;
@@ -423,7 +442,12 @@ private:
   bool mFinished = false;
   bool mStopped = false;
 };
+QPointer<SurfaceEvidence> installedObserver;
 } // namespace
+
+bool hasRecordedUiShell(QMainWindow &window) {
+  return installedObserver && installedObserver->hasRecordedShell(window);
+}
 
 QJsonArray uiSurfaceFontEvidence(QWidget *window) {
   QJsonArray result;
@@ -500,6 +524,7 @@ bool installUiSurfaceEvidence(const QString &root, const QString &sourceCommit) 
   if (!QDir().mkpath(root)) return refuse("evidence-root-create-failed");
   auto *adapter = new SurfaceEvidence(QDir::cleanPath(root), sourceCommit.toLower(), smoke, application);
   if (!adapter->ready()) { delete adapter; return refuse("metadata-initialization-failed"); }
+  installedObserver = adapter;
   qInfo("UI_SURFACE_EVIDENCE: installed; owned synthetic remote windows only");
   return true;
 }

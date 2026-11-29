@@ -1,4 +1,5 @@
 {
+  "按 F10 打开主菜单，使用方向键导航，按 Esc 返回。": {"zh_CN":"按 F10 打开主菜单，使用方向键导航，按 Esc 返回。","en_US":"Press F10 to open the main menu, use the arrow keys to navigate, and press Esc to return.","ja_JP":"F10 でメインメニューを開き、方向キーで移動し、Esc で元の操作に戻ります。"},
   "相机显示": {"zh_CN":"相机显示","en_US":"Camera Display","ja_JP":"カメラ表示"},
   "显示相机": {"zh_CN":"显示相机","en_US":"Show Cameras","ja_JP":"カメラを表示"},
   "在相机位姿处显示小型相机牌；不改变场景坐标。": {"zh_CN":"在相机位姿处显示小型相机牌；不改变场景坐标。","en_US":"Show compact camera cards at the camera poses without changing scene coordinates.","ja_JP":"シーン座標を変えずに、カメラの姿勢に小さなカードを表示します。"},

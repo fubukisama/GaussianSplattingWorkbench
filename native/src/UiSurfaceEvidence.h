@@ -6,6 +6,7 @@
 #include <QString>
 #include <QUuid>
 
+class QMainWindow;
 class QWidget;
 
 namespace gsw {
@@ -33,6 +34,11 @@ inline QString newUiSurfaceEvidenceRoot(const QString &base) {
 // Images and ui-surfaces.json are evidence only; existing smoke assertions retain
 // responsibility for requests, cancellation, input/output and lifecycle safety.
 bool installUiSurfaceEvidence(const QString &root, const QString &sourceCommit);
+
+// Read-only acknowledgement from the optional observer: a native image was
+// saved for this exact shell, locale, theme, scale, geometry and synthetic
+// state. Does not capture, focus, resize or otherwise manipulate the window.
+bool hasRecordedUiShell(QMainWindow &window);
 
 // Read-only QWidget-default font facts, including the root and its visible
 // descendants in the same window. A fixed mixed-script probe observes fallback

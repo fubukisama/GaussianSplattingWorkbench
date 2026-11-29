@@ -20,6 +20,13 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-11-29
+
+- **Keyboard access to the main menu.** From the active workbench window, press F10
+  to open its first available menu. Use the arrow keys to navigate and Esc to return.
+  Opening the menu does not run a command or change the model or training job.
+  Modal dialogs and modified shortcuts retain their own key handling.
+
 ## 2026-11-26
 
 - **Fix: photos on completed protected checkpoints.** Reopened 3DGS and 2DGS

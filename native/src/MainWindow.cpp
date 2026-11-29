@@ -1044,6 +1044,28 @@ MainWindow::~MainWindow() {
   }
 }
 
+void MainWindow::keyPressEvent(QKeyEvent *event) {
+  // This is a window-level fallback for an unhandled F10 from a child (e.g.
+  // the viewport). Let Qt own popup navigation and return focus to that child.
+  if (event->key() == Qt::Key_F10 && event->modifiers() == Qt::NoModifier &&
+      isActiveWindow() && !QApplication::activeModalWidget() && !QApplication::activePopupWidget()) {
+    auto *bar = qobject_cast<QMenuBar *>(menuWidget());
+    if (bar && !bar->isNativeMenuBar() && bar->isVisibleTo(this) && bar->isEnabled()) {
+      for (QAction *entry : bar->actions()) {
+        if (entry->isVisible() && entry->isEnabled() && entry->menu() && entry->menu()->isEnabled() &&
+            !bar->actionGeometry(entry).isEmpty()) {
+          // Open a top-level menu, never trigger one of its commands. Taking
+          // focus here ourselves would discard the control that Esc returns to.
+          if (!event->isAutoRepeat()) bar->setActiveAction(entry);
+          event->accept();
+          return;
+        }
+      }
+    }
+  }
+  QMainWindow::keyPressEvent(event);
+}
+
 bool MainWindow::eventFilter(QObject *watched, QEvent *event) {
   if (watched == this && (event->type() == QEvent::Show ||
       event->type() == QEvent::ScreenChangeInternal || event->type() == QEvent::DevicePixelRatioChange) &&
@@ -2018,6 +2040,8 @@ void MainWindow::createActions() {
 }
 
 void MainWindow::createMenus() {
+  AppLanguage::bind(menuBar(), "accessibleDescription",
+                    AppLanguage::source("按 F10 打开主菜单，使用方向键导航，按 Esc 返回。"));
   QMenu *fileMenu = AppLanguage::text(menuBar()->addMenu(QCoreApplication::translate("Workbench", "文件")), AppLanguage::source("文件"), "title");
   fileMenu->addAction(actions().at(0));
   fileMenu->addAction(actions().at(1));

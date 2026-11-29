@@ -5,6 +5,7 @@
 #include "MainWindow.h"
 #include "NativeViewport.h"
 #include "TransformGizmo.h"
+#include "UiSurfaceEvidence.h"
 #include "WorkbenchIcons.h"
 
 #include <QAction>
@@ -306,6 +307,18 @@ bool runIconUiSmokeTest(MainWindow &window) {
           "actual edit rail snapshot is saved");
       check(window.grab().save(QDir(output).filePath(prefix + QStringLiteral("-window.png"))),
             "full real application snapshot is saved");
+      if (percentage == 100 && !qEnvironmentVariableIsEmpty("GSW_UI_SURFACE_EVIDENCE")) {
+        // The QWidget screenshot above is not a native-window receipt. Hold
+        // this real theme at a settled scale for the independent observer;
+        // it still applies the native exposure/occlusion and digest checks.
+        const auto previous = window.property("gswUiEvidenceState");
+        window.setProperty("gswUiEvidenceState", QStringLiteral("icon-shell-ready"));
+        QElapsedTimer deadline;
+        deadline.start();
+        while (deadline.elapsed() < 2000 && !hasRecordedUiShell(window)) settle(25);
+        check(hasRecordedUiShell(window), "actual visible native shell captured at the current theme and DPR");
+        window.setProperty("gswUiEvidenceState", previous);
+      }
     }
   }
   if (auto *scale = scaleCommand(window, 150)) scale->trigger();
