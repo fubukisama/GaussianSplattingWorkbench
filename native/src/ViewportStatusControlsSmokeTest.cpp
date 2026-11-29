@@ -43,6 +43,7 @@
 #include <QStandardItemModel>
 #include <QTemporaryDir>
 #include <QTextDocument>
+#include <QTextStream>
 #include <QTimer>
 #include <QToolButton>
 #include <QWheelEvent>
@@ -146,12 +147,31 @@ struct Snapshot final {
         typedGrid == viewport.viewportGridSettings().toJson();
   }
 
-  bool sourceAndCameraUnchanged(const WorkspaceDocument &document, const NativeViewport &viewport) const {
-    return collection == document.sceneCollectionJson() &&
-        target == viewport.viewTarget() && distance == viewport.viewDistance() &&
-        orbit == viewport.viewOrbitAngles() && orthographic == viewport.orthographicProjection() &&
-        modelTranslation == viewport.modelTranslation() && modelRotation == viewport.modelRotation() &&
-        modelScale == viewport.modelScale();
+  bool sourceAndCameraUnchanged(const WorkspaceDocument &document, const NativeViewport &viewport,
+                                const QString &fixture = {}) const {
+    const auto same = [&](const char *field, const auto &before, const auto &after) {
+      if (before == after) return true;
+      if (!fixture.isEmpty())
+        qWarning() << "VIEWPORT_STATUS_CONTROLS grid mismatch" << fixture << field
+                   << qSetRealNumberPrecision(std::numeric_limits<float>::max_digits10)
+                   << "before" << before << "after" << after;
+      return false;
+    };
+    const auto angles = viewport.viewOrbitAngles();
+    // Evaluate every comparison even after a mismatch; keep the original exact
+    // comparisons for the scene, model transform and camera, including roll.
+    const bool fields[] = {
+        same("scene.collection", collection, document.sceneCollectionJson()),
+        same("camera.target", target, viewport.viewTarget()),
+        same("camera.distance", distance, viewport.viewDistance()),
+        same("camera.yaw", orbit.yawDegrees, angles.yawDegrees),
+        same("camera.pitch", orbit.pitchDegrees, angles.pitchDegrees),
+        same("camera.roll", orbit.rollDegrees, angles.rollDegrees),
+        same("camera.orthographic", orthographic, viewport.orthographicProjection()),
+        same("model.translation", modelTranslation, viewport.modelTranslation()),
+        same("model.rotation", modelRotation, viewport.modelRotation()),
+        same("model.scale", modelScale, viewport.modelScale())};
+    return std::ranges::all_of(fields, [](bool matched) { return matched; });
   }
 };
 
@@ -512,9 +532,19 @@ std::optional<GridInk> actualGridInk(NativeViewport &viewport, WorkspaceDocument
   // Navigation is an intentional setup operation before the preservation
   // baseline. Axis view uses the same public path as the navigation gizmo.
   viewport.clearSelection();
+  QElapsedTimer snapClock;
+  snapClock.start();
   viewport.setAxisView(NavigationAxis::PositiveZ);
-  dispatchFor(cameraSnapDurationMilliseconds + 40);
-  if (!check(viewport.orthographicProjection(), "shader oracle uses the actual top orthographic view"))
+  // The projection flag changes immediately; the final orbit arrives on a
+  // later GUI timer tick. Elapsed wall time alone is not a completed snap.
+  const OrbitAngles top{0.0F, 90.0F, 0.0F};
+  const bool atTop = waitUntil([&] {
+    return viewport.orthographicProjection() && viewport.viewOrbitAngles() == top;
+  });
+  const auto pose = viewport.viewOrbitAngles();
+  qInfo() << "VIEWPORT_STATUS_CONTROLS grid baseline" << name << "snap ms" << snapClock.elapsed()
+          << "yaw/pitch/roll" << pose.yawDegrees << pose.pitchDegrees << pose.rollDegrees;
+  if (!check(atTop, "shader baseline requires the finished +Z orthographic pose before changing any grid settings"))
     return std::nullopt;
   const Snapshot before(document, viewport);
   const Settings original = viewport.viewportGridSettings();
@@ -564,9 +594,22 @@ std::optional<GridInk> actualGridInk(NativeViewport &viewport, WorkspaceDocument
       ink.subdivided > ink.majorOnly * 1.2,
       "actual fixed grid is visible and changing subdivisions creates additional neutral grid coverage"))
     return std::nullopt;
-  if (!check(viewport.setViewportGridSettings(original, &error) &&
-      viewport.viewportGridSettings().toJson() == original.toJson() &&
-      before.sourceAndCameraUnchanged(document, viewport) && !sourceBytes.isEmpty() && contents(source) == sourceBytes,
+  const bool applied = viewport.setViewportGridSettings(original, &error);
+  const auto expected = original.toJson();
+  const auto actual = viewport.viewportGridSettings().toJson();
+  const bool settingsMatch = actual == expected;
+  const bool stateMatches = before.sourceAndCameraUnchanged(document, viewport, name);
+  const auto afterBytes = contents(source);
+  const bool bytesMatch = !sourceBytes.isEmpty() && afterBytes == sourceBytes;
+  if (!applied || !settingsMatch)
+    qWarning() << "VIEWPORT_STATUS_CONTROLS grid restore" << name << "applied" << applied << error
+               << "before" << expected.value_or(QJsonObject{}) << "after" << actual.value_or(QJsonObject{});
+  if (!bytesMatch)
+    qWarning() << "VIEWPORT_STATUS_CONTROLS grid source" << name << "before/after bytes"
+               << sourceBytes.size() << afterBytes.size() << "before/after SHA-256"
+               << QCryptographicHash::hash(sourceBytes, QCryptographicHash::Sha256).toHex()
+               << QCryptographicHash::hash(afterBytes, QCryptographicHash::Sha256).toHex();
+  if (!check(applied && settingsMatch && stateMatches && bytesMatch,
       "actual shader exercise restores grid settings and preserves same-source poses/camera/bytes")) return std::nullopt;
   return ink;
 }
