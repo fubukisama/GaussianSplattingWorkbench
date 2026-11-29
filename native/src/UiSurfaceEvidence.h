@@ -28,7 +28,10 @@ inline QString newUiSurfaceEvidenceRoot(const QString &base) {
 // owns the adapter. A false result means no adapter was installed.
 //
 // Captures already exposed, active, unobscured owned windows after 80 ms without
-// relevant layout/display events. Limits: 160 images, 512 observations, 256 font
+// relevant layout/display events. An explicit icon-shell checkpoint coalesces
+// only redundant layout requests/move/resize notifications with unchanged
+// visible geometry, checked again at the deadline and after the native grab.
+// Limits: 160 images, 512 observations, 256 font
 // records per image, 16M physical pixels per image, and ten minutes. Missing or
 // short-lived surfaces are reported, never represented as visually accepted.
 // Images and ui-surfaces.json are evidence only; existing smoke assertions retain

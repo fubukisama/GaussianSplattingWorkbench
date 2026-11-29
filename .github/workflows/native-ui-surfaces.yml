@@ -182,9 +182,16 @@ jobs:
           }
           $manifest['plannedBatches']=$plan
           $manifest['iconDprs']=$iconDprs
+          $manifest['shellCheckpoint']='icon-shell-ready'
+          if($env:UI_SURFACE_SCOPE -eq 'forms'){$manifest['languageCapturePartition']='launch-locale-v1'}
           $manifest['status']='RUNNING'
           $manifest|ConvertTo-Json -Depth 8|Set-Content -LiteralPath "$root/source-run.json" -Encoding utf8
           foreach($batch in $plan){
+            # Each original language CTest still traverses all languages. For
+            # incidental native photos it owns its launch locale, not the two
+            # other full processes' locales. Dedicated form matrices stay whole.
+            if($batch.id -ceq 'forms-core'){$env:GSW_UI_LANGUAGE_CAPTURE_PARTITION='launch-locale-v1'}
+            else{Remove-Item Env:GSW_UI_LANGUAGE_CAPTURE_PARTITION -ErrorAction SilentlyContinue}
             $case=Join-Path $root $batch.id
             New-Item -ItemType Directory -Path $case | Out-Null
             # Adapter owns only absent process-PID-nonce subdirectories; this base is

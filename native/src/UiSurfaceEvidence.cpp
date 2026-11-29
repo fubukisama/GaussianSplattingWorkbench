@@ -51,6 +51,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <optional>
 #include <utility>
 
 #ifdef Q_OS_WIN
@@ -173,9 +174,9 @@ QString nativeCaptureGuard(WId) { return QStringLiteral("unsupported-native-plat
 
 class SurfaceEvidence final : public QObject {
 public:
-  SurfaceEvidence(QString root, QString commit, QString smoke, QApplication *application)
+  SurfaceEvidence(QString root, QString commit, QString smoke, QString captureLocale, QApplication *application)
       : QObject(application), mRoot(std::move(root)), mCommit(std::move(commit)),
-        mSmoke(std::move(smoke)) {
+        mSmoke(std::move(smoke)), mCaptureLocale(std::move(captureLocale)) {
     setObjectName(QStringLiteral("gswUiSurfaceEvidenceAdapter"));
     mElapsed.start();
     application->installEventFilter(this);
@@ -250,6 +251,28 @@ protected:
   }
 
 private:
+  // In a live viewport Qt can repeatedly request layout with no actual
+  // movement (for example, refreshed status text). Only the explicitly
+  // marked icon-shell checkpoint coalesces such notifications. Keep real
+  // geometry, theme, native exposure and the original quiet period mandatory.
+  struct ShellGeometry {
+    QRect frame, client;
+    WId id;
+    const QScreen *screen;
+    qreal dpr;
+    QList<std::pair<quintptr, QRect>> visible;
+    bool operator==(const ShellGeometry &) const = default;
+  };
+  static ShellGeometry shellGeometry(QWidget *window) {
+    ShellGeometry result{window->frameGeometry(), QRect(window->mapToGlobal(QPoint{}), window->size()),
+                         window->effectiveWinId(), window->screen(), window->devicePixelRatioF(), {}};
+    for (QWidget *child : window->findChildren<QWidget *>()) {
+      if (child->window() == window && child->isVisible())
+        result.visible.append({quintptr(child), QRect(child->mapTo(window, QPoint{}), child->size())});
+    }
+    return result;
+  }
+
   struct WindowState {
     QPointer<QWidget> window;
     QTimer *timer = nullptr;
@@ -258,11 +281,23 @@ private:
     QString role;
     QSet<QString> reasons;
     QSet<QByteArray> recorded;
+    std::optional<ShellGeometry> checkpointGeometry;
   };
+
+  bool isShellCheckpoint(const WindowState &state) const {
+    return mSmoke == QLatin1String("--smoke-test-icon-ui") && state.role == QLatin1String("main-window") &&
+        state.window && state.window->property("gswUiEvidenceState").toString() == QLatin1String("icon-shell-ready");
+  }
+
+  bool ownsCurrentLocale() {
+    if (mCaptureLocale.isEmpty() || AppLanguage::current() == mCaptureLocale) return true;
+    mOtherLocales.insert(AppLanguage::current());
+    return false;
+  }
 
   void schedule(QWidget *window, const QString &reason) {
     if (!window || !window->isWindow() || surfaceRole(window).isEmpty() ||
-        mFinished || mStopped) return;
+        mFinished || mStopped || !ownsCurrentLocale()) return;
     auto it = mWindows.find(window);
     if (it == mWindows.end()) {
       if (mWindows.size() >= observationLimit) return;
@@ -273,11 +308,22 @@ private:
       state.role = surfaceRole(window);
       state.timer = new QTimer(this);
       state.timer->setSingleShot(true);
+      state.timer->setTimerType(Qt::PreciseTimer);
       state.timer->setInterval(stableDelayMs);
       const int identity = state.id;
       connect(state.timer, &QTimer::timeout, this, [this, window, identity] {
         auto found = mWindows.find(window);
-        if (found != mWindows.end() && found->id == identity) capture(*found);
+        if (found == mWindows.end() || found->id != identity) return;
+        if (isShellCheckpoint(*found)) {
+          auto actual = shellGeometry(window);
+          if (!found->checkpointGeometry || *found->checkpointGeometry != actual) {
+            found->checkpointGeometry = std::move(actual);
+            ++mCheckpointRestarts;
+            found->timer->start();
+            return;
+          }
+        }
+        capture(*found);
       });
       connect(window, &QObject::destroyed, this, [this, window, identity] {
         auto found = mWindows.find(window);
@@ -291,6 +337,19 @@ private:
       it = mWindows.insert(window, std::move(state));
     }
     it->reasons.insert(reason);
+    if (isShellCheckpoint(*it)) {
+      mCheckpointEvents[reason] = mCheckpointEvents.value(reason).toInt() + 1;
+      auto actual = shellGeometry(window);
+      const bool layoutNotice = reason == QLatin1String("layout") || reason == QLatin1String("move") ||
+                                reason == QLatin1String("resize");
+      if (layoutNotice && it->timer->isActive() && it->checkpointGeometry && *it->checkpointGeometry == actual) {
+        ++mUnchangedCheckpointNotices;
+        return; // same tree and rectangles: keep the already armed deadline
+      }
+      it->checkpointGeometry = std::move(actual);
+    } else {
+      it->checkpointGeometry.reset();
+    }
     it->timer->start();
   }
 
@@ -309,6 +368,7 @@ private:
 
   void observation(WindowState &state, const QString &status, const QString &reason,
                    QJsonObject record = {}) {
+    if (!ownsCurrentLocale()) return;
     if (mRecords.size() >= observationLimit) { mStopped = true; flush(); return; }
     if (record.isEmpty()) record = identity(state);
     record.insert("status", status);
@@ -328,7 +388,7 @@ private:
   }
 
   void capture(WindowState &state) {
-    if (mFinished || mStopped) return;
+    if (mFinished || mStopped || !ownsCurrentLocale()) return;
     QWidget *window = state.window.data();
     if (!window) return;
     if (mElapsed.elapsed() > durationLimitMs || mImageCount >= imageLimit ||
@@ -374,6 +434,11 @@ private:
       observation(state, QStringLiteral("skipped"), QStringLiteral("native-visibility-changed-during-grab"), record);
       return;
     }
+    if (isShellCheckpoint(state) && (!state.checkpointGeometry || *state.checkpointGeometry != shellGeometry(window))) {
+      ++mCheckpointRestarts;
+      schedule(window, QStringLiteral("changed-during-checkpoint"));
+      return;
+    }
     if (pixels.isNull() || qint64(pixels.width()) * pixels.height() > pixelLimit) {
       observation(state, QStringLiteral("failed"), QStringLiteral("native-grab-unavailable"), record);
       return;
@@ -413,7 +478,7 @@ private:
   }
 
   void flush() {
-    const QJsonObject report{{"schema", "gsw.ui_surface_evidence/1"}, {"sourceCommit", mCommit},
+    QJsonObject report{{"schema", "gsw.ui_surface_evidence/1"}, {"sourceCommit", mCommit},
         {"smoke", mSmoke}, {"platform", QGuiApplication::platformName()},
         {"finished", mFinished}, {"stoppedByLimit", mStopped}, {"imageCount", mImageCount},
         {"imageLimit", imageLimit}, {"observationLimit", observationLimit},
@@ -423,6 +488,17 @@ private:
         {"imagesDoNotReplacePublicBehaviorAssertions", true},
         {"customPainterFontRolesNotInWidgetDefaultProbe", true},
         {"nativeOsDialogsWithoutOwnedQWidgetNotObserved", true}, {"surfaces", mRecords}};
+    if (!mCaptureLocale.isEmpty()) {
+      QStringList seen = mOtherLocales.values();
+      seen.sort();
+      report.insert("captureLocale", mCaptureLocale);
+      report.insert("otherLocalesSeen", QJsonArray::fromStringList(seen));
+    }
+    if (mSmoke == QLatin1String("--smoke-test-icon-ui")) {
+      report.insert("coalescedUnchangedCheckpointNotices", mUnchangedCheckpointNotices);
+      report.insert("checkpointGeometryRestarts", mCheckpointRestarts);
+      report.insert("checkpointEvents", mCheckpointEvents);
+    }
     QSaveFile output(QDir(mRoot).filePath(QStringLiteral("ui-surfaces.json")));
     const QByteArray bytes = QJsonDocument(report).toJson(QJsonDocument::Indented);
     if (!output.open(QIODevice::WriteOnly) || output.write(bytes) != bytes.size() || !output.commit()) {
@@ -431,13 +507,16 @@ private:
     }
   }
 
-  QString mRoot, mCommit, mSmoke;
+  QString mRoot, mCommit, mSmoke, mCaptureLocale;
+  QSet<QString> mOtherLocales;
   QElapsedTimer mElapsed;
   QHash<QWidget *, WindowState> mWindows;
   QJsonArray mRecords;
   QSet<QByteArray> mCaptured;
   int mNextWindow = 0;
   int mImageCount = 0;
+  int mUnchangedCheckpointNotices = 0, mCheckpointRestarts = 0;
+  QJsonObject mCheckpointEvents;
   bool mCapturing = false;
   bool mFinished = false;
   bool mStopped = false;
@@ -520,9 +599,20 @@ bool installUiSurfaceEvidence(const QString &root, const QString &sourceCommit) 
     }
   }
   if (smoke.isEmpty()) return refuse("missing-smoke-argument");
+  QString captureLocale;
+  if (smoke == QLatin1String("--smoke-test-language") &&
+      !qEnvironmentVariableIsEmpty("GSW_UI_LANGUAGE_CAPTURE_PARTITION")) {
+    const auto args = application->arguments();
+    const int i = args.indexOf(QStringLiteral("--language"));
+    captureLocale = AppLanguage::current();
+    if (qEnvironmentVariable("GSW_UI_LANGUAGE_CAPTURE_PARTITION") != QLatin1String("launch-locale-v1") ||
+        i < 0 || i + 1 >= args.size() || args.at(i + 1) != captureLocale ||
+        !AppLanguage::supported().contains(captureLocale))
+      return refuse("invalid-language-capture-partition");
+  }
   if (!freshRoot(root)) return refuse("evidence-root-not-fresh");
   if (!QDir().mkpath(root)) return refuse("evidence-root-create-failed");
-  auto *adapter = new SurfaceEvidence(QDir::cleanPath(root), sourceCommit.toLower(), smoke, application);
+  auto *adapter = new SurfaceEvidence(QDir::cleanPath(root), sourceCommit.toLower(), smoke, captureLocale, application);
   if (!adapter->ready()) { delete adapter; return refuse("metadata-initialization-failed"); }
   installedObserver = adapter;
   qInfo("UI_SURFACE_EVIDENCE: installed; owned synthetic remote windows only");

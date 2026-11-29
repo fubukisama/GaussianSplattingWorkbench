@@ -203,9 +203,12 @@ def validate_capture(row: dict[str, Any], path: Path, relative: str, indexed: di
     font_count, families = glyph_records(row.get("visibleWidgetFontResolution"))
     require(type(row.get("fontRecordsMayBeTruncated")) is bool, "font truncation fact missing")
     actual_class = row["class"]
+    state = row.get("syntheticState", "")
+    require(isinstance(state, str) and (not state or MACHINE_NAME.fullmatch(state)), "invalid synthetic surface marker")
     item = {"report": relative, "image": bound["path"], "class": actual_class.split("::")[-1],
         "actualQtClass": actual_class, "typedRole": row.get("typedRole"), "locale": row["locale"], "theme": row["theme"],
         "logicalSize": logical, "widgetDpr": dpr, "uiScalePercent": row["uiScalePercent"],
+        "syntheticState": state,
         "widthBucket": width_bucket(row), "fontRecords": font_count, "resolvedFamilies": sorted(families)}
     bound["provenance"] = "source-bound owned native client with fixed-probe font facts"
     return item, row["fontRecordsMayBeTruncated"]
@@ -236,6 +239,9 @@ def evaluate(root: Path, source_commit: str, inventory_path: Path) -> dict[str, 
     errors, missing, skipped, images, captured, dialog_results, original_tests = [], [], [], [], [], [], []
     behavior_errors = []
     scope = "NOT_RUN"
+    partition = None
+    language_reports = {}
+    independent_cells = 0
     report_count = font_total = truncated_fonts = 0
     try:
         require(root.is_absolute() and root.is_dir(), "existing absolute owned evidence root required")
@@ -248,6 +254,11 @@ def evaluate(root: Path, source_commit: str, inventory_path: Path) -> dict[str, 
         require(isinstance(manifest.get("runId"), str) and bool(manifest["runId"]), "run identity missing")
         scope = manifest.get("scope")
         require(scope in ("foundation", "forms") and type(manifest.get("fullIconDprMatrix")) is bool, "predeclared scope missing")
+        partition = manifest.get("languageCapturePartition")
+        require(partition is None or (scope == "forms" and partition == "launch-locale-v1"),
+                "invalid language capture partition")
+        checkpoint = manifest.get("shellCheckpoint")
+        require(checkpoint in (None, "icon-shell-ready"), "invalid native shell checkpoint")
         requested_dprs = list(DPRS) if manifest["fullIconDprMatrix"] else ["1"]
         plan = expected_batches(scope, requested_dprs)
         if manifest.get("status") != "FINISHED":
@@ -325,6 +336,17 @@ def evaluate(root: Path, source_commit: str, inventory_path: Path) -> dict[str, 
                         "evidence coverage limitations cannot be removed")
                 rows = report.get("surfaces")
                 require(isinstance(rows, list) and len(rows) <= 512, "bounded surface observations required")
+                shard = report.get("captureLocale")
+                if partition and relative.startswith("forms-core/") and report["smoke"] == "--smoke-test-language":
+                    require(shard in LOCALES and shard not in language_reports, "missing or duplicate launch locale")
+                    require(all(isinstance(r, dict) and r.get("locale") == shard for r in rows),
+                            "language shard contains another locale")
+                    language_reports[shard] = relative
+                    if (report.get("otherLocalesSeen") != sorted(set(LOCALES) - {shard}) or
+                            not any(r.get("status") == "captured" for r in rows)):
+                        missing.append(relative + ": language transitions or owned native images not observed")
+                else:
+                    require(shard is None, "unexpected language capture partition outside original language process")
                 count = sum(isinstance(row, dict) and row.get("status") == "captured" for row in rows)
                 if report.get("imageCount") != count or count > 160:
                     errors.append(relative + ": capture count inconsistent")
@@ -368,16 +390,27 @@ def evaluate(root: Path, source_commit: str, inventory_path: Path) -> dict[str, 
                               item["theme"] == theme and item["widgetDpr"] == float(dpr)]
                     if not native:
                         missing.append(f"actual shell {locale}/{theme}/DPR{dpr}: NOT_RUN")
+                    if checkpoint and not any(i["syntheticState"] == checkpoint and i["uiScalePercent"] == 100
+                                              for i in native):
+                        missing.append(f"100% settled native checkpoint {locale}/{theme}/DPR{dpr}: NOT_RUN")
     except (EvidenceError, OSError, ValueError, TypeError, KeyError, IndexError, AttributeError, ET.ParseError) as error:
         errors.append(str(error))
     # Inventory/missing combinations must remain visible even when an earlier
     # behavior, metadata or byte-integrity check failed. They do not turn green.
     try:
+        if partition and set(language_reports) != set(LOCALES):
+            missing.append("three independent launch-locale behavior/capture processes required")
+        independent = [row for row in captured if row["report"] not in language_reports.values()] if partition else []
         for dialog in inventory_dialogs(inventory_path):
             coverage = dialog_coverage(dialog, captured, skipped)
             dialog_results.append(coverage)
             if scope == "forms" and coverage["missingVariants"]:
                 missing.append(dialog["class"] + f": {len(coverage['missingVariants'])} locale/theme/width variants SKIP/NOT_RUN")
+            if partition:
+                separate = dialog_coverage(dialog, independent, [])
+                independent_cells += sum(c["status"] == "CAPTURED" for c in separate["minimumMatrix"])
+                if separate["missingVariants"]:
+                    missing.append(dialog["class"] + ": complete native variants outside the language shards required")
     except (EvidenceError, OSError, ValueError, TypeError, KeyError, IndexError, AttributeError) as error:
         errors.append("dialog inventory: " + str(error))
     status = "FAIL" if errors else "PARTIAL" if missing else "EVIDENCE_COMPLETE"
@@ -391,6 +424,7 @@ def evaluate(root: Path, source_commit: str, inventory_path: Path) -> dict[str, 
         "nativeReportCount": report_count, "nativeCaptureCount": len(captured), "rawPngCount": len(images),
         "widgetFontRecordCount": font_total, "fontListsAtCap": truncated_fonts,
         "dialogCoverage": dialog_results, "capturedSurfaces": captured, "skippedSurfaces": skipped,
+        "languageCaptureReports": language_reports, "independentDialogCells": independent_cells if partition else None,
         "originalTests": original_tests, "pngBytes": images,
         "nativeOsProvider": {"status": "UNSUPPORTED", "reason": "OS-provider dialogs without an owned QWidget cannot be observed; this does not prove they were opened or visually checked"},
         "limitations": ["fixed probe is fallback glyph availability, not actual text legibility or clipping",

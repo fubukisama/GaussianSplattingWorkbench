@@ -177,6 +177,65 @@ class SurfaceEvidenceCliContracts(unittest.TestCase):
         self.assertEqual((code, result["fullSixteenDialogCoverage"]), (0, "EVIDENCE_COMPLETE"), result)
         self.assertEqual(result["visualAcceptance"], "NOT_RUN")
 
+    def add_language_capture_shards(self, extra=None):
+        self.manifest["languageCapturePartition"] = "launch-locale-v1"
+        paths = []
+        for locale in LOCALES:
+            cases = [("MainWindow", "main-window", locale, "dark", 640, 1.0)]
+            if extra and extra[2] == locale:
+                cases.append(extra)
+            path = self.add_native_report("forms-core", cases)
+            report = json.loads(path.read_text(encoding="utf-8"))
+            report.update(smoke="--smoke-test-language", captureLocale=locale,
+                          otherLocalesSeen=sorted(set(LOCALES) - {locale}))
+            write_json(path, report)
+            paths.append(path)
+        return paths
+
+    def test_partition_keeps_behavior_and_independent_full_dialog_evidence(self):
+        self.forms(complete=True)
+        self.add_language_capture_shards()
+        code, result = self.evaluate()
+        self.assertEqual((code, result["independentDialogCells"], sorted(result["languageCaptureReports"])),
+                         (0, 192, sorted(LOCALES)), result)
+
+    def test_partition_cannot_borrow_another_language(self):
+        self.forms(complete=True)
+        path = self.add_language_capture_shards()[0]
+        report = json.loads(path.read_text(encoding="utf-8"))
+        report["surfaces"][0]["locale"] = LOCALES[1]
+        write_json(path, report)
+        self.assert_failed("language shard contains another locale")
+
+    def test_capped_language_shard_remains_partial(self):
+        self.forms(complete=True)
+        path = self.add_language_capture_shards()[0]
+        report = json.loads(path.read_text(encoding="utf-8"))
+        report["stoppedByLimit"] = True
+        write_json(path, report)
+        code, result = self.evaluate()
+        self.assertEqual((code, result["status"]), (3, "PARTIAL"), result)
+        self.assertTrue(any("bounded limit reached" in note for note in result["missing"]))
+
+    def test_incidental_language_capture_cannot_replace_a_dedicated_form_cell(self):
+        self.forms(complete=True)
+        path = sorted((self.root / "forms-core").rglob("ui-surfaces.json"))[0]
+        report = json.loads(path.read_text(encoding="utf-8"))
+        cell = report["surfaces"].pop(0)
+        report["imageCount"] -= 1
+        write_json(path, report)
+        self.add_language_capture_shards((cell["class"].split("::")[-1], "dialog", cell["locale"],
+                                         cell["theme"], cell["logicalSize"][0], cell["widgetDpr"]))
+        code, result = self.evaluate()
+        self.assertEqual((code, result["fullSixteenDialogCoverage"], result["independentDialogCells"]),
+                         (3, "EVIDENCE_COMPLETE", 191), result)
+
+    def test_ordinary_shell_is_not_the_requested_settled_checkpoint(self):
+        self.manifest["shellCheckpoint"] = "icon-shell-ready"
+        code, result = self.evaluate()
+        self.assertEqual((code, result["status"]), (3, "PARTIAL"), result)
+        self.assertTrue(any("100% settled native checkpoint" in note for note in result["missing"]))
+
     def test_required_independent_matrix_contract_cannot_be_omitted(self):
         self.forms(complete=True)
         self.plan.pop()
