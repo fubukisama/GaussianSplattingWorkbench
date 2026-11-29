@@ -36,6 +36,39 @@ def write_json(path: Path, value):
         stream.write("\n")
 
 
+def read_fixture_marker(path: Path):
+    """Read one owned QSaveFile snapshot without blocking its atomic replacement."""
+    import msvcrt
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateFileW.argtypes = [ctypes.c_wchar_p, ctypes.c_ulong, ctypes.c_ulong,
+        ctypes.c_void_p, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_void_p]
+    kernel.CreateFileW.restype = ctypes.c_void_p
+    kernel.CloseHandle.argtypes = [ctypes.c_void_p]
+    # GENERIC_READ, FILE_SHARE_READ | WRITE | DELETE, OPEN_EXISTING.
+    handle = kernel.CreateFileW(str(path), 0x80000000, 0x1 | 0x2 | 0x4, None, 3, 0x80, None)
+    if handle == ctypes.c_void_p(-1).value:
+        error = ctypes.get_last_error()
+        # The producer may not have published yet, or be committing its next
+        # snapshot. Only these transient states use the caller's existing poll
+        # deadline. Do not suppress access-control failures or malformed JSON.
+        if error in (2, 32, 33, 303):  # file not found, sharing/lock violation, delete pending
+            return None
+        raise ctypes.WinError(error)
+    try:
+        descriptor = msvcrt.open_osfhandle(handle, os.O_RDONLY | os.O_BINARY)
+    except BaseException:
+        kernel.CloseHandle(handle)
+        raise
+    with os.fdopen(descriptor, "rb") as stream:
+        raw = stream.read(65537)
+    if len(raw) > 65536:
+        raise ValueError("fixture_marker_too_large")
+    record = json.loads(raw)
+    if not isinstance(record, dict):
+        raise ValueError("fixture_marker_not_an_object")
+    return record
+
+
 class ProcessDiagnostic:
     """Read-only handle to one owned fixture process, never a PID-based kill."""
     def __init__(self, pid):
@@ -200,8 +233,9 @@ class EndToEnd(unittest.TestCase):
                     isinstance(initial_pid, (int, float)) and 0 < initial_pid <= 4294967295):
                 child_diagnostic = ProcessDiagnostic(int(initial_pid))
             while time.monotonic() < deadline:
-                if marker.exists():
-                    record = json.loads(marker.read_text(encoding="utf-8"))
+                observed = read_fixture_marker(marker)
+                if observed is not None:
+                    record = observed
                     if child_diagnostic is None and isinstance(record.get("pid"), (int, float)):
                         child_diagnostic = ProcessDiagnostic(int(record["pid"]))
                     if record.get("phase") == "normal_exit":
@@ -264,8 +298,9 @@ class EndToEnd(unittest.TestCase):
             if attempt.get("buildId") == "fixture-" + label.lower() and attempt.get("pid"):
                 child = ProcessDiagnostic(int(attempt["pid"]))
             while time.monotonic() < deadline:
-                if marker.exists():
-                    record = json.loads(marker.read_text(encoding="utf-8"))
+                observed = read_fixture_marker(marker)
+                if observed is not None:
+                    record = observed
                     if child is None and isinstance(record.get("pid"), (int, float)):
                         child = ProcessDiagnostic(int(record["pid"]))
                     if record.get("phase") == "normal_exit":

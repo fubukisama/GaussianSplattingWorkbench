@@ -163,35 +163,49 @@ def prepare(args):
 
 
 class AutomaticFlow(unittest.TestCase):
-    @staticmethod
-    def read_marker(path):
-        # QSaveFile must be free to replace this advisory marker while it is
-        # observed. A normal Python Windows open omits FILE_SHARE_DELETE.
-        import msvcrt
+    def test_marker_sharing_during_native_replacement(self):
+        # A real DELETE-access handle reproduces the incompatible Windows open
+        # deterministically without altering the signed updater or its schedule.
+        path = ARGS.evidence / "marker-sharing-contract.json"
+        self.assertIsNone(E2E.read_fixture_marker(path))
+        record = {"phase": "shown", "testOnly": True}
+        E2E.write_json(path, record)
         kernel = ctypes.WinDLL("kernel32", use_last_error=True)
         kernel.CreateFileW.argtypes = [ctypes.c_wchar_p, ctypes.c_ulong,
             ctypes.c_ulong, ctypes.c_void_p, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_void_p]
         kernel.CreateFileW.restype = ctypes.c_void_p
         kernel.CloseHandle.argtypes = [ctypes.c_void_p]
-        handle = kernel.CreateFileW(str(path), 0x80000000, 7, None, 3, 0x80, None)
-        if handle == ctypes.c_void_p(-1).value:
-            raise ctypes.WinError(ctypes.get_last_error())
+        invalid = ctypes.c_void_p(-1).value
+        writer = kernel.CreateFileW(str(path), 0x00010000, 7, None, 3, 0x80, None)
+        self.assertNotEqual(writer, invalid)
         try:
-            descriptor = msvcrt.open_osfhandle(handle, os.O_RDONLY | os.O_BINARY)
-        except BaseException:
-            kernel.CloseHandle(handle)
-            raise
-        with os.fdopen(descriptor, "rb") as stream:
-            raw = stream.read(65537)
-        if len(raw) > 65536:
-            raise ValueError("fixture_marker_too_large")
-        return json.loads(raw)
+            without_delete_share = kernel.CreateFileW(str(path), 0x80000000, 3, None, 3, 0x80, None)
+            if without_delete_share != invalid:
+                kernel.CloseHandle(without_delete_share)
+                self.fail("negative control unexpectedly opened without FILE_SHARE_DELETE")
+            self.assertEqual(ctypes.get_last_error(), 32)  # ERROR_SHARING_VIOLATION
+            self.assertEqual(E2E.read_fixture_marker(path), record)
+        finally:
+            kernel.CloseHandle(writer)
+        exclusive = kernel.CreateFileW(str(path), 0x80000000, 0, None, 3, 0x80, None)
+        self.assertNotEqual(exclusive, invalid)
+        try:
+            self.assertIsNone(E2E.read_fixture_marker(path))
+        finally:
+            kernel.CloseHandle(exclusive)
+        self.assertEqual(E2E.read_fixture_marker(path), record)
+        bad = ARGS.evidence / "owned-malformed-marker.invalid-input"
+        with bad.open("xb") as stream:
+            stream.write(b"{broken")
+        with self.assertRaises(json.JSONDecodeError):
+            E2E.read_fixture_marker(bad)
 
     def wait_marker(self, path, phase, timeout):
         deadline, observed = time.monotonic() + timeout, {}
         while time.monotonic() < deadline:
-            if path.is_file():
-                observed = self.read_marker(path)
+            current = E2E.read_fixture_marker(path)
+            if current is not None:
+                observed = current
                 self.assertNotEqual(observed.get("phase"), "failed", observed)
                 if observed.get("phase") == phase:
                     return observed
@@ -364,8 +378,9 @@ class AutomaticFlow(unittest.TestCase):
                 a_process.kernel.WaitForSingleObject(a_process.handle, 10000)
                 a_process.close()
             try:
-                if marker.is_file():
-                    E2E.write_json(ARGS.evidence / "automatic-A-observation.json", self.read_marker(marker))
+                current = E2E.read_fixture_marker(marker)
+                if current is not None:
+                    E2E.write_json(ARGS.evidence / "automatic-A-observation.json", current)
                 # Server logs deliberately exclude queries, credentials and
                 # capabilities. Retain only this bounded test's network rows.
                 with request_log.open("rb") as stream:
