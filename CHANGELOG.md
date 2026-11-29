@@ -26,6 +26,7 @@ separate claims.
   to open its first available menu. Use the arrow keys to navigate and Esc to return.
   Opening the menu does not run a command or change the model or training job.
   Modal dialogs and modified shortcuts retain their own key handling.
+  [Implementation](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/18002cedd3dd77d5ea52fbff75e99e328c57f9a4).
 
 ## 2026-11-26
 

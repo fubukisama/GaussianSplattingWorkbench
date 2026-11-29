@@ -22,6 +22,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 - **主菜单键盘操作。** 在工作台主窗口按 F10 可打开首个可用菜单，使用方向键导航，
   按 Esc 返回。打开菜单不会执行命令，也不会改动模型或训练任务。
   模态对话框和带修饰键的快捷键仍按原方式处理。
+  [实现源码](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/18002cedd3dd77d5ea52fbff75e99e328c57f9a4)。
 
 ## 2026-11-26
 

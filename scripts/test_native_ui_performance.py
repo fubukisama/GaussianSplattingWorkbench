@@ -279,6 +279,20 @@ class UiPerformanceCliContracts(unittest.TestCase):
         self.assertEqual((code, result["status"], result["freeze"]), (0, "PASS", "NO_THRESHOLDS_RELAXED"), result)
         self.assertEqual(len(result["rawSummaries"]), 24)
 
+    def test_candidate_grid_trace_is_outside_common_measurement_setup(self):
+        main = self.source_dirs["B"] / "native/src/main.cpp"
+        main.write_text(main.read_text(encoding="utf-8").replace(
+            "  window.show();", "  gridQaTrace.mark(GridQaPhase::ShowBegin);\n  window.show();"),
+            encoding="utf-8", newline="\n")
+        code, result = self.evaluate()
+        self.assertEqual((code, result["status"], len(result["rawSummaries"])), (0, "PASS", 24), result)
+
+    def test_unreviewed_candidate_show_hook_is_not_an_accepted_trace(self):
+        main = self.source_dirs["B"] / "native/src/main.cpp"
+        main.write_text(main.read_text(encoding="utf-8").replace(
+            "  window.show();", "  window.adjustSize();\n  window.show();"), encoding="utf-8", newline="\n")
+        self.assert_failed("actual A/B pre-show QA blocks differ")
+
     def test_missing_true_2dgs_case_is_rejected(self):
         self.receipt()["cases"].pop()
         self.assert_failed("missing, reordered or duplicate scenario case")

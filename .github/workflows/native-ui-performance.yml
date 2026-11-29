@@ -102,15 +102,19 @@ jobs:
           if($actualMainBlob -cne $baseMainBlob){throw 'Baseline main.cpp is not the exact frozen blob.'}
           $beforeMain=[IO.File]::ReadAllText($baselineMain,$utf8)
           $candidateMain=[IO.File]::ReadAllText((Join-Path $PWD $main),$utf8)
-          $pattern='(?ms)^  if \(parser\.isSet\(uiPerformanceOption\)\) \{\r?\n(?:(?!^  \}).)*^  \}\r?\n(?=  window\.show\(\);)'
-          $oldMatches=[regex]::Matches($beforeMain,$pattern)
-          $newMatches=[regex]::Matches($candidateMain,$pattern)
+          $block='(?ms)^  if \(parser\.isSet\(uiPerformanceOption\)\) \{\r?\n(?:(?!^  \}).)*^  \}\r?\n'
+          $oldMatches=[regex]::Matches($beforeMain,$block+'(?=  window\.show\(\);)')
+          # An inert (non-grid-run) trace may precede show on the candidate.
+          # It is in the lookahead, never in the bytes copied to the frozen A arm.
+          $newMatches=[regex]::Matches($candidateMain,$block+'(?=(?:  gridQaTrace\.mark\(GridQaPhase::ShowBegin\);\r?\n)?  window\.show\(\);)')
           if($oldMatches.Count -ne 1 -or $newMatches.Count -ne 1){throw 'Perf-only pre-show main block is ambiguous.'}
           $old=$oldMatches[0]
           $common=$newMatches[0].Value.Replace("`r`n","`n")
-          if(([regex]::Matches($common,'prepareUiPerformanceWindow\(window\)')).Count -ne 1 -or
-             ([regex]::Matches($common,'setUiPaintObservationEnabled\(true\)')).Count -ne 1 -or
-             $common -match 'findChildren|setFixedSize|adjustSize'){
+          $reviewed=@('  if (parser.isSet(uiPerformanceOption)) {',
+            '    if (!gsw::prepareUiPerformanceWindow(window)) return 2;',
+            '    if (auto *viewport = window.findChild<gsw::NativeViewport *>())',
+            '      viewport->setUiPaintObservationEnabled(true);','  }','') -join "`n"
+          if($common -cne $reviewed){
             throw 'Candidate pre-show block must only use the same reviewed QA preparation entry and observer enable.'
           }
           $newline=if($old.Value.Contains("`r`n")){"`r`n"}else{"`n"}

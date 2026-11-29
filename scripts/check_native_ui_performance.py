@@ -25,6 +25,13 @@ CASE_IDS = {"empty": ["empty"], "light": ["points", "mesh", "3dgs", "2dgs"], "me
 MEDIUM_COUNT = 512202
 QA_FILES = ("native/src/UiPaintObservation.h", "native/src/UiPerformanceSmokeTest.cpp", "native/src/UiPerformanceSmokeTest.h")
 QA_MAIN = "native/src/main.cpp"
+REVIEWED_PRESHOW = (
+    "  if (parser.isSet(uiPerformanceOption)) {\n"
+    "    if (!gsw::prepareUiPerformanceWindow(window)) return 2;\n"
+    "    if (auto *viewport = window.findChild<gsw::NativeViewport *>())\n"
+    "      viewport->setUiPaintObservationEnabled(true);\n"
+    "  }\n"
+)
 UPLOAD_COUNTERS = ("attributeUploads", "shUploads", "orderUploads")
 
 
@@ -283,11 +290,15 @@ def validate_sources(manifest: dict[str, Any], acceptance_sha: str, plan_sha: st
     main_a = Path(a["sourceDirectory"]) / QA_MAIN
     main_b = Path(b["sourceDirectory"]) / QA_MAIN
     require(digest(main_a) == sha(patch.get("afterSha256"), "composite main SHA"), "actual composite main.cpp byte hash mismatch")
-    pattern = re.compile(r"^  if \(parser\.isSet\(uiPerformanceOption\)\) \{\r?\n(?:(?!^  \}).)*^  \}\r?\n(?=  window\.show\(\);)", re.M | re.S)
-    blocks = [pattern.findall(path.read_text(encoding="utf-8-sig")) for path in (main_a, main_b)]
-    require(all(len(block) == 1 for block in blocks) and blocks[0][0] == blocks[1][0] and
-            "prepareUiPerformanceWindow(window)" in blocks[0][0] and
-            hashlib.sha256(blocks[0][0].encode("utf-8")).hexdigest() == patch.get("afterBlockSha256"),
+    # A must still show immediately after the reviewed overlay. B may have
+    # the independent grid-startup trace at that boundary; it is not transplanted.
+    bindings = ((main_a, ""), (main_b, r"(?:  gridQaTrace\.mark\(GridQaPhase::ShowBegin\);\n)?"))
+    for path, next_line in bindings:
+        source = path.read_text(encoding="utf-8-sig")
+        pattern = r"^" + re.escape(REVIEWED_PRESHOW) + r"(?=" + next_line + r"  window\.show\(\);)"
+        require(source.count(REVIEWED_PRESHOW) == 1 and re.search(pattern, source, re.M) is not None,
+                "actual A/B pre-show QA blocks differ from shared preparation recipe")
+    require(hashlib.sha256(REVIEWED_PRESHOW.encode("utf-8")).hexdigest() == patch.get("afterBlockSha256"),
             "actual A/B pre-show QA blocks differ from shared preparation recipe")
     guards = overlay.get("protectedProductionFiles")
     require(isinstance(guards, list) and any(item.get("path") == "native/src/NativeViewport.cpp" for item in guards),
