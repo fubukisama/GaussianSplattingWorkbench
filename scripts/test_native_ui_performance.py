@@ -390,6 +390,13 @@ class UiPerformanceCliContracts(unittest.TestCase):
         self.receipt()["sourceIdentity"]["workingTreeIsClean"] = False
         self.assert_failed("process composite identity does not match independent external build receipt")
 
+    def test_candidate_main_hash_cannot_stand_in_for_the_sources_receipt(self):
+        main_hash = sha(self.source_dirs["B"] / "native/src/main.cpp")
+        self.assertNotEqual(main_hash, sha(self.sources_path))
+        for _, report in self.reports.values():
+            report["sourcesReceiptSha256"] = main_hash
+        self.assert_failed("process composite identity does not match independent external build receipt")
+
     def test_actual_common_qa_bytes_cannot_be_a_producer_label(self):
         (self.source_dirs["B"] / "native/src/UiPerformanceSmokeTest.cpp").write_text("// different QA\n", encoding="utf-8")
         self.assert_failed("actual common observer/helper bytes differ")

@@ -222,9 +222,9 @@ def _range(value: Any, count: int, name: str) -> tuple[int, int]:
 
 def validate_sources(manifest: dict[str, Any], acceptance_sha: str, plan_sha: str) -> tuple[dict[str, Any], str]:
     """Verify the external build/overlay receipt, not producer identity labels."""
-    path = Path(manifest.get("sources", ""))
-    require(path.is_absolute() and path.is_file() and not path.is_symlink(), "external composite source receipt required")
-    sources = read_json(path)
+    sources_path = Path(manifest.get("sources", ""))
+    require(sources_path.is_absolute() and sources_path.is_file() and not sources_path.is_symlink(), "external composite source receipt required")
+    sources = read_json(sources_path)
     require(sources.get("schema") == "gsw.ui_performance_sources/2" and sources.get("runId") == manifest["runnerId"],
             "composite source receipt schema/runner mismatch")
     require(sources.get("acceptanceSha256") == acceptance_sha and sources.get("planSha256") == plan_sha,
@@ -293,8 +293,8 @@ def validate_sources(manifest: dict[str, Any], acceptance_sha: str, plan_sha: st
     # A must still show immediately after the reviewed overlay. B may have
     # the independent grid-startup trace at that boundary; it is not transplanted.
     bindings = ((main_a, ""), (main_b, r"(?:  gridQaTrace\.mark\(GridQaPhase::ShowBegin\);\n)?"))
-    for path, next_line in bindings:
-        source = path.read_text(encoding="utf-8-sig")
+    for main_path, next_line in bindings:
+        source = main_path.read_text(encoding="utf-8-sig")
         pattern = r"^" + re.escape(REVIEWED_PRESHOW) + r"(?=" + next_line + r"  window\.show\(\);)"
         require(source.count(REVIEWED_PRESHOW) == 1 and re.search(pattern, source, re.M) is not None,
                 "actual A/B pre-show QA blocks differ from shared preparation recipe")
@@ -309,7 +309,7 @@ def validate_sources(manifest: dict[str, Any], acceptance_sha: str, plan_sha: st
                 relative not in set(QA_FILES) | {QA_MAIN}, "invalid production guard path")
         require(guard.get("beforeSha256") == sha(guard.get("afterSha256"), "unchanged production SHA") and
                 digest(Path(a["sourceDirectory"]) / relative) == guard["beforeSha256"], "baseline production viewport/render bytes changed")
-    return identities, digest(path)
+    return identities, digest(sources_path)
 
 
 def validate_exposure(value: Any, recorded: bool, group: dict[str, Any]) -> None:
