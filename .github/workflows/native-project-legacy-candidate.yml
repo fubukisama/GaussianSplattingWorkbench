@@ -1,0 +1,111 @@
+name: Native Legacy Project Save Candidate
+# Manual, read-only pre-publication check. Does not advance a branch and is
+# not a substitute for a complete exact-main build or installation acceptance.
+on:
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Immutable candidate commit, a direct child of this main
+        required: true
+        type: string
+      candidate_tree:
+        description: Expected Git tree of the candidate
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  compatibility:
+    name: Existing JSON project (${{ matrix.kind }})
+    if: github.repository_id == '1286130219' && github.ref == 'refs/heads/main' && github.actor_id == github.repository_owner_id
+    runs-on: windows-2022
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix: {kind: [old, fixed]}
+    env:
+      SOURCE: ${{ inputs.candidate }}
+      TREE: ${{ inputs.candidate_tree }}
+      KIND: ${{ matrix.kind }}
+      QT_FORCE_STDERR_LOGGING: '1'
+    steps:
+      - name: Restrict the proposed source before checkout
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if($env:SOURCE -cnotmatch '^[0-9a-f]{40}$' -or $env:TREE -cnotmatch '^[0-9a-f]{40}$'){throw 'Invalid identity'}
+          $repo="repos/$env:GITHUB_REPOSITORY"
+          $c=gh api "$repo/git/commits/$env:SOURCE"|ConvertFrom-Json
+          if($LASTEXITCODE -or $c.sha -cne $env:SOURCE -or $c.tree.sha -cne $env:TREE -or
+             @($c.parents).Count -ne 1 -or $c.parents[0].sha -cne $env:GITHUB_SHA){throw 'Candidate is not a direct child of the dispatched main'}
+          $diff=gh api "$repo/compare/$env:GITHUB_SHA...$env:SOURCE"|ConvertFrom-Json
+          $expected=@('.github/workflows/native-project-package-ui.yml','CHANGELOG.md','CHANGELOG.zh-CN.md','CHANGELOG.ja.md','docs/PORTABLE_PROJECTS.md','native/src/LanguageSmokeTest.cpp','native/src/MainWindow.cpp','native/src/WorkspaceDocument.cpp','native/src/WorkspaceDocument.h','native/src/WorkspaceDropSmokeTest.cpp','native/tests/PortableProjectTests.cpp')
+          if($LASTEXITCODE -or $diff.total_commits -ne 1 -or $diff.status -cne 'ahead' -or
+              (@($diff.files|Where-Object status -ne 'modified').Count -ne 0) -or
+              (($diff.files.filename|Sort-Object) -join '|') -cne (($expected|Sort-Object) -join '|')){throw 'Unexpected candidate change set'}
+      - uses: actions/checkout@v7
+        with: {ref: '${{ inputs.candidate }}', fetch-depth: 2, persist-credentials: false}
+      - name: Bind actual product and shared observation
+        shell: pwsh
+        run: |
+          if((git rev-parse HEAD).Trim() -cne $env:SOURCE -or (git rev-parse 'HEAD^{tree}').Trim() -cne $env:TREE){throw 'Checkout mismatch'}
+          $file='native/src/LanguageSmokeTest.cpp';$witness=(git rev-parse "HEAD:$file").Trim()
+          if($env:KIND -ceq 'old'){
+            git switch --detach $env:GITHUB_SHA
+            if($LASTEXITCODE){throw 'Old source unavailable'}
+            git restore "--source=$env:SOURCE" -- $file
+            if($LASTEXITCODE -or (@(git diff --name-only) -join '|') -cne $file){throw 'Only the modal observation may change in the old product'}
+          }
+          if((git hash-object -- $file).Trim() -cne $witness){throw 'Observation differs'}
+          New-Item -Type Directory legacy-project-evidence |Out-Null
+          @{source=$env:SOURCE;tree=$env:TREE;dispatch=$env:GITHUB_SHA;kind=$env:KIND;product=(git rev-parse HEAD).Trim();driver=$witness;run=$env:GITHUB_RUN_ID} |
+            ConvertTo-Json |Set-Content legacy-project-evidence/source.json
+      - uses: jurplel/install-qt-action@v4
+        with: {version: '6.8.3', host: windows, target: desktop, arch: win64_msvc2022_64, cache: true}
+      - uses: actions/setup-python@v6
+        id: py
+        with: {python-version: '3.12', architecture: x64, cache: pip, cache-dependency-path: scripts/requirements-native-checks.txt}
+      - name: Build only the relevant native targets
+        shell: pwsh
+        env:
+          PYTHON: ${{ steps.py.outputs.python-path }}
+        run: |
+          & $env:PYTHON -m pip install -r scripts/requirements-native-checks.txt
+          if($LASTEXITCODE){throw 'Python dependencies failed'}
+          $deps=Join-Path $env:RUNNER_TEMP 'gsw-legacy-project-deps'
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows-static-md zstd:x64-windows-static-md `
+            "--x-install-root=$deps/installed" "--x-buildtrees-root=$deps/buildtrees" "--x-packages-root=$deps/packages" "--downloads-root=$deps/downloads"
+          if($LASTEXITCODE){throw 'Codec dependencies failed'}
+          $date=(Get-Content native/build_manifest.json -Raw|ConvertFrom-Json).releaseDate
+          cmake -S native -B native/build-legacy-project -G 'Visual Studio 17 2022' -A x64 -DBUILD_TESTING=ON -DGSW_TEST_OPENGL_BACKEND=software `
+            "-DGSW_RELEASE_DATE=$date" "-DPython3_EXECUTABLE=$env:PYTHON" "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            "-DVCPKG_INSTALLED_DIR=$deps/installed" -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
+          if($LASTEXITCODE){throw 'Configure failed'}
+          cmake --build native/build-legacy-project --config Release --parallel --target GaussianSceneWorkbench gsw_process_output_fixture gsw_project_package_tests
+          if($LASTEXITCODE){throw 'Build failed'}
+      - name: Exercise the actual save and both training recovery paths
+        shell: pwsh
+        run: |
+          ./scripts/setup_native_ci_display.ps1
+          ./scripts/setup_native_ci_graphics.ps1
+          $log='legacy-project-evidence/observed.log'
+          if($env:KIND -ceq 'old'){
+            ctest --test-dir native/build-legacy-project -C Release --no-tests=error --verbose --output-on-failure --output-log $log -R '^native_(2dgs_)?training_resume$'
+            $code=$LASTEXITCODE;$text=Get-Content $log -Raw
+            if($code -eq 0 -or ([regex]::Matches($text,'Training resume FAIL: ordinary Save of an existing project opened a file chooser')).Count -lt 2){
+              throw 'Both old paths must actually observe the unexpected filename dialog'
+            }
+          }else{
+            ctest --test-dir native/build-legacy-project -C Release --no-tests=error --verbose --output-on-failure --output-log $log `
+              -R '^(native_(2dgs_)?training_resume|native_portable_project|native_workspace_drop_(zh_CN|en_US|ja_JP))$'
+            $code=$LASTEXITCODE;$text=Get-Content $log -Raw
+            if($code -ne 0 -or !$text.Contains('0 tests failed out of 6') -or
+              ([regex]::Matches($text,'Workspace drop PASS: ordinary Save of a historical JSON .gsw stays in place without a chooser')).Count -ne 3){
+                throw 'Candidate has not passed all six required contracts'
+            }
+          }
+          exit 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: 'legacy-project-${{ matrix.kind }}', path: legacy-project-evidence/, if-no-files-found: error}
