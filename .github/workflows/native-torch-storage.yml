@@ -1,0 +1,98 @@
+name: Native Torch Storage Compatibility
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/native-torch-storage.yml"
+      - "native/worker/training_tensor_storage.py"
+      - "native/worker/training_image_pipeline.py"
+      - "native/worker/training_capacity_storage.py"
+      - "native/worker/training_runtime.py"
+      - "native/worker/test_training_capacity_storage.py"
+      - "native/worker/test_training_image_pipeline.py"
+      - "native/worker/test_training_runtime.py"
+
+permissions:
+  contents: read
+
+jobs:
+  storage:
+    if: github.ref == 'refs/heads/main'
+    name: Windows CPU / torch ${{ matrix.torch }} / Python ${{ matrix.python }}
+    runs-on: windows-2022
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {torch: "1.12.1", python: "3.7", abi: "cp37-cp37m", numpy: "1.21.6", pillow: "9.5.0"}
+          - {torch: "2.0.1", python: "3.10", abi: "cp310-cp310", numpy: "1.26.4", pillow: "10.4.0"}
+          - {torch: "2.5.1", python: "3.10", abi: "cp310-cp310", numpy: "1.26.4", pillow: "10.4.0"}
+    env:
+      CUDA_VISIBLE_DEVICES: "-1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUTF8: "1"
+      GSW_TEST_TORCH: ${{ matrix.torch }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          architecture: x64
+      - name: Install the official CPU wheel in an isolated runner environment
+        shell: pwsh
+        env:
+          ABI: ${{ matrix.abi }}
+          NUMPY_VERSION: ${{ matrix.numpy }}
+          PILLOW_VERSION: ${{ matrix.pillow }}
+        run: |
+          $root=Join-Path $env:RUNNER_TEMP 'gsw-torch-storage'
+          python -m venv $root
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $python=Join-Path $root 'Scripts/python.exe'
+          $wheel="https://download.pytorch.org/whl/cpu/torch-${env:GSW_TEST_TORCH}%2Bcpu-${env:ABI}-win_amd64.whl"
+          & $python -m pip install --disable-pip-version-check --no-cache-dir --only-binary=:all: $wheel "numpy==$env:NUMPY_VERSION" "Pillow==$env:PILLOW_VERSION"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "STORAGE_PYTHON=$python" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Exercise actual tensor storage and both backend runtime contracts
+        shell: pwsh
+        run: |
+          @'
+          import json, os, sys, unittest, warnings
+          from pathlib import Path
+          import torch
+          from PIL import Image
+          version = os.environ["GSW_TEST_TORCH"]
+          if torch.__version__ != version + "+cpu" or torch.version.cuda is not None:
+              raise SystemExit("Unexpected Torch build")
+          modern = callable(getattr(torch.Tensor, "untyped_storage", None))
+          if modern != (version != "1.12.1"):
+              raise SystemExit("Wrong storage API for this test lane")
+          if modern:
+              warnings.filterwarnings("error", message="TypedStorage is deprecated.*")
+          tests = [
+              "native.worker.test_training_runtime",
+              "native.worker.test_training_image_pipeline.TrainingImagePipelineTests.test_total_host_bytes_counts_real_shared_cache_storage_without_materializing_float_targets",
+              "native.worker.test_training_capacity_storage.CapacityStorageTests",
+          ]
+          suite = unittest.defaultTestLoader.loadTestsFromNames(tests)
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          passed = result.wasSuccessful() and result.testsRun > 0 and not result.skipped
+          receipt = dict(source=os.environ["GITHUB_SHA"], run=os.environ["GITHUB_RUN_ID"],
+                         torch=torch.__version__, python=sys.version.split()[0], untypedStorage=modern,
+                         tests=result.testsRun, skips=len(result.skipped), passed=passed,
+                         scope="CPU tensor storage and training startup/bounded capacity; no CUDA training")
+          print(json.dumps(receipt))
+          (Path(os.environ["RUNNER_TEMP"]) / "torch-storage.json").write_text(json.dumps(receipt), encoding="utf-8")
+          sys.exit(0 if passed else 1)
+          '@ | & $env:STORAGE_PYTHON -B -
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: torch-storage-${{ matrix.torch }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/torch-storage.json
+          if-no-files-found: warn
+          retention-days: 14
