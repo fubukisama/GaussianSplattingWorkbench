@@ -5,9 +5,14 @@ on:
   workflow_dispatch:
     inputs:
       baseline:
-        description: Optional full SHA of the fixed-pixel ancestor for a red witness
+        description: Optional full SHA of an ancestor for a red witness
         type: string
         required: false
+      regression:
+        description: Expected failing behavior on that ancestor
+        type: choice
+        options: [fixed-pixels, dense-ring]
+        default: fixed-pixels
 
 permissions:
   contents: read
@@ -26,6 +31,7 @@ jobs:
       BASELINE: ${{ inputs.baseline }}
       KIND: ${{ matrix.kind }}
       QT_FORCE_STDERR_LOGGING: "1"
+      REGRESSION: ${{ inputs.regression }}
       PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v7
@@ -97,10 +103,16 @@ jobs:
           if ($text -notmatch 'CAMERA_CARD_PERSPECTIVE_PIXELS near=(\d+) far=(\d+)') { throw 'No measured camera frames' }
           $nearPx=[int]$Matches[1]; $farPx=[int]$Matches[2]
           if ($env:KIND -ceq 'baseline') {
-            if ($code -eq 0 -or $nearPx -lt 8 -or [math]::Abs($nearPx-$farPx) -gt 2 -or
+            if ($env:REGRESSION -ceq 'dense-ring') {
+              if ($code -eq 0 -or !$text.Contains('PASS: CAMERA_CARD_DEPTH_RATIO') -or !$text.Contains('CAMERA_RING_PIXELS') -or
+                  !$text.Contains('FAIL: CAMERA_RING_SPACING')) { throw 'Did not reproduce crowding on an already perspective-correct baseline' }
+            } elseif ($code -eq 0 -or $nearPx -lt 8 -or [math]::Abs($nearPx-$farPx) -gt 2 -or
                 !$text.Contains('FAIL: CAMERA_CARD_DEPTH_RATIO')) { throw 'Did not reproduce the reported fixed-pixel error' }
           } elseif ($code -ne 0 -or !$text.Contains('PASS: CAMERA_CARD_DEPTH_RATIO') -or
-                    !$text.Contains('PASS: rolling back restores camera width')) { throw 'Camera behavior did not pass' }
+                    !$text.Contains('PASS: rolling back restores camera width') -or !$text.Contains('PASS: CAMERA_RING_SPACING') -or
+                    !$text.Contains('PASS: CAMERA_RING_RESIZE') -or !$text.Contains('PASS: reset restores the standard camera size')) {
+            throw 'Camera display, resize, projection or interaction acceptance failed'
+          }
           exit 0
       - uses: actions/upload-artifact@v7
         if: always()

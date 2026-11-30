@@ -111,10 +111,18 @@ Camera metadata is optional. Model-bound metadata takes precedence over a legacy
 Metadata loads off the UI thread, and large camera sets are decimated for display
 without discarding their source poses. In **View → Camera Display**, **Show
 Cameras** marks each displayed pose with an oriented blue card. Cards have a
-size in scene units: nearer cameras appear larger in perspective, equal cameras
+size in scene units, limited by typical spacing between displayed camera centers
+so a dense turntable or flight strip does not become a sheet of blue. The faint
+blue face and a short mark along the image top show the pose; a warm outline
+identifies the selected photo. **Camera Size** or **Shift + mouse wheel** changes
+the reference size (5–500 px; reset to 50). This is an overview scale, not a
+fixed on-screen width. It is saved across sessions and shared by the scene and
+reconstruction-review views. The wheel alone still zooms: nearer cameras appear larger in perspective, equal cameras
 at different depths stay the same size in orthographic view, and zoom scales
 cards with the model. The selected outline, thumbnail, and click target follow
 the same projected card.
+The separate camera-size setting and gesture follow the [Metashape Model View settings](https://www.agisoft.com/pdf/metashape_2_3_en.pdf) and
+[Agisoft's camera-placeholder resize gesture](https://www.agisoft.com/forum/index.php?topic=13831.0). Camera poses and calibration are not rescaled.
 **Photo Thumbnails**, **Full View Frusta**, and **Connect Cameras (Record
 Order)** are separate options; record order is not evidence of capture order.
 

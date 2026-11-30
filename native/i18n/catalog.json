@@ -1,6 +1,10 @@
 {
   "按 F10 打开主菜单，使用方向键导航，按 Esc 返回。": {"zh_CN":"按 F10 打开主菜单，使用方向键导航，按 Esc 返回。","en_US":"Press F10 to open the main menu, use the arrow keys to navigate, and press Esc to return.","ja_JP":"F10 でメインメニューを開き、方向キーで移動し、Esc で元の操作に戻ります。"},
   "相机显示": {"zh_CN":"相机显示","en_US":"Camera Display","ja_JP":"カメラ表示"},
+  "相机大小": {"zh_CN":"相机大小","en_US":"Camera Size","ja_JP":"カメラサイズ"},
+  "恢复默认相机大小": {"zh_CN":"恢复默认相机大小","en_US":"Reset Camera Size","ja_JP":"カメラサイズを既定値に戻す"},
+  "相机标记的参考大小，默认按机位间距留白。按 Shift + 滚轮调整，不改变视角或标定。": {"zh_CN":"相机标记的参考大小，默认按机位间距留白。按 Shift + 滚轮调整，不改变视角或标定。","en_US":"Reference size of camera markers; the default leaves space between camera positions. Use Shift + wheel to resize without changing the view or calibration.","ja_JP":"カメラマーカーの基準サイズです。既定では撮影位置の間に余白を残します。Shift + ホイールで視点やキャリブレーションを変えずに調整できます。"},
+  "在拍摄位置显示蓝色相机框；Shift + 滚轮单独调整相机大小，普通滚轮缩放视图。": {"zh_CN":"在拍摄位置显示蓝色相机框；Shift + 滚轮单独调整相机大小，普通滚轮缩放视图。","en_US":"Show blue image planes at the camera positions. Shift + wheel changes camera size; the wheel alone zooms the view.","ja_JP":"撮影位置に青いカメラ枠を表示します。Shift + ホイールでカメラサイズを変更し、ホイールのみでビューをズームします。"},
   "显示相机": {"zh_CN":"显示相机","en_US":"Show Cameras","ja_JP":"カメラを表示"},
   "在拍摄位置显示相机框：透视视图中近大远小，缩放时随模型一起变化。": {"zh_CN":"在拍摄位置显示相机框：透视视图中近大远小，缩放时随模型一起变化。","en_US":"Show camera frames at the capture positions. In perspective, nearer frames appear larger; zoom scales them with the model.","ja_JP":"撮影位置にカメラ枠を表示します。透視投影では手前ほど大きく表示され、ズーム時はモデルと一緒に拡大・縮小します。"},
   "照片缩略图": {"zh_CN":"照片缩略图","en_US":"Photo Thumbnails","ja_JP":"写真のサムネイル"},

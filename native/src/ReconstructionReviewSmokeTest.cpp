@@ -29,6 +29,7 @@
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPushButton>
+#include <QSpinBox>
 #include <QScopeGuard>
 #include <QTableView>
 #include <QTemporaryDir>
@@ -127,6 +128,125 @@ bool cameraCardScaleWitness(const QString &root) {
   const auto restored=span(0,QStringLiteral("card-scale-zoom-in"));
   return check(std::abs(restored.width()-orthoA.width())<=2,"rolling back restores camera width");
 }
+
+// Exercise the user's dense turntable layout using only synthetic input. Read
+// marker widths, separation, overlay coverage and picking from rendered frames
+// and real input events, not from the product's marker-sizing calculations.
+bool denseCameraOverviewWitness(const QString &root) {
+  auto &app=*qobject_cast<QApplication*>(QCoreApplication::instance());
+  const auto theme=AppTheme::currentThemeMode();
+  const auto restoreTheme=qScopeGuard([&]{AppTheme::applyThemeMode(app,theme,false);});
+  AppTheme::applyTheme(app,UiTheme::Dark,false);
+  QTemporaryDir data(QDir(root).filePath(QStringLiteral("camera-ring-XXXXXX")));
+  if (!data.isValid()) return false;
+  QByteArray vertices;
+  int count = 0;
+  const auto point = [&](double x, double y, double z, int r, int g, int b) {
+    vertices += QByteArray::number(x) + ' ' + QByteArray::number(y) + ' ' + QByteArray::number(z) + ' ' +
+                QByteArray::number(r) + ' ' + QByteArray::number(g) + ' ' + QByteArray::number(b) + '\n';
+    ++count;
+  };
+  constexpr double tau = 6.283185307179586;
+  for (int i=0; i<=48; ++i) for (int j=0; j<=48; ++j) {
+    const double u=(i-24)/34., v=(j-24)/34.;
+    const bool tile=(i/8+j/8)%2;
+    point(u,v,.85,tile?222:147,tile?191:122,tile?133:76);
+    point(u,-24./34.,j*.85/48.,tile?189:122,tile?151:99,tile?99:57);
+    point(24./34.,u,j*.85/48.,tile?151:98,tile?125:78,tile?88:52);
+  }
+  for(int ring=1;ring<=40;++ring) for(int i=0;i<192;++i) {
+    const double a=tau*i/192.; point(1.35*ring/40.*std::cos(a),1.35*ring/40.*std::sin(a),-.04,121,133,138);
+  }
+  const auto ply=data.filePath(QStringLiteral("turntable.ply"));
+  if(!write(ply,"ply\nformat ascii 1.0\nelement vertex "+QByteArray::number(count)+
+       "\nproperty float x\nproperty float y\nproperty float z\nproperty uchar red\nproperty uchar green\nproperty uchar blue\nend_header\n"+vertices)) return false;
+  QJsonArray poses;
+  auto pose=[&](const QVector3D &eye,int w,int h) {
+    const QVector3D f=(QVector3D(0,0,.25F)-eye).normalized();
+    const QVector3D r=QVector3D::crossProduct(f,{0,0,1}).normalized();
+    const QVector3D down=QVector3D::crossProduct(f,r);
+    QJsonArray basis;
+    for(int k=0;k<3;++k) basis.append(QJsonArray{r[k],down[k],f[k]});
+    poses.append(QJsonObject{{"id",int(poses.size())},{"img_name",QString::number(poses.size())+".png"},
+        {"width",w},{"height",h},{"fx",w*.92},{"fy",w*.92},{"rotation",basis},{"position",QJsonArray{eye.x(),eye.y(),eye.z()}}});
+  };
+  constexpr int perRing=48;
+  for(int row=0;row<2;++row) for(int i=0;i<perRing;++i){
+    const double a=tau*(i+.5*row)/perRing, radius=row?1.85:2.65;
+    pose({float(radius*std::sin(a)),float(-radius*std::cos(a)),row?1.85F:.78F},96,64);
+  }
+  pose({0,-7.0F,4.25F},800,600); // an independently placed observing camera
+  if(!write(data.filePath(QStringLiteral("cameras.json")),QJsonDocument(poses).toJson())) return false;
+  NativeViewport view; view.resize(800,600); view.setEditToolsLocked(true);
+  view.setShowObservationTrackball(false); view.setScene(ply,count); view.show();
+  if(!wait([&]{return view.cameraCount()==poses.size() && view.renderedPointCount()==count;}) ||
+     !view.setSourceCameraView(poses.size()-1)) return false;
+  const QImage off=view.grabFramebuffer();
+  view.setShowCameras(true);
+  const QImage overview=view.grabFramebuffer();
+  if(off.isNull() || off.size()!=overview.size()) return false;
+  const auto out=qEnvironmentVariable("GSW_SMOKE_OUTPUT_DIR");
+  auto keep=[&](const QImage &frame,const char *name){
+    return out.isEmpty() || (QDir().mkpath(out) && frame.save(QDir(out).filePath(QString::fromLatin1(name))));
+  };
+  if(!keep(off,"card-scale-ring-model.png") || !keep(overview,"card-scale-ring-default.png")) return false;
+  const QRect roi(overview.width()/8,overview.height()/8,overview.width()*3/4,overview.height()*3/4);
+  int ink=0;
+  for(int y=roi.top();y<=roi.bottom();++y) for(int x=roi.left();x<=roi.right();++x) {
+    const auto a=overview.pixelColor(x,y), b=off.pixelColor(x,y);
+    if(a.blue()-b.blue()-(a.red()-b.red())>8) ++ink;
+  }
+  auto selectedBox=[&](int index) {
+    view.highlightCameraPhoto(index);
+    const auto frame=view.grabFramebuffer();
+    QRect box;
+    for(int y=roi.top();y<=roi.bottom();++y) for(int x=roi.left();x<=roi.right();++x) {
+      const auto a=frame.pixelColor(x,y);
+      const auto b=overview.pixelColor(x,y);
+      if(a.red()>165 && a.red()-a.green()>23 && a.green()-a.blue()>35 &&
+         std::abs(a.red()-b.red())+std::abs(a.green()-b.green())+std::abs(a.blue()-b.blue())>48)
+        box|=QRect(x,y,1,1);
+    }
+    return box;
+  };
+  const auto first=selectedBox(0), next=selectedBox(1);
+  const qreal gap=QLineF(first.center(),next.center()).length();
+  const double coverage=double(ink)/(roi.width()*roi.height());
+  std::fprintf(stderr,"CAMERA_RING_PIXELS width=%d spacing=%.2f coverage=%.5f\n",first.width(),double(gap),coverage);
+  if(!check(first.width()>=5 && next.width()>=5 && gap>8 && ink>=100,
+            "ring overview keeps distinct, visible camera outlines and blue planes")) return false;
+  if(!check(first.width()<=gap*.73 && coverage<.09,
+            "CAMERA_RING_SPACING: adjacent sites have daylight between frames without blanketing the subject")) return false;
+  const auto beforeTarget=view.viewTarget(); const auto beforeDistance=view.viewDistance();
+  auto shiftWheel=[&](int ticks) {
+    const QPoint p=view.rect().center();
+    QWheelEvent e(p,view.mapToGlobal(p),{},QPoint(0,ticks*120),Qt::NoButton,Qt::ShiftModifier,Qt::NoScrollPhase,false);
+    QApplication::sendEvent(&view,&e);
+  };
+  shiftWheel(6);
+  const auto larger=selectedBox(0);
+  if(!check(larger.width()>1.35*first.width() && QLineF(larger.center(),first.center()).length()<=2.5 &&
+            beforeTarget==view.viewTarget() && beforeDistance==view.viewDistance(),
+            "CAMERA_RING_RESIZE: Shift-wheel resizes the marker at the same camera without zoom or orbit")) return false;
+  shiftWheel(-6);
+  const auto restored=selectedBox(0);
+  if(!check(std::abs(restored.width()-first.width())<=2,"opposite marker wheel steps restore the original footprint")) return false;
+  if(!keep(view.grabFramebuffer(),"card-scale-ring-selection.png")) return false;
+  qsizetype activated=-1;
+  QObject::connect(&view,&NativeViewport::cameraCardActivated,&view,[&](qsizetype i,bool){activated=i;});
+  const auto click=[&](QPointF pixel){
+    const auto pos=pixel/view.devicePixelRatioF();
+    for(auto type:{QEvent::MouseButtonPress,QEvent::MouseButtonRelease}){
+      QMouseEvent e(type,pos,view.mapToGlobal(pos.toPoint()),Qt::LeftButton,
+                    type==QEvent::MouseButtonPress?Qt::LeftButton:Qt::NoButton,Qt::NoModifier);
+      QApplication::sendEvent(&view,&e);
+    }
+  };
+  click(next.center());
+  if(!check(activated==1,"dense overview selects the neighboring displayed camera by its true location")) return false;
+  AppTheme::applyTheme(app,UiTheme::Light,false);
+  return keep(view.grabFramebuffer(),"card-scale-ring-light.png");
+}
 QJsonObject snapshot(const QString &root){QJsonObject result;QDirIterator it(root,QDir::Files,QDirIterator::Subdirectories);while(it.hasNext()){QFile f(it.next());if(!f.open(QIODevice::ReadOnly))return {};result.insert(QDir(root).relativeFilePath(f.fileName()),QString::fromLatin1(QCryptographicHash::hash(f.readAll(),QCryptographicHash::Sha256).toHex()));}return result;}
 QString testPhotoName(int index){
   return index==1?QString::fromUtf8("別/frame0.png"):QString::fromUtf8("写真/frame%1.png").arg(index);
@@ -215,6 +335,19 @@ bool mainCameraPhotos(const QString &fixtureRoot,const QString &python,const QSt
   if(!check(viewport&&show&&thumbs&&frusta&&order&&gallery&&list&&pixels&&locate&&
             wait([&]{return show->isEnabled()&&viewport->cameraCount()==2;}),"real main-window camera controls see the owned poses"))return false;
   show->setChecked(true);thumbs->setChecked(true);frusta->setChecked(true);order->setChecked(false);
+  auto *sizeSpin=window.findChild<QSpinBox*>(QStringLiteral("cameraMarkerSizeSpin"));
+  auto *resetSize=window.findChild<QAction*>(QStringLiteral("resetCameraMarkerSizeAction"));
+  if(!check(sizeSpin&&resetSize,"camera display menu exposes a numeric size and reset"))return false;
+  resetSize->trigger(); sizeSpin->setValue(80);
+  const auto distanceBeforeResize=viewport->viewDistance();
+  const QPoint wheelPoint=viewport->rect().center();
+  QWheelEvent markerWheel(wheelPoint,viewport->mapToGlobal(wheelPoint),{},QPoint(0,-120),Qt::NoButton,
+                           Qt::ShiftModifier,Qt::NoScrollPhase,false);
+  QApplication::sendEvent(viewport,&markerWheel);
+  if(!check(sizeSpin->value()==75&&viewport->viewDistance()==distanceBeforeResize,
+            "camera size editor stays in sync with Shift-wheel without zooming"))return false;
+  resetSize->trigger();
+  if(!check(sizeSpin->value()==50,"reset restores the standard camera size"))return false;
   if(!check(thumbs->isChecked()&&frusta->isChecked()&&!order->isChecked(),"main camera modes are independently switchable"))return false;
   frusta->setChecked(false);
   if(!list->isVisible())gallery->trigger();
@@ -552,6 +685,7 @@ bool runReconstructionReviewSmokeTest(const QString &python,const QString &backe
   const auto fixtureRoot=qEnvironmentVariable("GSW_RECONSTRUCTION_REVIEW_ROOT",QDir(backend).filePath(QStringLiteral(".tmp/reconstruction-review-fixtures")));
   if(!QDir().mkpath(fixtureRoot))return false;
   if(!cameraCardScaleWitness(fixtureRoot))return false;
+  if(!denseCameraOverviewWitness(fixtureRoot))return false;
   QTemporaryDir temp(QDir(fixtureRoot).filePath(QStringLiteral("source-XXXXXX")));if(!temp.isValid()||!fixture(temp.path()))return false;
   const auto before=snapshot(temp.path());
   ReconstructionReviewDialog dialog(temp.path(),python,backend,QProcessEnvironment::systemEnvironment());dialog.show();

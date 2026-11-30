@@ -22,6 +22,8 @@ separate claims.
 
 ## 2026-11-30
 
+- **Clearer camera positions in dense captures.** Blue image planes leave space between neighbouring camera positions. In **View → Camera Display**, set **Camera Size** or use **Shift + wheel** to resize the markers without zooming. Thumbnails and picking follow the same frames; originals, camera calibration and training data are unchanged.
+
 - **Camera frames scale with the scene.** In perspective, nearer camera frames
   appear larger and distant ones smaller. In orthographic view, depth alone
   does not change frame size. Zoom now scales the blue frames, selected outline,

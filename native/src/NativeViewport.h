@@ -906,6 +906,7 @@ private:
   bool mCameraThumbBusy = false;
   qsizetype mHighlightedCameraPhoto = -1;
   qsizetype mCameraCardPress = -1;
+  double mCameraSizeWheelRemainder = 0.;
   QPointF mCameraCardPressPosition;
   std::weak_ptr<SceneState> mCameraPhotoScene;
   int mCameraPhotoTrajectoryGeneration = -1;

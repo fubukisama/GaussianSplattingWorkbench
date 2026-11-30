@@ -35,6 +35,9 @@ struct CameraPose final {
 struct CameraLineSegment final {
   QVector3D start;
   QVector3D end;
+  // Display-only frustum segments scale about their own optical center.
+  // The optional record-order path has no associated image plane.
+  qsizetype imagePlane = -1;
 };
 
 struct CameraImagePlane final {

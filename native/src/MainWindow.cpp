@@ -1,4 +1,5 @@
 #include "MainWindow.h"
+#include "CameraMarkerSettings.h"
 #include "MultiItemList.h"
 #include "ManagedName.h"
 #include "AppLanguage.h"
@@ -110,6 +111,7 @@
 #include <QSet>
 #include <QScrollBar>
 #include <QSpinBox>
+#include <QWidgetAction>
 #include <QStatusBar>
 #include <QStyledItemDelegate>
 #include <QStorageInfo>
@@ -1681,7 +1683,7 @@ void MainWindow::createActions() {
   mShowCamerasAction->setChecked(
       QSettings().value(QStringLiteral("view/showCameras"), false).toBool());
   mShowCamerasAction->setEnabled(false);
-  AppLanguage::bind(mShowCamerasAction, "toolTip", AppLanguage::source("在拍摄位置显示相机框：透视视图中近大远小，缩放时随模型一起变化。"));
+  AppLanguage::bind(mShowCamerasAction, "toolTip", AppLanguage::source("在拍摄位置显示蓝色相机框；Shift + 滚轮单独调整相机大小，普通滚轮缩放视图。"));
   mViewport->setShowCameras(mShowCamerasAction->isChecked());
   connect(mShowCamerasAction, &QAction::toggled, this,
           [this](const bool enabled) {
@@ -2298,6 +2300,32 @@ void MainWindow::createMenus() {
   cameraMenu->addAction(mShowCameraLabelsAction);
   cameraMenu->addAction(mShowCameraFrustumsAction);
   cameraMenu->addAction(mShowCameraOrderAction);
+  cameraMenu->addSeparator();
+  auto &cameraSize = CameraMarkerSettings::instance();
+  auto *sizeRow = new QWidgetAction(cameraMenu);
+  auto *editor = new QWidget(cameraMenu);
+  auto *sizeLayout = new QHBoxLayout(editor);
+  sizeLayout->setContentsMargins(10, 3, 8, 3);
+  auto *sizeLabel = AppLanguage::text(new QLabel(editor), AppLanguage::source("相机大小"));
+  auto *sizeSpin = new QSpinBox(editor);
+  sizeSpin->setObjectName(QStringLiteral("cameraMarkerSizeSpin"));
+  sizeSpin->setRange(CameraMarkerSettings::minimum, CameraMarkerSettings::maximum);
+  sizeSpin->setSingleStep(5); sizeSpin->setSuffix(QStringLiteral(" px"));
+  sizeSpin->setValue(cameraSize.size()); sizeSpin->setKeyboardTracking(false);
+  sizeLabel->setBuddy(sizeSpin);
+  AppLanguage::bind(sizeSpin, "accessibleName", AppLanguage::source("相机大小"));
+  AppLanguage::bind(sizeSpin, "toolTip", AppLanguage::source("相机标记的参考大小，默认按机位间距留白。按 Shift + 滚轮调整，不改变视角或标定。"));
+  sizeLayout->addWidget(sizeLabel); sizeLayout->addStretch(); sizeLayout->addWidget(sizeSpin);
+  sizeRow->setDefaultWidget(editor); cameraMenu->addAction(sizeRow);
+  connect(sizeSpin, &QSpinBox::valueChanged, &cameraSize, &CameraMarkerSettings::setSize);
+  connect(&cameraSize, &CameraMarkerSettings::sizeChanged, sizeSpin, [sizeSpin](int size) {
+    const QSignalBlocker block(sizeSpin); sizeSpin->setValue(size);
+  });
+  auto *resetCameraSize = AppLanguage::text(cameraMenu->addAction(QString()), AppLanguage::source("恢复默认相机大小"));
+  resetCameraSize->setObjectName(QStringLiteral("resetCameraMarkerSizeAction"));
+  connect(resetCameraSize, &QAction::triggered, &cameraSize, [] {
+    CameraMarkerSettings::instance().setSize(CameraMarkerSettings::standard);
+  });
   cameraMenu->addSeparator();
   addCalibratedPhotoMenu(cameraMenu);
   cameraMenu->addAction(mCameraPhotoDock->toggleViewAction());

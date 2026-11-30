@@ -16,6 +16,7 @@
 #endif
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <limits>
 
@@ -28,6 +29,35 @@ constexpr float kRotationTolerance = 0.01F;
 constexpr float kMinimumFrustumSize = 0.08F;
 constexpr qsizetype kMaximumDisplayedFrustumCameras = 1000;
 constexpr qsizetype kMaximumDisplayedPathCameras = 5000;
+
+// Camera records need not be chronological or spatially sorted. Sample at
+// most 128 of the *displayed* positions and find their spatial neighbours.
+// This is done on geometry rebuild, never on paint, zoom or picking. Repeated
+// poses are not zero-size evidence; an isolated position cannot dominate the
+// median. A nearby bracket/stereo mate alone should not collapse the scale.
+double typicalCameraSpacing(const QList<QVector3D> &centers) {
+  constexpr qsizetype maxProbes = 128;
+  std::array<double, maxProbes> samples{};
+  const auto probes = std::min(maxProbes, centers.size());
+  qsizetype used = 0;
+  for (qsizetype i = 0; i < probes && probes > 1; ++i) {
+    const auto &p = centers[i * (centers.size()-1) / (probes-1)];
+    double first = std::numeric_limits<double>::infinity(), second = first;
+    for (const auto &q : centers) {
+      const double x = double(q.x())-p.x(), y = double(q.y())-p.y(), z = double(q.z())-p.z();
+      const double d = x*x + y*y + z*z;
+      if (!(d > 0.) || !std::isfinite(d)) continue;
+      if (d < first) { second = first; first = d; }
+      else if (d < second) second = d;
+    }
+    if (std::isfinite(first))
+      samples[used++] = std::sqrt(std::isfinite(second) ? std::max(first, second*.25) : first);
+  }
+  if (!used) return std::numeric_limits<double>::infinity();
+  auto middle = samples.begin() + used/2;
+  std::nth_element(samples.begin(), middle, samples.begin()+used);
+  return *middle;
+}
 
 bool readPoint(const QJsonValue &value, SceneCoordinate3D *result) {
   if (!result || !value.isArray()) return false;
@@ -735,14 +765,6 @@ CameraTrajectoryGeometry CameraTrajectory::geometry(const float sceneRadius) con
   }
   const float span = (maximum - minimum).length();
   const float radius = std::isfinite(sceneRadius) ? std::abs(sceneRadius) : 0.0F;
-  const float size =
-      std::max({span * 0.015F, radius * 0.025F, kMinimumFrustumSize});
-  // Half of the image card's longer edge, in model coordinates. Pick a
-  // readable size once for the rig, not once per camera/view/zoom level.
-  // An outlying splat must not make the cards larger than the camera rig.
-  const float cardSize = std::isfinite(span) && span > 0
-      ? std::clamp(radius * .05F, span * .025F, span * .10F)
-      : (radius > 0 ? radius * .05F : kMinimumFrustumSize);
   const qsizetype cameraCount = mCameras.size();
   const qsizetype frustumCameraCount =
       std::min(cameraCount, kMaximumDisplayedFrustumCameras);
@@ -761,6 +783,20 @@ CameraTrajectoryGeometry CameraTrajectory::geometry(const float sceneRadius) con
     return displayedIndex * (cameraCount - 1) / (displayedCount - 1);
   };
 
+  QList<QVector3D> centers;
+  centers.reserve(frustumCameraCount);
+  for (qsizetype i=0; i<frustumCameraCount; ++i)
+    centers.append(mCameras[sourceIndex(i, frustumCameraCount)].position);
+  // At the standard size a card spans at most half a typical camera interval.
+  // Use one size for the rig: do not move poses, flatten perspective, or make
+  // a small isolated rig illegible to compensate for a far-away scene point.
+  const double halfSpacing = .25 * typicalCameraSpacing(centers);
+  const float overviewHalf = std::isfinite(span) && span > 0
+      ? std::clamp(radius * .05F, span * .025F, span * .10F)
+      : (radius > 0 ? radius * .05F : kMinimumFrustumSize);
+  const float cardSize = float(std::min(double(overviewHalf), halfSpacing));
+  const float size = float(std::min(halfSpacing, double(
+      std::max({span * .015F, radius * .025F, kMinimumFrustumSize}))));
   result.imagePlanes.reserve(frustumCameraCount);
   result.frustums.reserve(frustumCameraCount * 8);
   for (qsizetype displayedIndex = 0;
@@ -799,10 +835,10 @@ CameraTrajectoryGeometry CameraTrajectory::geometry(const float sceneRadius) con
       }
     }
     for (const QVector3D &corner : corners) {
-      result.frustums.append({camera.position, corner});
+      result.frustums.append({camera.position, corner, displayedIndex});
     }
     for (int corner = 0; corner < 4; ++corner) {
-      result.frustums.append({corners[corner], corners[(corner + 1) % 4]});
+      result.frustums.append({corners[corner], corners[(corner + 1) % 4], displayedIndex});
     }
   }
 

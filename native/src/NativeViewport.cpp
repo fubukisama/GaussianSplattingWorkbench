@@ -1,5 +1,6 @@
 #include <QCoreApplication>
 #include "NativeViewport.h"
+#include "CameraMarkerSettings.h"
 #include "../third_party/blender-navigation/BlenderViewNavigation.h"
 #include "../third_party/blender-grid/BlenderGridShaders.h"
 #include "../third_party/lichtfeld-streaming/UploadDrainBudget.h"
@@ -474,6 +475,10 @@ NativeViewport::NativeViewport(QWidget *parent) : QOpenGLWidget(parent) {
   setMouseTracking(true);
   setMinimumSize(0, 0);
   setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+  connect(&CameraMarkerSettings::instance(), &CameraMarkerSettings::sizeChanged, this, [this] {
+    mCameraCardPress = -1;
+    update();
+  });
   AppLanguage::onChanged(this, [this]() {
     if (mNavigationHover.part != NavigationGizmoPart::None)
       updateNavigationGizmoHover(mPointerPosition);
@@ -7400,6 +7405,21 @@ void NativeViewport::mouseReleaseEvent(QMouseEvent *event) {
 }
 
 void NativeViewport::wheelEvent(QWheelEvent *event) {
+  if (event->modifiers() == Qt::ShiftModifier && mShowCameras && mScene->visible && camerasAvailable()) {
+    // Some platforms report a horizontal delta when Shift is held. Accumulate
+    // fractional touchpad steps; do not change the orbit, zoom or source view.
+    const auto component = [](QPoint d) { return d.y() ? d.y() : d.x(); };
+    const int angle = component(event->angleDelta());
+    const double ticks = angle ? angle/120. : component(event->pixelDelta())/40.;
+    mCameraSizeWheelRemainder += ticks * 5.;
+    const int pixels = int(mCameraSizeWheelRemainder);
+    mCameraSizeWheelRemainder -= pixels;
+    auto &settings = CameraMarkerSettings::instance();
+    settings.setSize(settings.size() + pixels);
+    event->accept();
+    return;
+  }
+  mCameraSizeWheelRemainder = 0.;
   const float steps = event->angleDelta().y() != 0
       ? static_cast<float>(event->angleDelta().y()) / 120.0F
       : static_cast<float>(event->pixelDelta().y()) / 120.0F;
@@ -9365,6 +9385,7 @@ QList<NativeViewport::ProjectedCameraCard> NativeViewport::projectCameraCards(
   QList<ProjectedCameraCard> cards;
   const auto &planes = mScene->mCameraGeometry.imagePlanes;
   cards.reserve(planes.size());
+  const float markerScale = CameraMarkerSettings::instance().scale();
   const qreal halfWidth = width() * 0.5, halfHeight = height() * 0.5;
   const auto screen = [&](const QVector4D &p) {
     return QPointF((1. + double(p.x()) / p.w()) * halfWidth,
@@ -9379,8 +9400,8 @@ QList<NativeViewport::ProjectedCameraCard> NativeViewport::projectCameraCards(
     // A source camera being looked through has no visible marker of its own.
     if (!(clip.w() > 0) || !std::isfinite(clip.w()) || !std::isfinite(clip.z()) ||
         std::abs(clip.z()) > clip.w()) continue;
-    const QVector4D right = viewProjection * QVector4D(plane.rightExtent, 0);
-    const QVector4D down = viewProjection * QVector4D(plane.downExtent, 0);
+    const QVector4D right = viewProjection * QVector4D(plane.rightExtent * markerScale, 0);
+    const QVector4D down = viewProjection * QVector4D(plane.downExtent * markerScale, 0);
     const QVector4D origin = clip-right-down, u = 2.F*right, v = 2.F*down;
     QList<QVector4D> polygon{origin, origin+u, origin+u+v, origin+v};
     // Clip the actual corners before dividing by W. Neither a very close
@@ -9429,11 +9450,16 @@ qsizetype NativeViewport::cameraCardAt(const QPointF &position) const {
     for (const auto &label : placeCameraLabels(cards))
       if (label.box.contains(position)) return label.index;
   }
+  // Visible faces take precedence over a neighbour's accessibility halo. For
+  // very small/edge-on cards use the nearest center; ties stay frontmost.
+  qsizetype nearest = -1;
+  qreal best = 4.;
   for (auto it = cards.crbegin(); it != cards.crend(); ++it) {
-    if (it->plane.containsPoint(position, Qt::OddEvenFill) ||
-        QLineF(position, it->center).length() <= 4.) return it->index;
+    if (it->plane.containsPoint(position, Qt::OddEvenFill)) return it->index;
+    const auto gap = QLineF(position, it->center).length();
+    if (gap < best || (gap == best && nearest < 0)) { best = gap; nearest = it->index; }
   }
-  return -1;
+  return nearest;
 }
 
 QList<NativeViewport::ProjectedCameraLabel> NativeViewport::placeCameraLabels(
@@ -9583,13 +9609,20 @@ void NativeViewport::drawCameraTrajectory(QPainter &painter,
     return;
   }
 
-  const auto drawSegments = [this, &painter, &viewProjection](
+  const float markerScale = CameraMarkerSettings::instance().scale();
+  const auto drawSegments = [this, &painter, &viewProjection, markerScale](
                                 const QList<CameraLineSegment> &segments) {
     QList<QLineF> projectedLines;
     projectedLines.reserve(segments.size());
     for (const CameraLineSegment &segment : segments) {
-      const auto start = projectPoint(segment.start, viewProjection);
-      const auto end = projectPoint(segment.end, viewProjection);
+      auto a = segment.start, b = segment.end;
+      if (segment.imagePlane >= 0 && markerScale != 1.F) {
+        const auto &eye = mScene->mCameraGeometry.imagePlanes[segment.imagePlane].position;
+        a = eye + (a-eye)*markerScale;
+        b = eye + (b-eye)*markerScale;
+      }
+      const auto start = projectPoint(a, viewProjection);
+      const auto end = projectPoint(b, viewProjection);
       if (start.has_value() && end.has_value()) {
         projectedLines.append(QLineF(*start, *end));
       }
@@ -9623,11 +9656,15 @@ void NativeViewport::drawCameraTrajectory(QPainter &painter,
         themeInk(QColor(189,208,231,190), QColor(55,77,100,196)), 1.0));
     painter.drawLine(label.leader);
   }
-  const auto edge = themeInk(QColor(129, 191, 255, 242), QColor(29, 102, 191, 230));
-  const auto fill = themeInk(QColor(75, 147, 247, 123), QColor(54, 136, 236, 110));
+  const auto edge = themeInk(QColor(124, 186, 247, 211), QColor(35, 97, 162, 211));
+  const auto fill = themeInk(QColor(72, 145, 236, 56), QColor(42, 122, 212, 49));
+  const QPen framePen(edge, 1., Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+  const QPen topPen(themeInk(QColor(184,219,255,232), QColor(32,83,139,228)),
+                    1.5, Qt::SolidLine, Qt::RoundCap);
+  const ProjectedCameraCard *selected = nullptr;
   const bool usePhotos = mShowCameraPhotos && cameraPhotoContextMatches();
   for (const auto &card : cards) {
-    painter.setPen(QPen(edge, 1.05));
+    painter.setPen(framePen);
     painter.setBrush(fill);
     painter.drawPolygon(card.plane);
     if (usePhotos && mWantedCameraThumbnails.contains(card.index)) {
@@ -9650,11 +9687,27 @@ void NativeViewport::drawCameraTrajectory(QPainter &painter,
         painter.restore();
       }
     }
-    if (card.index == mHighlightedCameraPhoto) {
-      painter.setBrush(Qt::NoBrush);
-      painter.setPen(QPen(themeInk(QColor(255,203,119), QColor(230,146,29)), 2.0));
-      painter.drawPolygon(card.plane);
+    // A short, inset image-top mark makes roll legible without extra rays.
+    // Never bridge a clipped edge or the projective pole to draw a decoration.
+    const auto &uv = card.imageToScreen;
+    const QPointF left(.32,.035), right(.68,.035);
+    const auto wAt = [&](QPointF p) { return uv.m13()*p.x() + uv.m23()*p.y() + uv.m33(); };
+    if (wAt(left)>0. && wAt(right)>0.) {
+      const QLineF top(uv.map(left),uv.map(right));
+      if (top.length()>=5. && card.plane.containsPoint(top.p1(),Qt::OddEvenFill) &&
+                              card.plane.containsPoint(top.p2(),Qt::OddEvenFill)) {
+        painter.setPen(topPen); painter.drawLine(top);
+      }
     }
+    if (card.index == mHighlightedCameraPhoto) selected = &card;
+  }
+  // Keep the selected rim legible even when another image lies in front of
+  // part of it. Thumbnail compositing and picking still use true depth.
+  if (selected) {
+    painter.setBrush(Qt::NoBrush);
+    painter.setPen(QPen(themeInk(QColor(255,203,119), QColor(230,146,29)), 2.0,
+                        Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    painter.drawPolygon(selected->plane);
   }
   painter.setFont(font());
   for (const auto &label : labels) {
