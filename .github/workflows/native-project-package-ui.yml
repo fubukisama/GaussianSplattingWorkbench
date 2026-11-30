@@ -52,7 +52,7 @@ jobs:
             "-DGSW_RELEASE_DATE=$date" "-DPython3_EXECUTABLE=$env:QA_PYTHON" "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
             "-DVCPKG_INSTALLED_DIR=$deps/installed" -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
           if($LASTEXITCODE){throw 'Configure failed'}
-          cmake --build native/build-package-ui --config Release --parallel --target GaussianSceneWorkbench
+          cmake --build native/build-package-ui --config Release --parallel --target GaussianSceneWorkbench gsw_process_output_fixture
           if($LASTEXITCODE){throw 'Build failed'}
       - name: Exercise Save and re-open in real windows
         shell: pwsh
