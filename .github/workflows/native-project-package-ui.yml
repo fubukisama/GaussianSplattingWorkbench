@@ -1,0 +1,81 @@
+name: Native Single File Project UI
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Run the exact default-save UI or diagnose the original fixed witness
+        type: choice
+        options: [acceptance, original-diagnostic]
+        default: acceptance
+permissions:
+  contents: read
+jobs:
+  window:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 40
+    env:
+      MODE: ${{ inputs.mode }}
+      QT_FORCE_STDERR_LOGGING: "1"
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: jurplel/install-qt-action@v4
+        with: {version: '6.8.3', host: windows, target: desktop, arch: win64_msvc2022_64, cache: true}
+      - uses: actions/setup-python@v6
+        id: python
+        with: {python-version: '3.12', architecture: x64, cache: pip, cache-dependency-path: scripts/requirements-native-checks.txt}
+      - name: Bind source and build Workbench
+        shell: pwsh
+        env:
+          QA_PYTHON: ${{ steps.python.outputs.python-path }}
+        run: |
+          $ErrorActionPreference='Stop'
+          if((git rev-parse HEAD).Trim() -cne $env:GITHUB_SHA -or @(git status --porcelain).Count){throw 'Source changed'}
+          $driver=(git rev-parse HEAD:native/src/WorkspaceDropSmokeTest.cpp).Trim()
+          if($env:MODE -ceq 'original-diagnostic'){
+            & $env:QA_PYTHON -I -B .github/qa/portable-project/observe_save_dialog.py
+            if($LASTEXITCODE -or (@(git diff --name-only) -join ',') -cne 'native/src/WorkspaceDropSmokeTest.cpp'){throw 'Only the bound original observation may be instrumented'}
+          }
+          New-Item -ItemType Directory package-ui-evidence | Out-Null
+          @{source=$env:GITHUB_SHA;mode=$env:MODE;run=$env:GITHUB_RUN_ID;driver=$driver;observedDriver=(git hash-object -- native/src/WorkspaceDropSmokeTest.cpp).Trim()} |
+            ConvertTo-Json | Set-Content package-ui-evidence/source.json
+          & $env:QA_PYTHON -m pip install -r scripts/requirements-native-checks.txt
+          if($LASTEXITCODE){throw 'Python dependencies'}
+          $deps=Join-Path $env:RUNNER_TEMP 'gsw-workspace-ui-deps'
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows-static-md zstd:x64-windows-static-md `
+            "--x-install-root=$deps/installed" "--x-buildtrees-root=$deps/buildtrees" "--x-packages-root=$deps/packages" "--downloads-root=$deps/downloads"
+          if($LASTEXITCODE){throw 'Codec dependencies'}
+          $date=(Get-Content native/build_manifest.json -Raw|ConvertFrom-Json).releaseDate
+          cmake -S native -B native/build-package-ui -G 'Visual Studio 17 2022' -A x64 -DBUILD_TESTING=ON -DGSW_TEST_OPENGL_BACKEND=software `
+            "-DGSW_RELEASE_DATE=$date" "-DPython3_EXECUTABLE=$env:QA_PYTHON" "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            "-DVCPKG_INSTALLED_DIR=$deps/installed" -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
+          if($LASTEXITCODE){throw 'Configure failed'}
+          cmake --build native/build-package-ui --config Release --parallel --target GaussianSceneWorkbench
+          if($LASTEXITCODE){throw 'Build failed'}
+      - name: Exercise Save and re-open in real windows
+        shell: pwsh
+        run: |
+          ./scripts/setup_native_ci_display.ps1
+          ./scripts/setup_native_ci_graphics.ps1
+          if($env:MODE -ceq 'original-diagnostic'){
+            foreach($driver in @('api','typed')){
+              $env:GSW_PORTABLE_QA_INPUT=$driver
+              $log="package-ui-evidence/$driver.log"
+              ctest --test-dir native/build-package-ui -C Release --no-tests=error --verbose --output-on-failure --output-log $log -R '^native_workspace_drop_zh_CN$'
+              $code=$LASTEXITCODE;$text=Get-Content $log -Raw
+              if(!$text.Contains('PORTABLE_DIALOG_OBSERVATION')){throw 'No actual dialog evidence'}
+              if($driver -ceq 'api' -and ($code -eq 0 -or !$text.Contains('Workspace drop FAIL: default Save publishes'))){throw 'Original GUI mismatch not reproduced'}
+            }
+            exit 0  # diagnostic only; not acceptance
+          }
+          $log='package-ui-evidence/accepted.log'
+          ctest --test-dir native/build-package-ui -C Release --no-tests=error --verbose --output-on-failure --output-log $log -R '^native_workspace_drop_(zh_CN|en_US|ja_JP)$'
+          if($LASTEXITCODE){throw 'Actual localized Save failed'}
+          $text=Get-Content $log -Raw
+          if(([regex]::Matches($text,'Workspace drop PASS: default Save publishes exactly one self-contained project')).Count -ne 3 -or
+             ([regex]::Matches($text,'Workspace drop PASS: dropping a moved package opens its embedded model')).Count -ne 3){throw 'Missing Save or reopen outcome'}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: portable-project-window, path: package-ui-evidence/, if-no-files-found: error}
