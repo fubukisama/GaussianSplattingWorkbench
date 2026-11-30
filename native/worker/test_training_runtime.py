@@ -5,6 +5,38 @@ from types import SimpleNamespace
 
 
 class RuntimeTests(unittest.TestCase):
+    def test_both_trainers_report_complete_shared_cpu_storage_at_startup(self):
+        try:
+            import torch
+        except ImportError:
+            self.skipTest("Requires real Torch tensors; mandatory in the storage compatibility matrix")
+        from unittest.mock import patch
+        from native.worker.training_image_pipeline import HostCameraImage
+        from native.worker.training_runtime import NativeTrainingRuntime
+
+        # Four views into two larger allocations. Neither the first element's
+        # address nor the logical size of a slice identifies its backing store.
+        pixels = torch.arange(32, dtype=torch.uint8)
+        depth = torch.arange(12, dtype=torch.float32)
+        rgb = pixels[3:15].view(3, 2, 2)
+        alpha = pixels[16:20].view(1, 2, 2)
+        payload = HostCameraImage(rgb, alpha, depth[2:6].view(1, 2, 2), torch.empty(0))
+        native = SimpleNamespace(image_width=2, image_height=2, _gsw_image_payload=payload)
+        legacy = SimpleNamespace(image_width=2, image_height=2, original_image=rgb,
+                                 gt_alpha_mask=alpha, invdepthmap=depth[6:10].view(1, 2, 2))
+        for backend in ("3dgs", "2dgs"):
+            for bounded in (False, True):
+                with self.subTest(backend=backend, bounded=bounded), patch.dict(os.environ):
+                    events = []
+                    runtime = NativeTrainingRuntime(
+                        {"runtimeOptions": {"version": 2, "execution": {"image_staging": bounded}}},
+                        torch, lambda tag, value: events.append((tag, value)), backend)
+                    runtime.report_images([native, legacy, native])
+                    self.assertEqual(runtime.image_summary, {"cameras": 3, "dimensions": [(2, 2)]})
+                    self.assertEqual([v for tag, v in events if tag == "[gsw-training-image-cache]"],
+                                     [{"version": 1, "backend": backend, "cameras": 3,
+                                       "host_cache_bytes": 32 + 12 * 4, "bounded": bounded}])
+
     def test_guard_and_optimization_matrix_is_independent_for_both_backends(self):
         from native.worker.training_runtime import runtime_configuration
         for backend in ('3dgs', '2dgs'):

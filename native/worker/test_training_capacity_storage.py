@@ -277,15 +277,19 @@ class CapacityStorageTests(unittest.TestCase):
             tensors = list(saved[1:7])
             tensors += [value for state in saved[10]["state"].values()
                         for key, value in state.items() if key in ("exp_avg", "exp_avg_sq")]
+            # This fixture allocates six live rows plus 50% spare, then prunes
+            # to four without shrinking the backing. Check the saved extent
+            # independently of the storage API used by the production counters.
+            capacity = 9
+            reserved = 0
             for tensor in tensors:
                 rows, tail = tensor.shape[0], tuple(tensor.shape[1:])
-                row_elements = 1
-                for dimension in tail:
-                    row_elements *= dimension
-                capacity = tensor.untyped_storage().nbytes() // (row_elements * 4)
+                self.assertEqual(rows, 4)
                 whole = tensor.detach().as_strided((capacity,) + tail, tensor.stride())
                 self.assertEqual(0, int(torch.count_nonzero(whole[rows:]).item()))
-            reserved = sum(tensor.untyped_storage().nbytes() for tensor in tensors)
+                with self.assertRaises(RuntimeError):
+                    tensor.detach().as_strided((capacity + 1,) + tail, tensor.stride())
+                reserved += whole.numel() * whole.element_size()
             logical = sum(tensor.numel() * tensor.element_size() for tensor in tensors)
             self.assertEqual(manager.snapshot()["reserved_bytes"], reserved)
             self.assertLessEqual(reserved - logical, 4096)

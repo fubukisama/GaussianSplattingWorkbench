@@ -15,14 +15,23 @@ an already memory-constrained safe pause.
 import math
 import inspect
 import sys
+from functools import reduce
+from operator import mul
 from types import MethodType
+
+from native.worker.training_tensor_storage import backing_storage
 
 
 _NAMES = ("xyz", "f_dc", "f_rest", "opacity", "scaling", "rotation")
 
 
 def _storage_bytes(tensor):
-    return int(tensor.untyped_storage().nbytes())
+    return int(backing_storage(tensor).nbytes())
+
+
+def _row_elements(tensor):
+    # Python 3.7 training environments predate math.prod.
+    return reduce(mul, tensor.shape[1:], 1)
 
 
 def _tensor_bytes(tensor):
@@ -30,7 +39,7 @@ def _tensor_bytes(tensor):
 
 
 def _whole_backing(tensor):
-    row_bytes = math.prod(tensor.shape[1:]) * tensor.element_size()
+    row_bytes = _row_elements(tensor) * tensor.element_size()
     if not row_bytes:
         return tensor.detach()
     capacity = _storage_bytes(tensor) // row_bytes
@@ -76,7 +85,7 @@ class CapacityStorage:
     def _row_bytes(self):
         # Include two lazy Adam moments even before their first optimizer step.
         return sum(int(group["params"][0][0:1].numel()) * 4 * 3
-                   if self._rows() else math.prod(group["params"][0].shape[1:]) * 4 * 3
+                   if self._rows() else _row_elements(group["params"][0]) * 4 * 3
                    for group in self._groups())
 
     def _capacity(self, required):
@@ -182,7 +191,7 @@ class CapacityStorage:
             indices = mask.nonzero(as_tuple=False).reshape(-1)
             required = int(indices.numel())
             maximum_capacity = required + self.max_reserve_bytes // max(1, self._row_bytes())
-            largest_row = max(math.prod(group["params"][0].shape[1:]) for group in self._groups())
+            largest_row = max(_row_elements(group["params"][0]) for group in self._groups())
             scratch = torch.empty(max(largest_row, self.chunk_bytes // 4),
                                   dtype=torch.float32, device=parameter.device)
             staged, moves = [], []
@@ -211,7 +220,7 @@ class CapacityStorage:
                 new = torch.nn.Parameter(buffers["parameter"][:required], requires_grad=True)
                 staged.append((group, old, new, state, buffers))
             for source, destination in moves:
-                row_elements = math.prod(source.shape[1:])
+                row_elements = _row_elements(source)
                 chunk_rows = max(1, int(scratch.numel()) // max(1, row_elements))
                 # nonzero() returns stable ascending source indices. Each
                 # source index >= its destination row, so earlier prefix writes
@@ -267,11 +276,12 @@ class CapacityStorage:
                        if key in ("exp_avg", "exp_avg_sq")]
             for value in values:
                 logical += _tensor_bytes(value)
-                identity = (str(value.device), value.untyped_storage().data_ptr())
+                storage = backing_storage(value)
+                identity = (str(value.device), storage.data_ptr())
                 if identity not in storages:
                     storages.add(identity)
-                    reserved += _storage_bytes(value)
-            row_size = math.prod(parameter.shape[1:]) * parameter.element_size()
+                    reserved += storage.nbytes()
+            row_size = _row_elements(parameter) * parameter.element_size()
             if row_size:
                 capacities.append(_storage_bytes(parameter) // row_size)
         return {"version": 1, "backend": self.backend,
@@ -392,9 +402,10 @@ def install_capacity_storage(torch, model, backend, memory_probe=None,
         for value in [parameter] + [state[key] for key in ("exp_avg", "exp_avg_sq") if key in state]:
             if not value.numel():
                 continue
-            row_bytes = math.prod(value.shape[1:]) * value.element_size()
-            identity = (str(value.device), value.untyped_storage().data_ptr())
-            if identity in storage_identities or _storage_bytes(value) % row_bytes:
+            row_bytes = _row_elements(value) * value.element_size()
+            storage = backing_storage(value)
+            identity = (str(value.device), storage.data_ptr())
+            if identity in storage_identities or storage.nbytes() % row_bytes:
                 return decline("unsupported_aliased_storage")
             storage_identities.add(identity)
     if memory_probe is None and device.type == "cuda":

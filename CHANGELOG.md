@@ -20,6 +20,14 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-11-30
+
+- **3DGS and 2DGS training on older PyTorch runtimes.** Training can now count
+  photo-cache and optimizer storage on PyTorch 1.12.1 / Python 3.7 as well as newer
+  runtimes. A successful camera alignment no longer leads to a startup failure
+  just because `untyped_storage` is unavailable. Shared views still count once;
+  no change to training parameters, memory budgets, or the user's environment.
+
 ## 2026-11-29
 
 - **Keyboard access to the main menu.** From the active workbench window, press F10

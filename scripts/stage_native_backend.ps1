@@ -132,6 +132,7 @@ $StaticFiles = @(
   @{ Source = "native\worker\training_failure.py"; Destination = "native\worker\training_failure.py" },
   @{ Source = "native\worker\training_job_connection.py"; Destination = "native\worker\training_job_connection.py" },
   @{ Source = "native\worker\training_image_pipeline.py"; Destination = "native\worker\training_image_pipeline.py" },
+  @{ Source = "native\worker\training_tensor_storage.py"; Destination = "native\worker\training_tensor_storage.py" },
   @{ Source = "native\worker\training_camera_lookahead.py"; Destination = "native\worker\training_camera_lookahead.py" },
   @{ Source = "native\worker\training_capacity_storage.py"; Destination = "native\worker\training_capacity_storage.py" },
   @{ Source = "native\worker\training_quality.py"; Destination = "native\worker\training_quality.py" },

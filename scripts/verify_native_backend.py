@@ -53,6 +53,7 @@ BACKEND_FILES = (
     "native/worker/camera_rasterizer_runtime.py",
     "native/worker/training_observation.py",
     "native/worker/training_configuration.py",
+    "native/worker/training_tensor_storage.py",
     "native/worker/training_failure.py",
     "native/worker/training_job_connection.py",
     "native/backend/__init__.py",

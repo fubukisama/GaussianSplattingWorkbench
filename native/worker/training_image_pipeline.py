@@ -12,6 +12,8 @@ from collections import OrderedDict
 import os
 from typing import Any, Optional
 
+from native.worker.training_tensor_storage import backing_storage
+
 
 @dataclass(frozen=True)
 class ImagePipelineConfig:
@@ -231,9 +233,10 @@ def total_host_bytes(cameras):
                        getattr(camera, "depth_mask", None))
         for tensor in tensors:
             if tensor is not None and tensor.device.type == "cpu":
-                storage = tensor.untyped_storage()
-                if storage.nbytes():
-                    storages[storage.data_ptr()] = storage.nbytes()
+                storage = backing_storage(tensor)
+                size = storage.nbytes()
+                if size:
+                    storages[storage.data_ptr()] = size
     return sum(storages.values())
 
 
