@@ -8,6 +8,7 @@
 - 包内使用 ZIP64，流式存储，不重复压缩已有的图像、视频和模型。文件可能很大；保存时需为新包预留空间，打开时需在软件的工作区留出展开空间。工作区不放在工程文件旁，无需手动搬运。
 - 先写临时文件，再整体替换上次保存的文件。缺少必要资源、遇到不支持的链接、取消或写入失败，都不会用不完整的包覆盖旧版。如果其他窗口已保存同一文件，请另存为。后台任务仍在写入时只保留工作区进度，任务结束后再保存单文件。
 - 普通保存状态、工程版本快照、托管输出和已保存的检查点可随工程移动。运行中的进程、未完成的导入事务、电脑上的训练环境和未导出的视口裁剪不是工程文件；工程包不是模型导出，也不保证跨环境续训。
+- 少数早期工程虽然叫 `.gsw`，实际上仍是 JSON。对此类工程，“保存”会原地保存清单，避免打断原有恢复／续训流程；要转换成独立文件，请用“另存为”并选择新文件名。
 
 ## English
 
@@ -15,8 +16,12 @@
 
 Packages carry managed data and outputs, linked datasets, all scene models (including hidden ones), poses, camera metadata, declared PLY textures and saved project snapshots. Unrelated files beside an external model are not included. Opening creates a private working copy; saving streams an uncompressed ZIP64 archive and atomically replaces the last save. Missing assets, unsupported links, cancellation and write failures do not publish a partial project. Concurrent saves are checked against the opened revision. Finish running jobs before packaging. Live processes, unfinished import transactions, training environments and unexported crop edits are not portable optimizer state.
 
+Some older JSON manifests already used the `.gsw` extension. Ordinary Save keeps those manifests and their data roots in place, including during paused/interrupted training recovery. Use Save As with a new filename to convert one.
+
 ## 日本語
 
 **ファイル → プロジェクトを保存／名前を付けて保存**で、ひとつの `.gsw` ファイルを作成します。対応バージョンのワークベンチが入った別の PC へは、このファイルだけをコピーします。従来形式は `.gsw.json` と同名の `.files` フォルダーを一緒に置いて開き、新しい `.gsw` として保存してください。元のファイルとフォルダーは保持します。
 
 管理対象のデータと出力、リンクされたデータセット、非表示を含む各モデル、カメラ姿勢・関連ファイル、PLY のテクスチャ、プロジェクトのスナップショットを収録します。外部モデルの隣にある無関係なファイルは収録しません。展開先はアプリの作業領域で、保存時には非圧縮 ZIP64 をストリーム書き込みし、完了後にだけ置き換えます。必要なファイルの不足、非対応のリンク、キャンセル、書き込み失敗で前回の保存内容は失われません。他のウィンドウで保存済みの場合は別名で保存してください。ジョブ実行中は完了後に保存してください。実行中のプロセス、未完了のインポート、学習環境、未出力のトリミングは含まれません。
+
+拡張子がすでに `.gsw` の旧 JSON 形式では、通常の「保存」は元の場所を維持します。停止・中断された学習の復元を妨げません。単一ファイルへの変換には「名前を付けて保存」で新しいファイル名を指定してください。

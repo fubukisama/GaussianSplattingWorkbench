@@ -34,6 +34,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QFileDialog>
+#include <cstdio>
 #include <QFormLayout>
 #include <QImage>
 #include <QItemSelectionModel>
@@ -449,6 +450,10 @@ bool runTrainingResumeSmokeTest(MainWindow &window) {
   };
   QTimer unexpectedDialog;
   QObject::connect(&unexpectedDialog, &QTimer::timeout, &window, [&]() {
+    if(auto *chooser=qobject_cast<QFileDialog*>(QApplication::activeModalWidget())){
+      std::fprintf(stderr,"Training resume FAIL: ordinary Save of an existing project opened a file chooser\n");
+      std::fflush(stderr);passed=false;chooser->reject();return;
+    }
     if (auto *dialog = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
       qCritical() << "Training resume: unexpected dialog" << dialog->text();
       passed = false;

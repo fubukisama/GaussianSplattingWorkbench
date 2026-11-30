@@ -39,6 +39,7 @@ CI 成果物やローカルプレビューの配布は、自動的に公開 Rele
   作成します。このファイルだけで移動・再オープンできます。従来の JSON とフォルダーは
   変換後も保持し、書き込み失敗で前回の保存内容を失うことはありません。[形式と制限](docs/PORTABLE_PROJECTS.md)。
   [実装コミット](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/98382c919b444b2087ec0ca06c5c595b0d18e4d2)。
+  拡張子がすでに `.gsw` の旧 JSON は元の場所に保存し、学習を復元できます。パッケージへの変換には「名前を付けて保存」を使います。
 
 ## 2026-11-29
 

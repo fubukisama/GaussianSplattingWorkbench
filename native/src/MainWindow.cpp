@@ -5486,7 +5486,8 @@ bool MainWindow::saveProject(const bool forceChoosePath) {
     }
   }
   QString target = mWorkspace.projectFilePath();
-  if (forceChoosePath || target.isEmpty() || (!taskRunning && !mWorkspace.packageSession())) {
+  const bool legacySave=!forceChoosePath && mWorkspace.keepsLegacyGswOnSave();
+  if (forceChoosePath || target.isEmpty() || (!taskRunning && !mWorkspace.packageSession() && !legacySave)) {
     target = QFileDialog::getSaveFileName(
         this, QCoreApplication::translate("Workbench", "保存工程"), suggestedProjectFilePath(),
         QCoreApplication::translate("Workbench", "GSW 单文件工程 (*.gsw)"));
@@ -5511,9 +5512,9 @@ bool MainWindow::saveProject(const bool forceChoosePath) {
   {
     QScopedValueRollback<bool> guard(mPackageIoBusy,true);
     std::unique_ptr<ProjectFileProgress> progress;
-    if(portable::isFile(target))progress=std::make_unique<ProjectFileProgress>(mWorkspace,this,
+    if(!legacySave&&portable::isFile(target))progress=std::make_unique<ProjectFileProgress>(mWorkspace,this,
         QCoreApplication::translate("Workbench","正在将照片、模型和工程数据写入单文件…"));
-    saved=taskRunning?mWorkspace.saveManifest(target,&error):mWorkspace.save(target,&error);
+    saved=taskRunning?mWorkspace.saveManifest(target,&error):mWorkspace.save(legacySave?QString():target,&error);
   }
   QApplication::restoreOverrideCursor();
   statusBar()->clearMessage();

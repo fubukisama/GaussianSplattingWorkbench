@@ -59,6 +59,9 @@ public:
   [[nodiscard]] QString projectName() const;
   [[nodiscard]] QString rootPath() const;
   [[nodiscard]] QString projectFilePath() const;
+  // Some older releases named a JSON manifest ".gsw". Ordinary Save keeps
+  // that already-published document working; explicit Save As is conversion.
+  [[nodiscard]] bool keepsLegacyGswOnSave() const;
   [[nodiscard]] const std::optional<RecoveryWorkspace> &packageSession() const { return mPackageSession; }
   [[nodiscard]] bool ownsPackageSession(const RecoveryWorkspace &s) const {
     return mPackageLease && mPackageSession && s.sessionId==mPackageSession->sessionId && s.rootPath==mPackageSession->rootPath;

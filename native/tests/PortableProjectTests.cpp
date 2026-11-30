@@ -44,6 +44,10 @@ private slots:
     const auto oldAlias=base.filePath("legacy/older-extension.gsw");QVERIFY(QFile::copy(legacyFile,oldAlias));
     WorkspaceDocument alias;QVERIFY(alias.load(oldAlias,&error));QVERIFY(!alias.packageSession());
     QVERIFY(!alias.save(oldAlias,&error));QCOMPARE(bytes(oldAlias),oldManifest);
+    QVERIFY(alias.keepsLegacyGswOnSave());QVERIFY(alias.setSceneObjectVisibility({hidden},true));
+    QVERIFY2(alias.save({},&error),qPrintable(error));QVERIFY(!alias.hasPendingDataMigration());
+    WorkspaceDocument savedAlias;QVERIFY(savedAlias.load(oldAlias,&error));QVERIFY(savedAlias.sceneObjects().first().visible);
+    QVERIFY(!savedAlias.packageSession());QCOMPARE(bytes(legacyFile),oldManifest);
     WorkspaceDocument old; QVERIFY2(old.load(legacyFile,&error),qPrintable(error));
     const QString package=base.filePath(QStringLiteral("desktop/单工程.gsw"));
     QVERIFY2(old.save(package,&error),qPrintable(error));

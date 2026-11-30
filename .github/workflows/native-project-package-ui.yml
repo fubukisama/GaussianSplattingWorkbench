@@ -57,6 +57,9 @@ jobs:
           }
           if(([regex]::Matches($text,'Workspace drop PASS: default Save publishes exactly one self-contained project')).Count -ne 3 -or
              ([regex]::Matches($text,'Workspace drop PASS: dropping a moved package opens its embedded model')).Count -ne 3){throw 'Missing Save or reopen outcome'}
+          if(([regex]::Matches($text,'Workspace drop PASS: ordinary Save of a historical JSON .gsw stays in place without a chooser')).Count -ne 3){throw 'Legacy ordinary Save opened a filename chooser'}
+          ctest --test-dir native/build-package-ui -C Release --no-tests=error --verbose --output-on-failure --output-log package-ui-evidence/resume.log -R '^native_(2dgs_)?training_resume$'
+          if($LASTEXITCODE){throw 'Paused/interrupted 3DGS or 2DGS project reopen failed'}
       - uses: actions/upload-artifact@v7
         if: always()
         with: {name: portable-project-window, path: package-ui-evidence/, if-no-files-found: error}

@@ -34,6 +34,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
   所有模型及其相机旁文件和纹理。只移动这个文件即可重新打开。旧 JSON 加目录工程仍可打开，
   转换后保留原件；写入不完整时不会覆盖上次保存。[格式与限制](docs/PORTABLE_PROJECTS.md)。
   [实现提交](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/98382c919b444b2087ec0ca06c5c595b0d18e4d2)。
+  扩展名已是 `.gsw` 的旧 JSON 工程仍可原地保存并恢复训练；使用“另存为”才转换为单文件包。
 
 ## 2026-11-29
 

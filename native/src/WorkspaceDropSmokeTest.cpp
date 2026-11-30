@@ -686,6 +686,25 @@ bool runWorkspaceDropSmokeTest(MainWindow &window) {
     drive.start(25);auto opened=dropUrls(*view,{QUrl::fromLocalFile(moved)});drive.stop();
     if(!check(!errors&&opened.entered&&opened.dropped&&doc->projectFilePath()==moved&&doc->scenePath()!=model&&
         readBytes(doc->scenePath())==points,"dropping a moved package opens its embedded model"))return false;
+    // Historic callers also used ".gsw" for a JSON manifest with a stable
+    // managed root. An ordinary Save during pause/recovery must not open a
+    // filename chooser, move the data root or replace the manifest with a ZIP.
+    const QString legacyFile=temporary.filePath(QStringLiteral("old-layout.gsw"));
+    const QString legacyRoot=temporary.filePath(QStringLiteral("old-layout.files"));
+    WorkspaceDocument legacy;
+    if(!QDir().mkpath(legacyRoot)||!legacy.create(legacyRoot,&error)||!legacy.addScenePath(model,&error)||
+       !legacy.saveManifest(legacyFile,&error)||!portableWindow.openProjectFile(legacyFile))return false;
+    if(!doc->setSceneObjectVisibility({doc->activeSceneId()},false))return false;
+    bool unexpected=false;QTimer forbidChooser;
+    QObject::connect(&forbidChooser,&QTimer::timeout,&portableWindow,[&]{
+      if(auto *d=qobject_cast<QDialog*>(QApplication::activeModalWidget())){unexpected=true;d->reject();}
+    });
+    forbidChooser.start(20);save->trigger();forbidChooser.stop();
+    WorkspaceDocument verifyLegacy;
+    if(!check(!unexpected&&doc->projectFilePath()==legacyFile&&doc->rootPath()==legacyRoot&&
+        verifyLegacy.load(legacyFile,&error)&&verifyLegacy.keepsLegacyGswOnSave()&&
+        verifyLegacy.sceneObjects().size()==1&&!verifyLegacy.sceneObjects().first().visible,
+        "ordinary Save of a historical JSON .gsw stays in place without a chooser"))return false;
   }
   return passed;
 }

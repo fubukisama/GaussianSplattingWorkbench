@@ -723,6 +723,9 @@ bool WorkspaceDocument::load(const QString &filePath, QString *errorMessage) {
 QString WorkspaceDocument::workingManifestPath() const {
   return mPackageSession ? portable::workingManifest(mRootPath) : mProjectFilePath;
 }
+bool WorkspaceDocument::keepsLegacyGswOnSave() const {
+  return !mPackageSession && portable::isFile(mProjectFilePath) && portable::legacyJson(mProjectFilePath);
+}
 
 bool WorkspaceDocument::restorePackageSession(const RecoveryWorkspace &session,QString *error) {
   auto lease=mPackageLease;
@@ -866,6 +869,7 @@ bool WorkspaceDocument::save(const QString &filePath, QString *errorMessage) {
     return false;
   }
 
+  if(filePath.isEmpty() && keepsLegacyGswOnSave())return saveManifest({},errorMessage);
   const QString targetPath =
       filePath.isEmpty() ? mProjectFilePath : normalizedAbsolutePath(filePath);
   if(portable::isFile(targetPath))return savePackage(targetPath,errorMessage);
