@@ -27,6 +27,7 @@ separate claims.
   runtimes. A successful camera alignment no longer leads to a startup failure
   just because `untyped_storage` is unavailable. Shared views still count once;
   no change to training parameters, memory budgets, or the user's environment.
+  [Implementation](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/ccbcc4b6cdb36623584dd35818599b3d3a461b28).
 
 ## 2026-11-29
 

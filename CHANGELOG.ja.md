@@ -25,6 +25,7 @@ CI 成果物やローカルプレビューの配布は、自動的に公開 Rele
   集計できます。カメラのアライメント後、`untyped_storage` がないため最初の反復前に
   停止する問題を解消しました。同じ記憶領域を共有するテンソルは一度だけ計上し、
   学習パラメータ、メモリ予算、ユーザー環境は変更しません。
+  [実装コミット](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/ccbcc4b6cdb36623584dd35818599b3d3a461b28)。
 
 ## 2026-11-29
 

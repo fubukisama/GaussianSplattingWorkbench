@@ -22,6 +22,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 - **修复旧版 PyTorch 上的 3DGS 和 2DGS 训练启动。** 照片缓存和优化器的存储统计现在兼容
   PyTorch 1.12.1／Python 3.7 和新版环境，避免相机配准成功后因缺少 `untyped_storage`
   而在首轮迭代前退出。共享同一块内存的张量仍只计一次；不改变训练参数、内存预算或用户环境。
+  [实现提交](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/ccbcc4b6cdb36623584dd35818599b3d3a461b28)。
 
 ## 2026-11-29
 
