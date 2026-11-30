@@ -12,6 +12,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QDir>
+#include <QDialogButtonBox>
 #include <QDragEnterEvent>
 #include <QDragLeaveEvent>
 #include <QDragMoveEvent>
@@ -25,6 +26,7 @@
 #include <QImage>
 #include <QFrame>
 #include <QLabel>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QMimeData>
 #include <QMessageBox>
@@ -635,6 +637,10 @@ bool runWorkspaceDropSmokeTest(MainWindow &window) {
   // Exercise the real Save action, translated default filter and package drop;
   // the document-only contract separately removes original source folders.
   {
+    // The earlier drag-preview checks cycle all languages. Restore the
+    // requested lane so each Save dialog really uses a different catalog.
+    if(!check(AppLanguage::apply(originalLanguage,false)&&AppLanguage::current()==originalLanguage,
+              "restore requested UI language before observing its Save dialog"))return false;
     MainWindow portableWindow;portableWindow.show();
     auto *doc=portableWindow.findChild<WorkspaceDocument*>();
     auto *view=portableWindow.findChild<NativeViewport*>(QStringLiteral("nativeViewport"));
@@ -644,18 +650,38 @@ bool runWorkspaceDropSmokeTest(MainWindow &window) {
     const auto package=files.filePath(QStringLiteral("portable.gsw"));
     if(!check(doc->addScenePath(model,&error),"link an external model in the real untitled window"))return false;
     bool selected=false,correctSuffix=false;int errors=0;QTimer drive;
+    QString acceptedName;
     QObject::connect(&drive,&QTimer::timeout,&portableWindow,[&]{
       auto *dialog=qobject_cast<QFileDialog*>(QApplication::activeModalWidget());
-      if(dialog&&!selected){selected=true;correctSuffix=dialog->selectedNameFilter().contains("*.gsw)")&&
+      if(dialog&&!selected){selected=true;correctSuffix=dialog->selectedNameFilter()==
+          QCoreApplication::translate("Workbench","GSW 单文件工程 (*.gsw)")&&dialog->selectedNameFilter().contains("*.gsw)")&&
           !dialog->selectedFiles().isEmpty()&&dialog->selectedFiles().first().endsWith(".gsw",Qt::CaseInsensitive);
-        dialog->setDirectory(files.absolutePath());dialog->selectFile(package);QMetaObject::invokeMethod(dialog,"accept",Qt::QueuedConnection);}
+        auto *name=dialog->findChild<QLineEdit*>(QStringLiteral("fileNameEdit"));
+        auto *buttons=dialog->findChild<QDialogButtonBox*>();
+        auto *confirm=buttons?buttons->button(QDialogButtonBox::Save):nullptr;
+        if(!name||!confirm){++errors;dialog->reject();return;}
+        QObject::connect(dialog,&QDialog::accepted,&portableWindow,[&,dialog]{
+          acceptedName=QFileInfo(dialog->selectedFiles().value(0)).fileName();
+        });
+        // selectFile() is a preselection API: a visible Qt dialog preserves a
+        // focused filename editor. Type in the actual field and press Save.
+        dialog->setDirectory(files.absolutePath());
+        name->setFocus();name->selectAll();name->insert(QFileInfo(package).fileName());
+        QTimer::singleShot(0,confirm,&QPushButton::click);
+        QTimer::singleShot(5000,dialog,&QDialog::reject);
+      }
       else if(auto *box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())){
         ++errors;box->done(box->standardButtons().testFlag(QMessageBox::Discard)?QMessageBox::Discard:QMessageBox::Ok);}
     });
     drive.start(25);save->trigger();drive.stop();
-    if(!check(selected&&correctSuffix&&!errors&&doc->projectFilePath()==package&&
-        files.entryList(QDir::AllEntries|QDir::Hidden|QDir::NoDotAndDotDot)==QStringList{"portable.gsw"}&&
-        readBytes(doc->scenePath())==points,"default Save publishes exactly one self-contained project through the real dialog"))return false;
+    const auto outputNames=files.entryList(QDir::AllEntries|QDir::Hidden|QDir::NoDotAndDotDot);
+    const bool published=selected&&correctSuffix&&!errors&&acceptedName==QStringLiteral("portable.gsw")&&
+        doc->projectFilePath()==package&&outputNames==QStringList{"portable.gsw"}&&
+        readBytes(package).startsWith("PK")&&readBytes(doc->scenePath())==points;
+    if(!published)std::fprintf(stderr,"Workspace save evidence: chooser=%d suffix=%d errors=%d accepted=%s actual=%s entries=%s\n",
+        int(selected),int(correctSuffix),errors,qPrintable(acceptedName),qPrintable(QFileInfo(doc->projectFilePath()).fileName()),qPrintable(outputNames.join('|')));
+    if(!check(published,"default Save publishes exactly one self-contained project through the real dialog"))return false;
+    std::fprintf(stderr,"PORTABLE_SAVE_LOCALE %s\n",qPrintable(AppLanguage::current()));
     const auto moved=temporary.filePath(QStringLiteral("moved-package.gsw"));if(!QFile::copy(package,moved))return false;
     drive.start(25);auto opened=dropUrls(*view,{QUrl::fromLocalFile(moved)});drive.stop();
     if(!check(!errors&&opened.entered&&opened.dropped&&doc->projectFilePath()==moved&&doc->scenePath()!=model&&

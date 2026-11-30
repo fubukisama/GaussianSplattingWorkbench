@@ -1,12 +1,6 @@
 name: Native Single File Project UI
 on:
   workflow_dispatch:
-    inputs:
-      mode:
-        description: Run the exact default-save UI or diagnose the original fixed witness
-        type: choice
-        options: [acceptance, original-diagnostic]
-        default: acceptance
 permissions:
   contents: read
 jobs:
@@ -15,7 +9,6 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 40
     env:
-      MODE: ${{ inputs.mode }}
       QT_FORCE_STDERR_LOGGING: "1"
       PYTHONUTF8: "1"
     steps:
@@ -34,12 +27,8 @@ jobs:
           $ErrorActionPreference='Stop'
           if((git rev-parse HEAD).Trim() -cne $env:GITHUB_SHA -or @(git status --porcelain).Count){throw 'Source changed'}
           $driver=(git rev-parse HEAD:native/src/WorkspaceDropSmokeTest.cpp).Trim()
-          if($env:MODE -ceq 'original-diagnostic'){
-            & $env:QA_PYTHON -I -B .github/qa/portable-project/observe_save_dialog.py
-            if($LASTEXITCODE -or (@(git diff --name-only) -join ',') -cne 'native/src/WorkspaceDropSmokeTest.cpp'){throw 'Only the bound original observation may be instrumented'}
-          }
           New-Item -ItemType Directory package-ui-evidence | Out-Null
-          @{source=$env:GITHUB_SHA;mode=$env:MODE;run=$env:GITHUB_RUN_ID;driver=$driver;observedDriver=(git hash-object -- native/src/WorkspaceDropSmokeTest.cpp).Trim()} |
+          @{source=$env:GITHUB_SHA;mode='acceptance';run=$env:GITHUB_RUN_ID;driver=$driver;observedDriver=(git hash-object -- native/src/WorkspaceDropSmokeTest.cpp).Trim()} |
             ConvertTo-Json | Set-Content package-ui-evidence/source.json
           & $env:QA_PYTHON -m pip install -r scripts/requirements-native-checks.txt
           if($LASTEXITCODE){throw 'Python dependencies'}
@@ -59,21 +48,13 @@ jobs:
         run: |
           ./scripts/setup_native_ci_display.ps1
           ./scripts/setup_native_ci_graphics.ps1
-          if($env:MODE -ceq 'original-diagnostic'){
-            foreach($driver in @('api','typed')){
-              $env:GSW_PORTABLE_QA_INPUT=$driver
-              $log="package-ui-evidence/$driver.log"
-              ctest --test-dir native/build-package-ui -C Release --no-tests=error --verbose --output-on-failure --output-log $log -R '^native_workspace_drop_zh_CN$'
-              $code=$LASTEXITCODE;$text=Get-Content $log -Raw
-              if(!$text.Contains('PORTABLE_DIALOG_OBSERVATION')){throw 'No actual dialog evidence'}
-              if($driver -ceq 'api' -and ($code -eq 0 -or !$text.Contains('Workspace drop FAIL: default Save publishes'))){throw 'Original GUI mismatch not reproduced'}
-            }
-            exit 0  # diagnostic only; not acceptance
-          }
           $log='package-ui-evidence/accepted.log'
           ctest --test-dir native/build-package-ui -C Release --no-tests=error --verbose --output-on-failure --output-log $log -R '^native_workspace_drop_(zh_CN|en_US|ja_JP)$'
           if($LASTEXITCODE){throw 'Actual localized Save failed'}
           $text=Get-Content $log -Raw
+          foreach($language in @('zh_CN','en_US','ja_JP')){
+            if(([regex]::Matches($text,"PORTABLE_SAVE_LOCALE $language")).Count -ne 1){throw "Actual Save was not tested in $language"}
+          }
           if(([regex]::Matches($text,'Workspace drop PASS: default Save publishes exactly one self-contained project')).Count -ne 3 -or
              ([regex]::Matches($text,'Workspace drop PASS: dropping a moved package opens its embedded model')).Count -ne 3){throw 'Missing Save or reopen outcome'}
       - uses: actions/upload-artifact@v7

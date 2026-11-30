@@ -42,6 +42,7 @@ separate claims.
   camera/texture assets. Move it and reopen it without the original folders.
   Old JSON-plus-folder projects still open and convert without being deleted.
   Incomplete writes do not replace the last save. [Format and limits](docs/PORTABLE_PROJECTS.md).
+  [Implementation](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/98382c919b444b2087ec0ca06c5c595b0d18e4d2).
 
 ## 2026-11-29
 
