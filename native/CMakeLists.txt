@@ -4,7 +4,7 @@ project(
   GaussianSceneWorkbenchNative
   VERSION 0.3.9
   DESCRIPTION "Native desktop workspace for Gaussian scene reconstruction"
-  LANGUAGES CXX
+  LANGUAGES C CXX
 )
 
 set(CMAKE_CXX_STANDARD 20)
@@ -36,6 +36,17 @@ find_package(Qt6 REQUIRED COMPONENTS LinguistTools)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 qt_standard_project_setup()
 
+# Reuse the bundled miniz implementation. Project ZIP64 I/O is streamed by
+# QFile callbacks; it does not require the training Python or a new runtime DLL.
+add_library(gsw_project_zip STATIC third_party/miniz/miniz.c)
+set_target_properties(gsw_project_zip PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
+add_library(gsw_project_package STATIC src/PortableProject.cpp src/PortableProject.h
+  src/RecoveryStore.cpp src/UntitledWorkspaceStorage.cpp)
+target_include_directories(gsw_project_package PRIVATE third_party/miniz)
+target_link_libraries(gsw_project_package PUBLIC Qt6::Gui PRIVATE gsw_project_zip)
+if(MSVC)
+  target_compile_options(gsw_project_package PRIVATE /utf-8 /Zc:__cplusplus /permissive-)
+endif()
 add_library(gsw_sibr_fps_counter STATIC
   third_party/sibr-fps-counter/FPSCounter.cpp
   third_party/sibr-fps-counter/FPSCounter.hpp)
@@ -2267,3 +2278,21 @@ foreach(quality_consumer GaussianSceneWorkbench gsw_native_tests gsw_model_expor
     target_link_libraries(${quality_consumer} PRIVATE gsw_quality_mip_contract)
   endif()
 endforeach()
+
+foreach(document_consumer GaussianSceneWorkbench gsw_native_tests gsw_mesh_geometry_dialog_ui_tests
+    gsw_workspace_scene_format_tests gsw_generation_history_tests)
+  if(TARGET ${document_consumer})
+    target_link_libraries(${document_consumer} PRIVATE gsw_project_package)
+  endif()
+endforeach()
+if(BUILD_TESTING AND TARGET Qt6::Test)
+  qt_add_executable(gsw_project_package_tests tests/PortableProjectTests.cpp src/WorkspaceDocument.cpp src/WorkspaceDocument.h src/ExternalBackupStore.cpp)
+  target_include_directories(gsw_project_package_tests PRIVATE src)
+  target_link_libraries(gsw_project_package_tests PRIVATE gsw_project_package Qt6::Test)
+  if(MSVC)
+    target_compile_options(gsw_project_package_tests PRIVATE /utf-8 /Zc:__cplusplus /permissive-)
+  endif()
+  add_test(NAME native_portable_project COMMAND gsw_project_package_tests)
+  set_tests_properties(native_portable_project PROPERTIES TIMEOUT 90
+    ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
+endif()

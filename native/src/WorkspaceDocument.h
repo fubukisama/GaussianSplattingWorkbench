@@ -1,6 +1,8 @@
 #pragma once
 
 #include "SceneObject.h"
+#include "PortableProject.h"
+#include "RecoveryStore.h"
 #include <QJsonArray>
 #include <QJsonObject>
 
@@ -10,6 +12,7 @@
 #include <QString>
 #include <QStringList>
 #include <QVector3D>
+#include <utility>
 
 namespace gsw {
 
@@ -56,6 +59,15 @@ public:
   [[nodiscard]] QString projectName() const;
   [[nodiscard]] QString rootPath() const;
   [[nodiscard]] QString projectFilePath() const;
+  [[nodiscard]] const std::optional<RecoveryWorkspace> &packageSession() const { return mPackageSession; }
+  [[nodiscard]] bool ownsPackageSession(const RecoveryWorkspace &s) const {
+    return mPackageLease && mPackageSession && s.sessionId==mPackageSession->sessionId && s.rootPath==mPackageSession->rootPath;
+  }
+  [[nodiscard]] QString workingManifestPath() const;
+  void setPackageProgress(portable::Progress progress) { mPackageProgress=std::move(progress); }
+  bool restorePackageSession(const RecoveryWorkspace &session, QString *errorMessage = nullptr);
+  bool reloadWorkingState(QString *errorMessage = nullptr);
+  bool restorePackageSnapshot(const QByteArray &snapshot, QString *errorMessage = nullptr);
   [[nodiscard]] QString datasetPath() const;
   [[nodiscard]] QString cameraDatasetPath() const;
   [[nodiscard]] QString cameraDatasetIdentity() const;
@@ -138,6 +150,10 @@ signals:
   void viewportGridSettingsChanged();
 
 private:
+  bool applyManifest(const QJsonObject &state, const QString &filePath,
+                     const std::optional<RecoveryWorkspace> &session, const QString &publicPath,
+                     bool recovered, QString *error);
+  bool savePackage(const QString &file, QString *error);
   void setModified(bool modified);
   QString resolvePortablePath(const QString &storedPath) const;
   void storeActiveScene();
@@ -145,6 +161,10 @@ private:
   QString mProjectName;
   QString mRootPath;
   QString mProjectFilePath;
+  std::optional<RecoveryWorkspace> mPackageSession;
+  std::shared_ptr<QLockFile> mPackageLease;
+  QString mPackageRevision;
+  portable::Progress mPackageProgress;
   QString mDatasetPath;
   QJsonObject mCameraDatasetInfo;
   QJsonObject mViewportGridSettings;

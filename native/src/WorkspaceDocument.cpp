@@ -1,6 +1,7 @@
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include "WorkspaceDocument.h"
+#include "UntitledWorkspaceStorage.h"
 #include "ViewportGridSettings.h"
 
 #include <QDateTime>
@@ -629,6 +630,7 @@ bool WorkspaceDocument::create(const QString &rootPath, QString *errorMessage) {
     mProjectName = QStringLiteral("Gaussian Scene Project");
   }
   mProjectFilePath.clear();
+  mPackageSession.reset(); mPackageLease.reset(); mPackageRevision.clear();
   mDatasetPath.clear();
   mCameraDatasetInfo = {};
   mViewportGridSettings = {};
@@ -664,6 +666,7 @@ bool WorkspaceDocument::createUntitled(const QString &workingRoot,
   mProjectName = displayName.trimmed().isEmpty() ? QCoreApplication::translate("Workbench", "Untitled Project")
                                                  : displayName.trimmed();
   mProjectFilePath.clear();
+  mPackageSession.reset(); mPackageLease.reset(); mPackageRevision.clear();
   mDatasetPath.clear();
   mCameraDatasetInfo = {};
   mViewportGridSettings = {};
@@ -685,6 +688,19 @@ bool WorkspaceDocument::createUntitled(const QString &workingRoot,
 }
 
 bool WorkspaceDocument::load(const QString &filePath, QString *errorMessage) {
+  if (portable::isFile(filePath) && !portable::legacyJson(filePath)) {
+    const auto base=defaultUntitledWorkspaceBase(errorMessage); if(base.isEmpty())return false;
+    RecoveryStore store(base); const auto session=store.beginWorkspace(projectStem(filePath),errorMessage);
+    if(!session)return false;
+    auto lease=store.lockPackageSession(*session,errorMessage);if(!lease){(void)store.discardWorkspace(*session);return false;}
+    QJsonObject state;
+    if(!portable::open(filePath,session->rootPath,&state,errorMessage,mPackageProgress) ||
+       !applyManifest(state,portable::workingManifest(session->rootPath),session,filePath,false,errorMessage)){
+      lease.reset();(void)store.discardWorkspace(*session);return false;
+    }
+    mPackageLease=std::move(lease);
+    return true;
+  }
   QFile file(filePath);
   if (!file.open(QIODevice::ReadOnly)) {
     assignError(errorMessage,
@@ -701,7 +717,42 @@ bool WorkspaceDocument::load(const QString &filePath, QString *errorMessage) {
     return false;
   }
 
-  const QJsonObject root = document.object();
+  return applyManifest(document.object(),filePath,{},filePath,false,errorMessage);
+}
+
+QString WorkspaceDocument::workingManifestPath() const {
+  return mPackageSession ? portable::workingManifest(mRootPath) : mProjectFilePath;
+}
+
+bool WorkspaceDocument::restorePackageSession(const RecoveryWorkspace &session,QString *error) {
+  auto lease=mPackageLease;
+  if(!ownsPackageSession(session)){
+    const auto base=defaultUntitledWorkspaceBase(error);if(base.isEmpty())return false;
+    lease=RecoveryStore(base).lockPackageSession(session,error);if(!lease)return false;
+  }
+  const auto path=portable::workingManifest(session.rootPath); QFile f(path);
+  if(!portable::isFile(session.projectFilePath)||!f.open(QIODevice::ReadOnly)||f.size()>16*1024*1024){
+    assignError(error,QCoreApplication::translate("Workbench","无法打开工程恢复工作区：%1").arg(path));return false;
+  }
+  if(!applyManifest(QJsonDocument::fromJson(f.readAll()).object(),path,session,session.projectFilePath,true,error))return false;
+  mPackageLease=std::move(lease);return true;
+}
+bool WorkspaceDocument::reloadWorkingState(QString *error) {
+  if(!mPackageSession)return load(mProjectFilePath,error);
+  auto s=*mPackageSession;s.projectFilePath=mProjectFilePath;return restorePackageSession(s,error);
+}
+bool WorkspaceDocument::restorePackageSnapshot(const QByteArray &snapshot,QString *error) {
+  auto state=QJsonDocument::fromJson(snapshot).object();
+  if(!mPackageSession||state.value("rootPath").toString().isEmpty()||
+      !pathsEqual(state.value("rootPath").toString(),mRootPath)||state.contains("pendingDataRoot")){
+    assignError(error,QCoreApplication::translate("Workbench","工程恢复工作区不匹配。"));return false;
+  }
+  state["packageRevision"]=mPackageRevision;state["packageFormat"]="gsw.portable_project/1";state["rootPath"]=".";
+  if(!applyManifest(state,workingManifestPath(),mPackageSession,mProjectFilePath,true,error))return false;
+  return saveManifest({},error);
+}
+bool WorkspaceDocument::applyManifest(const QJsonObject &root,const QString &filePath,
+    const std::optional<RecoveryWorkspace> &session,const QString &publicPath,bool recovered,QString *errorMessage) {
   const int schemaVersion = root.value(QStringLiteral("schemaVersion")).toInt();
   if (schemaVersion != 1) {
     assignError(
@@ -735,7 +786,15 @@ bool WorkspaceDocument::load(const QString &filePath, QString *errorMessage) {
   QJsonArray loadedWorkflowArtifacts;
   if (!workflowRecordsFromJson(root.value(QStringLiteral("workflowArtifacts")),
                                &loadedWorkflowArtifacts, errorMessage)) return false;
-  mProjectFilePath = loadedProjectFilePath;
+  if(session && (!pathsEqual(loadedRootPath,session->rootPath)||storedRoot!="."||root.contains("pendingDataRoot")||
+                 root.value("packageFormat")!="gsw.portable_project/1"||QUuid(root.value("packageRevision").toString()).isNull())){
+    assignError(errorMessage,QCoreApplication::translate("Workbench","工程恢复工作区不匹配。"));return false;
+  }
+  mProjectFilePath = normalizedAbsolutePath(publicPath);
+  mPackageSession=session;
+  if(!session)mPackageLease.reset();
+  if(mPackageSession)mPackageSession->projectFilePath=mProjectFilePath;
+  mPackageRevision=mPackageSession?root.value("packageRevision").toString():QString();
   mRootPath = loadedRootPath;
   mWorkflowArtifacts = loadedWorkflowArtifacts;
   mViewportGridSettings = loadedGridSettings;
@@ -767,10 +826,38 @@ bool WorkspaceDocument::load(const QString &filePath, QString *errorMessage) {
   mImageCount = countDatasetImages(mDatasetPath);
   mSceneMetadata = inspectPly(mScenePath);
   restoreSceneCollection(root.value(QStringLiteral("sceneCollection")).toObject());
-  setModified(false);
+  setModified(recovered);
   emit viewportGridSettingsChanged();
   emit changed();
   return true;
+}
+
+bool WorkspaceDocument::savePackage(const QString &target,QString *error) {
+  if(error)error->clear();
+  if(portable::legacyJson(target)){
+    assignError(error,QCoreApplication::translate("Workbench","旧工程清单不会被替换，请选择新的 .gsw 文件名。"));return false;
+  }
+  const bool same=mPackageSession && pathsEqual(target,mProjectFilePath);
+  // Data newly linked since opening is adopted into a fresh owned working
+  // tree. Ordinary repeated Save streams straight from the current tree.
+  bool stage=!same || (!mDatasetPath.isEmpty()&&!relativePathInside(mRootPath,mDatasetPath)) ||
+             (!mScenePath.isEmpty()&&!relativePathInside(mRootPath,mScenePath));
+  for(const auto &o:sceneObjects())stage|=!relativePathInside(mRootPath,o.path);
+  const auto base=defaultUntitledWorkspaceBase(error);if(base.isEmpty())return false;
+  RecoveryStore store(base); auto session=stage?store.beginWorkspace(projectStem(target),error):mPackageSession;
+  if(!session)return false;
+  auto lease=stage?store.lockPackageSession(*session,error):mPackageLease;
+  if(!lease){if(stage)(void)store.discardWorkspace(*session);return false;}
+  auto state=QJsonDocument::fromJson(recoveryManifestJson()).object();
+  if(!same)state["projectName"]=projectStem(target);
+  QJsonObject published;
+  if(!portable::save(target,mRootPath,workingManifestPath(),state,same?mPackageRevision:QString(),
+          stage?session->rootPath:QString(),&published,error,mPackageProgress)){
+    if(stage){lease.reset();(void)store.discardWorkspace(*session);}
+    return false;
+  }
+  if(!applyManifest(published,portable::workingManifest(session->rootPath),session,target,false,error))return false;
+  mPackageLease=std::move(lease);return true;
 }
 
 bool WorkspaceDocument::save(const QString &filePath, QString *errorMessage) {
@@ -781,6 +868,7 @@ bool WorkspaceDocument::save(const QString &filePath, QString *errorMessage) {
 
   const QString targetPath =
       filePath.isEmpty() ? mProjectFilePath : normalizedAbsolutePath(filePath);
+  if(portable::isFile(targetPath))return savePackage(targetPath,errorMessage);
   if (targetPath.isEmpty()) {
     assignError(errorMessage, QCoreApplication::translate("Workbench", "A project file path is required."));
     return false;
@@ -907,6 +995,7 @@ bool WorkspaceDocument::save(const QString &filePath, QString *errorMessage) {
   mProjectName = savedProjectName;
   mRootPath = savedRootPath;
   mProjectFilePath = targetPath;
+  mPackageSession.reset();mPackageLease.reset();mPackageRevision.clear();
   mDatasetPath = savedDatasetPath;
   mCameraDatasetInfo = cameraInfoWithPortablePath(mCameraDatasetInfo, oldRootPath, savedRootPath, false);
   mScenePath = savedScenePath;
@@ -926,6 +1015,16 @@ bool WorkspaceDocument::saveManifest(const QString &filePath,
 
   const QString targetPath =
       filePath.isEmpty() ? mProjectFilePath : normalizedAbsolutePath(filePath);
+  if(portable::isFile(targetPath) &&
+     (mPackageSession || (QFileInfo::exists(targetPath) && !portable::legacyJson(targetPath)))){
+    if(!mPackageSession||!pathsEqual(targetPath,mProjectFilePath)){
+      assignError(errorMessage,QCoreApplication::translate("Workbench","任务结束后才能保存完整的单文件工程。"));return false;
+    }
+    auto state=QJsonDocument::fromJson(recoveryManifestJson()).object();
+    state["rootPath"]=".";state["packageRevision"]=mPackageRevision;state["packageFormat"]="gsw.portable_project/1";
+    if(!portable::writeWorking(mRootPath,state,errorMessage))return false;
+    setModified(true);return true; // a local autosave is not a published project
+  }
   if (targetPath.isEmpty()) {
     assignError(errorMessage, QCoreApplication::translate("Workbench", "A project file path is required."));
     return false;
@@ -1032,6 +1131,7 @@ QByteArray WorkspaceDocument::recoveryManifestJson() const {
     return {};
   }
   QJsonObject root;
+  if(mPackageSession){root["packageRevision"]=mPackageRevision;root["packageFormat"]="gsw.portable_project/1";}
   root.insert(QStringLiteral("schemaVersion"), 1);
   root.insert(QStringLiteral("application"),
               QStringLiteral("Gaussian Scene Workbench"));

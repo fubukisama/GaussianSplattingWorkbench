@@ -76,6 +76,7 @@
 #include <QFormLayout>
 #include <QFrame>
 #include <QEventLoop>
+#include <QElapsedTimer>
 #include <QFutureWatcher>
 #include <QGuiApplication>
 #include <QHBoxLayout>
@@ -142,6 +143,26 @@
 namespace gsw {
 
 namespace {
+class ProjectFileProgress final {
+public:
+  ProjectFileProgress(WorkspaceDocument &document,QWidget *parent,const QString &label)
+      :doc(document),dialog(label,QCoreApplication::translate("Workbench","取消"),0,1000,parent){
+    dialog.setWindowModality(Qt::ApplicationModal);dialog.setMinimumDuration(500);
+    dialog.setAutoClose(false);dialog.setAutoReset(false);timer.start();dialog.setValue(0);
+    doc.setPackageProgress([this](qint64 count,qint64 total){
+      if(timer.elapsed()>=100){
+        timer.restart();
+        if(total>0){dialog.setRange(0,1000);dialog.setValue(int(std::clamp(double(count)/double(total),0.,1.)*1000));}
+        else dialog.setRange(0,0);
+        QCoreApplication::processEvents(QEventLoop::AllEvents,4);
+      }
+      return !dialog.wasCanceled();
+    });
+  }
+  ~ProjectFileProgress(){doc.setPackageProgress({});}
+private:
+  WorkspaceDocument &doc; QProgressDialog dialog; QElapsedTimer timer;
+};
 constexpr int kDockLayoutStateVersion = 5;
 constexpr int kDefaultTaskDockHeight = 105;
 constexpr int kWorkbenchTreeIconRole = Qt::UserRole + 20;
@@ -1219,6 +1240,10 @@ void MainWindow::resizeEvent(QResizeEvent *event) {
 }
 
 bool MainWindow::openProjectFile(const QString &filePath) {
+  return openProjectFileImpl(filePath,nullptr);
+}
+bool MainWindow::openProjectFileImpl(const QString &filePath,const RecoveryWorkspace *recovery) {
+  if(mPackageIoBusy)return false;
   if (mProcessSupervisor.isRunning()) {
     QMessageBox::information(
         this, QCoreApplication::translate("Workbench", "任务仍在运行"),
@@ -1230,7 +1255,15 @@ bool MainWindow::openProjectFile(const QString &filePath) {
   }
   mSuppressSnapshots = true;
   QString error;
-  if (!mWorkspace.load(filePath, &error)) {
+  bool loaded=false;
+  {
+    QScopedValueRollback<bool> guard(mPackageIoBusy,true);
+    std::unique_ptr<ProjectFileProgress> progress;
+    if(portable::isFile(filePath)&&!portable::legacyJson(filePath))progress=std::make_unique<ProjectFileProgress>(mWorkspace,this,
+        QCoreApplication::translate("Workbench","正在校验并打开单文件工程…"));
+    loaded=recovery?mWorkspace.restorePackageSession(*recovery,&error):mWorkspace.load(filePath,&error);
+  }
+  if (!loaded) {
     mSuppressSnapshots = false;
     showError(QCoreApplication::translate("Workbench", "无法打开工程"), error);
     return false;
@@ -1246,6 +1279,7 @@ bool MainWindow::openProjectFile(const QString &filePath) {
           QCoreApplication::translate("Workbench", "旧恢复工作区清理失败：%1").arg(discardError));
     }
   }
+  if(mWorkspace.packageSession())mCurrentRecovery=mWorkspace.packageSession();
   mRecoveryBlocked = true;
   updateWorkspaceUi();
   statusBar()->showMessage(QCoreApplication::translate("Workbench", "正在检查未完成的导入事务…"));
@@ -1281,7 +1315,7 @@ bool MainWindow::openProjectFile(const QString &filePath) {
     }
   }
 
-  if (mRecoveryStore != nullptr &&
+  if ((!mWorkspace.packageSession() || recovery) && mRecoveryStore != nullptr &&
       !mWorkspace.projectFilePath().isEmpty() &&
       !mWorkspace.hasPendingDataMigration()) {
     QString snapshotError;
@@ -1316,6 +1350,10 @@ bool MainWindow::openProjectFile(const QString &filePath) {
                           QStringLiteral("yyyy-MM-dd HH:mm:ss"))),
                   QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
           if (recoverSnapshot == QMessageBox::Yes) {
+            if(mWorkspace.packageSession()){
+              if(!mWorkspace.restorePackageSnapshot(snapshotJson,&snapshotError))
+                showError(QCoreApplication::translate("Workbench","无法恢复自动快照"),snapshotError);
+            } else {
             const QFileInfo currentProjectFile(
                 mWorkspace.projectFilePath());
             QString stem = currentProjectFile.fileName();
@@ -1342,6 +1380,7 @@ bool MainWindow::openProjectFile(const QString &filePath) {
               showError(QCoreApplication::translate("Workbench", "无法恢复自动快照"),
                         snapshotError);
             }
+            }
           }
         }
       }
@@ -1365,6 +1404,7 @@ bool MainWindow::openProjectFile(const QString &filePath) {
             .arg(trainingRecoveryError));
   }
   mSuppressSnapshots = false;
+  checkpointCurrentRecovery();
   snapshotCurrentProject();
   updateWorkspaceUi();
   appendTaskEvent(
@@ -1373,6 +1413,7 @@ bool MainWindow::openProjectFile(const QString &filePath) {
 }
 
 void MainWindow::closeEvent(QCloseEvent *event) {
+  if(mPackageIoBusy){event->ignore();return;}
   setNativeUpdateCloseAccepted(this, false);
   if (mClosePending) {
     if (mProcessSupervisor.isRunning()) {
@@ -1462,7 +1503,7 @@ void MainWindow::createActions() {
   connect(mOpenProjectAction, &QAction::triggered, this, [this]() {
     const QString filePath = QFileDialog::getOpenFileName(
         this, QCoreApplication::translate("Workbench", "打开 Gaussian Splatting Workbench 工程"), {},
-        QCoreApplication::translate("Workbench", "GSW Project (*.gsw.json);;JSON (*.json);;All files (*.*)"));
+        QCoreApplication::translate("Workbench", "GSW 工程 (*.gsw *.gsw.json *.gswjson);;JSON (*.json);;所有文件 (*.*)"));
     if (!filePath.isEmpty()) {
       openProjectFile(filePath);
     }
@@ -4740,7 +4781,8 @@ bool MainWindow::beginUntitledProject(const QString &displayName,
 }
 
 void MainWindow::checkpointCurrentRecovery() {
-  if (mRecoveryStore == nullptr || !mCurrentRecovery.has_value()) {
+  if (mSuppressSnapshots || mRecoveryStore == nullptr || !mCurrentRecovery.has_value() ||
+      !pathsReferToSameLocation(mCurrentRecovery->rootPath,mWorkspace.rootPath())) {
     return;
   }
   mCurrentRecovery->displayName = mWorkspace.projectName();
@@ -4798,7 +4840,7 @@ bool MainWindow::discardCurrentRecovery(QString *errorMessage) {
     return false;
   }
   const RecoveryWorkspace recovery = *mCurrentRecovery;
-  if (!mRecoveryStore->discardWorkspace(recovery, errorMessage)) {
+  if (!mRecoveryStore->discardWorkspace(recovery, errorMessage,mWorkspace.ownsPackageSession(recovery))) {
     return false;
   }
   mCurrentRecovery.reset();
@@ -4953,6 +4995,10 @@ void MainWindow::showRecoveryCenter(const bool startupPrompt) {
 
 bool MainWindow::restoreRecoveryWorkspace(
     const RecoveryWorkspace &workspace) {
+  // Recover the private working state, not an older published package.
+  if(portable::isFile(workspace.projectFilePath) &&
+      QFileInfo(portable::workingManifest(workspace.rootPath)).isFile())
+    return openProjectFileImpl(workspace.projectFilePath,&workspace);
   if (!workspace.projectFilePath.isEmpty() &&
       QFileInfo::exists(workspace.projectFilePath)) {
     if (!openProjectFile(workspace.projectFilePath)) {
@@ -5147,6 +5193,13 @@ void MainWindow::showSnapshotHistory() {
   }
 
   const ProjectSnapshot selected = snapshots.at(selectedListRows(table).first().data(Qt::UserRole).toInt());
+  if(mWorkspace.packageSession()){
+    const auto state=mRecoveryStore->projectSnapshotJson(selected,&error);
+    if(state.isEmpty()||!mWorkspace.restorePackageSnapshot(state,&error))
+      showError(QCoreApplication::translate("Workbench","无法恢复工程快照"),error);
+    else appendTaskEvent(QCoreApplication::translate("Workbench","快照已恢复到工作区；保存工程后才会更新单文件。"));
+    return;
+  }
   const QFileInfo currentProject(mWorkspace.projectFilePath());
   QString projectStemName = currentProject.fileName();
   const QString suffix = QStringLiteral(".gsw.json");
@@ -5393,6 +5446,7 @@ void MainWindow::showExternalBackups() {
 }
 
 bool MainWindow::saveProject(const bool forceChoosePath) {
+  if(mPackageIoBusy)return false;
   if (!ensureProjectRecoveryReady()) {
     return false;
   }
@@ -5402,6 +5456,16 @@ bool MainWindow::saveProject(const bool forceChoosePath) {
   const bool taskRunning = mProcessSupervisor.isRunning() ||
       ProcessSupervisor::hasUnfinishedTraining(QDir(mWorkspace.rootPath())
           .filePath(QStringLiteral(".gsw/jobs/training"))) || ProcessSupervisor::hasUnfinishedBatches(mWorkspace.rootPath());
+  if(taskRunning && (forceChoosePath||mWorkspace.isUntitled()||mWorkspace.packageSession())){
+    QString why;
+    if(mWorkspace.packageSession() && !mWorkspace.saveManifest({},&why)){
+      showError(QCoreApplication::translate("Workbench","无法保存工程"),why);return false;
+    }
+    checkpointCurrentRecovery();snapshotCurrentProject();
+    QMessageBox::information(this,QCoreApplication::translate("Workbench","任务仍在运行"),
+        QCoreApplication::translate("Workbench","已保留当前工作区。任务仍在写入数据，请在任务结束后保存完整的单文件工程；上次保存的文件未更改。"));
+    return false;
+  }
   if (taskRunning && forceChoosePath && mWorkspace.hasPendingDataMigration()) {
     QMessageBox::information(
         this, QCoreApplication::translate("Workbench", "工程另存正在等待迁移"),
@@ -5422,15 +5486,19 @@ bool MainWindow::saveProject(const bool forceChoosePath) {
     }
   }
   QString target = mWorkspace.projectFilePath();
-  if (forceChoosePath || target.isEmpty()) {
+  if (forceChoosePath || target.isEmpty() || (!taskRunning && !mWorkspace.packageSession())) {
     target = QFileDialog::getSaveFileName(
         this, QCoreApplication::translate("Workbench", "保存工程"), suggestedProjectFilePath(),
-        QCoreApplication::translate("Workbench", "GSW Project (*.gsw.json)"));
+        QCoreApplication::translate("Workbench", "GSW 单文件工程 (*.gsw)"));
     if (target.isEmpty()) {
       return false;
     }
-    if (!target.endsWith(QStringLiteral(".gsw.json"), Qt::CaseInsensitive)) {
-      target += QStringLiteral(".gsw.json");
+    if (!portable::isFile(target)) {
+      if(target.endsWith(QStringLiteral(".gsw.json"),Qt::CaseInsensitive))target.chop(9);
+      target += QStringLiteral(".gsw");
+      if(QFileInfo::exists(target) && QMessageBox::question(this,QCoreApplication::translate("Workbench","保存工程"),
+          QCoreApplication::translate("Workbench","目标工程已存在。替换 %1？").arg(QDir::toNativeSeparators(target)),
+          QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes)return false;
     }
   }
   QString error;
@@ -5439,14 +5507,21 @@ bool MainWindow::saveProject(const bool forceChoosePath) {
                                : QCoreApplication::translate("Workbench", "正在保存工程与托管数据…"));
   QApplication::setOverrideCursor(Qt::WaitCursor);
   const QString oldRoot = mWorkspace.rootPath();
-  const bool saved = taskRunning ? mWorkspace.saveManifest(target, &error)
-                                 : mWorkspace.save(target, &error);
+  bool saved=false;
+  {
+    QScopedValueRollback<bool> guard(mPackageIoBusy,true);
+    std::unique_ptr<ProjectFileProgress> progress;
+    if(portable::isFile(target))progress=std::make_unique<ProjectFileProgress>(mWorkspace,this,
+        QCoreApplication::translate("Workbench","正在将照片、模型和工程数据写入单文件…"));
+    saved=taskRunning?mWorkspace.saveManifest(target,&error):mWorkspace.save(target,&error);
+  }
   QApplication::restoreOverrideCursor();
   statusBar()->clearMessage();
   if (!saved) {
     showError(QCoreApplication::translate("Workbench", "无法保存工程"), error);
     return false;
   }
+  if(!error.isEmpty())appendTaskEvent(error);
   remapTaskOutputDirectories(oldRoot, mWorkspace.rootPath());
   if (!taskRunning && !mWorkspace.isUntitled() &&
       !mWorkspace.hasPendingDataMigration()) {
@@ -5454,7 +5529,8 @@ bool MainWindow::saveProject(const bool forceChoosePath) {
         !pathsReferToSameLocation(mCurrentRecovery->rootPath,
                                   mWorkspace.rootPath())) {
       QString discardError;
-      if (!completeCurrentRecovery(mWorkspace.rootPath(), &discardError)) {
+      if (!(mWorkspace.packageSession()?discardCurrentRecovery(&discardError):
+            completeCurrentRecovery(mWorkspace.rootPath(), &discardError))) {
         appendTaskEvent(
             QCoreApplication::translate("Workbench", "已保存工程，但恢复工作区清理失败：%1")
                 .arg(discardError));
@@ -5464,6 +5540,9 @@ bool MainWindow::saveProject(const bool forceChoosePath) {
   QSettings settings;
   settings.setValue(QStringLiteral("project/lastSaveDirectory"),
                     QFileInfo(target).absolutePath());
+  if(mWorkspace.packageSession()){
+    mCurrentRecovery=mWorkspace.packageSession();checkpointCurrentRecovery();
+  }
   snapshotCurrentProject();
   if (!taskRunning && !mWorkspace.hasPendingDataMigration()) {
     startExternalBackup(false);
@@ -5476,6 +5555,8 @@ bool MainWindow::saveProject(const bool forceChoosePath) {
                   .arg(QDir::toNativeSeparators(target))
             : QCoreApplication::translate("Workbench", "工程状态已保存：%1；后台任务继续运行。")
                   .arg(QDir::toNativeSeparators(target)));
+  } else if(mWorkspace.packageSession()){
+    appendTaskEvent(QCoreApplication::translate("Workbench","单文件工程已保存：%1").arg(QDir::toNativeSeparators(target)));
   } else {
     appendTaskEvent(QCoreApplication::translate("Workbench", "工程已保存：%1（数据：%2）")
                         .arg(QDir::toNativeSeparators(target),
@@ -5938,7 +6019,7 @@ bool MainWindow::recoverInterruptedProjectImports(QString *errorMessage) {
 
   if (!mWorkspace.projectFilePath().isEmpty()) {
     QString reloadError;
-    if (!mWorkspace.load(mWorkspace.projectFilePath(), &reloadError)) {
+    if (!mWorkspace.reloadWorkingState(&reloadError)) {
       if (errorMessage != nullptr) {
         *errorMessage = QCoreApplication::translate("Workbench", "导入事务已恢复，但无法重新载入工程：%1")
                             .arg(reloadError);
@@ -8617,7 +8698,13 @@ QString MainWindow::findTrainingPython(const QString &repositoryRoot) const {
 
 QString MainWindow::suggestedProjectFilePath() const {
   if (!mWorkspace.projectFilePath().isEmpty()) {
-    return mWorkspace.projectFilePath();
+    const QFileInfo current(mWorkspace.projectFilePath());
+    if(mWorkspace.packageSession())return current.absoluteFilePath();
+    if(portable::isFile(current.fileName()))return current.dir().filePath(current.completeBaseName()+QStringLiteral(" (2).gsw"));
+    QString stem=current.fileName();
+    if(stem.endsWith(QStringLiteral(".gsw.json"),Qt::CaseInsensitive))stem.chop(9);
+    else stem=current.completeBaseName();
+    return current.dir().filePath(stem+QStringLiteral(".gsw"));
   }
 
   QSettings settings;
@@ -8630,7 +8717,7 @@ QString MainWindow::suggestedProjectFilePath() const {
                     : QFileInfo(mWorkspace.rootPath()).absolutePath();
   }
   return QDir(directory).filePath(safeFileName(mWorkspace.projectName()) +
-                                  QStringLiteral(".gsw.json"));
+                                  QStringLiteral(".gsw"));
 }
 
 } // namespace gsw

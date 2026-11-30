@@ -33,7 +33,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -Type Directory package-evidence | Out-Null
-          @{source=$env:GITHUB_SHA;expectation=$env:EXPECT;run=$env:GITHUB_RUN_ID;driver=(git rev-parse HEAD:.github/qa/portable-project/roundtrip.cpp).Trim()} | ConvertTo-Json | Set-Content package-evidence/source.json
+          @{source=$env:GITHUB_SHA;expectation=$env:EXPECT;run=$env:GITHUB_RUN_ID;driver=(git rev-parse HEAD:native/tests/PortableProjectTests.cpp).Trim()} | ConvertTo-Json | Set-Content package-evidence/source.json
           & "$env:RUNNER_TEMP/gsw-document/Release/project_roundtrip.exe" -o "package-evidence/roundtrip.txt,txt"
           $code=$LASTEXITCODE
           $text=Get-Content package-evidence/roundtrip.txt -Raw

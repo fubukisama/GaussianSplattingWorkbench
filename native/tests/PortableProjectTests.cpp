@@ -1,4 +1,5 @@
 #include "WorkspaceDocument.h"
+#include "ExternalBackupStore.h"
 #include <QDir>
 #include <QFile>
 #include <QJsonDocument>
@@ -27,16 +28,22 @@ private slots:
     QVERIFY(put(base.filePath("external/A/unrelated-private.txt"),"NOT-AN-ASSET"));
     QVERIFY(put(base.filePath(QStringLiteral("external/dataset/input/写真.jpg")),"original-image"));
     QVERIFY(put(base.filePath("working/output/checkpoint.bin"),"model-output"));
+    const auto photoDate=QFileInfo(base.filePath(QStringLiteral("external/dataset/input/写真.jpg"))).lastModified();
     WorkspaceDocument initial; QString error;
     QVERIFY(initial.createUntitled(base.filePath("working"),QStringLiteral("古墳"),&error));
     QVERIFY(initial.setDatasetPath(base.filePath("external/dataset"),&error));
     QVERIFY(initial.addScenePath(a,&error)); QVERIFY(initial.addScenePath(b,&error));
     const QString hidden=initial.sceneObjects().first().id;
     QVERIFY(initial.setSceneObjectVisibility({hidden},false));
+    auto spatial=initial.sceneObjects();spatial[0].translation={1.25F,-3.0F,.5F};
+    QVERIFY(initial.setSceneObjectTransforms(spatial,&error));
     // This legacy save really produces a manifest and a managed data tree.
     const QString legacyFile=base.filePath("legacy/old.gsw.json");
     QVERIFY2(initial.save(legacyFile,&error),qPrintable(error));
     const QByteArray oldManifest=bytes(legacyFile); QVERIFY(!oldManifest.isEmpty());
+    const auto oldAlias=base.filePath("legacy/older-extension.gsw");QVERIFY(QFile::copy(legacyFile,oldAlias));
+    WorkspaceDocument alias;QVERIFY(alias.load(oldAlias,&error));QVERIFY(!alias.packageSession());
+    QVERIFY(!alias.save(oldAlias,&error));QCOMPARE(bytes(oldAlias),oldManifest);
     WorkspaceDocument old; QVERIFY2(old.load(legacyFile,&error),qPrintable(error));
     const QString package=base.filePath(QStringLiteral("desktop/单工程.gsw"));
     QVERIFY2(old.save(package,&error),qPrintable(error));
@@ -45,6 +52,7 @@ private slots:
     QCOMPARE(bytes(legacyFile),oldManifest);
     QVERIFY(QFileInfo(base.filePath("legacy/old.files/output/checkpoint.bin")).isFile());
     const auto originalBytes=bytes(package);
+    QVERIFY(originalBytes.contains(QByteArray("PK\x06\x06",4)));
     QVERIFY(!originalBytes.contains("NOT-AN-ASSET"));
     QVERIFY(!originalBytes.contains("unrelated-private.txt"));
     const QString moved=base.filePath(QStringLiteral("moved/移動.gsw"));
@@ -55,8 +63,10 @@ private slots:
     QVERIFY(!reopened.rootPath().startsWith(base.filePath("moved")));
     QCOMPARE(bytes(QDir(reopened.rootPath()).filePath("output/checkpoint.bin")),QByteArray("model-output"));
     QCOMPARE(bytes(QDir(reopened.datasetPath()).filePath(QStringLiteral("input/写真.jpg"))),QByteArray("original-image"));
+    QCOMPARE(QFileInfo(QDir(reopened.datasetPath()).filePath(QStringLiteral("input/写真.jpg"))).lastModified().toMSecsSinceEpoch(),photoDate.toMSecsSinceEpoch());
     const auto models=reopened.sceneObjects(); QCOMPARE(models.size(),2);
     QCOMPARE(models[0].id,hidden); QVERIFY(!models[0].visible); QVERIFY(models[1].visible);
+    QCOMPARE(models[0].translation,QVector3D(1.25F,-3.F,.5F));
     QVERIFY(models[0].path!=models[1].path); QCOMPARE(bytes(models[0].path),ply); QCOMPARE(bytes(models[1].path),ply+"\n");
     QCOMPARE(bytes(QFileInfo(models[0].path).dir().filePath("detail.png")),QByteArray("texture-A"));
     QCOMPARE(bytes(QFileInfo(models[1].path).dir().filePath("detail.png")),QByteArray("texture-B"));
@@ -72,6 +82,46 @@ private slots:
     QVERIFY(!next.load(base.filePath("corrupt.gsw"),&error)); QCOMPARE(next.rootPath(),wasRoot);
     QCOMPARE(QDir(base.filePath("moved")).entryList(QDir::AllEntries|QDir::Hidden|QDir::NoDotAndDotDot).size(),1);
   }
+  void cancellationRecoveryAndCrc() {
+    QTemporaryDir t;QVERIFY(t.isValid());QDir d(t.path());QVERIFY(d.mkpath("cache"));QVERIFY(d.mkpath("source.files/output"));QVERIFY(d.mkpath("saved"));
+    qputenv("GSW_UNTITLED_ROOT",d.filePath("cache").toUtf8());
+    const QString pkg=d.filePath("saved/empty.gsw");QString error;
+    auto owner=std::make_unique<WorkspaceDocument>();auto &doc=*owner;QVERIFY(doc.createUntitled(d.filePath("source.files"),"owned",&error));
+    QVERIFY2(doc.save(pkg,&error),qPrintable(error));const QByteArray empty=bytes(pkg);
+    WorkspaceDocument copy;QVERIFY2(copy.load(pkg,&error),qPrintable(error));QVERIFY(copy.sceneObjects().isEmpty());
+    const QString out=QDir(doc.rootPath()).filePath("output/stream.bin");
+    QByteArray large(4*1024*1024,'X');large.replace(1024,17,"UNIQUE-payload-54");
+    QVERIFY(put(out,large));
+    bool cancelled=false;
+    doc.setPackageProgress([&](qint64 current,qint64 total){if(total>0&&current>0){cancelled=true;return false;}return true;});
+    QVERIFY(!doc.save({},&error));QVERIFY(cancelled);QCOMPARE(bytes(pkg),empty);
+    doc.setPackageProgress({});QVERIFY2(doc.save({},&error),qPrintable(error));auto complete=bytes(pkg);
+    const int index=complete.indexOf("UNIQUE-payload-54");QVERIFY(index>0);complete[index]='!';
+    const QString bad=d.filePath("damaged.gsw");QVERIFY(put(bad,complete));const auto slot=copy.rootPath();
+    QVERIFY(!copy.load(bad,&error));QCOMPARE(copy.rootPath(),slot);QCOMPARE(copy.projectFilePath(),pkg);
+    const QString localModel=QDir(doc.rootPath()).filePath("output/recovered.ply");
+    QVERIFY(put(localModel,ply));QVERIFY(put(QFileInfo(localModel).dir().filePath("detail.png"),"t"));
+    QVERIFY(doc.addScenePath(localModel,&error));const auto before=bytes(pkg);
+    QVERIFY(doc.saveManifest({},&error));QVERIFY(doc.isModified());QCOMPARE(bytes(pkg),before);
+    QVERIFY(doc.packageSession());const auto session=*doc.packageSession();WorkspaceDocument recovered;
+    QVERIFY(!recovered.restorePackageSession(session,&error));
+    gsw::RecoveryStore catalog(d.filePath("cache"));QVERIFY(!catalog.discardWorkspace(session,&error));
+    owner.reset(); // release the live document without discarding its recoverable files
+    QVERIFY2(recovered.restorePackageSession(session,&error),qPrintable(error));
+    QCOMPARE(recovered.scenePath(),localModel);QVERIFY(recovered.isModified());QCOMPARE(bytes(pkg),before);
+    const QString cloned=d.filePath("saved/backup-copy.gsw");QVERIFY(recovered.save(cloned,&error));
+    WorkspaceDocument again;QVERIFY(again.load(cloned,&error));QCOMPARE(bytes(again.scenePath()),ply);
+    QVERIFY(catalog.createProjectSnapshot(again.recoveryManifestJson(),cloned,again.rootPath(),20,&error));
+    QVERIFY2(again.save({},&error),qPrintable(error));WorkspaceDocument history;QVERIFY(history.load(cloned,&error));
+    const auto snapshots=catalog.projectSnapshots(history.rootPath(),&error);QCOMPARE(snapshots.size(),1);
+    const auto snap=catalog.projectSnapshotJson(snapshots.first(),&error);QVERIFY(history.restorePackageSnapshot(snap,&error));
+    QCOMPARE(bytes(history.scenePath()),ply);QCOMPARE(QDir(d.filePath("saved")).entryList(QDir::Files).size(),2);
+    gsw::ExternalBackupStore backups(d.filePath("backups"));
+    const auto backup=backups.backupProject(cloned,history.rootPath(),&error);QVERIFY2(backup,qPrintable(error));
+    QCOMPARE(backup->fileCount,1);QVERIFY(backups.restore(*backup,d.filePath("restored"),&error));
+    QCOMPARE(QDir(d.filePath("restored")).entryList(QDir::AllEntries|QDir::Hidden|QDir::NoDotAndDotDot),QStringList{"backup-copy.gsw"});
+    QCOMPARE(bytes(d.filePath("restored/backup-copy.gsw")),bytes(cloned));
+  }
 };
 QTEST_GUILESS_MAIN(PackageObservation)
-#include "roundtrip.moc"
+#include "PortableProjectTests.moc"

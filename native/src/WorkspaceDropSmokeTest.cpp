@@ -9,6 +9,7 @@
 #include "WorkspaceDocument.h"
 
 #include <QAbstractButton>
+#include <QAction>
 #include <QApplication>
 #include <QDir>
 #include <QDragEnterEvent>
@@ -19,6 +20,7 @@
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
+#include <QFileDialog>
 #include <QFileInfo>
 #include <QImage>
 #include <QFrame>
@@ -629,6 +631,36 @@ bool runWorkspaceDropSmokeTest(MainWindow &window) {
         "successful, cancelled, rejected and partially failed drops leave every selected source byte-for-byte unchanged");
   check(!supervisor->isRunning() && mediaWorkerLaunches == launchesBeforeProject && !card->isVisible(),
         "all model and SPZ drop regressions finish without launching training or leaving drag guidance visible");
+  if(!passed)return false;
+  // Exercise the real Save action, translated default filter and package drop;
+  // the document-only contract separately removes original source folders.
+  {
+    MainWindow portableWindow;portableWindow.show();
+    auto *doc=portableWindow.findChild<WorkspaceDocument*>();
+    auto *view=portableWindow.findChild<NativeViewport*>(QStringLiteral("nativeViewport"));
+    auto *save=portableWindow.findChild<QAction*>(QStringLiteral("saveProjectAction"));
+    const QDir files(temporary.filePath(QStringLiteral("single-file-ui")));
+    if(!check(doc&&view&&save&&QDir().mkpath(files.absolutePath()),"prepare single-file UI observation"))return false;
+    const auto package=files.filePath(QStringLiteral("portable.gsw"));
+    if(!check(doc->addScenePath(model,&error),"link an external model in the real untitled window"))return false;
+    bool selected=false,correctSuffix=false;int errors=0;QTimer drive;
+    QObject::connect(&drive,&QTimer::timeout,&portableWindow,[&]{
+      auto *dialog=qobject_cast<QFileDialog*>(QApplication::activeModalWidget());
+      if(dialog&&!selected){selected=true;correctSuffix=dialog->selectedNameFilter().contains("*.gsw)")&&
+          !dialog->selectedFiles().isEmpty()&&dialog->selectedFiles().first().endsWith(".gsw",Qt::CaseInsensitive);
+        dialog->setDirectory(files.absolutePath());dialog->selectFile(package);QMetaObject::invokeMethod(dialog,"accept",Qt::QueuedConnection);}
+      else if(auto *box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())){
+        ++errors;box->done(box->standardButtons().testFlag(QMessageBox::Discard)?QMessageBox::Discard:QMessageBox::Ok);}
+    });
+    drive.start(25);save->trigger();drive.stop();
+    if(!check(selected&&correctSuffix&&!errors&&doc->projectFilePath()==package&&
+        files.entryList(QDir::AllEntries|QDir::Hidden|QDir::NoDotAndDotDot)==QStringList{"portable.gsw"}&&
+        readBytes(doc->scenePath())==points,"default Save publishes exactly one self-contained project through the real dialog"))return false;
+    const auto moved=temporary.filePath(QStringLiteral("moved-package.gsw"));if(!QFile::copy(package,moved))return false;
+    drive.start(25);auto opened=dropUrls(*view,{QUrl::fromLocalFile(moved)});drive.stop();
+    if(!check(!errors&&opened.entered&&opened.dropped&&doc->projectFilePath()==moved&&doc->scenePath()!=model&&
+        readBytes(doc->scenePath())==points,"dropping a moved package opens its embedded model"))return false;
+  }
   return passed;
 }
 

@@ -191,6 +191,8 @@ private:
   bool restoreRecoveryWorkspace(const RecoveryWorkspace &workspace);
   bool ensureProjectForDataAction(const QString &actionName);
   bool saveProject(bool forceChoosePath = false);
+  bool openProjectFileImpl(const QString &filePath, const RecoveryWorkspace *recovery);
+  bool mPackageIoBusy = false;
   bool finalizePendingProjectSave(QString *errorMessage = nullptr);
   bool exportCroppedScene();
   bool exportModel();

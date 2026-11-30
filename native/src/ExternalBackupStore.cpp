@@ -1,5 +1,6 @@
 #include <QCoreApplication>
 #include "ExternalBackupStore.h"
+#include "PortableProject.h"
 #include "CatalogPathGuard.h"
 
 #include <QCryptographicHash>
@@ -237,7 +238,8 @@ ExternalBackupStore::backupProject(const QString &projectFilePath,
   }
   const QString projectFile = normalizedAbsolutePath(projectFilePath);
   const QString dataRoot = normalizedAbsolutePath(projectDataRoot);
-  if (!QFileInfo(projectFile).isFile() || !QFileInfo(dataRoot).isDir()) {
+  const bool packed=projectFile.endsWith(QStringLiteral(".gsw"),Qt::CaseInsensitive)&&!portable::legacyJson(projectFile);
+  if (!QFileInfo(projectFile).isFile() || (!packed && !QFileInfo(dataRoot).isDir())) {
     assignError(errorMessage,
                 QCoreApplication::translate("Workbench", "Project file or data directory is missing."));
     return std::nullopt;
@@ -268,8 +270,11 @@ ExternalBackupStore::backupProject(const QString &projectFilePath,
   };
   QList<SourceFile> sourceFiles = {
       {projectFile, QFileInfo(projectFile).fileName()}};
-  const QString dataDirectoryName = QFileInfo(dataRoot).fileName();
-  QDirIterator iterator(dataRoot,
+  // The verified archive already owns all linked assets. A backup of a
+  // portable project is the exact file, not a second copy of its working tree.
+  const QString dataDirectoryName = packed ? QString() : QFileInfo(dataRoot).fileName();
+  if(!packed){
+    QDirIterator iterator(dataRoot,
                         QDir::Files | QDir::Hidden | QDir::System |
                             QDir::NoSymLinks,
                         QDirIterator::Subdirectories);
@@ -278,6 +283,7 @@ ExternalBackupStore::backupProject(const QString &projectFilePath,
     const QString relative = QDir(dataRoot).relativeFilePath(source);
     sourceFiles.append(
         {source, QDir(dataDirectoryName).filePath(relative)});
+  }
   }
   QString datasetPathOverride;
   QString scenePathOverride;
@@ -288,7 +294,7 @@ ExternalBackupStore::backupProject(const QString &projectFilePath,
   const QString linkedScene =
       linkedScenePath.isEmpty() ? QString()
                                 : normalizedAbsolutePath(linkedScenePath);
-  if (!linkedDataset.isEmpty() && QFileInfo(linkedDataset).isDir() &&
+  if (!packed && !linkedDataset.isEmpty() && QFileInfo(linkedDataset).isDir() &&
       !pathInside(dataRoot, linkedDataset)) {
     datasetPathOverride = QStringLiteral("external/dataset");
     QDirIterator datasetIterator(
@@ -305,7 +311,7 @@ ExternalBackupStore::backupProject(const QString &projectFilePath,
                .filePath(QDir(datasetPathOverride).filePath(relative))});
     }
   }
-  if (!linkedScene.isEmpty() && QFileInfo(linkedScene).isFile() &&
+  if (!packed && !linkedScene.isEmpty() && QFileInfo(linkedScene).isFile() &&
       !pathInside(dataRoot, linkedScene)) {
     if (!linkedDataset.isEmpty() && !datasetPathOverride.isEmpty() &&
         pathInside(linkedDataset, linkedScene)) {

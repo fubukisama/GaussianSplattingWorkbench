@@ -6,11 +6,11 @@
 
 | 拖入内容 | 行为 |
 | --- | --- |
-| 一个 `.gsw.json` 或 `.gswjson` 工程 | 打开工程，而非追加到当前场景；切换前处理当前工程的未保存修改。坏工程先验证，不会因验证失败清空当前编辑。 |
+| 一个 `.gsw` / `.gsw.json` 或 `.gswjson` 工程 | 打开工程，而非追加到当前场景；切换前处理当前工程的未保存修改。坏工程先验证，不会因验证失败清空当前编辑。 |
 | 一个或多个 `.ply`、`.spz` 模型 | 逐个追加，保留现有对象、变换和裁剪。保留源坐标；只沿用已有的已声明单位换算规则，不自动居中或配准。 |
 | 照片、视频、媒体目录 | 打开媒体导入窗口，可调整来源列表与视频抽帧设置；确认后才导入。目录的递归扫描在确认导入后执行。不会自动重建或开始训练。 |
 
-当前模型存在尚未导出的裁剪时，追加模型后仍保持旧对象为活动对象，并保留当前视角；新对象在后台载入，避免切走后隐藏裁剪提醒。没有未导出裁剪时，新模型照常成为活动对象。之后切换对象、打开其他工程或退出时，仍会询问导出、放弃或取消。裁剪结果需要导出；仅保存工程 JSON 并不保存这些裁剪操作。
+当前模型存在尚未导出的裁剪时，追加模型后仍保持旧对象为活动对象，并保留当前视角；新对象在后台载入，避免切走后隐藏裁剪提醒。没有未导出裁剪时，新模型照常成为活动对象。之后切换对象、打开其他工程或退出时，仍会询问导出、放弃或取消。裁剪结果需要导出；保存工程（包括单文件工程）并不保存这些尚未导出的裁剪操作。
 
 照片支持 `.jpg`、`.jpeg`、`.png`、`.bmp`、`.tif`、`.tiff`、`.webp`；视频支持 `.mp4`、`.mov`、`.avi`、`.mkv`、`.webm`、`.m4v`。视频能否解码还取决于已配置的 FFmpeg 与文件实际编码，不因扩展名受支持就保证所有视频可用。同一媒体批次可以混合照片、视频及目录；抽帧仍使用现有导入流程，不直接把视频当作模型载入视口。
 
@@ -24,11 +24,11 @@ Drag local files from Windows File Explorer into the GSW workspace. A hint ident
 
 | Dropped content | Behavior |
 | --- | --- |
-| One `.gsw.json` or `.gswjson` project | Open the project rather than append it. Resolve unsaved changes before switching. Validate a malformed project before changing the current edited project. |
+| One `.gsw` / `.gsw.json` or `.gswjson` project | Open the project rather than append it. Resolve unsaved changes before switching. Validate a malformed project before changing the current edited project. |
 | One or more `.ply` or `.spz` models | Append sequentially, retaining existing objects, transforms and crops. Preserve source coordinates and the existing declared-unit conversion rules; do not auto-center or register models. |
 | Photos, videos or media folders | Open media import settings to review sources and frame extraction. Import starts only after confirmation; recursive folder scanning also occurs after import confirmation. Reconstruction and training do not start automatically. |
 
-If the current model has unexported crops, appending keeps that object active and preserves the current view while loading the new objects in the background. This keeps the crop warning visible to subsequent guards. Without unexported crops, new models become active normally. Switching objects or projects, or exiting, still offers export, discard or cancel. Crops must be exported; saving the project JSON alone does not persist those crop operations.
+If the current model has unexported crops, appending keeps that object active and preserves the current view while loading the new objects in the background. This keeps the crop warning visible to subsequent guards. Without unexported crops, new models become active normally. Switching objects or projects, or exiting, still offers export, discard or cancel. Crops must be exported; saving the project file alone does not persist those crop operations.
 
 Photo extensions: `.jpg`, `.jpeg`, `.png`, `.bmp`, `.tif`, `.tiff`, `.webp`. Video extensions: `.mp4`, `.mov`, `.avi`, `.mkv`, `.webm`, `.m4v`. Decoding still depends on the configured FFmpeg and the actual codec; a supported extension does not guarantee every video can be decoded. Photos, videos and folders may be mixed within one media batch. Videos use the existing frame-extraction flow, not direct model loading into the viewport.
 
@@ -42,7 +42,7 @@ Windows のエクスプローラーからローカルファイルを GSW の作�
 
 | ドロップする内容 | 動作 |
 | --- | --- |
-| 1 個の `.gsw.json` または `.gswjson` プロジェクト | 現在のシーンへの追加ではなく、プロジェクトを開きます。切り替える前に未保存の変更を確認します。不正なプロジェクトは事前に検証し、検証失敗で現在の編集を消去しません。 |
+| 1 個の `.gsw` / `.gsw.json` または `.gswjson` プロジェクト | 現在のシーンへの追加ではなく、プロジェクトを開きます。切り替える前に未保存の変更を確認します。不正なプロジェクトは事前に検証し、検証失敗で現在の編集を消去しません。 |
 | 1 個以上の `.ply`、`.spz` モデル | 順番に追加し、既存のオブジェクト、変換、クロップを保持します。元の座標と既存の宣言済み単位の換算規則を保持し、自動的な中心合わせや位置合わせは行いません。 |
 | 写真、動画、メディアフォルダー | メディアのインポート画面でソースとフレーム抽出設定を確認します。確定後にインポートし、フォルダーの再帰走査もインポート確定後に行います。再構築や学習は自動開始しません。 |
 

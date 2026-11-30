@@ -37,6 +37,12 @@ separate claims.
   no change to training parameters, memory budgets, or the user's environment.
   [Implementation](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/ccbcc4b6cdb36623584dd35818599b3d3a461b28).
 
+- **Save a whole project as one file.** Save/Save As now creates a portable
+  `.gsw` containing managed data, linked datasets, all models and their
+  camera/texture assets. Move it and reopen it without the original folders.
+  Old JSON-plus-folder projects still open and convert without being deleted.
+  Incomplete writes do not replace the last save. [Format and limits](docs/PORTABLE_PROJECTS.md).
+
 ## 2026-11-29
 
 - **Keyboard access to the main menu.** From the active workbench window, press F10

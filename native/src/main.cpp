@@ -369,7 +369,7 @@ int main(int argc, char *argv[]) {
   parser.addOption(meshGenerationSmokeOption);
   QCommandLineOption projectOption(
       {QStringLiteral("p"), QStringLiteral("project")},
-      QStringLiteral("Open a .gsw.json project file."), QStringLiteral("file"));
+      QCoreApplication::translate("Workbench","打开 .gsw 单文件工程或旧版 .gsw.json 工程清单。"), QStringLiteral("file"));
   parser.addOption(projectOption);
   QCommandLineOption smokeTestOption(
       QStringLiteral("smoke-test"),

@@ -9,6 +9,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSaveFile>
+#include <QLockFile>
 #include <QUuid>
 
 #include <algorithm>
@@ -19,6 +20,14 @@ namespace {
 
 constexpr auto kRecoveryStatePath = ".gsw/recovery-state.json";
 constexpr auto kProjectHistoryPath = ".gsw/history";
+bool packageSessionInUse(const QString &root) {
+  // Outside the private tree: never serialized inside a movable project.
+  const QString path=root+QStringLiteral(".in-use.lock");
+  const QFileInfo file(path);
+  if(file.isSymLink()||file.isJunction())return true;
+  if(!file.exists())return false;
+  QLockFile check(path);check.setStaleLockTime(0);return !check.tryLock(0);
+}
 
 QString normalizedAbsolutePath(const QString &path) {
   return QDir::cleanPath(QFileInfo(path).absoluteFilePath());
@@ -334,6 +343,7 @@ RecoveryStore::recoverableWorkspaces(QString *errorMessage) const {
                          QDir::NoSort);
   QStringList invalidStates;
   for (const QFileInfo &workspaceInfo : workspaces) {
+    if(packageSessionInUse(workspaceInfo.absoluteFilePath()))continue;
     QString readError;
     const std::optional<RecoveryWorkspace> workspace =
         readRecoveryWorkspace(workspaceInfo.absoluteFilePath(), &readError);
@@ -359,14 +369,25 @@ RecoveryStore::recoverableWorkspaces(QString *errorMessage) const {
   return result;
 }
 
+std::shared_ptr<QLockFile> RecoveryStore::lockPackageSession(const RecoveryWorkspace &workspace,QString *error) const {
+  const auto existing=safeCatalogChild(mWorkspaceBase,workspace.rootPath)?readRecoveryWorkspace(workspace.rootPath,nullptr):std::nullopt;
+  if(!existing||existing->sessionId!=workspace.sessionId){assignError(error,QCoreApplication::translate("Workbench","工程恢复工作区不匹配。"));return {};}
+  auto result=std::make_shared<QLockFile>(workspace.rootPath+QStringLiteral(".in-use.lock"));result->setStaleLockTime(0);
+  if(!result->tryLock(0)){assignError(error,QCoreApplication::translate("Workbench","此恢复工作区正在另一个窗口中使用。"));return {};}
+  return result;
+}
+
 bool RecoveryStore::discardWorkspace(const RecoveryWorkspace &workspace,
-                                     QString *errorMessage) const {
+                                     QString *errorMessage,bool ownsLiveSession) const {
   if (!workspace.isValid() ||
       !safeCatalogChild(mWorkspaceBase, workspace.rootPath)) {
     assignError(errorMessage,
                 QCoreApplication::translate("Workbench", "Refusing to discard a workspace outside the "
                                "recovery catalog."));
     return false;
+  }
+  if(!ownsLiveSession&&packageSessionInUse(workspace.rootPath)){
+    assignError(errorMessage,QCoreApplication::translate("Workbench","此恢复工作区正在另一个窗口中使用。"));return false;
   }
   QString readError;
   const std::optional<RecoveryWorkspace> stored =
