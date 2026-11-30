@@ -33,6 +33,7 @@
 #include <QTableView>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QWheelEvent>
 #include <array>
 #include <cstdio>
 #include <cmath>
@@ -42,6 +43,90 @@ namespace {
 bool wait(const std::function<bool()> &f){QElapsedTimer timer;timer.start();while(!f()&&timer.elapsed()<20000){QEventLoop loop;QTimer::singleShot(10,&loop,&QEventLoop::quit);loop.exec();}return f();}
 bool check(bool ok,const char *s){std::fprintf(stderr,"Reconstruction review %s: %s\n",ok?"PASS":"FAIL",s);std::fflush(stderr);return ok;}
 bool write(const QString &p,const QByteArray &data){QFile f(p);return f.open(QIODevice::WriteOnly)&&f.write(data)==data.size();}
+
+// Observe actual selected-card pixels and ordinary mouse input, not the
+// projector's own computed bounds. Two identical image planes are at measured
+// depths 3 and 6 from a third, independently positioned observing camera.
+bool cameraCardScaleWitness(const QString &root) {
+  QTemporaryDir data(QDir(root).filePath(QStringLiteral("card-scale-XXXXXX")));
+  if (!data.isValid()) return false;
+  const auto ply = data.filePath(QStringLiteral("fixture.ply"));
+  if (!write(ply,"ply\nformat ascii 1.0\nelement vertex 4\nproperty float x\nproperty float y\nproperty float z\nend_header\n-2 -2 0\n2 2 0\n-2 2 3\n2 -2 3\n")) return false;
+  const QJsonArray rotation{QJsonArray{1,0,0},QJsonArray{0,1,0},QJsonArray{0,0,1}};
+  QJsonArray poses;
+  for (const QJsonArray &position : {QJsonArray{-.72,0,0},QJsonArray{.72,0,3},QJsonArray{0,0,-3}}) {
+    const auto i = poses.size();
+    poses.append(QJsonObject{{"id",int(i)},{"img_name",QString::number(i)+".png"},
+        {"width",64},{"height",48},{"fx",60},{"fy",52},{"rotation",rotation},{"position",position}});
+  }
+  if (!write(data.filePath(QStringLiteral("cameras.json")),QJsonDocument(poses).toJson())) return false;
+  NativeViewport view;
+  view.resize(800,600); view.setScene(ply,4); view.setEditToolsLocked(true);
+  view.setShowObservationTrackball(false); view.setZoomToCursorEnabled(false); view.setShowCameras(true);
+  view.show();
+  if (!wait([&]{return view.cameraCount()==3 && view.renderedPointCount()==4;}) ||
+      !view.setSourceCameraView(2) || view.orthographicProjection()) return false;
+  const auto dir=qEnvironmentVariable("GSW_SMOKE_OUTPUT_DIR");
+  const auto span=[&](int index,const QString &name) {
+    if (!view.highlightCameraPhoto(1-index)) return QRect();
+    const QImage base=view.grabFramebuffer();
+    if (!view.highlightCameraPhoto(index)) return QRect();
+    const QImage img=view.grabFramebuffer(); QRect out;
+    if (base.isNull() || base.size()!=img.size()) return out;
+    if (!dir.isEmpty() && (!QDir().mkpath(dir) || !img.save(QDir(dir).filePath(name+".png")))) return out;
+    for(int y=img.height()/6;y<img.height()*5/6;++y) for(int x=img.width()/6;x<img.width()*5/6;++x) {
+      const auto a=img.pixelColor(x,y), b=base.pixelColor(x,y);
+      if (a.red()>170 && a.red()-a.green()>25 && a.green()-a.blue()>35 &&
+          a.red()-b.red()>35) out |= QRect(x,y,1,1);
+    }
+    return out;
+  };
+  const auto nearBox=span(0,QStringLiteral("card-scale-perspective-near"));
+  const auto farBox=span(1,QStringLiteral("card-scale-perspective-far"));
+  std::fprintf(stderr,"CAMERA_CARD_PERSPECTIVE_PIXELS near=%d far=%d\n",nearBox.width(),farBox.width());
+  if (!check(nearBox.width()>=8 && farBox.width()>=5,"both measured camera planes have real visible outlines")) return false;
+  if (!check(nearBox.width()>1.65*farBox.width() && nearBox.width()<2.35*farBox.width(),
+             "CAMERA_CARD_DEPTH_RATIO: identical camera planes at depths 3 and 6 have a two-to-one projected width")) return false;
+  view.restoreSourceCameraView(); view.setAxisView(NavigationAxis::NegativeZ);
+  if (!wait([&]{return view.orthographicProjection() &&
+      (orbitFrame(view.viewOrbitAngles()).cameraOffsetDirection-QVector3D(0,0,-1)).length()<.0002F;})) return false;
+  const auto orthoA=span(0,QStringLiteral("card-scale-ortho-a"));
+  const auto orthoB=span(1,QStringLiteral("card-scale-ortho-b"));
+  if (!check(orthoA.width()>=8 && std::abs(orthoA.width()-orthoB.width())<=2,
+             "orthographic camera size is independent of depth")) return false;
+  const auto wheel=[&](int ticks) {
+    const QPoint p=view.rect().center();
+    QWheelEvent event(p,view.mapToGlobal(p),QPoint(),QPoint(0,ticks*120),Qt::NoButton,
+        Qt::NoModifier,Qt::NoScrollPhase,false);
+    QApplication::sendEvent(&view,&event);
+  };
+  wheel(-4);
+  const auto zoomedOut=span(0,QStringLiteral("card-scale-zoom-out"));
+  std::fprintf(stderr,"CAMERA_CARD_ORTHO_PIXELS near=%d far=%d zoomOut=%d\n",
+               orthoA.width(),orthoB.width(),zoomedOut.width());
+  if (!check(zoomedOut.width()>=4 && zoomedOut.width()<.70*orthoA.width(),
+             "rolling away shrinks the selected outline with the scene")) return false;
+  qsizetype activated=-1;
+  QObject::connect(&view,&NativeViewport::cameraCardActivated,&view,[&](qsizetype i,bool){activated=i;});
+  const auto clickPixel=[&](QPointF px) {
+    const QPointF pos=px/view.devicePixelRatioF();
+    for(auto type : {QEvent::MouseButtonPress,QEvent::MouseButtonRelease}) {
+      QMouseEvent event(type,pos,view.mapToGlobal(pos.toPoint()),Qt::LeftButton,
+          type==QEvent::MouseButtonPress?Qt::LeftButton:Qt::NoButton,Qt::NoModifier);
+      QApplication::sendEvent(&view,&event);
+    }
+  };
+  clickPixel(zoomedOut.center());
+  if (!check(activated==0,"clicking the shrunken card selects the painted camera")) return false;
+  activated=-1;
+  // Go outside the new edge and the center's small accessibility tolerance.
+  const int side=zoomedOut.center().x()<view.width()*view.devicePixelRatioF()/2 ? -1:1;
+  clickPixel(zoomedOut.center()+QPoint(side*(zoomedOut.width()/2+6),0));
+  if (!check(activated==-1,"click outside the shrunken card does not select its old outline")) return false;
+  wheel(4);
+  const auto restored=span(0,QStringLiteral("card-scale-zoom-in"));
+  return check(std::abs(restored.width()-orthoA.width())<=2,"rolling back restores camera width");
+}
 QJsonObject snapshot(const QString &root){QJsonObject result;QDirIterator it(root,QDir::Files,QDirIterator::Subdirectories);while(it.hasNext()){QFile f(it.next());if(!f.open(QIODevice::ReadOnly))return {};result.insert(QDir(root).relativeFilePath(f.fileName()),QString::fromLatin1(QCryptographicHash::hash(f.readAll(),QCryptographicHash::Sha256).toHex()));}return result;}
 QString testPhotoName(int index){
   return index==1?QString::fromUtf8("別/frame0.png"):QString::fromUtf8("写真/frame%1.png").arg(index);
@@ -466,6 +551,7 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
 bool runReconstructionReviewSmokeTest(const QString &python,const QString &backend) {
   const auto fixtureRoot=qEnvironmentVariable("GSW_RECONSTRUCTION_REVIEW_ROOT",QDir(backend).filePath(QStringLiteral(".tmp/reconstruction-review-fixtures")));
   if(!QDir().mkpath(fixtureRoot))return false;
+  if(!cameraCardScaleWitness(fixtureRoot))return false;
   QTemporaryDir temp(QDir(fixtureRoot).filePath(QStringLiteral("source-XXXXXX")));if(!temp.isValid()||!fixture(temp.path()))return false;
   const auto before=snapshot(temp.path());
   ReconstructionReviewDialog dialog(temp.path(),python,backend,QProcessEnvironment::systemEnvironment());dialog.show();

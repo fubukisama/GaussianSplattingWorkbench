@@ -35,6 +35,7 @@
 #include <QPoint>
 #include <QPointF>
 #include <QPolygonF>
+#include <QTransform>
 #include <QPointer>
 #include <QQuaternion>
 #include <QRectF>
@@ -682,6 +683,7 @@ private:
     QPolygonF plane;
     QPointF center;
     float depth;
+    QTransform imageToScreen;
   };
   struct ProjectedCameraLabel final {
     qsizetype index;

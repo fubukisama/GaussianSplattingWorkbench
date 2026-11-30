@@ -9366,34 +9366,55 @@ QList<NativeViewport::ProjectedCameraCard> NativeViewport::projectCameraCards(
   const auto &planes = mScene->mCameraGeometry.imagePlanes;
   cards.reserve(planes.size());
   const qreal halfWidth = width() * 0.5, halfHeight = height() * 0.5;
-  const QRectF visible = QRectF(rect()).adjusted(-24, -24, 24, 24);
+  const auto screen = [&](const QVector4D &p) {
+    return QPointF((1. + double(p.x()) / p.w()) * halfWidth,
+                   (1. - double(p.y()) / p.w()) * halfHeight);
+  };
+  const auto distance = [](const QVector4D &p, int face) -> double {
+    const double w = p.w(), coordinate = p[face / 2];
+    return face % 2 ? w - coordinate : w + coordinate;
+  };
   for (const auto &plane : planes) {
     const QVector4D clip = viewProjection * QVector4D(plane.position, 1.0F);
-    if (!(clip.w() > 0.0001F) || !std::isfinite(clip.z()) || std::abs(clip.z()) > clip.w()) continue;
-    const qreal x = qreal(clip.x()) / clip.w(), y = qreal(clip.y()) / clip.w();
-    const QPointF center((x + 1) * halfWidth, (1 - y) * halfHeight);
-    if (!visible.contains(center)) continue;
-    // Project the differential of the image axes at the actual camera center.
-    // A card is an annotation, not a plane at some guessed world-space depth.
-    // Applying the screen bound to both axes preserves foreshortening and
-    // prevents a near-plane corner from stretching over the model.
-    const auto axis = [&](const QVector3D &direction) {
-      const QVector4D delta = viewProjection * QVector4D(direction, 0.0F);
-      return QPointF(halfWidth * (delta.x() - x * delta.w()) / clip.w(),
-                    -halfHeight * (delta.y() - y * delta.w()) / clip.w());
-    };
-    QPointF right = axis(plane.rightExtent), down = axis(plane.downExtent);
-    const qreal extent = std::max(QLineF(QPointF(), right + down).length(),
-                                 QLineF(QPointF(), right - down).length());
-    if (!std::isfinite(extent) || extent <= 1e-9) continue;
-    const qreal pixels = std::clamp(qreal(std::min(width(), height())) * 0.028,
-                                    qreal(8), qreal(16));
-    right *= pixels / extent;
-    down *= pixels / extent;
-    cards.append({plane.cameraIndex,
-                  QPolygonF(QList<QPointF>{center - right - down, center + right - down,
-                                          center + right + down, center - right + down}),
-                  center, clip.z() / clip.w()});
+    // A source camera being looked through has no visible marker of its own.
+    if (!(clip.w() > 0) || !std::isfinite(clip.w()) || !std::isfinite(clip.z()) ||
+        std::abs(clip.z()) > clip.w()) continue;
+    const QVector4D right = viewProjection * QVector4D(plane.rightExtent, 0);
+    const QVector4D down = viewProjection * QVector4D(plane.downExtent, 0);
+    const QVector4D origin = clip-right-down, u = 2.F*right, v = 2.F*down;
+    QList<QVector4D> polygon{origin, origin+u, origin+u+v, origin+v};
+    // Clip the actual corners before dividing by W. Neither a very close
+    // corner nor an offscreen center should wrap or inflate a finite card.
+    for (int face = 0; face < 6 && !polygon.isEmpty(); ++face) {
+      if (std::all_of(polygon.cbegin(), polygon.cend(),
+                      [&](const auto &p) { return distance(p,face) >= 0; })) continue;
+      QList<QVector4D> kept;
+      auto prev = polygon.constLast();
+      double a = distance(prev,face);
+      for (const auto &p : std::as_const(polygon)) {
+        const double b = distance(p,face);
+        if (!std::isfinite(a) || !std::isfinite(b)) { kept.clear(); break; }
+        if ((a >= 0) != (b >= 0)) kept.append(prev + (p-prev)*float(a/(a-b)));
+        if (b >= 0) kept.append(p);
+        prev=p; a=b;
+      }
+      polygon=std::move(kept);
+    }
+    if (polygon.size() < 3) continue;
+    QPolygonF visible;
+    for (const auto &p : std::as_const(polygon)) {
+      if (!(p.w()>0)) {visible.clear(); break;}
+      visible.append(screen(p));
+    }
+    if (visible.isEmpty()) continue;
+    // This projective mapping uses the original (unclipped) UV coordinates.
+    // Clipping must crop a thumbnail, never stretch it onto the remaining face.
+    const double w = clip.w();
+    const auto hx = [&](const QVector4D &p) {return halfWidth*(double(p.w())+p.x())/w;};
+    const auto hy = [&](const QVector4D &p) {return halfHeight*(double(p.w())-p.y())/w;};
+    QTransform uv(hx(u),hy(u),u.w()/w, hx(v),hy(v),v.w()/w,
+                  hx(origin),hy(origin),origin.w()/w);
+    cards.append({plane.cameraIndex, std::move(visible), screen(clip), clip.z()/clip.w(), uv});
   }
   std::stable_sort(cards.begin(), cards.end(), [](const auto &a, const auto &b) {
     return a.depth > b.depth;
@@ -9605,23 +9626,24 @@ void NativeViewport::drawCameraTrajectory(QPainter &painter,
   const auto edge = themeInk(QColor(129, 191, 255, 242), QColor(29, 102, 191, 230));
   const auto fill = themeInk(QColor(75, 147, 247, 123), QColor(54, 136, 236, 110));
   const bool usePhotos = mShowCameraPhotos && cameraPhotoContextMatches();
-  const QPolygonF unitSquare(QList<QPointF>{{0,0},{1,0},{1,1},{0,1}});
   for (const auto &card : cards) {
     painter.setPen(QPen(edge, 1.05));
     painter.setBrush(fill);
     painter.drawPolygon(card.plane);
     if (usePhotos && mWantedCameraThumbnails.contains(card.index)) {
       const auto thumb = mCameraThumbnails.constFind(card.index);
-      QTransform transform;
       if (thumb != mCameraThumbnails.cend() && !thumb->pixels.isNull() &&
-          QTransform::quadToQuad(unitSquare, card.plane, transform)) {
+          card.imageToScreen.isInvertible()) {
         const auto &pose = mScene->mCameraTrajectory.cameras()[card.index];
         const double aspect = pose.width > 0 && pose.height > 0 ?
             double(pose.width) / double(pose.height) : 1. / .65;
         const QSizeF fit = QSizeF(thumb->pixels.size()).scaled(QSizeF(.9*aspect, .9), Qt::KeepAspectRatio);
         const QSizeF normalized(fit.width()/aspect, fit.height());
         painter.save();
-        painter.setWorldTransform(transform, true);
+        QPainterPath mask;
+        mask.addPolygon(card.plane);
+        painter.setClipPath(mask, Qt::IntersectClip);
+        painter.setWorldTransform(card.imageToScreen, true);
         painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
         painter.drawImage(QRectF(QPointF((1-normalized.width())/2, (1-normalized.height())/2),
                                  normalized), thumb->pixels);

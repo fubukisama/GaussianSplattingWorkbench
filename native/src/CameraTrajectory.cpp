@@ -737,6 +737,12 @@ CameraTrajectoryGeometry CameraTrajectory::geometry(const float sceneRadius) con
   const float radius = std::isfinite(sceneRadius) ? std::abs(sceneRadius) : 0.0F;
   const float size =
       std::max({span * 0.015F, radius * 0.025F, kMinimumFrustumSize});
+  // Half of the image card's longer edge, in model coordinates. Pick a
+  // readable size once for the rig, not once per camera/view/zoom level.
+  // An outlying splat must not make the cards larger than the camera rig.
+  const float cardSize = std::isfinite(span) && span > 0
+      ? std::clamp(radius * .05F, span * .025F, span * .10F)
+      : (radius > 0 ? radius * .05F : kMinimumFrustumSize);
   const qsizetype cameraCount = mCameras.size();
   const qsizetype frustumCameraCount =
       std::min(cameraCount, kMaximumDisplayedFrustumCameras);
@@ -766,7 +772,8 @@ CameraTrajectoryGeometry CameraTrajectory::geometry(const float sceneRadius) con
                                   ? float(camera.height) : imageWidth * 0.65F;
     const float normalizer = std::max(imageWidth, imageHeight);
     result.imagePlanes.append({index, camera.position,
-        camera.right * (imageWidth / normalizer), camera.imageDown * (imageHeight / normalizer)});
+        camera.right * (cardSize * (imageWidth / normalizer)),
+        camera.imageDown * (cardSize * (imageHeight / normalizer))});
     const float aspectHeight =
         camera.width > 0 && camera.height > 0
             ? size * static_cast<float>(camera.height) /

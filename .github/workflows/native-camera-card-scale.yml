@@ -1,0 +1,112 @@
+name: Native Camera Card Scale
+
+# Public behavior from actual Windows viewport frames; never uses user photos.
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: Optional full SHA of the fixed-pixel ancestor for a red witness
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  cards:
+    if: github.ref == 'refs/heads/main'
+    name: Camera card projection (${{ matrix.kind }})
+    runs-on: windows-2022
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: ${{ fromJSON(inputs.baseline != '' && '["baseline","candidate"]' || '["candidate"]') }}
+    env:
+      BASELINE: ${{ inputs.baseline }}
+      KIND: ${{ matrix.kind }}
+      QT_FORCE_STDERR_LOGGING: "1"
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Bind identical visual witness to verified product source
+        shell: pwsh
+        run: |
+          $driver = 'native/src/ReconstructionReviewSmokeTest.cpp'
+          $sha = (git rev-parse HEAD).Trim()
+          if ($sha -cne $env:GITHUB_SHA -or @(git status --porcelain).Count) { throw 'Unexpected checkout' }
+          $witness = (git rev-parse "HEAD:$driver").Trim()
+          if ($env:KIND -ceq 'baseline') {
+            if ($env:BASELINE -cnotmatch '^[0-9a-f]{40}$' -or $env:BASELINE -ceq $sha) { throw 'Expected a distinct ancestor SHA' }
+            git merge-base --is-ancestor $env:BASELINE $sha
+            if ($LASTEXITCODE) { throw 'Baseline is not an ancestor of the dispatched main' }
+            git switch --detach $env:BASELINE
+            if ($LASTEXITCODE -or (git rev-parse HEAD).Trim() -cne $env:BASELINE) { throw 'Incorrect baseline' }
+            git restore "--source=$sha" -- $driver
+            if ($LASTEXITCODE -or (@(git diff --name-only) -join ',') -cne $driver) { throw 'Only the identical observation driver may be overlaid' }
+          }
+          if ((git hash-object -- $driver).Trim() -cne $witness) { throw 'Observation driver changed' }
+          New-Item -Type Directory native/card-scale-evidence | Out-Null
+          @{candidate=$sha;product=(git rev-parse HEAD).Trim();driver=$witness;kind=$env:KIND;run=$env:GITHUB_RUN_ID} |
+            ConvertTo-Json | Set-Content native/card-scale-evidence/source.json
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          cache: true
+      - uses: actions/setup-python@v6
+        id: python
+        with:
+          python-version: '3.12'
+          architecture: x64
+          cache: pip
+          cache-dependency-path: scripts/requirements-native-checks.txt
+      - name: Build the real application
+        shell: pwsh
+        env:
+          PYTHON: ${{ steps.python.outputs.python-path }}
+        run: |
+          & $env:PYTHON -m pip install -r scripts/requirements-native-checks.txt
+          if ($LASTEXITCODE) { throw 'Python dependencies' }
+          $deps = Join-Path $env:RUNNER_TEMP 'card-scale-deps'
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows-static-md zstd:x64-windows-static-md `
+            "--x-install-root=$deps/installed" "--x-buildtrees-root=$deps/buildtrees" "--x-packages-root=$deps/packages" "--downloads-root=$deps/downloads"
+          if ($LASTEXITCODE) { throw 'Codec dependencies' }
+          $date=(Get-Content native/build_manifest.json -Raw | ConvertFrom-Json).releaseDate
+          cmake -S native -B native/build-card-scale -G 'Visual Studio 17 2022' -A x64 `
+            -DBUILD_TESTING=ON -DGSW_TEST_OPENGL_BACKEND=software "-DGSW_RELEASE_DATE=$date" "-DPython3_EXECUTABLE=$env:PYTHON" `
+            "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            "-DVCPKG_INSTALLED_DIR=$deps/installed" -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
+          if ($LASTEXITCODE) { throw 'Configure failed' }
+          cmake --build native/build-card-scale --config Release --parallel --target GaussianSceneWorkbench
+          if ($LASTEXITCODE) { throw 'Build failed' }
+      - name: Measure rendered near and far frames, wheel zoom and picking
+        shell: pwsh
+        run: |
+          ./scripts/setup_native_ci_display.ps1
+          ./scripts/setup_native_ci_graphics.ps1
+          $log='native/card-scale-evidence/viewport.log'
+          ctest --test-dir native/build-card-scale -C Release --no-tests=error --verbose --output-on-failure --output-log $log -R '^native_reconstruction_review$'
+          $code=$LASTEXITCODE
+          $text=Get-Content -LiteralPath $log -Raw
+          if ($text -notmatch 'CAMERA_CARD_PERSPECTIVE_PIXELS near=(\d+) far=(\d+)') { throw 'No measured camera frames' }
+          $nearPx=[int]$Matches[1]; $farPx=[int]$Matches[2]
+          if ($env:KIND -ceq 'baseline') {
+            if ($code -eq 0 -or $nearPx -lt 8 -or [math]::Abs($nearPx-$farPx) -gt 2 -or
+                !$text.Contains('FAIL: CAMERA_CARD_DEPTH_RATIO')) { throw 'Did not reproduce the reported fixed-pixel error' }
+          } elseif ($code -ne 0 -or !$text.Contains('PASS: CAMERA_CARD_DEPTH_RATIO') -or
+                    !$text.Contains('PASS: rolling back restores camera width')) { throw 'Camera behavior did not pass' }
+          exit 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: camera-card-scale-${{ matrix.kind }}
+          path: |
+            native/card-scale-evidence/
+            native/build-card-scale/reconstruction-review-evidence/card-scale-*.png
+          if-no-files-found: error

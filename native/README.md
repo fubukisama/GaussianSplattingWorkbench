@@ -110,7 +110,11 @@ Camera metadata is optional. Model-bound metadata takes precedence over a legacy
 `cameras.json`. A missing sidecar does not prevent a scene from opening.
 Metadata loads off the UI thread, and large camera sets are decimated for display
 without discarding their source poses. In **View → Camera Display**, **Show
-Cameras** marks each displayed pose with a compact, oriented blue card.
+Cameras** marks each displayed pose with an oriented blue card. Cards have a
+size in scene units: nearer cameras appear larger in perspective, equal cameras
+at different depths stay the same size in orthographic view, and zoom scales
+cards with the model. The selected outline, thumbnail, and click target follow
+the same projected card.
 **Photo Thumbnails**, **Full View Frusta**, and **Connect Cameras (Record
 Order)** are separate options; record order is not evidence of capture order.
 

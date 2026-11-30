@@ -1681,7 +1681,7 @@ void MainWindow::createActions() {
   mShowCamerasAction->setChecked(
       QSettings().value(QStringLiteral("view/showCameras"), false).toBool());
   mShowCamerasAction->setEnabled(false);
-  AppLanguage::bind(mShowCamerasAction, "toolTip", AppLanguage::source("在相机位姿处显示小型相机牌；不改变场景坐标。"));
+  AppLanguage::bind(mShowCamerasAction, "toolTip", AppLanguage::source("在拍摄位置显示相机框：透视视图中近大远小，缩放时随模型一起变化。"));
   mViewport->setShowCameras(mShowCamerasAction->isChecked());
   connect(mShowCamerasAction, &QAction::toggled, this,
           [this](const bool enabled) {

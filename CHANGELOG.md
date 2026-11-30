@@ -22,6 +22,12 @@ separate claims.
 
 ## 2026-11-30
 
+- **Camera frames scale with the scene.** In perspective, nearer camera frames
+  appear larger and distant ones smaller. In orthographic view, depth alone
+  does not change frame size. Zoom now scales the blue frames, selected outline,
+  photo thumbnails and their clickable area together; camera poses and training
+  data are unchanged.
+
 - **3DGS and 2DGS training on older PyTorch runtimes.** Training can now count
   photo-cache and optimizer storage on PyTorch 1.12.1 / Python 3.7 as well as newer
   runtimes. A successful camera alignment no longer leads to a startup failure

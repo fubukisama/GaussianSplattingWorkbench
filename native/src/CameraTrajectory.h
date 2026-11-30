@@ -40,6 +40,7 @@ struct CameraLineSegment final {
 struct CameraImagePlane final {
   qsizetype cameraIndex;
   QVector3D position;
+  // Vectors from the optical center to the edges, in local model units.
   QVector3D rightExtent;
   QVector3D downExtent;
 };
