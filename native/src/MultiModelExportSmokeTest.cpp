@@ -17,6 +17,8 @@
 #include <QTemporaryDir>
 #include <QThread>
 #include <QTimer>
+#include <QTreeWidget>
+#include <QTreeWidgetItemIterator>
 #include <cmath>
 
 namespace gsw {
@@ -73,23 +75,36 @@ bool runMultiModelExportSmokeTest(MainWindow &window) {
   const auto coordinate=[&](const QByteArray &bytes){return bytes.mid(bytes.indexOf("end_header\n")+11).split(' ').first().toDouble();};
   bool witnessed=false;
   const auto drive=[&](const QString &scope,const QString &dest,bool cancel=false) {
-    bool submitted=false;
+    bool submitted=false,observedDialog=false;
+    if(!action->isEnabled()){qCritical()<<"BATCH_EXPORT FAIL: Export Model action disabled";return false;}
     QTimer watch;watch.setInterval(25);
     QObject::connect(&watch,&QTimer::timeout,&watch,[&]{
       auto *w=QApplication::activeModalWidget();
       if(auto *box=qobject_cast<QMessageBox *>(w)){qWarning().noquote()<<"Batch dialog:"<<box->text();box->reject();return;}
       auto *dlg=qobject_cast<QDialog *>(w);
       if(!dlg||dlg->objectName()!=QStringLiteral("modelExportDialog"))return;
+      observedDialog=true;
       auto *choose=dlg->findChild<QComboBox *>("modelExportScope");
       if(!choose){witnessed=true;dlg->reject();return;}
       auto *out=dlg->findChild<QLineEdit *>("modelCollectionDirectory");
       auto *go=dlg->findChild<QPushButton *>("confirmModelExport");
       const int index=choose->findData(scope);
-      if(!out||!go||index<0||submitted){dlg->reject();return;}
-      choose->setCurrentIndex(index);out->setText(dest);submitted=true;
+      if(index<0||choose->findData("current")<0||choose->findData("selected")<0||choose->findData("visible")<0){
+        qCritical().noquote()<<"BATCH_EXPORT FAIL: missing export scope identifier"<<scope;dlg->reject();return;
+      }
+      if(!out||!go||submitted){qCritical()<<"BATCH_EXPORT FAIL: missing or unresponsive export control";dlg->reject();return;}
+      choose->setCurrentIndex(index);
+      const auto language=AppLanguage::current();
+      const auto label=scope=="selected"
+          ? (language=="zh_CN"?QString::fromUtf8(u8"所选模型"):language=="ja_JP"?QString::fromUtf8(u8"選択したモデル"):QString::fromLatin1("Selected Models"))
+          : (language=="zh_CN"?QString::fromUtf8(u8"全部可见模型"):language=="ja_JP"?QString::fromUtf8(u8"表示中のすべてのモデル"):QString::fromLatin1("All Visible Models"));
+      if(choose->currentText()!=label||!out->isVisible()){qCritical()<<"BATCH_EXPORT FAIL: actual localized scope/controls";dlg->reject();return;}
+      out->setText(dest);submitted=true;
       if(cancel)dlg->reject();else go->click();
     });
-    watch.start(); action->trigger(); watch.stop(); return submitted;
+    watch.start();action->trigger();watch.stop();
+    if(!observedDialog)qCritical()<<"BATCH_EXPORT FAIL: action returned without a model export dialog";
+    return submitted;
   };
   const QString first=root.filePath("selected-out");
   const bool submitted=drive("selected",first);
@@ -123,6 +138,17 @@ bool runMultiModelExportSmokeTest(MainWindow &window) {
   if(!doc->setSceneObjectVisibility({ids[2]},true)||!doc->setSceneObjectVisibility({ids[0]},false))return false;
   const QString all=root.filePath("visible-out");
   if(!check(drive("visible",all)&&inspect(all,{ids[1],ids[2],ids[3]},"visible"),"visible exports points, 3DGS and 2DGS without hidden mesh"))return false;
+  auto *tree=window.findChild<QTreeWidget *>("projectTree");if(!tree)return false;
+  QTreeWidgetItem *hidden=nullptr,*shown=nullptr;
+  for(QTreeWidgetItemIterator it(tree);*it;++it) {
+    const auto id=(*it)->data(0,Qt::UserRole+2).toString();
+    if(id==ids[0])hidden=*it;if(id==ids[1])shown=*it;
+  }
+  if(!hidden||!shown)return false;
+  tree->setCurrentItem(shown,0,QItemSelectionModel::ClearAndSelect|QItemSelectionModel::Rows);hidden->setSelected(true);
+  const QString explicitHidden=root.filePath("explicit-selection");
+  if(!check(hidden->isSelected()&&!v->sceneObjectVisible(ids[0])&&drive("selected",explicitHidden)&&
+      inspect(explicitHidden,{ids[0],ids[1]},"selected"),"explicit tree selection includes hidden without changing visibility"))return false;
   const QString aborted=root.filePath("cancelled-out");
   if(!check(drive("visible",aborted,true)&&!QFileInfo::exists(aborted),"cancelled dialog publishes nothing"))return false;
   for(int i=0;i<paths.size();++i)if(!check(fixtureFile(paths[i])==originals[i],"original model unchanged"))return false;

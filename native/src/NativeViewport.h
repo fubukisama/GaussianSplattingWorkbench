@@ -16,6 +16,7 @@
 #include "TransformGizmo.h"
 #include "SceneObject.h"
 #include "ModelExport.h"
+#include "ModelCollectionExport.h"
 #include "ResourceBudget.h"
 #include "ViewportGridSettings.h"
 #include "UiPaintObservation.h"
@@ -192,6 +193,8 @@ public:
   [[nodiscard]] bool saveCroppedScene(const QString &filePath,
                                       QString *errorMessage = nullptr);
   [[nodiscard]] ModelExportOptions modelExportOptions() const;
+  [[nodiscard]] QList<ModelCollectionLayer> modelCollectionLayers() const;
+  [[nodiscard]] bool canOpenModelExport() const;
   [[nodiscard]] bool sourceHasGaussianAttributes() const { return mScene->mHasGaussianAttributes; }
   [[nodiscard]] bool sourceHasSurfelAttributes() const { return mScene->mHasSurfelAttributes; }
   [[nodiscard]] bool hasUnsavedSceneEdits() const;
@@ -816,6 +819,9 @@ private:
                                                const SceneState &to) const;
   void mapViewToScene(const QMatrix4x4 &mapping);
   [[nodiscard]] const SceneState &coordinateReferenceScene() const;
+  [[nodiscard]] ModelExportOptions exportOptionsFor(const SceneState &state) const;
+  [[nodiscard]] bool exportableSource(const SceneState &state) const;
+  [[nodiscard]] bool collectionSourceReady(const SceneState &state) const;
   [[nodiscard]] double sourceToReferenceUnitScale(const SceneState &state) const;
   [[nodiscard]] ReferenceGridScale sceneGridScale() const;
   [[nodiscard]] std::optional<std::array<float, 8>> displayGridSteps(const ViewportGridSettings &settings) const;

@@ -3226,18 +3226,49 @@ void NativeViewport::redoEdit() {
 }
 
 ModelExportOptions NativeViewport::modelExportOptions() const {
+  return exportOptionsFor(*mScene);
+}
+
+ModelExportOptions NativeViewport::exportOptionsFor(const SceneState &state) const {
   ModelExportOptions options;
-  options.sourcePath = mScene->mScenePath;
-  options.deletedVertices = mScene->mEditModel.deletedBits();
-  options.coordinates = mScene->mSceneCoordinates;
+  options.sourcePath = state.mScenePath;
+  options.deletedVertices = state.mEditModel.deletedBits();
+  options.coordinates = state.mSceneCoordinates;
   const float displayScale = static_cast<float>(options.coordinates.displayScale);
-  options.transform = {mScene->mModelTranslation / displayScale, mScene->mModelRotation, mScene->mModelScale};
-  options.pivot = options.coordinates.globalFromLocal(mScene->mSceneCenter);
-  options.sceneUnitScale = sourceToSceneUnitScale();
+  options.transform = {state.mModelTranslation / displayScale, state.mModelRotation, state.mModelScale};
+  options.pivot = options.coordinates.globalFromLocal(state.mSceneCenter);
+  options.sceneUnitScale = sourceToReferenceUnitScale(state);
   const auto reference = sceneReferenceCoordinates();
   options.sceneUnit = reference.unit;
   options.sceneUnitDeclared = reference.unitDeclared && options.coordinates.unitDeclared;
+  options.recordedRepresentation = state.mHasGaussianAttributes || state.mHasSurfelAttributes
+      ? QStringLiteral("gaussian") : state.mHasMesh ? QStringLiteral("mesh") : QStringLiteral("point_cloud");
   return options;
+}
+
+QList<ModelCollectionLayer> NativeViewport::modelCollectionLayers() const {
+  QList<ModelCollectionLayer> result;
+  if (mProcessingActive || mScene == mProcessingScene) return result;
+  for (const auto &state : mSceneStates) {
+    auto model = exportOptionsFor(*state);
+    const bool ready = collectionSourceReady(*state);
+    if (!ready && !state->mRequestedScenePath.isEmpty()) model.sourcePath = state->mRequestedScenePath;
+    result.append({state->id, model, state->visible, ready, state->metadataSourceSize, state->metadataSourceModified});
+  }
+  return result;
+}
+
+bool NativeViewport::canOpenModelExport() const {
+  return exportableModelAvailable() || (!mProcessingActive && mScene != mProcessingScene &&
+      std::any_of(mSceneStates.cbegin(), mSceneStates.cend(),
+        [this](const auto &state) { return collectionSourceReady(*state); }));
+}
+
+bool NativeViewport::collectionSourceReady(const SceneState &state) const {
+  // A previously loaded but now hidden/paged layer need not have resident GPU
+  // geometry. The source path and its coordinate/edit snapshot must be current.
+  return !state.previewLoadBusy && !state.previewLoadFailed && !state.mSelectionBusy &&
+      state.mSceneCoordinates.valid && !state.mScenePath.isEmpty() && state.mScenePath==state.mRequestedScenePath;
 }
 
 bool NativeViewport::saveCroppedScene(const QString &filePath,
@@ -3278,12 +3309,14 @@ bool NativeViewport::selectableModelAvailable() const {
 bool NativeViewport::exportableModelAvailable() const {
   // Paged representations are read-only for point editing, not for export:
   // modelExportOptions identifies the complete source, never a cache proxy.
-  return !mProcessingActive && mScene != mProcessingScene &&
-      !mScene->previewLoadBusy && !mScene->previewLoadFailed &&
-      !mScene->mScenePath.isEmpty() &&
-      (mScene->mPreviewPointCount > 0 || mScene->mPreviewTriangleCount > 0 ||
-       mScene->mRenderedPointCount > 0 || mScene->mRenderedMeshIndexCount > 0 ||
-       mScene->mFullResolutionPointCount > 0 || mScene->mFullResolutionMeshTriangleCount > 0);
+  return !mProcessingActive && mScene != mProcessingScene && exportableSource(*mScene);
+}
+
+bool NativeViewport::exportableSource(const SceneState &state) const {
+  return !state.previewLoadBusy && !state.previewLoadFailed && !state.mScenePath.isEmpty() &&
+      (state.mPreviewPointCount > 0 || state.mPreviewTriangleCount > 0 ||
+       state.mRenderedPointCount > 0 || state.mRenderedMeshIndexCount > 0 ||
+       state.mFullResolutionPointCount > 0 || state.mFullResolutionMeshTriangleCount > 0);
 }
 
 bool NativeViewport::visibleModelAvailable() const {

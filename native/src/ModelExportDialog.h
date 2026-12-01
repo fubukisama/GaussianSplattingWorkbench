@@ -6,6 +6,7 @@ class QComboBox;
 class QCheckBox;
 class QLineEdit;
 class QLabel;
+class QListWidget;
 
 namespace gsw {
 class ModelExportDialog final : public QDialog {
@@ -14,8 +15,12 @@ public:
   ModelExportDialog(const ModelExportOptions &source, bool mesh, bool gaussian,
                     const QStringList &protectedPaths, QWidget *parent = nullptr);
   [[nodiscard]] ModelExportOptions options() const;
+  void setCollectionScopes(const QStringList &selectedSources,const QStringList &visibleSources,bool currentReady);
+  [[nodiscard]] QString exportScope() const;
+  [[nodiscard]] QString collectionDirectory() const;
 private:
   void refreshDescription();
+  void refreshCollection();
   void chooseFile();
   void confirmExport();
   ModelExportOptions mSource;
@@ -33,5 +38,13 @@ private:
   QComboBox *mSpzShDegree;
   QLineEdit *mPath;
   QLabel *mDescription;
+  QWidget *mScopePane;
+  QWidget *mSinglePane;
+  QWidget *mCollectionPane;
+  QLabel *mCollectionCount;
+  QListWidget *mCollectionNames;
+  QComboBox *mScope;
+  QLineEdit *mCollectionDirectory;
+  QStringList mSelectedSources,mVisibleSources;
 };
 } // namespace gsw

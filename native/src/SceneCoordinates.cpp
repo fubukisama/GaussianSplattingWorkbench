@@ -937,6 +937,7 @@ SceneDisplayMapping sceneDisplayMapping(const SceneCoordinateInfo &from,
     result.localToReference(i,3)=static_cast<float>(offset);
   }
   result.mTranslation={relative.t[0],relative.t[1],relative.t[2]};
+  result.valid=true;
   return result;
 }
 
@@ -946,6 +947,14 @@ SceneCoordinate3D SceneDisplayMapping::mapCoordinate(const SceneCoordinate3D &va
   return {q[0],q[1],q[2]};
 }
 
+bool SceneDisplayMapping::rawFrameIsIdentity() const {
+  if (!valid || !std::isfinite(lengthScale) || lengthScale <= 0.0 ||
+      !mTranslation.isFinite() || std::max({std::abs(mTranslation.x),std::abs(mTranslation.y),
+                                             std::abs(mTranslation.z)}) > 1e-10) return false;
+  for (int i=0;i<9;++i)
+    if (!std::isfinite(mLinear[i]) || std::abs(mLinear[i] - (i%4==0 ? 1.0 : 0.0)) > 1e-12) return false;
+  return true;
+}
 QString sceneLengthUnitDescription(const SceneCoordinateInfo &coordinates) {
   const auto base=[&]() -> QString {
   if (coordinates.metersPerCoordinate && sceneMetresPerCoordinate(coordinates)) {

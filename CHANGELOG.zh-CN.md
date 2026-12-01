@@ -19,6 +19,8 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-01
 
+- **一次导出所选或可见模型。** 「文件 → 导出模型」（Ctrl+E）可将多个模型写入一个新目录。每个模型保留独立 PLY、共同场景坐标、名称、裁剪、高斯属性与引用的贴图；取消、素材缺失或无法保真转换时不发布部分结果。原来的单模型格式和工程保存方式不变。[原单模型行为对照](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/09e1a430120556e771736c653b024cca29f552a7)。
+
 - **Windows 安装包校验。** 发布前下载校验遇到临时服务错误（HTTP 502、503 或 504）时，会对同一个 ZIP 最多重试三次。文件标识、大小和 SHA-256 仍须全部匹配才能交付。此项只改变构建验收，不改变桌面自动更新器或工程格式。
   [此提交已复现原故障](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/fa5fb08abe518f8dce3d7bdc4eb2c7278615a2f9)；专项通过不能替代完整安装验收。
 

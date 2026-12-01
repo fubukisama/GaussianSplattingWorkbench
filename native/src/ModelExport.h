@@ -36,6 +36,10 @@ struct ModelExportOptions {
   QString recoveryRepositoryRoot;
   // Called on the export thread. A true return requests cancellation.
   std::function<bool(int)> progress;
+  // For a portable collection, resolve each declared texture exactly and
+  // never substitute an unrelated same-stem image for a missing reference.
+  bool collectionTextures = false;
+  bool collectionArbitraryUnits = false;
 };
 
 struct ModelExportResult {

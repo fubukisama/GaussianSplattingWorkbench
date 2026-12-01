@@ -11,6 +11,8 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
+#include <QSettings>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QScrollArea>
@@ -40,6 +42,22 @@ ModelExportDialog::ModelExportDialog(const ModelExportOptions &source, bool mesh
   bodyLayout->setSpacing(12);
   scroll->setWidget(body);
   layout->addWidget(scroll, 1);
+  auto *outer=bodyLayout;
+  mScopePane=new QWidget(body);
+  auto *scopeForm=new QFormLayout(mScopePane);scopeForm->setContentsMargins(0,0,0,0);
+  mScope=new QComboBox(mScopePane);mScope->setObjectName(QStringLiteral("modelExportScope"));
+  const auto scopeItem=[&](const char *id,const char *caption){
+    // Both arguments must be unambiguous: ({}, QString) selects the
+    // icon-and-caption overload and leaves Qt::UserRole empty.
+    mScope->addItem(QString(),QVariant(QString::fromLatin1(id)));
+    AppLanguage::bindComboItem(mScope,mScope->count()-1,caption);
+  };
+  scopeItem("current",AppLanguage::source("当前模型"));scopeItem("selected",AppLanguage::source("所选模型"));
+  scopeItem("visible",AppLanguage::source("全部可见模型"));
+  scopeForm->addRow(AppLanguage::text(new QLabel,AppLanguage::source("导出范围")),mScope);
+  outer->addWidget(mScopePane);mScopePane->hide();
+  mSinglePane=new QWidget(body);outer->addWidget(mSinglePane);
+  bodyLayout=new QVBoxLayout(mSinglePane);bodyLayout->setContentsMargins(0,0,0,0);
   auto *intro = AppLanguage::text(new QLabel(this), AppLanguage::source("导出当前活动模型，不合并其他模型；使用完整源数据并应用裁剪结果，不受预览点数限制。"));
   intro->setWordWrap(true); bodyLayout->addWidget(intro);
   auto *name = new QLabel(QDir::toNativeSeparators(source.sourcePath), this);
@@ -146,7 +164,33 @@ ModelExportDialog::ModelExportDialog(const ModelExportOptions &source, bool mesh
   mDescription = new QLabel(this); mDescription->setWordWrap(true);
   mDescription->setObjectName(QStringLiteral("modelExportDescription"));
   bodyLayout->addWidget(mDescription);
-  bodyLayout->addStretch(1);
+  mCollectionPane=new QWidget(body);outer->addWidget(mCollectionPane);
+  auto *collection=new QVBoxLayout(mCollectionPane);collection->setContentsMargins(0,0,0,0);
+  auto *explain=AppLanguage::text(new QLabel,AppLanguage::source("每个模型导出为独立 PLY，保留完整源数据、裁剪、高斯属性和贴图，已应用场景变换。裁剪或编辑无法保真时将停止整个导出。"));
+  explain->setWordWrap(true);collection->addWidget(explain);
+  mCollectionCount=new QLabel;mCollectionCount->setObjectName(QStringLiteral("modelCollectionCount"));collection->addWidget(mCollectionCount);
+  mCollectionNames=new QListWidget;mCollectionNames->setObjectName(QStringLiteral("modelCollectionNames"));
+  mCollectionNames->setSelectionMode(QAbstractItemView::NoSelection);collection->addWidget(mCollectionNames);
+  auto *batchForm=new QFormLayout;batchForm->setRowWrapPolicy(QFormLayout::WrapLongRows);collection->addLayout(batchForm);
+  auto *folderRow=new QHBoxLayout;
+  mCollectionDirectory=new QLineEdit;mCollectionDirectory->setObjectName(QStringLiteral("modelCollectionDirectory"));
+  AppLanguage::bind(mCollectionDirectory,"placeholderText",AppLanguage::source("输入新的输出目录，或先选择父目录"));
+  auto *folder=AppLanguage::text(new QPushButton,AppLanguage::source("选择父目录…"));
+  folderRow->addWidget(mCollectionDirectory,1);folderRow->addWidget(folder);
+  batchForm->addRow(AppLanguage::text(new QLabel,AppLanguage::source("新建输出目录")),folderRow);
+  auto *note=AppLanguage::text(new QLabel,AppLanguage::source("使用同一场景坐标；未标定的比例不会当作米制。失败或取消时不发布目录，原模型和工程保持不变。"));
+  note->setWordWrap(true);collection->addWidget(note);
+  connect(folder,&QPushButton::clicked,this,[this]{
+    const auto previous=QSettings().value(QStringLiteral("export/collectionParent")).toString();
+    const auto chosen=QFileDialog::getExistingDirectory(this,QCoreApplication::translate("Workbench","选择模型集合的父目录"),
+      mCollectionDirectory->text().isEmpty()?previous:QFileInfo(mCollectionDirectory->text()).absolutePath());
+    if(chosen.isEmpty())return;
+    QDir dir(chosen);const auto base=QCoreApplication::translate("Workbench","导出的模型");
+    QString name=base;for(int i=2;i<10000&&dir.exists(name);++i)name=base+QLatin1Char('-')+QString::number(i);
+    mCollectionDirectory->setText(QDir::toNativeSeparators(dir.filePath(name)));
+  });
+  mCollectionPane->hide();
+  outer->addStretch(1);
   for (auto *combo : body->findChildren<QComboBox *>()) {
     combo->setMinimumContentsLength(8);
     combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
@@ -176,8 +220,35 @@ ModelExportDialog::ModelExportDialog(const ModelExportOptions &source, bool mesh
   connect(mCoordinates, &QComboBox::currentIndexChanged, this, [this] { refreshDescription(); });
   connect(mOutputUnit, &QComboBox::currentIndexChanged, this, [this] { refreshDescription(); });
   connect(mBakeSceneTransform,&QCheckBox::toggled,this,[this]{refreshDescription();});
-  AppLanguage::onChanged(this, [this] { refreshDescription(); });
+  connect(mScope,&QComboBox::currentIndexChanged,this,[this]{refreshCollection();});
+  AppLanguage::onChanged(this, [this] { refreshDescription();refreshCollection(); });
   refreshDescription();
+}
+
+void ModelExportDialog::setCollectionScopes(const QStringList &selected,const QStringList &visible,bool currentReady) {
+  mSelectedSources=selected;mVisibleSources=visible;
+  auto *model=qobject_cast<QStandardItemModel *>(mScope->model());
+  model->item(0)->setEnabled(currentReady);model->item(1)->setEnabled(!selected.isEmpty());model->item(2)->setEnabled(!visible.isEmpty());
+  mScopePane->show();
+  mScope->setCurrentIndex(selected.size()>1?1:currentReady?0:!selected.isEmpty()?1:2);
+  refreshCollection();
+}
+
+QString ModelExportDialog::exportScope() const {return mScope->currentData().toString();}
+QString ModelExportDialog::collectionDirectory() const {
+  const QString value=mCollectionDirectory->text();
+  return value.trimmed().isEmpty()?QString():QDir::cleanPath(QDir::fromNativeSeparators(value));
+}
+
+void ModelExportDialog::refreshCollection() {
+  const bool group=exportScope()!=QStringLiteral("current");mSinglePane->setVisible(!group);mCollectionPane->setVisible(group);
+  if(!group)return;
+  const auto &sources=exportScope()==QStringLiteral("selected")?mSelectedSources:mVisibleSources;
+  mCollectionCount->setText(QCoreApplication::translate("Workbench","待导出：%1 个模型").arg(sources.size()));
+  mCollectionNames->clear();
+  for(const auto &path:sources){
+    auto *item=new QListWidgetItem(QFileInfo(path).fileName(),mCollectionNames);item->setToolTip(QDir::toNativeSeparators(path));
+  }
 }
 
 ModelExportOptions ModelExportDialog::options() const {
@@ -281,6 +352,16 @@ void ModelExportDialog::chooseFile() {
 }
 
 void ModelExportDialog::confirmExport() {
+  if(exportScope()!=QStringLiteral("current")) {
+    const QFileInfo dest(collectionDirectory());
+    const auto &sources=exportScope()==QStringLiteral("selected")?mSelectedSources:mVisibleSources;
+    if(sources.isEmpty()||collectionDirectory().trimmed().isEmpty()||!dest.isAbsolute()||!dest.dir().exists()||
+       dest.fileName().isEmpty()||dest.exists()||dest.isSymLink()||dest.isJunction()){
+      QMessageBox::warning(this,QCoreApplication::translate("Workbench","无法导出模型"),
+        QCoreApplication::translate("Workbench","请选择已有父目录中的新目录；不会覆盖或合并已有文件夹。"));return;
+    }
+    accept();return;
+  }
   const auto format = static_cast<ModelExportFormat>(mFormat->currentData().toInt());
   QString path = mPath->text();
   if (path.trimmed().isEmpty()) return;

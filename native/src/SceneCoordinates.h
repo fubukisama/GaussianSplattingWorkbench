@@ -112,11 +112,14 @@ private:
 // alignment requires matching verified canonical lineage; otherwise only
 // declared physical length units are converted, with no guessed registration.
 struct SceneDisplayMapping final {
+  bool valid = false;
   QMatrix4x4 localToReference;
   double lengthScale = 1.0;
   bool verifiedAlignment = false;
   QString reason;
   [[nodiscard]] SceneCoordinate3D mapCoordinate(const SceneCoordinate3D &value) const;
+  // Compare raw coordinates, not the GPU matrix (which includes display shifts).
+  [[nodiscard]] bool rawFrameIsIdentity() const;
 private:
   std::array<double,9> mLinear{1.,0.,0.,0.,1.,0.,0.,0.,1.};
   SceneCoordinate3D mTranslation;

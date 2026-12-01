@@ -4633,7 +4633,7 @@ void MainWindow::updateEditActions() {
   mInspectAction->setEnabled(!mSelectionBusy && anyScene);
   mFindModelAction->setEnabled(!mSelectionBusy &&
       (modelNavigationAvailable || mViewport->visibleSceneObjectCount() > 0));
-  mExportModelAction->setEnabled(!mSelectionBusy && mViewport->exportableModelAvailable() && !mRecoveryBlocked &&
+  mExportModelAction->setEnabled(!mSelectionBusy && mViewport->canOpenModelExport() && !mRecoveryBlocked &&
       !mProcessSupervisor.isRunning() && !mViewport->modelTransformActive());
   mMoveModelAction->setEnabled(modelInteractive);
   mRotateModelAction->setEnabled(modelInteractive);
@@ -5709,26 +5709,54 @@ bool MainWindow::recoverInterruptedTraining(QString *errorMessage) {
 }
 
 bool MainWindow::exportModel() {
-  if (!mViewport->exportableModelAvailable() || mViewport->modelTransformActive() ||
+  if (!mViewport->canOpenModelExport() || mSelectionBusy || mViewport->modelTransformActive() ||
       mProcessSupervisor.isRunning() || !ensureProjectRecoveryReady()) return false;
   QStringList protectedPaths{mWorkspace.projectFilePath()};
   for (const auto &object : mWorkspace.sceneObjects()) protectedPaths.append(object.path);
+  // Explicit tree selection can include a hidden row. Viewport transform
+  // selection deliberately excludes it; "selected" and "visible" are distinct.
+  const auto layers=mViewport->modelCollectionLayers();
+  auto selection=selectedSceneTreeIds();if(selection.isEmpty())selection=mViewport->selectedSceneIds();
+  const QSet<QString> selectedIds(selection.cbegin(),selection.cend());
+  QStringList selectedSources,visibleSources;
+  for(const auto &layer:layers){
+    if(selectedIds.contains(layer.id))selectedSources.append(layer.model.sourcePath);
+    if(layer.visible)visibleSources.append(layer.model.sourcePath);
+  }
+  ModelCollectionRequest collection;
+  collection.reference=mViewport->sceneReferenceCoordinates();
+  if(!layers.isEmpty())collection.referenceId=layers.first().id;
   ModelExportDialog dialog(mViewport->modelExportOptions(), mViewport->meshRenderingAvailable(),
       mViewport->sourceHasGaussianAttributes(), protectedPaths, this);
+  if(!layers.isEmpty())dialog.setCollectionScopes(selectedSources,visibleSources,mViewport->exportableModelAvailable());
   if (dialog.exec() != QDialog::Accepted) return false;
+  collection.scope=dialog.exportScope();
+  const bool multiple=collection.scope!=QStringLiteral("current");
+  bool needsRecovery=false;
+  if(multiple) {
+    collection.directory=dialog.collectionDirectory();
+    for(const auto &layer:layers) {
+      if(!(collection.scope==QStringLiteral("visible")?layer.visible:selectedIds.contains(layer.id)))continue;
+      collection.layers.append(layer);
+      const QFileInfo sidecar(cameraScaleMetadataPath(layer.model.sourcePath));
+      needsRecovery|=sidecar.exists()||sidecar.isSymLink();
+    }
+  }
   auto options = dialog.options();
-  if (!options.cameraCoordinateRecovery.isEmpty()) {
+  if (multiple?needsRecovery:!options.cameraCoordinateRecovery.isEmpty()) {
     const QString root = BackendLocator::findRepositoryRoot(
         QCoreApplication::applicationDirPath(), qEnvironmentVariable("GSW_BACKEND_ROOT"));
     options.recoveryRepositoryRoot = root;
     options.recoveryPythonPath = findTrainingPython(root);
+    collection.recoveryRepositoryRoot=root;collection.recoveryPythonPath=options.recoveryPythonPath;
   }
   std::atomic_bool cancelled{false};
   std::atomic_int percent{0};
   options.progress = [&](int value) { percent.store(value); return cancelled.load(); };
+  collection.progress=options.progress;
   QProgressDialog progress(this);
   AppLanguage::bind(&progress, "windowTitle", AppLanguage::source("导出模型"));
-  AppLanguage::bind(&progress, "labelText", AppLanguage::source("正在导出完整模型数据..."));
+  AppLanguage::bind(&progress, "labelText", multiple?AppLanguage::source("正在导出模型集合…"):AppLanguage::source("正在导出完整模型数据..."));
   progress.setRange(0, 100); progress.setMinimumDuration(0);
   progress.setWindowModality(Qt::ApplicationModal);
   progress.setAutoClose(false); progress.setAutoReset(false);
@@ -5738,7 +5766,9 @@ bool MainWindow::exportModel() {
   connect(&timer, &QTimer::timeout, &progress, [&] { progress.setValue(percent.load()); });
   connect(&progress, &QProgressDialog::canceled, &progress, [&] { cancelled.store(true); });
   connect(&watcher, &QFutureWatcher<ModelExportResult>::finished, &loop, &QEventLoop::quit);
-  watcher.setFuture(QtConcurrent::run([options] { return exportModelFile(options); }));
+  watcher.setFuture(QtConcurrent::run([multiple,options,collection] {
+    return multiple?exportModelCollection(collection):exportModelFile(options);
+  }));
   timer.start(80); progress.show();
   if (!watcher.isFinished()) loop.exec();
   timer.stop(); progress.hide();
@@ -5748,7 +5778,11 @@ bool MainWindow::exportModel() {
     return false;
   }
   if (!result.success) { showError(QCoreApplication::translate("Workbench", "无法导出模型"), result.error); return false; }
-  appendTaskEvent(QCoreApplication::translate("Workbench", "模型已导出：%1").arg(QDir::toNativeSeparators(options.destinationPath)));
+  if(multiple) {
+    QSettings().setValue(QStringLiteral("export/collectionParent"),QFileInfo(collection.directory).absolutePath());
+    appendTaskEvent(QCoreApplication::translate("Workbench","已导出 %1 个模型至：%2")
+        .arg(collection.layers.size()).arg(QDir::toNativeSeparators(collection.directory)));
+  } else appendTaskEvent(QCoreApplication::translate("Workbench", "模型已导出：%1").arg(QDir::toNativeSeparators(options.destinationPath)));
   statusBar()->showMessage(QCoreApplication::translate("Workbench", "模型导出完成"), 5000);
   return true;
 }
@@ -8227,7 +8261,7 @@ void MainWindow::updateActionAvailability() {
   mExportCoordinateReportAction->setEnabled(
       mViewport->sceneCoordinates().valid);
   mReloadModelMetadataAction->setEnabled(!mViewport->scenePath().isEmpty());
-  mExportModelAction->setEnabled(!running && !mRecoveryBlocked && mViewport->exportableModelAvailable());
+  mExportModelAction->setEnabled(!running && !mRecoveryBlocked && mViewport->canOpenModelExport());
   mModelBasePlaneAction->setEnabled(mViewport->sceneCoordinates().valid);
   mWorldZeroPlaneAction->setEnabled(mViewport->sceneCoordinates().valid);
   const bool cleanupReady =

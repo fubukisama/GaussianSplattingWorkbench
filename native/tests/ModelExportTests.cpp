@@ -1,4 +1,5 @@
 #include "ModelExport.h"
+#include "ModelCollectionExport.h"
 #include "PlyPointCloudLoader.h"
 #include "SpzIO.h"
 #include <load-spz.h>
@@ -93,6 +94,9 @@ private slots:
   void scenePlyDoesNotPublishSourceCrs();
   void protectsExistingProjectionSidecars();
   void exportsCompleteMeshAndEmbeddedGlb();
+  void collectionUsesSharedSourcePrecisionAndUnits();
+  void collectionDoesNotPublishPartialOrReplaceExisting();
+  void collectionPreservesAllDeclaredTextureBindings();
   void exportsPointGlbWithoutInventingFaces();
   void keepsExistingFilesOnCancellationAndFailure();
   void transformsBinaryEndianPly();
@@ -117,6 +121,97 @@ private slots:
   void recordedKindsUseSharedNativeExportProcess();
   void realGpuTrainingModelMeasurementAndCoordinateExports();
 };
+
+namespace {
+ModelCollectionLayer collectionLayer(const QString &id,const QString &path,SceneLengthUnit unit) {
+  ModelCollectionLayer layer;layer.id=id;layer.ready=true;layer.model.sourcePath=path;
+  layer.model.coordinates.valid=true;layer.model.coordinates.unit=unit;
+  layer.model.coordinates.unitDeclared=unit!=SceneLengthUnit::Unknown;
+  layer.model.recordedRepresentation=QStringLiteral("point_cloud");
+  return layer;
+}
+QString collectionOutput(const QString &directory,int index) {
+  const auto doc=QJsonDocument::fromJson(read(QDir(directory).filePath("scene.json"))).object();
+  return QDir(directory).filePath(doc["objects"].toArray().at(index).toObject()["file"].toString());
+}
+}
+
+void ModelExportTests::collectionUsesSharedSourcePrecisionAndUnits() {
+  QTemporaryDir temp;QVERIFY(temp.isValid());
+  const auto file=temp.filePath("cm.ply");QVERIFY(save(file,pointPly()));
+  ModelCollectionRequest r;r.scope="selected";r.referenceId="reference";r.directory=temp.filePath("out");
+  r.reference.valid=true;r.reference.unitDeclared=true;r.reference.unit=SceneLengthUnit::Metres;
+  r.reference.displayShift={-10000,8,7};r.reference.displayScale=0.25;
+  auto layer=collectionLayer("centimetres",file,SceneLengthUnit::Centimetres);
+  layer.model.coordinates.displayShift={-1000000,72,3};layer.model.coordinates.displayScale=0.5;
+  layer.model.pivot={1000000,2,3};layer.model.transform.scale={2,2,2};layer.model.transform.translation={-10,0,0};
+  layer.model.deletedVertices=QBitArray(4);layer.model.deletedVertices.setBit(1);
+  r.layers.append(layer);
+  auto result=exportModelCollection(r);QVERIFY2(result.success,qPrintable(result.error));
+  const auto bytes=read(collectionOutput(r.directory,0));QVERIFY(bytes.contains("element vertex 3"));QVERIFY(bytes.contains("units m"));
+  const auto first=bytes.mid(bytes.indexOf("end_header\n")+11).split(' ').first().toDouble();
+  QVERIFY(std::abs(first-9999.9025)<1e-9);QCOMPARE(read(file),pointPly());
+  // Unknown scale is not silently relabelled with the reference's metres.
+  r.directory=temp.filePath("arbitrary");r.layers[0].model.coordinates.unitDeclared=false;r.layers[0].model.coordinates.unit=SceneLengthUnit::Unknown;
+  result=exportModelCollection(r);QVERIFY2(result.success,qPrintable(result.error));
+  const auto raw=read(collectionOutput(r.directory,0));QVERIFY(!raw.contains("units cm"));QVERIFY(!raw.contains("units m"));
+  auto manifest=QJsonDocument::fromJson(read(QDir(r.directory).filePath("scene.json"))).object();
+  QCOMPARE(manifest["unit"].toString(),QString("u"));QVERIFY(!manifest.contains("metresPerCoordinate"));
+}
+
+void ModelExportTests::collectionDoesNotPublishPartialOrReplaceExisting() {
+  QTemporaryDir temp;QVERIFY(temp.isValid());const auto a=temp.filePath("a.ply"),b=temp.filePath("b.ply");
+  QVERIFY(save(a,pointPly())&&save(b,meshPly()));QImage image(2,2,QImage::Format_RGB32);image.fill(Qt::red);
+  QVERIFY(image.save(temp.filePath("b.png"))); // never substitute this for the declared, missing texture.png
+  ModelCollectionRequest r;r.scope="visible";r.referenceId="a";r.directory=temp.filePath("set");
+  r.layers={collectionLayer("a",a,SceneLengthUnit::Centimetres),collectionLayer("b",b,SceneLengthUnit::Centimetres)};
+  r.reference=r.layers[0].model.coordinates;
+  auto rejected=exportModelCollection(r);QVERIFY(!rejected.success&&!rejected.cancelled&&!QFileInfo::exists(r.directory));
+  QCOMPARE(read(a),pointPly());QCOMPARE(read(b),meshPly());
+  QVERIFY(image.save(temp.filePath("texture.png")));
+  r.progress=[](int p){return p>=49;};const auto cancelled=exportModelCollection(r);
+  QVERIFY(cancelled.cancelled&&!cancelled.success&&!QFileInfo::exists(r.directory));
+  QCOMPARE(QDir(temp.path()).entryList({".gsw-collection-*"},QDir::Dirs|QDir::Hidden|QDir::NoDotAndDotDot).size(),0);
+  QVERIFY(QDir().mkdir(r.directory));const auto sentinel=QDir(r.directory).filePath("keep");QVERIFY(save(sentinel,"existing"));
+  r.progress={};QVERIFY(!exportModelCollection(r).success);QCOMPARE(read(sentinel),QByteArray("existing"));
+  QCOMPARE(QDir(r.directory).entryList(QDir::Files),QStringList{"keep"});
+}
+
+void ModelExportTests::collectionPreservesAllDeclaredTextureBindings() {
+  QTemporaryDir temp;QVERIFY(temp.isValid());const QDir dir(temp.path());
+  for(const auto &name:QStringList{"left","right"}) {
+    QVERIFY(dir.mkdir(name));QImage im(2,2,QImage::Format_RGB32);im.fill(name=="left"?Qt::red:Qt::blue);
+    QVERIFY(im.save(dir.filePath(name+"/atlas.png")));
+  }
+  auto original=meshPly();original.replace("comment TextureFile texture.png",
+      "property int texnumber\ncomment TextureFile left/atlas.png\ncomment TextureFile right/atlas.png");
+  original.chop(1);original+=" 1\n";
+  const auto source=dir.filePath("mesh.ply");QVERIFY(save(source,original));
+  ModelCollectionRequest r;r.scope="selected";r.referenceId="mesh";r.directory=dir.filePath("portable");
+  r.layers={collectionLayer("mesh",source,SceneLengthUnit::Centimetres)};r.reference=r.layers[0].model.coordinates;
+  const auto result=exportModelCollection(r);QVERIFY2(result.success,qPrintable(result.error));
+  const auto dest=collectionOutput(r.directory,0);const auto bytes=read(dest);
+  QList<QByteArray> textures;
+  for(const auto &line:bytes.split('\n'))if(line.startsWith("comment TextureFile ")){
+    const auto path=QString::fromUtf8(line.mid(20)).trimmed();
+    QVERIFY(!QDir::isAbsolutePath(path));textures.append(read(QFileInfo(dest).dir().filePath(path)));
+  }
+  QCOMPARE(textures.size(),2);QCOMPARE(textures[0],read(dir.filePath("left/atlas.png")));QCOMPARE(textures[1],read(dir.filePath("right/atlas.png")));
+  QVERIFY(bytes.contains("property int texnumber"));QVERIFY(bytes.endsWith("0 1 1\n"));QCOMPARE(read(source),original);
+  // Keep implicit same-stem imagery for every accepted viewport UV spelling,
+  // not just a mesh that already declares a TextureFile in its header.
+  const auto implicitSource=dir.filePath("implicit.ply");
+  const auto originalImage=read(dir.filePath("left/atlas.png"));QVERIFY(save(dir.filePath("implicit.png"),originalImage));
+  for(const QByteArray uv: {QByteArray("texture_uv"),QByteArray("uv")}){
+    auto input=meshPly();input.replace("float texcoord\n","float "+uv+'\n');input.replace("comment TextureFile texture.png\n","");
+    QVERIFY(save(implicitSource,input));
+    r.layers[0].model.sourcePath=implicitSource;r.directory=dir.filePath(QString::fromLatin1(uv));
+    const auto copy=exportModelCollection(r);QVERIFY2(copy.success,qPrintable(copy.error));
+    const auto file=collectionOutput(r.directory,0);QList<QByteArray> refs;
+    for(const auto &line:read(file).split('\n'))if(line.startsWith("comment TextureFile "))refs.append(line.mid(20).trimmed());
+    QCOMPARE(refs.size(),1);QCOMPARE(read(QFileInfo(file).dir().filePath(QString::fromUtf8(refs[0]))),originalImage);
+  }
+}
 
 void ModelExportTests::recordedKindsUseSharedNativeExportProcess() {
   const QString python=qEnvironmentVariable("GSW_CAMERA_SCALE_EXPORT_PYTHON"),root=qEnvironmentVariable("GSW_CAMERA_SCALE_EXPORT_ROOT");
@@ -211,6 +306,23 @@ void ModelExportTests::recordedPointSceneEditUsesPivotOnceAndRetainsFrameHistory
   QCOMPARE(repeatedMetadata["canonical_scene_transform"],metadata["canonical_scene_transform"]);
   const auto repeatedLoaded=PlyPointCloudLoader::load(repeated.destinationPath);QVERIFY2(repeatedLoaded.isValid(),qPrintable(repeatedLoaded.error));
   QCOMPARE(repeatedLoaded.coordinates.globalMinimum.x,loaded.coordinates.globalMinimum.x);QCOMPARE(repeatedLoaded.coordinates.globalMaximum.z,loaded.coordinates.globalMaximum.z);
+  // Two recorded models store different raw frames. Deliver both in the
+  // canonical reference with their own cameras; the reference need not be
+  // first in the selection. Hand-calculated inverse normalization, once.
+  ModelCollectionRequest collection;collection.scope="selected";collection.directory=directory.filePath("group");
+  collection.reference=loaded.coordinates;collection.referenceId="canonical-layer";
+  collection.recoveryPythonPath=python;collection.recoveryRepositoryRoot=root;
+  auto training=collectionLayer("training-layer",source,SceneLengthUnit::Unknown);
+  training.model.coordinates=PlyPointCloudLoader::load(source).coordinates;training.model.transform.translation={2,0,0};
+  auto canonical=collectionLayer("canonical-layer",options.destinationPath,SceneLengthUnit::Unknown);
+  canonical.model.coordinates=loaded.coordinates;collection.layers={training,canonical};
+  const auto group=exportModelCollection(collection);QVERIFY2(group.success,qPrintable(group.error));
+  const auto converted=collectionOutput(collection.directory,0);
+  const auto convertedData=PlyPointCloudLoader::load(converted);QVERIFY2(convertedData.isValid(),qPrintable(convertedData.error));
+  QCOMPARE(convertedData.coordinates.globalMinimum.x,2.);QCOMPARE(convertedData.coordinates.globalMinimum.y,2.);
+  QCOMPARE(convertedData.coordinates.globalMinimum.z,3.);
+  QVERIFY(cameraScaleRecoveryCapability(converted).preserve);
+  QVERIFY(cameraScaleRecoveryCapability(collectionOutput(collection.directory,1)).preserve);
   QCOMPARE(read(source),original);
   for(const QVector3D invalid:{QVector3D(1,2,1),QVector3D(-1,1,1),QVector3D(0,0,0)}) {
     auto rejected=options;rejected.destinationPath=directory.filePath("invalid.ply");rejected.transform.scale=invalid;

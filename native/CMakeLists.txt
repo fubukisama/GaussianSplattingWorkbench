@@ -281,6 +281,7 @@ qt_add_executable(GaussianSceneWorkbench WIN32
   src/MultiItemList.h
   src/CatalogPathGuard.h
   src/MultiSceneSmokeTest.cpp
+  src/MultiModelExportSmokeTest.cpp
   src/MultiSceneSmokeTest.h
   src/SceneVisibilitySmokeTest.cpp
   src/SceneVisibilitySmokeTest.h
@@ -302,6 +303,8 @@ qt_add_executable(GaussianSceneWorkbench WIN32
   src/ModelInteraction.h
   src/ModelExport.cpp
   src/ModelExport.h
+  src/ModelCollectionExport.cpp
+  src/ModelCollectionExport.h
   src/SpzIO.cpp
   src/SpzIO.h
   src/SpzSmokeTest.cpp
@@ -1437,6 +1440,13 @@ if(BUILD_TESTING)
   )
   add_test(NAME native_multi_scene_import
     COMMAND GaussianSceneWorkbench --smoke-test-multi-scene)
+  foreach(GSW_EXPORT_LANGUAGE zh_CN en_US ja_JP)
+    add_test(NAME native_multi_model_export_${GSW_EXPORT_LANGUAGE}
+      COMMAND GaussianSceneWorkbench --smoke-test-multi-model-export --language ${GSW_EXPORT_LANGUAGE})
+    set_tests_properties(native_multi_model_export_${GSW_EXPORT_LANGUAGE} PROPERTIES
+      TIMEOUT 90 ENVIRONMENT "QT_OPENGL=${GSW_TEST_OPENGL_BACKEND};QT_PLUGIN_PATH=$<TARGET_FILE_DIR:Qt6::Core>/../plugins;QT_QPA_PLATFORM=windows;QT_QPA_PLATFORM_PLUGIN_PATH="
+      ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
+  endforeach()
   set_tests_properties(native_multi_scene_import PROPERTIES
     TIMEOUT 40
     ENVIRONMENT "QT_OPENGL=${GSW_TEST_OPENGL_BACKEND};QT_PLUGIN_PATH=$<TARGET_FILE_DIR:Qt6::Core>/../plugins;QT_QPA_PLATFORM=windows;QT_QPA_PLATFORM_PLUGIN_PATH="
@@ -1708,6 +1718,7 @@ if(BUILD_TESTING)
 
     qt_add_executable(gsw_model_export_tests
       tests/ModelExportTests.cpp
+      src/ModelCollectionExport.cpp
       src/ModelExport.cpp
       src/CameraTrajectory.cpp
       src/SpzIO.cpp

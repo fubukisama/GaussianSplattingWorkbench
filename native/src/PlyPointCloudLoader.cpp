@@ -322,6 +322,7 @@ struct PlyHeader {
   QVector<ElementDefinition> elements;
   QVector<QByteArray> rawLines;
   QStringList textureFiles;
+  QList<qsizetype> textureLines;
   QStringList coordinateMetadata;
   qsizetype vertexElementLine = -1;
 };
@@ -438,6 +439,7 @@ bool parseHeader(QFile &file, PlyHeader &header, QString &error) {
         }
         if (!textureFile.isEmpty()) {
           header.textureFiles.append(textureFile);
+          header.textureLines.append(header.rawLines.size()-1);
         }
       }
       continue;
@@ -3086,6 +3088,10 @@ ModelExportResult PlyPointCloudLoader::exportSourcePly(const ModelExportOptions 
       outputMetadata.unitDeclared = true;
     }
   }
+  if (options.collectionArbitraryUnits) {
+    outputMetadata.unitDeclared=false;
+    outputMetadata.coordinateReferenceSystem.clear();
+  }
   const auto projectionCompatible = [&] {
     const auto snapshot = projectionSnapshot(destinationPrj);
     if (!snapshot.exists) return true;
@@ -3191,23 +3197,50 @@ ModelExportResult PlyPointCloudLoader::exportSourcePly(const ModelExportOptions 
       options.transform.scale.x() == options.transform.scale.z();
   const QDir outputDir = QFileInfo(options.destinationPath).absoluteDir();
   QTemporaryDir assets(outputDir.filePath(QStringLiteral("gsw-assets-XXXXXX")));
-  QString texture;
-  if (!header.textureFiles.isEmpty()) {
-    if (header.textureFiles.size() > 1) {
+  QStringList declaredTextures=header.textureFiles, textures;
+  if (options.collectionTextures && declaredTextures.isEmpty()) {
+    const bool uv=std::any_of(header.elements.cbegin(),header.elements.cend(),[](const auto &e){
+      return e.name==QStringLiteral("face") && e.count>0 &&
+          findProperty(e,{QStringLiteral("texcoord"),QStringLiteral("texcoords"),QStringLiteral("texture_uv"),
+                          QStringLiteral("texture_coordinates"),QStringLiteral("uv")})>=0;
+    });
+    // Some meshes use the existing viewport's same-stem image convention.
+    const auto implicit=uv?resolveMeshTexturePath(options.sourcePath,header):QString();
+    if(!implicit.isEmpty())declaredTextures.append(QFileInfo(implicit).fileName());
+  }
+  if (!declaredTextures.isEmpty()) {
+    if (!options.collectionTextures && declaredTextures.size() > 1) {
       error = QCoreApplication::translate("Workbench", "Export currently supports one texture image per model.");
       return result;
     }
-    const QString path = resolveMeshTexturePath(options.sourcePath, header);
-    if (path.isEmpty() || !assets.isValid()) {
-      error = QCoreApplication::translate("Workbench", "The source texture is missing or the export asset directory cannot be created.");
-      return result;
+    for(auto relative:declaredTextures) {
+      QString path;
+      if(options.collectionTextures) {
+        relative.replace('\\','/');
+        const auto parts=relative.split('/');
+        if(!QDir::isAbsolutePath(relative)&&!relative.contains(':')&&!parts.contains(QStringLiteral(".."))) {
+          QString next=sourceBefore.absolutePath();
+          for(const auto &part:parts) {
+            if(part.isEmpty()||part==QStringLiteral("."))continue;
+            next=QDir(next).filePath(part);const QFileInfo f(next);
+            if(f.isSymLink()||f.isJunction()){next.clear();break;}
+          }
+          if(!next.isEmpty()&&QFileInfo(next).isFile())path=next;
+        }
+      } else path=resolveMeshTexturePath(options.sourcePath, header);
+      if(path.isEmpty()||!assets.isValid()) {
+        error=QCoreApplication::translate("Workbench","The source texture is missing or the export asset directory cannot be created.");return result;
+      }
+      const QFileInfo before(path);
+      const auto suffix=before.suffix();
+      const QString name=(declaredTextures.size()>1?QStringLiteral("texture-%1").arg(textures.size()+1):QStringLiteral("texture"))+
+                         (suffix.isEmpty()?QString():QLatin1Char('.')+suffix);
+      if(!QFile::copy(path,QDir(assets.path()).filePath(name))||QFileInfo(path).size()!=before.size()||
+         QFileInfo(path).lastModified()!=before.lastModified()) {
+        error=QCoreApplication::translate("Workbench","Unable to copy the model texture.");return result;
+      }
+      textures.append(QDir(assets.path()).dirName()+QLatin1Char('/')+name);
     }
-    const QString name = QStringLiteral("texture.") + QFileInfo(path).suffix();
-    if (!QFile::copy(path, QDir(assets.path()).filePath(name))) {
-      error = QCoreApplication::translate("Workbench", "Unable to copy the model texture.");
-      return result;
-    }
-    texture = QDir(assets.path()).dirName() + QLatin1Char('/') + name;
   }
   QSaveFile destination(options.destinationPath);
   std::unique_ptr<QualityMipExportTransaction> qualityExport;
@@ -3237,12 +3270,18 @@ ModelExportResult PlyPointCloudLoader::exportSourcePly(const ModelExportOptions 
   const QRegularExpression crsDeclaration(QStringLiteral(
       R"((?:\b(?:crs|coordinate[_ ]?system)\s*[:=]\s*[^\r\n]+|\bEPSG\s*[:=]?\s*\d{3,8}\b))"),
       QRegularExpression::CaseInsensitiveOption);
+  qsizetype textureIndex=0;
   for (qsizetype i = 0; i < header.rawLines.size(); ++i) {
     QByteArray line = header.rawLines[i];
     if (quality.enabled && line.trimmed().startsWith("comment GSW_QUALITY_REQUIRES_SIDECAR ")) continue;
     const QByteArray key = line.trimmed().toLower();
     if (key.startsWith("comment ") || key.startsWith("obj_info ")) {
       QString metadata = QString::fromUtf8(line);
+      if(options.collectionArbitraryUnits && !key.startsWith("comment texturefile")) {
+        metadata.remove(unitDeclaration);
+        metadata.remove(crsDeclaration);
+        line=metadata.toUtf8();
+      }
       if (options.applyTransform) {
         metadata.remove(crsDeclaration);
         if (outputMetadata.unitDeclared)
@@ -3252,6 +3291,8 @@ ModelExportResult PlyPointCloudLoader::exportSourcePly(const ModelExportOptions 
       wroteUnit |= unitDeclaration.match(metadata).hasMatch();
       wroteCrs |= crsDeclaration.match(metadata).hasMatch();
     } else if (key == "end_header") {
+      if(options.collectionTextures && header.textureFiles.isEmpty() && !textures.isEmpty())
+        if(!writeHeader("comment TextureFile "+textures.first().toUtf8()+'\n'))return result;
       if (quality.enabled && !writeHeader("comment GSW_QUALITY_REQUIRES_SIDECAR full_mip_fused_v1\n")) return result;
       if (!wroteUnit && outputMetadata.unitDeclared && (options.applyTransform || sourceProjection.readable))
         if (!writeHeader("comment units " + sceneLengthUnitSymbol(outputMetadata.unit).toUtf8() + '\n')) return result;
@@ -3259,8 +3300,8 @@ ModelExportResult PlyPointCloudLoader::exportSourcePly(const ModelExportOptions 
         if (!writeHeader("comment crs: " + outputMetadata.coordinateReferenceSystem.simplified().toUtf8() + '\n')) return result;
     }
     if (i == header.vertexElementLine && deletedCount) line = "element vertex " + QByteArray::number(vertex->count - deletedCount) + '\n';
-    if (!texture.isEmpty() && line.trimmed().toLower().startsWith("comment texturefile"))
-      line = "comment TextureFile " + texture.toUtf8() + '\n';
+    if(textureIndex<header.textureLines.size() && i==header.textureLines[textureIndex] && textureIndex<textures.size())
+      line="comment TextureFile "+textures[textureIndex++].toUtf8()+'\n';
     if (!writeHeader(line)) return result;
   }
   // An unchanged model can stream in large blocks, including mesh topology
@@ -3367,7 +3408,8 @@ ModelExportResult PlyPointCloudLoader::exportSourcePly(const ModelExportOptions 
       error = QStringLiteral("quality_mip_export_source_changed");
     else result.success = qualityExport->commit(error);
   } else if (!destination.commit()) error = QCoreApplication::translate("Workbench", "Unable to finalize model file: %1").arg(destination.errorString());
-  else { result.success = true; if (!texture.isEmpty()) assets.setAutoRemove(false); }
+  else result.success = true;
+  if(result.success && !textures.isEmpty())assets.setAutoRemove(false);
   return result;
 }
 

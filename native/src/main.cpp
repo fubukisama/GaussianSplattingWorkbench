@@ -407,6 +407,8 @@ int main(int argc, char *argv[]) {
       QStringLiteral("smoke-test-multi-scene"),
       QStringLiteral("Verify multi-object import, rendering, selection and persistence."));
   parser.addOption(multiSceneSmokeTestOption);
+  QCommandLineOption multiExportSmokeOption(QStringLiteral("smoke-test-multi-model-export"));
+  parser.addOption(multiExportSmokeOption);
   QCommandLineOption projectTreeSelectionSmokeTestOption(
       QStringLiteral("smoke-test-project-tree-selection"),
       QStringLiteral("Verify Project tree selection after unloading all models."));
@@ -621,7 +623,7 @@ int main(int argc, char *argv[]) {
                          parser.isSet(fileDialogHistoryGuardSmokeOption) ||
                          parser.isSet(windowMinimizeSmokeOption) ||
                          parser.isSet(languageSmokeOption) || parser.isSet(languageFormMatrixOption) ||
-                         parser.isSet(multiSceneSmokeTestOption) ||
+                         parser.isSet(multiSceneSmokeTestOption) || parser.isSet(multiExportSmokeOption) ||
                          parser.isSet(projectTreeSelectionSmokeTestOption) ||
                          parser.isSet(sceneVisibilitySmokeTestOption) ||
                          parser.isSet(viewportSchedulingSmokeTestOption) ||
@@ -953,6 +955,11 @@ int main(int argc, char *argv[]) {
     QTimer::singleShot(650, &application, [&] {
       smokeTestCompleted = gsw::runLanguageSmokeTest(window);
       application.exit(smokeTestCompleted ? 0 : 2);
+    });
+  } else if (parser.isSet(multiExportSmokeOption)) {
+    QTimer::singleShot(650, &application, [&] {
+      smokeTestCompleted=gsw::runMultiModelExportSmokeTest(window);
+      application.exit(smokeTestCompleted?0:2);
     });
   } else if (parser.isSet(multiSceneSmokeTestOption)) {
     QTimer::singleShot(650, &application, [&] {
