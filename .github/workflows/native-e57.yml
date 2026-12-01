@@ -1,0 +1,55 @@
+name: Native E57 Multi-station
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: Source to exercise with the same real two-station file
+        required: true
+        type: choice
+        options: [baseline, candidate]
+permissions:
+  contents: read
+jobs:
+  route:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      PHASE: ${{ inputs.phase }}
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with: {path: driver, persist-credentials: false}
+      - uses: actions/checkout@v7
+        with:
+          path: product
+          ref: ${{ inputs.phase == 'baseline' && 'aa7df18c79e27a752ef8f77f03fa4c9c49ce60c0' || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with: {python-version: '3.12', architecture: x64}
+      - uses: jurplel/install-qt-action@v4
+        with: {version: '6.8.3', host: windows, target: desktop, arch: win64_msvc2022_64, cache: true}
+      - name: Verify admission of an independently encoded real file
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory evidence | Out-Null
+          python -m pip install --only-binary=:all: pye57==0.4.19
+          if($LASTEXITCODE){throw 'fixture writer unavailable'}
+          python -B driver/.github/qa/e57/make_fixture.py evidence/stations.e57
+          if($LASTEXITCODE){throw 'actual two-station data missing'}
+          cmake -S driver/.github/qa/e57 -B build -G 'Visual Studio 17 2022' -A x64 "-DPRODUCT=$PWD/product"
+          if($LASTEXITCODE){throw 'configure'}
+          cmake --build build --config Release --parallel
+          if($LASTEXITCODE){throw 'build'}
+          $log=& ./build/Release/e57_route.exe "$PWD/evidence/stations.e57"
+          $code=$LASTEXITCODE
+          $source=(git -C product rev-parse HEAD).Trim()
+          @{source=$source;driver=$env:GITHUB_SHA;phase=$env:PHASE;exitCode=$code;observed="$log";
+            fixture=(Get-FileHash evidence/stations.e57).Hash} | ConvertTo-Json | Set-Content evidence/route.json
+          if($env:PHASE -eq 'baseline'){
+            if($source -cne 'aa7df18c79e27a752ef8f77f03fa4c9c49ce60c0' -or $code -ne 31 -or "$log" -cne 'E57_ROUTE_UNSUPPORTED'){throw 'original failure was not reproduced'}
+          }elseif($source -cne $env:GITHUB_SHA -or $code -ne 0 -or "$log" -cne 'E57_ROUTE_ACCEPTED'){throw 'real E57 was not admitted'}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: e57-file-admission, path: evidence/, if-no-files-found: error}
