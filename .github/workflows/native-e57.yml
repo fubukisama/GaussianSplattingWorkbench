@@ -26,17 +26,20 @@ jobs:
           ref: ${{ inputs.phase == 'baseline' && 'aa7df18c79e27a752ef8f77f03fa4c9c49ce60c0' || github.sha }}
           persist-credentials: false
       - uses: actions/setup-python@v6
+        id: qa
         with: {python-version: '3.12', architecture: x64}
       - uses: jurplel/install-qt-action@v4
         with: {version: '6.8.3', host: windows, target: desktop, arch: win64_msvc2022_64, cache: true}
       - name: Verify admission of an independently encoded real file
         shell: pwsh
+        env:
+          QA_PYTHON: ${{ steps.qa.outputs.python-path }}
         run: |
           $ErrorActionPreference='Stop'
           New-Item -ItemType Directory evidence | Out-Null
-          python -m pip install --only-binary=:all: pye57==0.4.19
+          & $env:QA_PYTHON -m pip install --only-binary=:all: pye57==0.4.19
           if($LASTEXITCODE){throw 'fixture writer unavailable'}
-          python -B driver/.github/qa/e57/make_fixture.py evidence/stations.e57
+          & $env:QA_PYTHON -B driver/.github/qa/e57/make_fixture.py evidence/stations.e57
           if($LASTEXITCODE){throw 'actual two-station data missing'}
           cmake -S driver/.github/qa/e57 -B build -G 'Visual Studio 17 2022' -A x64 "-DPRODUCT=$PWD/product"
           if($LASTEXITCODE){throw 'configure'}
