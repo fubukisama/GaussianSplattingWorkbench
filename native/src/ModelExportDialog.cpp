@@ -79,7 +79,7 @@ ModelExportDialog::ModelExportDialog(const ModelExportOptions &source, bool mesh
   };
   add(ModelExportFormat::Ply, AppLanguage::source("PLY（保留源属性）"));
   if (gaussian) add(ModelExportFormat::Spz, AppLanguage::source("SPZ（压缩高斯）"));
-  add(ModelExportFormat::Glb, AppLanguage::source("GLB（glTF 2.0）"));
+  add(ModelExportFormat::Glb, gaussian ? AppLanguage::source("GLB（保留高斯外观）") : AppLanguage::source("GLB（glTF 2.0）"));
   add(ModelExportFormat::Xyz, AppLanguage::source("XYZ（坐标与颜色）"));
   add(ModelExportFormat::Csv, AppLanguage::source("CSV（坐标与颜色）"));
   if (mesh) {
@@ -315,7 +315,9 @@ void ModelExportDialog::refreshDescription() {
   case ModelExportFormat::Stl:
     description = QCoreApplication::translate("Workbench", "STL 仅保存三角形几何，不包含颜色、贴图或单位信息。"); break;
   case ModelExportFormat::Glb:
-    description = QCoreApplication::translate("Workbench", "GLB 保存完整网格或点云，嵌入颜色、法线、UV 与贴图；按可追溯尺度转换为 Y 向上和米制。绝对尺度未知时拒绝导出，不假定 1 单位 = 1 m。单文件须小于 4 GiB。"); break;
+    description = mGaussian
+      ? QCoreApplication::translate("Workbench", "3DGS 使用标准高斯椭球；2DGS 保留真实盘面，可在工作台重新打开，其他查看器需支持 GSW_gaussian_surfels。保留尺度、朝向、不透明度和 0–3 阶球谐；不会退化为中心点。不支持的模型请用 PLY。")
+      : QCoreApplication::translate("Workbench", "GLB 保存完整网格或点云，嵌入颜色、法线、UV 与贴图；按可追溯尺度转换为 Y 向上和米制。绝对尺度未知时拒绝导出，不假定 1 单位 = 1 m。单文件须小于 4 GiB。"); break;
   case ModelExportFormat::Xyz:
   case ModelExportFormat::Csv:
     description = QCoreApplication::translate("Workbench", "导出 X、Y、Z 与 RGB（0–255），不包含网格面、贴图或其他顶点属性。"); break;
@@ -324,6 +326,11 @@ void ModelExportDialog::refreshDescription() {
     description += QLatin1Char('\n') + QCoreApplication::translate("Workbench",
         "原始坐标保留源单位；场景坐标应用模型变换，并在源单位与场景参考单位均已声明时换算到场景参考单位。单位未知时保留数值，不猜测物理比例。GLB 随后按格式约定转换为米制。");
   }
+  if (mGaussian && format==ModelExportFormat::Glb &&
+      !(mCoordinates->currentIndex()==1 && mSource.sceneUnitDeclared
+          ? mSource.sceneUnit==SceneLengthUnit::Metres || mSource.sceneUnit==SceneLengthUnit::Centimetres || mSource.sceneUnit==SceneLengthUnit::Millimetres
+          : sceneMetresPerCoordinate(mSource.coordinates).has_value()))
+    description+=QLatin1Char('\n')+QCoreApplication::translate("Workbench","绝对尺度未知，不能将任意单位静默导出为米制 GLB。请先提供可追溯的尺度依据。");
   if (recordedPly) {
     description += QLatin1Char('\n') + QCoreApplication::translate("Workbench", "共享 PLY 路线保留点、网格或高斯属性，并将模型、相机、裁剪和资源绑定到同一变换记录。场景编辑另存，不会修改原始模型或完整检查点；用户缩放不是独立尺度检核。");
     description += QLatin1Char('\n') + QCoreApplication::translate("Workbench",
@@ -341,7 +348,7 @@ void ModelExportDialog::refreshDescription() {
       description += QLatin1Char('\n') + QCoreApplication::translate("Workbench",
           "原始坐标模式保留 3DGS/2DGS 的全部高斯和自定义属性，不应用模型变换。");
     }
-  } else if (mGaussian && !spz) {
+  } else if (mGaussian && (format == ModelExportFormat::Xyz || format == ModelExportFormat::Csv)) {
     description += QLatin1Char('\n') + QCoreApplication::translate("Workbench",
         "注意：此格式仅导出高斯中心点及基础颜色，不包含高斯尺度、旋转、不透明度或球谐外观。");
   }

@@ -20,6 +20,10 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-02
+
+- **Model export:** Gaussian GLB now carries splat shape, orientation, opacity and SH appearance instead of centre points. Standard 3DGS and true-disc 2DGS use distinct kernels. Both can be reopened in Workbench; external 2DGS readers need the documented [surfel extension](docs/GAUSSIAN_GLB.md). Unknown scale or unsupported appearance is not silently approximated. Mesh/point GLB and selected/visible PLY collection export are unchanged.
+
 ## 2026-12-01
 
 - **Large text in the collection export dialog.** Scope and destination rows wrap instead of squeezing the output path at large display scales. The scope, path and action buttons stay available when the dialog is resized.

@@ -1,4 +1,5 @@
 #include "ModelExport.h"
+#include "GaussianGlb.h"
 #include "ModelCollectionExport.h"
 #include "PlyPointCloudLoader.h"
 #include "SpzIO.h"
@@ -98,6 +99,8 @@ private slots:
   void collectionDoesNotPublishPartialOrReplaceExisting();
   void collectionPreservesAllDeclaredTextureBindings();
   void exportsPointGlbWithoutInventingFaces();
+  void gaussianGlbRetainsEachSupportedBandAndPhysicalUnits();
+  void gaussianGlbDoesNotReplaceFilesOrDropUnsupportedAppearance();
   void keepsExistingFilesOnCancellationAndFailure();
   void transformsBinaryEndianPly();
   void usesFullSourceAcrossDiskPages();
@@ -1319,6 +1322,64 @@ void ModelExportTests::exportsPointGlbWithoutInventingFaces() {
   QCOMPARE(json["accessors"].toArray()[0].toObject()["count"].toInt(), 3);
   const auto primitive = json["meshes"].toArray()[0].toObject()["primitives"].toArray()[0].toObject();
   QCOMPARE(primitive["mode"].toInt(), 0); QVERIFY(!primitive.contains("indices"));
+}
+
+void ModelExportTests::gaussianGlbRetainsEachSupportedBandAndPhysicalUnits() {
+  QTemporaryDir dir; QVERIFY(dir.isValid());
+  ModelExportOptions o; o.format=ModelExportFormat::Glb;
+  o.sourcePath=dir.filePath("input.ply");o.destinationPath=dir.filePath("asset.glb");
+  o.coordinates.unitDeclared=true;o.coordinates.unit=SceneLengthUnit::Centimetres;
+  o.applyTransform=true;o.sceneUnitDeclared=true;o.sceneUnit=SceneLengthUnit::Metres;o.sceneUnitScale=.01;
+  o.pivot={1.12345,-2.25,.125};o.transform.translation={2,3,4};
+  o.transform.rotation=QQuaternion::fromAxisAndAngle({0,0,1},90);
+  o.transform.scale={2,2,2};o.deletedVertices=QBitArray(3);o.deletedVertices.setBit(0);
+  const auto working=dir.filePath("roundtrip.ply");
+  for(int degree=0;degree<=3;++degree)for(bool disc:{false,true}){
+    auto input=gaussianPly(degree);
+    if(disc){input.replace("property double scale_2\n","");input.replace(" -2 -3 -4 "," -2 -3 ");}
+    QVERIFY(save(o.sourcePath,input));const auto e=exportModelFile(o);QVERIFY2(e.success,qPrintable(e.error));
+    QCOMPARE(read(o.sourcePath),input);
+    const auto binary=read(o.destinationPath);
+    const auto root=QJsonDocument::fromJson(binary.mid(20,uintAt(binary,12))).object();
+    const auto required=root["extensionsRequired"].toArray();QVERIFY(required.contains("KHR_gaussian_splatting"));
+    QCOMPARE(required.contains("GSW_gaussian_surfels"),disc);
+    const auto prim=root["meshes"].toArray()[0].toObject()["primitives"].toArray()[0].toObject();
+    const auto attrs=prim["attributes"].toObject();QCOMPARE(attrs.size(),4+(degree+1)*(degree+1));
+    QVERIFY(!attrs.contains("COLOR_0"));
+    const auto r=importGaussianGlbToPly(o.destinationPath,working,{});QVERIFY2(r.success,qPrintable(r.error));
+    QCOMPARE(read(o.destinationPath),binary);
+    bool visited=false; int seen=0; PlyGaussianVisitor visitor;
+    visitor.beginWithDimensions=[&](qint64 count,int l,bool,int dims){visited=true;return count==2&&l==degree&&dims==(disc?2:3);};
+    visitor.gaussian=[&](qint64 i,const auto &raw){
+      const auto expect=exportPosition({1.12345,-2.25,1.125+double(i)},o);++seen;
+      return std::abs(expect.x-raw[0])<1e-7 && std::abs(expect.y-raw[1])<1e-7 && std::abs(expect.z-raw[2])<1e-7 &&
+             std::abs(std::exp(raw[7])-std::exp(-2.)*.02)<1e-7 && std::abs(raw[6]-.75)<1e-5;
+    };
+    QString error;QVERIFY2(PlyPointCloudLoader::visitSourceGaussians(working,visitor,error),qPrintable(error));
+    QVERIFY(visited);QCOMPARE(seen,2);
+  }
+}
+
+void ModelExportTests::gaussianGlbDoesNotReplaceFilesOrDropUnsupportedAppearance() {
+  QTemporaryDir dir; QVERIFY(dir.isValid());
+  ModelExportOptions o;o.format=ModelExportFormat::Glb;o.coordinates.unitDeclared=true;o.coordinates.unit=SceneLengthUnit::Metres;
+  o.sourcePath=dir.filePath("input.ply");o.destinationPath=dir.filePath("old.glb");
+  QVERIFY(save(o.destinationPath,"previous"));QVERIFY(save(o.sourcePath,gaussianPly(4)));
+  QVERIFY(!exportModelFile(o).success);QCOMPARE(read(o.destinationPath),QByteArray("previous"));
+  auto broken=gaussianPly(2);broken.replace("property float f_rest_2\n","property float f_rest_1\n");
+  QVERIFY(save(o.sourcePath,broken));QVERIFY(!exportModelFile(o).success);QCOMPARE(read(o.destinationPath),QByteArray("previous"));
+  QVERIFY(save(o.sourcePath,gaussianPly(1)));o.applyTransform=true;o.transform.scale={2,1,1};
+  QVERIFY(!exportModelFile(o).success);QCOMPARE(read(o.destinationPath),QByteArray("previous"));
+  o.applyTransform=false;o.progress=[](int n){return n>=99;};QVERIFY(exportModelFile(o).cancelled);
+  QCOMPARE(read(o.destinationPath),QByteArray("previous"));
+  o.progress={};QVERIFY(exportModelFile(o).success);
+  const auto glb=read(o.destinationPath);const auto destination=dir.filePath("import.ply");QVERIFY(save(destination,"previous"));
+  QVERIFY(importGaussianGlbToPly(o.destinationPath,destination,[](int n){return n>=99;}).cancelled);
+  QCOMPARE(read(destination),QByteArray("previous"));
+  for(const auto &bad:{glb.left(19),glb.left(glb.size()-1),QByteArray(glb).replace("srgb_rec709_display","unknown_color_space")}){
+    QVERIFY(save(o.destinationPath,bad));QVERIFY(!importGaussianGlbToPly(o.destinationPath,destination,{}).success);
+    QCOMPARE(read(destination),QByteArray("previous"));
+  }
 }
 
 void ModelExportTests::keepsExistingFilesOnCancellationAndFailure() {

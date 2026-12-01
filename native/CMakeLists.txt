@@ -306,6 +306,7 @@ qt_add_executable(GaussianSceneWorkbench WIN32
   src/ModelCollectionExport.cpp
   src/ModelCollectionExport.h
   src/SpzIO.cpp
+  src/GaussianGlb.cpp
   src/SpzIO.h
   src/SpzSmokeTest.cpp
   src/SpzSmokeTest.h
@@ -1645,6 +1646,7 @@ if(BUILD_TESTING)
       src/CameraDatasetInfo.h
       src/ModelExport.cpp
       src/SpzIO.cpp
+      src/GaussianGlb.cpp
       src/ModelInteraction.cpp
       src/CameraTrajectory.cpp
       src/CameraTrajectory.h
@@ -1722,6 +1724,7 @@ if(BUILD_TESTING)
       src/ModelExport.cpp
       src/CameraTrajectory.cpp
       src/SpzIO.cpp
+      src/GaussianGlb.cpp
       src/ModelInteraction.cpp
       src/PlyPointCloudLoader.cpp
       src/PointCloudCache.cpp
@@ -1735,7 +1738,7 @@ if(BUILD_TESTING)
     endif()
     add_test(NAME model_export COMMAND gsw_model_export_tests)
     qt_add_executable(gsw_quality_mip_ply_tests tests/QualityMipPlyTests.cpp
-      src/ModelExport.cpp src/CameraTrajectory.cpp src/SpzIO.cpp src/ModelInteraction.cpp
+      src/ModelExport.cpp src/GaussianGlb.cpp src/CameraTrajectory.cpp src/SpzIO.cpp src/ModelInteraction.cpp
       src/PlyPointCloudLoader.cpp src/PointCloudCache.cpp src/MeshCache.cpp src/SceneCoordinates.cpp)
     target_include_directories(gsw_quality_mip_ply_tests PRIVATE src)
     target_link_libraries(gsw_quality_mip_ply_tests PRIVATE Qt6::Core Qt6::Gui Qt6::Test
@@ -1745,7 +1748,7 @@ if(BUILD_TESTING)
     endif()
     add_test(NAME native_quality_mip_ply COMMAND gsw_quality_mip_ply_tests)
     qt_add_executable(gsw_quality_mip_preview_tests tests/QualityMipPreviewTests.cpp
-      src/ModelExport.cpp src/CameraTrajectory.cpp src/SpzIO.cpp src/ModelInteraction.cpp
+      src/ModelExport.cpp src/GaussianGlb.cpp src/CameraTrajectory.cpp src/SpzIO.cpp src/ModelInteraction.cpp
       src/PlyPointCloudLoader.cpp src/PointCloudCache.cpp src/MeshCache.cpp src/SceneCoordinates.cpp)
     target_include_directories(gsw_quality_mip_preview_tests PRIVATE src)
     target_link_libraries(gsw_quality_mip_preview_tests PRIVATE Qt6::Core Qt6::Gui Qt6::OpenGL Qt6::Test
@@ -1759,7 +1762,7 @@ if(BUILD_TESTING)
 
     qt_add_executable(gsw_coordinate_delivery_ui_tests
       tests/CoordinateDeliveryUiTests.cpp src/ModelExportDialog.cpp src/ModelExportDialog.h
-      src/AppLanguage.cpp src/AppLanguage.h src/ModelExport.cpp src/CameraTrajectory.cpp src/SpzIO.cpp
+      src/AppLanguage.cpp src/AppLanguage.h src/ModelExport.cpp src/GaussianGlb.cpp src/CameraTrajectory.cpp src/SpzIO.cpp
       src/ModelInteraction.cpp src/PlyPointCloudLoader.cpp src/PointCloudCache.cpp
       src/MeshCache.cpp src/SceneCoordinates.cpp)
     target_include_directories(gsw_coordinate_delivery_ui_tests PRIVATE src)

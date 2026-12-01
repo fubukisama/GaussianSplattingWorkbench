@@ -1,4 +1,5 @@
 #include "ModelExport.h"
+#include "GaussianGlb.h"
 #include "PlyPointCloudLoader.h"
 #include "CameraTrajectory.h"
 #include "SpzIO.h"
@@ -468,6 +469,22 @@ ModelExportResult exportModelFile(const ModelExportOptions &o) {
       !std::isfinite(o.sceneUnitScale) || o.sceneUnitScale <= 0.0))
     return fail(QCoreApplication::translate("Workbench", "The model transform is invalid."));
   if (o.format == ModelExportFormat::Spz) return exportSpz(o);
+  auto metricRatio = sceneMetresPerCoordinate(o.coordinates);
+  if (o.applyTransform && o.sceneUnitDeclared) {
+    metricRatio = o.sceneUnit == SceneLengthUnit::Millimetres ? std::optional<double>(0.001) :
+                  o.sceneUnit == SceneLengthUnit::Centimetres ? std::optional<double>(0.01) :
+                  o.sceneUnit == SceneLengthUnit::Metres ? std::optional<double>(1.0) : std::nullopt;
+  }
+  if (o.format == ModelExportFormat::Glb) {
+    if (!metricRatio || !std::isfinite(*metricRatio) || *metricRatio <= 0)
+      return fail(QCoreApplication::translate("Workbench", "绝对尺度未知，不能将任意单位静默导出为米制 GLB。请先提供可追溯的尺度依据。"));
+    bool gaussian = false;
+    PlyGeometryVisitor header;
+    header.begin = [&](const PlySourceGeometry &info) { gaussian = info.gaussian || info.hasSplatFields; return true; };
+    if (!PlyPointCloudLoader::visitSourceGeometry(o.sourcePath, header, result.error)) return result;
+    if (gaussian || o.recordedRepresentation == QLatin1String("gaussian"))
+      return exportGaussianGlb(o, *metricRatio);
+  }
   if (o.format == ModelExportFormat::Ply) {
     auto ply = o;
     const bool sameUnit = !o.sceneUnitDeclared ||
@@ -608,14 +625,6 @@ ModelExportResult exportModelFile(const ModelExportOptions &o) {
     result.error = QCoreApplication::translate("Workbench", "Unable to read temporary export geometry.");
     return false;
   };
-  auto metricRatio = sceneMetresPerCoordinate(o.coordinates);
-  if (o.applyTransform && o.sceneUnitDeclared) {
-    metricRatio = o.sceneUnit == SceneLengthUnit::Millimetres ? std::optional<double>(0.001) :
-                  o.sceneUnit == SceneLengthUnit::Centimetres ? std::optional<double>(0.01) :
-                  o.sceneUnit == SceneLengthUnit::Metres ? std::optional<double>(1.0) : std::nullopt;
-  }
-  if (glb && !metricRatio.has_value())
-    return fail(QCoreApplication::translate("Workbench", "绝对尺度未知，不能将任意单位静默导出为米制 GLB。请先提供可追溯的尺度依据。"));
   const double metres = metricRatio.value_or(1.0);
   const auto anchor = exportPosition(o.pivot, o);
   std::array<double, 3> minimum{INFINITY, INFINITY, INFINITY}, maximum{-INFINITY, -INFINITY, -INFINITY};
@@ -740,7 +749,7 @@ ModelExportResult exportModelFile(const ModelExportOptions &o) {
     root["buffers"] = QJsonArray{QJsonObject{{"byteLength", bin.pos()}}};
     root["bufferViews"] = views; root["accessors"] = accessors;
     root["extras"] = QJsonObject{{"gswSourceCoordinates", sceneCoordinateInfoToJson(o.coordinates)},
-        {"gswAppliedModelTransform", o.applyTransform}, {"gswGaussianCentersOnly", info.gaussian}};
+        {"gswAppliedModelTransform", o.applyTransform}};
     QByteArray json = QJsonDocument(root).toJson(QJsonDocument::Compact);
     while (json.size() % 4) json += ' ';
     const quint64 total = 12ULL + 8 + json.size() + 8 + bin.pos();

@@ -2885,6 +2885,10 @@ bool PlyPointCloudLoader::visitSourceGeometry(const QString &sourcePath,
   info.colors = scalar(red) && scalar(green) && scalar(blue);
   info.gaussian = findProperty(*vertex, {QStringLiteral("scale_0")}) >= 0 &&
                   findProperty(*vertex, {QStringLiteral("rot_0")}) >= 0;
+  info.hasSplatFields = std::any_of(vertex->properties.cbegin(), vertex->properties.cend(), [](const auto &p) {
+    return p.name.startsWith(QLatin1String("scale_")) || p.name.startsWith(QLatin1String("rot_")) ||
+           p.name.startsWith(QLatin1String("f_rest_"));
+  });
   for (const auto &e : header.elements) {
     if (e.name == QStringLiteral("face")) {
       info.faceCount += e.count;
@@ -2898,6 +2902,7 @@ bool PlyPointCloudLoader::visitSourceGeometry(const QString &sourcePath,
     return false;
   }
   if (visitor.begin && !visitor.begin(info)) return false;
+  if (!visitor.vertex && !visitor.face) return true; // header-only classification
   for (const auto &e : header.elements) {
     const bool isVertex = &e == &*vertex;
     const bool isFace = e.name == QStringLiteral("face") && e.count > 0;
@@ -2985,7 +2990,9 @@ bool PlyPointCloudLoader::visitSourceGaussians(const QString &path,
   const auto vertex = std::find_if(header.elements.cbegin(), header.elements.cend(),
       [](const auto &e) { return e.name == QStringLiteral("vertex"); });
   const auto invalid = [&] {
-    error = QCoreApplication::translate("Workbench", "SPZ requires a Gaussian PLY with complete position, opacity, scale, rotation and spherical harmonics fields (degree 0–4), without mesh faces.");
+    error = visitor.beginWithDimensions
+        ? QCoreApplication::translate("Workbench", "Gaussian GLB requires complete floating-point Gaussian attributes and no mesh faces.")
+        : QCoreApplication::translate("Workbench", "SPZ requires a Gaussian PLY with complete position, opacity, scale, rotation and spherical harmonics fields (degree 0–4), without mesh faces.");
     return false;
   };
   if (vertex == header.elements.cend() || vertex->count <= 0) return invalid();
@@ -3000,11 +3007,17 @@ bool PlyPointCloudLoader::visitSourceGaussians(const QString &path,
   int degree = -1;
   for (int d = 0; d <= 4; ++d) if (rest == ((d + 1) * (d + 1) - 1) * 3) degree = d;
   if (degree < 0) return invalid();
+  const int dims = findProperty(*vertex, {QStringLiteral("scale_2")}) < 0 ? 2 : 3;
   for (int i = 0; i < rest; ++i) names.append(QStringLiteral("f_rest_%1").arg(i));
   QVector<int> indices;
   for (const auto &name : names) {
     const int index = findProperty(*vertex, {name});
+    if (dims == 2 && visitor.beginWithDimensions && name == QLatin1String("scale_2")) {
+      indices.append(-1); continue;
+    }
     if (index < 0 || vertex->properties[index].isList) return invalid();
+    if (visitor.beginWithDimensions && vertex->properties[index].valueType != ScalarType::Float32 &&
+        vertex->properties[index].valueType != ScalarType::Float64) return invalid();
     int occurrences = 0;
     for (const auto &p : vertex->properties) if (p.name == name) ++occurrences;
     if (occurrences != 1) return invalid();
@@ -3013,6 +3026,7 @@ bool PlyPointCloudLoader::visitSourceGaussians(const QString &path,
   bool antialiased = false;
   for (const auto &line : header.rawLines)
     if (line.trimmed() == "comment gsw_spz_antialiased 1") antialiased = true;
+  if (visitor.beginWithDimensions && !visitor.beginWithDimensions(vertex->count, degree, antialiased, dims)) return false;
   if (visitor.begin && !visitor.begin(vertex->count, degree, antialiased)) return false;
   QVector<double> values;
   QVector<QVector<double>> lists;
@@ -3024,7 +3038,7 @@ bool PlyPointCloudLoader::visitSourceGaussians(const QString &path,
       if (!(header.format == PlyFormat::Ascii ? readAsciiElementRecord(file, e, values, lists, error)
               : readBinaryElementRecord(file, e, header.format, values, lists, error))) return false;
       if (&e != &*vertex || !visitor.gaussian) continue;
-      for (int j = 0; j < indices.size(); ++j) raw[j] = values[indices[j]];
+      for (int j = 0; j < indices.size(); ++j) raw[j] = indices[j] < 0 ? 0.0 : values[indices[j]];
       if (!visitor.gaussian(i, raw)) return false;
     }
   }

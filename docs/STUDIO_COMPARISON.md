@@ -13,7 +13,7 @@ Batch six extends the isolated native mesh jobs with a shared generated-material
 | 工作环节 | 对标依据 | 当前 GSW 状态与差距 |
 | --- | --- | --- |
 | 训练中查看 | LichtFeld 支持训练中检查；Postshot 提供实时训练预览 | 已有稀疏点云 → 初始高斯 → 中间快照/GPU 预览 → 最终模型的连续显示；不是本轮新增。外部 2DGS 仍依赖检查点。 |
-| 高斯交付 | 两者均提供 SPZ；Postshot 文档说明 v3/v4、压缩质量、SH 阶数 | **本轮新增**官方开源编解码、SPZ 导入/导出、版本/质量/SH 选项。已有 PLY/XYZ/CSV/OBJ/STL/GLB 不变；Gaussian GLB 仍是中心点，不是 splat 场景。 |
+| 高斯交付 | 两者均提供 SPZ；Postshot 文档说明 v3/v4、压缩质量、SH 阶数 | 此比较建立时新增了 SPZ 编解码和质量选项，当时 GLB 仅有中心点。后续版本增加了可回读的 [3DGS／2DGS 外观 GLB](GAUSSIAN_GLB.md)。 |
 | 编辑 | LichtFeld 具备高斯选择、变换与历史；Postshot 提供模型变换、裁剪范围 | 已有多对象、选择/删除/撤销与物体变换。尚不能把高斯旋转/尺度连同 SH 正确烘焙到交付文件；本轮不假装支持。 |
 | 渲染外观 | Postshot 可选择渲染 SH 阶数及尺度/不透明度 | 已接入 SH 0–4 阶与即时显示阶数控制，采用 gsplat 上游求值源码；属性常驻显存。尚未加入瓦片式 GPU 排序及同等完整的外观面板。 |
 | 训练管理 | LichtFeld 支持检查点续训；Postshot 可保存训练上下文 | 第三批增加原生 3DGS 安全暂停/续训：保存优化器、曝光、采样器及随机状态，再退出释放显存。2DGS 和旧版 PLY/检查点仅保留原恢复能力。 |
@@ -29,7 +29,7 @@ Batch six extends the isolated native mesh jobs with a shared generated-material
 
 1. **文件 → 导出模型**：高斯模型增加 SPZ；v4 为默认并行 Zstandard，v3 为旧查看器提供 gzip 兼容选项。
 2. 三档 SH 量化：紧凑 4/3 bit、均衡 5/4 bit、高精度 8/8 bit（分别为 1 阶/其余阶）。默认保留源 SH 阶数，可限制到 0–4。绝不为了压缩而抽点；只排除用户已删除的高斯。
-3. **文件 → 导入模型（PLY / SPZ）**：标准 SPZ v1–v4 在后台解码到工程内部 PLY 工作副本，再通过已有原生加载/选择/编辑路径使用。支持与其他对象并存；源 SPZ 不改写。
+3. **文件 → 导入模型（PLY / SPZ / 高斯 GLB）**：标准 SPZ v1–v4 在后台解码到工程内部 PLY 工作副本，再通过已有原生加载/选择/编辑路径使用。支持与其他对象并存；源 SPZ 不改写。
 4. PLY 原始属性 → 官方 `GaussianCloud` → `saveSpz`；导入使用 `loadSpzPacked` / `unpack`。RDF ↔ RUB 的位置、旋转和 SH 符号变换直接使用官方实现。不是改扩展名，也不是用点云颜色冒充高斯外观。
 5. 三语立即切换，失败/取消不覆盖现有文件；解码后的工作副本随工程另存与恢复迁移。
 

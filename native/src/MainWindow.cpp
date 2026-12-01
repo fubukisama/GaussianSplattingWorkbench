@@ -26,6 +26,7 @@
 #include "GeometryProductInfo.h"
 #include "SceneCoordinates.h"
 #include "SpzIO.h"
+#include "GaussianGlb.h"
 #include <QTemporaryDir>
 #include <memory>
 #include "ReconstructionDialog.h"
@@ -1588,9 +1589,9 @@ void MainWindow::createActions() {
 
   mImportSceneAction =
       AppLanguage::text(new QAction(workbenchIcon(WorkbenchIconId::ImportModel, palette()),
-                  QCoreApplication::translate("Workbench", "导入模型（PLY / SPZ）"), this), AppLanguage::source("导入模型（PLY / SPZ）"));
+                  QCoreApplication::translate("Workbench", "导入模型（PLY / SPZ / 高斯 GLB）"), this), AppLanguage::source("导入模型（PLY / SPZ / 高斯 GLB）"));
   mImportSceneAction->setObjectName(QStringLiteral("importSceneAction"));
-  AppLanguage::bind(mImportSceneAction, "toolTip", AppLanguage::source("导入 PLY 点云、网格或 SPZ 压缩高斯场景"));
+  AppLanguage::bind(mImportSceneAction, "toolTip", AppLanguage::source("导入 PLY、SPZ 或保留外观的高斯 GLB 场景"));
   connect(mImportSceneAction, &QAction::triggered, this,
           &MainWindow::importScene);
 
@@ -6396,12 +6397,12 @@ void MainWindow::importScene() {
   if (!ensureProjectRecoveryReady()) {
     return;
   }
-  if (!ensureProjectForDataAction(QCoreApplication::translate("Workbench", "导入模型（PLY / SPZ）"))) {
+  if (!ensureProjectForDataAction(QCoreApplication::translate("Workbench", "导入模型（PLY / SPZ / 高斯 GLB）"))) {
     return;
   }
   const QString filePath = QFileDialog::getOpenFileName(
-      this, QCoreApplication::translate("Workbench", "导入模型（PLY / SPZ）"), mWorkspace.rootPath(),
-      QCoreApplication::translate("Workbench", "模型文件 (*.ply *.spz);;PLY 场景与网格 (*.ply);;SPZ 压缩高斯 (*.spz);;所有文件 (*.*)"));
+      this, QCoreApplication::translate("Workbench", "导入模型（PLY / SPZ / 高斯 GLB）"), mWorkspace.rootPath(),
+      QCoreApplication::translate("Workbench", "模型文件 (*.ply *.spz *.glb);;PLY 场景与网格 (*.ply);;SPZ 压缩高斯 (*.spz);;高斯 GLB (*.glb);;所有文件 (*.*)"));
   if (filePath.isEmpty()) {
     return;
   }
@@ -6418,7 +6419,7 @@ bool MainWindow::importSceneFile(const QString &filePath, const SceneImportMode 
     return false;
   }
   if (filePath.isEmpty() || !ensureProjectRecoveryReady() ||
-      !ensureProjectForDataAction(QCoreApplication::translate("Workbench", "导入模型（PLY / SPZ）"))) return false;
+      !ensureProjectForDataAction(QCoreApplication::translate("Workbench", "导入模型（PLY / SPZ / 高斯 GLB）"))) return false;
   bool append = mode == SceneImportMode::Append;
   if (mode == SceneImportMode::Ask && !mWorkspace.sceneObjects().isEmpty()) {
     QMessageBox choice(QMessageBox::Question, QString(), QString(),
@@ -6455,21 +6456,23 @@ bool MainWindow::importSceneFile(const QString &filePath, const SceneImportMode 
     append = choice.clickedButton() == add;
   }
   QString scenePath = filePath;
-  // SPZ is a delivery format, not an editing/checkpoint container. Decode a
+  // Both splat delivery formats are read-only inputs, not training checkpoints. Decode a
   // private project-owned working copy; save-as/recovery already migrate this root.
-  std::unique_ptr<QTemporaryDir> spzDirectory;
-  if (QFileInfo(filePath).suffix().compare(QStringLiteral("spz"), Qt::CaseInsensitive) == 0) {
-    spzDirectory = std::make_unique<QTemporaryDir>(QDir(mWorkspace.rootPath()).filePath(QStringLiteral("spz-import-XXXXXX")));
-    if (!spzDirectory->isValid()) {
+  std::unique_ptr<QTemporaryDir> workingDirectory;
+  const auto suffix=QFileInfo(filePath).suffix().toLower();
+  const bool glb=suffix==QLatin1String("glb");
+  if (glb || suffix==QLatin1String("spz")) {
+    workingDirectory = std::make_unique<QTemporaryDir>(QDir(mWorkspace.rootPath()).filePath(suffix+QStringLiteral("-import-XXXXXX")));
+    if (!workingDirectory->isValid()) {
       showError(QCoreApplication::translate("Workbench", "无法导入场景"),
           QCoreApplication::translate("Workbench", "Unable to create export files in the selected directory.")); return false;
     }
-    scenePath = QDir(spzDirectory->path()).filePath(QFileInfo(filePath).completeBaseName() + QStringLiteral(".ply"));
+    scenePath = QDir(workingDirectory->path()).filePath(QFileInfo(filePath).completeBaseName() + QStringLiteral(".ply"));
     std::atomic_bool cancelled{false}; std::atomic_int percent{0};
     QProgressDialog progress(this);
-    progress.setObjectName(QStringLiteral("spzImportProgress"));
-    AppLanguage::bind(&progress, "windowTitle", AppLanguage::source("导入 SPZ 高斯"));
-    AppLanguage::bind(&progress, "labelText", AppLanguage::source("正在解码 SPZ 为工程内 PLY 工作副本；原文件保持不变。取消将在当前解码阶段结束后生效。"));
+    progress.setObjectName(glb?QStringLiteral("gaussianGlbImportProgress"):QStringLiteral("spzImportProgress"));
+    AppLanguage::bind(&progress, "windowTitle", glb?AppLanguage::source("导入高斯 GLB"):AppLanguage::source("导入 SPZ 高斯"));
+    AppLanguage::bind(&progress, "labelText", glb?AppLanguage::source("正在读取高斯外观到工程工作副本；原始 GLB 不会被修改。"):AppLanguage::source("正在解码 SPZ 为工程内 PLY 工作副本；原文件保持不变。取消将在当前解码阶段结束后生效。"));
     progress.setRange(0, 100); progress.setMinimumDuration(0);
     progress.setWindowModality(Qt::ApplicationModal);
     progress.setAutoClose(false); progress.setAutoReset(false);
@@ -6479,7 +6482,8 @@ bool MainWindow::importSceneFile(const QString &filePath, const SceneImportMode 
     connect(&progress, &QProgressDialog::canceled, &progress, [&] { cancelled.store(true); });
     connect(&watcher, &QFutureWatcher<ModelExportResult>::finished, &loop, &QEventLoop::quit);
     watcher.setFuture(QtConcurrent::run([&] {
-      return importSpzToPly(filePath, scenePath, [&](int p) { percent.store(p); return cancelled.load(); });
+      const auto update=[&](int p) { percent.store(p); return cancelled.load(); };
+      return glb ? importGaussianGlbToPly(filePath,scenePath,update) : importSpzToPly(filePath,scenePath,update);
     }));
     timer.start(80); progress.show();
     if (!watcher.isFinished()) loop.exec();
@@ -6502,9 +6506,10 @@ bool MainWindow::importSceneFile(const QString &filePath, const SceneImportMode 
     showError(QCoreApplication::translate("Workbench", "无法导入场景"), error);
     return false;
   }
-  if (spzDirectory) {
-    spzDirectory->setAutoRemove(false);
-    appendTaskEvent(QCoreApplication::translate("Workbench", "SPZ 已解码为工程内 PLY 工作副本：%1；保留高斯参数，不能恢复压缩前丢失的精度。").arg(QDir::toNativeSeparators(scenePath)));
+  if (workingDirectory) {
+    workingDirectory->setAutoRemove(false);
+    appendTaskEvent((glb ? QCoreApplication::translate("Workbench", "高斯 GLB 已载入工程工作副本：%1。使用高斯渲染，原文件保持不变。")
+                         : QCoreApplication::translate("Workbench", "SPZ 已解码为工程内 PLY 工作副本：%1；保留高斯参数，不能恢复压缩前丢失的精度。")).arg(QDir::toNativeSeparators(scenePath)));
   }
   const PlyMetadata metadata = WorkspaceDocument::inspectPly(scenePath);
   const QString sceneType =

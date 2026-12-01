@@ -465,8 +465,8 @@ def main() -> int:
         project_before = digest(project)
         log('pre_recording_ui_preparation_started', purpose='fit actual QFileDialog inside capture ROI',
             business_workflow_acceptance=False)
-        click(find(title='Import Model (PLY / SPZ)', control_type='Button', scope=main_window))
-        dialog = find(auto_id='QFileDialog', title='Import Model (PLY / SPZ)', control_type='Window')
+        click(find(title='Import Model (PLY / SPZ / Gaussian GLB)', control_type='Button', scope=main_window))
+        dialog = find(auto_id='QFileDialog', title='Import Model (PLY / SPZ / Gaussian GLB)', control_type='Window')
         dialog_hwnd = dialog.handle
         if not owned(dialog_hwnd):
             raise RuntimeError('Pre-recording QFileDialog is not owned by the exact native PID')
@@ -509,8 +509,8 @@ def main() -> int:
 
     def import_snapshot(snapshot):
         ensure_editing_lock(True, 'snapshot replay/import and subsequent auto-framing')
-        click(find(title='Import Model (PLY / SPZ)', control_type='Button', scope=main_window))
-        dialog = find(title='Import Model (PLY / SPZ)', control_type='Window')
+        click(find(title='Import Model (PLY / SPZ / Gaussian GLB)', control_type='Button', scope=main_window))
+        dialog = find(title='Import Model (PLY / SPZ / Gaussian GLB)', control_type='Window')
         filename = find(auto_id='fileNameEdit', scope=dialog)
         click(filename)
         chord(0x11, ord('A'))

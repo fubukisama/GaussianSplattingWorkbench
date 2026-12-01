@@ -26,6 +26,7 @@ struct PlySourceGeometry {
   qint64 vertexCount = 0;
   qint64 faceCount = 0;
   bool gaussian = false;
+  bool hasSplatFields = false;
   bool normals = false;
   bool colors = false;
   bool textureCoordinates = false;
@@ -51,6 +52,9 @@ struct PlyGaussianVisitor {
   std::function<bool(qint64, int, bool)> begin;
   std::function<bool(qint64, const std::array<double, 86> &)> gaussian;
   std::function<bool(int)> cancelled;
+  // Opt in to both native schemas. A surfel has no third log scale; raw[9]
+  // is unused. Legacy SPZ visitors continue to require all three axes.
+  std::function<bool(qint64, int, bool, int)> beginWithDimensions;
 };
 
 struct PointCloudVertex {

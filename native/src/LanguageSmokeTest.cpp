@@ -1396,6 +1396,11 @@ bool runLanguageSmokeTest(MainWindow &window) {
   check(gaussianPlyDialog.options().applyTransform &&
         gaussianPlyDescription->text() != sourceGaussianDescription,
         "Gaussian scene-coordinate selection refreshes the strict-fidelity explanation immediately");
+  gaussianPlyFormat->setCurrentIndex(gaussianPlyFormat->findData(static_cast<int>(ModelExportFormat::Glb)));
+  check(gaussianPlyFormat->currentText()==QCoreApplication::translate("Workbench","GLB（保留高斯外观）") &&
+        gaussianPlyDescription->text().contains(QStringLiteral("GSW_gaussian_surfels")) &&
+        !gaussianPlyDescription->text().contains(QCoreApplication::translate("Workbench","注意：此格式仅导出高斯中心点及基础颜色，不包含高斯尺度、旋转、不透明度或球谐外观。")),
+        "Gaussian GLB has its own localized file format and distinguishes true 2DGS from point export");
   gaussianPlyFormat->setCurrentIndex(gaussianPlyFormat->findData(static_cast<int>(ModelExportFormat::Spz)));
   check(!gaussianPlyCoordinates->isEnabled() && !gaussianPlyDialog.options().applyTransform,
         "switching from baked PLY to SPZ enforces source coordinates");
@@ -2352,6 +2357,71 @@ bool runLanguageSmokeTest(MainWindow &window) {
   if (testProcess) supervisor->shutdown();
   stage("window-controls-begin");
   check(runWindowUiSmokeTest(window), "native window and dock controls");
+  if (locale==QStringLiteral("en_US")) {
+    // Exercise the actual public GLB import, its private working copy and the
+    // native viewport. Camera-matched file-level numerical images are checked
+    // independently by the Gaussian GLB workflow, including oblique discs.
+    for (bool disc:{false,true}) {
+      const QString kind=disc?QStringLiteral("2dgs"):QStringLiteral("3dgs");
+      const auto base=QDir(temporary.path()).filePath(kind);
+      QFile file(base+".ply");
+      if(!file.open(QIODevice::WriteOnly))return false;
+      QByteArray h="ply\nformat ascii 1.0\ncomment units m\nelement vertex 3\n";
+      for(const char *s:{"x","y","z","f_dc_0","f_dc_1","f_dc_2","opacity","scale_0","scale_1"})
+        h+="property float "+QByteArray(s)+'\n';
+      if(!disc)h+="property float scale_2\n";
+      for(const char *s:{"rot_0","rot_1","rot_2","rot_3"})h+="property float "+QByteArray(s)+'\n';
+      h+="end_header\n";
+      for(int off:{0,-1,1}) {
+        const auto loc=QByteArray::number(20+off)+' ';
+        h+=loc+loc+loc+(off?"0 0 0 -20 ":"1.6 -1.6 -1.6 6 ")+
+            "-1.65 -2.35 "+(disc?QByteArray():QByteArray("-2.05 "))+"0.9396926 0 0.3420201 0\n";
+      }
+      if(file.write(h)!=h.size())return false;
+      file.close();
+      ModelExportOptions o;o.sourcePath=file.fileName();o.destinationPath=base+".glb";o.format=ModelExportFormat::Glb;
+      o.coordinates.unitDeclared=true;o.coordinates.unit=SceneLengthUnit::Metres;
+      const auto exported=exportModelFile(o);if(!exported.success){qCritical()<<exported.error;return false;}
+      MainWindow reader;reader.resize(960,700);reader.show();
+      auto *view=qobject_cast<NativeViewport*>(reader.centralWidget());
+      QTimer unexpected;unexpected.setInterval(50);
+      QObject::connect(&unexpected,&QTimer::timeout,&reader,[] {
+        if(auto *box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())){
+          qCritical()<<"Unexpected Gaussian import prompt:"<<box->text();box->reject();
+        }
+      });
+      unexpected.start();const bool opened=view && reader.importSceneFile(o.destinationPath);unexpected.stop();
+      if(!opened)return false;
+      if(!waitUntil([&]{return view->renderedPointCount()==3 && view->gaussianRenderingAvailable();},10000))return false;
+      check(view->sourceHasGaussianAttributes()&&view->sourceHasSurfelAttributes()==disc,
+            "public GLB importer chooses the original volume/surfel renderer");
+      const auto frame=[&]{
+        view->setShowObservationTrackball(false);view->setEditToolsLocked(true);view->setRenderMode(NativeViewport::RenderMode::Gaussians);
+        view->resetCamera();view->setAxisView(NavigationAxis::PositiveZ);
+        waitUntil([]{return false;},350);
+        const auto f=view->grabFramebuffer().convertToFormat(QImage::Format_RGB32);
+        return f.copy(f.width()/4,f.height()/4,f.width()/2,f.height()/2);
+      };
+      const auto back=frame();
+      bool ready=false;
+      const auto connected=QObject::connect(view,&NativeViewport::sceneLoaded,view,[&](qint64,qsizetype,qint64,qsizetype){ready=true;});
+      view->setScene(o.sourcePath,3);
+      const bool loaded=waitUntil([&]{return ready;},10000);QObject::disconnect(connected);if(!loaded)return false;
+      const auto original=frame();if(original.isNull()||original.size()!=back.size())return false;
+      int both=0,either=0;
+      const auto red=[](QRgb c){return qRed(c)>82 && qRed(c)-qGreen(c)>53 && qRed(c)-qBlue(c)>53;};
+      for(int y=0;y<back.height();++y)for(int x=0;x<back.width();++x){
+        const bool a=red(original.pixel(x,y)),b=red(back.pixel(x,y));both+=a&&b;either+=a||b;
+      }
+      if(!screenshotDirectory.isEmpty()){
+        QDir().mkpath(screenshotDirectory);
+        check(original.save(QDir(screenshotDirectory).filePath(kind+"-glb-native-original.png")) &&
+              back.save(QDir(screenshotDirectory).filePath(kind+"-glb-native-reopened.png")),"save native Gaussian GLB pair");
+      }
+      qInfo()<<"Gaussian GLB native framebuffer"<<kind<<"overlap"<<both<<"union"<<either;
+      check(both>30 && both>.9*either,"native Gaussian GLB retains a filled oriented splat footprint");
+    }
+  }
   stage("complete");
   qInfo().noquote() << "Language smoke:" << locale << (passed ? "PASS" : "FAIL");
   return passed;
