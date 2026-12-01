@@ -94,13 +94,16 @@ jobs:
           ./scripts/setup_native_ci_graphics.ps1
           $env:GSW_CAMERA_SCALE_EXPORT_ROOT=$PWD.Path
           ctest --test-dir native/build-multi-export -C Release -V --no-tests=error --output-log multi-export-evidence/window.log -R '^native_multi_model_export_(zh_CN|en_US|ja_JP)$'
-          if($LASTEXITCODE){throw 'Collection window or real exported files failed'}
+          $windowResult=$LASTEXITCODE
+          # Both observations are useful independently. Keep both logs even
+          # when the window fails before it can invoke the file writer.
+          ctest --test-dir native/build-multi-export -C Release -V --no-tests=error --output-log multi-export-evidence/files.log -R '^model_export$'
+          $fileResult=$LASTEXITCODE
+          if($windowResult -or $fileResult){throw "Collection export checks failed: windows=$windowResult files=$fileResult"}
           $log=Get-Content multi-export-evidence/window.log -Raw
           foreach($lang in 'zh_CN','en_US','ja_JP'){
             if(!$log.Contains("BATCH_EXPORT PASS: $lang selected visible coordinates texture 3DGS 2DGS sources")){throw "Missing actual export in $lang"}
           }
-          ctest --test-dir native/build-multi-export -C Release -V --no-tests=error --output-log multi-export-evidence/files.log -R '^model_export$'
-          if($LASTEXITCODE){throw 'Native model export contracts failed'}
           $files=Get-Content multi-export-evidence/files.log -Raw
           foreach($case in 'collectionUsesSharedSourcePrecisionAndUnits','collectionDoesNotPublishPartialOrReplaceExisting','collectionPreservesAllDeclaredTextureBindings','recordedPointSceneEditUsesPivotOnceAndRetainsFrameHistory'){
             if($files -notmatch ('PASS\s+: ModelExportTests::'+$case+'\(\)')){throw "Missing real export check: $case"}
