@@ -42,7 +42,7 @@ bool runMultiModelExportSmokeTest(MainWindow &window) {
   const auto check=[](bool good,const char *msg){if(!good)qCritical().noquote()<<"BATCH_EXPORT FAIL:"<<msg;return good;};
   if(!check(temp.isValid()&&v&&doc&&action,"public export action available"))return false;
   QDir root(temp.path());root.mkdir("work");
-  if(!doc->createUntitled(root.filePath("work"),QStringLiteral("Export observation"),&error))return false;
+  if(!doc->createUntitled(root.filePath("work"),QStringLiteral("BatchExportFixture"),&error))return false;
   QStringList paths,ids; QList<QByteArray> originals;
   for(int i=0;i<4;++i) {
     const QString sub=QString::number(i);if(!root.mkdir(sub))return false;
