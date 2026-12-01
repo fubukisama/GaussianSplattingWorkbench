@@ -20,6 +20,11 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-01
+
+- **Windows package verification.** When temporary server errors (HTTP 502, 503 or 504) interrupt the start of a package download during release checks, verification retries the same ZIP up to three times. File identity, size and SHA-256 must still match before delivery. This changes build verification, not the desktop updater or the project format.
+  The [original failure was reproduced on this source](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/fa5fb08abe518f8dce3d7bdc4eb2c7278615a2f9); a passing replay alone does not approve a desktop update.
+
 ## 2026-11-30
 
 - **Clearer camera positions in dense captures.** Blue image planes leave space between neighbouring camera positions. In **View → Camera Display**, set **Camera Size** or use **Shift + wheel** to resize the markers without zooming. Thumbnails and picking follow the same frames; originals, camera calibration and training data are unchanged.

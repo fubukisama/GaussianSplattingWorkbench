@@ -45,9 +45,11 @@ def require(condition, code):
         raise ReadbackError(code)
 
 
-def open_response(opener, url, headers, expected_status, deadline, *, wait_for_ready=False):
-    # A just-finalized ID can take a moment to become visible. Never retry
-    # authorization, expiry, identity, digest or archive validation failures.
+TRANSIENT_HTTP_STATUSES = {502, 503, 504}
+
+
+def open_response(opener, url, headers, expected_status, deadline, *, wait_for_ready=False, retry_delays=()):
+    delays = iter(retry_delays)
     while (remaining := deadline - time.monotonic()) > 0:
         try:
             response = opener.open(Request(url, headers=headers), timeout=min(15, remaining))
@@ -59,10 +61,21 @@ def open_response(opener, url, headers, expected_status, deadline, *, wait_for_r
         if status == expected_status:
             return response
         response.close()
-        if not wait_for_ready or status not in {404, 502, 503, 504}:
+        # Only GitHub's metadata/redirect endpoints may need time to expose a
+        # newly published ID. A 404 from signed storage remains terminal.
+        if wait_for_ready and (status == 404 or status in TRANSIENT_HTTP_STATUSES):
+            delay = 3
+        elif status in TRANSIENT_HTTP_STATUSES:
+            delay = next(delays, None)
+        else:
+            delay = None
+        if delay is None:
             raise ReadbackError(f"artifact_http_{status}")
-        print(f"Waiting for the exact GitHub artifact (HTTP {status})", flush=True)
-        time.sleep(min(3, max(0, deadline - time.monotonic())))
+        delay = min(delay, deadline - time.monotonic())
+        if delay <= 0:
+            break
+        print(f"Retrying the exact artifact request (HTTP {status})", flush=True)
+        time.sleep(delay)
     raise ReadbackError("artifact_readiness_deadline")
 
 
@@ -167,7 +180,10 @@ def readback(args, env):
         download_by = time.monotonic() + 240
         # The signed storage URL is returned by the authenticated GitHub API.
         # Never forward the GitHub token or print the signed URL.
-        with open_response(opener, location, {}, 200, download_by) as response, archive.open("xb") as stream:
+        # Retry only an initial temporary HTTP failure, before writing any
+        # bytes. Use the same signed URL, no credentials, and one total deadline.
+        response = open_response(opener, location, {}, 200, download_by, retry_delays=(1, 2, 4))
+        with response, archive.open("xb") as stream:
             while block := response.read(1024 * 1024):
                 received += len(block)
                 require(received <= size and time.monotonic() < download_by, "artifact_transfer_limit")

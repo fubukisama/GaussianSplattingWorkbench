@@ -30,15 +30,11 @@ jobs:
         id: qa
         with:
           python-version: '3.12'
-      - name: Witness the original signed-storage 503 before extraction
+      - name: Verify bounded storage retries and unchanged failure protections
         shell: pwsh
         run: |
-          $PSNativeCommandUseErrorActionPreference=$false
-          $result=(& '${{ steps.qa.outputs.python-path }}' -I -B .github/qa/artifact-storage/test_storage_readback.py StorageReadback.test_recovers_original_bytes_after_storage_503 2>&1 | Out-String)
-          $code=$LASTEXITCODE
-          $result|Write-Output
-          if($code -ne 1 -or $result -notmatch 'artifact_http_503' -or $result -notmatch 'failures=1'){throw 'Expected the original storage HTTP 503 witness'}
-          exit 0
+          & '${{ steps.qa.outputs.python-path }}' -I -B .github/qa/artifact-storage/test_storage_readback.py -v
+          exit $LASTEXITCODE
       - name: Prepare owned non-executable byte fixture
         shell: pwsh
         run: |
