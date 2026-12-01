@@ -1,0 +1,132 @@
+#include "MainWindow.h"
+#include "AppLanguage.h"
+#include <QAction>
+#include <QApplication>
+#include <QComboBox>
+#include <QDebug>
+#include <QDialog>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QImage>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QLineEdit>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QTemporaryDir>
+#include <QThread>
+#include <QTimer>
+#include <cmath>
+
+namespace gsw {
+namespace {
+QByteArray fixtureFile(const QString &path) {
+  QFile f(path); return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray{};
+}
+bool writeFixture(const QString &path,const QByteArray &bytes) {
+  QFile f(path);return f.open(QIODevice::WriteOnly|QIODevice::NewOnly)&&f.write(bytes)==bytes.size();
+}
+template<class F> bool waitForBatchFixture(F ready) {
+  QElapsedTimer t;t.start();
+  while(!ready()&&t.elapsed()<12000) {QCoreApplication::processEvents(QEventLoop::AllEvents,30);QThread::msleep(8);}
+  return ready();
+}
+}
+
+bool runMultiModelExportSmokeTest(MainWindow &window) {
+  auto *v=qobject_cast<NativeViewport *>(window.centralWidget());
+  auto *doc=window.findChild<WorkspaceDocument *>();
+  auto *action=window.findChild<QAction *>("exportModelAction");
+  QTemporaryDir temp;QString error;
+  const auto check=[](bool good,const char *msg){if(!good)qCritical().noquote()<<"BATCH_EXPORT FAIL:"<<msg;return good;};
+  if(!check(temp.isValid()&&v&&doc&&action,"public export action available"))return false;
+  QDir root(temp.path());root.mkdir("work");
+  if(!doc->createUntitled(root.filePath("work"),QStringLiteral("Export observation"),&error))return false;
+  QStringList paths,ids; QList<QByteArray> originals;
+  for(int i=0;i<4;++i) {
+    const QString sub=QString::number(i);if(!root.mkdir(sub))return false;
+    QDir dir(root.filePath(sub));
+    const QString path=dir.filePath(i<2?QString::fromUtf8(u8"模型.ply"):i==2?QStringLiteral("gaussian.ply"):QStringLiteral("surfel.ply"));
+    QByteArray b="ply\nformat ascii 1.0\n";
+    if(i==0)b+="comment TextureFile atlas.png\n";
+    b+="element vertex "+QByteArray(i==0?"3":"2")+"\nproperty float x\nproperty float y\nproperty float z\n";
+    if(i<2) {
+      b+="property uchar red\nproperty uchar green\nproperty uchar blue\n";
+      if(i==0)b+="element face 1\nproperty list uchar int vertex_indices\nproperty list uchar float texcoord\n";
+      b+="end_header\n";b+=i==0?"0 0 0 200 40 10\n2 0 0 200 40 10\n0 2 0 200 40 10\n3 0 1 2 6 0 0 1 0 0 1\n":
+                                 "100 0 0 10 40 200\n101 1 1 10 40 200\n";
+      if(i==0){QImage im(2,2,QImage::Format_RGB32);im.fill(qRgb(203,22,97));if(!im.save(dir.filePath("atlas.png")))return false;}
+    } else {
+      b+="property float f_dc_0\nproperty float f_dc_1\nproperty float f_dc_2\nproperty float opacity\nproperty float scale_0\nproperty float scale_1\n";
+      if(i==2)b+="property float scale_2\n";
+      b+="property float rot_0\nproperty float rot_1\nproperty float rot_2\nproperty float rot_3\nproperty int fixture_tag\nend_header\n";
+      for(int j=0;j<2;++j)b+=QByteArray::number(2*i+j)+" 0 0 0.1 0.2 0.3 1 -2 -3 "+(i==2?QByteArray("-4 "):QByteArray())+"1 0 0 0 357\n";
+    }
+    if(!writeFixture(path,b)||!doc->addScenePath(path,&error)) return false;
+    paths<<path;ids<<doc->activeSceneId();originals<<b;
+    if(!check(waitForBatchFixture([&]{return v->activeSceneId()==ids.last()&&v->exportableModelAvailable()&&v->scenePath()==path;}),"complete owned source loaded"))return false;
+  }
+  auto objects=doc->sceneObjects();objects[0].translation={10,0,0};objects[1].translation={-7,0,0};
+  if(!doc->setSceneObjectTransforms(objects,&error)||!doc->setSceneObjectVisibility({ids[2]},false))return false;
+  if(!v->setSceneSelection({ids[0],ids[1]},ids[0]))return false;
+  const auto coordinate=[&](const QByteArray &bytes){return bytes.mid(bytes.indexOf("end_header\n")+11).split(' ').first().toDouble();};
+  bool witnessed=false;
+  const auto drive=[&](const QString &scope,const QString &dest,bool cancel=false) {
+    bool submitted=false;
+    QTimer watch;watch.setInterval(25);
+    QObject::connect(&watch,&QTimer::timeout,&watch,[&]{
+      auto *w=QApplication::activeModalWidget();
+      if(auto *box=qobject_cast<QMessageBox *>(w)){qWarning().noquote()<<"Batch dialog:"<<box->text();box->reject();return;}
+      auto *dlg=qobject_cast<QDialog *>(w);
+      if(!dlg||dlg->objectName()!=QStringLiteral("modelExportDialog"))return;
+      auto *choose=dlg->findChild<QComboBox *>("modelExportScope");
+      if(!choose){witnessed=true;dlg->reject();return;}
+      auto *out=dlg->findChild<QLineEdit *>("modelCollectionDirectory");
+      auto *go=dlg->findChild<QPushButton *>("confirmModelExport");
+      const int index=choose->findData(scope);
+      if(!out||!go||index<0||submitted){dlg->reject();return;}
+      choose->setCurrentIndex(index);out->setText(dest);submitted=true;
+      if(cancel)dlg->reject();else go->click();
+    });
+    watch.start(); action->trigger(); watch.stop(); return submitted;
+  };
+  const QString first=root.filePath("selected-out");
+  const bool submitted=drive("selected",first);
+  if(witnessed){qCritical().noquote()<<"BATCH_EXPORT_WITNESS: actual export dialog has no multi-model scope";return false;}
+  if(!check(submitted,"selected collection submitted"))return false;
+  const auto inspect=[&](const QString &destination,const QStringList &expected,const QString &scope) {
+    const QDir dir(destination);
+    const auto m=QJsonDocument::fromJson(fixtureFile(dir.filePath("scene.json"))).object();
+    if(m.value("scope").toString()!=scope||m.value("objects").toArray().size()!=expected.size())return false;
+    QSet<QString> seen,files;
+    for(const auto item:m.value("objects").toArray()) {
+      const auto row=item.toObject();const auto id=row.value("id").toString();const auto rel=row.value("file").toString();
+      const int index=ids.indexOf(id);
+      if(index<0||!expected.contains(id)||seen.contains(id)||files.contains(rel)||QDir::isAbsolutePath(rel)||rel.contains(".."))return false;
+      seen.insert(id);files.insert(rel);
+      if(row.value("name").toString()!=QFileInfo(paths[index]).fileName())return false;
+      const auto full=dir.filePath(rel);QByteArray bytes=fixtureFile(full);bytes.replace("\r\n","\n");
+      if(!bytes.contains("end_header\n")||!bytes.contains(index==0?"element vertex 3":"element vertex 2"))return false;
+      if(index<2&&std::abs(coordinate(bytes)-(index==0?10.:93.))>1e-5)return false;
+      if(index==0) {
+        QByteArray asset;for(const auto &line:bytes.split('\n'))if(line.startsWith("comment TextureFile "))asset=line.mid(20).trimmed();
+        const QString image=QFileInfo(full).dir().filePath(QString::fromUtf8(asset));QImage im(image);
+        if(asset.isEmpty()||im.isNull()||im.pixelColor(0,0)!=QColor(203,22,97)||!bytes.contains("texcoord")||!bytes.contains("element face 1"))return false;
+      }
+      if(index>=2&&(!bytes.contains("property float rot_3")||!bytes.contains("property int fixture_tag")||!bytes.contains(" 357")||
+         bytes.contains("property float scale_2")!=(index==2)))return false;
+    }
+    return seen.size()==expected.size();
+  };
+  if(!check(inspect(first,{ids[0],ids[1]},"selected"),"selected duplicate-name layers preserve coordinates and texture"))return false;
+  if(!doc->setSceneObjectVisibility({ids[2]},true)||!doc->setSceneObjectVisibility({ids[0]},false))return false;
+  const QString all=root.filePath("visible-out");
+  if(!check(drive("visible",all)&&inspect(all,{ids[1],ids[2],ids[3]},"visible"),"visible exports points, 3DGS and 2DGS without hidden mesh"))return false;
+  const QString aborted=root.filePath("cancelled-out");
+  if(!check(drive("visible",aborted,true)&&!QFileInfo::exists(aborted),"cancelled dialog publishes nothing"))return false;
+  for(int i=0;i<paths.size();++i)if(!check(fixtureFile(paths[i])==originals[i],"original model unchanged"))return false;
+  qInfo().noquote()<<"BATCH_EXPORT PASS:"<<AppLanguage::current()<<"selected visible coordinates texture 3DGS 2DGS sources";
+  return true;
+}
+} // namespace gsw
