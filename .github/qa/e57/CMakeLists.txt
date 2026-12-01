@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.24)
 project(GswE57RouteProbe LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 find_package(Qt6 REQUIRED COMPONENTS Core)
+file(TO_CMAKE_PATH "${PRODUCT}" PRODUCT)
 add_executable(e57_route route.cpp "${PRODUCT}/native/src/WorkspaceDropPlan.cpp"
     "${PRODUCT}/native/src/DatasetImportPlan.cpp")
 target_include_directories(e57_route PRIVATE "${PRODUCT}/native/src")
