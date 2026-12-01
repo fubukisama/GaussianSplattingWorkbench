@@ -25,7 +25,7 @@ with pye57.E57(str(path)) as check:
     assert check.scan_count == 2
     for i, name in enumerate(("West", "東站")):
         hdr = check.get_header(i)
-        assert hdr.name == name and hdr.point_count == 1617
+        assert hdr["name"].value() == name and hdr.point_count == 1617
         raw = check.read_scan_raw(i)
         assert float(raw["intensity"][0]) == 12.125
         assert float(raw["intensity"][48]) == 36.125
