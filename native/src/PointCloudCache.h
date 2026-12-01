@@ -17,7 +17,7 @@ struct PointPreviewVertex {
   quint8 red = 184;
   quint8 green = 191;
   quint8 blue = 199;
-  quint8 padding = 255;
+  quint8 intensityCode = 0; // 0 = absent/invalid; 1..255 = mapped display intensity, not sensor units
 };
 
 static_assert(sizeof(PointPreviewVertex) == 16);
@@ -41,7 +41,7 @@ struct PointCloudCacheNode {
 };
 
 struct PointCloudCacheIndex {
-  static constexpr int CurrentFormatVersion = 2;
+  static constexpr int CurrentFormatVersion = 3;
   static constexpr int OctreeDepth = 3;
 
   QString indexPath;

@@ -27,7 +27,11 @@ independent Inno Setup license. Training components retain their own notices.
 
 Use a C++20 compiler (MSVC 2022 on Windows), CMake >=3.24, Python 3.12,
 Qt 6.8.3 Core/Gui/Widgets/OpenGL/OpenGLWidgets/Concurrent/Svg/LinguistTools,
-zlib and Zstandard development packages. Qt must include the base translation
+zlib, Zstandard and libE57Format (3.2 or newer in the 3.x series) development
+packages. E57Format uses Xerces-C; Windows CI installs
+`libe57format:x64-windows-static-md` alongside the other codecs. The adapted
+CloudCompare scan code and third-party notices are under
+`source/native/third_party/cloudcompare-e57/`. Qt must include the base translation
 catalogs. Build dependencies retain their own upstream licenses. Match the
 runtime versions used by your package; do not substitute a restrictive Qt
 license for the open-source one when redistributing.

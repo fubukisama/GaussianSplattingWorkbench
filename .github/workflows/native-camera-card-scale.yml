@@ -80,7 +80,7 @@ jobs:
           & $env:PYTHON -m pip install -r scripts/requirements-native-checks.txt
           if ($LASTEXITCODE) { throw 'Python dependencies' }
           $deps = Join-Path $env:RUNNER_TEMP 'card-scale-deps'
-          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows-static-md zstd:x64-windows-static-md `
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows-static-md zstd:x64-windows-static-md libe57format:x64-windows-static-md `
             "--x-install-root=$deps/installed" "--x-buildtrees-root=$deps/buildtrees" "--x-packages-root=$deps/packages" "--downloads-root=$deps/downloads"
           if ($LASTEXITCODE) { throw 'Codec dependencies' }
           $date=(Get-Content native/build_manifest.json -Raw | ConvertFrom-Json).releaseDate

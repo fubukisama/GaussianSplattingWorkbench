@@ -1123,7 +1123,7 @@ bool MainWindow::eventFilter(QObject *watched, QEvent *event) {
       plan.kind = WorkspaceDropPlan::Kind::Invalid;
       plan.error = WorkspaceDropPlan::Error::CopyRequired;
     }
-    const bool blocked = mHandlingFileDrop || mProcessSupervisor.isRunning() || mRecoveryBlocked;
+    const bool blocked = mHandlingFileDrop || mE57ImportActive || mProcessSupervisor.isRunning() || mRecoveryBlocked;
     QString projectError;
     if (!blocked && event->type() == QEvent::Drop && plan.kind == WorkspaceDropPlan::Kind::Project) {
       // Validate in an isolated document before save/discard prompts can touch
@@ -1589,9 +1589,9 @@ void MainWindow::createActions() {
 
   mImportSceneAction =
       AppLanguage::text(new QAction(workbenchIcon(WorkbenchIconId::ImportModel, palette()),
-                  QCoreApplication::translate("Workbench", "导入模型（PLY / SPZ / 高斯 GLB）"), this), AppLanguage::source("导入模型（PLY / SPZ / 高斯 GLB）"));
+                  QCoreApplication::translate("Workbench", "导入模型"), this), AppLanguage::source("导入模型"));
   mImportSceneAction->setObjectName(QStringLiteral("importSceneAction"));
-  AppLanguage::bind(mImportSceneAction, "toolTip", AppLanguage::source("导入 PLY、SPZ 或保留外观的高斯 GLB 场景"));
+  AppLanguage::bind(mImportSceneAction, "toolTip", AppLanguage::source("导入 PLY 点云或网格、SPZ 或 GLB 高斯，以及 E57 多站扫描。"));
   connect(mImportSceneAction, &QAction::triggered, this,
           &MainWindow::importScene);
 
@@ -1852,6 +1852,16 @@ void MainWindow::createActions() {
   mHideSelectedModelsAction = AppLanguage::text(new QAction(this), AppLanguage::source("隐藏所选模型"));
   mIsolateSelectedModelsAction = AppLanguage::text(new QAction(this), AppLanguage::source("仅显示所选模型"));
   mShowAllModelsAction = AppLanguage::text(new QAction(this), AppLanguage::source("显示全部模型"));
+  mE57IntensityAction=AppLanguage::text(new QAction(this),AppLanguage::source("按强度显示扫描站"));
+  mE57IntensityAction->setObjectName(QStringLiteral("e57IntensityAction"));
+  mE57IntensityAction->setCheckable(true);
+  mE57IntensityAction->setEnabled(false);
+  mE57IntensityAction->setVisible(false);
+  AppLanguage::bind(mE57IntensityAction,"toolTip",AppLanguage::source("仅改变当前站的显示：以文件内有效强度范围绘制灰度，缺测为紫色。关闭后恢复原始颜色。"));
+  connect(mE57IntensityAction,&QAction::triggered,this,[this](bool on){
+    QScopedValueRollback<bool> preserve(mPreserveProjectTree,true);
+    mWorkspace.setE57IntensityView(mWorkspace.activeSceneId(),on);
+  });
   mShowSelectedModelsAction->setObjectName(QStringLiteral("showSelectedModelsAction"));
   mHideSelectedModelsAction->setObjectName(QStringLiteral("hideSelectedModelsAction"));
   mIsolateSelectedModelsAction->setObjectName(QStringLiteral("isolateSelectedModelsAction"));
@@ -2171,6 +2181,7 @@ void MainWindow::createMenus() {
   sceneMenu->addAction(mHideSelectedModelsAction);
   sceneMenu->addAction(mIsolateSelectedModelsAction);
   sceneMenu->addAction(mShowAllModelsAction);
+  sceneMenu->addAction(mE57IntensityAction);
   sceneMenu->addSeparator();
   sceneMenu->addAction(mInspectAction);
   sceneMenu->addAction(mMoveModelAction);
@@ -2495,6 +2506,7 @@ void MainWindow::createToolBars() {
   mRenderToolbar->addAction(mGaussianRenderAction);
   mRenderToolbar->addAction(mMeshRenderAction);
   mRenderToolbar->addAction(mPointRenderAction);
+  mRenderToolbar->addAction(mE57IntensityAction);
   auto *shButton = AppLanguage::text(new QToolButton(mRenderToolbar), AppLanguage::source("球谐显示"));
   shButton->setObjectName(QStringLiteral("shDisplayButton"));
   shButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
@@ -2701,6 +2713,7 @@ void MainWindow::createProjectDock() {
               menu.addAction(mHideSelectedModelsAction);
               menu.addAction(mIsolateSelectedModelsAction);
               menu.addAction(mShowAllModelsAction);
+              if(mE57IntensityAction->isEnabled())menu.addAction(mE57IntensityAction);
               menu.addSeparator();
               projectList->addToMenu(menu);
             } else if (kind == QStringLiteral("tasks")) {
@@ -6397,12 +6410,12 @@ void MainWindow::importScene() {
   if (!ensureProjectRecoveryReady()) {
     return;
   }
-  if (!ensureProjectForDataAction(QCoreApplication::translate("Workbench", "导入模型（PLY / SPZ / 高斯 GLB）"))) {
+  if (!ensureProjectForDataAction(QCoreApplication::translate("Workbench", "导入模型"))) {
     return;
   }
   const QString filePath = QFileDialog::getOpenFileName(
-      this, QCoreApplication::translate("Workbench", "导入模型（PLY / SPZ / 高斯 GLB）"), mWorkspace.rootPath(),
-      QCoreApplication::translate("Workbench", "模型文件 (*.ply *.spz *.glb);;PLY 场景与网格 (*.ply);;SPZ 压缩高斯 (*.spz);;高斯 GLB (*.glb);;所有文件 (*.*)"));
+      this, QCoreApplication::translate("Workbench", "导入模型"), mWorkspace.rootPath(),
+      QCoreApplication::translate("Workbench", "模型文件 (*.ply *.spz *.glb *.e57);;E57 多站扫描 (*.e57);;PLY 场景与网格 (*.ply);;SPZ 压缩高斯 (*.spz);;高斯 GLB (*.glb);;所有文件 (*.*)"));
   if (filePath.isEmpty()) {
     return;
   }
@@ -6414,12 +6427,12 @@ bool MainWindow::importSceneFile(const QString &filePath) {
 }
 
 bool MainWindow::importSceneFile(const QString &filePath, const SceneImportMode mode) {
-  if (mProcessSupervisor.isRunning()) {
+  if (mE57ImportActive || mProcessSupervisor.isRunning()) {
     statusBar()->showMessage(QCoreApplication::translate("Workbench", "请先等待当前任务或导入操作结束，再拖入文件。"), 8000);
     return false;
   }
   if (filePath.isEmpty() || !ensureProjectRecoveryReady() ||
-      !ensureProjectForDataAction(QCoreApplication::translate("Workbench", "导入模型（PLY / SPZ / 高斯 GLB）"))) return false;
+      !ensureProjectForDataAction(QCoreApplication::translate("Workbench", "导入模型"))) return false;
   bool append = mode == SceneImportMode::Append;
   if (mode == SceneImportMode::Ask && !mWorkspace.sceneObjects().isEmpty()) {
     QMessageBox choice(QMessageBox::Question, QString(), QString(),
@@ -6455,6 +6468,8 @@ bool MainWindow::importSceneFile(const QString &filePath, const SceneImportMode 
     if (choice.clickedButton() != add && choice.clickedButton() != replace) return false;
     append = choice.clickedButton() == add;
   }
+  if(QFileInfo(filePath).suffix().compare(QStringLiteral("e57"),Qt::CaseInsensitive)==0)
+    return importE57File(filePath,append);
   QString scenePath = filePath;
   // Both splat delivery formats are read-only inputs, not training checkpoints. Decode a
   // private project-owned working copy; save-as/recovery already migrate this root.
@@ -8347,12 +8362,15 @@ void MainWindow::rebuildProjectTree() {
     new QTreeWidgetItem(scene, {QCoreApplication::translate("Workbench", "未导入")});
   }
   for (const auto &object : mWorkspace.sceneObjects()) {
-    auto *item = new QTreeWidgetItem(scene, {QFileInfo(object.path).fileName()});
+    const QString scanName=object.e57Station.value("name").toString();
+    const QString title=object.e57Station.isEmpty()?QFileInfo(object.path).fileName():
+      scanName.isEmpty()?QCoreApplication::translate("Workbench","扫描站 %1").arg(object.e57Station.value("index").toInt()):scanName;
+    auto *item = new QTreeWidgetItem(scene, {title});
     item->setData(0, Qt::UserRole, object.path);
     item->setData(0, Qt::UserRole + 1, QStringLiteral("scene"));
     item->setData(0, Qt::UserRole + 2, object.id);
     setWorkbenchTreeIcon(item, WorkbenchIconId::ImportModel, mProjectTree->palette());
-    item->setToolTip(0, QDir::toNativeSeparators(object.path));
+    item->setToolTip(0, object.e57Station.isEmpty()?QDir::toNativeSeparators(object.path):e57StationDetails(object.e57Station));
     item->setCheckState(1, object.visible ? Qt::Checked : Qt::Unchecked);
     item->setToolTip(1, object.visible
         ? QCoreApplication::translate("Workbench", "隐藏模型（仅视口）")
@@ -8472,7 +8490,11 @@ void MainWindow::updateSceneVisibilityActions() {
       (*it)->setData(1, Qt::UserRole, available);
   const auto selected = selectedSceneTreeIds();
   bool selectedVisible = false, selectedHidden = false, anyHidden = false;
+  bool intensityAvailable=false, intensityChecked=false;
   for (const auto &object : mWorkspace.sceneObjects()) {
+    if(object.id==mWorkspace.activeSceneId()){
+      intensityAvailable=object.e57Station.value("hasIntensity").toBool();intensityChecked=object.intensityView;
+    }
     anyHidden |= !object.visible;
     if (!selected.contains(object.id)) continue;
     selectedVisible |= object.visible;
@@ -8482,6 +8504,11 @@ void MainWindow::updateSceneVisibilityActions() {
   mHideSelectedModelsAction->setEnabled(available && selectedVisible);
   mIsolateSelectedModelsAction->setEnabled(available && !selected.isEmpty());
   mShowAllModelsAction->setEnabled(available && anyHidden);
+  if(mE57IntensityAction) {
+    mE57IntensityAction->setVisible(intensityAvailable);
+    mE57IntensityAction->setEnabled(available&&intensityAvailable);
+    mE57IntensityAction->setChecked(intensityAvailable&&intensityChecked);
+  }
 }
 
 void MainWindow::setSceneVisibility(const QStringList &ids, const bool visible) {

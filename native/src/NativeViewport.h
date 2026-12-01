@@ -444,6 +444,7 @@ private:
   struct SceneState final {
     QString id;
     bool visible = true;
+    bool e57IntensityView = false;
     QVector3D sourceTranslation;
     bool buffersInitialized = false;
     bool processingGpuSuspended = false;

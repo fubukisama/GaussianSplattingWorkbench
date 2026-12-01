@@ -64,7 +64,7 @@ jobs:
           python -m pip install numpy==2.2.6 pillow==11.3.0
           if ($LASTEXITCODE) { throw 'Image dependencies' }
           $deps=Join-Path $env:RUNNER_TEMP 'glb-codecs'
-          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows-static-md zstd:x64-windows-static-md "--x-install-root=$deps/installed" "--x-buildtrees-root=$deps/buildtrees" "--x-packages-root=$deps/packages" "--downloads-root=$deps/downloads"
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows-static-md zstd:x64-windows-static-md libe57format:x64-windows-static-md "--x-install-root=$deps/installed" "--x-buildtrees-root=$deps/buildtrees" "--x-packages-root=$deps/packages" "--downloads-root=$deps/downloads"
           if ($LASTEXITCODE) { throw 'Codec build' }
           $date=(Get-Content product/native/build_manifest.json -Raw|ConvertFrom-Json).releaseDate
           cmake -S product/native -B build -G 'Visual Studio 17 2022' -A x64 -DBUILD_TESTING=ON -DGSW_TEST_OPENGL_BACKEND=software "-DGSW_RELEASE_DATE=$date" "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" "-DVCPKG_INSTALLED_DIR=$deps/installed" -DVCPKG_TARGET_TRIPLET=x64-windows-static-md

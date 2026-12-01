@@ -56,3 +56,75 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: {name: e57-file-admission, path: evidence/, if-no-files-found: error}
+  viewport:
+    needs: route
+    if: github.ref == 'refs/heads/main' && inputs.phase == 'candidate'
+    runs-on: windows-2022
+    timeout-minutes: 70
+    env:
+      QT_FORCE_STDERR_LOGGING: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v8
+        with: {name: e57-file-admission, path: input}
+      - uses: jurplel/install-qt-action@v4
+        with: {version: '6.8.3', host: windows, target: desktop, arch: win64_msvc2022_64, cache: true}
+      - uses: actions/setup-python@v6
+        id: qa
+        with: {python-version: '3.12', architecture: x64, cache: pip, cache-dependency-path: scripts/requirements-native-checks.txt}
+      - name: Build the actual Windows viewport and native codec
+        shell: pwsh
+        env:
+          QA_PYTHON: ${{ steps.qa.outputs.python-path }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $route=Get-Content input/route.json -Raw|ConvertFrom-Json
+          if($route.source -cne $env:GITHUB_SHA -or $route.observed -cne 'E57_ROUTE_ACCEPTED' -or
+             $route.fixture -cne (Get-FileHash input/stations.e57).Hash){throw 'wrong source or fixture'}
+          New-Item -ItemType Directory e57-evidence | Out-Null
+          & $env:QA_PYTHON -m pip install -r scripts/requirements-native-checks.txt
+          if($LASTEXITCODE){throw 'QA dependencies'}
+          $deps=Join-Path $env:RUNNER_TEMP 'e57-deps'
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows-static-md zstd:x64-windows-static-md libe57format:x64-windows-static-md `
+            "--x-install-root=$deps/installed" "--x-buildtrees-root=$deps/buildtrees" "--x-packages-root=$deps/packages" "--downloads-root=$deps/downloads"
+          if($LASTEXITCODE){throw 'native codec dependencies'}
+          $date=(Get-Content native/build_manifest.json -Raw|ConvertFrom-Json).releaseDate
+          cmake -S native -B native/build-e57 -G 'Visual Studio 17 2022' -A x64 -DBUILD_TESTING=ON -DGSW_TEST_OPENGL_BACKEND=software `
+            "-DGSW_RELEASE_DATE=$date" "-DPython3_EXECUTABLE=$env:QA_PYTHON" "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            "-DVCPKG_INSTALLED_DIR=$deps/installed" -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
+          if($LASTEXITCODE){throw 'configure'}
+          cmake --build native/build-e57 --config Release --parallel --target GaussianSceneWorkbench gsw_e57_field_tests
+          if($LASTEXITCODE){throw 'native build'}
+      - name: Inspect both real framebuffer paths, raw fields, moved project and atomic cancellation
+        shell: pwsh
+        env:
+          QA_PYTHON: ${{ steps.qa.outputs.python-path }}
+        run: |
+          $ErrorActionPreference='Stop'
+          ./scripts/setup_native_ci_display.ps1
+          ./scripts/setup_native_ci_graphics.ps1
+          $env:QT_OPENGL='software'
+          ctest --test-dir native/build-e57 -C Release --verbose --no-tests=error -R '^e57_station_fields$' --output-log "$PWD/e57-evidence/fields.log"
+          if($LASTEXITCODE){throw 'original sensor field test'}
+          $shared=Get-Content input/route.json -Raw|ConvertFrom-Json
+          foreach($mode in 'resident','paged'){
+            $env:GSW_FORCE_POINT_PAGING=if($mode -eq 'paged'){'1'}else{'0'}
+            $env:GSW_E57_EVIDENCE="$PWD/e57-evidence/$mode"
+            $env:GSW_UNTITLED_ROOT=Join-Path $env:RUNNER_TEMP "e57-$mode-workspaces"
+            New-Item -ItemType Directory -Path $env:GSW_UNTITLED_ROOT,$env:GSW_E57_EVIDENCE -Force | Out-Null
+            $log="$PWD/e57-evidence/$mode/app.log"
+            $exe=(Get-ChildItem native/build-e57/Release -File -Filter 'Gaussian Scene Workbench.exe').FullName
+            if(!$exe){throw 'missing Windows binary'}
+            & $env:QA_PYTHON -B native/tests/e57/run_ui.py $exe (Resolve-Path input/stations.e57) 2>&1 | Tee-Object -FilePath $log
+            if($LASTEXITCODE -ne 0){throw "E57 $mode failed"}
+            foreach($f in '01-rgb.png','02-intensity.png','03-rgb-restored.png','stations.json','station-1.ply','station-2.ply'){
+              if(!(Test-Path -LiteralPath "$env:GSW_E57_EVIDENCE/$f")){throw "Missing $mode evidence: $f"}
+            }
+          }
+          @{source=$env:GITHUB_SHA;run=$env:GITHUB_RUN_ID;fixture=$shared.fixture;
+            desktopExecutable=(Get-FileHash $exe).Hash;passed=$true} | ConvertTo-Json | Set-Content e57-evidence/result.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: e57-stations-windows, path: e57-evidence/, if-no-files-found: error}

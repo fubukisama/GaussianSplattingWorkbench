@@ -1490,9 +1490,10 @@ bool loadAsciiPointCache(
   bool hasFiniteBounds = false;
   qint64 finitePointCount = 0;
   SceneCoordinateTracker coordinateTracker(coordinateMetadata);
+  const int iCode=findProperty(vertexElement,{QStringLiteral("gsw_e57_intensity_code")});
   const auto appendPoint = [&](const double x, const double y, const double z,
                                const double red, const double green,
-                               const double blue) -> bool {
+                               const double blue, const double intensity) -> bool {
     if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) {
       return true;
     }
@@ -1501,6 +1502,7 @@ bool loadAsciiPointCache(
       return true;
     }
     PointPreviewVertex vertex;
+    vertex.intensityCode=std::isfinite(intensity)?static_cast<quint8>(std::clamp(intensity,0.,255.)):0;
     vertex.x = position.x();
     vertex.y = position.y();
     vertex.z = position.z();
@@ -1556,6 +1558,7 @@ bool loadAsciiPointCache(
     double red = 0.0;
     double green = 0.0;
     double blue = 0.0;
+    double intensity=0.;
     for (qsizetype propertyIndex = 0;
          propertyIndex < vertexElement.properties.size(); ++propertyIndex) {
       double value = 0.0;
@@ -1578,9 +1581,11 @@ bool loadAsciiPointCache(
         green = value;
       } else if (property == blueIndex) {
         blue = value;
+      } else if (property == iCode) {
+        intensity=value;
       }
     }
-    if (!appendPoint(x, y, z, red, green, blue)) {
+    if (!appendPoint(x, y, z, red, green, blue,intensity)) {
       return false;
     }
   }
@@ -1776,6 +1781,7 @@ bool loadFullResolutionPointPreview(
     return false;
   }
   sourceFirstVertex = 0;
+  const int iCode=findProperty(vertexElement,{QStringLiteral("gsw_e57_intensity_code")});
   while (sourceFirstVertex < vertexElement.count) {
     const qsizetype requestedRecords = static_cast<qsizetype>(
         std::min<qint64>(kFullResolutionPointChunkSize,
@@ -1798,6 +1804,10 @@ bool loadFullResolutionPointPreview(
         continue;
       }
       PointPreviewVertex vertex;
+      if(iCode>=0) {
+        const double v=valueAt(record,iCode).value_or(0.);
+        vertex.intensityCode=std::isfinite(v)?static_cast<quint8>(std::clamp(v,0.,255.)):0;
+      }
       const QVector3D localPosition = result.coordinates.localFromGlobal(
           SceneCoordinate3D{*x, *y, *z});
       vertex.x = localPosition.x();
@@ -2237,6 +2247,7 @@ PointCloudData PlyPointCloudLoader::load(const QString &filePath,
   }
 
   const int opacityIndex = findProperty(vertexElement, {QStringLiteral("opacity")});
+  const int displayIntensityIndex=findProperty(vertexElement,{QStringLiteral("gsw_e57_intensity_code")});
   const std::array<int, 3> scaleIndices = {
       findProperty(vertexElement, {QStringLiteral("scale_0")}),
       findProperty(vertexElement, {QStringLiteral("scale_1")}),
@@ -2643,6 +2654,12 @@ PointCloudData PlyPointCloudLoader::load(const QString &filePath,
                    scaleIndices, rotationIndices, result.hasGaussianAttributes,
                    recordIndex, appendPreview, hasFiniteBounds,
                    coordinateTracker, result);
+      if(displayIntensityIndex>=0 && !result.hasGaussianAttributes && result.vertices.size()>previousSize) {
+        const double v=values.at(displayIntensityIndex);
+        // Plain points do not use Gaussian rotation attributes. Preserve the
+        // existing packed stride across all GPU paths without a second VBO.
+        result.vertices.last().rotationX=std::isfinite(v)?static_cast<float>(std::clamp(v,0.,255.)/255.):0.f;
+      }
       if (!shProperties.isEmpty() && result.vertices.size() > previousSize) {
         auto &sh = result.sphericalHarmonics;
         bool finite = true;

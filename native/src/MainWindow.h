@@ -72,7 +72,10 @@ protected:
 private:
   enum class SceneImportMode { Ask, Append };
   bool importSceneFile(const QString &filePath, SceneImportMode mode);
+  bool importE57File(const QString &filePath, bool append);
+  QString e57StationDetails(const QJsonObject &station) const;
   bool mHandlingFileDrop = false;
+  bool mE57ImportActive = false;
   QString workspaceDropRejection(const WorkspaceDropPlan &plan, bool blocked) const;
   void refreshWorkspaceDropFeedback();
   void showWorkspaceDropSummary(int completed, int total);
@@ -402,6 +405,7 @@ private:
   QAction *mHideSelectedModelsAction = nullptr;
   QAction *mIsolateSelectedModelsAction = nullptr;
   QAction *mShowAllModelsAction = nullptr;
+  QAction *mE57IntensityAction = nullptr;
   QAction *mMoveModelAction = nullptr;
   QAction *mRotateModelAction = nullptr;
   QAction *mScaleModelAction = nullptr;

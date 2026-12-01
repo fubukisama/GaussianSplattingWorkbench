@@ -84,7 +84,7 @@ jobs:
           & '${{ steps.qa-python.outputs.python-path }}' -B -m unittest native.worker.test_reconstruction_review native.backend.tests.test_initialization native.worker.test_initialization native.backend.tests.test_gs_geometry native.worker.test_gs_geometry native.worker.test_geometry_cli_utf8 native.worker.test_gs_geometry_runtime native.backend.tests.test_geometry_evaluation native.backend.tests.test_reconstruction_comparison.ReconstructionComparisonTests
           if ($LASTEXITCODE -ne 0) { throw "General reconstruction worker contracts failed before native compilation." }
           $root = Join-Path $PWD 'native/.deps'
-          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows-static-md zstd:x64-windows-static-md `
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows-static-md zstd:x64-windows-static-md libe57format:x64-windows-static-md `
             "--x-install-root=$root/installed" "--x-buildtrees-root=$root/buildtrees" `
             "--x-packages-root=$root/packages" "--downloads-root=$root/downloads"
           if ($LASTEXITCODE -ne 0) { throw "Acceptance codec dependencies failed." }
@@ -206,7 +206,7 @@ jobs:
           & '${{ steps.qa-python.outputs.python-path }}' -m pip install -r scripts/requirements-native-checks.txt
           if ($LASTEXITCODE -ne 0) { throw 'Native analysis dependencies failed.' }
           $root = Join-Path $env:GITHUB_WORKSPACE 'native/.deps-codeql'
-          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows-static-md zstd:x64-windows-static-md `
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows-static-md zstd:x64-windows-static-md libe57format:x64-windows-static-md `
             "--x-install-root=$root/installed" "--x-buildtrees-root=$root/buildtrees" `
             "--x-packages-root=$root/packages" "--downloads-root=$root/downloads"
           if ($LASTEXITCODE -ne 0) { throw 'Native analysis codec dependencies failed.' }
@@ -360,7 +360,7 @@ jobs:
           $root = Join-Path $env:GITHUB_WORKSPACE "native/.deps"
           New-Item -ItemType Directory -Force -Path "$root/binary-cache" | Out-Null
           $env:VCPKG_DEFAULT_BINARY_CACHE = "$root/binary-cache"
-          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows-static-md zstd:x64-windows-static-md `
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows-static-md zstd:x64-windows-static-md libe57format:x64-windows-static-md `
             "--x-install-root=$root/installed" "--x-buildtrees-root=$root/buildtrees" `
             "--x-packages-root=$root/packages" "--downloads-root=$root/downloads"
           if ($LASTEXITCODE -ne 0) { throw "SPZ codec dependencies failed to build." }

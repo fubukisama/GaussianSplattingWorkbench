@@ -53,6 +53,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QCommandLineOption>
+#include "E57StationSmokeTest.h"
 #include <QCommandLineParser>
 #include <QCoreApplication>
 #include <QDebug>
@@ -409,6 +410,8 @@ int main(int argc, char *argv[]) {
   parser.addOption(multiSceneSmokeTestOption);
   QCommandLineOption multiExportSmokeOption(QStringLiteral("smoke-test-multi-model-export"));
   parser.addOption(multiExportSmokeOption);
+  QCommandLineOption e57Smoke(QStringLiteral("smoke-test-e57-stations"),QStringLiteral("E57 station QA"),QStringLiteral("fixture"));
+  parser.addOption(e57Smoke);
   QCommandLineOption projectTreeSelectionSmokeTestOption(
       QStringLiteral("smoke-test-project-tree-selection"),
       QStringLiteral("Verify Project tree selection after unloading all models."));
@@ -623,7 +626,7 @@ int main(int argc, char *argv[]) {
                          parser.isSet(fileDialogHistoryGuardSmokeOption) ||
                          parser.isSet(windowMinimizeSmokeOption) ||
                          parser.isSet(languageSmokeOption) || parser.isSet(languageFormMatrixOption) ||
-                         parser.isSet(multiSceneSmokeTestOption) || parser.isSet(multiExportSmokeOption) ||
+                         parser.isSet(multiSceneSmokeTestOption) || parser.isSet(multiExportSmokeOption) || parser.isSet(e57Smoke) ||
                          parser.isSet(projectTreeSelectionSmokeTestOption) ||
                          parser.isSet(sceneVisibilitySmokeTestOption) ||
                          parser.isSet(viewportSchedulingSmokeTestOption) ||
@@ -955,6 +958,11 @@ int main(int argc, char *argv[]) {
     QTimer::singleShot(650, &application, [&] {
       smokeTestCompleted = gsw::runLanguageSmokeTest(window);
       application.exit(smokeTestCompleted ? 0 : 2);
+    });
+  } else if(parser.isSet(e57Smoke)) {
+    QTimer::singleShot(350,&application,[&]{
+      smokeTestCompleted=gsw::runE57StationSmokeTest(window,parser.value(e57Smoke));
+      application.exit(smokeTestCompleted?0:2);
     });
   } else if (parser.isSet(multiExportSmokeOption)) {
     QTimer::singleShot(650, &application, [&] {

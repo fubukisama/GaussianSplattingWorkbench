@@ -22,6 +22,9 @@ separate claims.
 
 ## 2026-12-02
 
+- **E57 laser scans:** import a multi-station file as separate, independently visible clouds. Original station poses, double-precision positions, RGB and raw intensities survive portable-project save/reopen. Toggle **Show Scan Intensity** without changing the source; missing intensity is not zero. No partial import on failure or cancellation. Paged point previews remain read-only; existing disk preview caches rebuild once. [Scope and controls](docs/E57_STATIONS.md).
+  [Source of the pre-upgrade import baseline](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/aa7df18c79e27a752ef8f77f03fa4c9c49ce60c0).
+
 - **Model export:** Gaussian GLB now carries splat shape, orientation, opacity and SH appearance instead of centre points. Standard 3DGS and true-disc 2DGS use distinct kernels. Both can be reopened in Workbench; external 2DGS readers need the documented [surfel extension](docs/GAUSSIAN_GLB.md). Unknown scale or unsupported appearance is not silently approximated. Mesh/point GLB and selected/visible PLY collection export are unchanged.
 
 ## 2026-12-01

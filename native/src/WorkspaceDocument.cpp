@@ -1,6 +1,7 @@
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include "WorkspaceDocument.h"
+#include "E57Import.h"
 #include "UntitledWorkspaceStorage.h"
 #include "ViewportGridSettings.h"
 
@@ -1349,13 +1350,18 @@ QJsonObject WorkspaceDocument::sceneCollectionJson(const QString &rootPath) cons
   const QString targetRoot = rootPath.isEmpty() ? mRootPath : rootPath;
   QJsonArray objects;
   for (const auto &object : sceneObjects()) {
-    objects.append(QJsonObject{
+    QJsonObject entry{
         {QStringLiteral("id"), object.id},
         {QStringLiteral("path"), portablePathForRoot(
              remapManagedPath(object.path, mRootPath, targetRoot), targetRoot)},
         {QStringLiteral("transform"), sceneTransformJson(object.translation, object.rotation, object.scale)},
         {QStringLiteral("vertexCount"), object.vertexCount},
-        {QStringLiteral("visible"), object.visible}});
+        {QStringLiteral("visible"), object.visible}};
+    if (!object.e57Station.isEmpty()) {
+      entry.insert(QStringLiteral("e57Station"),object.e57Station);
+      entry.insert(QStringLiteral("intensityView"),object.intensityView);
+    }
+    objects.append(entry);
   }
   return {{QStringLiteral("objects"), objects},
           {QStringLiteral("activeId"), mActiveSceneId}};
@@ -1381,6 +1387,11 @@ void WorkspaceDocument::restoreSceneCollection(const QJsonObject &state) {
     object.vertexCount = item.value(QStringLiteral("vertexCount")).toInteger();
     // Projects predating display controls show all source objects.
     object.visible = item.value(QStringLiteral("visible")).toBool(true);
+    const auto station=item.value(QStringLiteral("e57Station")).toObject();
+    if(station.value("schema").toString()==QStringLiteral("gsw.e57_station/1")){
+      object.e57Station=station;
+      object.intensityView=item.value(QStringLiteral("intensityView")).toBool()&&station.value("hasIntensity").toBool();
+    }
     mSceneObjects.append(object);
   }
   if (mSceneObjects.isEmpty() && !mScenePath.isEmpty() && state.isEmpty()) {
@@ -1507,6 +1518,44 @@ bool WorkspaceDocument::addScenePath(const QString &path, QString *errorMessage,
   return true;
 }
 
+bool WorkspaceDocument::adoptE57Stations(const QList<E57Layer> &layers,bool append,bool activateNew,QString *error) {
+  if(!hasProject()||layers.isEmpty())return false;
+  // Validate all generated sources before touching the document or notifying a
+  // viewport. A cancelled/failed import publishes neither rows nor edit state.
+  QList<SceneObject> additions; PlyMetadata firstMetadata;
+  for(const auto &layer:layers) {
+    const auto metadata=inspectPly(layer.path,error);
+    if(!metadata.valid||!relativePathInside(mRootPath,layer.path)||
+       metadata.vertexCount!=layer.station.value("pointCount").toInteger()||
+       layer.station.value("schema").toString()!=QStringLiteral("gsw.e57_station/1")){
+      if(error&&error->isEmpty())*error=QCoreApplication::translate("Workbench","无法验证 E57 扫描站工作文件；工程未修改。");
+      return false;
+    }
+    if(additions.isEmpty())firstMetadata=metadata;
+    SceneObject object{QUuid::createUuid().toString(QUuid::WithoutBraces),normalizedAbsolutePath(layer.path),{},{},{1,1,1},metadata.vertexCount};
+    object.e57Station=layer.station;
+    object.intensityView=layer.station.value("hasIntensity").toBool()&&!layer.station.value("hasRgb").toBool();
+    additions.append(std::move(object));
+  }
+  auto next=sceneObjects();
+  qsizetype pos=next.size();
+  if(!append)for(qsizetype i=0;i<next.size();++i)if(next[i].id==mActiveSceneId){pos=i;next.removeAt(i);break;}
+  for(const auto &object:additions)next.insert(pos++,object);
+  if(!append||activateNew||mActiveSceneId.isEmpty()){
+    const auto &active=additions.constFirst();mActiveSceneId=active.id;mScenePath=active.path;
+    mSceneMetadata=firstMetadata;mSceneTranslation={};mSceneRotation={};mSceneScale={1,1,1};
+  }
+  mSceneObjects=std::move(next);setModified(true);emit changed();return true;
+}
+
+bool WorkspaceDocument::setE57IntensityView(const QString &id,bool enabled) {
+  for(auto &o:mSceneObjects)if(o.id==id && o.e57Station.value("hasIntensity").toBool()) {
+    if(o.intensityView!=enabled){o.intensityView=enabled;setModified(true);emit changed();}
+    return true;
+  }
+  return false;
+}
+
 bool WorkspaceDocument::setSceneObjectTransforms(const QList<SceneObject> &objects,
                                                  QString *errorMessage) {
   if (!hasProject()) {
@@ -1567,6 +1616,7 @@ bool WorkspaceDocument::publishGeneratedScene(const QString &path,
                           {1, 1, 1}, metadata.vertexCount});
     found = std::prev(mSceneObjects.end());
   } else {
+    if(!pathsEqual(found->path,path)){found->e57Station={};found->intensityView=false;}
     found->path = normalizedAbsolutePath(path);
     found->vertexCount = metadata.vertexCount;
   }
@@ -1589,6 +1639,7 @@ bool WorkspaceDocument::setScenePath(const QString &path,
   }
   const QString normalizedPath = normalizedAbsolutePath(path);
   if (mScenePath.isEmpty() || !pathsEqual(mScenePath, normalizedPath)) {
+    for(auto &o:mSceneObjects)if(o.id==mActiveSceneId){o.e57Station={};o.intensityView=false;break;}
     mSceneTranslation = {};
     mSceneRotation = {};
     mSceneScale = QVector3D(1.0F, 1.0F, 1.0F);

@@ -82,7 +82,7 @@ jobs:
         run: |
           $root=$env:GSW_MANAGED_FIXTURE_ROOT
           $deps=Join-Path $root 'deps'
-          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows-static-md zstd:x64-windows-static-md `
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows-static-md zstd:x64-windows-static-md libe57format:x64-windows-static-md `
             "--x-install-root=$deps/installed" "--x-buildtrees-root=$deps/buildtrees" `
             "--x-packages-root=$deps/packages" "--downloads-root=$deps/downloads" 2>&1 |
             Tee-Object -FilePath "$root/evidence/codecs.log"

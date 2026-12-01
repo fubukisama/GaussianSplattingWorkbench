@@ -2,6 +2,7 @@ param(
   [ValidateSet("Debug", "RelWithDebInfo", "Release")]
   [string]$Configuration = "RelWithDebInfo",
   [string]$QtRoot = "",
+  [string]$CodecPrefix = $env:GSW_NATIVE_CODEC_PREFIX,
   [string]$CMakeRoot = "",
   [string]$MsvcEnvironmentScript = "",
   [string]$BuildDirectory = "",
@@ -648,12 +649,17 @@ if ($Clean -and (Test-Path -LiteralPath $BuildDirectory)) {
   Remove-DirectoryWithRetry -Path $BuildDirectory -AllowedParent $NativeRoot
 }
 
+$NativeDependencies = Join-Path $QtRoot 'Library'
+if ($CodecPrefix) {
+  if (-not (Test-Path -LiteralPath $CodecPrefix -PathType Container)) { throw "Native codec prefix not found: $CodecPrefix" }
+  $NativeDependencies = (Resolve-Path -LiteralPath $CodecPrefix).Path + ';' + $NativeDependencies
+}
 & $CMake `
   -S $NativeRoot `
   -B $BuildDirectory `
   -G Ninja `
   "-DCMAKE_MAKE_PROGRAM=$Ninja" `
-  "-DCMAKE_PREFIX_PATH=$(Join-Path $QtRoot 'Library')" `
+  "-DCMAKE_PREFIX_PATH=$NativeDependencies" `
   "-DCMAKE_BUILD_TYPE=$Configuration" `
   "-DGSW_RELEASE_DATE=$ReleaseDate" `
   "-DGSW_MSVC_SHOWINCLUDES_PREFIX=$($MsvcShowIncludesPrefix.TrimEnd())" `

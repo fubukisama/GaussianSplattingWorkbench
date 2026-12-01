@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QQuaternion>
+#include <QJsonObject>
 #include <QString>
 #include <QVector3D>
 
@@ -17,6 +18,10 @@ struct SceneObject final {
   qint64 vertexCount = 0;
   // Display-only project state. Hiding never removes or rewrites source data.
   bool visible = true;
+  // Original scanner pose is independent of the editable object TRS; the PLY
+  // already contains file-frame coordinates. Never apply the E57 pose twice.
+  QJsonObject e57Station;
+  bool intensityView = false;
 };
 
 } // namespace gsw

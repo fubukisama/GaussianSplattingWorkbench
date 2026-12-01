@@ -219,7 +219,15 @@ When an installed package is still running, use `-PackageDirectoryName <safe-nam
 
 Set `GSW_NATIVE_QT_ROOT` or pass `-QtRoot` when Qt is installed elsewhere.
 
-SPZ interchange additionally requires zlib development files and the Zstandard CMake package. They are already supplied by the local Conda Qt toolchain. Other toolchains can provide `ZLIB_ROOT` and `zstd_DIR`; Windows CI installs `zlib` and `zstd` with the `x64-windows-static-md` vcpkg triplet. The pinned MIT SPZ source is vendored in `native/third_party/spz`, compiled locally, and included with its license in packages. CMake does not download codec source at configure time. See [studio comparison and SPZ limits](../docs/STUDIO_COMPARISON.md).
+SPZ interchange requires zlib development files and the Zstandard CMake package.
+E57 import additionally requires libE57Format 3.x (3.2 or later) with Xerces-C.
+Windows CI installs `zlib`, `zstd` and `libe57format` with the
+`x64-windows-static-md` vcpkg triplet. Use the same MSVC toolset for codec and
+application builds. Other toolchains can set `ZLIB_ROOT`, `zstd_DIR` and
+`E57Format_DIR`. CMake does not download codec source at configure time. See
+[SPZ limits](../docs/STUDIO_COMPARISON.md) and [E57 stations](../docs/E57_STATIONS.md).
+For the PowerShell build helper, pass `-CodecPrefix <vcpkg-installed-triplet-directory>`
+or set `GSW_NATIVE_CODEC_PREFIX`; this leaves the existing Qt installation intact.
 
 On a managed Windows workstation, configure an organization-approved code-signing certificate before building so the application and native test executables are signed before launch:
 

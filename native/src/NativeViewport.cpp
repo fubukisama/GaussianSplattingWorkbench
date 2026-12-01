@@ -1292,6 +1292,7 @@ void NativeViewport::setSceneObjects(const QList<SceneObject> &objects,
       if (found == mSceneStates.cend()) continue;
       const auto &state = *found;
       state->visible = object.visible;
+      state->e57IntensityView = object.intensityView && object.e57Station.value("hasIntensity").toBool();
       if (!state->visible) {
         state->mPendingPointCachePages.clear();
         state->mPendingMeshCachePages.clear();
@@ -1331,6 +1332,7 @@ void NativeViewport::setSceneObjects(const QList<SceneObject> &objects,
       auto state = adoptPreview ? previewToAdopt : found == mSceneStates.cend() ? std::make_shared<SceneState>() : *found;
       state->id = object.id;
       state->visible = object.visible;
+      state->e57IntensityView = object.intensityView && object.e57Station.value("hasIntensity").toBool();
       if (!state->visible) {
         state->mPendingPointCachePages.clear();
         state->mPendingMeshCachePages.clear();
@@ -3505,13 +3507,16 @@ void NativeViewport::initializeGL() {
                                              R"GLSL(#version 330 core
 layout(location = 0) in vec3 position;
 layout(location = 1) in vec3 color;
+layout(location = 2) in float scanIntensityCode;
+uniform bool displayScanIntensity;
 uniform mat4 viewProjection;
 uniform float pointSize;
 out vec3 vertexColor;
 void main() {
   gl_Position = viewProjection * vec4(position, 1.0);
   gl_PointSize = pointSize;
-  vertexColor = color;
+  float code = round(scanIntensityCode * 255.0);
+  vertexColor = !displayScanIntensity ? color : (code < 0.5 ? vec3(0.74,0.28,0.66) : vec3((code-1.0)/254.0));
 }
 )GLSL");
   const bool fragmentCompiled =
@@ -4021,6 +4026,9 @@ void NativeViewport::initializeSceneBuffers() {
     mPointProgram->enableAttributeArray(1);
     mPointProgram->setAttributeBuffer(1, GL_FLOAT,
                                       offsetof(PointCloudVertex, red), 3,
+                                      sizeof(PointCloudVertex));
+    mPointProgram->enableAttributeArray(2);
+    mPointProgram->setAttributeBuffer(2, GL_FLOAT, offsetof(PointCloudVertex, rotationX), 1,
                                       sizeof(PointCloudVertex));
     mPointProgram->release();
     mScene->mPointBuffer.release();
@@ -5952,6 +5960,9 @@ void NativeViewport::uploadPendingPointCachePages() {
         glVertexAttribPointer(
             1, 3, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(PointPreviewVertex),
             reinterpret_cast<const void *>(offsetof(PointPreviewVertex, red)));
+        glEnableVertexAttribArray(2);
+        glVertexAttribPointer(2,1,GL_UNSIGNED_BYTE,GL_TRUE,sizeof(PointPreviewVertex),
+            reinterpret_cast<const void *>(offsetof(PointPreviewVertex,intensityCode)));
         mScene->mPointCacheResidentBytes += byteCount;
         mScene->mFullResolutionPointGpuChunks.append(gpuChunk);
         updateManagedResourceUsage();
@@ -6584,6 +6595,7 @@ void NativeViewport::drawPointCloud(const QMatrix4x4 &viewProjection) {
                       GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
   mPointProgram->bind();
   mPointProgram->setUniformValue("viewProjection", viewProjection);
+  mPointProgram->setUniformValue("displayScanIntensity", mScene->e57IntensityView?1:0);
   mPointProgram->setUniformValue("selected", mModelSelected ? 1.0F : 0.0F);
   mPointProgram->setUniformValue(
       "pointSize",
@@ -6747,6 +6759,7 @@ void NativeViewport::drawTrainingPointCloud(
                       GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
   mPointProgram->bind();
   mPointProgram->setUniformValue("viewProjection", viewProjection);
+  mPointProgram->setUniformValue("displayScanIntensity", mScene->e57IntensityView?1:0);
   mPointProgram->setUniformValue("selected", mModelSelected ? 1.0F : 0.0F);
   mPointProgram->setUniformValue(
       "pointSize",

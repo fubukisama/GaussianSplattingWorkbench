@@ -111,6 +111,16 @@ endif()
 # Pinned, vendored MIT codec. No configure-time downloads or Python bindings.
 find_package(ZLIB REQUIRED)
 find_package(zstd CONFIG REQUIRED)
+# The E57 model reader is available in every installed desktop, independent
+# of the training Python. CI uses the same static CRT-compatible codec triplet.
+find_package(E57Format 3.2 CONFIG REQUIRED)
+add_library(gsw_e57 STATIC src/E57Import.cpp src/E57Import.h third_party/cloudcompare-e57/ScanFields.h)
+set_target_properties(gsw_e57 PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
+target_include_directories(gsw_e57 PUBLIC src)
+target_link_libraries(gsw_e57 PUBLIC Qt6::Core PRIVATE E57Format)
+if(MSVC)
+  target_compile_options(gsw_e57 PRIVATE /utf-8 /Zc:__cplusplus /permissive-)
+endif()
 add_library(gsw_spz STATIC third_party/spz/src/cc/load-spz.cc third_party/spz/src/cc/splat-types.cc)
 target_include_directories(gsw_spz SYSTEM PUBLIC third_party/spz/src/cc)
 if(TARGET zstd::libzstd_static)
@@ -411,6 +421,8 @@ target_link_libraries(gsw_native_language_resources PRIVATE Qt6::Core)
 qt_add_resources(gsw_native_language_resources "workbench_languages"
   PREFIX "/i18n" BASE "${GSW_I18N_DIR}" FILES ${GSW_I18N_QM})
 target_link_libraries(GaussianSceneWorkbench PRIVATE gsw_native_language_resources)
+target_link_libraries(GaussianSceneWorkbench PRIVATE gsw_e57)
+target_sources(GaussianSceneWorkbench PRIVATE src/E57Window.cpp src/E57StationSmokeTest.cpp src/E57StationSmokeTest.h)
 add_library(gsw_native_installation STATIC src/NativeInstallation.cpp src/NativeInstallation.h
   src/NativeStartupHealth.cpp src/NativeStartupHealth.h)
 set_target_properties(gsw_native_installation PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
@@ -494,6 +506,10 @@ install(TARGETS GaussianSceneWorkbench GaussianSceneWorkbenchLauncher
 )
 install(DIRECTORY third_party/spz DESTINATION licenses)
 install(DIRECTORY third_party/gsplat-sh DESTINATION licenses)
+install(DIRECTORY third_party/cloudcompare-e57 DESTINATION licenses)
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../docs/E57_STATIONS.md" DESTINATION source/docs)
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../.github/workflows/native-e57.yml" DESTINATION source/.github/workflows)
+install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../.github/qa/e57/" DESTINATION source/.github/qa/e57)
 install(FILES third_party/sibr-fps-counter/LICENSE.md third_party/sibr-fps-counter/README.gsw.md
   DESTINATION licenses/sibr-fps-counter)
 install(DIRECTORY third_party/blender-gizmo DESTINATION licenses)
@@ -1453,6 +1469,20 @@ if(BUILD_TESTING)
     ENVIRONMENT "QT_OPENGL=${GSW_TEST_OPENGL_BACKEND};QT_PLUGIN_PATH=$<TARGET_FILE_DIR:Qt6::Core>/../plugins;QT_QPA_PLATFORM=windows;QT_QPA_PLATFORM_PLUGIN_PATH="
     ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
   )
+  foreach(e57_mode resident paged)
+    add_test(NAME native_e57_stations_${e57_mode} COMMAND "${Python3_EXECUTABLE}" -B
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/e57/run_ui.py" "$<TARGET_FILE:GaussianSceneWorkbench>")
+    set_tests_properties(native_e57_stations_${e57_mode} PROPERTIES TIMEOUT 115
+      ENVIRONMENT "QT_OPENGL=${GSW_TEST_OPENGL_BACKEND};QT_PLUGIN_PATH=$<TARGET_FILE_DIR:Qt6::Core>/../plugins;QT_QPA_PLATFORM=windows;QT_QPA_PLATFORM_PLUGIN_PATH=;GSW_FORCE_POINT_PAGING=$<IF:$<STREQUAL:${e57_mode},paged>,1,0>"
+      ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
+  endforeach()
+  add_executable(gsw_e57_field_tests tests/E57FieldTests.cpp)
+  target_link_libraries(gsw_e57_field_tests PRIVATE gsw_e57 E57Format Qt6::Core)
+  if(MSVC)
+    target_compile_options(gsw_e57_field_tests PRIVATE /utf-8 /Zc:__cplusplus)
+  endif()
+  add_test(NAME e57_station_fields COMMAND gsw_e57_field_tests)
+  set_tests_properties(e57_station_fields PROPERTIES ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
   add_test(NAME native_project_tree_selection
     COMMAND GaussianSceneWorkbench --smoke-test-project-tree-selection --language zh_CN --theme light)
   set_tests_properties(native_project_tree_selection PROPERTIES

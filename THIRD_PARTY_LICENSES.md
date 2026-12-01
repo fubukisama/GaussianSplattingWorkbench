@@ -1,5 +1,18 @@
 # Third-Party Licenses
 
+## CloudCompare E57 scan adapter
+
+The native desktop adapts [CloudCompare qE57IO](https://github.com/CloudCompare/CloudCompare/blob/49dbbb662f296c7780aae717897c85b3cb3764ed/plugins/core/IO/qE57IO/src/E57Filter.cpp)
+(EDF R&D / TELECOM ParisTech, GPL-2.0-or-later). See the
+[source, adaptations and provenance](native/third_party/cloudcompare-e57/README.gsw.md)
+and [GPL text](COPYING). The independent binary codec is
+[libE57Format](https://github.com/asmaloney/libE57Format), with
+[Xerces-C++](https://xerces.apache.org/xerces-c/) and CRCpp. Their
+[upstream license notices](native/third_party/cloudcompare-e57/licenses/libe57format.txt)
+are included in both source and installed notices alongside the
+[Xerces-C](native/third_party/cloudcompare-e57/licenses/xerces-c.txt) and
+[CRCpp](native/third_party/cloudcompare-e57/licenses/crcpp.txt) licenses.
+
 ## Microsoft Visual C++ app-local runtime
 
 Native Windows setup packages include unmodified redistributable MSVC x64

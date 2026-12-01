@@ -15,6 +15,7 @@
 #include <utility>
 
 namespace gsw {
+struct E57Layer;
 
 struct PlyMetadata {
   bool valid = false;
@@ -98,6 +99,9 @@ public:
   void restoreSceneCollection(const QJsonObject &state);
   bool addScenePath(const QString &path, QString *errorMessage = nullptr,
                     bool activateNew = true);
+  bool adoptE57Stations(const QList<E57Layer> &layers, bool append, bool activateNew,
+                        QString *errorMessage = nullptr);
+  bool setE57IntensityView(const QString &id, bool enabled);
   // A generation result owns a stable object slot, independent of selection.
   bool publishGeneratedScene(const QString &path, const QString &resultSceneId,
                              QString *errorMessage = nullptr);
