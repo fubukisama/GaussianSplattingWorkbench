@@ -1,47 +1,77 @@
 name: Native Multi-Model Export
 on:
   workflow_dispatch:
+    inputs:
+      candidate:
+        description: Optional immutable direct child of main to check before publication
+        type: string
+        required: false
+      candidate_tree:
+        description: Exact Git tree required with a pre-publication candidate
+        type: string
+        required: false
   push:
     branches: [main]
-    paths: ['.github/qa/multi-export/**', '.github/workflows/native-multi-export.yml']
+    paths:
+      - 'native/src/ModelCollectionExport*'
+      - 'native/src/ModelExportDialog.*'
+      - 'native/src/MultiModelExportSmokeTest.cpp'
+      - 'native/tests/ModelExportTests.cpp'
 permissions:
   contents: read
 jobs:
   window:
-    if: github.ref == 'refs/heads/main'
+    if: github.repository_id == '1286130219' && github.ref == 'refs/heads/main' && (!inputs.candidate || github.actor_id == github.repository_owner_id)
     runs-on: windows-2022
     timeout-minutes: 40
     env:
-      QT_FORCE_STDERR_LOGGING: "1"
-      PYTHONUTF8: "1"
+      SOURCE: ${{ inputs.candidate || github.sha }}
+      TREE: ${{ inputs.candidate_tree }}
+      QT_FORCE_STDERR_LOGGING: '1'
+      PYTHONUTF8: '1'
     steps:
+      - name: Bind the requested source
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if($env:SOURCE -cnotmatch '^[0-9a-f]{40}$'){throw 'Invalid source'}
+          if($env:SOURCE -cne $env:GITHUB_SHA){
+            if($env:TREE -cnotmatch '^[0-9a-f]{40}$'){throw 'Missing proposed tree'}
+            $c=gh api "repos/$env:GITHUB_REPOSITORY/git/commits/$env:SOURCE"|ConvertFrom-Json
+            if($LASTEXITCODE -or $c.sha -cne $env:SOURCE -or $c.tree.sha -cne $env:TREE -or @($c.parents).Count -ne 1 -or $c.parents[0].sha -cne $env:GITHUB_SHA){throw 'Candidate is not a direct child of dispatched main'}
+          }
       - uses: actions/checkout@v7
-        with: {persist-credentials: false}
+        with: {ref: '${{ inputs.candidate || github.sha }}', fetch-depth: 2, persist-credentials: false}
+      - name: Verify immutable source and scope before running project code
+        shell: pwsh
+        run: |
+          if((git rev-parse HEAD).Trim() -cne $env:SOURCE -or @(git status --porcelain).Count){throw 'Checkout mismatch'}
+          $tree=(git rev-parse 'HEAD^{tree}').Trim()
+          if($env:SOURCE -cne $env:GITHUB_SHA) {
+            if($tree -cne $env:TREE -or (git rev-parse 'HEAD^').Trim() -cne $env:GITHUB_SHA){throw 'Proposed tree mismatch'}
+            $allowed=@('native/CMakeLists.txt','native/i18n/catalog.json','native/src/MainWindow.cpp','native/src/ModelCollectionExport.h','native/src/ModelCollectionExport.cpp','native/src/ModelExport.h','native/src/ModelExportDialog.cpp','native/src/ModelExportDialog.h','native/src/MultiModelExportSmokeTest.cpp','native/src/MultiSceneSmokeTest.h','native/src/NativeViewport.cpp','native/src/NativeViewport.h','native/src/PlyPointCloudLoader.cpp','native/src/SceneCoordinates.cpp','native/src/SceneCoordinates.h','native/src/main.cpp','native/tests/ModelExportTests.cpp','.github/qa/multi-export/MultiModelExportSmokeTest.cpp','CHANGELOG.md','CHANGELOG.zh-CN.md','CHANGELOG.ja.md','docs/MULTI_SCENE_IMPORT.md','docs/NATIVE_PARITY.md','docs/LOCALIZATION.md')
+            $delta=@(git diff --no-renames --name-only 'HEAD^' HEAD)
+            if($LASTEXITCODE -or !$delta.Count -or @($delta|Where-Object {$_ -cnotin $allowed}).Count){throw 'Change outside the approved collection-export files'}
+            foreach($line in (git diff --raw --no-renames 'HEAD^' HEAD)){
+              if($line -cnotmatch '^:(000000|100644) (000000|100644) '){throw 'Unexpected file mode'}
+            }
+          }
+          $driver=(git rev-parse HEAD:native/src/MultiModelExportSmokeTest.cpp).Trim()
+          if((git hash-object -- native/src/MultiModelExportSmokeTest.cpp).Trim() -cne $driver){throw 'Observation changed'}
+          New-Item -ItemType Directory multi-export-evidence | Out-Null
+          @{source=$env:SOURCE;tree=$tree;dispatch=$env:GITHUB_SHA;run=$env:GITHUB_RUN_ID;driver=$driver;mode='acceptance'} | ConvertTo-Json | Set-Content multi-export-evidence/source.json
       - uses: jurplel/install-qt-action@v4
         with: {version: '6.8.3', host: windows, target: desktop, arch: win64_msvc2022_64, cache: true}
       - uses: actions/setup-python@v6
         id: python
         with: {python-version: '3.12', architecture: x64, cache: pip, cache-dependency-path: scripts/requirements-native-checks.txt}
-      - name: Bind source and build Workbench
+      - name: Build native release and export checks
         shell: pwsh
         env:
           QA_PYTHON: ${{ steps.python.outputs.python-path }}
         run: |
           $ErrorActionPreference='Stop'
-          if((git rev-parse HEAD).Trim() -cne $env:GITHUB_SHA -or @(git status --porcelain).Count){throw 'Source changed'}
-          $fixture='.github/qa/multi-export/MultiModelExportSmokeTest.cpp'
-          $driver=(git rev-parse "HEAD:$fixture").Trim()
-          if((git hash-object -- $fixture).Trim() -cne $driver){throw 'Observer mismatch'}
-          Copy-Item -LiteralPath $fixture -Destination native/src/MultiModelExportSmokeTest.cpp
-          $hostCode='native/src/MultiSceneSmokeTest.cpp'
-          $stub=[IO.File]::ReadAllText((Resolve-Path $hostCode))
-          $entry='bool runMultiSceneSmokeTest(MainWindow &window) {'
-          if(($stub.Split($entry,[StringSplitOptions]::None)).Count -ne 2){throw 'Baseline smoke entry changed'}
-          $stub=$stub.Replace($entry,'static bool unusedExistingMultiSceneSmoke(MainWindow &window) {')
-          [IO.File]::WriteAllText((Resolve-Path $hostCode), $stub + [Environment]::NewLine + '#include "MultiModelExportSmokeTest.cpp"' + [Environment]::NewLine + 'namespace gsw { bool runMultiSceneSmokeTest(MainWindow &w) { return runMultiModelExportSmokeTest(w); } }')
-          New-Item -ItemType Directory multi-export-evidence | Out-Null
-          @{source=$env:GITHUB_SHA;mode='old-single';run=$env:GITHUB_RUN_ID;driver=$driver;observedDriver=(git hash-object -- native/src/MultiModelExportSmokeTest.cpp).Trim()} |
-            ConvertTo-Json | Set-Content multi-export-evidence/source.json
           & $env:QA_PYTHON -m pip install -r scripts/requirements-native-checks.txt
           if($LASTEXITCODE){throw 'Python dependencies'}
           $deps=Join-Path $env:RUNNER_TEMP 'gsw-multi-export-deps'
@@ -53,19 +83,28 @@ jobs:
             "-DGSW_RELEASE_DATE=$date" "-DPython3_EXECUTABLE=$env:QA_PYTHON" "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
             "-DVCPKG_INSTALLED_DIR=$deps/installed" -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
           if($LASTEXITCODE){throw 'Configure failed'}
-          cmake --build native/build-multi-export --config Release --parallel --target GaussianSceneWorkbench gsw_process_output_fixture
+          cmake --build native/build-multi-export --config Release --parallel --target GaussianSceneWorkbench gsw_process_output_fixture gsw_model_export_tests
           if($LASTEXITCODE){throw 'Build failed'}
-      - name: Witness missing scope in the real export window
+      - name: Read actual collection files from real windows
         shell: pwsh
+        env:
+          GSW_CAMERA_SCALE_EXPORT_PYTHON: ${{ steps.python.outputs.python-path }}
         run: |
           ./scripts/setup_native_ci_display.ps1
           ./scripts/setup_native_ci_graphics.ps1
-          $PSNativeCommandUseErrorActionPreference=$false
-          ctest --test-dir native/build-multi-export -C Release -V --no-tests=error --output-log multi-export-evidence/window.log -R '^native_multi_scene_import$'
-          $code=$LASTEXITCODE
+          $env:GSW_CAMERA_SCALE_EXPORT_ROOT=$PWD.Path
+          ctest --test-dir native/build-multi-export -C Release -V --no-tests=error --output-log multi-export-evidence/window.log -R '^native_multi_model_export_(zh_CN|en_US|ja_JP)$'
+          if($LASTEXITCODE){throw 'Collection window or real exported files failed'}
           $log=Get-Content multi-export-evidence/window.log -Raw
-          if($code -eq 0 -or $log -notmatch 'BATCH_EXPORT_WITNESS: actual export dialog has no multi-model scope'){throw 'Previous limitation not observed'}
-          exit 0
+          foreach($lang in 'zh_CN','en_US','ja_JP'){
+            if(!$log.Contains("BATCH_EXPORT PASS: $lang selected visible coordinates texture 3DGS 2DGS sources")){throw "Missing actual export in $lang"}
+          }
+          ctest --test-dir native/build-multi-export -C Release -V --no-tests=error --output-log multi-export-evidence/files.log -R '^model_export$'
+          if($LASTEXITCODE){throw 'Native model export contracts failed'}
+          $files=Get-Content multi-export-evidence/files.log -Raw
+          foreach($case in 'collectionUsesSharedSourcePrecisionAndUnits','collectionDoesNotPublishPartialOrReplaceExisting','collectionPreservesAllDeclaredTextureBindings','recordedPointSceneEditUsesPivotOnceAndRetainsFrameHistory'){
+            if($files -notmatch ('PASS\s+: ModelExportTests::'+$case+'\(\)')){throw "Missing real export check: $case"}
+          }
       - uses: actions/upload-artifact@v7
         if: always()
         with: {name: multi-model-export-evidence, path: multi-export-evidence/, if-no-files-found: error}
