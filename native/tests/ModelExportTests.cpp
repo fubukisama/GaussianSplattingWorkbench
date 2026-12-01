@@ -99,6 +99,7 @@ private slots:
   void collectionDoesNotPublishPartialOrReplaceExisting();
   void collectionPreservesAllDeclaredTextureBindings();
   void exportsPointGlbWithoutInventingFaces();
+  void ordinaryGlbKeepsCustomScaleAndRotationMetadataOutOfSplatRouting();
   void gaussianGlbRetainsEachSupportedBandAndPhysicalUnits();
   void gaussianGlbDoesNotReplaceFilesOrDropUnsupportedAppearance();
   void keepsExistingFilesOnCancellationAndFailure();
@@ -1324,6 +1325,25 @@ void ModelExportTests::exportsPointGlbWithoutInventingFaces() {
   QCOMPARE(primitive["mode"].toInt(), 0); QVERIFY(!primitive.contains("indices"));
 }
 
+void ModelExportTests::ordinaryGlbKeepsCustomScaleAndRotationMetadataOutOfSplatRouting() {
+  QTemporaryDir dir;QVERIFY(dir.isValid());
+  for(bool mesh:{false,true}){
+    QByteArray ply="ply\nformat ascii 1.0\ncomment units m\nelement vertex 3\nproperty float x\nproperty float y\nproperty float z\n"
+                   "property float scale_confidence\nproperty float rot_error\nproperty float f_rest_residual\n";
+    if(mesh)ply+="element face 1\nproperty list uchar int vertex_indices\n";
+    ply+="end_header\n0 0 0 0.2 0.3 0.1\n1 0 0 0.4 0.1 0.2\n0 1 0 0.3 0.2 0.1\n";
+    if(mesh)ply+="3 0 1 2\n";
+    ModelExportOptions o;o.sourcePath=dir.filePath("measurements.ply");o.destinationPath=dir.filePath("measurements.glb");
+    o.format=ModelExportFormat::Glb;o.coordinates.unitDeclared=true;o.coordinates.unit=SceneLengthUnit::Metres;
+    QVERIFY(save(o.sourcePath,ply));
+    const auto result=exportModelFile(o);QVERIFY2(result.success,qPrintable(result.error));
+    QCOMPARE(read(o.sourcePath),ply);const auto b=read(o.destinationPath);
+    const auto root=QJsonDocument::fromJson(b.mid(20,uintAt(b,12))).object();
+    QCOMPARE(root["meshes"].toArray()[0].toObject()["primitives"].toArray()[0].toObject()["mode"].toInt(-1),mesh?4:0);
+    QVERIFY(!root["extensionsUsed"].toArray().contains("KHR_gaussian_splatting"));
+  }
+}
+
 void ModelExportTests::gaussianGlbRetainsEachSupportedBandAndPhysicalUnits() {
   QTemporaryDir dir; QVERIFY(dir.isValid());
   ModelExportOptions o; o.format=ModelExportFormat::Glb;
@@ -1368,6 +1388,10 @@ void ModelExportTests::gaussianGlbDoesNotReplaceFilesOrDropUnsupportedAppearance
   QVERIFY(!exportModelFile(o).success);QCOMPARE(read(o.destinationPath),QByteArray("previous"));
   auto broken=gaussianPly(2);broken.replace("property float f_rest_2\n","property float f_rest_1\n");
   QVERIFY(save(o.sourcePath,broken));QVERIFY(!exportModelFile(o).success);QCOMPARE(read(o.destinationPath),QByteArray("previous"));
+  // The narrower recognition rule must still refuse a real Gaussian missing
+  // its whole quaternion family, not route it to the ordinary point writer.
+  auto incomplete=gaussianPly(0);incomplete.replace("property double rot_","property double unknown_");
+  QVERIFY(save(o.sourcePath,incomplete));QVERIFY(!exportModelFile(o).success);QCOMPARE(read(o.destinationPath),QByteArray("previous"));
   QVERIFY(save(o.sourcePath,gaussianPly(1)));o.applyTransform=true;o.transform.scale={2,1,1};
   QVERIFY(!exportModelFile(o).success);QCOMPARE(read(o.destinationPath),QByteArray("previous"));
   o.applyTransform=false;o.progress=[](int n){return n>=99;};QVERIFY(exportModelFile(o).cancelled);

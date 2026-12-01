@@ -24,6 +24,7 @@ CI 成果物やローカルプレビューの配布は、自動的に公開 Rele
   [更新前のインポート処理の比較ソース](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/aa7df18c79e27a752ef8f77f03fa4c9c49ce60c0)。
 
 - **モデルのエクスポート：** ガウシアン GLB は中心点だけでなく、形状、回転、不透明度、球面調和係数を保持します。3DGS は標準の楕円体、2DGS は有向円盤で、どちらも本ソフトで再表示できます。外部での 2DGS 表示には[円盤拡張](docs/GAUSSIAN_GLB.md)が必要です。不明なスケールや未対応の外観を暗黙に近似しません。通常のメッシュ／点群 GLB および選択・表示中モデルの PLY 一括出力は変更していません。
+  [ガウシアン GLB の実装 (939060d)](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/939060d6e7ea221044bfa23b0d245688272c4086).
 
 ## 2026-12-01
 

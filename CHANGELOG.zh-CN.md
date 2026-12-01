@@ -23,6 +23,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
   [升级前导入入口的对照源码](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/aa7df18c79e27a752ef8f77f03fa4c9c49ce60c0)。
 
 - **模型导出：** 高斯 GLB 保留形状、朝向、不透明度和球谐外观，不再只保存中心点。3DGS 使用标准椭球；2DGS 保留真实盘面，两者均可在工作台重新打开。其他查看器读取 2DGS 需支持[盘面扩展](docs/GAUSSIAN_GLB.md)。不猜测未知尺度，不近似不支持的外观。普通网格／点云 GLB 和所选／可见模型的 PLY 批量导出不变。
+  [高斯 GLB 实现源码 (939060d)](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/939060d6e7ea221044bfa23b0d245688272c4086).
 
 ## 2026-12-01
 

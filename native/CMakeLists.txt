@@ -1838,7 +1838,7 @@ if(BUILD_TESTING)
         ReferenceAxisGeometry FrameRateCounter GaussianDepthSorter GaussianGpuBuffer
         ModelInteraction NavigationGizmo PlyPointCloudLoader PointCloudCache MeshCache
         SceneEditModel ScreenSpaceSelection TrainingGpuPreviewProtocol TrainingGpuPreviewBuffer
-        TransformGizmo TransformGizmoRenderer ViewportCamera SystemResourceProbe ModelExport SpzIO)
+        TransformGizmo TransformGizmoRenderer ViewportCamera SystemResourceProbe ModelExport GaussianGlb SpzIO)
       target_sources(gsw_native_viewport_locale_tests PRIVATE src/${source}.cpp src/${source}.h)
     endforeach()
     target_include_directories(gsw_native_viewport_locale_tests PRIVATE src)

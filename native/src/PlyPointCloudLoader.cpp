@@ -2902,10 +2902,15 @@ bool PlyPointCloudLoader::visitSourceGeometry(const QString &sourcePath,
   info.colors = scalar(red) && scalar(green) && scalar(blue);
   info.gaussian = findProperty(*vertex, {QStringLiteral("scale_0")}) >= 0 &&
                   findProperty(*vertex, {QStringLiteral("rot_0")}) >= 0;
-  info.hasSplatFields = std::any_of(vertex->properties.cbegin(), vertex->properties.cend(), [](const auto &p) {
-    return p.name.startsWith(QLatin1String("scale_")) || p.name.startsWith(QLatin1String("rot_")) ||
-           p.name.startsWith(QLatin1String("f_rest_"));
-  });
+  // PLY permits arbitrary per-vertex survey fields, including scale_confidence
+  // and rot_error. Only a combination of real, independent training semantics
+  // is evidence of an incomplete Gaussian that should be refused, not flattened.
+  const auto has=[&](const char *name){return findProperty(*vertex,{QString::fromLatin1(name)})>=0;};
+  const bool scale=has("scale_0")||has("scale_1")||has("scale_2");
+  const bool rotation=has("rot_0")||has("rot_1")||has("rot_2")||has("rot_3");
+  const bool directional=has("f_rest_0"), opacity=has("opacity");
+  info.hasSplatFields=(scale && rotation) || ((scale || rotation) && (has("f_dc_0") || directional || opacity)) ||
+                      (directional && opacity);
   for (const auto &e : header.elements) {
     if (e.name == QStringLiteral("face")) {
       info.faceCount += e.count;

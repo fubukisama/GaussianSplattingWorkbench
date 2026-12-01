@@ -26,6 +26,7 @@ separate claims.
   [Source of the pre-upgrade import baseline](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/aa7df18c79e27a752ef8f77f03fa4c9c49ce60c0).
 
 - **Model export:** Gaussian GLB now carries splat shape, orientation, opacity and SH appearance instead of centre points. Standard 3DGS and true-disc 2DGS use distinct kernels. Both can be reopened in Workbench; external 2DGS readers need the documented [surfel extension](docs/GAUSSIAN_GLB.md). Unknown scale or unsupported appearance is not silently approximated. Mesh/point GLB and selected/visible PLY collection export are unchanged.
+  [Gaussian GLB implementation (939060d)](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/939060d6e7ea221044bfa23b0d245688272c4086).
 
 ## 2026-12-01
 
