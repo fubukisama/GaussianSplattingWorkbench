@@ -45,6 +45,9 @@ ModelExportDialog::ModelExportDialog(const ModelExportOptions &source, bool mesh
   auto *outer=bodyLayout;
   mScopePane=new QWidget(body);
   auto *scopeForm=new QFormLayout(mScopePane);scopeForm->setContentsMargins(0,0,0,0);
+  scopeForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+  scopeForm->setRowWrapPolicy(QFormLayout::WrapLongRows);
+  scopeForm->setFormAlignment(Qt::AlignLeft|Qt::AlignTop);
   mScope=new QComboBox(mScopePane);mScope->setObjectName(QStringLiteral("modelExportScope"));
   const auto scopeItem=[&](const char *id,const char *caption){
     // Both arguments must be unambiguous: ({}, QString) selects the
@@ -171,13 +174,15 @@ ModelExportDialog::ModelExportDialog(const ModelExportOptions &source, bool mesh
   mCollectionCount=new QLabel;mCollectionCount->setObjectName(QStringLiteral("modelCollectionCount"));collection->addWidget(mCollectionCount);
   mCollectionNames=new QListWidget;mCollectionNames->setObjectName(QStringLiteral("modelCollectionNames"));
   mCollectionNames->setSelectionMode(QAbstractItemView::NoSelection);collection->addWidget(mCollectionNames);
-  auto *batchForm=new QFormLayout;batchForm->setRowWrapPolicy(QFormLayout::WrapLongRows);collection->addLayout(batchForm);
-  auto *folderRow=new QHBoxLayout;
+  auto *batchForm=new QFormLayout;
+  batchForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+  batchForm->setRowWrapPolicy(QFormLayout::WrapLongRows);
+  batchForm->setFormAlignment(Qt::AlignLeft|Qt::AlignTop);collection->addLayout(batchForm);
   mCollectionDirectory=new QLineEdit;mCollectionDirectory->setObjectName(QStringLiteral("modelCollectionDirectory"));
   AppLanguage::bind(mCollectionDirectory,"placeholderText",AppLanguage::source("输入新的输出目录，或先选择父目录"));
   auto *folder=AppLanguage::text(new QPushButton,AppLanguage::source("选择父目录…"));
-  folderRow->addWidget(mCollectionDirectory,1);folderRow->addWidget(folder);
-  batchForm->addRow(AppLanguage::text(new QLabel,AppLanguage::source("新建输出目录")),folderRow);
+  batchForm->addRow(AppLanguage::text(new QLabel,AppLanguage::source("新建输出目录")),mCollectionDirectory);
+  collection->addWidget(folder,0,Qt::AlignLeft);
   auto *note=AppLanguage::text(new QLabel,AppLanguage::source("使用同一场景坐标；未标定的比例不会当作米制。失败或取消时不发布目录，原模型和工程保持不变。"));
   note->setWordWrap(true);collection->addWidget(note);
   connect(folder,&QPushButton::clicked,this,[this]{

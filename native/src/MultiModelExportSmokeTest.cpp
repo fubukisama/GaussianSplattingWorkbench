@@ -5,15 +5,22 @@
 #include <QComboBox>
 #include <QDebug>
 #include <QDialog>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFormLayout>
 #include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QMenu>
 #include <QPushButton>
+#include <QScopedValueRollback>
+#include <QScopeGuard>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QTemporaryDir>
 #include <QThread>
 #include <QTimer>
@@ -40,6 +47,22 @@ bool runMultiModelExportSmokeTest(MainWindow &window) {
   auto *v=qobject_cast<NativeViewport *>(window.centralWidget());
   auto *doc=window.findChild<WorkspaceDocument *>();
   auto *action=window.findChild<QAction *>("exportModelAction");
+  auto *settings=window.findChild<QMenu *>("displaySettingsMenu");
+  const auto scale=[settings](int percent){
+    if(!settings)return false;
+    for(auto *menu:settings->findChildren<QMenu *>())for(auto *item:menu->actions())
+      if(item->isCheckable()&&item->data().toInt()==percent){
+        item->trigger();return qApp->property("gswUiScalePercent").toInt()==percent;
+      }
+    return false;
+  };
+  const int originalScale=qApp->property("gswUiScalePercent").toInt();
+  auto *automaticScale=window.findChild<QAction *>("autoUiScaleAction");
+  const bool wasAutomatic=automaticScale&&automaticScale->isChecked();
+  const auto restoreScale=qScopeGuard([&]{
+    if(wasAutomatic && !automaticScale->isChecked())automaticScale->trigger();
+    else if(!wasAutomatic && originalScale>0 && qApp->property("gswUiScalePercent").toInt()!=originalScale)scale(originalScale);
+  });
   QTemporaryDir temp;QString error;
   const auto check=[](bool good,const char *msg){if(!good)qCritical().noquote()<<"BATCH_EXPORT FAIL:"<<msg;return good;};
   if(!check(temp.isValid()&&v&&doc&&action,"public export action available"))return false;
@@ -71,14 +94,15 @@ bool runMultiModelExportSmokeTest(MainWindow &window) {
   }
   auto objects=doc->sceneObjects();objects[0].translation={10,0,0};objects[1].translation={-7,0,0};
   if(!doc->setSceneObjectTransforms(objects,&error)||!doc->setSceneObjectVisibility({ids[2]},false))return false;
-  if(!v->setSceneSelection({ids[0],ids[1]},ids[0]))return false;
+  if(!check(scale(150),"production 150 percent display scale")||!v->setSceneSelection({ids[0],ids[1]},ids[0]))return false;
   const auto coordinate=[&](const QByteArray &bytes){return bytes.mid(bytes.indexOf("end_header\n")+11).split(' ').first().toDouble();};
   bool witnessed=false;
   const auto drive=[&](const QString &scope,const QString &dest,bool cancel=false) {
-    bool submitted=false,observedDialog=false;
+    bool submitted=false,observedDialog=false,handling=false;
     if(!action->isEnabled()){qCritical()<<"BATCH_EXPORT FAIL: Export Model action disabled";return false;}
     QTimer watch;watch.setInterval(25);
     QObject::connect(&watch,&QTimer::timeout,&watch,[&]{
+      if(handling)return;QScopedValueRollback<bool> handlingGuard(handling,true);
       auto *w=QApplication::activeModalWidget();
       if(auto *box=qobject_cast<QMessageBox *>(w)){qWarning().noquote()<<"Batch dialog:"<<box->text();box->reject();return;}
       auto *dlg=qobject_cast<QDialog *>(w);
@@ -99,7 +123,28 @@ bool runMultiModelExportSmokeTest(MainWindow &window) {
           ? (language=="zh_CN"?QString::fromUtf8(u8"所选模型"):language=="ja_JP"?QString::fromUtf8(u8"選択したモデル"):QString::fromLatin1("Selected Models"))
           : (language=="zh_CN"?QString::fromUtf8(u8"全部可见模型"):language=="ja_JP"?QString::fromUtf8(u8"表示中のすべてのモデル"):QString::fromLatin1("All Visible Models"));
       if(choose->currentText()!=label||!out->isVisible()){qCritical()<<"BATCH_EXPORT FAIL: actual localized scope/controls";dlg->reject();return;}
-      out->setText(dest);submitted=true;
+      out->setText(dest);
+      auto *scroll=dlg->findChild<QScrollArea *>("dialogBodyScroll");
+      auto *buttons=dlg->findChild<QDialogButtonBox *>();
+      if(!scroll||!buttons){qCritical()<<"BATCH_EXPORT FAIL: missing scroll or actions";dlg->reject();return;}
+      for(auto *form:scroll->findChildren<QFormLayout *>()) {
+        if(form->rowWrapPolicy()!=QFormLayout::WrapLongRows||!form->formAlignment().testFlag(Qt::AlignTop)){
+          qCritical()<<"BATCH_EXPORT FAIL: export form must wrap and stay top-aligned";dlg->reject();return;
+        }
+      }
+      for(const QSize size:{QSize(520,380),QSize(940,600)}){
+        dlg->resize(size);
+        for(int pass=0;pass<4;++pass)QApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+        scroll->ensureWidgetVisible(out);
+        QApplication::sendPostedEvents(nullptr,QEvent::LayoutRequest);
+        const QRect input(out->mapTo(scroll->viewport(),QPoint()),out->size());
+        if(scroll->horizontalScrollBar()->maximum()!=0 || !scroll->viewport()->rect().contains(input.center()) ||
+           !dlg->rect().contains(QRect(buttons->mapTo(dlg,QPoint()),buttons->size())) ||
+           out->text()!=dest || choose->currentData()!=scope){
+          qCritical()<<"BATCH_EXPORT FAIL: collection controls clipped or state lost at"<<size;dlg->reject();return;
+        }
+      }
+      submitted=true;
       if(cancel)dlg->reject();else go->click();
     });
     watch.start();action->trigger();watch.stop();
@@ -138,6 +183,8 @@ bool runMultiModelExportSmokeTest(MainWindow &window) {
   if(!doc->setSceneObjectVisibility({ids[2]},true)||!doc->setSceneObjectVisibility({ids[0]},false))return false;
   const QString all=root.filePath("visible-out");
   if(!check(drive("visible",all)&&inspect(all,{ids[1],ids[2],ids[3]},"visible"),"visible exports points, 3DGS and 2DGS without hidden mesh"))return false;
+  qInfo().noquote()<<"BATCH_EXPORT REFLOW:"<<AppLanguage::current()<<"150 selected visible narrow wide";
+  if(!check(scale(90),"production 90 percent display scale"))return false;
   auto *tree=window.findChild<QTreeWidget *>("projectTree");if(!tree)return false;
   QTreeWidgetItem *hidden=nullptr,*shown=nullptr;
   for(QTreeWidgetItemIterator it(tree);*it;++it) {

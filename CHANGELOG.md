@@ -22,6 +22,8 @@ separate claims.
 
 ## 2026-12-01
 
+- **Large text in the collection export dialog.** Scope and destination rows wrap instead of squeezing the output path at large display scales. The scope, path and action buttons stay available when the dialog is resized.
+
 - **Export selected or visible models together.** File → Export Model (Ctrl+E) can write a new folder of independent full-source PLY files in common scene coordinates, with names, retained points, Gaussian attributes and referenced textures. Cancellation, missing assets or an unsafe conversion never leave a partially published collection. The existing single-model formats and project save are unchanged. [Original single-model observation](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/09e1a430120556e771736c653b024cca29f552a7).
 
 - **Windows package verification.** When temporary server errors (HTTP 502, 503 or 504) interrupt the start of a package download during release checks, verification retries the same ZIP up to three times. File identity, size and SHA-256 must still match before delivery. This changes build verification, not the desktop updater or the project format.
