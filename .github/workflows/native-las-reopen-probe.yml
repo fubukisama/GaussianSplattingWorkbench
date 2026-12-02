@@ -1,0 +1,25 @@
+name: Frozen survey project reopen observation
+on: workflow_dispatch
+permissions: {contents: read, actions: read}
+jobs:
+  observe:
+    if: github.ref == 'refs/heads/main' && github.repository_id == '1286130219'
+    runs-on: windows-2022
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v6
+        with: {python-version: '3.12'}
+      - run: python -B native/tests/las/prepare_qa.py --scoped
+      - shell: pwsh
+        run: |
+          ./scripts/setup_native_ci_display.ps1
+          ./scripts/setup_native_ci_graphics.ps1 -OutputDirectory "$env:GSW_LAS_QA_TMP/mesa"
+      - name: Inspect unchanged remote binary and the real portable archive
+        shell: pwsh
+        env: { GH_TOKEN: ${{ github.token }} }
+        run: python -B .github/qa/las-points/reopen_observer.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: las-frozen-project-observation, path: "${{ env.GSW_LAS_QA_TMP }}/reopen-evidence/", if-no-files-found: warn}
