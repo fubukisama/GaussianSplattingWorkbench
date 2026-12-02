@@ -1,0 +1,5 @@
+# LASzip codec used by the native LAS/LAZ adapter
+
+The unmodified `src/`, `include/laszip/`, `dll/laszip_api.h`, `AUTHORS.txt` and `COPYING.txt` are from the [LASzip 3.5.0 source](https://github.com/LASzip/LASzip/tree/fa089bd8b2b4ca5631e199d257374c32a125f73f). The tag commit is `fa089bd8b2b4ca5631e199d257374c32a125f73f`. See COPYING.txt (Apache-2.0) and the notices retained in each source file. This is the native codec used by [CloudCompare qLASIO](https://github.com/CloudCompare/CloudCompare/blob/49dbbb662f296c7780aae717897c85b3cb3764ed/plugins/core/IO/qLASIO/README.md). The GPL-v2-only CloudCompare plugin source and LAStools programs are not copied into the desktop executable. No system-wide LAS tool, training Python or network download is required by the installed application.
+
+GSW's build compiles only the codec sources in the upstream src/CMakeLists.txt into a private static library. The product adapter and field mapping are separate files in native/src. To verify provenance, compare these paths with `git archive <commit> src dll/laszip_api.h include/laszip COPYING.txt AUTHORS.txt` from LASzip.

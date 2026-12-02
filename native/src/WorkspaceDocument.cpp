@@ -1365,6 +1365,10 @@ QJsonObject WorkspaceDocument::sceneCollectionJson(const QString &rootPath) cons
       entry.insert(QStringLiteral("textCloud"),object.textCloud);
       entry.insert(QStringLiteral("intensityView"),object.intensityView);
     }
+    if(!object.lasCloud.isEmpty()){
+      entry.insert(QStringLiteral("lasCloud"),object.lasCloud);
+      entry.insert(QStringLiteral("intensityView"),object.intensityView);
+    }
     objects.append(entry);
   }
   return {{QStringLiteral("objects"), objects},
@@ -1399,6 +1403,10 @@ void WorkspaceDocument::restoreSceneCollection(const QJsonObject &state) {
     const auto text=item.value(QStringLiteral("textCloud")).toObject();
     if(object.e57Station.isEmpty()&&text.value("schema").toString()==QStringLiteral("gsw.text_points/1")){
       object.textCloud=text;object.intensityView=item.value(QStringLiteral("intensityView")).toBool()&&object.hasPointIntensity();
+    }
+    const auto las=item.value(QStringLiteral("lasCloud")).toObject();
+    if(object.e57Station.isEmpty()&&object.textCloud.isEmpty()&&las.value("schema").toString()==QStringLiteral("gsw.las_points/1")){
+      object.lasCloud=las;object.intensityView=item.value(QStringLiteral("intensityView")).toBool()&&object.hasPointIntensity();
     }
     mSceneObjects.append(object);
   }
@@ -1562,6 +1570,17 @@ bool WorkspaceDocument::adoptTextPointCloud(const QString &path,const QJsonObjec
   publishImportedLayers({object},meta,append,activateNew);return true;
 }
 
+bool WorkspaceDocument::adoptLasPointCloud(const QString &path,const QJsonObject &attributes,bool append,bool activateNew,QString *error){
+  const QFileInfo ply(path),snapshot(ply.dir().filePath(QStringLiteral("source.lasblob")));
+  if(!hasProject()||!relativePathInside(mRootPath,path)||attributes.value("schema").toString()!=QStringLiteral("gsw.las_points/1")||
+      !snapshot.isFile()||snapshot.isSymLink()||snapshot.isJunction())return false;
+  const auto meta=inspectPly(path,error);
+  if(!meta.valid||meta.vertexCount!=attributes.value("pointCount").toInteger()){
+    if(error&&error->isEmpty())*error=QCoreApplication::translate("Workbench","无法校验 LAS/LAZ 工作点云，工程未修改。");return false;}
+  SceneObject object{QUuid::createUuid().toString(QUuid::WithoutBraces),normalizedAbsolutePath(path),{},{},{1,1,1},meta.vertexCount};
+  object.lasCloud=attributes;object.intensityView=!attributes.value("hasRgb").toBool();
+  publishImportedLayers({object},meta,append,activateNew);return true;
+}
 void WorkspaceDocument::publishImportedLayers(const QList<SceneObject> &additions,const PlyMetadata &firstMetadata,
                                              bool append,bool activateNew){
   auto next=sceneObjects();
@@ -1643,7 +1662,7 @@ bool WorkspaceDocument::publishGeneratedScene(const QString &path,
                           {1, 1, 1}, metadata.vertexCount});
     found = std::prev(mSceneObjects.end());
   } else {
-    if(!pathsEqual(found->path,path)){found->e57Station={};found->textCloud={};found->intensityView=false;}
+    if(!pathsEqual(found->path,path)){found->e57Station={};found->textCloud={};found->lasCloud={};found->intensityView=false;}
     found->path = normalizedAbsolutePath(path);
     found->vertexCount = metadata.vertexCount;
   }
@@ -1666,7 +1685,7 @@ bool WorkspaceDocument::setScenePath(const QString &path,
   }
   const QString normalizedPath = normalizedAbsolutePath(path);
   if (mScenePath.isEmpty() || !pathsEqual(mScenePath, normalizedPath)) {
-    for(auto &o:mSceneObjects)if(o.id==mActiveSceneId){o.e57Station={};o.textCloud={};o.intensityView=false;break;}
+    for(auto &o:mSceneObjects)if(o.id==mActiveSceneId){o.e57Station={};o.textCloud={};o.lasCloud={};o.intensityView=false;break;}
     mSceneTranslation = {};
     mSceneRotation = {};
     mSceneScale = QVector3D(1.0F, 1.0F, 1.0F);

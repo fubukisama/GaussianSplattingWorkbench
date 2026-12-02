@@ -82,6 +82,10 @@ ModelExportDialog::ModelExportDialog(const ModelExportOptions &source, bool mesh
   add(ModelExportFormat::Glb, gaussian ? AppLanguage::source("GLB（保留高斯外观）") : AppLanguage::source("GLB（glTF 2.0）"));
   add(ModelExportFormat::Xyz, AppLanguage::source("XYZ（坐标与颜色）"));
   add(ModelExportFormat::Csv, AppLanguage::source("CSV（坐标与颜色）"));
+  if(!mesh&&!gaussian){
+    add(ModelExportFormat::Las,AppLanguage::source("LAS（激光雷达点云）"));
+    add(ModelExportFormat::Laz,AppLanguage::source("LAZ（无损压缩点云）"));
+  }
   if (mesh) {
     add(ModelExportFormat::Obj, AppLanguage::source("OBJ（网格与贴图）"));
     add(ModelExportFormat::Stl, AppLanguage::source("STL（二进制三角网格）"));
@@ -292,14 +296,15 @@ void ModelExportDialog::refreshDescription() {
   const bool gaussianPly = mGaussian && format == ModelExportFormat::Ply;
   const bool recordedPly=format==ModelExportFormat::Ply&&mRecovery.preserve;
   const bool spz = format == ModelExportFormat::Spz;
+  const bool lidar=format==ModelExportFormat::Las||format==ModelExportFormat::Laz;
   mSpzOptions->setVisible(spz);
   const bool hasCoordinateRecord = QFileInfo::exists(cameraScaleMetadataPath(mSource.sourcePath));
   const bool recordedMetadataPly = format == ModelExportFormat::Ply && hasCoordinateRecord;
-  mCoordinates->setEnabled(!spz);
-  if (spz || ((recordedPly || recordedMetadataPly) && mCoordinates->currentIndex() == 1) || (!recordedPly && mCoordinates->currentIndex() >= 2))
+  mCoordinates->setEnabled(!spz&&!lidar);
+  if (spz || lidar || ((recordedPly || recordedMetadataPly) && mCoordinates->currentIndex() == 1) || (!recordedPly && mCoordinates->currentIndex() >= 2))
     mCoordinates->setCurrentIndex(0);
   if (auto *model = qobject_cast<QStandardItemModel *>(mCoordinates->model())) {
-    if (model->item(1)) model->item(1)->setEnabled(!recordedPly && !recordedMetadataPly && !spz);
+    if (model->item(1)) model->item(1)->setEnabled(!recordedPly && !recordedMetadataPly && !spz && !lidar);
     for (int index = 2; index < mCoordinates->count(); ++index)
       if (model->item(index)) model->item(index)->setEnabled(recordedPly);
   }
@@ -319,6 +324,9 @@ void ModelExportDialog::refreshDescription() {
            mRecovery.scaleStatus.isEmpty()?QStringLiteral("unknown"):mRecovery.scaleStatus));
   QString description;
   switch (format) {
+  case ModelExportFormat::Las:
+  case ModelExportFormat::Laz:
+    description=QCoreApplication::translate("Workbench","导出完整源点云而非视口抽样。LAS/LAZ 来源保留整数坐标、比例、偏移、回波、分类与已声明的坐标系。其他点云将坐标量化为 LAS 整数；不烘焙场景变换，无法保真的字段会阻止导出。");break;
   case ModelExportFormat::Spz:
     description = QCoreApplication::translate("Workbench", "SPZ 保留高斯尺度、旋转、不透明度与所选球谐外观；有损量化，不减少高斯数量。仅导出原始坐标，范围须在 ±2048 源单位内；不保存 CRS、单位和自定义属性。v4 更快，v3 用于旧版查看器。降低球谐阶数会减少视角相关细节；高精度也不是无损。取消将在当前编解码阶段结束后生效。"); break;
   case ModelExportFormat::Ply:
@@ -335,7 +343,7 @@ void ModelExportDialog::refreshDescription() {
   case ModelExportFormat::Csv:
     description = QCoreApplication::translate("Workbench", "导出 X、Y、Z 与 RGB（0–255），不包含网格面、贴图或其他顶点属性。"); break;
   }
-  if (!recordedPly && !spz) {
+  if (!recordedPly && !spz && !lidar) {
     description += QLatin1Char('\n') + QCoreApplication::translate("Workbench",
         "原始坐标保留源单位；场景坐标应用模型变换，并在源单位与场景参考单位均已声明时换算到场景参考单位。单位未知时保留数值，不猜测物理比例。GLB 随后按格式约定转换为米制。");
   }

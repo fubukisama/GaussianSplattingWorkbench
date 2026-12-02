@@ -12,3 +12,9 @@
 /docs/media/*.json text eol=lf
 /docs/media/*.srt text eol=lf
 /scripts/compose_readme_demo.py text eol=lf
+# Keep upstream LASzip's original mix of LF and CRLF (including exact notices).
+/native/third_party/laszip/src/** -text -whitespace
+/native/third_party/laszip/dll/** -text -whitespace
+/native/third_party/laszip/include/** -text -whitespace
+/native/third_party/laszip/COPYING.txt -text -whitespace
+/native/third_party/laszip/AUTHORS.txt -text -whitespace

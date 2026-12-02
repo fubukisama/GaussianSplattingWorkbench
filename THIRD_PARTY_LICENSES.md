@@ -1,5 +1,9 @@
 # Third-Party Licenses
 
+## LASzip · LAS/LAZ 点云 · LiDAR 点群
+
+The native desktop directly incorporates [LASzip 3.5.0](https://github.com/LASzip/LASzip/tree/fa089bd8b2b4ca5631e199d257374c32a125f73f), Apache-2.0, with original notices and corresponding source. See [source provenance](native/third_party/laszip/README.gsw.md) and [upstream license](native/third_party/laszip/COPYING.txt). CloudCompare qLASIO uses this codec; its separately licensed plugin code and the LAStools applications are not compiled or distributed here. 原生版保留上游源码与许可。上流のソースとライセンスを同梱します。
+
 ## CloudCompare ASCII point-cloud import
 
 The [ASCII column adapter](native/third_party/cloudcompare-ascii/README.gsw.md)

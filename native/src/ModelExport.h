@@ -8,7 +8,7 @@
 #include <functional>
 
 namespace gsw {
-enum class ModelExportFormat { Ply, Xyz, Csv, Obj, Stl, Glb, Spz };
+enum class ModelExportFormat { Ply, Xyz, Csv, Obj, Stl, Glb, Spz, Las, Laz };
 
 struct ModelExportOptions {
   QString sourcePath;
@@ -40,6 +40,7 @@ struct ModelExportOptions {
   // never substitute an unrelated same-stem image for a missing reference.
   bool collectionTextures = false;
   bool collectionArbitraryUnits = false;
+  QJsonObject surveySource; // known layer metadata, never a user-controlled companion path
 };
 
 struct ModelExportResult {

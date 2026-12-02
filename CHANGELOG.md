@@ -21,6 +21,8 @@ delivery status. Implementation, verification, publication and installation rema
 separate claims.
 
 ## 2026-12-02
+
+- **LAS/LAZ point clouds.** Import or drop standard non-waveform LiDAR surveys, display RGB/intensity and export full-source LAS or losslessly compressed LAZ. Portable projects retain original integer coordinates, scales, offsets and survey attributes; unsupported records and interrupted writes do not silently replace data. [Formats and limits](docs/LAS_POINT_CLOUDS.md) · [Previous import/export behavior](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/2c91e2556ce2029a653db46c12b1f4333078a6d8).
 - **Batch Gaussian GLB:** Selected Models and All Visible Models can now write one GLB per object in a new folder. The files preserve shared scene placement, edits/crops and the distinct 3DGS ellipsoid or 2DGS disc appearance. Selected hidden objects are included only when explicitly selected. PLY remains the default; uncalibrated or unsupported members stop the batch without replacing anything. [Format and viewer compatibility](docs/GAUSSIAN_GLB.md) · [file/appearance acceptance harness](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/8d5b1754f81639ccbfc6e4e7e9eb9846557ad25a).
 
 

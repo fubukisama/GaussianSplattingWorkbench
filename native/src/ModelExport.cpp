@@ -3,6 +3,9 @@
 #include "PlyPointCloudLoader.h"
 #include "CameraTrajectory.h"
 #include "SpzIO.h"
+#ifdef GSW_NATIVE_LAS
+#include "LasModelExport.h"
+#endif
 #include "RuntimeComponentEnvironment.h"
 
 #include <QBuffer>
@@ -204,6 +207,8 @@ QString modelExportSuffix(ModelExportFormat format) {
   case ModelExportFormat::Stl: return QStringLiteral("stl");
   case ModelExportFormat::Glb: return QStringLiteral("glb");
   case ModelExportFormat::Spz: return QStringLiteral("spz");
+  case ModelExportFormat::Las: return QStringLiteral("las");
+  case ModelExportFormat::Laz: return QStringLiteral("laz");
   }
   return {};
 }
@@ -460,6 +465,13 @@ ModelExportResult exportModelFile(const ModelExportOptions &o) {
   auto fail = [&](const QString &error) { result.error = error; return result; };
   if (sameFile(o.sourcePath, o.destinationPath))
     return fail(QCoreApplication::translate("Workbench", "Choose a new file name; model export cannot overwrite its source."));
+  if(o.format==ModelExportFormat::Las||o.format==ModelExportFormat::Laz){
+#ifdef GSW_NATIVE_LAS
+    return exportLasModelFile(o);
+#else
+    return fail(QCoreApplication::translate("Workbench","此构建未包含 LAS/LAZ 编解码器。"));
+#endif
+  }
   if (!o.cameraCoordinateRecovery.isEmpty()) return exportRecordedCameraCoordinates(o);
   const QFileInfo coordinateRecord(cameraScaleMetadataPath(o.sourcePath));
   if (o.format == ModelExportFormat::Ply && o.applyTransform &&

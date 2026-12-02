@@ -74,6 +74,7 @@ private:
   bool importSceneFile(const QString &filePath, SceneImportMode mode, bool forceTextMapping=false);
   void chooseTextPointColumns();
   bool importTextPointFile(const QString &path,bool append,bool forceMapping);
+  bool importLasFile(const QString &path,bool append);
   bool importE57File(const QString &filePath, bool append);
   QString e57StationDetails(const QJsonObject &station) const;
   bool mHandlingFileDrop = false;

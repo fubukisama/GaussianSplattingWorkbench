@@ -557,6 +557,10 @@ Scene and training-output names accept arbitrary Unicode text, spaces and symbol
 | 停靠面板 / 浮动面板 | Dock Panel / Float Panel | パネルをドッキング / パネルをフローティング |
 | 显示名称 / 存储标识 | Display Name / Storage Identifier | 表示名 / 保存用識別子 |
 | 点云 | Point Cloud | 点群 |
+| 激光雷达点云 | LiDAR Point Cloud | LiDAR 点群 |
+| 点记录格式 | Point Record Format | 点レコード形式 |
+| 回波序号、回波总数 | Return Number, Number of Returns | リターン番号・総リターン数 |
+| 近红外 | Near Infrared (NIR) | 近赤外 |
 | 压缩高斯 / 有损量化 | Compressed Gaussians / Lossy Quantization | 圧縮ガウシアン / 非可逆量子化 |
 | 最大球谐阶数 | Maximum SH Degree | 球面調和関数の最大次数 |
 | 球谐显示 | SH Display | SH 表示 |

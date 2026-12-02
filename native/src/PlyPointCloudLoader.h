@@ -31,12 +31,17 @@ struct PlySourceGeometry {
   bool colors = false;
   bool textureCoordinates = false;
   QString texturePath;
+  // Opt-in exchange fields before display conversion or LOD sampling.
+  QStringList scalarNames;
+  QVector<int> scalarRanges; // 255/65535 for unsigned, 1 for floating point, -1 for other/list
+  bool hasOtherData = false;
 };
 
 struct PlySourceVertex {
   SceneCoordinate3D position;
   QVector3D normal;
   QVector3D color{0.72F, 0.75F, 0.78F};
+  const QVector<double> *sourceScalars=nullptr; // only valid during the callback
 };
 
 struct PlyGeometryVisitor {
@@ -45,6 +50,7 @@ struct PlyGeometryVisitor {
   std::function<bool(const QVector<quint32> &, const QVector<QVector2D> &)> face;
   std::function<bool(int)> cancelled;
   bool strictDeclaredTexture = false;
+  bool includeSourceScalars = false;
 };
 
 // Raw training parameters: xyz, DC RGB, opacity logit, log-scale xyz,

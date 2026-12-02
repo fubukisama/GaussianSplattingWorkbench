@@ -103,6 +103,7 @@ public:
                         QString *errorMessage = nullptr);
   bool adoptTextPointCloud(const QString &path, const QJsonObject &attributes, bool append,
                           bool activateNew, QString *errorMessage=nullptr);
+  bool adoptLasPointCloud(const QString &path,const QJsonObject &attributes,bool append,bool activateNew,QString *errorMessage=nullptr);
   bool setPointIntensityView(const QString &id, bool enabled);
   // A generation result owns a stable object slot, independent of selection.
   bool publishGeneratedScene(const QString &path, const QString &resultSceneId,

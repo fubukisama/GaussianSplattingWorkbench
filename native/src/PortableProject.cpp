@@ -246,7 +246,15 @@ struct Plan {
     }
     m["scenePath"]=model(m.value("scenePath").toString());
     auto collection=m.value("sceneCollection").toObject();QJsonArray objects;
-    for(const auto &v:collection.value("objects").toArray()){auto obj=v.toObject();obj["path"]=model(obj.value("path").toString());objects.append(obj);}
+    for(const auto &v:collection.value("objects").toArray()){
+      auto obj=v.toObject();const auto stored=obj.value("path").toString();const auto dest=model(stored);obj["path"]=dest;
+      if(obj.value("lasCloud").toObject().value("schema").toString()=="gsw.las_points/1"){
+        const auto src=resolve(stored);const QFileInfo ply(src);
+        if(ply.fileName()!="points.ply"||!ply.dir().dirName().startsWith("las-points-")||!inside(root,src))resource(src);
+        file(ply.dir().filePath("source.lasblob"),dest.left(dest.lastIndexOf('/')+1)+"source.lasblob");
+      }
+      objects.append(obj);
+    }
     collection["objects"]=objects;m["sceneCollection"]=collection;
     for(const auto &v:m.value("workflowArtifacts").toArray()){
       const auto p=v.toObject().value("path").toString();
@@ -558,7 +566,14 @@ bool open(const QString &file,const QString &freshRoot,QJsonObject *state,QStrin
     reference(manifest.value("datasetPath"),true);reference(manifest.value("scenePath"),false);
     const auto camera=manifest.value("cameraDataset");
     if(!camera.isUndefined())reference(camera.toObject().value("metadataPath"),false);
-    for(const auto &v:manifest.value("sceneCollection").toObject().value("objects").toArray())reference(v.toObject().value("path"),false);
+    for(const auto &v:manifest.value("sceneCollection").toObject().value("objects").toArray()){
+      const auto obj=v.toObject();reference(obj.value("path"),false);
+      if(obj.value("lasCloud").toObject().value("schema").toString()=="gsw.las_points/1"){
+        const auto model=obj.value("path").toString();
+        if(!model.endsWith("/points.ply")||!QFileInfo(model).dir().dirName().startsWith("las-points-"))invalid(model);
+        reference(model.left(model.lastIndexOf('/')+1)+"source.lasblob",false);
+      }
+    }
     if(!foundManifest||timeIndex<0||timeBytes!=8*items.size())invalid(file);
     QByteArray times(timeBytes,Qt::Uninitialized);
     if(timeBytes&&!mz_zip_reader_extract_to_mem(&archive.z,mz_uint(timeIndex),times.data(),size_t(timeBytes),0))invalid("file-times.bin");

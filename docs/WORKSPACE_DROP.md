@@ -1,5 +1,7 @@
 # Workspace drag-and-drop import
 
+LAS/LAZ：可直接拖入标准非波形激光雷达点云；原始整数坐标与测量属性保留在工程中。 / Drop LAS/LAZ surveys directly; the project preserves original integer coordinates and measurements. / LAS/LAZ 点群を直接ドロップでき、元の整数座標と計測属性をプロジェクトに保持します。[Format support / 支持范围 / 対応範囲](LAS_POINT_CLOUDS.md).
+
 [XYZ/CSV: direct re-import and column mapping / 直接导回与自选列 / 読み戻しと列の指定](TEXT_POINT_IMPORT.md)
 
 ## 简体中文

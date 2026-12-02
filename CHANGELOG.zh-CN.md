@@ -18,6 +18,8 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 限制及验证或交付状态。“已实现、已验证、已发布、已安装”分别记录，不相互替代。
 
 ## 2026-12-02
+
+- **LAS/LAZ 点云读写。** 菜单或拖放导入标准非波形激光雷达数据，按 RGB 或强度显示，从完整源点导出 LAS 或无损压缩的 LAZ。可搬工程保留原始整数坐标、比例、偏移和测量属性；不支持的记录或中断的写入不会静默覆盖数据。[格式与边界](docs/LAS_POINT_CLOUDS.md) · [升级前的读写行为](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/2c91e2556ce2029a653db46c12b1f4333078a6d8)。
 - **批量高斯 GLB：** 在「所选模型」或「全部可见模型」中可为每个对象导出独立 GLB，保留共同场景位置、变换、裁剪，以及 3DGS 椭球或 2DGS 盘面的外观。显式选中的隐藏对象只计入「所选」。默认格式仍是 PLY；尺度未知或无法保真时整批不写出，不覆盖已有文件。[格式与查看器兼容性](docs/GAUSSIAN_GLB.md) · [文件及画面对照用例](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/8d5b1754f81639ccbfc6e4e7e9eb9846557ad25a)。
 
 

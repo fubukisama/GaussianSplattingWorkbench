@@ -51,3 +51,20 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: {name: las-point-admission, path: las-route.json, if-no-files-found: error}
+      - name: Verify independent LASzip and lazrs exchange
+        if: inputs.phase == 'candidate'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path measured | Out-Null
+          & ./build/Release/las_fields.exe "$PWD/external" "$PWD/measured"
+          if($LASTEXITCODE){throw 'Native survey import/export, cancellation or refusal failed'}
+          python driver/.github/qa/las-points/check_exchange.py external measured codec
+          if($LASTEXITCODE){throw 'The independent LAZ decoder or raw survey fields differ'}
+      - uses: actions/upload-artifact@v7
+        if: always() && inputs.phase == 'candidate'
+        with:
+          name: las-codec-measurements
+          path: |
+            measured/
+            external/
+          if-no-files-found: warn

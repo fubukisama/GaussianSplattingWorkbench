@@ -36,7 +36,8 @@ WorkspaceDropPlan WorkspaceDropPlan::fromUrls(const QList<QUrl> &urls) {
     if (file.isDir() || DatasetImportPlan::supportsFile(path)) kind = Kind::Media;
     else if (suffix == QStringLiteral("ply") || suffix == QStringLiteral("spz") ||
              suffix == QStringLiteral("glb") || suffix == QStringLiteral("e57") ||
-             suffix == QStringLiteral("xyz") || suffix == QStringLiteral("csv")) kind = Kind::Models;
+             suffix == QStringLiteral("xyz") || suffix == QStringLiteral("csv") ||
+             suffix == QStringLiteral("las") || suffix == QStringLiteral("laz")) kind = Kind::Models;
     else if (suffix == QStringLiteral("gsw") || file.fileName().endsWith(QStringLiteral(".gsw.json"), Qt::CaseInsensitive) ||
              suffix == QStringLiteral("gswjson")) kind = Kind::Project;
     if (kind == Kind::Invalid) {

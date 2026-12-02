@@ -2898,6 +2898,16 @@ bool PlyPointCloudLoader::visitSourceGeometry(const QString &sourcePath,
   }
   PlySourceGeometry info;
   info.vertexCount = vertex->count;
+  if(visitor.includeSourceScalars){
+    for(const auto &p:vertex->properties){
+      info.scalarNames.append(p.name);
+      info.scalarRanges.append(p.isList?-1:p.valueType==ScalarType::UInt8?255:p.valueType==ScalarType::UInt16?65535:
+          (p.valueType==ScalarType::Float32||p.valueType==ScalarType::Float64)?1:-1);
+      info.hasOtherData|=p.isList;
+    }
+    for(const auto &e:header.elements)info.hasOtherData|=(&e!=&*vertex && e.count>0);
+    info.hasOtherData|=!header.textureFiles.isEmpty();
+  }
   const auto scalar = [&](int i) { return i >= 0 && !vertex->properties[i].isList; };
   info.normals = scalar(nx) && scalar(ny) && scalar(nz);
   info.colors = scalar(red) && scalar(green) && scalar(blue);
@@ -2946,6 +2956,7 @@ bool PlyPointCloudLoader::visitSourceGeometry(const QString &sourcePath,
               : readBinaryElementRecord(source, e, header.format, values, lists, error))) return false;
       if (isVertex && visitor.vertex) {
         PlySourceVertex v;
+        if(visitor.includeSourceScalars)v.sourceScalars=&values;
         v.position = {values[x], values[y], values[z]};
         if (!v.position.isFinite()) {
           error = QCoreApplication::translate("Workbench", "The model contains non-finite coordinates; export was not written.");

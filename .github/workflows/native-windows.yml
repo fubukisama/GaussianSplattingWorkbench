@@ -437,6 +437,31 @@ jobs:
           $bootstrapExit = $LASTEXITCODE
           exit $bootstrapExit
 
+      - name: Verify native LAS LAZ survey exchange and portable project
+        id: las-points
+        timeout-minutes: 8
+        shell: pwsh
+        env:
+          QA_PYTHON: ${{ steps.qa-python.outputs.python-path }}
+          QT_FORCE_STDERR_LOGGING: "1"
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          $ErrorActionPreference='Stop'
+          $env:GSW_LAS_EVIDENCE=Join-Path $env:RUNNER_TEMP 'gsw-las-acceptance'
+          if(Test-Path -LiteralPath $env:GSW_LAS_EVIDENCE){throw 'Fresh LiDAR evidence required'}
+          New-Item -ItemType Directory -Path $env:GSW_LAS_EVIDENCE | Out-Null
+          ctest --test-dir native/build-ci -C Release --no-tests=error --verbose --output-log "$env:GSW_LAS_EVIDENCE/ctest.log" -R '^(las_point_exchange|native_las_points_(resident|paged))$'
+          if($LASTEXITCODE){throw 'LiDAR input, real export UI, portable project or cancelled writes failed'}
+          & $env:QA_PYTHON -B .github/qa/las-points/check_ci.py $env:GSW_LAS_EVIDENCE
+          if($LASTEXITCODE){throw 'Independent LAS/LAZ fields or frame readback differs'}
+      - name: Retain actual LAS LAZ inputs exports and window frames
+        if: ${{ !cancelled() && steps.las-points.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-las-point-evidence
+          path: ${{ runner.temp }}/gsw-las-acceptance/
+          if-no-files-found: warn
+
       - name: Verify real XYZ CSV export, column mapping and portable re-import
         id: text-points
         timeout-minutes: 7

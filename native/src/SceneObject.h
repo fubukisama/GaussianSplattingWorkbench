@@ -23,8 +23,9 @@ struct SceneObject final {
   QJsonObject e57Station;
   bool intensityView = false;
   QJsonObject textCloud;
+  QJsonObject lasCloud;
   [[nodiscard]] bool hasPointIntensity() const {
-    return e57Station.value("hasIntensity").toBool() || textCloud.value("hasIntensity").toBool();
+    return e57Station.value("hasIntensity").toBool() || textCloud.value("hasIntensity").toBool() || lasCloud.value("hasIntensity").toBool();
   }
 };
 

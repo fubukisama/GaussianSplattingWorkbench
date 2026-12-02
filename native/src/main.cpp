@@ -55,6 +55,7 @@
 #include <QCommandLineOption>
 #include "E57StationSmokeTest.h"
 #include "TextPointSmokeTest.h"
+#include "LasPointSmokeTest.h"
 #include <QCommandLineParser>
 #include <QCoreApplication>
 #include <QDebug>
@@ -415,6 +416,8 @@ int main(int argc, char *argv[]) {
   parser.addOption(e57Smoke);
   QCommandLineOption textPointsSmoke(QStringLiteral("smoke-test-text-points"));
   parser.addOption(textPointsSmoke);
+  QCommandLineOption lasSmoke(QStringLiteral("smoke-test-las-points"),QStringLiteral("LiDAR QA"),QStringLiteral("directory"));
+  parser.addOption(lasSmoke);
   QCommandLineOption projectTreeSelectionSmokeTestOption(
       QStringLiteral("smoke-test-project-tree-selection"),
       QStringLiteral("Verify Project tree selection after unloading all models."));
@@ -629,7 +632,7 @@ int main(int argc, char *argv[]) {
                          parser.isSet(fileDialogHistoryGuardSmokeOption) ||
                          parser.isSet(windowMinimizeSmokeOption) ||
                          parser.isSet(languageSmokeOption) || parser.isSet(languageFormMatrixOption) ||
-                         parser.isSet(multiSceneSmokeTestOption) || parser.isSet(multiExportSmokeOption) || parser.isSet(e57Smoke) || parser.isSet(textPointsSmoke) ||
+                         parser.isSet(multiSceneSmokeTestOption) || parser.isSet(multiExportSmokeOption) || parser.isSet(e57Smoke) || parser.isSet(textPointsSmoke) || parser.isSet(lasSmoke) ||
                          parser.isSet(projectTreeSelectionSmokeTestOption) ||
                          parser.isSet(sceneVisibilitySmokeTestOption) ||
                          parser.isSet(viewportSchedulingSmokeTestOption) ||
@@ -961,6 +964,11 @@ int main(int argc, char *argv[]) {
     QTimer::singleShot(650, &application, [&] {
       smokeTestCompleted = gsw::runLanguageSmokeTest(window);
       application.exit(smokeTestCompleted ? 0 : 2);
+    });
+  } else if(parser.isSet(lasSmoke)) {
+    QTimer::singleShot(350,&application,[&]{
+      smokeTestCompleted=gsw::runLasPointSmokeTest(window,parser.value(lasSmoke));
+      application.exit(smokeTestCompleted?0:2);
     });
   } else if(parser.isSet(textPointsSmoke)) {
     QTimer::singleShot(350,&application,[&]{
