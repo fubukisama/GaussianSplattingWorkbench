@@ -19,7 +19,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-03
 
-- **损坏的 LAZ 不再带退出工作台。** 解码前先核对压缩分块表，在独立后台进程中处理外部测量数据；取消或编解码失败时不改变当前图层、工程和既有输出文件。[格式说明](docs/LAS_POINT_CLOUDS.md) · [首次发现问题的源码](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/fea61f03cd96c90986ee9ef3b1b11bb7dad467ce)。
+- **损坏的 LAZ 不再带退出工作台。** 解码前先核对压缩分块表，在独立后台进程中处理外部测量数据；取消或编解码失败时不改变当前图层、工程和既有输出文件。[格式说明](docs/LAS_POINT_CLOUDS.md) · [首次发现问题的源码](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/fea61f03cd96c90986ee9ef3b1b11bb7dad467ce)。 编解码器随软件交付，桌面用户无需安装用于独立验收的 Python 工具。
 
 ## 2026-12-02
 
