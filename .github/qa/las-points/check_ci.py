@@ -10,6 +10,9 @@ results={}
 for mode in ("codec","resident","paged"):
     d=root/mode
     verified=check(d/"originals",d,mode)
+    storage=json.loads((d/"storage.json").read_bytes())
+    if storage["workspace"].casefold()!=storage["system"].casefold():
+        need(all(storage[k] and storage[k].casefold()!=storage["system"].casefold() for k in ("fixture","childTemp","oracle")),"wrong survey scratch volume")
     need(json.loads((d/"measurements.json").read_bytes())==verified,"original bytes/frames differ from the runner measurement")
     if mode=="codec":
         need(len(verified)==25 and all(x["maxCoordinateError"]==0 for x in verified.values()),"LAS 0–3/6–8 and EVLR controls")

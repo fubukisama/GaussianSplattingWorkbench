@@ -1,10 +1,7 @@
 # Developer regression checks, not the pinned CUDA training environment.
 numpy>=1.24
 plyfile>=1.0
-# This file is also used as pip constraints: name both distributions explicitly
-# (extras are invalid in constraints). The survey oracle explicitly selects lazrs.
-laspy==2.6.1
-lazrs==0.7.0
+# Survey-only dependencies use native/tests/las/requirements.txt in an isolated target.
 Pillow>=9.5
 trimesh>=4.0
 moderngl==5.13.0

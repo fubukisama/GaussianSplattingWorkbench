@@ -1,5 +1,7 @@
 # Native CI and security detection / 原生持续集成与安全检测 / ネイティブ CI とセキュリティ検出
 
+**LAS/LAZ acceptance.** The desktop links its own LASzip codec. The independent QA reader uses [separately pinned dependencies](../native/tests/las/requirements.txt); prepare it with `python -B native/tests/las/prepare_qa.py` on the test runner. The workflow passes the returned `GSW_LAS_QA_SITE` and `GSW_LAS_QA_TMP` to LAS tests only. Scratch, package cache and generated survey fixtures prefer a writable non-system volume and fall back to existing paths on single-volume hosts. The retained receipt includes drive identifiers, not user directories. LAS/LAZ 专项不向训练环境安装依赖。LAS/LAZ の検証環境は学習環境から分離しています。
+
 ## GitHub artifact readback / GitHub 产物回读 / GitHub 成果物の読戻し
 
 The Windows preview, Setup and hidden-source fixture gates read back the

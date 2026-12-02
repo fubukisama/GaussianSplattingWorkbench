@@ -1,8 +1,10 @@
 """Independent spatial + raw LiDAR record verifier. lazrs / laspy, never the app's codec."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
+if os.environ.get("GSW_LAS_QA_SITE"):sys.path.insert(0,os.environ["GSW_LAS_QA_SITE"])
 import laspy
 import numpy as np
 

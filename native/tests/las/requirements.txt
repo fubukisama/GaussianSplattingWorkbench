@@ -1,0 +1,3 @@
+# Independent survey oracle, not a product/runtime dependency. The application uses LASzip, not lazrs.
+laspy==2.6.1
+lazrs==0.7.0

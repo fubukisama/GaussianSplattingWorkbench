@@ -331,6 +331,12 @@ jobs:
 
       # Fail fast on CPU/backend regressions before the ordinary C++ build.
       # This is the same complete worker suite, not a filtered replacement.
+      - name: Prepare isolated independent LAS reader on the workspace drive
+        shell: pwsh
+        run: |
+          & '${{ steps.qa-python.outputs.python-path }}' -B native/tests/las/prepare_qa.py
+          exit $LASTEXITCODE
+
       - name: Test native worker
         shell: pwsh
         env:

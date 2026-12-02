@@ -1,6 +1,8 @@
 """Author external, losslessly compressed fixtures using laspy + lazrs, not LASzip."""
 from pathlib import Path
+import os
 import sys
+if os.environ.get("GSW_LAS_QA_SITE"):sys.path.insert(0,os.environ["GSW_LAS_QA_SITE"])
 import laspy
 import numpy as np
 

@@ -26,11 +26,11 @@ jobs:
         with: {version: '6.8.3', host: windows, target: desktop, arch: win64_msvc2022_64, cache: true}
       - uses: actions/setup-python@v6
         with: {python-version: '3.12'}
+      - name: Install independent survey reader into owned data-drive scratch
+        run: python -B driver/native/tests/las/prepare_qa.py --scoped
       - name: Author independent LAS and LAZ fixtures
         run: |
-          python -m pip install -r driver/scripts/requirements-native-checks.txt
-          if($LASTEXITCODE){exit $LASTEXITCODE}
-          python driver/.github/qa/las-points/make_fixtures.py external
+          python -B driver/.github/qa/las-points/make_fixtures.py "$env:GSW_LAS_QA_TMP/external"
           exit $LASTEXITCODE
       - name: Exercise both native file routes
         shell: pwsh
@@ -38,14 +38,14 @@ jobs:
         run: |
           $ErrorActionPreference='Stop'
           $observe=if($env:PHASE -eq 'baseline'){'OFF'}else{'ON'}
-          cmake -S driver/.github/qa/las-points -B build -G 'Visual Studio 17 2022' -A x64 "-DPRODUCT:PATH=$PWD/product" "-DOBSERVE_ORIGINAL=$observe"
+          cmake -S driver/.github/qa/las-points -B "$env:GSW_LAS_QA_TMP/build" -G 'Visual Studio 17 2022' -A x64 "-DPRODUCT:PATH=$PWD/product" "-DOBSERVE_ORIGINAL=$observe"
           if($LASTEXITCODE){throw 'configure'}
-          cmake --build build --config Release --parallel
+          cmake --build "$env:GSW_LAS_QA_TMP/build" --config Release --parallel
           if($LASTEXITCODE){throw 'compile'}
-          $log=& ./build/Release/las_route.exe "$PWD/external/points-3.las" "$PWD/external/points-8.laz"
+          $log=& "$env:GSW_LAS_QA_TMP/build/Release/las_route.exe" "$env:GSW_LAS_QA_TMP/external/points-3.las" "$env:GSW_LAS_QA_TMP/external/points-8.laz"
           $code=$LASTEXITCODE
           $source=(git -C product rev-parse HEAD).Trim()
-          @{source=$source;driver=$env:GITHUB_SHA;phase=$env:PHASE;exitCode=$code;observed="$log"} | ConvertTo-Json | Set-Content las-route.json
+          @{source=$source;driver=$env:GITHUB_SHA;phase=$env:PHASE;exitCode=$code;observed="$log"} | ConvertTo-Json | Set-Content "$env:GSW_LAS_QA_TMP/las-route.json"
           if($env:PHASE -eq 'baseline'){
             if($source -cne '2c91e2556ce2029a653db46c12b1f4333078a6d8' -or $code -ne 31 -or "$log" -cne 'LAS_LAZ_BOTH_UNSUPPORTED'){throw 'old input limitation not observed'}
           }elseif($env:PHASE -eq 'diagnose-fea61f0'){
@@ -53,30 +53,30 @@ jobs:
           }elseif($source -cne $env:GITHUB_SHA -or $code -ne 0 -or "$log" -cne 'LAS_LAZ_BOTH_ADMITTED'){throw 'round-trip formats rejected'}
       - uses: actions/upload-artifact@v7
         if: always()
-        with: {name: las-point-admission, path: las-route.json, if-no-files-found: error}
+        with: {name: las-point-admission, path: "${{ env.GSW_LAS_QA_TMP }}/las-route.json", if-no-files-found: error}
       - name: Verify independent LASzip and lazrs exchange
         if: inputs.phase == 'candidate'
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Path measured | Out-Null
-          & ./build/Release/las_fields.exe "$PWD/external" "$PWD/measured"
+          New-Item -ItemType Directory -Path "$env:GSW_LAS_QA_TMP/measured" | Out-Null
+          & "$env:GSW_LAS_QA_TMP/build/Release/las_fields.exe" "$env:GSW_LAS_QA_TMP/external" "$env:GSW_LAS_QA_TMP/measured"
           if($LASTEXITCODE){throw "Native survey import/export, cancellation or refusal failed (exit $LASTEXITCODE)"}
-          python driver/.github/qa/las-points/check_exchange.py external measured codec
+          python -B driver/.github/qa/las-points/check_exchange.py "$env:GSW_LAS_QA_TMP/external" "$env:GSW_LAS_QA_TMP/measured" codec
           if($LASTEXITCODE){throw 'The independent LAZ decoder or raw survey fields differ'}
       - uses: actions/upload-artifact@v7
         if: always() && inputs.phase == 'candidate'
         with:
           name: las-codec-measurements
           path: |
-            measured/
-            external/
+            ${{ env.GSW_LAS_QA_TMP }}/measured/
+            ${{ env.GSW_LAS_QA_TMP }}/external/
           if-no-files-found: warn
       - name: Isolate the original input or cancellation failure in owned fixtures
         if: inputs.phase == 'diagnose-fea61f0'
-        run: python driver/.github/qa/las-points/observe_failure.py build/Release/las_case.exe external
+        run: python -B driver/.github/qa/las-points/observe_failure.py "$env:GSW_LAS_QA_TMP/build/Release/las_case.exe" "$env:GSW_LAS_QA_TMP/external"
       - name: Verify clean rejection of every damaged input in its own process
         if: inputs.phase == 'candidate'
-        run: python driver/.github/qa/las-points/observe_failure.py build/Release/las_case.exe external --fixed
+        run: python -B driver/.github/qa/las-points/observe_failure.py "$env:GSW_LAS_QA_TMP/build/Release/las_case.exe" "$env:GSW_LAS_QA_TMP/external" --fixed
       - uses: actions/upload-artifact@v7
         if: always() && inputs.phase != 'baseline'
-        with: {name: "${{ inputs.phase == 'candidate' && 'las-damaged-input-controls' || 'las-original-diagnosis' }}", path: diagnosis.json, if-no-files-found: error}
+        with: {name: "${{ inputs.phase == 'candidate' && 'las-damaged-input-controls' || 'las-original-diagnosis' }}", path: "${{ env.GSW_LAS_QA_TMP }}/diagnosis.json", if-no-files-found: error}
