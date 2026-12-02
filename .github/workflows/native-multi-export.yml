@@ -50,7 +50,7 @@ jobs:
           $tree=(git rev-parse 'HEAD^{tree}').Trim()
           if($env:SOURCE -cne $env:GITHUB_SHA) {
             if($tree -cne $env:TREE -or (git rev-parse 'HEAD^').Trim() -cne $env:GITHUB_SHA){throw 'Proposed tree mismatch'}
-            $allowed=@('native/CMakeLists.txt','native/i18n/catalog.json','native/src/MainWindow.cpp','native/src/ModelCollectionExport.h','native/src/ModelCollectionExport.cpp','native/src/ModelExport.h','native/src/ModelExportDialog.cpp','native/src/ModelExportDialog.h','native/src/MultiModelExportSmokeTest.cpp','native/src/MultiSceneSmokeTest.h','native/src/NativeViewport.cpp','native/src/NativeViewport.h','native/src/PlyPointCloudLoader.cpp','native/src/SceneCoordinates.cpp','native/src/SceneCoordinates.h','native/src/main.cpp','native/tests/ModelExportTests.cpp','.github/qa/multi-export/MultiModelExportSmokeTest.cpp','CHANGELOG.md','CHANGELOG.zh-CN.md','CHANGELOG.ja.md','docs/MULTI_SCENE_IMPORT.md','docs/NATIVE_PARITY.md','docs/LOCALIZATION.md')
+            $allowed=@('native/CMakeLists.txt','native/i18n/catalog.json','native/src/MainWindow.cpp','native/src/ModelCollectionExport.h','native/src/ModelCollectionExport.cpp','native/src/ModelExport.h','native/src/ModelExport.cpp','native/src/PlyPointCloudLoader.h','docs/GAUSSIAN_GLB.md','native/src/ModelExportDialog.cpp','native/src/ModelExportDialog.h','native/src/MultiModelExportSmokeTest.cpp','native/src/MultiSceneSmokeTest.h','native/src/NativeViewport.cpp','native/src/NativeViewport.h','native/src/PlyPointCloudLoader.cpp','native/src/SceneCoordinates.cpp','native/src/SceneCoordinates.h','native/src/main.cpp','native/tests/ModelExportTests.cpp','.github/qa/multi-export/MultiModelExportSmokeTest.cpp','CHANGELOG.md','CHANGELOG.zh-CN.md','CHANGELOG.ja.md','docs/MULTI_SCENE_IMPORT.md','docs/NATIVE_PARITY.md','docs/LOCALIZATION.md')
             $delta=@(git diff --no-renames --name-only 'HEAD^' HEAD)
             if($LASTEXITCODE -or !$delta.Count -or @($delta|Where-Object {$_ -cnotin $allowed}).Count){throw 'Change outside the approved collection-export files'}
             foreach($line in (git diff --raw --no-renames 'HEAD^' HEAD)){
@@ -93,6 +93,7 @@ jobs:
           ./scripts/setup_native_ci_display.ps1
           ./scripts/setup_native_ci_graphics.ps1
           $env:GSW_CAMERA_SCALE_EXPORT_ROOT=$PWD.Path
+          $env:GSW_BATCH_GLB_EVIDENCE=Join-Path $PWD.Path 'multi-export-evidence/batch-glb'
           ctest --test-dir native/build-multi-export -C Release -V --no-tests=error --output-log multi-export-evidence/window.log -R '^native_multi_model_export_(zh_CN|en_US|ja_JP)$'
           $windowResult=$LASTEXITCODE
           # Both observations are useful independently. Keep both logs even

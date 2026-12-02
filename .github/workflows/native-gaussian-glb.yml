@@ -12,6 +12,10 @@ on:
         description: Require the old centre-only failure, never counts as acceptance
         type: boolean
         default: false
+      collection:
+        description: Exercise actual multi-model scene-space export with the frozen collection observer
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -23,6 +27,7 @@ jobs:
       SOURCE: ${{ inputs.candidate || github.sha }}
       TREE: ${{ inputs.tree }}
       BASELINE: ${{ inputs.baseline && '1' || '0' }}
+      COLLECTION: ${{ inputs.collection && '1' || '0' }}
       PYTHONUTF8: '1'
     steps:
       - uses: actions/checkout@v7
@@ -46,14 +51,19 @@ jobs:
           if ((git -C product rev-parse HEAD).Trim() -cne $env:SOURCE -or ($env:TREE -and $t -cne $env:TREE)) { throw 'Wrong checkout' }
           if ($env:SOURCE -cne $env:GITHUB_SHA) {
             $allowed='^(native/(CMakeLists\.txt|i18n/catalog\.json|src/(GaussianGlb[\w]*\.(cpp|h)|ModelExport(Dialog)?\.(cpp|h)|MainWindow\.cpp|WorkspaceDropPlan\.cpp|PlyPointCloudLoader\.(cpp|h)|LanguageSmokeTest\.cpp)|tests/ModelExportTests\.cpp)|CHANGELOG(\.zh-CN|\.ja)?\.md|docs/(GAUSSIAN_GLB|LOCALIZATION|NATIVE_PARITY|MULTI_SCENE_IMPORT|STUDIO_COMPARISON)\.md|scripts/record_readme_demo\.py)$'
+            if ($env:COLLECTION -eq '1') {
+              $allowed='^(native/(i18n/catalog\.json|src/(ModelCollectionExport\.(cpp|h)|ModelExportDialog\.(cpp|h)|ModelExport\.cpp|PlyPointCloudLoader\.(cpp|h)|MainWindow\.cpp|MultiModelExportSmokeTest\.cpp)|tests/ModelExportTests\.cpp)|CHANGELOG(\.zh-CN|\.ja)?\.md|docs/(GAUSSIAN_GLB|LOCALIZATION|NATIVE_PARITY|MULTI_SCENE_IMPORT)\.md)$'
+            }
             $delta=@(git -C product diff --no-renames --name-only 'HEAD^' HEAD)
             if ($LASTEXITCODE -or !$delta.Count -or @($delta | Where-Object {$_ -cnotmatch $allowed}).Count) { throw 'Outside Gaussian export scope' }
             foreach ($r in (git -C product diff --raw --no-renames 'HEAD^' HEAD)) { if($r -cnotmatch '^:(000000|100644) (000000|100644) '){throw 'Unexpected file type'} }
           }
           $out=(New-Item -ItemType Directory evidence).FullName
           "GSW_GLB_EVIDENCE=$out" >> $env:GITHUB_ENV
-          @{source=$env:SOURCE;tree=$t;witness=$env:GITHUB_SHA;baseline=$env:BASELINE;run=$env:GITHUB_RUN_ID} | ConvertTo-Json | Set-Content "$out/source.json"
-          Copy-Item .github/qa/gaussian-glb/driver.cpp product/native/tests/ModelExportTests.cpp -Force
+          $suite=if($env:COLLECTION -eq '1'){'batch-gaussian-glb'}else{'gaussian-glb'}
+          "GSW_GLB_OBSERVER=.github/qa/$suite/appearance.py" >> $env:GITHUB_ENV
+          @{source=$env:SOURCE;tree=$t;witness=$env:GITHUB_SHA;baseline=$env:BASELINE;collection=$env:COLLECTION;run=$env:GITHUB_RUN_ID} | ConvertTo-Json | Set-Content "$out/source.json"
+          Copy-Item ".github/qa/$suite/driver.cpp" product/native/tests/ModelExportTests.cpp -Force
       - uses: jurplel/install-qt-action@v4
         with: {version: '6.8.3', host: windows, target: desktop, arch: win64_msvc2022_64, cache: true}
       - uses: actions/setup-python@v6
@@ -72,17 +82,18 @@ jobs:
           cmake --build build --config Release --parallel --target gsw_model_export_tests
           if ($LASTEXITCODE) { throw 'Build' }
       - name: Export synthetic originals and reopen actual files
+        id: files
         shell: pwsh
         run: |
-          python .github/qa/gaussian-glb/appearance.py fixtures
+          python $env:GSW_GLB_OBSERVER fixtures
           if ($LASTEXITCODE) { throw 'Fixtures' }
           ctest --test-dir build -C Release -V --no-tests=error -R '^model_export$' --output-log "$env:GSW_GLB_EVIDENCE/actual-file-paths.log"
           if ($LASTEXITCODE) { throw 'Native file operation' }
       - name: Compare 3DGS ellipsoids in three views
-        run: python .github/qa/gaussian-glb/appearance.py 3dgs
+        run: python $env:GSW_GLB_OBSERVER 3dgs
       - name: Compare true 2DGS ray discs in three views
-        if: ${{ !cancelled() }}
-        run: python .github/qa/gaussian-glb/appearance.py 2dgs
+        if: ${{ !cancelled() && steps.files.outcome == 'success' }}
+        run: python $env:GSW_GLB_OBSERVER 2dgs
       - uses: actions/upload-artifact@v7
         if: always()
-        with: {name: gaussian-glb-appearance, path: evidence/, if-no-files-found: error}
+        with: {name: '${{ inputs.collection && ''batch-gaussian-glb-appearance'' || ''gaussian-glb-appearance'' }}', path: evidence/, if-no-files-found: error}
