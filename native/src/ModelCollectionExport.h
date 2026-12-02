@@ -24,6 +24,9 @@ struct ModelCollectionRequest {
   QString recoveryPythonPath;
   QString recoveryRepositoryRoot;
   std::function<bool(int)> progress;
+  // The folder scope and the file representation are independent. PLY remains
+  // the backwards-compatible default; GLB files are always in shared metres.
+  ModelExportFormat format = ModelExportFormat::Ply;
 };
 
 [[nodiscard]] ModelExportResult exportModelCollection(const ModelCollectionRequest &request);

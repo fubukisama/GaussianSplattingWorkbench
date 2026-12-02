@@ -18,6 +18,8 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 限制及验证或交付状态。“已实现、已验证、已发布、已安装”分别记录，不相互替代。
 
 ## 2026-12-02
+- **批量高斯 GLB：** 在「所选模型」或「全部可见模型」中可为每个对象导出独立 GLB，保留共同场景位置、变换、裁剪，以及 3DGS 椭球或 2DGS 盘面的外观。显式选中的隐藏对象只计入「所选」。默认格式仍是 PLY；尺度未知或无法保真时整批不写出，不覆盖已有文件。[格式与查看器兼容性](docs/GAUSSIAN_GLB.md) · [文件及画面对照用例](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/8d5b1754f81639ccbfc6e4e7e9eb9846557ad25a)。
+
 
 - **XYZ/CSV 点云导入。** 工作台导出的标准文本可直接导回；外部文件可预览并指定坐标、颜色和强度列。工程保留原始测值与缺测标志；取消或坏行不会追加半个模型。现有六列导出布局不变。[操作及边界](docs/TEXT_POINT_IMPORT.md) · [升级前的导入入口](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/2b00eef5d31b1d667d3af32815afd5a1a61d120c)。
 

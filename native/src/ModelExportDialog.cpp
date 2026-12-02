@@ -169,8 +169,8 @@ ModelExportDialog::ModelExportDialog(const ModelExportOptions &source, bool mesh
   bodyLayout->addWidget(mDescription);
   mCollectionPane=new QWidget(body);outer->addWidget(mCollectionPane);
   auto *collection=new QVBoxLayout(mCollectionPane);collection->setContentsMargins(0,0,0,0);
-  auto *explain=AppLanguage::text(new QLabel,AppLanguage::source("每个模型导出为独立 PLY，保留完整源数据、裁剪、高斯属性和贴图，已应用场景变换。裁剪或编辑无法保真时将停止整个导出。"));
-  explain->setWordWrap(true);collection->addWidget(explain);
+  mCollectionDescription=new QLabel;mCollectionDescription->setObjectName(QStringLiteral("modelCollectionDescription"));
+  mCollectionDescription->setWordWrap(true);collection->addWidget(mCollectionDescription);
   mCollectionCount=new QLabel;mCollectionCount->setObjectName(QStringLiteral("modelCollectionCount"));collection->addWidget(mCollectionCount);
   mCollectionNames=new QListWidget;mCollectionNames->setObjectName(QStringLiteral("modelCollectionNames"));
   mCollectionNames->setSelectionMode(QAbstractItemView::NoSelection);collection->addWidget(mCollectionNames);
@@ -178,6 +178,12 @@ ModelExportDialog::ModelExportDialog(const ModelExportOptions &source, bool mesh
   batchForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
   batchForm->setRowWrapPolicy(QFormLayout::WrapLongRows);
   batchForm->setFormAlignment(Qt::AlignLeft|Qt::AlignTop);collection->addLayout(batchForm);
+  mCollectionFormat=new QComboBox;mCollectionFormat->setObjectName(QStringLiteral("modelCollectionFormat"));
+  mCollectionFormat->addItem(QString(),QVariant(static_cast<int>(ModelExportFormat::Ply)));
+  mCollectionFormat->addItem(QString(),QVariant(static_cast<int>(ModelExportFormat::Glb)));
+  AppLanguage::bindComboItem(mCollectionFormat,0,AppLanguage::source("PLY（保留源属性）"));
+  AppLanguage::bindComboItem(mCollectionFormat,1,AppLanguage::source("GLB（场景位置与高斯外观）"));
+  batchForm->addRow(AppLanguage::text(new QLabel,AppLanguage::source("文件格式")),mCollectionFormat);
   mCollectionDirectory=new QLineEdit;mCollectionDirectory->setObjectName(QStringLiteral("modelCollectionDirectory"));
   AppLanguage::bind(mCollectionDirectory,"placeholderText",AppLanguage::source("输入新的输出目录，或先选择父目录"));
   auto *folder=AppLanguage::text(new QPushButton,AppLanguage::source("选择父目录…"));
@@ -226,6 +232,7 @@ ModelExportDialog::ModelExportDialog(const ModelExportOptions &source, bool mesh
   connect(mOutputUnit, &QComboBox::currentIndexChanged, this, [this] { refreshDescription(); });
   connect(mBakeSceneTransform,&QCheckBox::toggled,this,[this]{refreshDescription();});
   connect(mScope,&QComboBox::currentIndexChanged,this,[this]{refreshCollection();});
+  connect(mCollectionFormat,&QComboBox::currentIndexChanged,this,[this]{refreshCollection();});
   AppLanguage::onChanged(this, [this] { refreshDescription();refreshCollection(); });
   refreshDescription();
 }
@@ -240,6 +247,9 @@ void ModelExportDialog::setCollectionScopes(const QStringList &selected,const QS
 }
 
 QString ModelExportDialog::exportScope() const {return mScope->currentData().toString();}
+ModelExportFormat ModelExportDialog::collectionFormat() const {
+  return static_cast<ModelExportFormat>(mCollectionFormat->currentData().toInt());
+}
 QString ModelExportDialog::collectionDirectory() const {
   const QString value=mCollectionDirectory->text();
   return value.trimmed().isEmpty()?QString():QDir::cleanPath(QDir::fromNativeSeparators(value));
@@ -248,6 +258,9 @@ QString ModelExportDialog::collectionDirectory() const {
 void ModelExportDialog::refreshCollection() {
   const bool group=exportScope()!=QStringLiteral("current");mSinglePane->setVisible(!group);mCollectionPane->setVisible(group);
   if(!group)return;
+  mCollectionDescription->setText(collectionFormat()==ModelExportFormat::Glb
+      ? QCoreApplication::translate("Workbench","每个模型单独保存为米制 GLB，保留场景位置、旋转、缩放和裁剪。3DGS 保留椭球，2DGS 保留盘面（需支持 GSW_gaussian_surfels）；普通网格与点云按原类型导出。尺度未知或外观无法保留时，整个批次不发布。")
+      : QCoreApplication::translate("Workbench","每个模型导出为独立 PLY，保留完整源数据、裁剪、高斯属性和贴图，已应用场景变换。裁剪或编辑无法保真时将停止整个导出。"));
   const auto &sources=exportScope()==QStringLiteral("selected")?mSelectedSources:mVisibleSources;
   mCollectionCount->setText(QCoreApplication::translate("Workbench","待导出：%1 个模型").arg(sources.size()));
   mCollectionNames->clear();

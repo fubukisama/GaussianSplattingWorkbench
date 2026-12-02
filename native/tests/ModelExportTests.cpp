@@ -98,6 +98,7 @@ private slots:
   void collectionUsesSharedSourcePrecisionAndUnits();
   void collectionDoesNotPublishPartialOrReplaceExisting();
   void collectionPreservesAllDeclaredTextureBindings();
+  void collectionGlbNeverPublishesADegradedOrPartialSet();
   void exportsPointGlbWithoutInventingFaces();
   void ordinaryGlbKeepsCustomScaleAndRotationMetadataOutOfSplatRouting();
   void gaussianGlbRetainsEachSupportedBandAndPhysicalUnits();
@@ -217,6 +218,39 @@ void ModelExportTests::collectionPreservesAllDeclaredTextureBindings() {
   }
 }
 
+void ModelExportTests::collectionGlbNeverPublishesADegradedOrPartialSet() {
+  QTemporaryDir t;QVERIFY(t.isValid());const QDir work(t.path());
+  const QString a=work.filePath("first.ply"),b=work.filePath("second.ply");
+  const auto first=gaussianPly(1),mesh=meshPly();
+  QVERIFY(save(a,first)&&save(b,mesh));
+  QImage substitute(2,2,QImage::Format_RGB32);substitute.fill(Qt::magenta);
+  QVERIFY(substitute.save(work.filePath("second.png")));
+  const auto la=collectionLayer("first",a,SceneLengthUnit::Metres),lb=collectionLayer("second",b,SceneLengthUnit::Centimetres);
+  ModelCollectionRequest r;r.format=ModelExportFormat::Glb;r.scope="selected";r.referenceId=la.id;
+  r.reference=la.model.coordinates;r.directory=work.filePath("batch");r.layers={la,lb};
+  r.layers[0].model.recordedRepresentation="gaussian";r.layers[1].model.recordedRepresentation="mesh";
+  const auto untouched=[&]{return !QFileInfo::exists(r.directory)&&read(a)==first &&
+    work.entryList({".gsw-collection-*"},QDir::Dirs|QDir::Hidden|QDir::NoDotAndDotDot).isEmpty();};
+  // Never replace a missing declared texture with the same-stem decoy.
+  auto failed=exportModelCollection(r);QVERIFY(!failed.success&&!failed.cancelled&&failed.error.contains("second.ply")&&untouched());
+  QCOMPARE(read(b),mesh);QVERIFY(substitute.save(work.filePath("texture.png")));
+  r.layers[1].model.coordinates.unitDeclared=false;
+  failed=exportModelCollection(r);QVERIFY(!failed.success&&failed.error.contains("second.ply")&&untouched());
+  auto visible=r;visible.scope="visible";visible.directory=work.filePath("visible-only");visible.layers[1].visible=false;
+  const auto justShown=exportModelCollection(visible);QVERIFY2(justShown.success,qPrintable(justShown.error));
+  const auto rows=QJsonDocument::fromJson(read(QDir(visible.directory).filePath("scene.json"))).object()["objects"].toArray();
+  QCOMPARE(rows.size(),1);QCOMPARE(rows[0].toObject()["id"].toString(),la.id);
+  r.layers[1].model.coordinates.unitDeclared=true;r.reference.scaleStatus="arbitrary";
+  QVERIFY(!exportModelCollection(r).success&&untouched());r.reference=la.model.coordinates;
+  r.progress=[](int n){return n>=50;};const auto stopped=exportModelCollection(r);
+  QVERIFY(stopped.cancelled&&!stopped.success&&untouched());r.progress={};
+  const auto unsupported=gaussianPly(4);QVERIFY(save(b,unsupported));r.layers[1].model.recordedRepresentation="gaussian";
+  failed=exportModelCollection(r);QVERIFY(!failed.success&&failed.error.contains("second.ply")&&untouched());
+  QCOMPARE(read(b),unsupported);
+  QVERIFY(work.mkdir("batch"));const auto keep=QDir(r.directory).filePath("keep");QVERIFY(save(keep,"old"));
+  QVERIFY(!exportModelCollection(r).success);QCOMPARE(read(keep),QByteArray("old"));QCOMPARE(QDir(r.directory).entryList(QDir::Files),QStringList{"keep"});
+}
+
 void ModelExportTests::recordedKindsUseSharedNativeExportProcess() {
   const QString python=qEnvironmentVariable("GSW_CAMERA_SCALE_EXPORT_PYTHON"),root=qEnvironmentVariable("GSW_CAMERA_SCALE_EXPORT_ROOT");
   if(python.isEmpty()||root.isEmpty())QSKIP("Real native export helper runtime not selected");
@@ -262,6 +296,30 @@ void ModelExportTests::recordedKindsUseSharedNativeExportProcess() {
     if(kind=="mesh") {
       const auto assets=metadata["assets"].toArray();QCOMPARE(assets.size(),1);
       QCOMPARE(read(directory.filePath(assets[0].toObject()["path"].toString())),originalTexture);QVERIFY(!after.meshTextureImage.isNull());
+    }
+    if(kind=="3dgs"||kind=="2dgs") {
+      ModelCollectionRequest group;group.scope="selected";group.format=ModelExportFormat::Glb;
+      group.reference=after.coordinates;group.referenceId="canonical";group.directory=directory.filePath(kind+"-glbs");
+      group.recoveryPythonPath=python;group.recoveryRepositoryRoot=root;
+      auto layer=collectionLayer("training",source,SceneLengthUnit::Unknown);
+      layer.model.coordinates=before.coordinates;layer.model.recordedRepresentation="gaussian";layer.model.transform=options.transform;
+      layer.model.deletedVertices=QBitArray(before.sourceVertexCount);layer.model.deletedVertices.setBit(before.sourceVertexCount-1);
+      group.layers={layer};
+      const auto written=exportModelCollection(group);QVERIFY2(written.success,qPrintable(kind+": "+written.error));
+      const auto model=collectionOutput(group.directory,0),back=directory.filePath(kind+"-reopened.ply");
+      QVERIFY(model.endsWith(".glb"));QCOMPARE(QDir(group.directory).entryList(QDir::AllEntries|QDir::NoDotAndDotDot|QDir::Hidden).size(),2);
+      const auto decoded=importGaussianGlbToPly(model,back);QVERIFY2(decoded.success,qPrintable(decoded.error));
+      const auto records=[&](const QString &path,QList<std::array<double,86>> &out){
+        PlyGaussianVisitor observer;observer.beginWithDimensions=[&](qint64,int degree,bool,int dims){return degree==1&&dims==(kind=="2dgs"?2:3);};
+        observer.gaussian=[&](qint64,const auto &raw){out<<raw;return true;};QString why;
+        return PlyPointCloudLoader::visitSourceGaussians(path,observer,why);
+      };
+      QList<std::array<double,86>> expected,actual;QVERIFY(records(options.destinationPath,expected)&&records(back,actual));
+      QCOMPARE(actual.size(),expected.size()-1);
+      for(int i=0;i<actual.size();++i){
+        for(int c=0;c<9;++c)QVERIFY(std::abs(actual[i][c]-expected[i][c])<2e-5); // positions, DC, logit, tangent scales
+        for(int c=14;c<23;++c)QVERIFY(std::abs(actual[i][c]-expected[i][c])<2e-5); // directional SH after passive frame recovery
+      }
     }
     QCOMPARE(read(source),bytes);QCOMPARE(read(directory.filePath("texture.png")),originalTexture);
   }

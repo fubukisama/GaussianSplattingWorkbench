@@ -512,7 +512,7 @@ bool parseHeader(QFile &file, PlyHeader &header, QString &error) {
 }
 
 QString resolveMeshTexturePath(const QString &sourcePath,
-                               const PlyHeader &header) {
+                               const PlyHeader &header,bool strictDeclared=false) {
   const QDir sourceDirectory = QFileInfo(sourcePath).absoluteDir();
   for (const QString &declared : header.textureFiles) {
     const QFileInfo candidate(
@@ -524,6 +524,7 @@ QString resolveMeshTexturePath(const QString &sourcePath,
     }
   }
 
+  if(strictDeclared&&!header.textureFiles.isEmpty())return {};
   const QString baseName = QFileInfo(sourcePath).completeBaseName();
   constexpr std::array<const char *, 8> extensions = {
       ".jpg", ".jpeg", ".png", ".tif",
@@ -2918,7 +2919,7 @@ bool PlyPointCloudLoader::visitSourceGeometry(const QString &sourcePath,
           QStringLiteral("texture_uv"), QStringLiteral("texture_coordinates"), QStringLiteral("uv")}) >= 0;
     }
   }
-  if (info.textureCoordinates) info.texturePath = resolveMeshTexturePath(sourcePath, header);
+  if (info.textureCoordinates) info.texturePath = resolveMeshTexturePath(sourcePath, header,visitor.strictDeclaredTexture);
   if (header.textureFiles.size() > 1) {
     error = QCoreApplication::translate("Workbench", "Export currently supports one texture image per model.");
     return false;

@@ -12,17 +12,19 @@
 #include <QTemporaryDir>
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 namespace gsw {
 namespace {
-QString layerFileName(const QString &name, qsizetype index) {
+QString layerFileName(const QString &name, qsizetype index,ModelExportFormat format) {
   auto chars=QFileInfo(name).completeBaseName().toUcs4();
   if(chars.size()>64)chars.resize(64);
   QString stem=QString::fromUcs4(chars.constData(),chars.size());
   stem.replace(QRegularExpression(QStringLiteral(R"re([<>:"/\\|?*\x00-\x1f])re")),QStringLiteral("_"));
   while(stem.endsWith('.')||stem.endsWith(' '))stem.chop(1);
   // A numeric prefix also avoids Windows device names and case-insensitive collisions.
-  return QStringLiteral("%1-%2.ply").arg(index+1,3,10,QChar('0')).arg(stem.isEmpty()?QStringLiteral("model"):stem);
+  return QStringLiteral("%1-%2.%3").arg(index+1,3,10,QChar('0'))
+      .arg(stem.isEmpty()?QStringLiteral("model"):stem,modelExportSuffix(format));
 }
 bool physicalUnit(const QString &unit) {
   return unit==QStringLiteral("m")||unit==QStringLiteral("cm")||unit==QStringLiteral("mm");
@@ -41,7 +43,14 @@ ModelExportResult exportModelCollection(const ModelCollectionRequest &r) {
   };
   const auto frameError=[](){return QCoreApplication::translate("Workbench",
       "不能将该模型和相机记录可靠地写入共同场景坐标。请先统一坐标框架，或单独导出。");};
-  if(r.layers.isEmpty() || (r.scope!=QStringLiteral("selected")&&r.scope!=QStringLiteral("visible")))
+  const bool glb=r.format==ModelExportFormat::Glb;
+  if(!glb && r.format!=ModelExportFormat::Ply)
+    return fail(QCoreApplication::translate("Workbench","批量导出仅支持 PLY 或 GLB。"));
+  // Never validate, read or export a hidden layer for the visible-only scope.
+  // Explicit selection is different: a selected hidden layer is intentional.
+  auto layers=r.layers;
+  if(r.scope==QStringLiteral("visible"))layers.removeIf([](const ModelCollectionLayer &l){return !l.visible;});
+  if(layers.isEmpty() || (r.scope!=QStringLiteral("selected")&&r.scope!=QStringLiteral("visible")))
     return fail(QCoreApplication::translate("Workbench","所选导出范围内没有模型。"));
   if(!r.reference.valid || !std::isfinite(r.reference.displayScale) || r.reference.displayScale<=0 ||
       !r.reference.validationError.isEmpty())return fail(frameError());
@@ -56,8 +65,11 @@ ModelExportResult exportModelCollection(const ModelCollectionRequest &r) {
   QSet<QString> ids;
   QList<std::pair<qint64,QDateTime>> sourceRevisions;
   const auto metres=sceneMetresPerCoordinate(r.reference);
+  const auto metricError=[](){return QCoreApplication::translate("Workbench",
+      "批量 GLB 需要场景参考和每个模型都具有可追溯的尺度。请先标定尺度，或改用 PLY。");};
+  if(glb && !metres)return fail(metricError());
   bool calibrated=metres.has_value();
-  for(const auto &layer:r.layers) {
+  for(const auto &layer:layers) {
     const auto &o=layer.model;const QFileInfo source(o.sourcePath);
     if(!layer.ready||layer.id.isEmpty()||ids.contains(layer.id)||!source.isFile()||
        !o.coordinates.valid||!o.coordinates.validationError.isEmpty()||!o.transform.isValid()||
@@ -74,31 +86,45 @@ ModelExportResult exportModelCollection(const ModelCollectionRequest &r) {
         !o.coordinates.coordinateReferenceSystem.isEmpty()&&!r.reference.coordinateReferenceSystem.isEmpty()&&
         o.coordinates.coordinateReferenceSystem!=r.reference.coordinateReferenceSystem))
       return memberFailure(source.fileName(),frameError());
-    calibrated &= sceneMetresPerCoordinate(o.coordinates).has_value();
+    const bool physical=sceneMetresPerCoordinate(o.coordinates).has_value();
+    if(glb && !physical)return memberFailure(source.fileName(),metricError());
+    calibrated &= physical;
   }
   // Staging is a fresh sibling, so a failed/cancelled member (including its
   // sidecars and images) has never been visible under the requested name.
   QTemporaryDir stage(parent.filePath(QStringLiteral(".gsw-collection-XXXXXX")));
   if(!stage.isValid())return fail(QCoreApplication::translate("Workbench","无法创建模型集合临时目录。"));
   QJsonArray entries;
-  for(qsizetype i=0;i<r.layers.size();++i) {
-    const auto &layer=r.layers[i];auto o=layer.model;const QFileInfo source(o.sourcePath);
-    const QString file=layerFileName(source.fileName(),i);
-    o.format=ModelExportFormat::Ply;o.applyTransform=true;o.collectionTextures=true;
+  for(qsizetype i=0;i<layers.size();++i) {
+    const auto &layer=layers[i];auto o=layer.model;const QFileInfo source(o.sourcePath);
+    const QString file=layerFileName(source.fileName(),i,r.format);
+    const QString finalPath=QDir(stage.path()).filePath(file);
+    o.format=r.format;o.applyTransform=true;o.collectionTextures=true;
     const auto mapping=sceneDisplayMapping(o.coordinates,r.reference);
     // Undo the two independent viewport display normalizations. Only the
     // true source-to-reference length ratio belongs in the PLY.
     o.sceneUnitScale=mapping.lengthScale*o.coordinates.displayScale/r.reference.displayScale;
     o.collectionArbitraryUnits=!calibrated || !r.reference.unitDeclared;
     o.sceneUnitDeclared=!o.collectionArbitraryUnits;o.sceneUnit=r.reference.unit;
-    o.destinationPath=QDir(stage.path()).filePath(file);
-    o.progress=[&,i](int p){return r.progress && r.progress(static_cast<int>((i*99+std::clamp(p,0,100)*99/100)/r.layers.size()));};
-    if(o.progress(0))return aborted();
+    o.destinationPath=finalPath;
+    const auto progress=[&r,&layers,i](int p){return r.progress && r.progress(static_cast<int>((i*99+std::clamp(p,0,100)*99/100)/layers.size()));};
+    if(progress(0))return aborted();
     const QFileInfo record(cameraScaleMetadataPath(o.sourcePath));
     const bool recorded=record.exists()||record.isSymLink();
+    const bool recoverThenEncode=recorded&&glb;
+    o.progress=[&](int p){return progress(recoverThenEncode?p*60/100:p);};
+    std::optional<QTemporaryDir> recovered;
     if(!recorded && (!o.coordinates.provenance.isEmpty() || mapping.verifiedAlignment))
       return memberFailure(source.fileName(),frameError());
     if(recorded) {
+      if(recoverThenEncode){
+        // Only recorded coordinate chains need a private recovery pass. Its
+        // sidecars/textures must never leak into the published GLB collection.
+        recovered.emplace(parent.filePath(QStringLiteral(".gsw-collection-frame-XXXXXX")));
+        if(!recovered->isValid())return fail(QCoreApplication::translate("Workbench","无法创建模型集合临时目录。"));
+        o.format=ModelExportFormat::Ply;
+        o.destinationPath=QDir(recovered->path()).filePath(QStringLiteral("frame.ply"));
+      }
       const auto capability=cameraScaleRecoveryCapability(o.sourcePath);
       if(!capability.preserve || !capability.validationError.isEmpty())return memberFailure(source.fileName(),frameError());
       const auto &map=mapping;
@@ -117,6 +143,12 @@ ModelExportResult exportModelCollection(const ModelCollectionRequest &r) {
       // The recorded backend performs passive conversion itself and keeps its
       // camera/geometry lineage intact. Never feed it a fabricated CRS/scale.
       o.applyTransform=edited(o);o.recoveryPythonPath=r.recoveryPythonPath;o.recoveryRepositoryRoot=r.recoveryRepositoryRoot;
+    } else if(glb) {
+      // Without a verified passive frame the viewport's raw mapping is only
+      // the source/reference metre ratio. Bake directly into common metres:
+      // no per-model normalization, no integer unit guess, no second scale.
+      o.sceneUnitScale=*sceneMetresPerCoordinate(o.coordinates);
+      o.sceneUnit=SceneLengthUnit::Metres;o.sceneUnitDeclared=true;
     }
     const auto result=exportModelFile(o);
     if(result.cancelled)return aborted();
@@ -128,19 +160,38 @@ ModelExportResult exportModelCollection(const ModelCollectionRequest &r) {
       if(!meta.validationError.isEmpty()||meta.provenance.isEmpty()||!verified.rawFrameIsIdentity()||
          (sceneDisplayMapping(o.coordinates,r.reference).verifiedAlignment&&!verified.verifiedAlignment))
         return memberFailure(source.fileName(),frameError());
+      if(recoverThenEncode){
+        const auto physical=sceneMetresPerCoordinate(output);
+        if(!physical || std::abs(*physical-*metres)>1e-9*std::max(*physical,*metres))
+          return memberFailure(source.fileName(),frameError());
+        ModelExportOptions delivery;
+        delivery.sourcePath=o.destinationPath;delivery.destinationPath=finalPath;delivery.format=ModelExportFormat::Glb;
+        delivery.coordinates=output;delivery.recordedRepresentation=o.recordedRepresentation;delivery.collectionTextures=true;
+        // This is only the precision anchor for ordinary mesh/point GLB; the
+        // verified PLY already contains the crop, TRS and passive frame mapping.
+        delivery.pivot=mapping.mapCoordinate({o.pivot.x+o.transform.translation.x(),
+            o.pivot.y+o.transform.translation.y(),o.pivot.z+o.transform.translation.z()});
+        delivery.progress=[&](int p){return progress(60+40*p/100);};
+        const auto encoded=exportModelFile(delivery);
+        if(encoded.cancelled)return aborted();
+        if(!encoded.success)return memberFailure(source.fileName(),encoded.error);
+      }
     }
     entries.append(QJsonObject{{"id",layer.id},{"name",source.fileName()},{"file",file},
         {"visible",layer.visible},{"representation",o.recordedRepresentation}});
   }
-  for(qsizetype i=0;i<r.layers.size();++i) {
-    const QFileInfo now(r.layers[i].model.sourcePath);
+  for(qsizetype i=0;i<layers.size();++i) {
+    const QFileInfo now(layers[i].model.sourcePath);
     if(!now.isFile()||sourceRevisions[i]!=std::make_pair(now.size(),now.lastModified()))
       return memberFailure(now.fileName(),QCoreApplication::translate("Workbench","The source model changed during export. Please try again after processing finishes."));
   }
   QJsonObject manifest{{"schema","gsw.model_collection/1"},{"scope",r.scope},{"referenceId",r.referenceId},
       {"coordinateSpace","scene"},{"unit",calibrated&&r.reference.unitDeclared?sceneLengthUnitSymbol(r.reference.unit):QStringLiteral("u")},
       {"objects",entries}};
-  if(calibrated)manifest.insert(QStringLiteral("metresPerCoordinate"),*metres);
+  if(glb){
+    manifest["format"]="glb";manifest["unit"]="m";manifest["upAxis"]="Y";
+    manifest["metresPerCoordinate"]=1.;manifest["referenceMetresPerCoordinate"]=*metres;
+  }else if(calibrated)manifest.insert(QStringLiteral("metresPerCoordinate"),*metres);
   const auto bytes=QJsonDocument(manifest).toJson(QJsonDocument::Indented);
   QSaveFile f(QDir(stage.path()).filePath(QStringLiteral("scene.json")));
   if(!f.open(QIODevice::WriteOnly)||f.write(bytes)!=bytes.size()||!f.commit())

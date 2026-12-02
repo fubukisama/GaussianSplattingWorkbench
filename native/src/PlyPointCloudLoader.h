@@ -44,6 +44,7 @@ struct PlyGeometryVisitor {
   std::function<bool(qint64, const PlySourceVertex &)> vertex;
   std::function<bool(const QVector<quint32> &, const QVector<QVector2D> &)> face;
   std::function<bool(int)> cancelled;
+  bool strictDeclaredTexture = false;
 };
 
 // Raw training parameters: xyz, DC RGB, opacity logit, log-scale xyz,

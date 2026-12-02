@@ -21,6 +21,8 @@ delivery status. Implementation, verification, publication and installation rema
 separate claims.
 
 ## 2026-12-02
+- **Batch Gaussian GLB:** Selected Models and All Visible Models can now write one GLB per object in a new folder. The files preserve shared scene placement, edits/crops and the distinct 3DGS ellipsoid or 2DGS disc appearance. Selected hidden objects are included only when explicitly selected. PLY remains the default; uncalibrated or unsupported members stop the batch without replacing anything. [Format and viewer compatibility](docs/GAUSSIAN_GLB.md) · [file/appearance acceptance harness](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/8d5b1754f81639ccbfc6e4e7e9eb9846557ad25a).
+
 
 - **XYZ/CSV point cloud import.** Reopen standard Workbench text exports directly, or preview and map external coordinate, color and intensity columns. Portable projects retain original values and missing readings; failed/cancelled imports leave the scene unchanged. The existing six-column export layout is unchanged. [Controls and limits](docs/TEXT_POINT_IMPORT.md) · [Previous input behavior](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/2b00eef5d31b1d667d3af32815afd5a1a61d120c).
 

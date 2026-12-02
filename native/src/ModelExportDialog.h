@@ -18,6 +18,7 @@ public:
   void setCollectionScopes(const QStringList &selectedSources,const QStringList &visibleSources,bool currentReady);
   [[nodiscard]] QString exportScope() const;
   [[nodiscard]] QString collectionDirectory() const;
+  [[nodiscard]] ModelExportFormat collectionFormat() const;
 private:
   void refreshDescription();
   void refreshCollection();
@@ -42,6 +43,8 @@ private:
   QWidget *mSinglePane;
   QWidget *mCollectionPane;
   QLabel *mCollectionCount;
+  QLabel *mCollectionDescription;
+  QComboBox *mCollectionFormat;
   QListWidget *mCollectionNames;
   QComboBox *mScope;
   QLineEdit *mCollectionDirectory;

@@ -1,10 +1,10 @@
 # Gaussian GLB / 高斯 GLB / ガウシアン GLB
 
-**简体中文。** 在「文件 → 导出模型」选择「当前模型 → GLB（保留高斯外观）」。3DGS 写为标准高斯椭球；2DGS 写为带方向、无厚度的盘面。通过「文件 → 导入模型」或拖放，可以在工作台重新打开这两类导出文件。原始 GLB 不改写。普通仅支持网格的 GLB 查看器不能正确显示高斯；2DGS 的查看器还需要支持本页说明的专用扩展。需要普通中心点时单独选择 XYZ/CSV。工程、训练状态和多模型 PLY 集合与此无关。
+**简体中文。** 在「文件 → 导出模型」选择「当前模型 → GLB（保留高斯外观）」。3DGS 写为标准高斯椭球；2DGS 写为带方向、无厚度的盘面。通过「文件 → 导入模型」或拖放，可以在工作台重新打开这两类导出文件。原始 GLB 不改写。普通仅支持网格的 GLB 查看器不能正确显示高斯；2DGS 的查看器还需要支持本页说明的专用扩展。需要普通中心点时单独选择 XYZ/CSV。批量导出时选择「所选模型」或「全部可见模型」，再选 GLB；每个对象保存为独立文件，使用同一场景位置，不会逐个归零。详见[集合导出](MULTI_SCENE_IMPORT.md)。
 
-**English.** In File → Export Model, choose Current Model → GLB (Gaussian appearance). Reopen either output with Import Model or drag and drop. A mesh-only GLB viewer is insufficient. 3DGS requires the Khronos extension; 2DGS also requires the oriented-disc extension below. XYZ/CSV remain explicit point exports. The GLB contains the cropped full source, not a viewport sample, project or resumable training checkpoint.
+**English.** In File → Export Model, choose Current Model → GLB (Gaussian appearance). Reopen either output with Import Model or drag and drop. A mesh-only GLB viewer is insufficient. 3DGS requires the Khronos extension; 2DGS also requires the oriented-disc extension below. For a collection, choose **Selected Models** or **All Visible Models**, then GLB. Each object writes its own self-contained file in the same physical scene frame; do not reapply a transform from the manifest. See [collection export](MULTI_SCENE_IMPORT.md). XYZ/CSV remain explicit point exports. The GLB contains the cropped full source, not a viewport sample, project or resumable training checkpoint.
 
-**日本語。** 「ファイル → モデルをエクスポート」で「現在のモデル → GLB（ガウシアンの外観を保持）」を選びます。3DGS は標準の楕円体、2DGS は厚みのない有向円盤として保存します。両形式とも本ソフトの「モデルをインポート」またはドラッグ＆ドロップで再表示できます。一般のメッシュ用 GLB ビューアーでは表示できず、2DGS には以下の拡張も必要です。中心点のみ必要な場合は XYZ/CSV を選んでください。
+**日本語。** 「ファイル → モデルをエクスポート」で「現在のモデル → GLB（ガウシアンの外観を保持）」を選びます。3DGS は標準の楕円体、2DGS は厚みのない有向円盤として保存します。両形式とも本ソフトの「モデルをインポート」またはドラッグ＆ドロップで再表示できます。一般のメッシュ用 GLB ビューアーでは表示できず、2DGS には以下の拡張も必要です。一括出力では「選択したモデル」または「表示中のすべてのモデル」を選び、形式を GLB にします。各ファイルは共通のシーン配置を保持し、個別に原点に戻しません。[一括出力](MULTI_SCENE_IMPORT.md)も参照してください。中心点のみ必要な場合は XYZ/CSV を選んでください。
 
 ## Interchange contract, version 1
 

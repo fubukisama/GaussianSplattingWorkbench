@@ -480,6 +480,7 @@ ModelExportResult exportModelFile(const ModelExportOptions &o) {
       return fail(QCoreApplication::translate("Workbench", "绝对尺度未知，不能将任意单位静默导出为米制 GLB。请先提供可追溯的尺度依据。"));
     bool gaussian = false;
     PlyGeometryVisitor header;
+    header.strictDeclaredTexture=o.collectionTextures;
     header.begin = [&](const PlySourceGeometry &info) { gaussian = info.gaussian || info.hasSplatFields; return true; };
     if (!PlyPointCloudLoader::visitSourceGeometry(o.sourcePath, header, result.error)) return result;
     if (gaussian || o.recordedRepresentation == QLatin1String("gaussian"))
@@ -529,6 +530,7 @@ ModelExportResult exportModelFile(const ModelExportOptions &o) {
     return true;
   };
   PlyGeometryVisitor visitor;
+  visitor.strictDeclaredTexture=o.collectionTextures;
   visitor.cancelled = [&](int p) { return cancelled(p * 55 / 100); };
   visitor.begin = [&](const PlySourceGeometry &source) {
     info = source;

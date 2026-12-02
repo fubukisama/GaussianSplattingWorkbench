@@ -5765,6 +5765,7 @@ bool MainWindow::exportModel() {
   bool needsRecovery=false;
   if(multiple) {
     collection.directory=dialog.collectionDirectory();
+    collection.format=dialog.collectionFormat();
     for(const auto &layer:layers) {
       if(!(collection.scope==QStringLiteral("visible")?layer.visible:selectedIds.contains(layer.id)))continue;
       collection.layers.append(layer);
