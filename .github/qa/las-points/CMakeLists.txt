@@ -1,0 +1,12 @@
+cmake_minimum_required(VERSION 3.24)
+project(WorkbenchLasPointRoute LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 20)
+find_package(Qt6 REQUIRED COMPONENTS Core)
+file(TO_CMAKE_PATH "${PRODUCT}" PRODUCT)
+add_executable(las_route route.cpp "${PRODUCT}/native/src/WorkspaceDropPlan.cpp"
+  "${PRODUCT}/native/src/DatasetImportPlan.cpp")
+target_include_directories(las_route PRIVATE "${PRODUCT}/native/src")
+target_link_libraries(las_route PRIVATE Qt6::Core)
+if(MSVC)
+  target_compile_options(las_route PRIVATE /utf-8 /Zc:__cplusplus /permissive-)
+endif()
