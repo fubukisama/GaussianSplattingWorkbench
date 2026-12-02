@@ -437,6 +437,30 @@ jobs:
           $bootstrapExit = $LASTEXITCODE
           exit $bootstrapExit
 
+      - name: Verify real XYZ CSV export, column mapping and portable re-import
+        id: text-points
+        timeout-minutes: 7
+        shell: pwsh
+        env:
+          QA_PYTHON: ${{ steps.qa-python.outputs.python-path }}
+          QT_FORCE_STDERR_LOGGING: "1"
+        run: |
+          $ErrorActionPreference='Stop'
+          $env:GSW_TEXT_POINT_EVIDENCE=Join-Path $env:RUNNER_TEMP 'gsw-text-point-acceptance'
+          if(Test-Path -LiteralPath $env:GSW_TEXT_POINT_EVIDENCE){throw 'Fresh XYZ/CSV evidence required'}
+          New-Item -ItemType Directory -Path $env:GSW_TEXT_POINT_EVIDENCE | Out-Null
+          ctest --test-dir native/build-ci -C Release --no-tests=error --verbose --output-log "$env:GSW_TEXT_POINT_EVIDENCE/ctest.log" -R '^(text_point_fields|native_text_points_(resident|paged))$'
+          if($LASTEXITCODE){throw 'XYZ/CSV import behavior failed'}
+          & $env:QA_PYTHON -B .github/qa/text-points/check_evidence.py $env:GSW_TEXT_POINT_EVIDENCE
+          if($LASTEXITCODE){throw 'Independent point/viewport readback failed'}
+      - name: Retain XYZ CSV measurements and actual window captures
+        if: ${{ !cancelled() && steps.text-points.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-text-point-evidence
+          path: ${{ runner.temp }}/gsw-text-point-acceptance/
+          if-no-files-found: warn
+
       - name: Test
         timeout-minutes: 50
         shell: pwsh

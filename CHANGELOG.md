@@ -22,6 +22,8 @@ separate claims.
 
 ## 2026-12-02
 
+- **XYZ/CSV point cloud import.** Reopen standard Workbench text exports directly, or preview and map external coordinate, color and intensity columns. Portable projects retain original values and missing readings; failed/cancelled imports leave the scene unchanged. The existing six-column export layout is unchanged. [Controls and limits](docs/TEXT_POINT_IMPORT.md) · [Previous input behavior](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/2b00eef5d31b1d667d3af32815afd5a1a61d120c).
+
 - **E57 laser scans:** import a multi-station file as separate, independently visible clouds. Original station poses, double-precision positions, RGB and raw intensities survive portable-project save/reopen. Toggle **Show Scan Intensity** without changing the source; missing intensity is not zero. No partial import on failure or cancellation. Paged point previews remain read-only; existing disk preview caches rebuild once. [Scope and controls](docs/E57_STATIONS.md).
   [Source of the pre-upgrade import baseline](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/aa7df18c79e27a752ef8f77f03fa4c9c49ce60c0).
 

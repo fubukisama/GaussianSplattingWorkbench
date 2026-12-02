@@ -1361,6 +1361,10 @@ QJsonObject WorkspaceDocument::sceneCollectionJson(const QString &rootPath) cons
       entry.insert(QStringLiteral("e57Station"),object.e57Station);
       entry.insert(QStringLiteral("intensityView"),object.intensityView);
     }
+    if (!object.textCloud.isEmpty()) {
+      entry.insert(QStringLiteral("textCloud"),object.textCloud);
+      entry.insert(QStringLiteral("intensityView"),object.intensityView);
+    }
     objects.append(entry);
   }
   return {{QStringLiteral("objects"), objects},
@@ -1391,6 +1395,10 @@ void WorkspaceDocument::restoreSceneCollection(const QJsonObject &state) {
     if(station.value("schema").toString()==QStringLiteral("gsw.e57_station/1")){
       object.e57Station=station;
       object.intensityView=item.value(QStringLiteral("intensityView")).toBool()&&station.value("hasIntensity").toBool();
+    }
+    const auto text=item.value(QStringLiteral("textCloud")).toObject();
+    if(object.e57Station.isEmpty()&&text.value("schema").toString()==QStringLiteral("gsw.text_points/1")){
+      object.textCloud=text;object.intensityView=item.value(QStringLiteral("intensityView")).toBool()&&object.hasPointIntensity();
     }
     mSceneObjects.append(object);
   }
@@ -1537,6 +1545,25 @@ bool WorkspaceDocument::adoptE57Stations(const QList<E57Layer> &layers,bool appe
     object.intensityView=layer.station.value("hasIntensity").toBool()&&!layer.station.value("hasRgb").toBool();
     additions.append(std::move(object));
   }
+  publishImportedLayers(additions,firstMetadata,append,activateNew);return true;
+}
+
+bool WorkspaceDocument::adoptTextPointCloud(const QString &path,const QJsonObject &attributes,
+                                           bool append,bool activateNew,QString *error){
+  if(!hasProject()||!relativePathInside(mRootPath,path)||attributes.value("schema").toString()!=QStringLiteral("gsw.text_points/1"))
+    return false;
+  const auto meta=inspectPly(path,error);
+  if(!meta.valid||meta.vertexCount!=attributes.value("pointCount").toInteger()){
+    if(error&&error->isEmpty())*error=QCoreApplication::translate("Workbench","无法验证文本点云工作文件；工程未修改。");
+    return false;
+  }
+  SceneObject object{QUuid::createUuid().toString(QUuid::WithoutBraces),normalizedAbsolutePath(path),{},{},{1,1,1},meta.vertexCount};
+  object.textCloud=attributes;object.intensityView=object.hasPointIntensity()&&!attributes.value("hasRgb").toBool();
+  publishImportedLayers({object},meta,append,activateNew);return true;
+}
+
+void WorkspaceDocument::publishImportedLayers(const QList<SceneObject> &additions,const PlyMetadata &firstMetadata,
+                                             bool append,bool activateNew){
   auto next=sceneObjects();
   qsizetype pos=next.size();
   if(!append)for(qsizetype i=0;i<next.size();++i)if(next[i].id==mActiveSceneId){pos=i;next.removeAt(i);break;}
@@ -1545,11 +1572,11 @@ bool WorkspaceDocument::adoptE57Stations(const QList<E57Layer> &layers,bool appe
     const auto &active=additions.constFirst();mActiveSceneId=active.id;mScenePath=active.path;
     mSceneMetadata=firstMetadata;mSceneTranslation={};mSceneRotation={};mSceneScale={1,1,1};
   }
-  mSceneObjects=std::move(next);setModified(true);emit changed();return true;
+  mSceneObjects=std::move(next);setModified(true);emit changed();
 }
 
-bool WorkspaceDocument::setE57IntensityView(const QString &id,bool enabled) {
-  for(auto &o:mSceneObjects)if(o.id==id && o.e57Station.value("hasIntensity").toBool()) {
+bool WorkspaceDocument::setPointIntensityView(const QString &id,bool enabled) {
+  for(auto &o:mSceneObjects)if(o.id==id && o.hasPointIntensity()) {
     if(o.intensityView!=enabled){o.intensityView=enabled;setModified(true);emit changed();}
     return true;
   }
@@ -1616,7 +1643,7 @@ bool WorkspaceDocument::publishGeneratedScene(const QString &path,
                           {1, 1, 1}, metadata.vertexCount});
     found = std::prev(mSceneObjects.end());
   } else {
-    if(!pathsEqual(found->path,path)){found->e57Station={};found->intensityView=false;}
+    if(!pathsEqual(found->path,path)){found->e57Station={};found->textCloud={};found->intensityView=false;}
     found->path = normalizedAbsolutePath(path);
     found->vertexCount = metadata.vertexCount;
   }
@@ -1639,7 +1666,7 @@ bool WorkspaceDocument::setScenePath(const QString &path,
   }
   const QString normalizedPath = normalizedAbsolutePath(path);
   if (mScenePath.isEmpty() || !pathsEqual(mScenePath, normalizedPath)) {
-    for(auto &o:mSceneObjects)if(o.id==mActiveSceneId){o.e57Station={};o.intensityView=false;break;}
+    for(auto &o:mSceneObjects)if(o.id==mActiveSceneId){o.e57Station={};o.textCloud={};o.intensityView=false;break;}
     mSceneTranslation = {};
     mSceneRotation = {};
     mSceneScale = QVector3D(1.0F, 1.0F, 1.0F);

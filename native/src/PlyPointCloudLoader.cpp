@@ -1490,7 +1490,7 @@ bool loadAsciiPointCache(
   bool hasFiniteBounds = false;
   qint64 finitePointCount = 0;
   SceneCoordinateTracker coordinateTracker(coordinateMetadata);
-  const int iCode=findProperty(vertexElement,{QStringLiteral("gsw_e57_intensity_code")});
+  const int iCode=findProperty(vertexElement,{QStringLiteral("gsw_point_intensity_code"),QStringLiteral("gsw_e57_intensity_code")});
   const auto appendPoint = [&](const double x, const double y, const double z,
                                const double red, const double green,
                                const double blue, const double intensity) -> bool {
@@ -1781,7 +1781,7 @@ bool loadFullResolutionPointPreview(
     return false;
   }
   sourceFirstVertex = 0;
-  const int iCode=findProperty(vertexElement,{QStringLiteral("gsw_e57_intensity_code")});
+  const int iCode=findProperty(vertexElement,{QStringLiteral("gsw_point_intensity_code"),QStringLiteral("gsw_e57_intensity_code")});
   while (sourceFirstVertex < vertexElement.count) {
     const qsizetype requestedRecords = static_cast<qsizetype>(
         std::min<qint64>(kFullResolutionPointChunkSize,
@@ -2247,7 +2247,7 @@ PointCloudData PlyPointCloudLoader::load(const QString &filePath,
   }
 
   const int opacityIndex = findProperty(vertexElement, {QStringLiteral("opacity")});
-  const int displayIntensityIndex=findProperty(vertexElement,{QStringLiteral("gsw_e57_intensity_code")});
+  const int displayIntensityIndex=findProperty(vertexElement,{QStringLiteral("gsw_point_intensity_code"),QStringLiteral("gsw_e57_intensity_code")});
   const std::array<int, 3> scaleIndices = {
       findProperty(vertexElement, {QStringLiteral("scale_0")}),
       findProperty(vertexElement, {QStringLiteral("scale_1")}),

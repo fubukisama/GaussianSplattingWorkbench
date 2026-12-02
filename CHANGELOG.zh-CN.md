@@ -19,6 +19,8 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-02
 
+- **XYZ/CSV 点云导入。** 工作台导出的标准文本可直接导回；外部文件可预览并指定坐标、颜色和强度列。工程保留原始测值与缺测标志；取消或坏行不会追加半个模型。现有六列导出布局不变。[操作及边界](docs/TEXT_POINT_IMPORT.md) · [升级前的导入入口](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/2b00eef5d31b1d667d3af32815afd5a1a61d120c)。
+
 - **E57 多站激光扫描：**按站导入并单独显隐，工程保存重开后保留原始位姿、双精度坐标、RGB 及原始强度。可切换「按强度显示扫描站」，区分零值与缺测，不改源文件。取消或出错不留下部分导入。分页预览仍为只读，已有磁盘预览缓存首次使用时重建。[范围与操作](docs/E57_STATIONS.md)。
   [升级前导入入口的对照源码](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/aa7df18c79e27a752ef8f77f03fa4c9c49ce60c0)。
 

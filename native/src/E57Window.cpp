@@ -27,7 +27,7 @@ QString MainWindow::e57StationDetails(const QJsonObject &station) const {
 }
 
 bool MainWindow::importE57File(const QString &filePath,bool append) {
-  QScopedValueRollback<bool> importLock(mE57ImportActive,true);
+  QScopedValueRollback<bool> importLock(mPointImportActive,true);
   const auto root=mWorkspace.rootPath();
   std::atomic_bool cancelled{false};std::atomic_int completed{0};
   QProgressDialog dialog(this);

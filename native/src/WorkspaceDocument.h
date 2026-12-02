@@ -101,7 +101,9 @@ public:
                     bool activateNew = true);
   bool adoptE57Stations(const QList<E57Layer> &layers, bool append, bool activateNew,
                         QString *errorMessage = nullptr);
-  bool setE57IntensityView(const QString &id, bool enabled);
+  bool adoptTextPointCloud(const QString &path, const QJsonObject &attributes, bool append,
+                          bool activateNew, QString *errorMessage=nullptr);
+  bool setPointIntensityView(const QString &id, bool enabled);
   // A generation result owns a stable object slot, independent of selection.
   bool publishGeneratedScene(const QString &path, const QString &resultSceneId,
                              QString *errorMessage = nullptr);
@@ -157,6 +159,8 @@ signals:
   void viewportGridSettingsChanged();
 
 private:
+  void publishImportedLayers(const QList<SceneObject> &additions,const PlyMetadata &firstMetadata,
+                             bool append,bool activateNew);
   bool applyManifest(const QJsonObject &state, const QString &filePath,
                      const std::optional<RecoveryWorkspace> &session, const QString &publicPath,
                      bool recovered, QString *error);

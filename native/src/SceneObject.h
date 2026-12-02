@@ -22,6 +22,10 @@ struct SceneObject final {
   // already contains file-frame coordinates. Never apply the E57 pose twice.
   QJsonObject e57Station;
   bool intensityView = false;
+  QJsonObject textCloud;
+  [[nodiscard]] bool hasPointIntensity() const {
+    return e57Station.value("hasIntensity").toBool() || textCloud.value("hasIntensity").toBool();
+  }
 };
 
 } // namespace gsw

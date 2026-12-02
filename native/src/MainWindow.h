@@ -71,11 +71,13 @@ protected:
 
 private:
   enum class SceneImportMode { Ask, Append };
-  bool importSceneFile(const QString &filePath, SceneImportMode mode);
+  bool importSceneFile(const QString &filePath, SceneImportMode mode, bool forceTextMapping=false);
+  void chooseTextPointColumns();
+  bool importTextPointFile(const QString &path,bool append,bool forceMapping);
   bool importE57File(const QString &filePath, bool append);
   QString e57StationDetails(const QJsonObject &station) const;
   bool mHandlingFileDrop = false;
-  bool mE57ImportActive = false;
+  bool mPointImportActive = false;
   QString workspaceDropRejection(const WorkspaceDropPlan &plan, bool blocked) const;
   void refreshWorkspaceDropFeedback();
   void showWorkspaceDropSummary(int completed, int total);
@@ -354,6 +356,7 @@ private:
   QAction *mImportCameraDatasetAction = nullptr;
   QAction *mAttachDatasetAction = nullptr;
   QAction *mImportSceneAction = nullptr;
+  QAction *mImportTextColumnsAction = nullptr;
   QAction *mClearDatasetAction = nullptr;
   QAction *mClearReconstructionAction = nullptr;
   QAction *mClearSceneAction = nullptr;
@@ -406,6 +409,7 @@ private:
   QAction *mIsolateSelectedModelsAction = nullptr;
   QAction *mShowAllModelsAction = nullptr;
   QAction *mE57IntensityAction = nullptr;
+  QAction *mTextIntensityAction = nullptr;
   QAction *mMoveModelAction = nullptr;
   QAction *mRotateModelAction = nullptr;
   QAction *mScaleModelAction = nullptr;

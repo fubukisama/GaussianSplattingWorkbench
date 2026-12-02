@@ -1123,7 +1123,7 @@ bool MainWindow::eventFilter(QObject *watched, QEvent *event) {
       plan.kind = WorkspaceDropPlan::Kind::Invalid;
       plan.error = WorkspaceDropPlan::Error::CopyRequired;
     }
-    const bool blocked = mHandlingFileDrop || mE57ImportActive || mProcessSupervisor.isRunning() || mRecoveryBlocked;
+    const bool blocked = mHandlingFileDrop || mPointImportActive || mProcessSupervisor.isRunning() || mRecoveryBlocked;
     QString projectError;
     if (!blocked && event->type() == QEvent::Drop && plan.kind == WorkspaceDropPlan::Kind::Project) {
       // Validate in an isolated document before save/discard prompts can touch
@@ -1591,7 +1591,11 @@ void MainWindow::createActions() {
       AppLanguage::text(new QAction(workbenchIcon(WorkbenchIconId::ImportModel, palette()),
                   QCoreApplication::translate("Workbench", "导入模型"), this), AppLanguage::source("导入模型"));
   mImportSceneAction->setObjectName(QStringLiteral("importSceneAction"));
-  AppLanguage::bind(mImportSceneAction, "toolTip", AppLanguage::source("导入 PLY 点云或网格、SPZ 或 GLB 高斯，以及 E57 多站扫描。"));
+  AppLanguage::bind(mImportSceneAction, "toolTip", AppLanguage::source("导入 XYZ/CSV 点云、PLY 点云或网格、SPZ/GLB 高斯和 E57 多站扫描。"));
+  mImportTextColumnsAction=AppLanguage::text(new QAction(this),AppLanguage::source("导入文本点云（自选列）"));
+  mImportTextColumnsAction->setObjectName(QStringLiteral("importTextPointColumnsAction"));
+  AppLanguage::bind(mImportTextColumnsAction,"toolTip",AppLanguage::source("始终预览并选择坐标、RGB 和强度列，包括工作台导出的标准文件。"));
+  connect(mImportTextColumnsAction,&QAction::triggered,this,&MainWindow::chooseTextPointColumns);
   connect(mImportSceneAction, &QAction::triggered, this,
           &MainWindow::importScene);
 
@@ -1860,7 +1864,15 @@ void MainWindow::createActions() {
   AppLanguage::bind(mE57IntensityAction,"toolTip",AppLanguage::source("仅改变当前站的显示：以文件内有效强度范围绘制灰度，缺测为紫色。关闭后恢复原始颜色。"));
   connect(mE57IntensityAction,&QAction::triggered,this,[this](bool on){
     QScopedValueRollback<bool> preserve(mPreserveProjectTree,true);
-    mWorkspace.setE57IntensityView(mWorkspace.activeSceneId(),on);
+    mWorkspace.setPointIntensityView(mWorkspace.activeSceneId(),on);
+  });
+  mTextIntensityAction=AppLanguage::text(new QAction(this),AppLanguage::source("按强度显示点云"));
+  mTextIntensityAction->setObjectName(QStringLiteral("textPointIntensityAction"));
+  mTextIntensityAction->setCheckable(true);mTextIntensityAction->setVisible(false);
+  AppLanguage::bind(mTextIntensityAction,"toolTip",AppLanguage::source("按原始强度显示灰度，缺测为紫色；切换不改变坐标、颜色或强度值。"));
+  connect(mTextIntensityAction,&QAction::triggered,this,[this](bool on){
+    QScopedValueRollback<bool> preserve(mPreserveProjectTree,true);
+    mWorkspace.setPointIntensityView(mWorkspace.activeSceneId(),on);
   });
   mShowSelectedModelsAction->setObjectName(QStringLiteral("showSelectedModelsAction"));
   mHideSelectedModelsAction->setObjectName(QStringLiteral("hideSelectedModelsAction"));
@@ -2114,6 +2126,7 @@ void MainWindow::createMenus() {
   fileMenu->addAction(mImportCameraDatasetAction);
   fileMenu->addAction(mAttachDatasetAction);
   fileMenu->addAction(mImportSceneAction);
+  fileMenu->addAction(mImportTextColumnsAction);
   QMenu *fileCleanupMenu = AppLanguage::text(fileMenu->addMenu(QCoreApplication::translate("Workbench", "清理")), AppLanguage::source("清理"), "title");
   fileCleanupMenu->addAction(mClearDatasetAction);
   fileCleanupMenu->addAction(mClearReconstructionAction);
@@ -2182,6 +2195,7 @@ void MainWindow::createMenus() {
   sceneMenu->addAction(mIsolateSelectedModelsAction);
   sceneMenu->addAction(mShowAllModelsAction);
   sceneMenu->addAction(mE57IntensityAction);
+  sceneMenu->addAction(mTextIntensityAction);
   sceneMenu->addSeparator();
   sceneMenu->addAction(mInspectAction);
   sceneMenu->addAction(mMoveModelAction);
@@ -2507,6 +2521,7 @@ void MainWindow::createToolBars() {
   mRenderToolbar->addAction(mMeshRenderAction);
   mRenderToolbar->addAction(mPointRenderAction);
   mRenderToolbar->addAction(mE57IntensityAction);
+  mRenderToolbar->addAction(mTextIntensityAction);
   auto *shButton = AppLanguage::text(new QToolButton(mRenderToolbar), AppLanguage::source("球谐显示"));
   shButton->setObjectName(QStringLiteral("shDisplayButton"));
   shButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
@@ -2714,6 +2729,7 @@ void MainWindow::createProjectDock() {
               menu.addAction(mIsolateSelectedModelsAction);
               menu.addAction(mShowAllModelsAction);
               if(mE57IntensityAction->isEnabled())menu.addAction(mE57IntensityAction);
+              if(mTextIntensityAction->isVisible())menu.addAction(mTextIntensityAction);
               menu.addSeparator();
               projectList->addToMenu(menu);
             } else if (kind == QStringLiteral("tasks")) {
@@ -6415,7 +6431,7 @@ void MainWindow::importScene() {
   }
   const QString filePath = QFileDialog::getOpenFileName(
       this, QCoreApplication::translate("Workbench", "导入模型"), mWorkspace.rootPath(),
-      QCoreApplication::translate("Workbench", "模型文件 (*.ply *.spz *.glb *.e57);;E57 多站扫描 (*.e57);;PLY 场景与网格 (*.ply);;SPZ 压缩高斯 (*.spz);;高斯 GLB (*.glb);;所有文件 (*.*)"));
+      QCoreApplication::translate("Workbench", "模型文件 (*.ply *.spz *.glb *.e57 *.xyz *.csv);;文本点云 (*.xyz *.csv);;E57 多站扫描 (*.e57);;PLY 场景与网格 (*.ply);;SPZ 压缩高斯 (*.spz);;高斯 GLB (*.glb);;所有文件 (*.*)"));
   if (filePath.isEmpty()) {
     return;
   }
@@ -6426,8 +6442,8 @@ bool MainWindow::importSceneFile(const QString &filePath) {
   return importSceneFile(filePath, SceneImportMode::Ask);
 }
 
-bool MainWindow::importSceneFile(const QString &filePath, const SceneImportMode mode) {
-  if (mE57ImportActive || mProcessSupervisor.isRunning()) {
+bool MainWindow::importSceneFile(const QString &filePath, const SceneImportMode mode, const bool forceTextMapping) {
+  if (mPointImportActive || mProcessSupervisor.isRunning()) {
     statusBar()->showMessage(QCoreApplication::translate("Workbench", "请先等待当前任务或导入操作结束，再拖入文件。"), 8000);
     return false;
   }
@@ -6470,6 +6486,8 @@ bool MainWindow::importSceneFile(const QString &filePath, const SceneImportMode 
   }
   if(QFileInfo(filePath).suffix().compare(QStringLiteral("e57"),Qt::CaseInsensitive)==0)
     return importE57File(filePath,append);
+  const QString textSuffix=QFileInfo(filePath).suffix().toLower();
+  if(textSuffix==QLatin1String("xyz")||textSuffix==QLatin1String("csv"))return importTextPointFile(filePath,append,forceTextMapping);
   QString scenePath = filePath;
   // Both splat delivery formats are read-only inputs, not training checkpoints. Decode a
   // private project-owned working copy; save-as/recovery already migrate this root.
@@ -8278,6 +8296,7 @@ void MainWindow::updateActionAvailability() {
   mImportCameraDatasetAction->setEnabled(dataEntryReady);
   mAttachDatasetAction->setEnabled(dataEntryReady);
   mImportSceneAction->setEnabled(dataEntryReady);
+  mImportTextColumnsAction->setEnabled(dataEntryReady);
   mExportCoordinateReportAction->setEnabled(
       mViewport->sceneCoordinates().valid);
   mReloadModelMetadataAction->setEnabled(!mViewport->scenePath().isEmpty());
@@ -8363,7 +8382,7 @@ void MainWindow::rebuildProjectTree() {
   }
   for (const auto &object : mWorkspace.sceneObjects()) {
     const QString scanName=object.e57Station.value("name").toString();
-    const QString title=object.e57Station.isEmpty()?QFileInfo(object.path).fileName():
+    const QString title=!object.textCloud.isEmpty()?object.textCloud.value("name").toString():object.e57Station.isEmpty()?QFileInfo(object.path).fileName():
       scanName.isEmpty()?QCoreApplication::translate("Workbench","扫描站 %1").arg(object.e57Station.value("index").toInt()):scanName;
     auto *item = new QTreeWidgetItem(scene, {title});
     item->setData(0, Qt::UserRole, object.path);
@@ -8371,6 +8390,14 @@ void MainWindow::rebuildProjectTree() {
     item->setData(0, Qt::UserRole + 2, object.id);
     setWorkbenchTreeIcon(item, WorkbenchIconId::ImportModel, mProjectTree->palette());
     item->setToolTip(0, object.e57Station.isEmpty()?QDir::toNativeSeparators(object.path):e57StationDetails(object.e57Station));
+    if(!object.textCloud.isEmpty()){
+      const auto &m=object.textCloud;
+      const auto range=m.value("intensityRange").toArray();
+      QString tip=QCoreApplication::translate("Workbench","文本点云 · %1 个点").arg(m.value("pointCount").toInteger());
+      if(range.size()==2)tip+=QLatin1Char('\n')+QCoreApplication::translate("Workbench","原始强度：%1 至 %2；有效值 %3")
+          .arg(QString::number(range[0].toDouble(),'g',17),QString::number(range[1].toDouble(),'g',17)).arg(m.value("validIntensityCount").toInteger());
+      item->setToolTip(0,tip);
+    }
     item->setCheckState(1, object.visible ? Qt::Checked : Qt::Unchecked);
     item->setToolTip(1, object.visible
         ? QCoreApplication::translate("Workbench", "隐藏模型（仅视口）")
@@ -8490,10 +8517,11 @@ void MainWindow::updateSceneVisibilityActions() {
       (*it)->setData(1, Qt::UserRole, available);
   const auto selected = selectedSceneTreeIds();
   bool selectedVisible = false, selectedHidden = false, anyHidden = false;
-  bool intensityAvailable=false, intensityChecked=false;
+  bool intensityAvailable=false, textIntensity=false, intensityChecked=false;
   for (const auto &object : mWorkspace.sceneObjects()) {
     if(object.id==mWorkspace.activeSceneId()){
-      intensityAvailable=object.e57Station.value("hasIntensity").toBool();intensityChecked=object.intensityView;
+      intensityAvailable=object.e57Station.value("hasIntensity").toBool();
+      textIntensity=object.textCloud.value("hasIntensity").toBool();intensityChecked=object.intensityView;
     }
     anyHidden |= !object.visible;
     if (!selected.contains(object.id)) continue;
@@ -8508,6 +8536,10 @@ void MainWindow::updateSceneVisibilityActions() {
     mE57IntensityAction->setVisible(intensityAvailable);
     mE57IntensityAction->setEnabled(available&&intensityAvailable);
     mE57IntensityAction->setChecked(intensityAvailable&&intensityChecked);
+  }
+  if(mTextIntensityAction){
+    mTextIntensityAction->setVisible(textIntensity);mTextIntensityAction->setEnabled(available&&textIntensity);
+    mTextIntensityAction->setChecked(textIntensity&&intensityChecked);
   }
 }
 

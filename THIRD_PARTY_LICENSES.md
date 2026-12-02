@@ -1,5 +1,13 @@
 # Third-Party Licenses
 
+## CloudCompare ASCII point-cloud import
+
+The [ASCII column adapter](native/third_party/cloudcompare-ascii/README.gsw.md)
+adapts header recognition, delimiter selection and whitespace tokenization from
+CloudCompare 2.13.2 qCC_io, copyright EDF R&D / TELECOM ParisTech (ENST-TSI),
+GPL-2.0-or-later. The adapted sources and notices are included with the native
+GPL desktop and [COPYING](COPYING). No external CloudCompare installation is required.
+
 ## CloudCompare E57 scan adapter
 
 The native desktop adapts [CloudCompare qE57IO](https://github.com/CloudCompare/CloudCompare/blob/49dbbb662f296c7780aae717897c85b3cb3764ed/plugins/core/IO/qE57IO/src/E57Filter.cpp)

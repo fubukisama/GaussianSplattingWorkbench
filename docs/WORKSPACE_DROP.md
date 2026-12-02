@@ -1,5 +1,7 @@
 # Workspace drag-and-drop import
 
+[XYZ/CSV: direct re-import and column mapping / 直接导回与自选列 / 読み戻しと列の指定](TEXT_POINT_IMPORT.md)
+
 ## 简体中文
 
 可从 Windows 资源管理器将本地文件拖入 GSW 工作区。拖动时显示操作提示，松开后走相应的原生导入流程；默认使用复制语义，不移动或删除源文件。

@@ -1292,7 +1292,7 @@ void NativeViewport::setSceneObjects(const QList<SceneObject> &objects,
       if (found == mSceneStates.cend()) continue;
       const auto &state = *found;
       state->visible = object.visible;
-      state->e57IntensityView = object.intensityView && object.e57Station.value("hasIntensity").toBool();
+      state->e57IntensityView = object.intensityView && object.hasPointIntensity();
       if (!state->visible) {
         state->mPendingPointCachePages.clear();
         state->mPendingMeshCachePages.clear();
@@ -1332,7 +1332,7 @@ void NativeViewport::setSceneObjects(const QList<SceneObject> &objects,
       auto state = adoptPreview ? previewToAdopt : found == mSceneStates.cend() ? std::make_shared<SceneState>() : *found;
       state->id = object.id;
       state->visible = object.visible;
-      state->e57IntensityView = object.intensityView && object.e57Station.value("hasIntensity").toBool();
+      state->e57IntensityView = object.intensityView && object.hasPointIntensity();
       if (!state->visible) {
         state->mPendingPointCachePages.clear();
         state->mPendingMeshCachePages.clear();

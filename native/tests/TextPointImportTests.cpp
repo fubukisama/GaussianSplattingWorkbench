@@ -1,0 +1,58 @@
+#include "TextPointImport.h"
+#include <QCoreApplication>
+#include <QDir>
+#include <QFile>
+#include <QTemporaryDir>
+#include <QtEndian>
+#include <bit>
+#include <cmath>
+#include <cstdio>
+
+using namespace gsw::textpoints;
+namespace {
+bool ok(bool yes,const char *what){if(!yes)std::fprintf(stderr,"TEXT POINT FAIL: %s\n",what);return yes;}
+bool put(const QString &p,const QByteArray &b){QFile f(p);return f.open(QIODevice::WriteOnly)&&f.write(b)==b.size()&&f.flush();}
+QByteArray body(const QString &p){
+  QFile f(p);if(!f.open(QIODevice::ReadOnly))return {};
+  while(!f.atEnd())if(f.readLine().trimmed()=="end_header")return f.readAll();
+  return {};
+}
+double value(const QByteArray &b,int offset){return std::bit_cast<double>(qFromLittleEndian<quint64>(b.constData()+offset));}
+}
+int main(int argc,char **argv){
+  QCoreApplication app(argc,argv);QTemporaryDir tmp;if(!tmp.isValid())return 2;QDir root(tmp.path());
+  const auto p=root.filePath("fields.csv");QByteArray first="\xEF\xBB\xBF// scanner\r\nname;Y;Intensity;Z;X;B;R;G\r\n";
+  first+="\"site; \"\"A\"\"\";4500000.00000001;0;-.25;650000.000000001;0;1;.5\r\n";
+  first+="ignored;4500000.00000002;;-2.5e-1;650000.000000002;0;1;.5\r\n";
+  first+="ignored;4500000.00000003;-2.5;-2.5e-1;650000.000000003;NA;1;.5\r\n";
+  if(!put(p,first))return 2;
+  auto v=inspect(p);auto map=v.suggested;map.color=ColorScale::Unit;
+  if(!ok(v.error.isEmpty()&&v.delimiter==Delimiter::Semicolon&&!v.standard&&v.width==8&&v.headerLine==2&&v.rows[0][0]=="site; \"A\""&&
+       map.col==std::array<int,7>{4,1,3,6,7,5,2}&&mappingError(v,map).isEmpty(),"quoted CSV, empty cells and actual header roles"))return 2;
+  auto res=convert(v,map,root.path());if(!ok(res.stage&&res.metadata["pointCount"].toInteger()==3,qPrintable(res.error)))return 2;
+  const auto b=body(res.path);constexpr int stride=24+3+24+1+8+1+1;
+  if(!ok(b.size()==stride*3&&value(b,0)==650000.000000001&&value(b,stride+8)==4500000.00000002&&value(b,16)==-.25&&
+         quint8(b[24])==255&&quint8(b[25])==128&&b[26]==0&&value(b,35)==.5&&value(b,52)==0.&&b[60]==1&&quint8(b[61])==255&&
+         std::isnan(value(b,stride+52))&&b[stride+60]==0&&b[stride+61]==0&&
+         b[stride*2+51]==0&&value(b,stride*2+52)==-2.5&&b[stride*2+61]==1,"64-bit coordinates, raw colors, raw intensity, missing and zero"))return 2;
+  auto duplicate=map;duplicate.col[0]=duplicate.col[1];auto partial=map;partial.col[4]=-1;
+  if(!ok(!mappingError(v,duplicate).isEmpty()&&!mappingError(v,partial).isEmpty(),"duplicate roles and partial RGB refused"))return 2;
+  const auto tabs=root.filePath("fields.xyz");
+  if(!put(tabs,"# X\tY\tZ\tIntensity\r\n1\t2\t3\t\r\n4\t5\t6\t0\r\n"))return 2;
+  auto tp=inspect(tabs);if(!ok(tp.error.isEmpty()&&tp.delimiter==Delimiter::Tab&&tp.rows.size()==2&&tp.suggested.col[6]==3&&
+         convert(tp,tp.suggested,root.path()).metadata["validIntensityCount"].toInteger()==1,"comment header and trailing empty tab field do not shift columns"))return 2;
+  const auto xyz=root.filePath("old.xyz");if(!put(xyz,"6.50000125e5 4500000.25 -1.5 0 1 255\n"))return 2;
+  auto xp=inspect(xyz);if(!ok(xp.standard&&xp.suggested.col[3]==3,"legacy six-column Workbench XYZ fast path"))return 2;
+  const auto dirs=[&]{return root.entryList({QStringLiteral("text-points-*")},QDir::Dirs|QDir::NoDotAndDotDot);};
+  const auto before=dirs();QByteArray many="x,y,z,red,green,blue\n";for(int i=0;i<1100;++i)many+="1,2,3,0,128,255\n";
+  if(!put(p,many))return 2;auto cp=inspect(p);if(!ok(cp.standard,"Workbench CSV fast path"))return 2;
+  auto cancel=convert(cp,cp.suggested,root.path(),[](int percent){return percent<72;});
+  if(!ok(cancel.cancelled&&!cancel.stage&&dirs()==before,"late cancellation cleans the staged cloud"))return 2;
+  if(!put(p,many+"bad,2,3,0,128,255\n"))return 2;
+  if(!ok(!convert(cp,cp.suggested,root.path()).error.isEmpty(),"changed source after preview rejected"))return 2;
+  cp=inspect(p);auto invalid=convert(cp,cp.suggested,root.path());
+  if(!ok(!invalid.stage&&invalid.error.contains("1102")&&dirs()==before,"late malformed coordinate reports original line, no partial work"))return 2;
+  if(!put(p,"X,Y,Z\n1,inf,3\n"))return 2;v=inspect(p);
+  if(!ok(!mappingError(v,v.suggested).isEmpty(),"nonfinite required coordinate not converted to zero"))return 2;
+  std::puts("TEXT_POINT_FIELDS_PASS");return 0;
+}
