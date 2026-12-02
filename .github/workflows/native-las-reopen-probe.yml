@@ -1,5 +1,6 @@
 name: Frozen survey project reopen observation
-on: workflow_dispatch
+on:
+  workflow_dispatch:
 permissions: {contents: read, actions: read}
 jobs:
   observe:
@@ -18,7 +19,8 @@ jobs:
           ./scripts/setup_native_ci_graphics.ps1 -OutputDirectory "$env:GSW_LAS_QA_TMP/mesa"
       - name: Inspect unchanged remote binary and the real portable archive
         shell: pwsh
-        env: { GH_TOKEN: ${{ github.token }} }
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: python -B .github/qa/las-points/reopen_observer.py
       - uses: actions/upload-artifact@v7
         if: always()
