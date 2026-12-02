@@ -1,7 +1,8 @@
 # Developer regression checks, not the pinned CUDA training environment.
 numpy>=1.24
 plyfile>=1.0
-laspy==2.6.1
+# The LAS cross-reader must use its independent lazrs backend, not the production LASzip codec.
+laspy[lazrs]==2.6.1
 lazrs==0.7.0
 Pillow>=9.5
 trimesh>=4.0

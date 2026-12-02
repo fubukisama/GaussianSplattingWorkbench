@@ -49,6 +49,10 @@ def check(root,out,mode):
         report["drop"]=compare(root/"調査_測量.laz",out/"drop-export.las")
         report["portable"]=compare(root/"調査_測量.laz",out/"after-reopen.laz")
         g=read(root/"調査_測量.laz")
+        x,y=np.meshgrid(np.arange(41),np.arange(31));x=x.ravel();y=y.ravel()
+        need(np.array_equal(g.X,x*64) and np.array_equal(g.Y,y*64) and np.all(g.Z==0) and
+             np.allclose(g.xyz,np.column_stack([650000.125+x*.064,4500000.25+y*.064,np.full(len(x),101.5)]),rtol=0,atol=1.e-9) and
+             np.array_equal(g.intensity,x*1200),"external camera/control view must contain the intended two-dimensional survey")
         working=PlyData.read(str(out/"display.ply"))["vertex"].data
         need(np.array_equal(np.column_stack([working[n] for n in ("x","y","z")]),g.xyz) and
              np.array_equal(working["intensity"],g.intensity) and np.array_equal(working["classification"],g.classification),"display work cloud differs")

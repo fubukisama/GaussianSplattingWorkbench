@@ -28,7 +28,7 @@ jobs:
         with: {python-version: '3.12'}
       - name: Author independent LAS and LAZ fixtures
         run: |
-          python -m pip install laspy==2.6.1 lazrs==0.7.0 numpy
+          python -m pip install -r driver/scripts/requirements-native-checks.txt
           if($LASTEXITCODE){exit $LASTEXITCODE}
           python driver/.github/qa/las-points/make_fixtures.py external
           exit $LASTEXITCODE
@@ -37,7 +37,7 @@ jobs:
         env: {PHASE: '${{ inputs.phase }}'}
         run: |
           $ErrorActionPreference='Stop'
-          $observe=if($env:PHASE -eq 'diagnose-fea61f0'){'ON'}else{'OFF'}
+          $observe=if($env:PHASE -eq 'baseline'){'OFF'}else{'ON'}
           cmake -S driver/.github/qa/las-points -B build -G 'Visual Studio 17 2022' -A x64 "-DPRODUCT:PATH=$PWD/product" "-DOBSERVE_ORIGINAL=$observe"
           if($LASTEXITCODE){throw 'configure'}
           cmake --build build --config Release --parallel
@@ -74,6 +74,9 @@ jobs:
       - name: Isolate the original input or cancellation failure in owned fixtures
         if: inputs.phase == 'diagnose-fea61f0'
         run: python driver/.github/qa/las-points/observe_failure.py build/Release/las_case.exe external
+      - name: Verify clean rejection of every damaged input in its own process
+        if: inputs.phase == 'candidate'
+        run: python driver/.github/qa/las-points/observe_failure.py build/Release/las_case.exe external --fixed
       - uses: actions/upload-artifact@v7
-        if: always() && inputs.phase == 'diagnose-fea61f0'
-        with: {name: las-original-diagnosis, path: diagnosis.json, if-no-files-found: error}
+        if: always() && inputs.phase != 'baseline'
+        with: {name: "${{ inputs.phase == 'candidate' && 'las-damaged-input-controls' || 'las-original-diagnosis' }}", path: diagnosis.json, if-no-files-found: error}

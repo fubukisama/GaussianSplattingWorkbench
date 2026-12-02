@@ -115,7 +115,7 @@ find_package(zstd CONFIG REQUIRED)
 # of the training Python. CI uses the same static CRT-compatible codec triplet.
 find_package(E57Format 3.2 CONFIG REQUIRED)
 include(LasCodec.cmake)
-add_library(gsw_las_points STATIC src/LasPointIO.cpp src/LasPointIO.h)
+add_library(gsw_las_points STATIC src/LasPointIO.cpp src/LasPointIO.h src/LasPointProcess.cpp src/LasPointProcess.h)
 set_target_properties(gsw_las_points PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
 target_include_directories(gsw_las_points PUBLIC src)
 target_link_libraries(gsw_las_points PUBLIC Qt6::Core PRIVATE gsw_laszip)

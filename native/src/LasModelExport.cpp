@@ -1,5 +1,6 @@
 #include "LasModelExport.h"
 #include "LasPointIO.h"
+#include "LasPointProcess.h"
 #include "PlyPointCloudLoader.h"
 #include <QCoreApplication>
 #include <QDir>
@@ -62,7 +63,8 @@ ModelExportResult exportLasModelFile(const ModelExportOptions &o){
   const bool compressed=o.format==ModelExportFormat::Laz;
   lidar::Result r;
   if(o.surveySource.value("schema").toString()=="gsw.las_points/1")
-    r=lidar::exportSnapshot(o.sourcePath,o.surveySource,o.destinationPath,compressed,o.deletedVertices,o.progress);
+    r=o.surveyWorkerLanguage.isEmpty()?lidar::exportSnapshot(o.sourcePath,o.surveySource,o.destinationPath,compressed,o.deletedVertices,o.progress):
+       lidar::exportIsolatedSnapshot(o.sourcePath,o.surveySource,o.destinationPath,compressed,o.deletedVertices,o.surveyWorkerLanguage,o.progress);
   else {
     QString error;PlySourceGeometry header;PlyGeometryVisitor scan;scan.includeSourceScalars=true;
     scan.begin=[&](const PlySourceGeometry &s){header=s;return true;};

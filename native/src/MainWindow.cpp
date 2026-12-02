@@ -5781,6 +5781,7 @@ bool MainWindow::exportModel() {
     }
   }
   auto options = dialog.options();
+  options.surveyWorkerLanguage=AppLanguage::current();
   if (multiple?needsRecovery:!options.cameraCoordinateRecovery.isEmpty()) {
     const QString root = BackendLocator::findRepositoryRoot(
         QCoreApplication::applicationDirPath(), qEnvironmentVariable("GSW_BACKEND_ROOT"));

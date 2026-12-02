@@ -1,4 +1,6 @@
 {
+  "单个 LAS/LAZ 图层超过 2,147,483,647 个点，未截断或导入。": {"zh_CN":"单个 LAS/LAZ 图层超过 2,147,483,647 个点，未截断或导入。","en_US":"This LAS/LAZ layer exceeds 2,147,483,647 points. It was not truncated or imported.","ja_JP":"1 つの LAS/LAZ レイヤーが 2,147,483,647 点を超えています。切り詰めやインポートは行っていません。"},
+  "LAS/LAZ 后台解码未能完成；工程和目标文件保持不变。": {"zh_CN":"LAS/LAZ 后台解码未能完成；工程和目标文件保持不变。","en_US":"The background LAS/LAZ codec could not finish. The project and destination file were not changed.","ja_JP":"LAS/LAZ のバックグラウンド処理を完了できません。プロジェクトと出力先ファイルは変更されていません。"},
   "LAS 无法无损表示此点云的未映射字段、缺测值或数值范围。请使用保留源属性的 PLY。": {"zh_CN":"LAS 无法无损表示此点云的未映射字段、缺测值或数值范围。请使用保留源属性的 PLY。","en_US":"LAS cannot represent the unmapped fields, missing values or numeric range without loss. Use PLY to preserve source properties.","ja_JP":"未割り当ての属性、欠測値または値域を LAS で損失なく表現できません。元の属性を保持する PLY を使用してください。"},
   "LAS/LAZ 保留源坐标，不烘焙场景变换或推测坐标系。": {"zh_CN":"LAS/LAZ 保留源坐标，不烘焙场景变换或推测坐标系。","en_US":"LAS/LAZ preserves source coordinates. Scene transforms are not baked and no CRS is inferred.","ja_JP":"LAS/LAZ は元の座標を保持します。シーン変換の適用や座標参照系の推定は行いません。"},
   "LAS/LAZ 仅用于普通点云，不能舍弃网格、高斯或其他几何数据。": {"zh_CN":"LAS/LAZ 仅用于普通点云，不能舍弃网格、高斯或其他几何数据。","en_US":"LAS/LAZ is for point clouds. Mesh, Gaussian or other geometry cannot be silently discarded.","ja_JP":"LAS/LAZ は通常の点群用です。メッシュ、ガウシアンなどの形状データは破棄できません。"},

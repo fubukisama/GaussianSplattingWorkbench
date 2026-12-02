@@ -51,7 +51,7 @@ void putDouble(QByteArray &b,double d){append(b,std::bit_cast<quint64>(d));}
 QByteArray take(QFile &f,qint64 n){auto b=f.read(n);need(b.size()==n,invalid());return b;}
 bool rgb(int fmt){return fmt==2||fmt==3||fmt==7||fmt==8;}
 bool gps(int fmt){return fmt==1||fmt==3||fmt>=6;}
-struct Shape {int version=0,format=0;bool zipped=false;qint64 n=0,evlrOffset=0,evlrBytes=0;quint32 evlrs=0;QString crs;};
+struct Shape {int version=0,format=0,compressor=0;bool zipped=false,geoKeys=false,wkt=false;qint64 n=0,evlrOffset=0,evlrBytes=0;quint32 evlrs=0;QString crs;};
 QString epsg(const QByteArray &b){
   if(b.size()<8||b.size()%2)return {};
   const int n=at<quint16>(b,6);if(8+8*n>b.size())return {};
@@ -67,12 +67,22 @@ void metadataRecord(QFile &f,const QByteArray &record,qint64 len,Shape &s,bool e
   const bool compression=!extended&&owner=="laszip encoded"&&id==22204;
   need((projection||compression||(!extended&&owner=="LASF_Spec"&&id==0)),
        QCoreApplication::translate("Workbench","未支持的 LAS 扩展记录 %1/%2；不会静默丢弃，请保留原文件。")
-           .arg(QString::fromLatin1(owner.toHex())).arg(id));
+           .arg(QString::fromLatin1(owner.toPercentEncoding()),QString::number(id)));
   need(len>=0&&len<=f.size()-f.pos()&&len<=64*1024*1024,invalid());
-  if(projection&&(id==2112||id==34735)){
-    auto data=take(f,len);
-    if(id==2112){auto w=QString::fromUtf8(data.split('\0').value(0)).simplified();if(!w.isEmpty())s.crs=w.left(4096);}
-    else if(s.crs.isEmpty())s.crs=epsg(data);
+  if(compression){
+    const auto vlr=take(f,len);need(len>=34,invalid());s.compressor=at<quint16>(vlr,0);
+    const int items=at<quint16>(vlr,32);
+    need(s.compressor>=1&&s.compressor<=3&&at<quint16>(vlr,2)==0&&items>0&&items<=256&&34+items*6==len,invalid());
+  }else if(projection&&id==2112){
+    // Only the display description is bounded. The actual VLR/EVLR bytes
+    // stay in the private survey snapshot and are copied verbatim on export.
+    const auto to=f.pos()+len;auto prefix=take(f,std::min<qint64>(len,16384));const auto zero=prefix.indexOf('\0');
+    if(zero>=0)prefix.truncate(zero);const auto label=QString::fromUtf8(prefix).simplified().left(4096);
+    need(!label.isEmpty()&&f.seek(to),invalid());s.wkt=true;s.crs=label;
+  }else if(projection&&id==34735){
+    auto data=take(f,len);need(data.size()>=8&&data.size()%2==0&&at<quint16>(data,0)==1&&
+        8+8*at<quint16>(data,6)<=data.size(),invalid());s.geoKeys=true;
+    if(!s.wkt){const auto authority=epsg(data);s.crs=authority.isEmpty()?QStringLiteral("GeoTIFF"):authority;}
   } else need(f.seek(f.pos()+len),invalid());
 }
 Shape inspect(const QString &path){
@@ -91,7 +101,9 @@ Shape inspect(const QString &path){
     need((!legacy||!ext||legacy==ext)&&(fmt<6||!legacy),invalid());if(ext)n=ext;
     const auto eo=at<quint64>(b,235);s.evlrs=at<quint32>(b,243);
     need(s.evlrs<=4096&&((!s.evlrs&&!eo)||(s.evlrs&&eo>=data&&eo<=quint64(f.size()))),invalid());s.evlrOffset=qint64(eo);}
-  need(n>0&&n<=quint64(std::numeric_limits<int>::max()),invalid());s.n=qint64(n);
+  need(n>0,invalid());
+  need(n<=quint64(std::numeric_limits<int>::max()),QCoreApplication::translate("Workbench","单个 LAS/LAZ 图层超过 2,147,483,647 个点，未截断或导入。"));
+  s.n=qint64(n);
   for(int k=0;k<3;++k){double scale=std::bit_cast<double>(at<quint64>(b,131+k*8)),offset=std::bit_cast<double>(at<quint64>(b,155+k*8));
     need(std::isfinite(scale)&&scale>0&&std::isfinite(offset),invalid());}
   int compressionRecords=0;
@@ -101,6 +113,18 @@ Shape inspect(const QString &path){
   need(compressionRecords==(s.zipped?1:0),invalid());
   const qint64 end=s.evlrs?s.evlrOffset:f.size();need(qint64(data)<end,invalid());
   if(!s.zipped)need(qint64(data)+s.n*sizes[fmt]==end,invalid());
+  else if(s.compressor==1)need(end-qint64(data)>=sizes[fmt],invalid());
+  else {
+    // A chunked stream starts with a signed 64-bit chunk-table pointer. A
+    // valid first chunk contains at least its uncompressed seed point. Reject
+    // interrupted streams before asking the codec to initialize its decoder.
+    need(end-qint64(data)>=8+sizes[fmt]+8&&f.seek(data),invalid());
+    qint64 table=at<qint64>(take(f,8),0),tableEnd=end;
+    if(table==-1){need(!s.evlrs&&f.seek(end-8),invalid());table=at<qint64>(take(f,8),0);tableEnd-=8;}
+    need(table>=qint64(data)+8+sizes[fmt]&&table<=tableEnd-8&&f.seek(table),invalid());
+    const auto index=take(f,8);const auto chunks=at<quint32>(index,4);
+    need(at<quint32>(index,0)==0&&chunks>0&&chunks<=quint64(s.n)&&chunks<=8'000'000,invalid());
+  }
   if(s.evlrs){need(f.seek(s.evlrOffset),invalid());for(quint32 i=0;i<s.evlrs;++i){auto t=take(f,60);auto n64=at<quint64>(t,20);need(n64<=64ULL*1024*1024,invalid());metadataRecord(f,t,qint64(n64),s,true);}
     need(f.pos()==f.size(),invalid());s.evlrBytes=f.pos()-s.evlrOffset;}
   return s;
@@ -179,7 +203,7 @@ ImportResult importCloud(const QString &source,const QString &root,const Progres
     flush();rd.zip.finish();check(progress,100);need(out.commit(),ioError());
     result.metadata={{"schema","gsw.las_points/1"},{"name",QFileInfo(source).fileName()},{"pointCount",s.n},{"minorVersion",s.version},{"pointFormat",s.format},
       {"compressed",s.zipped},{"hasRgb",rgb(s.format)},{"hasIntensity",true},{"validIntensityCount",s.n},{"intensityRange",QJsonArray{lo,hi}},
-      {"scale",scale},{"offset",offset},{"crs",s.crs},{"sourceSha256",QString::fromLatin1(digest)},{"workingSha256",QString::fromLatin1(plyHash.result().toHex())}};
+      {"scale",scale},{"offset",offset},{"crs",s.crs},{"crsEncoding",s.wkt?"WKT":s.geoKeys?"GeoTIFF":""},{"sourceSha256",QString::fromLatin1(digest)},{"workingSha256",QString::fromLatin1(plyHash.result().toHex())}};
     result.path=path;result.stage=stage;
   });static_cast<Result&>(result)=r;return result;
 }

@@ -2,6 +2,10 @@
 
 ## 简体中文
 
+外部 LAS/LAZ 在独立后台进程中解码；导出源测量记录也与界面隔离。截断或不完整的 LAZ 分块表在解码前被拒绝，后台进程失败不会提交工作副本或输出。
+
+本版单图层最多 2,147,483,647 个点，超过上限会拒绝整个文件，不截断后显示为成功。
+
 从「文件 → 导入模型」或将 `.las` / `.laz` 拖入视口。菜单支持追加或替换，拖放保留已有图层。支持 LAS 1.2–1.4 各版本允许的标准非波形点格式 **0–3、6–8**。选中图层后可切换「按强度显示点云」：颜色缩放仅用于显示，不覆盖 16 位原始强度和 RGB。文件未声明坐标系时保持未知，不自动配准或重投影。
 
 「导出模型 → 当前模型 → LAS / LAZ」写出保留的全部源点，不使用屏幕抽样。对于导入的 LAS/LAZ，保留原始整数 XYZ、每轴比例和偏移、分类及标志、回波序号和总数、扫描角、点源 ID、用户数据，以及源格式已有的 GPS 时间、16 位 RGB、近红外和受支持的坐标系记录。LAS 与 LAZ 使用相同测量字段，LAZ 真正进行无损压缩。未改动的点记录可无损往返；文件头中的点数、回波统计、范围及压缩结构会按输出重建，不承诺整文件字节相同。有裁剪掩码时应用掩码，写出的仍是完整源点记录。为避免坐标系误标，本版 LAS 导出使用原始坐标，不烘焙场景变换。
@@ -14,11 +18,19 @@
 
 ## English
 
+External surveys are decoded in a separate, windowless process. Snapshot re-encoding is also isolated. Incomplete LAZ chunk tables are rejected before decoding; a worker failure does not publish a layer or destination.
+
+The per-layer limit is 2,147,483,647 points. Larger inputs are refused, never truncated.
+
 Open or drop a LAS/LAZ file. For LAS 1.2–1.4 this stage handles the standard non-waveform point formats 0–3 and 6–8 where valid for the version. View RGB or original intensity. **Export Model → Current Model → LAS / LAZ** reads all retained source points regardless of viewport detail. Original integer XYZ, scales, offsets, standard return/classification fields and flags, optional GPS time, RGB/NIR and supported CRS records survive an unedited round trip. Header totals, bounds and compression structures may be regenerated. The current deletion mask is honored; scene transforms are not baked. No CRS or physical units are inferred.
 
 A portable project contains both the original measurements and a display cloud; it needs more space but does not depend on the external source. A failed or cancelled operation does not publish half a layer or replace the destination. Ordinary scalar PLY is quantized per axis when exported as LAS 1.4; 8-bit color expands losslessly to 16-bit and missing measurements are never silently turned into zero. Missing fields in a newly created LAS use neutral defaults (zero intensity/classification, single return). Unsupported/ambiguous scalars, waveform records, COPC, custom Extra Bytes and unknown metadata are refused. Geographic metadata is exchanged, not reprojected.
 
 ## 日本語
+
+外部の計測データの復号と元レコードの再圧縮は、ウィンドウを持たない別プロセスで行います。不完全な LAZ チャンクテーブルは復号前に拒否し、異常終了時にレイヤーや出力ファイルを確定しません。
+
+1 レイヤーの上限は 2,147,483,647 点です。上限を超えるファイルは切り詰めずに拒否します。
 
 「ファイル → モデルをインポート」またはドラッグ＆ドロップで LAS/LAZ を開きます。LAS 1.2–1.4 の各バージョンで有効な標準非波形点レコード形式 0–3、6–8 に対応します。RGB と反射強度を切り替えて表示できます。「モデルをエクスポート → 現在のモデル → LAS / LAZ」では、表示用のサンプルではなく保持されている元の全点を出力します。未編集の点の整数 XYZ、軸ごとのスケール・オフセット、分類・フラグ、リターン、元データの GPS 時刻、16 ビット RGB・近赤外、対応する座標参照系レコードを保持します。点数・範囲・圧縮構造は再計算されます。削除マスクを反映し、シーン変換の適用や再投影は行いません。
 

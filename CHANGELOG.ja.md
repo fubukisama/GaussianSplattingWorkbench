@@ -18,6 +18,10 @@ CI 成果物やローカルプレビューの配布は、自動的に公開 Rele
 対象機能、制限、検証または配布状況を記載します。実装・検証・公開・インストールは
 それぞれ別の状態として扱います。
 
+## 2026-12-03
+
+- **破損した LAZ の安全な処理。** 圧縮チャンクテーブルを復号前に検証し、外部の計測データを専用のバックグラウンドプロセスで処理します。中止やコーデック異常でワークベンチ、レイヤーや出力先が変更されることはありません。[対応形式](docs/LAS_POINT_CLOUDS.md) · [不具合を確認したソース](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/fea61f03cd96c90986ee9ef3b1b11bb7dad467ce)。
+
 ## 2026-12-02
 
 - **LAS/LAZ 点群の読み書き。** 標準非波形の LiDAR データをメニューまたはドロップで開き、RGB・反射強度を表示し、元の全点から LAS または可逆圧縮の LAZ を出力できます。可搬プロジェクトは整数座標、スケール、オフセットと計測属性を保持し、未対応のレコードや中断時には既存のデータを上書きしません。[対応形式と制限](docs/LAS_POINT_CLOUDS.md) · [更新前の動作](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/2c91e2556ce2029a653db46c12b1f4333078a6d8)。

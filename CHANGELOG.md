@@ -20,6 +20,10 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-03
+
+- **Safer LAS/LAZ input.** A truncated compressed survey is refused before decoding. A private background process handles external survey data; cancellation or a codec failure leaves the workbench, active layers and destination files intact. [Format notes](docs/LAS_POINT_CLOUDS.md) · [Original observed source](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/fea61f03cd96c90986ee9ef3b1b11bb7dad467ce).
+
 ## 2026-12-02
 
 - **LAS/LAZ point clouds.** Import or drop standard non-waveform LiDAR surveys, display RGB/intensity and export full-source LAS or losslessly compressed LAZ. Portable projects retain original integer coordinates, scales, offsets and survey attributes; unsupported records and interrupted writes do not silently replace data. [Formats and limits](docs/LAS_POINT_CLOUDS.md) · [Previous import/export behavior](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/2c91e2556ce2029a653db46c12b1f4333078a6d8).

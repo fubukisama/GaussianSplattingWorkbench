@@ -103,7 +103,9 @@ bool runLasPointSmokeTest(MainWindow &w,const QString &path){
   if(!need(waitFor([&]{return v->viewOrbitAngles().pitchDegrees>89.99F && (paged?(v->residentPointCount()>0&&!v->hasEditableScene()):v->hasEditableScene());}),"actual resident/paged survey viewport"))return false;
   QImage rgb,gray;if(!need(waitFor([&]{rgb=v->grabFramebuffer();return pointqa::redPixels(rgb)>65;}),"native RGB survey points"))return false;
   intensity->trigger();
-  if(!need(waitFor([&]{gray=v->grabFramebuffer();return intensity->isChecked()&&pointqa::graySamples(rgb,gray);})&&rgb.save(out.filePath("rgb.png"))&&gray.save(out.filePath("intensity.png")),"same points rendered by original intensity"))return false;
+  const bool grayscale=waitFor([&]{gray=v->grabFramebuffer();return intensity->isChecked()&&pointqa::graySamples(rgb,gray);});
+  const bool frames=rgb.save(out.filePath("rgb.png"))&&gray.save(out.filePath("intensity.png"));
+  if(!need(grayscale&&frames,"same points rendered by original intensity"))return false;
   int preview=-1;if(!paged){const auto limited=PlyPointCloudLoader::load(layer.path,7);preview=int(limited.vertices.size());
     if(!need(preview>0&&preview<layer.vertexCount,"bounded renderer preview is strictly smaller than the source"))return false;}
   if(!need(exportThrough(exporter,ModelExportFormat::Las,out.filePath("drop-export.las"),languages)&&QFile::copy(layer.path,out.filePath("display.ply")),"full-source LAS export from original LAZ and display-only intensity"))return false;
@@ -113,6 +115,8 @@ bool runLasPointSmokeTest(MainWindow &w,const QString &path){
   if(!need(aborted.cancelled&&aborted.error.isEmpty()&&doc->sceneCollectionJson()==collection&&before==stages(),"cancel in actual import progress preserves the working scene"))return false;
   auto bad=openThrough(open,input.filePath("truncated.las"));
   if(!need(!bad.error.isEmpty()&&doc->sceneCollectionJson()==collection&&before==stages(),"broken survey leaves no partial layer"))return false;
+  auto cut=openThrough(open,input.filePath("truncated.laz"));
+  if(!need(!cut.error.isEmpty()&&doc->sceneCollectionJson()==collection&&before==stages(),"truncated compressed input cannot terminate the real GUI or publish a layer"))return false;
   const auto pack=dir.filePath("survey.gsw"),moved=dir.filePath("moved/portable.gsw");
   QDir parent=QFileInfo(path).dir();
   if(!need(doc->save(pack,&err)&&QFile::copy(pack,moved)&&parent.rename(QFileInfo(path).fileName(),"originals-away")&&w.openProjectFile(moved),"portable reopen without access to original LAS/LAZ: "+err))return false;

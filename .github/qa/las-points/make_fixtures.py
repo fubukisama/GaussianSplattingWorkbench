@@ -41,19 +41,27 @@ def make(root):
     zipped=(root/"points-8.laz").read_bytes()
     start=int.from_bytes(zipped[96:100],"little")
     (root/"truncated.laz").write_bytes(zipped[:start+6])
+    damaged=bytearray(zipped);pack_into("<q",damaged,start,len(zipped)+9);(root/"broken-table.laz").write_bytes(damaged)
     data=bytearray(plain);pack_into("<d",data,131,float("nan"));(root/"bad-scale.las").write_bytes(data)
     ls=laspy.read(root/"points-3.las");ls.add_extra_dim(laspy.ExtraBytesParams(name="confidence",type="f8"));ls.write(root/"extra.las")
     ls=laspy.LasData(laspy.LasHeader(version="1.3",point_format=4));ls.X=np.array([1,2]);ls.write(root/"wave.las")
     ls=laspy.read(root/"points-3.las");ls.vlrs.append(laspy.VLR(user_id="SurveyVendor",record_id=123,record_data=b"keep this field"))
     ls.write(root/"unknown-vlr.las")
     ls.vlrs[-1]=laspy.VLR(user_id="copc",record_id=1,record_data=b"spatial index");ls.write(root/"copc.laz",laz_backend=laspy.LazBackend.Lazrs)
-    g=laspy.LasData(laspy.LasHeader(version="1.4",point_format=7))
-    g.header.scales=np.array([.001,.001,.001]);g.header.offsets=np.array([650000.125,4500000.25,101.5])
+    # ScaleAwarePointRecord captures the header axes at construction. Bind the
+    # survey frame first, or laspy will rescale already-assigned raw integers.
+    gh=laspy.LasHeader(version="1.4",point_format=7)
+    gh.scales=np.array([.001,.001,.001]);gh.offsets=np.array([650000.125,4500000.25,101.5])
+    g=laspy.LasData(gh)
     x,y=np.meshgrid(np.arange(41),np.arange(31));x=x.ravel();y=y.ravel()
     g.X=x*64;g.Y=y*64;g.Z=np.zeros(len(x),dtype="i4");g.intensity=x*1200
     g.red=np.full(len(x),60000);g.green=np.full(len(x),6000);g.blue=np.full(len(x),8000)
     g.classification=(x%8).astype("u1");g.return_number=np.ones(len(x),dtype="u1");g.number_of_returns=g.return_number
     g.write(root/"調査_測量.laz",laz_backend=laspy.LazBackend.Lazrs)
+    actual=laspy.read(root/"調査_測量.laz",laz_backend=laspy.LazBackend.Lazrs)
+    if not (np.array_equal(actual.X,x*64) and np.array_equal(actual.Y,y*64) and np.all(actual.Z==0)
+            and np.array_equal(actual.intensity,x*1200) and np.unique(actual.Y).size==31):
+        raise ValueError("independently written survey is not the expected 41 by 31 physical grid")
     # Large enough to exercise a real queued click on the import progress dialog.
     c=laspy.LasData(laspy.LasHeader(version="1.2",point_format=0));c.X=np.arange(262144,dtype="i4");c.write(root/"cancel.las")
     if not (root/"plain.ply").exists():

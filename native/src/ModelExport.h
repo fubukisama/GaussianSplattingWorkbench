@@ -41,6 +41,7 @@ struct ModelExportOptions {
   bool collectionTextures = false;
   bool collectionArbitraryUnits = false;
   QJsonObject surveySource; // known layer metadata, never a user-controlled companion path
+  QString surveyWorkerLanguage; // set only by the native desktop, never by project input
 };
 
 struct ModelExportResult {

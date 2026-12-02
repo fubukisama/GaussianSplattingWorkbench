@@ -35,7 +35,8 @@ int main(int argc,char **argv){
   auto stages=[&]{return QDir(tmp.path()).entryList({"las-points-*"},QDir::Dirs|QDir::NoDotAndDotDot);};
   const auto before=stages();auto cancelled=importCloud(in.filePath("points-3.laz"),tmp.path(),[](int p){return p>=40;});
   if(!ok(cancelled.cancelled&&!cancelled.stage&&stages()==before,"cancel creates no layer or directory"))return 2;
-  for(const auto &bad:QStringList{"truncated.las","truncated.laz","extra.las","wave.las","unknown-vlr.las","copc.laz","bad-scale.las"}){
+  for(const auto &bad:QStringList{"truncated.las","truncated.laz","broken-table.laz","extra.las","wave.las","unknown-vlr.las","copc.laz","bad-scale.las"}){
+    std::printf("Checking clean refusal: %s\n",qPrintable(bad));std::fflush(stdout);
     auto rejected=importCloud(in.filePath(bad),tmp.path());
     if(!ok(!rejected.ok&&!rejected.error.isEmpty()&&!rejected.stage&&stages()==before,"reject "+bad+" without publishing"))return 2;
   }

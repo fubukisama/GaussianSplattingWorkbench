@@ -1,6 +1,6 @@
 #include "MainWindow.h"
 #include "AppLanguage.h"
-#include "LasPointIO.h"
+#include "LasPointProcess.h"
 #include <QEventLoop>
 #include <QFileInfo>
 #include <QFutureWatcher>
@@ -23,7 +23,8 @@ bool MainWindow::importLasFile(const QString &path,bool append){
   QFutureWatcher<lidar::ImportResult> watcher;QEventLoop loop;QTimer timer;
   connect(&watcher,&QFutureWatcher<lidar::ImportResult>::finished,&loop,&QEventLoop::quit);
   connect(&timer,&QTimer::timeout,&dlg,[&]{dlg.setValue(percent.load());});
-  watcher.setFuture(QtConcurrent::run([&,root,path]{return lidar::importCloud(path,root,[&](int p){percent=p;return cancel.load();});}));
+  const auto language=AppLanguage::current();
+  watcher.setFuture(QtConcurrent::run([&,root,path,language]{return lidar::importIsolated(path,root,language,[&](int p){percent=p;return cancel.load();});}));
   timer.start(60);dlg.show();if(!watcher.isFinished())loop.exec();timer.stop();dlg.hide();
   auto result=watcher.result();
   if(cancel||result.cancelled||dlg.wasCanceled())return false;

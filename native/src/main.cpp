@@ -56,6 +56,7 @@
 #include "E57StationSmokeTest.h"
 #include "TextPointSmokeTest.h"
 #include "LasPointSmokeTest.h"
+#include "LasPointProcess.h"
 #include <QCommandLineParser>
 #include <QCoreApplication>
 #include <QDebug>
@@ -152,6 +153,10 @@ bool configureWindowsApplicationIdentity() {
 #endif
 
 int main(int argc, char *argv[]) {
+  if(argc==3&&QByteArrayView(argv[1])=="--internal-las-transaction"){
+    QCoreApplication worker(argc,argv);
+    return gsw::lidar::workerMain(worker.arguments().value(2));
+  }
   const bool liveTestRequested = std::any_of(argv + 1, argv + argc, [](const char *arg) {
     const QByteArrayView flag(arg);
     return flag == QByteArrayView("--smoke-test-live-training") || flag.startsWith("--smoke-test-live-training=");
