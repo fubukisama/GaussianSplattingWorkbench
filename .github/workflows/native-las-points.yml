@@ -6,7 +6,7 @@ on:
         description: Compare the original or current model input route
         type: choice
         required: true
-        options: [baseline, candidate]
+        options: [baseline, candidate, diagnose-fea61f0]
 permissions:
   contents: read
 jobs:
@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           path: product
-          ref: ${{ inputs.phase == 'baseline' && '2c91e2556ce2029a653db46c12b1f4333078a6d8' || github.sha }}
+          ref: ${{ inputs.phase == 'baseline' && '2c91e2556ce2029a653db46c12b1f4333078a6d8' || inputs.phase == 'diagnose-fea61f0' && 'fea61f03cd96c90986ee9ef3b1b11bb7dad467ce' || github.sha }}
           persist-credentials: false
       - uses: jurplel/install-qt-action@v4
         with: {version: '6.8.3', host: windows, target: desktop, arch: win64_msvc2022_64, cache: true}
@@ -37,7 +37,8 @@ jobs:
         env: {PHASE: '${{ inputs.phase }}'}
         run: |
           $ErrorActionPreference='Stop'
-          cmake -S driver/.github/qa/las-points -B build -G 'Visual Studio 17 2022' -A x64 "-DPRODUCT:PATH=$PWD/product"
+          $observe=if($env:PHASE -eq 'diagnose-fea61f0'){'ON'}else{'OFF'}
+          cmake -S driver/.github/qa/las-points -B build -G 'Visual Studio 17 2022' -A x64 "-DPRODUCT:PATH=$PWD/product" "-DOBSERVE_ORIGINAL=$observe"
           if($LASTEXITCODE){throw 'configure'}
           cmake --build build --config Release --parallel
           if($LASTEXITCODE){throw 'compile'}
@@ -47,6 +48,8 @@ jobs:
           @{source=$source;driver=$env:GITHUB_SHA;phase=$env:PHASE;exitCode=$code;observed="$log"} | ConvertTo-Json | Set-Content las-route.json
           if($env:PHASE -eq 'baseline'){
             if($source -cne '2c91e2556ce2029a653db46c12b1f4333078a6d8' -or $code -ne 31 -or "$log" -cne 'LAS_LAZ_BOTH_UNSUPPORTED'){throw 'old input limitation not observed'}
+          }elseif($env:PHASE -eq 'diagnose-fea61f0'){
+            if($source -cne 'fea61f03cd96c90986ee9ef3b1b11bb7dad467ce' -or $code -ne 0){throw 'wrong original'}
           }elseif($source -cne $env:GITHUB_SHA -or $code -ne 0 -or "$log" -cne 'LAS_LAZ_BOTH_ADMITTED'){throw 'round-trip formats rejected'}
       - uses: actions/upload-artifact@v7
         if: always()
@@ -57,7 +60,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Path measured | Out-Null
           & ./build/Release/las_fields.exe "$PWD/external" "$PWD/measured"
-          if($LASTEXITCODE){throw 'Native survey import/export, cancellation or refusal failed'}
+          if($LASTEXITCODE){throw "Native survey import/export, cancellation or refusal failed (exit $LASTEXITCODE)"}
           python driver/.github/qa/las-points/check_exchange.py external measured codec
           if($LASTEXITCODE){throw 'The independent LAZ decoder or raw survey fields differ'}
       - uses: actions/upload-artifact@v7
@@ -68,3 +71,9 @@ jobs:
             measured/
             external/
           if-no-files-found: warn
+      - name: Isolate the original input or cancellation failure in owned fixtures
+        if: inputs.phase == 'diagnose-fea61f0'
+        run: python driver/.github/qa/las-points/observe_failure.py build/Release/las_case.exe external
+      - uses: actions/upload-artifact@v7
+        if: always() && inputs.phase == 'diagnose-fea61f0'
+        with: {name: las-original-diagnosis, path: diagnosis.json, if-no-files-found: error}
