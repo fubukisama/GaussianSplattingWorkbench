@@ -6,6 +6,7 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QComboBox>
 #include <QDialog>
 #include <QDockWidget>
 #include <QFileDialog>
@@ -228,6 +229,19 @@ private:
   void refreshFileLayout() {
     auto *file = qobject_cast<QFileDialog *>(mWindow);
     if (!file) return;
+    // A long localized name filter is a choice, not the minimum width of
+    // the user's window. Keep every wildcard and popup entry intact; let the
+    // closed selector occupy the same expanding grid column as the filename.
+    if (auto *types = file->findChild<QComboBox *>(QStringLiteral("fileTypeCombo"))) {
+      if (types->minimumContentsLength() != 10) types->setMinimumContentsLength(10);
+      if (types->sizeAdjustPolicy() != QComboBox::AdjustToMinimumContentsLengthWithIcon)
+        types->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+      auto policy = types->sizePolicy();
+      if (policy.horizontalPolicy() != QSizePolicy::Ignored) {
+        policy.setHorizontalPolicy(QSizePolicy::Ignored);
+        types->setSizePolicy(policy);
+      }
+    }
     const int scale = qApp->property("gswUiScalePercent").toInt();
     // Qt's default detail columns keep their initial widths even when the
     // dialog is maximized. Give the spare width to filenames, not metadata.

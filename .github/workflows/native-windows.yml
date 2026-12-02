@@ -453,6 +453,8 @@ jobs:
           if($LASTEXITCODE){throw 'XYZ/CSV import behavior failed'}
           & $env:QA_PYTHON -B .github/qa/text-points/check_evidence.py $env:GSW_TEXT_POINT_EVIDENCE
           if($LASTEXITCODE){throw 'Independent point/viewport readback failed'}
+          ctest --test-dir native/build-ci -C Release --no-tests=error --verbose --output-log "$env:GSW_TEXT_POINT_EVIDENCE/window-fit.log" -R '^native_window_appearance_ja_JP$'
+          if($LASTEXITCODE){throw 'Localized model chooser did not preserve the user-selected window size'}
       - name: Retain XYZ CSV measurements and actual window captures
         if: ${{ !cancelled() && steps.text-points.outcome != 'skipped' }}
         uses: actions/upload-artifact@v7
