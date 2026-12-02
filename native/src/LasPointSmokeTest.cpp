@@ -119,8 +119,17 @@ bool runLasPointSmokeTest(MainWindow &w,const QString &path){
   if(!need(!cut.error.isEmpty()&&doc->sceneCollectionJson()==collection&&before==stages(),"truncated compressed input cannot terminate the real GUI or publish a layer"))return false;
   const auto pack=dir.filePath("survey.gsw"),moved=dir.filePath("moved/portable.gsw");
   QDir parent=QFileInfo(path).dir();
-  if(!need(doc->save(pack,&err)&&QFile::copy(pack,moved)&&parent.rename(QFileInfo(path).fileName(),"originals-away")&&w.openProjectFile(moved),"portable reopen without access to original LAS/LAZ: "+err))return false;
-  layer=active();if(!need(layer.id==id&&layer.intensityView&&layer.lasCloud==metadata&&loaded(layer)&&exportThrough(exporter,ModelExportFormat::Laz,out.filePath("after-reopen.laz"),languages),"original point attributes, intensity mode and re-export after reopen"))return false;
+  if(!need(doc->save(pack,&err)&&QFile::copy(pack,moved)&&QFile::copy(moved,out.filePath("portable.gsw")),"save and relocate the complete portable archive: "+err))return false;
+  const auto intermediate=active().path;
+  if(!need(parent.rename(QFileInfo(path).fileName(),"originals-away")&&w.openProjectFile(moved),"portable reopen without access to original LAS/LAZ: "+err))return false;
+  layer=active();
+  if(!need(layer.id==id&&layer.intensityView&&layer.lasCloud==metadata,"reopened active object retains ID, display mode and measurement metadata"))return false;
+  const bool ready=loaded(layer);
+  const QJsonObject reload{{"workingFileExists",QFileInfo::exists(layer.path)},{"surveyFileExists",QFileInfo::exists(QFileInfo(layer.path).dir().filePath("source.lasblob"))},
+    {"workspacePathChanged",layer.path!=intermediate},{"viewportMatchesReopenedFile",QFileInfo(v->scenePath())==QFileInfo(layer.path)},
+    {"viewportStillAtSaveSession",QFileInfo(v->scenePath())==QFileInfo(intermediate)},{"sourceExportable",v->exportableModelAvailable()},{"exportActionEnabled",exporter->isEnabled()}};
+  if(!put(out.filePath("reopen-state.json"),QJsonDocument(reload).toJson())||!need(ready,"viewport binds the reopened source instead of the preceding Save As session"))return false;
+  if(!need(exportThrough(exporter,ModelExportFormat::Laz,out.filePath("after-reopen.laz"),languages),"actual original-coordinate export from reopened portable survey"))return false;
   const auto plain=parent.filePath("originals-away/plain.ply");auto generic=openThrough(open,plain);
   if(!need(generic.error.isEmpty()&&loaded(active())&&exportThrough(exporter,ModelExportFormat::Laz,out.filePath("plain.laz"),languages),"non-LAS full source PLY can write real LAZ"))return false;
   const auto keep=out.filePath("generic-unchanged.las");if(!put(keep,"KEEP"))return false;

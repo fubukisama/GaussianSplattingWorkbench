@@ -59,6 +59,19 @@ def check(root,out,mode):
         need(np.array_equal(np.column_stack([working[n] for n in ("x","y","z")]),g.xyz) and
              np.array_equal(working["intensity"],g.intensity) and np.array_equal(working["classification"],g.classification),"display work cloud differs")
         ui=json.loads((out/"ui.json").read_text("utf8"))
+        from zipfile import ZipFile
+        with ZipFile(out/"portable.gsw") as archive:
+            manifest=json.loads(archive.read("project.json"));layers=manifest["sceneCollection"]
+            layer=next(v for v in layers["objects"] if v["id"]==layers["activeId"])
+            need(layer["lasCloud"]==ui["metadata"] and layer["intensityView"],"portable file lost active survey metadata")
+            def member(rel):
+                names=[n for n in archive.namelist() if n==rel or n.endswith("/"+rel)]
+                need(len(names)==1,"missing archived survey measurement");return archive.read(names[0])
+            work=member(layer["path"]);raw=member(layer["path"].rsplit("/",1)[0]+"/source.lasblob")
+            need(hashlib.sha256(raw).hexdigest()==layer["lasCloud"]["sourceSha256"] and raw==(root/"調査_測量.laz").read_bytes() and
+                 hashlib.sha256(work).hexdigest()==layer["lasCloud"]["workingSha256"] and work==(out/"display.ply").read_bytes(),"archived survey bytes differ")
+        reopened=json.loads((out/"reopen-state.json").read_bytes())
+        need(all(reopened[k] for k in ("workingFileExists","surveyFileExists","workspacePathChanged","viewportMatchesReopenedFile","sourceExportable","exportActionEnabled")) and not reopened["viewportStillAtSaveSession"],"viewport did not bind the reopened working file")
         need(ui["actualMenu"] and ui["actualDrop"] and ui["savedReopened"] and ui["cancelPreserved"] and ui["badPreserved"] and ui["displayMode"]==mode and ui["languages"] and ui["points"]==1271,"window suite not exercised")
         if mode=="resident":need(0<ui["boundedPreviewPoints"]<ui["points"],"test must distinguish sampled vertices from full exported input")
         im,gray=[np.asarray(Image.open(out/n).convert("RGB"),dtype=np.int16) for n in ("rgb.png","intensity.png")]

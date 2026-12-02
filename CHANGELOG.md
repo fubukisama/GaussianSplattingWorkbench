@@ -22,6 +22,8 @@ separate claims.
 
 ## 2026-12-03
 
+- **Re-export after reopening a survey project.** When Save As and Open rebind the same layer in quick succession, the viewport loads the newest working file. The visible point cloud and Export Model now refer to the relocated survey rather than the old session. [Prior observed source](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/176b724e0a2ad7616a57a4b56f6ba86103426e95).
+
 - **Safer LAS/LAZ input.** A truncated compressed survey is refused before decoding. A private background process handles external survey data; cancellation or a codec failure leaves the workbench, active layers and destination files intact. [Format notes](docs/LAS_POINT_CLOUDS.md) · [Original observed source](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/fea61f03cd96c90986ee9ef3b1b11bb7dad467ce). The codec ships with the application; the independent test reader is not needed on the desktop.
 
 ## 2026-12-02

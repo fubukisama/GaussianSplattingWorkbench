@@ -4710,8 +4710,22 @@ void NativeViewport::startSceneLoad(const QString &scenePath, const bool continu
               mScene->queuedPreviewPath.clear();
               if (!queued.isEmpty()) QTimer::singleShot(0, this, [this, weakScene, queued, count, integrity, generation]() {
                 const auto scene = weakScene.lock();
-                if (scene && scene == mProcessingScene && scene->mSceneGeneration == generation)
+                if (!scene || scene->mSceneGeneration != generation) return;
+                if (scene == mProcessingScene) {
                   setPreviewScene(queued, count, integrity);
+                  return;
+                }
+                // Save As and a subsequent Open can rebind the same persistent
+                // object to two different working files while the first load is
+                // still in flight. It is not a training observation: dispatch
+                // the latest queued file on the retained object, not the preview.
+                if (!mSceneStates.contains(scene) || queued == scene->mRequestedScenePath) return;
+                const bool active = scene == mScene;
+                QSignalBlocker backgroundSignals(this);
+                if (active) backgroundSignals.unblock();
+                QScopedValueRollback<std::shared_ptr<SceneState>> scope(mScene, scene);
+                QScopedValueRollback<bool> background(mRenderingInactiveScene, !active);
+                loadContinuousScene(queued, count, integrity);
               });
             }
             if (!data.isValid()) {

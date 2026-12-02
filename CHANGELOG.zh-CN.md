@@ -19,6 +19,8 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-03
 
+- **工程重开后可继续导出测量点云。** 另存后立即打开同一图层的新副本时，视口会载入最新的工作文件；可见点云和「导出模型」不再停留在旧会话。[此前实测的源码](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/176b724e0a2ad7616a57a4b56f6ba86103426e95)。
+
 - **损坏的 LAZ 不再带退出工作台。** 解码前先核对压缩分块表，在独立后台进程中处理外部测量数据；取消或编解码失败时不改变当前图层、工程和既有输出文件。[格式说明](docs/LAS_POINT_CLOUDS.md) · [首次发现问题的源码](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/fea61f03cd96c90986ee9ef3b1b11bb7dad467ce)。 编解码器随软件交付，桌面用户无需安装用于独立验收的 Python 工具。
 
 ## 2026-12-02
