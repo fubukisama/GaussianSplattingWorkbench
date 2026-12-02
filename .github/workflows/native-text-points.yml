@@ -1,0 +1,45 @@
+name: Native XYZ CSV Admission
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: Compare the original or current model input route
+        type: choice
+        required: true
+        options: [baseline, candidate]
+permissions:
+  contents: read
+jobs:
+  route:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+        with: {path: driver, persist-credentials: false}
+      - uses: actions/checkout@v7
+        with:
+          path: product
+          ref: ${{ inputs.phase == 'baseline' && '2b00eef5d31b1d667d3af32815afd5a1a61d120c' || github.sha }}
+          persist-credentials: false
+      - uses: jurplel/install-qt-action@v4
+        with: {version: '6.8.3', host: windows, target: desktop, arch: win64_msvc2022_64, cache: true}
+      - name: Exercise both native file routes
+        shell: pwsh
+        env: {PHASE: '${{ inputs.phase }}'}
+        run: |
+          $ErrorActionPreference='Stop'
+          cmake -S driver/.github/qa/text-points -B build -G 'Visual Studio 17 2022' -A x64 "-DPRODUCT:PATH=$PWD/product"
+          if($LASTEXITCODE){throw 'configure'}
+          cmake --build build --config Release --parallel
+          if($LASTEXITCODE){throw 'compile'}
+          $log=& ./build/Release/text_route.exe
+          $code=$LASTEXITCODE
+          $source=(git -C product rev-parse HEAD).Trim()
+          @{source=$source;driver=$env:GITHUB_SHA;phase=$env:PHASE;exitCode=$code;observed="$log"} | ConvertTo-Json | Set-Content text-route.json
+          if($env:PHASE -eq 'baseline'){
+            if($source -cne '2b00eef5d31b1d667d3af32815afd5a1a61d120c' -or $code -ne 31 -or "$log" -cne 'XYZ_CSV_BOTH_UNSUPPORTED'){throw 'old input limitation not observed'}
+          }elseif($source -cne $env:GITHUB_SHA -or $code -ne 0 -or "$log" -cne 'XYZ_CSV_BOTH_ADMITTED'){throw 'round-trip formats rejected'}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: text-point-admission, path: text-route.json, if-no-files-found: error}
