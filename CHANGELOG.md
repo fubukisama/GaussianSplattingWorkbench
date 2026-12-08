@@ -20,6 +20,10 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-08
+
+- **Camera photos fit the dock.** **View original** and double-clicking a camera card now show the whole archived photo at its aspect ratio, including when the dock is resized. Higher-resolution image data is still used; the original file and calibrated overlay are unchanged. [Source](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/98e6db0eab48dcf133ad706f047a92f624e552b7).
+
 ## 2026-12-03
 
 - **Re-export after reopening a survey project.** When Save As and Open rebind the same layer in quick succession, the viewport loads the newest working file. The visible point cloud and Export Model now refer to the relocated survey rather than the old session. [Prior observed source](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/176b724e0a2ad7616a57a4b56f6ba86103426e95).
