@@ -912,8 +912,9 @@ QString backendUnavailableMessage(const QString &repositoryRoot,
 }
 } // namespace
 
-MainWindow::MainWindow(QWidget *parent)
+MainWindow::MainWindow(QWidget *parent, PhotoLocationOpener photoLocationOpener)
     : QMainWindow(parent), mWorkspace(this), mProcessSupervisor(this) {
+  mPhotoLocationOpener = std::move(photoLocationOpener);
   const QStringList appArguments = qApp->arguments();
   mDiscardRecoveryOnDestruction =
       std::any_of(appArguments.cbegin(), appArguments.cend(),
@@ -4382,6 +4383,8 @@ void MainWindow::refreshAutomaticTheme() {
 void MainWindow::refreshThemePresentation() {
   // Rebuild theme-dependent icons only; never rebuild the project tree,
   // reconnect a worker or reload a scene when changing appearance.
+  if (mCameraPhotoLocation)
+    mCameraPhotoLocation->setIcon(workbenchIcon(WorkbenchIconId::OpenProject, palette()));
   const std::pair<QAction *, WorkbenchIconId> icons[] = {
       {mNewProjectAction, WorkbenchIconId::NewProject},
       {mOpenProjectAction, WorkbenchIconId::OpenProject},

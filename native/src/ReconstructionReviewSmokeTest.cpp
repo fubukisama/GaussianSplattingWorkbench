@@ -29,6 +29,7 @@
 #include <QListWidget>
 #include <QMenu>
 #include <QMouseEvent>
+#include <QMutex>
 #include <QPainter>
 #include <QPushButton>
 #include <QScrollArea>
@@ -38,11 +39,14 @@
 #include <QTableView>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QToolButton>
 #include <QWheelEvent>
 #include <array>
 #include <cstdio>
 #include <cmath>
 #include <functional>
+#include <memory>
+#include <type_traits>
 namespace gsw {
 namespace {
 bool wait(const std::function<bool()> &f){QElapsedTimer timer;timer.start();while(!f()&&timer.elapsed()<20000){QEventLoop loop;QTimer::singleShot(10,&loop,&QEventLoop::quit);loop.exec();}return f();}
@@ -505,6 +509,30 @@ bool mainCameraPhotos(const QString &fixtureRoot,const QString &python,const QSt
                !lock->isChecked(),"closing the overlay restores navigation without changing the model");
 }
 
+// Observe only the external OS location request. Photo association, byte
+// verification, controls and background completion are the real application.
+struct PhotoLocationRequests {
+  QMutex mutex;
+  QStringList paths;
+  QStringList snapshot() {
+    const QMutexLocker lock(&mutex);
+    return paths;
+  }
+};
+
+template<class Window>
+std::unique_ptr<Window> cameraPhotoWindow(const std::shared_ptr<PhotoLocationRequests> &requests) {
+  const std::function<bool(const QString &)> open = [requests](const QString &path) {
+    const QMutexLocker lock(&requests->mutex);
+    requests->paths.append(path);
+    return true;
+  };
+  if constexpr (std::is_constructible_v<Window, QWidget *, decltype(open)>)
+    return std::make_unique<Window>(nullptr, open);
+  else
+    return std::make_unique<Window>(); // Old product: the visible action is absent.
+}
+
 bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
                                const QString &evidence, const QString &backend) {
   QTemporaryDir project(QDir(fixtures).filePath(QStringLiteral("cp-XXXXXX")));
@@ -522,7 +550,7 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
   const auto model = checkpoint.filePath(QStringLiteral("point_cloud.ply"));
   const auto internal = QDir(outputStep).filePath(QStringLiteral("point_cloud.ply"));
   const auto name = testPhotoName(1);
-  const auto archive = QStringLiteral("source/originals/") + name;
+  const auto archive = QString::fromUtf8("source/originals/別/原图 写真.png");
   const auto registered = QStringLiteral("images/") + name;
   const QDir images(dataset);
   const QColor archiveInk(207, 43, 141), archiveCorner(33, 182, 88), registeredInk(18, 37, 229);
@@ -604,7 +632,9 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
   qputenv("GAUSSIAN_SPLATTING_CONDA_PREFIX",QFileInfo(python).absolutePath().toLocal8Bit());
 
   const auto reopen = [&](bool ambiguous) {
-    MainWindow window;
+    auto requests = std::make_shared<PhotoLocationRequests>();
+    auto holder = cameraPhotoWindow<MainWindow>(requests);
+    auto &window = *holder;
     window.resize(1050,730);
     window.show();
     auto *viewport = window.findChild<NativeViewport *>();
@@ -615,6 +645,7 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
     auto *photoView = dock ? dock->findChild<QScrollArea *>() : nullptr;
     auto *status = window.findChild<QLabel *>(QStringLiteral("cameraPhotoStatus"));
     auto *original = window.findChild<QPushButton *>(QStringLiteral("cameraPhotoOriginal"));
+    auto *location = window.findChild<QToolButton *>(QStringLiteral("cameraPhotoLocation"));
     auto *overlay = window.findChild<QAction *>(QStringLiteral("showCalibratedPhotoAction"));
     auto *opaque = window.findChild<QAction *>(QStringLiteral("calibratedPhotoOpacity100Action"));
     if (!check(viewport && gallery && list && pixels && photoView && status && original && overlay && opaque &&
@@ -673,7 +704,7 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
     const auto unlinked = [&] {
       QElapsedTimer stable; stable.start();
       return wait([&] {
-        if (original->isEnabled() || !pixels->pixmap().isNull() ||
+        if (original->isEnabled() || (location && location->isEnabled()) || !pixels->pixmap().isNull() ||
             status->text()!=cameraPhotoStatusText(CameraPhotoStatus::Unlinked) || overlayPixels()) {
           stable.restart();
           return false;
@@ -705,6 +736,19 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
     if (!evidence.isEmpty() && !photoView->grab().save(QDir(evidence).filePath(
             QStringLiteral("completed-checkpoint-%1-original-refit.png").arg(backend)))) return false;
     window.resize(windowSize);
+    if (!check(location && location->isVisible() && location->isEnabled() && !location->toolTip().isEmpty(),
+               "the verified camera photo has an enabled file location action")) return false;
+    const auto sourcePixmap = pixels->pixmap().cacheKey();
+    const auto target = viewport->viewTarget();
+    const auto angles = viewport->viewOrbitAngles();
+    const auto row = list->currentRow();
+    location->click();
+    if (!check(wait([&]{return location->isEnabled() && requests->snapshot()==QStringList{archiveFile};}) &&
+               pixels->pixmap().cacheKey()==sourcePixmap && viewport->viewTarget()==target &&
+               viewport->viewOrbitAngles()==angles && list->currentRow()==row,
+               "file location requests the exact verified archive without changing the preview or camera")) return false;
+    if (!evidence.isEmpty() && !dock->grab().save(QDir(evidence).filePath(
+          QStringLiteral("completed-checkpoint-%1-file-location.png").arg(backend)))) return false;
     if (!evidence.isEmpty() && !pixels->pixmap().save(QDir(evidence).filePath(
             QStringLiteral("completed-checkpoint-%1-original.png").arg(backend)))) return false;
     opaque->trigger();
@@ -716,6 +760,23 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
     if (!check(select(testPhotoName(0)) && unlinked(),
                "same-basename camera without an owning import record cannot borrow old original or overlay")) return false;
     overlay->setChecked(false);
+    if (!check(select(name) && wait([&]{return originalPixels() && location->isEnabled();}),
+               "reselect the exact original to observe file replacement")) return false;
+    QFile originalFile(archiveFile), replacement(images.filePath(registered));
+    if (!originalFile.open(QIODevice::ReadOnly) || !replacement.open(QIODevice::ReadOnly)) return false;
+    const QByteArray originalBytes = originalFile.readAll();
+    const QByteArray replacementBytes = replacement.readAll();
+    originalFile.close();
+    replacement.close();
+    if (originalBytes.isEmpty() || replacementBytes.isEmpty() || originalBytes==replacementBytes) return false;
+    const auto restoreArchive = qScopeGuard([&] { (void)write(archiveFile, originalBytes); });
+    if (!write(archiveFile, replacementBytes)) return false;
+    location->click();
+    if (!check(wait([&] {
+          return !location->isEnabled() &&
+                 status->text().contains(cameraPhotoStatusText(CameraPhotoStatus::Changed));
+        }) && requests->snapshot()==QStringList{archiveFile},
+        "a changed original cannot dispatch a file location request")) return false;
     std::fprintf(stderr,"Reconstruction review PASS: completed protected %s original and registered pixels after reopen\n",
                  qPrintable(backend));
     std::fflush(stderr);

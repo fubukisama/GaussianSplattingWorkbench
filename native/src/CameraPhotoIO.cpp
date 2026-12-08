@@ -121,34 +121,51 @@ QHash<QString, CameraPhotoReference> cameraPhotoReferences(const QJsonObject &re
   return result;
 }
 
-CameraPhotoRead readCameraPhoto(const CameraPhotoReference &reference, const QSize limit,
-                               const std::function<bool()> &cancelled, const QSize calibratedRaster) {
+namespace {
+CameraPhotoLocation checkPhotoFile(const CameraPhotoReference &reference,
+                                  const std::function<bool()> &cancelled, QByteArray *snapshot) {
   const auto stopped = [&] { return cancelled && cancelled(); };
   if (stopped()) return {{}, CameraPhotoStatus::Cancelled};
   if (!validCameraPhotoDigest(reference.sha256) ||
       !validCameraPhotoRelativePath(reference.relativePath)) return {};
-  const auto path = QDir(reference.datasetRoot).filePath(reference.relativePath);
+  const auto path = QDir(reference.datasetRoot).absoluteFilePath(reference.relativePath);
   if (!containedFile(reference.datasetRoot, reference.relativePath))
     return {{}, QFileInfo::exists(path) ? CameraPhotoStatus::Unreadable : CameraPhotoStatus::Missing};
   QFile file(path);
   if (!file.open(QIODevice::ReadOnly) || file.size() < 1 || file.size() > kLimitBytes)
     return {{}, CameraPhotoStatus::Unreadable};
-  // Decode the exact immutable bytes that passed the hash, not a reopened
-  // file or bytes read after a same-size in-place replacement.
+  // The viewer keeps the exact bytes that pass the hash; revealing the
+  // archive path does not need to copy the file or decode its pixels.
   QCryptographicHash hash(QCryptographicHash::Sha256);
-  QByteArray bytes;
-  bytes.reserve(file.size());
+  if (snapshot) snapshot->reserve(file.size());
+  qint64 total = 0;
   while (!file.atEnd()) {
     if (stopped()) return {{}, CameraPhotoStatus::Cancelled};
-    const auto block = file.read(std::min(qint64(1024 * 1024), kLimitBytes + 1 - bytes.size()));
-    if (block.isEmpty() || bytes.size() + block.size() > kLimitBytes) return {{}, CameraPhotoStatus::Unreadable};
+    const auto block = file.read(std::min(qint64(1024 * 1024), kLimitBytes + 1 - total));
+    if (block.isEmpty() || total + block.size() > kLimitBytes) return {{}, CameraPhotoStatus::Unreadable};
     hash.addData(block);
-    bytes.append(block);
+    total += block.size();
+    if (snapshot) snapshot->append(block);
   }
   if (stopped()) return {{}, CameraPhotoStatus::Cancelled};
   if (QString::fromLatin1(hash.result().toHex()) != reference.sha256 ||
       !containedFile(reference.datasetRoot, reference.relativePath))
     return {{}, CameraPhotoStatus::Changed};
+  return {path, CameraPhotoStatus::Available};
+}
+} // namespace
+
+CameraPhotoLocation verifyCameraPhotoLocation(const CameraPhotoReference &reference,
+                                              const std::function<bool()> &cancelled) {
+  return checkPhotoFile(reference, cancelled, nullptr);
+}
+
+CameraPhotoRead readCameraPhoto(const CameraPhotoReference &reference, const QSize limit,
+                               const std::function<bool()> &cancelled, const QSize calibratedRaster) {
+  // Decode only the immutable byte snapshot that passed verification.
+  QByteArray bytes;
+  const auto checked = checkPhotoFile(reference, cancelled, &bytes);
+  if (checked.status != CameraPhotoStatus::Available) return {{}, checked.status};
   QBuffer source(&bytes);
   if (!source.open(QIODevice::ReadOnly)) return {{}, CameraPhotoStatus::Unreadable};
   QImageReader reader(&source);
@@ -161,7 +178,7 @@ CameraPhotoRead readCameraPhoto(const CameraPhotoReference &reference, const QSi
     return {{}, CameraPhotoStatus::InvalidCalibration};
   reader.setScaledSize(dimensions.boundedTo(dimensions.scaled(limit, Qt::KeepAspectRatio)));
   auto image = reader.read();
-  if (stopped()) return {{}, CameraPhotoStatus::Cancelled};
+  if (cancelled && cancelled()) return {{}, CameraPhotoStatus::Cancelled};
   if (image.isNull()) return {{}, CameraPhotoStatus::Unreadable};
   return {std::move(image), CameraPhotoStatus::Available};
 }

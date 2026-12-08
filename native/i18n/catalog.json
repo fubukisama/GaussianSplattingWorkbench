@@ -125,6 +125,8 @@
   "数据划分": {"zh_CN":"数据划分","en_US":"Dataset split","ja_JP":"データの分割"},
   "逐图误差（px）": {"zh_CN":"逐图误差（px）","en_US":"Per-image error (px)","ja_JP":"画像ごとの誤差（px）"},
   "查看原图": {"zh_CN":"查看原图","en_US":"View original","ja_JP":"元画像を表示"},
+  "打开照片位置": {"zh_CN":"打开照片位置","en_US":"Show photo in folder","ja_JP":"写真の場所を開く"},
+  "无法打开照片所在位置。": {"zh_CN":"无法打开照片所在位置。","en_US":"Could not open the photo's location.","ja_JP":"写真の場所を開けませんでした。"},
   "定位相机": {"zh_CN":"定位相机","en_US":"Go to camera","ja_JP":"カメラ位置へ移動"},
   "返回原视角": {"zh_CN":"返回原视角","en_US":"Restore view","ja_JP":"元の視点に戻る"},
   "重新检查": {"zh_CN":"重新检查","en_US":"Inspect again","ja_JP":"再確認"},

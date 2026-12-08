@@ -1,10 +1,12 @@
 #include "MainWindow.h"
 
 #include "AppLanguage.h"
+#include "WorkbenchIcons.h"
 
 #include <QAction>
 #include <QActionGroup>
 #include <QCoreApplication>
+#include <QDesktopServices>
 #include <QDockWidget>
 #include <QDir>
 #include <QFileInfo>
@@ -18,16 +20,48 @@
 #include <QPixmap>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QScopeGuard>
 #include <QSignalBlocker>
 #include <QSizePolicy>
 #include <QThreadPool>
+#include <QToolButton>
+#include <QUrl>
 #include <QVBoxLayout>
 #include <QtConcurrent/QtConcurrentRun>
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#include <shlobj.h>
+#endif
 
 #include <utility>
 
 namespace gsw {
 namespace {
+
+bool openPhotoLocation(const QString &file) {
+#ifdef Q_OS_WIN
+  const HRESULT apartment = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+  if (FAILED(apartment)) return false;
+  const auto closeApartment = qScopeGuard([] { CoUninitialize(); });
+  const QString path = QDir::toNativeSeparators(file);
+  PIDLIST_ABSOLUTE item = nullptr;
+  SFGAOF attributes = 0;
+  const HRESULT parsed = SHParseDisplayName(reinterpret_cast<LPCWSTR>(path.utf16()), nullptr, &item,
+      SFGAO_FILESYSTEM | SFGAO_FOLDER | SFGAO_LINK, &attributes);
+  const auto freeItem = qScopeGuard([item] { CoTaskMemFree(item); });
+  if (FAILED(parsed) || !item || !(attributes & SFGAO_FILESYSTEM) ||
+      (attributes & (SFGAO_FOLDER | SFGAO_LINK))) return false;
+  // Zero child items means select the exact file passed as the absolute PIDL.
+  return SHOpenFolderAndSelectItems(item, 0, nullptr, 0) == S_OK;
+#else
+  return QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(file).absolutePath()));
+#endif
+}
+
+struct PhotoLocationResult final {
+  CameraPhotoStatus status = CameraPhotoStatus::Unlinked;
+  bool opened = false;
+};
 
 class CameraPhotoPreview final : public QLabel {
 public:
@@ -132,6 +166,13 @@ void MainWindow::createCameraPhotoDock() {
   mCameraViewOriginal = AppLanguage::text(new QPushButton(body), AppLanguage::source("查看原图"));
   mCameraViewOriginal->setObjectName(QStringLiteral("cameraPhotoOriginal"));
   buttons->addWidget(mCameraViewOriginal);
+  mCameraPhotoLocation = new QToolButton(body);
+  mCameraPhotoLocation->setObjectName(QStringLiteral("cameraPhotoLocation"));
+  mCameraPhotoLocation->setFocusPolicy(Qt::StrongFocus);
+  mCameraPhotoLocation->setIcon(workbenchIcon(WorkbenchIconId::OpenProject, palette()));
+  AppLanguage::bind(mCameraPhotoLocation, "toolTip", AppLanguage::source("打开照片位置"));
+  AppLanguage::bind(mCameraPhotoLocation, "accessibleName", AppLanguage::source("打开照片位置"));
+  buttons->addWidget(mCameraPhotoLocation);
   layout->addLayout(buttons);
   auto *scroll = new QScrollArea(body);
   mCameraPhotoImage = new CameraPhotoPreview(scroll);
@@ -198,6 +239,8 @@ void MainWindow::createCameraPhotoDock() {
   connect(mCameraPhotosList, &QListWidget::itemActivated, mCameraPhotoCallbacks, [locate](QListWidgetItem *) { locate(); });
   connect(mCameraViewOriginal, &QPushButton::clicked, mCameraPhotoCallbacks,
           [this] { inspectCameraPhoto(mCameraPhotoSelected, true); });
+  connect(mCameraPhotoLocation, &QToolButton::clicked, mCameraPhotoCallbacks,
+          [this] { revealCameraPhotoLocation(); });
   AppLanguage::onChanged(mCameraPhotoCallbacks, [this] {
     if (mCameraPhotoDock->isVisible()) {
       for (int i = 0; i < mCameraPhotosList->count(); ++i)
@@ -236,6 +279,8 @@ void MainWindow::refreshCameraPhotoCaption() {
   const auto ref = mViewport->cameraPhotoReference(mCameraPhotoSelected);
   mCameraLocatePose->setEnabled(mCameraPhotoSelected >= 0 && mCameraPhotoSelected < mViewport->cameraCount());
   mCameraViewOriginal->setEnabled(!ref.relativePath.isEmpty() && !mCameraPhotoPending);
+  mCameraPhotoLocation->setEnabled(!ref.relativePath.isEmpty() && !mCameraPhotoPending &&
+      mCameraPhotoStatus == CameraPhotoStatus::Available && !mCameraPhotoImage->pixmap().isNull());
   QString caption;
   if (mCameraPhotoInspection || mCameraPhotoPending)
     caption = QCoreApplication::translate("Workbench", "正在核对对应照片…");
@@ -255,6 +300,8 @@ void MainWindow::refreshCameraPhotoCaption() {
     else if (!ref.relativePath.isEmpty())
       caption += QLatin1Char('\n') + QCoreApplication::translate("Workbench",
           "按模型记录核对的标定数据集图像；可能不是未处理的相机原片。");
+    if (mCameraPhotoLocationFailed && mCameraPhotoStatus == CameraPhotoStatus::Available)
+      caption += QLatin1Char('\n') + QCoreApplication::translate("Workbench", "无法打开照片所在位置。");
   }
   mCameraPhotoCaption->setText(caption);
 }
@@ -268,6 +315,7 @@ void MainWindow::inspectCameraPhoto(qsizetype index, const bool original) {
     mCameraPhotoOriginalWatcher->removePaths(mCameraPhotoOriginalWatcher->files());
   mCameraPhotoImage->clear();
   mCameraPhotoPending = false;
+  mCameraPhotoLocationFailed = false;
   const auto ref = mViewport->cameraPhotoReference(index);
   mCameraPhotoStatus = ref.relativePath.isEmpty() ? CameraPhotoStatus::Unlinked : CameraPhotoStatus::Available;
   if (ref.relativePath.isEmpty() || !mCameraPhotoDock->isVisible()) {
@@ -297,6 +345,38 @@ void MainWindow::inspectCameraPhoto(qsizetype index, const bool original) {
   watcher->setFuture(QtConcurrent::run(mCameraPhotoReadPool, [ref,original,epoch,generation] {
     return readCameraPhoto(ref, original ? QSize(1280,900) : QSize(400,290),
         [epoch,generation] { return generation != epoch->load(); });
+  }));
+}
+
+void MainWindow::revealCameraPhotoLocation() {
+  const auto index = mCameraPhotoSelected;
+  const auto ref = mViewport->cameraPhotoReference(index);
+  if (!mCameraPhotoDock->isVisible() || !mCameraPhotoLocation->isEnabled() || ref.relativePath.isEmpty()) return;
+  const auto epoch = mCameraPhotoViewEpoch;
+  const auto generation = ++*epoch;
+  mCameraPhotoPending = true;
+  mCameraPhotoLocationFailed = false;
+  refreshCameraPhotoCaption();
+  auto *watcher = new QFutureWatcher<PhotoLocationResult>(this);
+  connect(watcher, &QFutureWatcher<PhotoLocationResult>::finished, mCameraPhotoCallbacks,
+      [this,watcher,generation,ref,index] {
+        watcher->deleteLater();
+        if (generation != mCameraPhotoViewEpoch->load() || index != mCameraPhotoSelected ||
+            ref != mViewport->cameraPhotoReference(index) || !mCameraPhotoDock->isVisible()) return;
+        mCameraPhotoPending = false;
+        const auto result = watcher->future().resultCount() > 0 ? watcher->result() : PhotoLocationResult{};
+        mCameraPhotoStatus = result.status;
+        mCameraPhotoLocationFailed = result.status == CameraPhotoStatus::Available && !result.opened;
+        if (result.status != CameraPhotoStatus::Available) mCameraPhotoImage->clear();
+        refreshCameraPhotoCaption();
+      });
+  const auto opener = mPhotoLocationOpener ? mPhotoLocationOpener : PhotoLocationOpener(openPhotoLocation);
+  watcher->setFuture(QtConcurrent::run(mCameraPhotoReadPool, [ref,epoch,generation,opener] {
+    const auto stopped = [epoch,generation] { return generation != epoch->load(); };
+    const auto verified = verifyCameraPhotoLocation(ref, stopped);
+    return PhotoLocationResult{verified.status,
+        verified.status == CameraPhotoStatus::Available && !verified.absolutePath.isEmpty() &&
+        !stopped() && opener(verified.absolutePath)};
   }));
 }
 

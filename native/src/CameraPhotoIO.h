@@ -24,6 +24,10 @@ struct CameraPhotoRead final {
   QImage pixels;
   CameraPhotoStatus status = CameraPhotoStatus::Unlinked;
 };
+struct CameraPhotoLocation final {
+  QString absolutePath;
+  CameraPhotoStatus status = CameraPhotoStatus::Unlinked;
+};
 
 [[nodiscard]] bool validCameraPhotoDigest(const QString &digest);
 [[nodiscard]] bool validCameraPhotoRelativePath(const QString &path);
@@ -31,6 +35,8 @@ struct CameraPhotoRead final {
     CameraPhotoRole role = CameraPhotoRole::Original);
 [[nodiscard]] CameraPhotoRead readCameraPhoto(const CameraPhotoReference &reference, QSize limit,
     const std::function<bool()> &cancelled = {}, QSize calibratedRaster = {});
+[[nodiscard]] CameraPhotoLocation verifyCameraPhotoLocation(const CameraPhotoReference &reference,
+    const std::function<bool()> &cancelled = {});
 [[nodiscard]] QString cameraPhotoStatusText(CameraPhotoStatus status);
 
 } // namespace gsw

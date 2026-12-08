@@ -15,6 +15,7 @@
 #include <QSize>
 #include <QStringList>
 
+#include <functional>
 #include <memory>
 #include <optional>
 
@@ -40,6 +41,7 @@ class QTabWidget;
 class QTimer;
 class QThreadPool;
 class QToolBar;
+class QToolButton;
 class QTreeWidget;
 
 namespace gsw {
@@ -56,7 +58,8 @@ class MainWindow final : public QMainWindow {
   Q_OBJECT
 
 public:
-  explicit MainWindow(QWidget *parent = nullptr);
+  using PhotoLocationOpener = std::function<bool(const QString &)>;
+  explicit MainWindow(QWidget *parent = nullptr, PhotoLocationOpener photoLocationOpener = {});
   ~MainWindow() override;
   bool openProjectFile(const QString &filePath);
   bool importSceneFile(const QString &filePath);
@@ -154,6 +157,7 @@ private:
   void refreshCameraPhotoBinding(bool newTrajectory = false);
   void rebuildCameraPhotoList();
   void inspectCameraPhoto(qsizetype index, bool original);
+  void revealCameraPhotoLocation();
   void refreshCameraPhotoCaption();
   void createTaskDock();
   void createStatusBar();
@@ -386,6 +390,7 @@ private:
   QLabel *mCameraPhotoCaption = nullptr;
   QLabel *mCameraPhotoImage = nullptr;
   QPushButton *mCameraViewOriginal = nullptr;
+  QToolButton *mCameraPhotoLocation = nullptr;
   QPushButton *mCameraLocatePose = nullptr;
   QThreadPool *mCameraPhotoReadPool = nullptr;
   QFileSystemWatcher *mCameraPhotoOriginalWatcher = nullptr;
@@ -395,10 +400,12 @@ private:
   qsizetype mCameraPhotoSelected = -1;
   CameraPhotoStatus mCameraPhotoStatus = CameraPhotoStatus::Unlinked;
   bool mCameraPhotoPending = false;
+  bool mCameraPhotoLocationFailed = false;
   bool mCameraPhotoLegacy = false;
   bool mCameraPhotoTaskOriginals = false;
   std::shared_ptr<std::atomic<quint64>> mCameraPhotoViewEpoch =
       std::make_shared<std::atomic<quint64>>(0);
+  PhotoLocationOpener mPhotoLocationOpener;
   QAction *mTaskPreviewAction = nullptr;
   QAction *mPausePreviewAction = nullptr;
   QAction *mInspectAction = nullptr;
