@@ -6,10 +6,10 @@ on:
   workflow_dispatch:
     inputs:
       suite:
-        description: Exact camera cards, training originals, calibrated overlay, or original-photo fit gate
+        description: Exact camera cards, training originals, calibrated overlay, original-photo fit, or file location gate
         type: choice
         default: camera-cards
-        options: [camera-cards, task-preview-red, task-preview-green, labels-overlay-red, labels-overlay-green, completed-checkpoint, original-photo-fit]
+        options: [camera-cards, task-preview-red, task-preview-green, labels-overlay-red, labels-overlay-green, completed-checkpoint, original-photo-fit, photo-file-location]
       candidate:
         description: Unreferenced product commit directly extending the dispatch source
         type: string
@@ -76,10 +76,16 @@ jobs:
           $calibrated = $env:SUITE -cin @('labels-overlay-red', 'labels-overlay-green')
           $checkpoint = $env:SUITE -ceq 'completed-checkpoint'
           $photoFit = $env:SUITE -ceq 'original-photo-fit'
+          $photoLocation = $env:SUITE -ceq 'photo-file-location'
           $allowed = if ($taskPreview) { @('native/src/ProcessingCompletionSmokeTest.cpp') }
                      else { @('native/src/ReconstructionReviewSmokeTest.cpp') }
           $allowed = @($allowed)
-          if ($photoFit) {
+          if ($photoLocation) {
+            if ($env:CASE -ceq 'candidate') {
+              $allowed += @('native/src/CameraPhotoIO.cpp','native/src/CameraPhotoIO.h',
+                'native/src/MainWindow.cpp','native/src/MainWindow.h','native/src/MainWindowCameraPhotos.cpp','native/i18n/catalog.json')
+            }
+          } elseif ($photoFit) {
             if ($env:CASE -ceq 'candidate') { $allowed += 'native/src/MainWindowCameraPhotos.cpp' }
           } elseif ($checkpoint -and $env:CASE -ceq 'candidate') {
             $allowed += @('native/src/MainWindow.cpp','CHANGELOG.md','CHANGELOG.zh-CN.md','CHANGELOG.ja.md')
@@ -208,7 +214,7 @@ jobs:
           $targets = @('GaussianSceneWorkbench')
           if ($env:SUITE -cin @('task-preview-red', 'task-preview-green', 'labels-overlay-green')) {
             $targets += 'gsw_process_output_fixture'
-          } elseif ($env:CASE -ceq 'candidate' -and $env:SUITE -cnotin @('completed-checkpoint', 'original-photo-fit')) {
+          } elseif ($env:CASE -ceq 'candidate' -and $env:SUITE -cnotin @('completed-checkpoint', 'original-photo-fit', 'photo-file-location')) {
             $targets += @('gsw_camera_trajectory_tests','gsw_native_viewport_locale_tests')
           }
           cmake --build "$build" --config Release --parallel --target @targets 2>&1 |
@@ -232,7 +238,7 @@ jobs:
           $evidence = $env:GSW_CAMERA_EVIDENCE
           $taskPreview = $env:SUITE -cin @('task-preview-red', 'task-preview-green')
           $names = @('native_reconstruction_review')
-          if ($env:SUITE -cin @('completed-checkpoint', 'original-photo-fit')) {
+          if ($env:SUITE -cin @('completed-checkpoint', 'original-photo-fit', 'photo-file-location')) {
             if ($env:CASE -ceq 'candidate') { $names += 'native_reconstruction_review_contracts' }
           } elseif ($env:SUITE -ceq 'labels-overlay-green') {
             $names += @('native_processing_completion', 'native_reconstruction_review_contracts')
@@ -257,7 +263,16 @@ jobs:
             throw 'Missing or unexpected camera test cases'
           }
           $log = Get-Content -Raw -LiteralPath "$evidence/ctest.log"
-          if ($env:SUITE -ceq 'original-photo-fit' -and $env:CASE -ceq 'witness') {
+          if ($env:SUITE -ceq 'photo-file-location' -and $env:CASE -ceq 'witness') {
+            if ($exit -eq 0 -or $null -eq $cases[0].SelectSingleNode('failure') -or
+                !$log.Contains('Reconstruction review PASS: resizing the dock refits the same original without scrollbars') -or
+                !$log.Contains('Reconstruction review FAIL: the verified camera photo has an enabled file location action') -or
+                $log -cmatch 'Reconstruction review FAIL: (?!the verified camera photo has an enabled file location action)') {
+              throw 'Missing old-product photo-location witness'
+            }
+            'REPRODUCED_RED (verified photo displayed, file location action missing)' |
+              Set-Content -LiteralPath "$evidence/outcome.txt" -Encoding utf8
+          } elseif ($env:SUITE -ceq 'original-photo-fit' -and $env:CASE -ceq 'witness') {
             if ($exit -eq 0 -or $null -eq $cases[0].SelectSingleNode('failure') -or
                 !$log.Contains('Reconstruction review PASS: View Original reads the archive, not input, registered or current-project pixels') -or
                 !$log.Contains('Reconstruction review FAIL: View Original fits the entire archive in the dock without scrollbars') -or
@@ -306,7 +321,7 @@ jobs:
             if ($exit -ne 0 -or $report.SelectNodes('//testcase/failure | //testcase/skipped').Count -ne 0) {
               throw 'Camera/viewport candidate failed or skipped an expected case'
             }
-            if ($env:SUITE -cin @('completed-checkpoint', 'original-photo-fit')) {
+            if ($env:SUITE -cin @('completed-checkpoint', 'original-photo-fit', 'photo-file-location')) {
               foreach ($backend in @('3dgs','2dgs')) {
                 if (!$log.Contains("Reconstruction review PASS: completed protected $backend original and registered pixels after reopen")) {
                   throw "Missing completed protected checkpoint UI result: $backend"
@@ -320,6 +335,12 @@ jobs:
               if ([regex]::Matches($log, 'Reconstruction review PASS: View Original fits the entire archive in the dock without scrollbars').Count -ne 2 -or
                   [regex]::Matches($log, 'Reconstruction review PASS: resizing the dock refits the same original without scrollbars').Count -ne 2) {
                 throw 'Missing actual fitted and resized photo panel results for both backends'
+              }
+            }
+            if ($env:SUITE -ceq 'photo-file-location') {
+              if ([regex]::Matches($log, 'Reconstruction review PASS: file location requests the exact verified archive without changing the preview or camera').Count -ne 2 -or
+                  [regex]::Matches($log, 'Reconstruction review PASS: a changed original cannot dispatch a file location request').Count -ne 2) {
+                throw 'Both Gaussian backends must locate exactly the verified original and reject a replacement'
               }
             }
             if ($env:SUITE -ceq 'task-preview-green') {
