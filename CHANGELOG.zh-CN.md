@@ -19,6 +19,8 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-08
 
+- **打开照片位置。** 在「相机照片」侧栏选中照片，点击「查看原图」旁的文件夹图标，即可在资源管理器中选中这台相机绑定的照片。训练任务定位到已核实的原图档案；照片缺失或被替换时，不打开同名文件。预览、模型和照片文件保持不变。[源码](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/a9e135d2f22b314592d265826b99fa56f7d1a252)。
+
 - **相机原图适应侧栏。** 点击「查看原图」或双击相机牌时，按原比例显示完整照片；调整侧栏大小也不会把照片裁成局部。仍使用更清晰的图像数据，原图文件和标定照片叠加不变。[源码](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/98e6db0eab48dcf133ad706f047a92f624e552b7)。
 
 ## 2026-12-03

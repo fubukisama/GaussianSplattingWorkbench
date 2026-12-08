@@ -22,6 +22,8 @@ separate claims.
 
 ## 2026-12-08
 
+- **Show a camera photo in its folder.** In the Camera Photos dock, select the photo, then click the folder icon beside **View original**. Windows Explorer selects the file bound to that camera (the archived original for a training task). Missing or replaced photos do not open a different file. The preview, model and photo bytes stay unchanged. [Source](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/a9e135d2f22b314592d265826b99fa56f7d1a252).
+
 - **Camera photos fit the dock.** **View original** and double-clicking a camera card now show the whole archived photo at its aspect ratio, including when the dock is resized. Higher-resolution image data is still used; the original file and calibrated overlay are unchanged. [Source](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/98e6db0eab48dcf133ad706f047a92f624e552b7).
 
 ## 2026-12-03
