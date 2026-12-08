@@ -6,10 +6,10 @@ on:
   workflow_dispatch:
     inputs:
       suite:
-        description: Exact camera cards, training originals, or calibrated camera overlay gate
+        description: Exact camera cards, training originals, calibrated overlay, or original-photo fit gate
         type: choice
         default: camera-cards
-        options: [camera-cards, task-preview-red, task-preview-green, labels-overlay-red, labels-overlay-green, completed-checkpoint]
+        options: [camera-cards, task-preview-red, task-preview-green, labels-overlay-red, labels-overlay-green, completed-checkpoint, original-photo-fit]
       candidate:
         description: Unreferenced product commit directly extending the dispatch source
         type: string
@@ -75,10 +75,13 @@ jobs:
           $taskPreview = $env:SUITE -cin @('task-preview-red', 'task-preview-green')
           $calibrated = $env:SUITE -cin @('labels-overlay-red', 'labels-overlay-green')
           $checkpoint = $env:SUITE -ceq 'completed-checkpoint'
+          $photoFit = $env:SUITE -ceq 'original-photo-fit'
           $allowed = if ($taskPreview) { @('native/src/ProcessingCompletionSmokeTest.cpp') }
                      else { @('native/src/ReconstructionReviewSmokeTest.cpp') }
           $allowed = @($allowed)
-          if ($checkpoint -and $env:CASE -ceq 'candidate') {
+          if ($photoFit) {
+            if ($env:CASE -ceq 'candidate') { $allowed += 'native/src/MainWindowCameraPhotos.cpp' }
+          } elseif ($checkpoint -and $env:CASE -ceq 'candidate') {
             $allowed += @('native/src/MainWindow.cpp','CHANGELOG.md','CHANGELOG.zh-CN.md','CHANGELOG.ja.md')
           } elseif ($calibrated -and $env:CASE -ceq 'candidate') {
             $allowed += @(
@@ -205,7 +208,7 @@ jobs:
           $targets = @('GaussianSceneWorkbench')
           if ($env:SUITE -cin @('task-preview-red', 'task-preview-green', 'labels-overlay-green')) {
             $targets += 'gsw_process_output_fixture'
-          } elseif ($env:CASE -ceq 'candidate' -and $env:SUITE -cne 'completed-checkpoint') {
+          } elseif ($env:CASE -ceq 'candidate' -and $env:SUITE -cnotin @('completed-checkpoint', 'original-photo-fit')) {
             $targets += @('gsw_camera_trajectory_tests','gsw_native_viewport_locale_tests')
           }
           cmake --build "$build" --config Release --parallel --target @targets 2>&1 |
@@ -229,7 +232,7 @@ jobs:
           $evidence = $env:GSW_CAMERA_EVIDENCE
           $taskPreview = $env:SUITE -cin @('task-preview-red', 'task-preview-green')
           $names = @('native_reconstruction_review')
-          if ($env:SUITE -ceq 'completed-checkpoint') {
+          if ($env:SUITE -cin @('completed-checkpoint', 'original-photo-fit')) {
             if ($env:CASE -ceq 'candidate') { $names += 'native_reconstruction_review_contracts' }
           } elseif ($env:SUITE -ceq 'labels-overlay-green') {
             $names += @('native_processing_completion', 'native_reconstruction_review_contracts')
@@ -254,7 +257,17 @@ jobs:
             throw 'Missing or unexpected camera test cases'
           }
           $log = Get-Content -Raw -LiteralPath "$evidence/ctest.log"
-          if ($env:SUITE -ceq 'completed-checkpoint' -and $env:CASE -ceq 'witness') {
+          if ($env:SUITE -ceq 'original-photo-fit' -and $env:CASE -ceq 'witness') {
+            if ($exit -eq 0 -or $null -eq $cases[0].SelectSingleNode('failure') -or
+                !$log.Contains('Reconstruction review PASS: View Original reads the archive, not input, registered or current-project pixels') -or
+                !$log.Contains('Reconstruction review FAIL: View Original fits the entire archive in the dock without scrollbars') -or
+                $log -cnotmatch 'ORIGINAL_PHOTO_DOCK .*(scroll_x=[1-9]\d*|scroll_y=[1-9]\d*)' -or
+                $log -cmatch 'Reconstruction review FAIL: (?!View Original fits the entire archive in the dock without scrollbars)') {
+              throw 'The original-photo overflow was not isolated on the baseline'
+            }
+            'REPRODUCED_RED (View Original overflowed the visible camera-photo panel)' |
+              Set-Content -LiteralPath "$evidence/outcome.txt" -Encoding utf8
+          } elseif ($env:SUITE -ceq 'completed-checkpoint' -and $env:CASE -ceq 'witness') {
             if ($exit -eq 0 -or $null -eq $cases[0].SelectSingleNode('failure') -or
                 !$log.Contains('Reconstruction review PASS: reopened protected completion displays its owned camera poses') -or
                 !$log.Contains('Reconstruction review FAIL: completed checkpoint opens its verified archived original') -or
@@ -293,7 +306,7 @@ jobs:
             if ($exit -ne 0 -or $report.SelectNodes('//testcase/failure | //testcase/skipped').Count -ne 0) {
               throw 'Camera/viewport candidate failed or skipped an expected case'
             }
-            if ($env:SUITE -ceq 'completed-checkpoint') {
+            if ($env:SUITE -cin @('completed-checkpoint', 'original-photo-fit')) {
               foreach ($backend in @('3dgs','2dgs')) {
                 if (!$log.Contains("Reconstruction review PASS: completed protected $backend original and registered pixels after reopen")) {
                   throw "Missing completed protected checkpoint UI result: $backend"
@@ -301,6 +314,12 @@ jobs:
               }
               if (!$log.Contains('Reconstruction review PASS: competing protected completion leaves photos unlinked')) {
                 throw 'Missing ambiguity guard at the real photo and overlay controls'
+              }
+            }
+            if ($env:SUITE -ceq 'original-photo-fit') {
+              if ([regex]::Matches($log, 'Reconstruction review PASS: View Original fits the entire archive in the dock without scrollbars').Count -ne 2 -or
+                  [regex]::Matches($log, 'Reconstruction review PASS: resizing the dock refits the same original without scrollbars').Count -ne 2) {
+                throw 'Missing actual fitted and resized photo panel results for both backends'
               }
             }
             if ($env:SUITE -ceq 'task-preview-green') {
