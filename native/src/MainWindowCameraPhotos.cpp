@@ -14,10 +14,12 @@
 #include <QLabel>
 #include <QListWidget>
 #include <QMenu>
+#include <QPainter>
 #include <QPixmap>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSignalBlocker>
+#include <QSizePolicy>
 #include <QThreadPool>
 #include <QVBoxLayout>
 #include <QtConcurrent/QtConcurrentRun>
@@ -25,6 +27,35 @@
 #include <utility>
 
 namespace gsw {
+namespace {
+
+class CameraPhotoPreview final : public QLabel {
+public:
+  explicit CameraPhotoPreview(QWidget *parent) : QLabel(parent) {
+    // The dock owns the available space, not the dimensions of the decoded
+    // thumbnail or original. The scroll area can always shrink this label.
+    setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+  }
+
+protected:
+  void paintEvent(QPaintEvent *event) override {
+    QFrame::paintEvent(event);
+    const QPixmap photo = pixmap();
+    const QRectF area(contentsRect());
+    if (photo.isNull() || area.isEmpty()) return;
+
+    const QSizeF original = photo.deviceIndependentSize();
+    const QSizeF fit = original.scaled(area.size(), Qt::KeepAspectRatio).boundedTo(original);
+    const QRectF target(area.x() + (area.width() - fit.width()) / 2,
+                        area.y() + (area.height() - fit.height()) / 2,
+                        fit.width(), fit.height());
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform);
+    painter.drawPixmap(target, photo, QRectF(photo.rect()));
+  }
+};
+
+} // namespace
 
 void MainWindow::addCalibratedPhotoMenu(QMenu *cameraMenu) {
   auto *menu = AppLanguage::text(cameraMenu->addMenu(QString()), AppLanguage::source("照片叠加"), "title");
@@ -103,7 +134,7 @@ void MainWindow::createCameraPhotoDock() {
   buttons->addWidget(mCameraViewOriginal);
   layout->addLayout(buttons);
   auto *scroll = new QScrollArea(body);
-  mCameraPhotoImage = new QLabel(scroll);
+  mCameraPhotoImage = new CameraPhotoPreview(scroll);
   mCameraPhotoImage->setObjectName(QStringLiteral("cameraPhotoPixels"));
   mCameraPhotoImage->setAlignment(Qt::AlignCenter);
   scroll->setWidget(mCameraPhotoImage);
@@ -257,7 +288,6 @@ void MainWindow::inspectCameraPhoto(qsizetype index, const bool original) {
       const auto path = QDir(ref.datasetRoot).filePath(ref.relativePath);
       if (mCameraPhotoOriginalWatcher->addPath(path)) {
         mCameraPhotoImage->setPixmap(QPixmap::fromImage(result.pixels));
-        mCameraPhotoImage->adjustSize();
       } else {
         mCameraPhotoStatus = QFileInfo(path).isFile() ? CameraPhotoStatus::Unreadable : CameraPhotoStatus::Missing;
       }

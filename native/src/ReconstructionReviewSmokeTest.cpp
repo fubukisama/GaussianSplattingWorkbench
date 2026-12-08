@@ -16,6 +16,7 @@
 #include <QDateTime>
 #include <QDir>
 #include <QDirIterator>
+#include <QDockWidget>
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
@@ -28,7 +29,10 @@
 #include <QListWidget>
 #include <QMenu>
 #include <QMouseEvent>
+#include <QPainter>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QSpinBox>
 #include <QScopeGuard>
 #include <QTableView>
@@ -521,12 +525,21 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
   const auto archive = QStringLiteral("source/originals/") + name;
   const auto registered = QStringLiteral("images/") + name;
   const QDir images(dataset);
-  const QColor archiveInk(207, 43, 141), registeredInk(18, 37, 229);
+  const QColor archiveInk(207, 43, 141), archiveCorner(33, 182, 88), registeredInk(18, 37, 229);
   QImage photo(64, 48, QImage::Format_RGB32);
   const auto savePhoto = [&](const QString &absolute, const QColor &ink) {
     photo.fill(ink);
     return QDir().mkpath(QFileInfo(absolute).absolutePath()) && photo.save(absolute);
   };
+  // The archived camera image is deliberately much larger than the dock and
+  // its separately calibrated raster. Its far corner must stay in view.
+  QImage archivePhoto(1800, 1350, QImage::Format_RGB32);
+  archivePhoto.fill(archiveInk);
+  {
+    QPainter painter(&archivePhoto);
+    painter.fillRect(1350, 1012, 450, 338, archiveCorner);
+  }
+  const auto archiveFile = images.filePath(archive);
   QByteArray splats = "ply\nformat ascii 1.0\nelement vertex 4\n"
       "property float x\nproperty float y\nproperty float z\n"
       "property float f_dc_0\nproperty float f_dc_1\nproperty float f_dc_2\n"
@@ -548,7 +561,7 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
   }
   const auto outputCameras = QDir(output).filePath(QStringLiteral("cameras.json"));
   if (!check(fixture(dataset) && QDir().mkpath(outputStep) && QDir().mkpath(checkpoint.absolutePath()) &&
-             savePhoto(images.filePath(archive), archiveInk) &&
+             QDir().mkpath(QFileInfo(archiveFile).absolutePath()) && archivePhoto.save(archiveFile) &&
              savePhoto(images.filePath(registered), registeredInk) &&
              savePhoto(images.filePath(QStringLiteral("input/") + name), Qt::yellow) &&
              savePhoto(QDir(unrelated).filePath(archive), Qt::cyan) && write(internal, splats) &&
@@ -598,11 +611,13 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
     auto *gallery = window.findChild<QAction *>(QStringLiteral("cameraPhotoListAction"));
     auto *list = window.findChild<QListWidget *>(QStringLiteral("cameraPhotosList"));
     auto *pixels = window.findChild<QLabel *>(QStringLiteral("cameraPhotoPixels"));
+    auto *dock = window.findChild<QDockWidget *>(QStringLiteral("cameraPhotoDock"));
+    auto *photoView = dock ? dock->findChild<QScrollArea *>() : nullptr;
     auto *status = window.findChild<QLabel *>(QStringLiteral("cameraPhotoStatus"));
     auto *original = window.findChild<QPushButton *>(QStringLiteral("cameraPhotoOriginal"));
     auto *overlay = window.findChild<QAction *>(QStringLiteral("showCalibratedPhotoAction"));
     auto *opaque = window.findChild<QAction *>(QStringLiteral("calibratedPhotoOpacity100Action"));
-    if (!check(viewport && gallery && list && pixels && status && original && overlay && opaque &&
+    if (!check(viewport && gallery && list && pixels && photoView && status && original && overlay && opaque &&
          window.openProjectFile(file) && wait([&]{
            return viewport->cameraCount()==2 && !viewport->displayingProcessingPreview() &&
                   viewport->gaussianRenderingAvailable() && overlay->isEnabled();
@@ -619,6 +634,26 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
     const auto originalPixels = [&] {
       return original->isEnabled() && !pixels->pixmap().isNull() &&
           pixels->pixmap().toImage().pixelColor(0,0)==archiveInk;
+    };
+    const auto fittedOriginal = [&] {
+      if (!originalPixels() || photoView->horizontalScrollBar()->maximum() != 0 ||
+          photoView->verticalScrollBar()->maximum() != 0)
+        return false;
+      const QImage frame = photoView->viewport()->grab().toImage();
+      if (frame.isNull()) return false;
+      // Inspect the actual visible frame, not the pixmap's uncropped bytes.
+      const QSizeF fit = QSizeF(4, 3).scaled(QSizeF(frame.size()), Qt::KeepAspectRatio);
+      const auto colorAt = [&](double x, double y) {
+        return frame.pixelColor(qRound((frame.width() - fit.width()) / 2 + fit.width() * x),
+                                qRound((frame.height() - fit.height()) / 2 + fit.height() * y));
+      };
+      const auto near = [](const QColor &actual, const QColor &expected) {
+        return std::abs(actual.red()-expected.red()) <= 4 &&
+               std::abs(actual.green()-expected.green()) <= 4 &&
+               std::abs(actual.blue()-expected.blue()) <= 4;
+      };
+      return near(colorAt(.12,.12), archiveInk) && near(colorAt(.88,.12), archiveInk) &&
+             near(colorAt(.12,.88), archiveInk) && near(colorAt(.88,.88), archiveCorner);
     };
     const auto overlayPixels = [&] {
       const auto frame = viewport->grabFramebuffer();
@@ -654,6 +689,22 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
     if (!check(wait(originalPixels), "completed checkpoint opens its verified archived original")) return false;
     original->click();
     if (!check(wait(originalPixels), "View Original reads the archive, not input, registered or current-project pixels")) return false;
+    const bool fits = wait(fittedOriginal);
+    const QSize shown = photoView->viewport()->size();
+    const QSize raw = pixels->pixmap().size();
+    std::fprintf(stderr, "ORIGINAL_PHOTO_DOCK %s pane=%dx%d decoded=%dx%d scroll_x=%d scroll_y=%d\n",
+                 qPrintable(backend), shown.width(), shown.height(), raw.width(), raw.height(),
+                 photoView->horizontalScrollBar()->maximum(), photoView->verticalScrollBar()->maximum());
+    if (!evidence.isEmpty() && !photoView->grab().save(QDir(evidence).filePath(
+            QStringLiteral("completed-checkpoint-%1-original-fit.png").arg(backend)))) return false;
+    if (!check(fits, "View Original fits the entire archive in the dock without scrollbars")) return false;
+    const QSize windowSize = window.size();
+    window.resize(windowSize.width(), windowSize.height() - 140);
+    if (!check(wait([&]{return photoView->viewport()->height() < shown.height() && fittedOriginal();}),
+               "resizing the dock refits the same original without scrollbars")) return false;
+    if (!evidence.isEmpty() && !photoView->grab().save(QDir(evidence).filePath(
+            QStringLiteral("completed-checkpoint-%1-original-refit.png").arg(backend)))) return false;
+    window.resize(windowSize);
     if (!evidence.isEmpty() && !pixels->pixmap().save(QDir(evidence).filePath(
             QStringLiteral("completed-checkpoint-%1-original.png").arg(backend)))) return false;
     opaque->trigger();
