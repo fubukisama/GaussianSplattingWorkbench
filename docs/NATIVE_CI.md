@@ -1,5 +1,41 @@
 # Native CI and security detection / 原生持续集成与安全检测 / ネイティブ CI とセキュリティ検出
 
+## Acceptance lanes / 验收分流 / 受入検証の振り分け
+
+**简体中文：** 推送到 `main` 或提交针对 `main` 的 PR 时，CI 比较实际构建的 Git 树。
+只修改已审核的 `AppTheme`、`WorkbenchIcons` 文件（可以同时更新对应发布说明），
+才进入界面专项：在真实 Windows 上验证主题、图标和中英日即时语言行为，并保留同源包、
+Setup、固定入口升级和回退检查。产物明确标记 `scoped-ui-local`，不作为公开发布依据。
+仅修改已知 README／CHANGELOG 不触发原生构建。新增／删除／改名、共享翻译目录、窗口或
+渲染核心、训练、工程格式、安装、更新、安全、CI 本身，以及混合或无法核对的变更，走全量。
+
+**English:** Main pushes and PRs to main are classified from the actual Git tree
+being built. Only edits to the audited `AppTheme` and `WorkbenchIcons` files,
+optionally with accompanying changelog or README edits, take the UI lane. It
+checks real Windows theme, icons and live EN/zh-CN/ja language behavior while
+retaining exact-source packaging, Setup and stable-entry upgrade/rollback
+checks. `scoped-ui-local` artifacts are not release evidence. Known README and
+changelog-only edits do not build the app. Added, deleted, renamed, shared,
+critical, mixed and unclassifiable changes keep the full suite.
+
+**日本語：** `main` への push と PR は、実際にビルドする Git ツリーを比較します。
+監査済みの `AppTheme` と `WorkbenchIcons` の変更（関連する変更履歴・README を含む）
+だけが UI 限定検証の対象です。実 Windows でテーマ・アイコン・中英日の即時切替を確認し、
+同じソースのパッケージ、Setup、固定起動先での更新・ロールバック検証を維持します。
+`scoped-ui-local` 成果物は公開の根拠にできません。既知の README・変更履歴だけなら
+アプリをビルドしません。追加・削除・改名、共通部、重要箇所、混在・判別不能の場合は全検証を行います。
+
+**Public release / 公开发布 / 公開：** Manual dispatch of **Native Windows**
+always runs the full suite, including on a commit that already has scoped UI
+results. For the same main commit, also run **Native Security**, **Windows
+Installer** and **Native Auto Update** (full) if their full results are absent.
+`scripts/prepare_github_preview_release.py --native-run <id>` verifies that the
+actual required jobs and test steps completed successfully before staging.
+`github-windows-preview-tested-inputs` is test evidence, not approval. Public
+readback repeats the full check. Existing signature, trust and release policy
+rules are unchanged. / 手动发起按全量运行；专项绿灯、跳过或超时不能发布，验签规则不变。 /
+手動実行は全検証です。限定検証・スキップ・タイムアウトは公開承認にならず、署名検証は変更しません。
+
 **LAS/LAZ acceptance.** The desktop links its own LASzip codec. The independent QA reader uses [separately pinned dependencies](../native/tests/las/requirements.txt); prepare it with `python -B native/tests/las/prepare_qa.py` on the test runner. The workflow passes the returned `GSW_LAS_QA_SITE` and `GSW_LAS_QA_TMP` to LAS tests only. Scratch, package cache and generated survey fixtures prefer a writable non-system volume and fall back to existing paths on single-volume hosts. The retained receipt includes drive identifiers, not user directories. LAS/LAZ 专项不向训练环境安装依赖。LAS/LAZ の検証環境は学習環境から分離しています。
 
 ## GitHub artifact readback / GitHub 产物回读 / GitHub 成果物の読戻し

@@ -15,11 +15,18 @@ permissions:
   security-events: write
 
 jobs:
+  scope:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/native-ci-scope.yml
+
   regression:
     name: Backend security regression
+    needs: scope
     if: >-
+      needs.scope.outputs.lane == 'full' && (
       (github.event_name == 'pull_request' && github.base_ref == 'main') ||
-      (github.event_name != 'pull_request' && github.ref == 'refs/heads/main')
+      (github.event_name != 'pull_request' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -50,10 +57,13 @@ jobs:
   analyze:
     name: CodeQL (${{ matrix.language }})
     # pull_request branch filters refer to the base, not the head branch.
-    # Analyze every feature PR to native main; manual runs target main only.
+    # All critical or unclassified changes are analyzed. Explicit release
+    # dispatch still analyzes an exact main commit even after a narrow preview.
+    needs: scope
     if: >-
+      needs.scope.outputs.lane == 'full' && (
       (github.event_name == 'pull_request' && github.base_ref == 'main') ||
-      (github.event_name != 'pull_request' && github.ref == 'refs/heads/main')
+      (github.event_name != 'pull_request' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:

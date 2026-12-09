@@ -12,7 +12,7 @@ on:
         options: [cdn, released]
         default: cdn
       native_run:
-        description: Successful exact-source Native Windows run (released phase only)
+        description: Successful exact-source full Native Windows run (released phase only)
         type: string
         required: false
 permissions:
@@ -23,6 +23,13 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 45
     steps:
+      - uses: actions/checkout@v7
+        with:
+          path: qa
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
       - name: Validate readback identity
         shell: pwsh
         env:
@@ -34,21 +41,14 @@ jobs:
           if($env:GITHUB_REPOSITORY_ID -ne '1286130219' -or $env:SOURCE_ID -cnotmatch '^[0-9a-f]{40}$'){throw 'Unexpected readback source'}
           if($env:PHASE -eq 'released'){
             if($env:NATIVE_RUN -notmatch '^[1-9][0-9]{1,15}$'){throw 'Native Windows run is required'}
-            $run=gh api ('repos/'+$env:GITHUB_REPOSITORY+'/actions/runs/'+$env:NATIVE_RUN)|ConvertFrom-Json
-            if($run.repository.id -ne 1286130219 -or $run.head_repository.id -ne 1286130219 -or $run.head_sha -cne $env:SOURCE_ID -or $run.head_branch -ne 'main' -or $run.path -ne '.github/workflows/native-windows.yml' -or $run.event -ne 'push' -or $run.conclusion -ne 'success'){throw 'The exact full product run did not pass'}
+            python -I -B qa/scripts/verify_full_preview_ci.py --source $env:SOURCE_ID --native-run $env:NATIVE_RUN
+            if($LASTEXITCODE -ne 0){throw 'The exact full product and companion runs did not pass.'}
           }
-      - uses: actions/checkout@v7
-        with:
-          path: qa
-          persist-credentials: false
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.source }}
           path: product
           persist-credentials: false
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
       - uses: jurplel/install-qt-action@v4
         with:
           version: '6.8.3'

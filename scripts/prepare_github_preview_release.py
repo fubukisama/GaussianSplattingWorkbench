@@ -1,7 +1,8 @@
 """Build the unsigned public GitHub preview transport from an accepted matching Setup and native payload.
 
-This command creates files only. It does not decide CI eligibility, upload a
-Release, use signing credentials, or install anything.
+The CLI first verifies actual full, exact-source GitHub jobs. The assembly
+function is also used by isolated pre-release QA. Neither uploads a Release,
+uses signing credentials, or installs anything.
 """
 import argparse
 import hashlib
@@ -135,13 +136,20 @@ def build(root, setup, output, commit, tree):
 
 
 if __name__ == "__main__":
+    from verify_full_preview_ci import verify_full_preview
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--package", type=Path, required=True)
     parser.add_argument("--setup", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--commit", required=True)
+    parser.add_argument("--native-run", type=int, required=True, help="Successful full Native Windows run ID")
     args = parser.parse_args()
     git = lambda ref: subprocess.check_output(["git", "rev-parse", "--verify", ref], text=True).strip()
     if not re.fullmatch(r"[a-f0-9]{40}", args.commit) or git("HEAD") != args.commit:
         parser.error("stage only from the exact checked-out candidate")
+    try:
+        verify_full_preview(args.commit, args.native_run, require_main=True)
+    except ValueError as error:
+        parser.exit(2, f"Full preview acceptance rejected: {error}\n")
     print(json.dumps(build(args.package, args.setup, args.output, args.commit, git("HEAD^{tree}")), indent=2))

@@ -579,7 +579,11 @@ class InstallerWorkflowTests(unittest.TestCase):
             with self.subTest(event=event):
                 block = re.search(r"(?ms)^  " + event + r":\n(.*?)(?=^  \w|\Z)", triggers)
                 self.assertIsNotNone(block)
-                self.assertRegex(block.group(1), r"(?m)^      - [\"']packaging/windows/\*\*[\"']$")
+                # Every main push/PR reaches the exact-diff router. A provider
+                # path list could omit Setup files from a large mixed change.
+                self.assertRegex(block.group(1), r"(?m)^      - main$")
+                self.assertNotRegex(block.group(1), r"(?m)^    paths(?:-ignore)?:")
+        self.assertIn("uses: ./.github/workflows/native-ci-scope.yml", workflow)
 
 
 if __name__ == "__main__":

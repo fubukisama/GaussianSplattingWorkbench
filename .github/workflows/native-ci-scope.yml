@@ -1,0 +1,36 @@
+name: Native CI Scope
+
+on:
+  workflow_call:
+    inputs:
+      verify_contracts:
+        type: boolean
+        default: false
+    outputs:
+      lane:
+        description: Full, audited scoped UI, or documentation
+        value: ${{ jobs.classify.outputs.lane }}
+
+permissions:
+  contents: read
+
+jobs:
+  classify:
+    name: Classify exact native change
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      lane: ${{ steps.route.outputs.lane }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify routing and release proof contracts
+        if: inputs.verify_contracts
+        run: |
+          python3 -I -B scripts/test_native_ci_scope.py
+          python3 -I -B scripts/test_full_preview_ci.py
+      - name: Classify the checkout against the provider's exact base
+        id: route
+        run: python3 -I -B scripts/native_ci_scope.py

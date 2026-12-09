@@ -2,6 +2,7 @@ name: Installed GitHub preview acceptance
 on:
   workflow_call:
     inputs:
+      lane: {type: string, required: true}
       preview_id: {type: string, required: true}
       preview_digest: {type: string, required: true}
       setup_id: {type: string, required: true}
@@ -14,7 +15,15 @@ jobs:
     name: Setup and managed updates through their original entries
     runs-on: windows-2022
     timeout-minutes: 40
+    env:
+      GSW_PREVIEW_LANE: ${{ inputs.lane }}
+      GSW_PREVIEW_ARTIFACT: ${{ inputs.lane == 'scoped-ui' && 'Gaussian-Scene-Workbench-scoped-ui-local-win-x64' || 'Gaussian-Scene-Workbench-0.3.1-native-preview-win-x64' }}
+      GSW_SETUP_ARTIFACT: ${{ inputs.lane == 'scoped-ui' && 'Gaussian-Scene-Workbench-scoped-ui-local-setup' || 'Gaussian-Scene-Workbench-windows-x64-setup' }}
     steps:
+      - name: Require the caller's exact acceptance lane
+        shell: pwsh
+        run: |
+          if($env:GSW_PREVIEW_LANE -cnotin @('full','scoped-ui')){throw 'Invalid Windows package lane.'}
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
         with:
@@ -34,7 +43,7 @@ jobs:
           GSW_ARTIFACT_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           python -I -B scripts/read_github_actions_artifact.py `
-            --name Gaussian-Scene-Workbench-0.3.1-native-preview-win-x64 --output D:/gsw-preview-qa/payload
+            --name "$env:GSW_PREVIEW_ARTIFACT" --output D:/gsw-preview-qa/payload
           exit $LASTEXITCODE
       - name: Download the tested Setup artifact by immutable ID
         shell: pwsh
@@ -46,7 +55,7 @@ jobs:
           GSW_ARTIFACT_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           python -I -B scripts/read_github_actions_artifact.py `
-            --name Gaussian-Scene-Workbench-windows-x64-setup --output D:/gsw-preview-qa/setup
+            --name "$env:GSW_SETUP_ARTIFACT" --output D:/gsw-preview-qa/setup
           exit $LASTEXITCODE
       - name: Build earlier source-bound transport for the controlled issuer only
         shell: pwsh
@@ -78,14 +87,15 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: installed-github-preview-evidence
+          name: ${{ inputs.lane == 'scoped-ui' && 'installed-scoped-ui-preview-evidence' || 'installed-github-preview-evidence' }}
           path: D:/gsw-preview-qa/evidence/
           if-no-files-found: warn
           retention-days: 30
-      - name: Retain tested release inputs (no publishing permissions)
+      - name: Retain tested inputs (not a release authorization)
+        if: inputs.lane == 'full'
         uses: actions/upload-artifact@v7
         with:
-          name: github-windows-preview-release-inputs
+          name: github-windows-preview-tested-inputs
           path: D:/gsw-preview-qa/release/
           if-no-files-found: error
           retention-days: 30

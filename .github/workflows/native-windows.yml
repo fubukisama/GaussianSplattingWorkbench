@@ -4,50 +4,30 @@ on:
   push:
     branches:
       - main
-    paths:
-      - "native/**"
-      - "gaussian-splatting/**"
-      - "training_kit/**"
-      - "scripts/**"
-      - "packaging/windows/**"
-      - "docs/LOCALIZATION.md"
-      - ".github/workflows/native-windows.yml"
-      - ".github/workflows/preview-installations.yml"
-      - "docs/NATIVE_CI.md"
-      - "docs/NATIVE_MIGRATION.md"
-      - "docs/NATIVE_PARITY.md"
-      - "docs/COLMAP_SETUP.md"
-      - "docs/WINDOWS_APPLICATION_CONTROL.md"
-      - "README.md"
   pull_request:
     branches:
       - main
-    paths:
-      - "native/**"
-      - "gaussian-splatting/**"
-      - "training_kit/**"
-      - "scripts/**"
-      - "packaging/windows/**"
-      - "docs/LOCALIZATION.md"
-      - ".github/workflows/native-windows.yml"
-      - ".github/workflows/preview-installations.yml"
-      - "docs/NATIVE_CI.md"
-      - "docs/NATIVE_MIGRATION.md"
-      - "docs/NATIVE_PARITY.md"
-      - "docs/COLMAP_SETUP.md"
-      - "docs/WINDOWS_APPLICATION_CONTROL.md"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  scope:
+    # Do not pre-filter by paths: use the complete checked-out Git difference,
+    # even when GitHub's workflow path-filter list would be truncated.
+    uses: ./.github/workflows/native-ci-scope.yml
+    with:
+      verify_contracts: true
+
   upstream-acceptance:
     name: Upstream viewport acceptance
+    needs: scope
     if: >-
+      needs.scope.outputs.lane == 'full' && (
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'pull_request' && github.base_ref == 'main') ||
-      (github.event_name != 'pull_request' && github.ref == 'refs/heads/main')
+      (github.event_name != 'pull_request' && github.ref == 'refs/heads/main'))
     runs-on: windows-2022
     # 39379171732 spent 12m33s compiling the expanded native targets and
     # 15m51s executing all 46 public tests; bootstrap/upload exhausted 30m.
@@ -171,10 +151,12 @@ jobs:
 
   native-codeql:
     name: Native C++ CodeQL
+    needs: scope
     if: >-
+      needs.scope.outputs.lane == 'full' && (
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'pull_request' && github.base_ref == 'main') ||
-      (github.event_name != 'pull_request' && github.ref == 'refs/heads/main')
+      (github.event_name != 'pull_request' && github.ref == 'refs/heads/main'))
     runs-on: windows-2022
     timeout-minutes: 150
     permissions:
@@ -258,12 +240,13 @@ jobs:
           category: /native/c-cpp
 
   build:
-    name: Qt 6 native preview
-    # Feature PRs into native main run the same gates as main pushes.
+    name: ${{ needs.scope.outputs.lane == 'scoped-ui' && 'Qt 6 scoped UI preview' || 'Qt 6 native preview' }}
+    needs: scope
     if: >-
+      (needs.scope.outputs.lane == 'full' || needs.scope.outputs.lane == 'scoped-ui') && (
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'pull_request' && github.base_ref == 'main') ||
-      (github.event_name != 'pull_request' && github.ref == 'refs/heads/main')
+      (github.event_name != 'pull_request' && github.ref == 'refs/heads/main'))
     # Qt's win64_msvc2022_64 package must use the VS 2022 runner image.
     runs-on: windows-2022
     # Keep every target, worker/CTest assertion and package gate. Native C++
@@ -272,6 +255,9 @@ jobs:
     permissions:
       contents: read
       actions: read
+    env:
+      GSW_NATIVE_PREVIEW_ARTIFACT: ${{ needs.scope.outputs.lane == 'scoped-ui' && 'Gaussian-Scene-Workbench-scoped-ui-local-win-x64' || 'Gaussian-Scene-Workbench-0.3.1-native-preview-win-x64' }}
+      GSW_NATIVE_SETUP_ARTIFACT: ${{ needs.scope.outputs.lane == 'scoped-ui' && 'Gaussian-Scene-Workbench-scoped-ui-local-setup' || 'Gaussian-Scene-Workbench-windows-x64-setup' }}
     outputs:
       preview_id: ${{ steps.native-preview-upload.outputs.artifact-id }}
       preview_digest: ${{ steps.native-preview-upload.outputs.artifact-digest }}
@@ -332,12 +318,14 @@ jobs:
       # Fail fast on CPU/backend regressions before the ordinary C++ build.
       # This is the same complete worker suite, not a filtered replacement.
       - name: Prepare isolated independent LAS reader on the workspace drive
+        if: needs.scope.outputs.lane == 'full'
         shell: pwsh
         run: |
           & '${{ steps.qa-python.outputs.python-path }}' -B native/tests/las/prepare_qa.py
           exit $LASTEXITCODE
 
       - name: Test native worker
+        if: needs.scope.outputs.lane == 'full'
         shell: pwsh
         env:
           QA_PYTHON: ${{ steps.qa-python.outputs.python-path }}
@@ -389,14 +377,23 @@ jobs:
 
       - name: Build
         id: native-build
+        if: needs.scope.outputs.lane == 'full'
         timeout-minutes: 75
         shell: pwsh
         run: ./scripts/trace_native_ci_build.ps1 -BuildDirectory native/build-ci -TraceDirectory native/ci-build-trace/attempt-${{ github.run_attempt }}
 
+      - name: Build application, focused UI tests and managed-package targets
+        if: needs.scope.outputs.lane == 'scoped-ui'
+        timeout-minutes: 60
+        shell: pwsh
+        run: |
+          cmake --build native/build-ci --config Release --parallel 2 --target GaussianSceneWorkbench GaussianSceneWorkbenchLauncher gsw_native_shortcut_fixture gsw_process_output_fixture gsw_app_theme_tests gsw_ui_visual_role_tests
+          exit $LASTEXITCODE
+
       # Retain only a numeric/source-basename allowlist, never process command
       # lines, environment variables, raw CodeQL logs, or binary logs.
       - name: Upload native build progress trace
-        if: always()
+        if: ${{ always() && needs.scope.outputs.lane == 'full' }}
         uses: actions/upload-artifact@v7
         with:
           name: native-build-progress-trace
@@ -414,6 +411,7 @@ jobs:
 
       - name: Verify native graphics bootstrap
         id: native-graphics-bootstrap
+        if: needs.scope.outputs.lane == 'full'
         shell: pwsh
         env:
           QT_FORCE_STDERR_LOGGING: "1"
@@ -445,6 +443,7 @@ jobs:
 
       - name: Verify native LAS LAZ survey exchange and portable project
         id: las-points
+        if: needs.scope.outputs.lane == 'full'
         timeout-minutes: 8
         shell: pwsh
         env:
@@ -470,6 +469,7 @@ jobs:
 
       - name: Verify real XYZ CSV export, column mapping and portable re-import
         id: text-points
+        if: needs.scope.outputs.lane == 'full'
         timeout-minutes: 7
         shell: pwsh
         env:
@@ -494,7 +494,42 @@ jobs:
           path: ${{ runner.temp }}/gsw-text-point-acceptance/
           if-no-files-found: warn
 
+      - name: Verify theme, icons and live language behavior
+        if: needs.scope.outputs.lane == 'scoped-ui'
+        id: scoped-ui-test
+        timeout-minutes: 25
+        shell: pwsh
+        env:
+          QT_FORCE_STDERR_LOGGING: "1"
+          QA_PYTHON: ${{ steps.qa-python.outputs.python-path }}
+        run: |
+          & $env:QA_PYTHON -I -B scripts/native_i18n.py
+          if($LASTEXITCODE -ne 0){throw 'Native localization check failed.'}
+          $expected=@('app_theme','ui_visual_roles')
+          foreach($locale in 'zh_CN','en_US','ja_JP'){
+            $expected+=@("native_icon_ui_$locale","native_language_$locale")
+          }
+          $pattern='^('+($expected -join '|')+')$'
+          $plan=ctest --test-dir native/build-ci -C Release --show-only=json-v1 -R $pattern | ConvertFrom-Json
+          if($LASTEXITCODE -ne 0 -or (Compare-Object $expected @($plan.tests.name) -CaseSensitive)){
+            throw 'The exact scoped test inventory was not built.'
+          }
+          ctest --test-dir native/build-ci -C Release --no-tests=error --output-on-failure --output-log native/scoped-ui-tests.log -R $pattern
+          exit $LASTEXITCODE
+
+      - name: Retain scoped test evidence (not a release receipt)
+        if: ${{ !cancelled() && steps.scoped-ui-test.outcome != 'skipped' && needs.scope.outputs.lane == 'scoped-ui' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-scoped-ui-test-evidence
+          path: |
+            native/scoped-ui-tests.log
+            native/build-ci/Testing/Temporary/LastTest.log
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Test
+        if: needs.scope.outputs.lane == 'full'
         timeout-minutes: 50
         shell: pwsh
         env:
@@ -680,7 +715,7 @@ jobs:
         id: native-setup-upload
         uses: actions/upload-artifact@v7
         with:
-          name: Gaussian-Scene-Workbench-windows-x64-setup
+          name: ${{ env.GSW_NATIVE_SETUP_ARTIFACT }}
           path: |
             native/setup/*.exe
             native/setup/*.exe.sha256
@@ -712,7 +747,7 @@ jobs:
         id: native-preview-upload
         uses: actions/upload-artifact@v7
         with:
-          name: Gaussian-Scene-Workbench-0.3.1-native-preview-win-x64
+          name: ${{ env.GSW_NATIVE_PREVIEW_ARTIFACT }}
           path: native/artifact/
           # The controlled, checked payload needs .gitignore/.gitmodules and
           # source/.github. Actual .git metadata and reparse points are rejected
@@ -731,7 +766,7 @@ jobs:
           GSW_ARTIFACT_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           & '${{ steps.qa-python.outputs.python-path }}' -I -B scripts/read_github_actions_artifact.py `
-            --name Gaussian-Scene-Workbench-0.3.1-native-preview-win-x64 `
+            --name "$env:GSW_NATIVE_PREVIEW_ARTIFACT" `
             --output "$env:RUNNER_TEMP/gsw-native-artifact-downloaded"
           exit $LASTEXITCODE
 
@@ -783,13 +818,33 @@ jobs:
           retention-days: 7
 
   github-preview-installations:
-    needs: build
+    needs: [scope, build]
     permissions:
       contents: read
       actions: read
     uses: ./.github/workflows/preview-installations.yml
     with:
+      lane: ${{ needs.scope.outputs.lane }}
       preview_id: ${{ needs.build.outputs.preview_id }}
       preview_digest: ${{ needs.build.outputs.preview_digest }}
       setup_id: ${{ needs.build.outputs.setup_id }}
       setup_digest: ${{ needs.build.outputs.setup_digest }}
+
+  full-windows-acceptance:
+    name: Full Windows acceptance
+    if: ${{ !cancelled() && needs.scope.outputs.lane == 'full' }}
+    needs: [scope, upstream-acceptance, native-codeql, build, github-preview-installations]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check actual full Windows jobs
+        env:
+          VIEWPORT: ${{ needs.upstream-acceptance.result }}
+          CODEQL: ${{ needs.native-codeql.result }}
+          PRODUCT: ${{ needs.build.result }}
+          INSTALL: ${{ needs.github-preview-installations.result }}
+        run: |
+          for result in "$VIEWPORT" "$CODEQL" "$PRODUCT" "$INSTALL"; do
+            [[ "$result" == success ]] || { echo "A required full Windows job did not pass."; exit 1; }
+          done
+          echo "Full Windows jobs passed for $GITHUB_SHA. Public release also requires the independent verification gates."
