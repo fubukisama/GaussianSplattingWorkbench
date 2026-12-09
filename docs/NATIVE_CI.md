@@ -36,6 +36,14 @@ readback repeats the full check. Existing signature, trust and release policy
 rules are unchanged. / 手动发起按全量运行；专项绿灯、跳过或超时不能发布，验签规则不变。 /
 手動実行は全検証です。限定検証・スキップ・タイムアウトは公開承認にならず、署名検証は変更しません。
 
+### Windows viewport coverage / Windows 视口覆盖 / Windows ビューポートの網羅性
+
+**简体中文：** 全量视口验收分成三个并行 Windows 作业，保留原来的 65 项，每片仍限 45 分钟，单项时限不变。三种语言中耗时较长的窗口用例各分到一片。汇总校验同一源码、同一运行与尝试中的实际 CTest 报告：缺失、重复、跳过、超时或失败都不能通过。工程树、重建与相机导航、路径和预设的补充检查也保留。
+
+**English:** The full viewport gate runs the original 65 cases across three parallel Windows jobs. Each retains the 45-minute job limit and the existing per-test timeouts, with one long language-window case per shard. The gate checks the actual CTest reports from the same source, run and attempt; missing, duplicated, skipped, timed-out or failed cases cannot pass. The additional project-tree, reconstruction/camera-navigation, path and preset checks remain required.
+
+**日本語：** 既存のビューポート 65 項目を 3 台の Windows ランナーで並列に実行します。各ジョブの 45 分制限と個々のテストの制限時間はそのままで、長い言語ウィンドウ検査を 1 件ずつ分けます。同じソース・実行・試行の CTest 結果を照合し、欠落・重複・スキップ・タイムアウト・失敗を合格扱いしません。プロジェクトツリー、再構築とカメラ移動、パス、プリセットの追加検査も維持します。
+
 **LAS/LAZ acceptance.** The desktop links its own LASzip codec. The independent QA reader uses [separately pinned dependencies](../native/tests/las/requirements.txt); prepare it with `python -B native/tests/las/prepare_qa.py` on the test runner. The workflow passes the returned `GSW_LAS_QA_SITE` and `GSW_LAS_QA_TMP` to LAS tests only. Scratch, package cache and generated survey fixtures prefer a writable non-system volume and fall back to existing paths on single-volume hosts. The retained receipt includes drive identifiers, not user directories. LAS/LAZ 专项不向训练环境安装依赖。LAS/LAZ の検証環境は学習環境から分離しています。
 
 ## GitHub artifact readback / GitHub 产物回读 / GitHub 成果物の読戻し

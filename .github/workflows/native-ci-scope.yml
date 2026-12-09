@@ -31,6 +31,7 @@ jobs:
         run: |
           python3 -I -B scripts/test_native_ci_scope.py
           python3 -I -B scripts/test_full_preview_ci.py
+          python3 -I -B scripts/test_native_viewport_shards.py
       - name: Classify the checkout against the provider's exact base
         id: route
         run: python3 -I -B scripts/native_ci_scope.py

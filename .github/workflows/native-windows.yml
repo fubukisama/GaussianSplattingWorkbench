@@ -20,8 +20,8 @@ jobs:
     with:
       verify_contracts: true
 
-  upstream-acceptance:
-    name: Upstream viewport acceptance
+  upstream-acceptance-shards:
+    name: Upstream viewport shard ${{ matrix.shard }}/3
     needs: scope
     if: >-
       needs.scope.outputs.lane == 'full' && (
@@ -29,10 +29,15 @@ jobs:
       (github.event_name == 'pull_request' && github.base_ref == 'main') ||
       (github.event_name != 'pull_request' && github.ref == 'refs/heads/main'))
     runs-on: windows-2022
-    # 39379171732 spent 12m33s compiling the expanded native targets and
-    # 15m51s executing all 46 public tests; bootstrap/upload exhausted 30m.
-    # Preserve every test/individual timeout and enough time to retain failures.
+    # Full job 148004121814 hit this same 45-minute ceiling at 52/65.
+    # Each separate runner keeps the old deadline and all CTest test timeouts.
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      GSW_VIEWPORT_SHARD: ${{ matrix.shard }}
     steps:
       - name: Checkout source
         uses: actions/checkout@v7
@@ -61,8 +66,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Acceptance QA dependencies failed." }
           & '${{ steps.qa-python.outputs.python-path }}' -I -B scripts/verify_native_backend.py --root .
           if ($LASTEXITCODE -ne 0) { throw "Native source boundary verification failed." }
-          & '${{ steps.qa-python.outputs.python-path }}' -B -m unittest native.worker.test_reconstruction_review native.backend.tests.test_initialization native.worker.test_initialization native.backend.tests.test_gs_geometry native.worker.test_gs_geometry native.worker.test_geometry_cli_utf8 native.worker.test_gs_geometry_runtime native.backend.tests.test_geometry_evaluation native.backend.tests.test_reconstruction_comparison.ReconstructionComparisonTests
-          if ($LASTEXITCODE -ne 0) { throw "General reconstruction worker contracts failed before native compilation." }
+          if ($env:GSW_VIEWPORT_SHARD -ceq '1') {
+            & '${{ steps.qa-python.outputs.python-path }}' -B -m unittest native.worker.test_reconstruction_review native.backend.tests.test_initialization native.worker.test_initialization native.backend.tests.test_gs_geometry native.worker.test_gs_geometry native.worker.test_geometry_cli_utf8 native.worker.test_gs_geometry_runtime native.backend.tests.test_geometry_evaluation native.backend.tests.test_reconstruction_comparison.ReconstructionComparisonTests
+            if ($LASTEXITCODE -ne 0) { throw "General reconstruction worker contracts failed before native compilation." }
+          }
           $root = Join-Path $PWD 'native/.deps'
           & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows-static-md zstd:x64-windows-static-md libe57format:x64-windows-static-md `
             "--x-install-root=$root/installed" "--x-buildtrees-root=$root/buildtrees" `
@@ -88,6 +95,7 @@ jobs:
           ./scripts/setup_native_ci_display.ps1
           ./scripts/setup_native_ci_graphics.ps1
       - name: Verify Project tree selection after unloading models
+        if: matrix.shard == 1
         shell: pwsh
         env:
           GSW_SMOKE_OUTPUT_DIR: ${{ github.workspace }}/native/acceptance-artifact
@@ -97,6 +105,7 @@ jobs:
             -R '^native_project_tree_selection$'
           if ($LASTEXITCODE -ne 0) { throw "Project tree selection regression failed." }
       - name: Verify reconstruction review and source-camera navigation
+        if: matrix.shard == 2
         shell: pwsh
         run: |
           ctest --test-dir native/build-acceptance -C Release --no-tests=error --output-on-failure `
@@ -110,7 +119,7 @@ jobs:
         run: |
           cmake --build native/build-acceptance --config Release --parallel --target gsw_blender_view_navigation_tests gsw_upload_drain_budget_tests gsw_training_telemetry_tests gsw_process_output_fixture gsw_native_tests gsw_geometry_product_tests gsw_initialization_editor_ui_tests gsw_initialization_dialog_ui_tests gsw_mesh_geometry_dialog_ui_tests gsw_native_viewport_locale_tests gsw_training_batch_ui_tests gsw_training_preset_ui_tests gsw_training_request_store_tests gsw_navigation_gizmo_tests gsw_workspace_scene_format_tests
           if ($LASTEXITCODE -ne 0) { throw "Upstream acceptance support build failed." }
-      - name: Verify actual upstream viewport behavior
+      - name: Run actual upstream viewport shard
         shell: pwsh
         env:
           QT_FORCE_STDERR_LOGGING: "1"
@@ -120,24 +129,33 @@ jobs:
           GSW_LANGUAGE_SCREENSHOT_DIR: ${{ github.workspace }}/native/acceptance-artifact/languages
           GSW_BLENDER_VIEWPORT_EVIDENCE: ${{ github.workspace }}/native/acceptance-artifact/blender-navigation
         run: |
-          ctest --test-dir native/build-acceptance -C Release --no-tests=error --output-on-failure `
-            --output-log native/acceptance.log `
-            -R '^(native_workspace_drop_(zh_CN|en_US|ja_JP)|native_scene_visibility_(zh_CN|en_US|ja_JP)_(light|dark)|workspace_scene_format|native_upstream_navigation_(zh_CN|en_US|ja_JP)|native_blender_viewport_presentation_(zh_CN|en_US|ja_JP)|native_persistent_orthographic_navigation|navigation_gizmo|native_edit_navigation_(zh_CN|en_US|ja_JP)|native_observation_navigation|native_light_observation_navigation|native_reference_axes_with_scene|native_point_streaming|blender_view_navigation|upload_drain_budget|native_translation_catalog|native_translation_validator_tests|native_viewport_locale_contract|native_training_performance_ui|native_quality_comparison_ui|native_quality_measurement_ui|native_scale_constraints_ui|native_training_batch_ui|native_training_batch_contract_(zh_CN|en_US|ja_JP)|native_training_batch_lifecycle|native_camera_scale_p1|native_training_performance_policy|native_training_preflight|native_processing_completion|native_language_(zh_CN|en_US|ja_JP)|native_resource_budget_hud|native_texture_text_masks|native_texture_text_(zh_CN|en_US|ja_JP)_(light|dark)|training_telemetry|native_scene_coordinates_(zh_CN|en_US|ja_JP)|native_geometry_product|native_initialization_editor_ui|native_initialization_dialog_ui|native_mesh_geometry_dialog_ui|native_general_reconstruction_contracts|native_general_version_adoption|native_mesh_generation)$'
-          if ($LASTEXITCODE -ne 0) { throw "Actual viewport acceptance failed." }
+          & '${{ steps.qa-python.outputs.python-path }}' -I -B scripts/native_viewport_shards.py run `
+            --build native/build-acceptance --shard $env:GSW_VIEWPORT_SHARD `
+            --output native/viewport-shard-proof --log native/acceptance.log
+          if ($LASTEXITCODE -ne 0) { throw "Actual viewport shard failed." }
       - name: Verify focused path, preset and model selection contracts
+        if: matrix.shard == 3
         shell: pwsh
         run: |
           ctest --test-dir native/build-acceptance -C Release --no-tests=error --output-on-failure `
             --output-log native/acceptance-path-presets.log `
             -R '^(native_multi_scene_import|native_camera_path_safety|native_training_request_store|native_training_preset_(zh_CN|en_US|ja_JP))$'
           if ($LASTEXITCODE -ne 0) { throw "Path and preset acceptance failed." }
+      - name: Upload actual viewport shard proof
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-viewport-shard-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: native/viewport-shard-proof/
+          if-no-files-found: error
+          retention-days: 7
       - name: Upload acceptance evidence
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: native-upstream-viewport-acceptance
+          name: native-upstream-viewport-acceptance-${{ github.run_attempt }}-${{ matrix.shard }}
           path: |
             native/acceptance.log
+            native/viewport-shard-proof/
             native/acceptance-path-presets.log
             native/project-tree-selection.log
             native/reconstruction-review.log
@@ -148,6 +166,34 @@ jobs:
             native/build-acceptance/Testing/Temporary/LastTest.log
           if-no-files-found: warn
           retention-days: 7
+
+  upstream-acceptance:
+    # Preserve the public exact-source job/step gate. A missing, cancelled or
+    # failed shard cannot satisfy it, and a successful shard is not full proof.
+    name: Upstream viewport acceptance
+    needs: upstream-acceptance-shards
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Read same-attempt viewport proof
+        uses: actions/download-artifact@v8
+        with:
+          pattern: native-viewport-shard-${{ github.run_attempt }}-*
+          path: viewport-shards
+          merge-multiple: false
+          digest-mismatch: error
+      - name: Verify actual upstream viewport behavior
+        run: python3 -I -B scripts/native_viewport_shards.py verify --evidence viewport-shards --output viewport-coverage.json
+      - name: Retain exact viewport coverage
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-upstream-viewport-coverage-${{ github.run_attempt }}
+          path: viewport-coverage.json
+          if-no-files-found: error
+          retention-days: 14
 
   native-codeql:
     name: Native C++ CodeQL
