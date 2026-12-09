@@ -15,6 +15,7 @@
 #include "TrainingGpuPreviewBuffer.h"
 #include "TransformGizmo.h"
 #include "SceneObject.h"
+#include "ScenePointEdits.h"
 #include "ModelExport.h"
 #include "ModelCollectionExport.h"
 #include "ResourceBudget.h"
@@ -194,6 +195,8 @@ public:
                                       QString *errorMessage = nullptr);
   [[nodiscard]] ModelExportOptions modelExportOptions() const;
   [[nodiscard]] QList<ModelCollectionLayer> modelCollectionLayers() const;
+  [[nodiscard]] QList<ScenePointEditSnapshot> projectPointEditSnapshots() const;
+  void markProjectPointEditsSaved(const QList<SceneObject> &objects);
   [[nodiscard]] bool canOpenModelExport() const;
   [[nodiscard]] bool sourceHasGaussianAttributes() const { return mScene->mHasGaussianAttributes; }
   [[nodiscard]] bool sourceHasSurfelAttributes() const { return mScene->mHasSurfelAttributes; }
@@ -550,6 +553,9 @@ private:
     CameraTrajectory mCameraTrajectory;
     CameraTrajectoryGeometry mCameraGeometry;
     SceneEditModel mEditModel;
+    QString projectDeletionSource;
+    QBitArray savedProjectDeletion;
+    bool pointEditPreviewUnavailable = false;
     bool mPointUploadPending = false;
     bool mMeshUploadPending = false;
     QOpenGLBuffer mPointBuffer{QOpenGLBuffer::VertexBuffer};

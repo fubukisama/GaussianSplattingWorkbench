@@ -41,6 +41,40 @@ bool pathsEqual(const QString &left, const QString &right) {
                                               pathCaseSensitivity()) == 0;
 }
 
+bool pointEditError(const QString &source, QString *error) {
+  if (error) *error = QCoreApplication::translate(
+      "Workbench", "无法核对模型的删点记录：%1").arg(QDir::toNativeSeparators(source));
+  return false;
+}
+
+// Prepare before mutating the document. The reader must not quietly drop a crop
+// if a model or its immutable record is missing, corrupt or out of date.
+bool verifyCollectionPointEdits(const QJsonObject &state, const QString &root,
+                                QHash<QString, QBitArray> *masks, QString *error) {
+  QSet<QString> ids;
+  for (const auto &row : state.value(QStringLiteral("objects")).toArray()) {
+    const auto item = row.toObject();
+    const auto id = item.value(QStringLiteral("id")).toString();
+    const auto path = item.value(QStringLiteral("path")).toString();
+    const auto crop = item.value(QStringLiteral("pointEditKey"));
+    if (!crop.isUndefined()) {
+      if (id.isEmpty() || ids.contains(id) || path.isEmpty()) return pointEditError(path, error);
+      const auto source = QDir::isAbsolutePath(path) ? normalizedAbsolutePath(path)
+          : normalizedAbsolutePath(QDir(root).filePath(path));
+      const auto metadata = WorkspaceDocument::inspectPly(source);
+      if (!metadata.valid || metadata.looksLikeMesh() || metadata.vertexCount != item.value("vertexCount").toInteger())
+        return pointEditError(source, error);
+      QBitArray mask;
+      if (!pointEdits::read(root, crop.toString(), source, metadata.vertexCount, &mask, error)) return false;
+      masks->insert(id, std::move(mask));
+    } else if (masks->contains(id)) {
+      return pointEditError(path, error);
+    }
+    ids.insert(id);
+  }
+  return true;
+}
+
 bool relativePathInside(const QString &rootPath, const QString &candidatePath,
                         QString *relativePath = nullptr) {
   if (rootPath.isEmpty() || candidatePath.isEmpty()) {
@@ -751,7 +785,7 @@ bool WorkspaceDocument::restorePackageSnapshot(const QByteArray &snapshot,QStrin
       !pathsEqual(state.value("rootPath").toString(),mRootPath)||state.contains("pendingDataRoot")){
     assignError(error,QCoreApplication::translate("Workbench","工程恢复工作区不匹配。"));return false;
   }
-  state["packageRevision"]=mPackageRevision;state["packageFormat"]="gsw.portable_project/1";state["rootPath"]=".";
+  state["packageRevision"]=mPackageRevision;state["packageFormat"]=portable::manifestFormat(state);state["rootPath"]=".";
   if(!applyManifest(state,workingManifestPath(),mPackageSession,mProjectFilePath,true,error))return false;
   return saveManifest({},error);
 }
@@ -787,11 +821,14 @@ bool WorkspaceDocument::applyManifest(const QJsonObject &root,const QString &fil
     loadedRootPath =
         QDir::cleanPath(QDir(projectDirectory).absoluteFilePath(storedRoot));
   }
+  const auto collection = root.value(QStringLiteral("sceneCollection")).toObject();
+  QHash<QString, QBitArray> savedMasks;
+  if (!verifyCollectionPointEdits(collection, loadedRootPath, &savedMasks, errorMessage)) return false;
   QJsonArray loadedWorkflowArtifacts;
   if (!workflowRecordsFromJson(root.value(QStringLiteral("workflowArtifacts")),
                                &loadedWorkflowArtifacts, errorMessage)) return false;
   if(session && (!pathsEqual(loadedRootPath,session->rootPath)||storedRoot!="."||root.contains("pendingDataRoot")||
-                 root.value("packageFormat")!="gsw.portable_project/1"||QUuid(root.value("packageRevision").toString()).isNull())){
+                 !portable::supportsFormat(root.value("packageFormat").toString())||QUuid(root.value("packageRevision").toString()).isNull())){
     assignError(errorMessage,QCoreApplication::translate("Workbench","工程恢复工作区不匹配。"));return false;
   }
   mProjectFilePath = normalizedAbsolutePath(publicPath);
@@ -829,7 +866,7 @@ bool WorkspaceDocument::applyManifest(const QJsonObject &root,const QString &fil
                 QDir(projectDirectory).filePath(storedPendingDataRoot));
   mImageCount = countDatasetImages(mDatasetPath);
   mSceneMetadata = inspectPly(mScenePath);
-  restoreSceneCollection(root.value(QStringLiteral("sceneCollection")).toObject());
+  applySceneCollection(collection, savedMasks);
   setModified(recovered);
   emit viewportGridSettingsChanged();
   emit changed();
@@ -874,6 +911,11 @@ bool WorkspaceDocument::save(const QString &filePath, QString *errorMessage) {
   const QString targetPath =
       filePath.isEmpty() ? mProjectFilePath : normalizedAbsolutePath(filePath);
   if(portable::isFile(targetPath))return savePackage(targetPath,errorMessage);
+  if (hasSavedPointEdits()) {
+    assignError(errorMessage, QCoreApplication::translate(
+        "Workbench", "保存删点结果需要新的单文件工程，请使用工程另存为。"));
+    return false;
+  }
   if (targetPath.isEmpty()) {
     assignError(errorMessage, QCoreApplication::translate("Workbench", "A project file path is required."));
     return false;
@@ -1026,9 +1068,14 @@ bool WorkspaceDocument::saveManifest(const QString &filePath,
       assignError(errorMessage,QCoreApplication::translate("Workbench","任务结束后才能保存完整的单文件工程。"));return false;
     }
     auto state=QJsonDocument::fromJson(recoveryManifestJson()).object();
-    state["rootPath"]=".";state["packageRevision"]=mPackageRevision;state["packageFormat"]="gsw.portable_project/1";
+    state["rootPath"]=".";state["packageRevision"]=mPackageRevision;state["packageFormat"]=portable::manifestFormat(state);
     if(!portable::writeWorking(mRootPath,state,errorMessage))return false;
     setModified(true);return true; // a local autosave is not a published project
+  }
+  if (hasSavedPointEdits()) {
+    assignError(errorMessage, QCoreApplication::translate(
+        "Workbench", "保存删点结果需要新的单文件工程，请使用工程另存为。"));
+    return false;
   }
   if (targetPath.isEmpty()) {
     assignError(errorMessage, QCoreApplication::translate("Workbench", "A project file path is required."));
@@ -1136,7 +1183,7 @@ QByteArray WorkspaceDocument::recoveryManifestJson() const {
     return {};
   }
   QJsonObject root;
-  if(mPackageSession){root["packageRevision"]=mPackageRevision;root["packageFormat"]="gsw.portable_project/1";}
+  if(mPackageSession)root["packageRevision"]=mPackageRevision;
   root.insert(QStringLiteral("schemaVersion"), 1);
   root.insert(QStringLiteral("application"),
               QStringLiteral("Gaussian Scene Workbench"));
@@ -1152,6 +1199,7 @@ QByteArray WorkspaceDocument::recoveryManifestJson() const {
               sceneTransformJson(mSceneTranslation, mSceneRotation,
                                  mSceneScale));
   root.insert(QStringLiteral("sceneCollection"), sceneCollectionJson(mRootPath));
+  if(mPackageSession)root["packageFormat"]=portable::manifestFormat(root);
   if (mHasViewportGridSettings) root.insert(QStringLiteral("viewportGrid"), mViewportGridSettings);
   root.insert(QStringLiteral("workflowArtifacts"), mWorkflowArtifacts);
   if (!mPendingDataRoot.isEmpty()) {
@@ -1342,6 +1390,55 @@ QList<SceneObject> WorkspaceDocument::sceneObjects() const {
   return result;
 }
 
+bool WorkspaceDocument::hasSavedPointEdits() const {
+  return std::any_of(mSceneObjects.cbegin(), mSceneObjects.cend(),
+                     [](const auto &object) { return !object.pointEditKey.isEmpty(); });
+}
+
+bool WorkspaceDocument::saveWithScenePointEdits(const QList<ScenePointEditSnapshot> &snapshots,
+                                               const std::function<bool()> &write, QString *error) {
+  if (snapshots.isEmpty()) return write();
+  const auto prior = mSceneObjects;
+  const auto modified = mModified;
+  if (!stageScenePointEdits(snapshots, error)) return false;
+  if (write()) return true;
+  mSceneObjects = prior;
+  setModified(modified);
+  return false;
+}
+
+bool WorkspaceDocument::stageScenePointEdits(const QList<ScenePointEditSnapshot> &snapshots, QString *error) {
+  if (snapshots.isEmpty()) return true;
+  if (!hasProject()) return pointEditError(mRootPath, error);
+  auto updated = sceneObjects();
+  bool changed = false;
+  for (const auto &snapshot : snapshots) {
+    auto object = std::find_if(updated.begin(), updated.end(),
+        [&](const auto &candidate) { return candidate.id == snapshot.id; });
+    if (object == updated.end() || !pathsEqual(object->path, snapshot.source) ||
+        object->vertexCount != snapshot.deleted.size() || snapshot.deleted.isEmpty())
+      return pointEditError(snapshot.source, error);
+    const bool untrimmed = snapshot.deleted.count(true) == 0;
+    if (untrimmed ? object->pointEditKey.isEmpty() : object->savedDeletion == snapshot.deleted) continue;
+    const QFileInfo source(object->path);
+    if (!source.isFile() || source.size() != snapshot.sourceSize ||
+        source.lastModified().toMSecsSinceEpoch() != snapshot.sourceModified)
+      return pointEditError(snapshot.source, error);
+    QString key;
+    if (!pointEdits::write(mRootPath, snapshot, &key, error)) return false;
+    object->pointEditKey = key;
+    object->savedDeletion = key.isEmpty() ? QBitArray() : snapshot.deleted;
+    changed = true;
+  }
+  if (changed) {
+    mSceneObjects = std::move(updated);
+    // Stage before atomically publishing. Do not rebuild the viewport or mark
+    // the user's edit persisted while the new package can still be cancelled.
+    setModified(true);
+  }
+  return true;
+}
+
 void WorkspaceDocument::storeActiveScene() {
   mSceneObjects = sceneObjects();
 }
@@ -1369,13 +1466,22 @@ QJsonObject WorkspaceDocument::sceneCollectionJson(const QString &rootPath) cons
       entry.insert(QStringLiteral("lasCloud"),object.lasCloud);
       entry.insert(QStringLiteral("intensityView"),object.intensityView);
     }
+    if (!object.pointEditKey.isEmpty()) entry.insert(QStringLiteral("pointEditKey"), object.pointEditKey);
     objects.append(entry);
   }
   return {{QStringLiteral("objects"), objects},
           {QStringLiteral("activeId"), mActiveSceneId}};
 }
 
-void WorkspaceDocument::restoreSceneCollection(const QJsonObject &state) {
+bool WorkspaceDocument::restoreSceneCollection(const QJsonObject &state, QString *error) {
+  QHash<QString, QBitArray> masks;
+  if (!verifyCollectionPointEdits(state, mRootPath, &masks, error)) return false;
+  applySceneCollection(state, masks);
+  return true;
+}
+
+void WorkspaceDocument::applySceneCollection(const QJsonObject &state,
+                                             const QHash<QString, QBitArray> &masks) {
   mSceneObjects.clear();
   mActiveSceneId.clear();
   QSet<QString> ids;
@@ -1395,6 +1501,8 @@ void WorkspaceDocument::restoreSceneCollection(const QJsonObject &state) {
     object.vertexCount = item.value(QStringLiteral("vertexCount")).toInteger();
     // Projects predating display controls show all source objects.
     object.visible = item.value(QStringLiteral("visible")).toBool(true);
+    object.pointEditKey = item.value(QStringLiteral("pointEditKey")).toString();
+    object.savedDeletion = masks.value(object.id);
     const auto station=item.value(QStringLiteral("e57Station")).toObject();
     if(station.value("schema").toString()==QStringLiteral("gsw.e57_station/1")){
       object.e57Station=station;
@@ -1662,7 +1770,10 @@ bool WorkspaceDocument::publishGeneratedScene(const QString &path,
                           {1, 1, 1}, metadata.vertexCount});
     found = std::prev(mSceneObjects.end());
   } else {
-    if(!pathsEqual(found->path,path)){found->e57Station={};found->textCloud={};found->lasCloud={};found->intensityView=false;}
+    if(!pathsEqual(found->path,path)){
+      found->e57Station={};found->textCloud={};found->lasCloud={};found->intensityView=false;
+      found->pointEditKey.clear();found->savedDeletion={};
+    }
     found->path = normalizedAbsolutePath(path);
     found->vertexCount = metadata.vertexCount;
   }
@@ -1685,7 +1796,11 @@ bool WorkspaceDocument::setScenePath(const QString &path,
   }
   const QString normalizedPath = normalizedAbsolutePath(path);
   if (mScenePath.isEmpty() || !pathsEqual(mScenePath, normalizedPath)) {
-    for(auto &o:mSceneObjects)if(o.id==mActiveSceneId){o.e57Station={};o.textCloud={};o.lasCloud={};o.intensityView=false;break;}
+    for(auto &o:mSceneObjects)if(o.id==mActiveSceneId){
+      o.e57Station={};o.textCloud={};o.lasCloud={};o.intensityView=false;
+      o.pointEditKey.clear();o.savedDeletion={};
+      break;
+    }
     mSceneTranslation = {};
     mSceneRotation = {};
     mSceneScale = QVector3D(1.0F, 1.0F, 1.0F);

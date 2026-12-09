@@ -1,17 +1,20 @@
 #pragma once
 
 #include "SceneObject.h"
+#include "ScenePointEdits.h"
 #include "PortableProject.h"
 #include "RecoveryStore.h"
 #include <QJsonArray>
 #include <QJsonObject>
 
 #include <QByteArray>
+#include <QHash>
 #include <QObject>
 #include <QQuaternion>
 #include <QString>
 #include <QStringList>
 #include <QVector3D>
+#include <functional>
 #include <utility>
 
 namespace gsw {
@@ -96,7 +99,10 @@ public:
   [[nodiscard]] QList<SceneObject> sceneObjects() const;
   [[nodiscard]] QString activeSceneId() const { return mActiveSceneId; }
   [[nodiscard]] QJsonObject sceneCollectionJson(const QString &rootPath = {}) const;
-  void restoreSceneCollection(const QJsonObject &state);
+  bool restoreSceneCollection(const QJsonObject &state, QString *error = nullptr);
+  bool saveWithScenePointEdits(const QList<ScenePointEditSnapshot> &snapshots,
+                               const std::function<bool()> &write, QString *error = nullptr);
+  [[nodiscard]] bool hasSavedPointEdits() const;
   bool addScenePath(const QString &path, QString *errorMessage = nullptr,
                     bool activateNew = true);
   bool adoptE57Stations(const QList<E57Layer> &layers, bool append, bool activateNew,
@@ -166,6 +172,8 @@ private:
                      const std::optional<RecoveryWorkspace> &session, const QString &publicPath,
                      bool recovered, QString *error);
   bool savePackage(const QString &file, QString *error);
+  bool stageScenePointEdits(const QList<ScenePointEditSnapshot> &snapshots, QString *error);
+  void applySceneCollection(const QJsonObject &state, const QHash<QString, QBitArray> &masks);
   void setModified(bool modified);
   QString resolvePortablePath(const QString &storedPath) const;
   void storeActiveScene();

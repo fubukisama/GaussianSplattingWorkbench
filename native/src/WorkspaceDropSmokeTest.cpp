@@ -648,7 +648,19 @@ bool runWorkspaceDropSmokeTest(MainWindow &window) {
     const QDir files(temporary.filePath(QStringLiteral("single-file-ui")));
     if(!check(doc&&view&&save&&QDir().mkpath(files.absolutePath()),"prepare single-file UI observation"))return false;
     const auto package=files.filePath(QStringLiteral("portable.gsw"));
+    QString destination=package;
     if(!check(doc->addScenePath(model,&error),"link an external model in the real untitled window"))return false;
+    if (requireRenderedEdits) {
+      if (!check(waitFor([&] { return view->hasEditableScene(); }, 10000),
+                 "the actual untitled window loads the editable point cloud before Save")) return false;
+      view->setEditToolsLocked(false);
+      view->clearSelection();
+      view->invertSelection();
+      view->deleteSelection();
+      if (!check(view->hasUnsavedSceneEdits() &&
+                 view->modelExportOptions().deletedVertices.count(true) == 4,
+                 "delete the four known source points through the real viewport before Save")) return false;
+    }
     bool selected=false,correctSuffix=false;int errors=0;QTimer drive;
     QString acceptedName;
     QObject::connect(&drive,&QTimer::timeout,&portableWindow,[&]{
@@ -665,8 +677,8 @@ bool runWorkspaceDropSmokeTest(MainWindow &window) {
         });
         // selectFile() is a preselection API: a visible Qt dialog preserves a
         // focused filename editor. Type in the actual field and press Save.
-        dialog->setDirectory(files.absolutePath());
-        name->setFocus();name->selectAll();name->insert(QFileInfo(package).fileName());
+        dialog->setDirectory(QFileInfo(destination).absolutePath());
+        name->setFocus();name->selectAll();name->insert(QFileInfo(destination).fileName());
         QTimer::singleShot(0,confirm,&QPushButton::click);
         QTimer::singleShot(5000,dialog,&QDialog::reject);
       }
@@ -682,10 +694,108 @@ bool runWorkspaceDropSmokeTest(MainWindow &window) {
         int(selected),int(correctSuffix),errors,qPrintable(acceptedName),qPrintable(QFileInfo(doc->projectFilePath()).fileName()),qPrintable(outputNames.join('|')));
     if(!check(published,"default Save publishes exactly one self-contained project through the real dialog"))return false;
     std::fprintf(stderr,"PORTABLE_SAVE_LOCALE %s\n",qPrintable(AppLanguage::current()));
+    if (requireRenderedEdits && !check(waitFor([&] {
+        return view->hasEditableScene() && view->scenePath() == doc->scenePath();
+      }, 10000), "wait for the saved package's own PLY to load before opening a moved copy")) return false;
     const auto moved=temporary.filePath(QStringLiteral("moved-package.gsw"));if(!QFile::copy(package,moved))return false;
     drive.start(25);auto opened=dropUrls(*view,{QUrl::fromLocalFile(moved)});drive.stop();
     if(!check(!errors&&opened.entered&&opened.dropped&&doc->projectFilePath()==moved&&doc->scenePath()!=model&&
         readBytes(doc->scenePath())==points,"dropping a moved package opens its embedded model"))return false;
+    if (requireRenderedEdits) {
+      if (!check(waitFor([&] {
+          const auto exported = view->modelExportOptions();
+          return view->hasEditableScene() && exported.sourcePath == doc->scenePath() &&
+                 exported.deletedVertices.count(true) == 4;
+        }, 10000) && !view->hasUnsavedSceneEdits() && readBytes(model) == points,
+        "PROJECT_CROP_ROUNDTRIP: reopening a moved project keeps its four deletions and the original PLY")) return false;
+
+#ifdef Q_OS_WIN
+      // A real owned fixture writes its readiness record inside the workspace
+      // and waits for an external release signal. No training or GPU is run.
+      const QByteArray priorArchive=readBytes(moved);
+      auto *worker=portableWindow.findChild<ProcessSupervisor *>();
+      const auto fixture=QDir(QCoreApplication::applicationDirPath()).filePath(
+          QStringLiteral("gsw_process_output_fixture.exe"));
+      const auto ready=QDir(doc->rootPath()).filePath(QStringLiteral("output/crop-save-writer.ready"));
+      const auto release=temporary.filePath(QStringLiteral("crop-save-writer.release"));
+      if (!check(worker && !worker->isRunning() && QFileInfo::exists(fixture) &&
+                 QDir().mkpath(QFileInfo(ready).absolutePath()), "prepare a controlled independent writer")) return false;
+      view->setEditToolsLocked(false);
+      view->undoEdit();
+      if (!check(view->modelExportOptions().deletedVertices.count(true)==0 && view->hasUnsavedSceneEdits(),
+                 "Undo after reopen restores the original points as an unsaved edit")) return false;
+      if (!check(worker->start(QStringLiteral("crop-save-writer-fixture"),fixture,{ready,release},doc->rootPath()) &&
+                 waitFor([&]{return worker->isRunning() && readBytes(ready)=="ready";},10000),
+                 "owned writer actually writes to this working directory and remains active")) return false;
+      const auto releaseOwnedWriter=qScopeGuard([&]{(void)writeBytes(release,"release");});
+      bool acknowledged=false,unexpectedDuringWriter=false;
+      QTimer confirmWriter;
+      QObject::connect(&confirmWriter,&QTimer::timeout,&portableWindow,[&]{
+        if(auto *d=qobject_cast<QMessageBox *>(QApplication::activeModalWidget())){
+          acknowledged=d->windowTitle()==QCoreApplication::translate("Workbench","任务仍在运行");
+          if(!acknowledged)unexpectedDuringWriter=true;
+          d->done(QMessageBox::Ok);
+        } else if(auto *d=qobject_cast<QDialog *>(QApplication::activeModalWidget())){
+          unexpectedDuringWriter=true;d->reject();
+        }
+      });
+      confirmWriter.start(20);save->trigger();confirmWriter.stop();
+      WorkspaceDocument working;
+      if (!check(acknowledged && !unexpectedDuringWriter && worker->isRunning() &&
+                 readBytes(moved)==priorArchive && working.load(doc->workingManifestPath(),&error) &&
+                 working.sceneObjects().size()==1 && working.sceneObjects().constFirst().savedDeletion.isEmpty(),
+                 "only the recovery workspace sees the new untrimmed state during actual writes")) return false;
+      if (!check(writeBytes(release,"release") && waitFor([&]{return !worker->isRunning();},10000),
+                 "let the owned writer exit without touching user tasks")) return false;
+      bool postWriterDialog=false;
+      QTimer forbidPostWriterDialog;
+      QObject::connect(&forbidPostWriterDialog,&QTimer::timeout,&portableWindow,[&]{
+        if(auto *d=qobject_cast<QDialog *>(QApplication::activeModalWidget())){postWriterDialog=true;d->reject();}
+      });
+      forbidPostWriterDialog.start(20);save->trigger();forbidPostWriterDialog.stop();
+      WorkspaceDocument publishedAfterWriter;
+      if (!check(!postWriterDialog && readBytes(moved)!=priorArchive && publishedAfterWriter.load(moved,&error) &&
+                 publishedAfterWriter.sceneObjects().size()==1 &&
+                 publishedAfterWriter.sceneObjects().constFirst().savedDeletion.isEmpty() &&
+                 readBytes(QDir(publishedAfterWriter.rootPath()).filePath("output/crop-save-writer.ready"))=="ready" &&
+                 readBytes(model)==points,
+                 "PROJECT_CROP_ACTIVE_WRITER: earlier ZIP unchanged while writing, later Save restores exact committed workspace")) return false;
+#endif
+
+      QByteArray surfelBytes=gaussianBytes;
+      surfelBytes.replace("property float scale_2\n","");
+      surfelBytes.replace("-3 -3 -3","-3 -3");
+      const auto surfel=temporary.filePath(QStringLiteral("tiny-2dgs.ply"));
+      auto *saveAs=portableWindow.findChild<QAction *>(QStringLiteral("saveProjectAsAction"));
+      if(!check(saveAs && writeBytes(surfel,surfelBytes),"prepare independent 3DGS and 2DGS sources and the real Save As action"))return false;
+      for(const bool twoDimensional : {false,true}) {
+        const auto &source=twoDimensional?surfel:gaussian;
+        const auto &bytes=twoDimensional?surfelBytes:gaussianBytes;
+        if(!check(doc->addScenePath(source,&error) && waitFor([&]{
+              return view->hasEditableScene() && view->scenePath()==doc->scenePath() &&
+                  view->sourceHasGaussianAttributes() && view->sourceHasSurfelAttributes()==twoDimensional;
+            },10000),"the viewport loads the intended Gaussian representation with original attributes"))return false;
+        view->setEditToolsLocked(false);view->clearSelection();view->invertSelection();view->deleteSelection();
+        if(!check(view->modelExportOptions().deletedVertices.count(true)==4,
+                  "delete known points through the editable Gaussian viewport"))return false;
+        destination=files.filePath(twoDimensional?QStringLiteral("saved-2dgs.gsw"):QStringLiteral("saved-3dgs.gsw"));
+        selected=false;errors=0;acceptedName.clear();
+        drive.start(25);saveAs->trigger();drive.stop();
+        if(!check(selected && correctSuffix && !errors && acceptedName==QFileInfo(destination).fileName() &&
+                  readBytes(destination).startsWith("PK"),"the native Save As dialog publishes each edited representation"))return false;
+        MainWindow reopened;reopened.show();
+        auto *reopenedDoc=reopened.findChild<WorkspaceDocument *>();
+        auto *reopenedView=reopened.findChild<NativeViewport *>(QStringLiteral("nativeViewport"));
+        if(!check(reopenedDoc && reopenedView && reopened.openProjectFile(destination) && waitFor([&]{
+              return reopenedView->hasEditableScene() && reopenedView->scenePath()==reopenedDoc->scenePath() &&
+                reopenedView->sourceHasGaussianAttributes() && reopenedView->sourceHasSurfelAttributes()==twoDimensional &&
+                reopenedView->modelExportOptions().deletedVertices.count(true)==4;
+            },10000) && !reopenedView->hasUnsavedSceneEdits() && readBytes(reopenedDoc->scenePath())==bytes &&
+               readBytes(source)==bytes,"new window shows the saved 3DGS or 2DGS crop while all original PLY properties match"))return false;
+      }
+      if(!check(readBytes(gaussian)==gaussianBytes && readBytes(surfel)==surfelBytes,
+                "PROJECT_CROP_MODEL_FORMATS: 3DGS and 2DGS Save As independently reopen unchanged sources with their exact deletions"))return false;
+    }
     // Historic callers also used ".gsw" for a JSON manifest with a stable
     // managed root. An ordinary Save during pause/recovery must not open a
     // filename chooser, move the data root or replace the manifest with a ZIP.

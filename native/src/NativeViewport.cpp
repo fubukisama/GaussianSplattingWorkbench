@@ -502,7 +502,10 @@ NativeViewport::NativeViewport(QWidget *parent) : QOpenGLWidget(parent) {
     if (!states.contains(mScene)) states.append(mScene);
     for (const auto &state : states) {
       if (!state->resourceLoading) {
-        if (state->resourceUploadDeferred && !state->mSceneLoadMessage.isEmpty())
+        if (state->pointEditPreviewUnavailable)
+          state->mSceneLoadMessage = QCoreApplication::translate(
+              "Workbench", "当前预览无法应用已保存的删点，将保留工程中的删点记录。");
+        else if (state->resourceUploadDeferred && !state->mSceneLoadMessage.isEmpty())
           state->mSceneLoadMessage = QCoreApplication::translate(
               "Workbench", "Insufficient GPU memory budget to show this model.");
         else if (state->resourceNeedsReload)
@@ -1364,6 +1367,10 @@ void NativeViewport::setSceneObjects(const QList<SceneObject> &objects,
       if (isActive) active = state;
       QScopedValueRollback<std::shared_ptr<SceneState>> scope(mScene, state);
       QScopedValueRollback<bool> background(mRenderingInactiveScene, !isActive);
+      const bool savedCropChanged = state->projectDeletionSource != object.path ||
+          state->savedProjectDeletion != object.savedDeletion;
+      state->projectDeletionSource = object.path;
+      state->savedProjectDeletion = object.savedDeletion;
       if (adoptPreview) {
         // A validated final source supersedes observations already being read
         // or queued. Keep the last valid geometry/camera until it is ready.
@@ -1381,6 +1388,10 @@ void NativeViewport::setSceneObjects(const QList<SceneObject> &objects,
               adoptPreview ? false : mProcessingPreviewPaused);
           loadContinuousScene(object.path, object.vertexCount);
         } else setScene(object.path, object.vertexCount);
+      } else if (savedCropChanged && collectionSourceReady(*state) &&
+                 state->mEditModel.pointCount() > 0) {
+        if (state->mEditModel.restoreProjectDeletion(object.savedDeletion))
+          rebuildRenderedVertices();
       }
       state->sourceTranslation = object.translation;
       setModelTransform(object.translation * static_cast<float>(state->mSceneCoordinates.displayScale),
@@ -3252,6 +3263,34 @@ QList<ModelCollectionLayer> NativeViewport::modelCollectionLayers() const {
   return result;
 }
 
+QList<ScenePointEditSnapshot> NativeViewport::projectPointEditSnapshots() const {
+  QList<ScenePointEditSnapshot> result;
+  // Persistent reference objects remain separate from the active training
+  // preview; do not use the latter as the source of a project edit.
+  for (const auto &state : mSceneStates) {
+    if (state == mProcessingScene || state->id.isEmpty() || !collectionSourceReady(*state) ||
+        state->mPreviewOnlyScene || state->mHasMesh || state->mEditModel.pointCount() <= 0) continue;
+    result.append({state->id, state->mScenePath, state->mEditModel.deletedBits(),
+                   state->metadataSourceSize, state->metadataSourceModified});
+  }
+  return result;
+}
+
+void NativeViewport::markProjectPointEditsSaved(const QList<SceneObject> &objects) {
+  for (const auto &object : objects) {
+    const auto state = std::find_if(mSceneStates.cbegin(), mSceneStates.cend(),
+        [&](const auto &s) { return s->id == object.id && s->mScenePath == object.path; });
+    if (state == mSceneStates.cend() || (*state)->mEditModel.pointCount() <= 0) continue;
+    auto &layer = **state;
+    const auto &mask = object.savedDeletion;
+    if (mask.isEmpty() ? layer.mEditModel.deletedCount() != 0 : mask != layer.mEditModel.deletedBits()) continue;
+    layer.projectDeletionSource = object.path;
+    layer.savedProjectDeletion = mask;
+    (void)layer.mEditModel.restoreProjectDeletion(mask);
+  }
+  notifyEditState();
+}
+
 bool NativeViewport::canOpenModelExport() const {
   return exportableModelAvailable() || (!mProcessingActive && mScene != mProcessingScene &&
       std::any_of(mSceneStates.cbegin(), mSceneStates.cend(),
@@ -3282,7 +3321,7 @@ bool NativeViewport::hasUnsavedSceneEdits() const {
 
 void NativeViewport::discardSceneEdits() {
   if (mScene->mSelectionBusy) return;
-  mScene->mEditModel.reset(mScene->mEditModel.pointCount());
+  mScene->mEditModel.discardProjectChanges();
   rebuildRenderedVertices();
   notifyEditState();
   update();
@@ -4714,6 +4753,7 @@ void NativeViewport::startSceneLoad(const QString &scenePath, const bool continu
   }
   refreshResourceBudgets();
   if (!reservation) reservation = mResources->createReservation();
+  mScene->pointEditPreviewUnavailable = false;
   mScene->mSceneLoadMessage = QCoreApplication::translate("Workbench", "正在读取 PLY 场景...");
   emit sceneLoadStarted(scenePath);
 
@@ -4780,6 +4820,24 @@ void NativeViewport::startSceneLoad(const QString &scenePath, const bool continu
               mScene->mSceneLoadMessage = data.resourceLimited
                   ? QCoreApplication::translate("Workbench", "Insufficient memory for the mesh preview and texture.")
                   : data.error;
+              emit sceneLoadFailed(scenePath, mScene->mSceneLoadMessage);
+              notifyEditState();
+              notifyModelInteractionState();
+              update();
+              return;
+            }
+            const auto savedCrop = targetScene->projectDeletionSource == scenePath
+                ? targetScene->savedProjectDeletion : QBitArray();
+            if (!savedCrop.isEmpty() && (data.previewOnly || data.hasMesh() ||
+                data.sourcePositions.size() != savedCrop.size())) {
+              // An out-of-core/undersized representation cannot apply source
+              // indices. Do not silently display the uncropped original.
+              mScene->previewLoadFailed = true;
+              mScene->pointEditPreviewUnavailable = true;
+              mScene->resourceNeedsReload = data.previewOnly;
+              mScene->resourceRetryAfterMs = mResourceClock.elapsed() + 10000;
+              mScene->mSceneLoadMessage = QCoreApplication::translate(
+                  "Workbench", "当前预览无法应用已保存的删点，将保留工程中的删点记录。");
               emit sceneLoadFailed(scenePath, mScene->mSceneLoadMessage);
               notifyEditState();
               notifyModelInteractionState();
@@ -4894,6 +4952,7 @@ void NativeViewport::startSceneLoad(const QString &scenePath, const bool continu
             mScene->mHasMesh = loadedHasMesh;
             mScene->mEditModel.reset(
                 mScene->mHasMesh || mScene->mPreviewOnlyScene ? 0 : mScene->mSourcePositions.size());
+            if (!savedCrop.isEmpty()) (void)mScene->mEditModel.restoreProjectDeletion(savedCrop);
             const bool wasAvailable = gaussianRenderingAvailable();
             // The out-of-core cache intentionally stores only exact XYZ/RGB
             // centers. Do not expose Gaussian mode until scale, rotation, and

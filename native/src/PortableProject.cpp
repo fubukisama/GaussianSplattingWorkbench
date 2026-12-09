@@ -1,4 +1,5 @@
 #include "PortableProject.h"
+#include "ScenePointEdits.h"
 #include "miniz.h"
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -28,11 +29,17 @@
 namespace gsw::portable {
 namespace {
 constexpr auto format="gsw.portable_project/1";
+constexpr auto cropFormat="gsw.portable_project/2";
 constexpr auto localFile=".gsw-working.gsw.json";
 constexpr qint64 maxJson=16*1024*1024;
 constexpr int maxEntries=500000;
 constexpr qint64 chunkSize=1024*1024;
 const QString dataPrefix=QStringLiteral("data/");
+bool containsCrop(const QJsonObject &m) {
+  for (const auto &v : m.value("sceneCollection").toObject().value("objects").toArray())
+    if (v.toObject().contains("pointEditKey")) return true;
+  return false;
+}
 struct Failure { QString text; };
 [[noreturn]] void invalid(const QString &detail) {throw Failure{QCoreApplication::translate("Workbench","工程包无效或损坏：%1").arg(detail)};}
 [[noreturn]] void resource(const QString &detail) {throw Failure{QCoreApplication::translate("Workbench","无法收录工程资源：%1").arg(detail)};}
@@ -248,6 +255,15 @@ struct Plan {
     auto collection=m.value("sceneCollection").toObject();QJsonArray objects;
     for(const auto &v:collection.value("objects").toArray()){
       auto obj=v.toObject();const auto stored=obj.value("path").toString();const auto dest=model(stored);obj["path"]=dest;
+      if (obj.contains("pointEditKey")) {
+        const auto editKey = obj.value("pointEditKey").toString();
+        const auto relative = pointEdits::relativeFile(editKey);
+        if (relative.isEmpty() || stored.isEmpty()) invalid(QStringLiteral("pointEditKey"));
+        QBitArray mask; QString error;
+        if (!pointEdits::read(root, editKey, resolve(stored), obj.value("vertexCount").toInteger(), &mask, &error))
+          throw Failure{error};
+        file(QDir(root).filePath(relative), relative);
+      }
       if(obj.value("lasCloud").toObject().value("schema").toString()=="gsw.las_points/1"){
         const auto src=resolve(stored);const QFileInfo ply(src);
         if(ply.fileName()!="points.ply"||!ply.dir().dirName().startsWith("las-points-")||!inside(root,src))resource(src);
@@ -288,7 +304,7 @@ struct Plan {
       if(record!=old){entry.replacement=QJsonDocument(record).toJson(QJsonDocument::Indented);
         total+=entry.replacement.size()-entry.size;}
     }
-    m["rootPath"]=".";m.remove("pendingDataRoot");m["packageFormat"]=format;m["packageRevision"]=rev;
+    m["rootPath"]=".";m.remove("pendingDataRoot");m["packageRevision"]=rev;
     return m;
   }
 };
@@ -351,7 +367,9 @@ QJsonObject readManifest(Archive &a){
   QByteArray b(qsizetype(st.m_uncomp_size),Qt::Uninitialized);
   if(!mz_zip_reader_extract_to_mem(&a.z,mz_uint(id),b.data(),size_t(b.size()),0))invalid("project.json");
   const auto m=jsonObject(b,"project.json");
-  if(m.value("packageFormat")!=format||m.value("schemaVersion")!=1||m.value("rootPath")!="."||
+  if(!supportsFormat(m.value("packageFormat").toString())||
+     (manifestFormat(m)==cropFormat&&m.value("packageFormat")!=cropFormat)||
+     m.value("schemaVersion")!=1||m.value("rootPath")!="."||
      m.contains("pendingDataRoot")||QUuid(m.value("packageRevision").toString()).isNull())invalid("project.json");
   return m;
 }
@@ -430,7 +448,7 @@ void unpackHistory(const QJsonObject &m,const QString &root,const QString &publi
     for(const auto &o:snap["sceneCollection"].toObject()["objects"].toArray())ref(o.toObject()["path"]);
     for(const auto &o:snap["workflowArtifacts"].toArray())ref(o.toObject()["path"]);
     if(root.isEmpty())continue; // validate every envelope before publishing
-    snap["rootPath"]=root;snap["packageRevision"]=m["packageRevision"];snap["packageFormat"]=format;
+    snap["rootPath"]=root;snap["packageRevision"]=m["packageRevision"];snap["packageFormat"]=m["packageFormat"];
     const auto dir=QDir(root).filePath(".gsw/history");if(!QDir().mkpath(dir))io(dir);
     writeJson(QDir(dir).filePath(time.toString("yyyyMMdd-HHmmsszzz")+'-'+raw+".snapshot.json"),
         {{"schemaVersion",1},{"snapshotId",raw},{"createdUtc",rec["createdUtc"]},{"project",snap},{"sourceProjectFilePath",publicFile}});
@@ -439,6 +457,13 @@ void unpackHistory(const QJsonObject &m,const QString &root,const QString &publi
 } // namespace
 
 bool isFile(const QString &path){return path.endsWith(".gsw",Qt::CaseInsensitive);}
+bool supportsFormat(const QString &value){return value==format||value==cropFormat;}
+QString manifestFormat(const QJsonObject &state){
+  if(containsCrop(state))return QString::fromLatin1(cropFormat);
+  for(const auto &snapshot:state.value("savedSnapshots").toArray())
+    if(containsCrop(snapshot.toObject().value("project").toObject()))return QString::fromLatin1(cropFormat);
+  return QString::fromLatin1(format);
+}
 QString workingManifest(const QString &root){return QDir(root).filePath(QString::fromLatin1(localFile));}
 bool writeWorking(const QString &root,const QJsonObject &state,QString *error){
   try{writeJson(workingManifest(root),state);return true;}catch(const Failure &f){if(error)*error=f.text;return false;}
@@ -454,7 +479,9 @@ bool save(const QString &target,const QString &sourceRoot,const QString &oldMani
     const QString revision=QUuid::createUuid().toString(QUuid::WithoutBraces);
     Plan plan{{},{},absolute(sourceRoot),absolute(target),oldManifest,freshRoot,{},{},0,progress};
     tick(progress,0,0);state=plan.collect(state,revision);
-    state["savedSnapshots"]=portableHistory(plan);unpackHistory(state,{},target);
+    state["savedSnapshots"]=portableHistory(plan);
+    state["packageFormat"]=manifestFormat(state);
+    unpackHistory(state,{},target);
     const auto manifest=QJsonDocument(state).toJson(QJsonDocument::Compact);if(manifest.size()>maxJson)invalid("project.json");
     // The previous archive is not freed until commit. If the new work copy
     // and the destination share a volume, both must fit at once.
@@ -568,6 +595,11 @@ bool open(const QString &file,const QString &freshRoot,QJsonObject *state,QStrin
     if(!camera.isUndefined())reference(camera.toObject().value("metadataPath"),false);
     for(const auto &v:manifest.value("sceneCollection").toObject().value("objects").toArray()){
       const auto obj=v.toObject();reference(obj.value("path"),false);
+      if (obj.contains("pointEditKey")) {
+        const auto relative = pointEdits::relativeFile(obj.value("pointEditKey").toString());
+        if (relative.isEmpty()) invalid(QStringLiteral("pointEditKey"));
+        reference(relative, false);
+      }
       if(obj.value("lasCloud").toObject().value("schema").toString()=="gsw.las_points/1"){
         const auto model=obj.value("path").toString();
         if(!model.endsWith("/points.ply")||!QFileInfo(model).dir().dirName().startsWith("las-points-"))invalid(model);

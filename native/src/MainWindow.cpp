@@ -3242,7 +3242,7 @@ void MainWindow::connectServices() {
   connect(&mWorkspace, &WorkspaceDocument::changed, this,
           [this] { refreshCameraPhotoBinding(); });
   connect(&mWorkspace, &WorkspaceDocument::changed, this,
-          &MainWindow::checkpointCurrentRecovery);
+          [this] { (void)checkpointCurrentRecovery(); });
   connect(&mWorkspace, &WorkspaceDocument::changed, this,
           &MainWindow::snapshotCurrentProject);
   connect(&mWorkspace, &WorkspaceDocument::viewportGridSettingsChanged, this,
@@ -4813,10 +4813,10 @@ bool MainWindow::beginUntitledProject(const QString &displayName,
   return true;
 }
 
-void MainWindow::checkpointCurrentRecovery() {
+bool MainWindow::checkpointCurrentRecovery(QString *failure) {
   if (mSuppressSnapshots || mRecoveryStore == nullptr || !mCurrentRecovery.has_value() ||
       !pathsReferToSameLocation(mCurrentRecovery->rootPath,mWorkspace.rootPath())) {
-    return;
+    return false;
   }
   mCurrentRecovery->displayName = mWorkspace.projectName();
   mCurrentRecovery->projectFilePath = mWorkspace.projectFilePath();
@@ -4829,9 +4829,12 @@ void MainWindow::checkpointCurrentRecovery() {
   mCurrentRecovery->viewportGrid = mWorkspace.viewportGridSettings();
   QString error;
   if (!mRecoveryStore->checkpoint(*mCurrentRecovery, &error)) {
+    if (failure) *failure = error;
     appendTaskEvent(
         QCoreApplication::translate("Workbench", "自动恢复检查点保存失败：%1").arg(error));
+    return false;
   }
+  return true;
 }
 
 void MainWindow::snapshotCurrentProject() {
@@ -5113,7 +5116,9 @@ bool MainWindow::restoreRecoveryWorkspace(
     }
   }
   if (!workspace.sceneCollection.isEmpty()) {
-    mWorkspace.restoreSceneCollection(workspace.sceneCollection);
+    QString cropError;
+    if (!mWorkspace.restoreSceneCollection(workspace.sceneCollection,&cropError))
+      showError(QCoreApplication::translate("Workbench","无法打开工程"),cropError);
     updateWorkspaceUi();
   }
   if (!workspace.viewportGrid.isUndefined()) {
@@ -5486,18 +5491,31 @@ bool MainWindow::saveProject(const bool forceChoosePath) {
   if (!mWorkspace.hasProject()) {
     return false;
   }
-  const bool taskRunning = mProcessSupervisor.isRunning() ||
+  const auto activeWriter = [this] { return mProcessSupervisor.isRunning() ||
       ProcessSupervisor::hasUnfinishedTraining(QDir(mWorkspace.rootPath())
-          .filePath(QStringLiteral(".gsw/jobs/training"))) || ProcessSupervisor::hasUnfinishedBatches(mWorkspace.rootPath());
-  if(taskRunning && (forceChoosePath||mWorkspace.isUntitled()||mWorkspace.packageSession())){
+          .filePath(QStringLiteral(".gsw/jobs/training"))) || ProcessSupervisor::hasUnfinishedBatches(mWorkspace.rootPath()); };
+  const bool taskRunning = activeWriter();
+  const auto edited = mViewport->projectPointEditSnapshots();
+  const bool hasCrop = mWorkspace.hasSavedPointEdits() ||
+      std::any_of(edited.cbegin(), edited.cend(), [](const auto &v) { return v.deleted.count(true) > 0; });
+  const auto saveWorking = [&] {
     QString why;
-    if(mWorkspace.packageSession() && !mWorkspace.saveManifest({},&why)){
+    const bool recorded = mWorkspace.saveWithScenePointEdits(mViewport->projectPointEditSnapshots(), [&] {
+      if (mWorkspace.packageSession()) return mWorkspace.saveManifest({},&why);
+      return checkpointCurrentRecovery(&why);
+    }, &why);
+    if(!recorded && (mWorkspace.packageSession() || hasCrop || !why.isEmpty())){
       showError(QCoreApplication::translate("Workbench","无法保存工程"),why);return false;
     }
-    checkpointCurrentRecovery();snapshotCurrentProject();
+    if (recorded) mViewport->markProjectPointEditsSaved(mWorkspace.sceneObjects());
+    if (mWorkspace.packageSession()) checkpointCurrentRecovery();
+    snapshotCurrentProject();
     QMessageBox::information(this,QCoreApplication::translate("Workbench","任务仍在运行"),
         QCoreApplication::translate("Workbench","已保留当前工作区。任务仍在写入数据，请在任务结束后保存完整的单文件工程；上次保存的文件未更改。"));
     return false;
+  };
+  if(taskRunning && (forceChoosePath||mWorkspace.isUntitled()||mWorkspace.packageSession()||hasCrop)){
+    return saveWorking();
   }
   if (taskRunning && forceChoosePath && mWorkspace.hasPendingDataMigration()) {
     QMessageBox::information(
@@ -5519,7 +5537,7 @@ bool MainWindow::saveProject(const bool forceChoosePath) {
     }
   }
   QString target = mWorkspace.projectFilePath();
-  const bool legacySave=!forceChoosePath && mWorkspace.keepsLegacyGswOnSave();
+  const bool legacySave=!forceChoosePath && !hasCrop && mWorkspace.keepsLegacyGswOnSave();
   if (forceChoosePath || target.isEmpty() || (!taskRunning && !mWorkspace.packageSession() && !legacySave)) {
     target = QFileDialog::getSaveFileName(
         this, QCoreApplication::translate("Workbench", "保存工程"), suggestedProjectFilePath(),
@@ -5535,6 +5553,8 @@ bool MainWindow::saveProject(const bool forceChoosePath) {
           QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes)return false;
     }
   }
+  // The file chooser spins an event loop; a writer may start while it is up.
+  if(!taskRunning && activeWriter())return saveWorking();
   QString error;
   statusBar()->showMessage(taskRunning
                                ? QCoreApplication::translate("Workbench", "正在保存工程状态…")
@@ -5547,7 +5567,9 @@ bool MainWindow::saveProject(const bool forceChoosePath) {
     std::unique_ptr<ProjectFileProgress> progress;
     if(!legacySave&&portable::isFile(target))progress=std::make_unique<ProjectFileProgress>(mWorkspace,this,
         QCoreApplication::translate("Workbench","正在将照片、模型和工程数据写入单文件…"));
-    saved=taskRunning?mWorkspace.saveManifest(target,&error):mWorkspace.save(legacySave?QString():target,&error);
+    saved=mWorkspace.saveWithScenePointEdits(mViewport->projectPointEditSnapshots(), [&] {
+      return taskRunning?mWorkspace.saveManifest(target,&error):mWorkspace.save(legacySave?QString():target,&error);
+    }, &error);
   }
   QApplication::restoreOverrideCursor();
   statusBar()->clearMessage();
@@ -5556,6 +5578,7 @@ bool MainWindow::saveProject(const bool forceChoosePath) {
     return false;
   }
   if(!error.isEmpty())appendTaskEvent(error);
+  mViewport->markProjectPointEditsSaved(mWorkspace.sceneObjects());
   remapTaskOutputDirectories(oldRoot, mWorkspace.rootPath());
   if (!taskRunning && !mWorkspace.isUntitled() &&
       !mWorkspace.hasPendingDataMigration()) {

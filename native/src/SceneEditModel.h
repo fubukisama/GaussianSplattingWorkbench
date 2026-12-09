@@ -23,6 +23,10 @@ public:
   [[nodiscard]] qsizetype redo();
 
   void markExported();
+  // Saved deletion state is independent of export or transient selection.
+  // Reopening restores the entire saved crop as one reversible operation.
+  [[nodiscard]] bool restoreProjectDeletion(const QBitArray &saved);
+  void discardProjectChanges();
 
   [[nodiscard]] qsizetype pointCount() const;
   [[nodiscard]] qsizetype selectedCount() const;
@@ -36,6 +40,7 @@ public:
 private:
   struct DeleteCommand {
     QVector<quint32> indices;
+    QBitArray restoredProjectMask;
   };
 
   static constexpr qsizetype MaximumHistoryEntries = 32;
@@ -45,6 +50,7 @@ private:
 
   QBitArray mSelected;
   QBitArray mDeleted;
+  QBitArray mProjectDeleted;
   qsizetype mSelectedCount = 0;
   qsizetype mDeletedCount = 0;
   QVector<DeleteCommand> mUndoStack;

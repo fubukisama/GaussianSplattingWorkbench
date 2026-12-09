@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QBitArray>
 #include <QQuaternion>
 #include <QJsonObject>
 #include <QString>
@@ -24,6 +25,9 @@ struct SceneObject final {
   bool intensityView = false;
   QJsonObject textCloud;
   QJsonObject lasCloud;
+  // Optional project-saved crop, bound to this file's exact vertex order.
+  QString pointEditKey;
+  QBitArray savedDeletion;
   [[nodiscard]] bool hasPointIntensity() const {
     return e57Station.value("hasIntensity").toBool() || textCloud.value("hasIntensity").toBool() || lasCloud.value("hasIntensity").toBool();
   }

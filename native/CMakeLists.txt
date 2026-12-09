@@ -41,7 +41,7 @@ qt_standard_project_setup()
 add_library(gsw_project_zip STATIC third_party/miniz/miniz.c)
 set_target_properties(gsw_project_zip PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
 add_library(gsw_project_package STATIC src/PortableProject.cpp src/PortableProject.h
-  src/RecoveryStore.cpp src/UntitledWorkspaceStorage.cpp)
+  src/RecoveryStore.cpp src/UntitledWorkspaceStorage.cpp src/ScenePointEdits.cpp src/ScenePointEdits.h)
 target_include_directories(gsw_project_package PRIVATE third_party/miniz)
 target_link_libraries(gsw_project_package PUBLIC Qt6::Gui PRIVATE gsw_project_zip)
 if(MSVC)

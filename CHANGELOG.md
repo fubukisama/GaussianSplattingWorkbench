@@ -22,6 +22,8 @@ separate claims.
 
 ## 2026-12-09
 
+- **Project Save retains point deletions and crops.** Save, Save As and reopen retain the exact trimmed state of editable point clouds, 3DGS and 2DGS without changing the original model. A package with saved edits requires the current reader; older packages still open. Export a separate cropped PLY to share only the kept points. During an active writer, Save still updates the recovery workspace without replacing the existing single-file project. [Project and compatibility details](docs/PORTABLE_PROJECTS.md)
+
 - **Calibrated photos stay aligned while orbiting.** 3DGS and 2DGS use visible display depth to project the photo onto matching areas instead of placing a flat image through the scene. Occluded or unsupported areas keep the model visible. Front/back, opacity, the archived original, and the complete comparison at **Go to camera** are still separate. Display only; no retraining, model edits, or accuracy claim. [Viewport source](native/src/NativeViewport.cpp)
 
 - **Training checkpoints in Chinese and Japanese paths.** 3DGS and 2DGS now write periodic checkpoints at their original paths even when an older Windows PyTorch would wrongly report a missing folder. Failed writes do not replace a previous complete file. Full-state pause and resume still use the existing verified checkpoint and compatibility checks; a retained PLY or legacy periodic file is not a full-state resume. [Source](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/56f2bf4afecf155a213c094d12bfdea5d4024070).

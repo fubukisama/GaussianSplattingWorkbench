@@ -14,7 +14,8 @@ bool put(const QString &path,const QByteArray &bytes) {
 QByteArray bytes(const QString &path) {QFile f(path);return f.open(QIODevice::ReadOnly)?f.readAll():QByteArray();}
 const QByteArray ply="ply\nformat ascii 1.0\ncomment TextureFile detail.png\nelement vertex 1\nproperty float x\nproperty float y\nproperty float z\nend_header\n1 2 3\n";
 }
-class PackageObservation : public QObject { Q_OBJECT
+class PackageObservation : public QObject {
+  Q_OBJECT
 private slots:
   void moveAndReopenWithoutSources() {
     QTemporaryDir t; QVERIFY(t.isValid()); QDir base(t.path());
@@ -125,6 +126,64 @@ private slots:
     QCOMPARE(backup->fileCount,1);QVERIFY(backups.restore(*backup,d.filePath("restored"),&error));
     QCOMPARE(QDir(d.filePath("restored")).entryList(QDir::AllEntries|QDir::Hidden|QDir::NoDotAndDotDot),QStringList{"backup-copy.gsw"});
     QCOMPARE(bytes(d.filePath("restored/backup-copy.gsw")),bytes(cloned));
+  }
+  void movedCropAndRejectedChangedSourcePreserveOriginalArchive() {
+    QTemporaryDir t; QVERIFY(t.isValid()); QDir d(t.path());
+    QVERIFY(d.mkpath("working")); QVERIFY(d.mkpath("cache")); QVERIFY(d.mkpath("moved"));
+    qputenv("GSW_UNTITLED_ROOT",d.filePath("cache").toUtf8());
+    const QByteArray model="ply\nformat ascii 1.0\nelement vertex 4\n"
+        "property float x\nproperty float y\nproperty float z\nend_header\n"
+        "0 0 0\n1 0 0\n0 1 0\n0 0 1\n";
+    const auto original=d.filePath("external/example.ply");
+    QVERIFY(put(original,model));
+    QString error; WorkspaceDocument doc;
+    QVERIFY2(doc.createUntitled(d.filePath("working"),"portable crop",&error),qPrintable(error));
+    QVERIFY2(doc.addScenePath(original,&error),qPrintable(error));
+    QBitArray deleted(4,false); deleted.setBit(1); deleted.setBit(3);
+    const auto snapshot=[&](const WorkspaceDocument &owner,const QBitArray &mask) {
+      const QFileInfo source(owner.scenePath());
+      return gsw::ScenePointEditSnapshot{owner.activeSceneId(),owner.scenePath(),mask,
+          source.size(),source.lastModified().toMSecsSinceEpoch()};
+    };
+    const auto archive=d.filePath("example.gsw");
+    QVERIFY2(doc.saveWithScenePointEdits({snapshot(doc,deleted)},[&] {return doc.save(archive,&error);},&error),
+             qPrintable(error));
+    const auto originalArchive=bytes(archive);
+    QVERIFY(originalArchive.contains("gsw.portable_project/2"));
+    QCOMPARE(bytes(original),model);
+    const auto moved=d.filePath("moved/copied.gsw");
+    QVERIFY(QFile::copy(archive,moved));
+    WorkspaceDocument reader;
+    QVERIFY2(reader.load(moved,&error),qPrintable(error));
+    QCOMPARE(reader.sceneObjects().constFirst().savedDeletion,deleted);
+    QCOMPARE(bytes(reader.scenePath()),model);
+
+    // A cancellation after staging must not publish the new mask.
+    auto moreDeleted=deleted; moreDeleted.setBit(2);
+    reader.setPackageProgress([](qint64,qint64){return false;});
+    QVERIFY(!reader.saveWithScenePointEdits({snapshot(reader,moreDeleted)},[&]{return reader.save({},&error);},&error));
+    reader.setPackageProgress({});
+    QCOMPARE(reader.sceneObjects().constFirst().savedDeletion,deleted);
+    QCOMPARE(bytes(moved),originalArchive);
+
+    // Exercise an equal-length replacement with the original timestamp in the
+    // owned extracted workspace. The public Save must reject wrong indices.
+    const auto source=reader.scenePath();
+    const auto modified=QFileInfo(source).lastModified();
+    auto changed=model; changed.replace("1 0 0\n","2 0 0\n");
+    QCOMPARE(changed.size(),model.size());
+    {
+      QFile f(source); QVERIFY(f.open(QIODevice::WriteOnly));
+      QCOMPARE(f.write(changed),changed.size()); QVERIFY(f.flush());
+      QVERIFY(f.setFileTime(modified,QFileDevice::FileModificationTime));
+    }
+    QVERIFY(!reader.save({},&error));
+    QVERIFY(!error.isEmpty());
+    QCOMPARE(bytes(moved),originalArchive);
+    QCOMPARE(bytes(original),model);
+    WorkspaceDocument unchanged;
+    QVERIFY2(unchanged.load(moved,&error),qPrintable(error));
+    QCOMPARE(unchanged.sceneObjects().constFirst().savedDeletion,deleted);
   }
 };
 QTEST_GUILESS_MAIN(PackageObservation)

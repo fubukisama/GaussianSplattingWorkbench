@@ -8,6 +8,8 @@
 namespace gsw::portable {
 using Progress = std::function<bool(qint64, qint64)>; // false cancels before publication
 bool isFile(const QString &path);
+[[nodiscard]] bool supportsFormat(const QString &value);
+[[nodiscard]] QString manifestFormat(const QJsonObject &state);
 // Older API consumers sometimes explicitly named a JSON manifest "*.gsw".
 // Its extension alone is not sufficient to treat it as a portable archive.
 inline bool legacyJson(const QString &path) {

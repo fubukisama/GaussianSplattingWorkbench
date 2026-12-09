@@ -7,6 +7,7 @@ namespace gsw {
 void SceneEditModel::reset(const qsizetype pointCount) {
   mSelected = QBitArray(std::max<qsizetype>(0, pointCount), false);
   mDeleted = QBitArray(std::max<qsizetype>(0, pointCount), false);
+  mProjectDeleted = mDeleted;
   mSelectedCount = 0;
   mDeletedCount = 0;
   mUndoStack.clear();
@@ -76,12 +77,20 @@ qsizetype SceneEditModel::undo() {
     return 0;
   }
   DeleteCommand command = mUndoStack.takeLast();
-  for (const quint32 sourceIndex : command.indices) {
-    const qsizetype index = static_cast<qsizetype>(sourceIndex);
-    setDeleted(index, false);
-    setSelected(index, true);
+  qsizetype restored = command.indices.size();
+  if (!command.restoredProjectMask.isEmpty()) {
+    restored = command.restoredProjectMask.count(true);
+    for (qsizetype i = 0; i < mDeleted.size(); ++i) {
+      if (!command.restoredProjectMask.testBit(i)) continue;
+      setDeleted(i, false);
+      setSelected(i, true);
+    }
+  } else {
+    for (const quint32 sourceIndex : command.indices) {
+      setDeleted(sourceIndex, false);
+      setSelected(sourceIndex, true);
+    }
   }
-  const qsizetype restored = command.indices.size();
   mRedoStack.append(std::move(command));
   ++mRevision;
   return restored;
@@ -92,18 +101,49 @@ qsizetype SceneEditModel::redo() {
     return 0;
   }
   DeleteCommand command = mRedoStack.takeLast();
-  for (const quint32 sourceIndex : command.indices) {
-    const qsizetype index = static_cast<qsizetype>(sourceIndex);
-    setSelected(index, false);
-    setDeleted(index, true);
+  qsizetype deleted = command.indices.size();
+  if (!command.restoredProjectMask.isEmpty()) {
+    deleted = command.restoredProjectMask.count(true);
+    for (qsizetype i = 0; i < mDeleted.size(); ++i) {
+      if (!command.restoredProjectMask.testBit(i)) continue;
+      setSelected(i, false);
+      setDeleted(i, true);
+    }
+  } else {
+    for (const quint32 sourceIndex : command.indices) {
+      setSelected(sourceIndex, false);
+      setDeleted(sourceIndex, true);
+    }
   }
-  const qsizetype deleted = command.indices.size();
   mUndoStack.append(std::move(command));
   ++mRevision;
   return deleted;
 }
 
 void SceneEditModel::markExported() { mExportedRevision = mRevision; }
+
+bool SceneEditModel::restoreProjectDeletion(const QBitArray &saved) {
+  if (!saved.isEmpty() && saved.size() != pointCount()) return false;
+  if (saved.isEmpty() ? mDeletedCount == 0 : saved == mDeleted) {
+    mProjectDeleted = mDeleted;
+    mExportedRevision = mRevision;
+    return true;
+  }
+  reset(pointCount());
+  if (!saved.isEmpty()) {
+    mDeleted = saved;
+    mProjectDeleted = saved;
+    mDeletedCount = saved.count(true);
+    if (mDeletedCount) mUndoStack.append(DeleteCommand{{}, saved});
+  }
+  return true;
+}
+
+void SceneEditModel::discardProjectChanges() {
+  const auto saved = mProjectDeleted;
+  reset(pointCount());
+  (void)restoreProjectDeletion(saved);
+}
 
 qsizetype SceneEditModel::pointCount() const { return mSelected.size(); }
 
@@ -116,7 +156,7 @@ bool SceneEditModel::canUndo() const { return !mUndoStack.isEmpty(); }
 bool SceneEditModel::canRedo() const { return !mRedoStack.isEmpty(); }
 
 bool SceneEditModel::hasUnsavedChanges() const {
-  return mDeletedCount > 0 && mRevision != mExportedRevision;
+  return mRevision != mExportedRevision && mDeleted != mProjectDeleted;
 }
 
 const QBitArray &SceneEditModel::selectedBits() const { return mSelected; }

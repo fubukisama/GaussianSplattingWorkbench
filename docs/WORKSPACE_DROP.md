@@ -14,7 +14,7 @@ LAS/LAZ：可直接拖入标准非波形激光雷达点云；原始整数坐标�
 | 一个或多个模型文件 | 逐个追加，保留现有对象、变换和裁剪；不自动居中或配准。每个 [E57](E57_STATIONS.md) 文件按扫描站成组导入。 |
 | 照片、视频、媒体目录 | 打开媒体导入窗口，可调整来源列表与视频抽帧设置；确认后才导入。目录的递归扫描在确认导入后执行。不会自动重建或开始训练。 |
 
-当前模型存在尚未导出的裁剪时，追加模型后仍保持旧对象为活动对象，并保留当前视角；新对象在后台载入，避免切走后隐藏裁剪提醒。没有未导出裁剪时，新模型照常成为活动对象。之后切换对象、打开其他工程或退出时，仍会询问导出、放弃或取消。裁剪结果需要导出；保存工程（包括单文件工程）并不保存这些尚未导出的裁剪操作。
+当前模型存在尚未保存或导出的裁剪时，追加模型后仍保持旧对象为活动对象，并保留当前视角；新对象在后台载入，避免切走后隐藏裁剪提醒。完成工程保存后，删点记录随[单文件工程](PORTABLE_PROJECTS.md)保留；仍可导出独立裁剪 PLY。没有待处理裁剪时，新模型照常成为活动对象。
 
 照片支持 `.jpg`、`.jpeg`、`.png`、`.bmp`、`.tif`、`.tiff`、`.webp`；视频支持 `.mp4`、`.mov`、`.avi`、`.mkv`、`.webm`、`.m4v`。视频能否解码还取决于已配置的 FFmpeg 与文件实际编码，不因扩展名受支持就保证所有视频可用。同一媒体批次可以混合照片、视频及目录；抽帧仍使用现有导入流程，不直接把视频当作模型载入视口。
 
@@ -32,7 +32,7 @@ Drag local files from Windows File Explorer into the GSW workspace. A hint ident
 | One or more supported model files | Append sequentially, retaining objects, transforms, crops and declared-unit handling. No auto-centering or registration. Each [E57](E57_STATIONS.md) file is admitted as one group of stations. |
 | Photos, videos or media folders | Open media import settings to review sources and frame extraction. Import starts only after confirmation; recursive folder scanning also occurs after import confirmation. Reconstruction and training do not start automatically. |
 
-If the current model has unexported crops, appending keeps that object active and preserves the current view while loading the new objects in the background. This keeps the crop warning visible to subsequent guards. Without unexported crops, new models become active normally. Switching objects or projects, or exiting, still offers export, discard or cancel. Crops must be exported; saving the project file alone does not persist those crop operations.
+If the current model has crops not yet saved or exported, appending keeps that object active and preserves the current view while loading the new objects in the background. A successful [single-file project save](PORTABLE_PROJECTS.md) retains the crop; a standalone cropped PLY can still be exported. Without pending crops, new models become active normally.
 
 Photo extensions: `.jpg`, `.jpeg`, `.png`, `.bmp`, `.tif`, `.tiff`, `.webp`. Video extensions: `.mp4`, `.mov`, `.avi`, `.mkv`, `.webm`, `.m4v`. Decoding still depends on the configured FFmpeg and the actual codec; a supported extension does not guarantee every video can be decoded. Photos, videos and folders may be mixed within one media batch. Videos use the existing frame-extraction flow, not direct model loading into the viewport.
 
@@ -50,7 +50,7 @@ Windows のエクスプローラーからローカルファイルを GSW の作�
 | 対応するモデルファイル（複数可） | 既存のオブジェクト、変換、クロップ、宣言済みの単位を保持して順番に追加します。自動位置合わせは行いません。[E57](E57_STATIONS.md) はファイルごとにスキャンステーションを一括して取り込みます。 |
 | 写真、動画、メディアフォルダー | メディアのインポート画面でソースとフレーム抽出設定を確認します。確定後にインポートし、フォルダーの再帰走査もインポート確定後に行います。再構築や学習は自動開始しません。 |
 
-現在のモデルに未エクスポートのクロップがある場合、追加後も元のオブジェクトをアクティブに保ち、現在の視点を維持したまま新しいオブジェクトをバックグラウンドで読み込みます。切り替えによってクロップの確認が見落とされることを防ぎます。未エクスポートのクロップがない場合、新しいモデルが通常どおりアクティブになります。その後のオブジェクトやプロジェクトの切り替え、終了時には、引き続きエクスポート・破棄・キャンセルを確認します。クロップはエクスポートが必要で、プロジェクトの JSON を保存するだけではクロップ操作は保持されません。
+現在のモデルに未保存・未出力のクロップがある場合、追加後も元のオブジェクトをアクティブに保ち、現在の視点を維持したまま新しいオブジェクトをバックグラウンドで読み込みます。[単一ファイルプロジェクト](PORTABLE_PROJECTS.md)の保存が完了するとクロップ結果が保持されます。別個のクロップ済み PLY も引き続き出力できます。保留中のクロップがない場合、新しいモデルが通常どおりアクティブになります。
 
 写真の拡張子は `.jpg`、`.jpeg`、`.png`、`.bmp`、`.tif`、`.tiff`、`.webp`、動画は `.mp4`、`.mov`、`.avi`、`.mkv`、`.webm`、`.m4v` に対応します。デコードには設定済みの FFmpeg と実際のコーデックが関係するため、拡張子が対応していてもすべての動画を読み込めるとは限りません。同じメディアの一括処理に写真、動画、フォルダーを混在できます。動画は既存のフレーム抽出処理へ渡し、モデルとしてビューポートへ直接読み込みません。
 

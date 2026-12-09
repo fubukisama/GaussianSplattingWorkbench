@@ -188,7 +188,7 @@ private:
   bool confirmExit();
   bool beginUntitledProject(const QString &displayName,
                             QString *errorMessage = nullptr);
-  void checkpointCurrentRecovery();
+  bool checkpointCurrentRecovery(QString *failure = nullptr);
   void snapshotCurrentProject();
   bool discardCurrentRecovery(QString *errorMessage = nullptr);
   bool completeCurrentRecovery(const QString &managedProjectRoot,
