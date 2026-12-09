@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="README_RELEASE.md#下载预览版" title="获取原生预览版"><img src="https://img.shields.io/badge/native_preview-development-2563eb?style=flat-square" alt="原生预览版开发通道"></a>
+  <a href="README_RELEASE.md#下载预览版" title="获取已公开的 Windows 预览版"><img src="https://img.shields.io/badge/native_preview-public-2563eb?style=flat-square" alt="已公开的原生预览版"></a>
   <a href="README_RELEASE.md#使用前确认" title="Windows 平台与运行环境要求"><img src="https://img.shields.io/badge/platform-Windows_x64-334155?style=flat-square" alt="Windows x64"></a>
   <a href="native/LICENSE.md"><img src="https://img.shields.io/badge/desktop_license-GPL--3.0--or--later-16a34a?style=flat-square" alt="原创原生主程序：GPL-3.0-or-later"></a>
 </p>
@@ -30,14 +30,14 @@
   <a href="docs/README.md">文档</a> ·
   <a href="CHANGELOG.zh-CN.md">更新日志</a> ·
   <a href="native/README.md">源码构建</a> ·
-  <a href="https://github.com/fubukisama/Gaussian-Scene-Workbench/issues">反馈问题</a>
+  <a href="https://github.com/fubukisama/GaussianSplattingWorkbench/issues">反馈问题</a>
 </p>
 
 ---
 
 <strong><span lang="en">Gaussian Splatting Workbench (GSW)</span></strong> 在 Windows 原生桌面中连接摄影测量、3DGS / 2DGS 训练、多模型编辑与可追溯导出。可以从照片或视频开始，保留外部求解的相机，也可以直接打开已有模型。
 
-**首次启动**：把[托管预览首装包（f4b5886）](https://github.com/fubukisama/GaussianSplattingWorkbench/releases/tag/v0.3.9-native-preview.20261120.1)解压到新的空目录，再打开 `bin/Gaussian Scene Workbench Launcher.exe`。
+**首次启动**：把[托管预览首装包（f4b5886）](https://github.com/fubukisama/GaussianSplattingWorkbench/releases/tag/v0.3.9-native-preview.20261120.1)解压到空目录，然后在 `bin/` 里打开 **Gaussian Scene Workbench Launcher.exe**。
 
 **开启自动更新**：在「帮助 → 软件更新…」选择「预览版」，保留「后台自动检查（不弹出窗口）」，并开启「自动下载并在正常退出时安装」。更新校验通过后，正常退出，再用原启动器打开即可使用新版。
 
@@ -45,15 +45,29 @@
 
 ## 看它实际运行
 
-从随机初始化到真实 3DGS / 2DGS 训练成果，再看原生视角操作、模型移动与撤销，以及 PLY 导出。
+**高斯模型是怎么生成的？** 从同一组多视角图像和已知相机出发，依次看随机初始化、3DGS／2DGS 训练中真实更新的预览，以及最终保存的 PLY。
 
-<p align="center"><a href="docs/media/gsw-native-operation.en.mp4"><img src="docs/media/gsw-native-preview.zh-CN.gif" width="640" alt="真实原生操作选段，展示实际3DGS与2DGS训练快照、视角操作和导出"></a></p>
+<p align="center"><a href="docs/media/gsw-generation-workflow.mp4"><img src="docs/images/gsw-generation-poster.png" width="760" alt="观看高斯模型生成流程：取自实际训练中的一帧 2DGS 原生预览"></a></p>
 
-[完整 MP4 · 73 秒](docs/media/gsw-native-operation.en.mp4) · [中文字幕](docs/media/gsw-native-operation.zh-CN.srt) · [场景文件与素材来源](docs/media/README.md)
+[观看生成流程 · 35 秒](docs/media/gsw-generation-workflow.mp4) · [中文字幕](docs/media/gsw-generation-workflow.zh-CN.srt) · [素材与取帧说明](docs/media/README.md#generation-workflow-film)
 
-<sub>使用原创合成图像实际 GPU 训练，录像回放已保存阶段，并非实时训练。完整版保留英文界面的原速操作；动图为选段。本次短程演示不属于质量、精度或速度基准测试。</sub>
+<sub>使用原创合成图像实际 GPU 训练，剪辑的是训练时捕获的原生帧，不是连续录屏。末段画的是最终 PLY 的采样点中心，不是高斯渲染，也不用于比较速度或精度。</sub>
 
-## 界面图解
+<details>
+<summary>早期操作演示：视角、撤销与 PLY 导出</summary>
+
+[完整原速录像 · 73 秒](docs/media/gsw-native-operation.en.mp4) · [中文字幕](docs/media/gsw-native-operation.zh-CN.srt) · [中文动图选段](docs/media/gsw-native-preview.zh-CN.gif) · [场景文件与来源](docs/media/README.md)
+
+旧录像展示的是载入已保存的训练快照及后续操作，不是训练进行中的画面。
+
+</details>
+
+## 开发版进展
+
+[12 月 9 日开发版](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/594d7d0ce37d8dcc5c2c5e9cc9053e6f4df7ad4b)可在绕转时按可见深度让标定照片保持与模型对位。近期开发版还支持[单文件工程](docs/PORTABLE_PROJECTS.md)、[LAS/LAZ 点云](docs/LAS_POINT_CLOUDS.md)和[高斯 GLB 导出](docs/GAUSSIAN_GLB.md)。这些是开发版进展，与上方已公开的首装包分开。
+
+<details>
+<summary>早期界面图解</summary>
 
 点击图片可查看原尺寸控件。这些是真实程序界面，不是概念图。
 
@@ -71,6 +85,8 @@
 [查看 2DGS 设置界面](docs/images/readme/zh-CN/training-2dgs.png) · [截图来源与文件哈希](docs/images/README.md#workflow-ui-gallery)
 
 <sub>图片来自公开 CI 中使用独立合成输入的真实截图，源于改名前的构建 `ac5c77b`（2026-10-29）。仅展示控件，不代表已执行训练、GPU 性能、当前构建交付验收或重建质量。数值和运行器路径是测试夹具，不是推荐参数或用户数据。</sub>
+
+</details>
 
 <details>
 <summary>混合模型视口示例</summary>

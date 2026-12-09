@@ -2,6 +2,14 @@
 
 # README visual assets
 
+## Generation workflow cover
+
+[The cover image](gsw-generation-poster.png) is the 2-second frame of the [generation workflow film](../media/README.md#generation-workflow-film), resized to 1520 × 856. It pairs an editorial title with the actual native 2DGS viewport at the displayed step 2,288 from the independent, synthetic training run. It is a composed cover, not an unedited screenshot or a result from a later build. Source and SHA-256 are recorded in the [generation evidence](../media/gsw-generation-evidence.json).
+
+<p lang="zh-CN">封面取自生成视频第 2 秒，包含实际训练中第 2,288 步的 2DGS 预览；标题为后期编排，不是新版程序的截图。</p>
+
+<p lang="ja">表紙は生成例の動画の 2 秒地点です。実際の学習中に表示されたステップ 2,288 の 2DGS プレビューにタイトルを添えたもので、最新アプリの画面ではありません。</p>
+
 ## native-viewport-fixture.png
 
 - Original, unedited NativeViewport framebuffer: 961 × 664 pixels.

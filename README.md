@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="README_RELEASE.md#download-the-preview" title="Get the native preview"><img src="https://img.shields.io/badge/native_preview-development-2563eb?style=flat-square" alt="Native preview development channel"></a>
+  <a href="README_RELEASE.md#download-the-preview" title="Get the published Windows preview"><img src="https://img.shields.io/badge/native_preview-public-2563eb?style=flat-square" alt="Published native preview"></a>
   <a href="README_RELEASE.md#before-you-start" title="Windows platform and runtime requirements"><img src="https://img.shields.io/badge/platform-Windows_x64-334155?style=flat-square" alt="Windows x64"></a>
   <a href="native/LICENSE.md"><img src="https://img.shields.io/badge/desktop_license-GPL--3.0--or--later-16a34a?style=flat-square" alt="Original native desktop: GPL-3.0-or-later"></a>
 </p>
@@ -30,14 +30,14 @@
   <a href="docs/README.md">Documentation</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="native/README.md">Build from source</a> ·
-  <a href="https://github.com/fubukisama/Gaussian-Scene-Workbench/issues">Report a bug</a>
+  <a href="https://github.com/fubukisama/GaussianSplattingWorkbench/issues">Report a bug</a>
 </p>
 
 ---
 
 **Gaussian Splatting Workbench (GSW)** connects photogrammetry, 3DGS / 2DGS training, multi-model editing and traceable export in a native Windows application. Start with photos or video, preserve an external camera solution, or bring in a model you already have.
 
-**First launch:** Extract the [managed preview starter (f4b5886)](https://github.com/fubukisama/GaussianSplattingWorkbench/releases/tag/v0.3.9-native-preview.20261120.1) into a new empty folder, then open `bin/Gaussian Scene Workbench Launcher.exe`.
+**First launch:** Extract the [managed preview starter (f4b5886)](https://github.com/fubukisama/GaussianSplattingWorkbench/releases/tag/v0.3.9-native-preview.20261120.1) into an empty folder. In `bin/`, open **Gaussian Scene Workbench Launcher.exe**.
 
 **Enable automatic updates:** In **Help → Software updates…**, select **Preview**. Keep **Check automatically in the background (no popups)** enabled and turn on **Download automatically and install on normal exit**. A verified update takes effect after you exit normally and reopen the same launcher.
 
@@ -45,15 +45,29 @@
 
 ## Watch it in action
 
-See random initialization become actual 3DGS / 2DGS results, followed by native camera navigation, a move with undo, and PLY export.
+**How a Gaussian scene takes shape.** Follow one set of views with known cameras through random initialization, real 3DGS and 2DGS previews during optimization, and the saved PLY results.
 
-<p align="center"><a href="docs/media/gsw-native-operation.en.mp4"><img src="docs/media/gsw-native-preview.en.gif" width="640" alt="Selected real native-operation excerpts showing actual 3DGS and 2DGS training snapshots, navigation and export"></a></p>
+<p align="center"><a href="docs/media/gsw-generation-workflow.mp4"><img src="docs/images/gsw-generation-poster.png" width="760" alt="Watch how a Gaussian scene takes shape: a real 2DGS frame captured during training"></a></p>
 
-[Full MP4 · 73 seconds](docs/media/gsw-native-operation.en.mp4) · [English subtitles](docs/media/gsw-native-operation.en.srt) · [Scene files and provenance](docs/media/README.md)
+[Watch the workflow · 35 seconds](docs/media/gsw-generation-workflow.mp4) · [English subtitles](docs/media/gsw-generation-workflow.en.srt) · [Source and capture notes](docs/media/README.md#generation-workflow-film)
 
-<sub>Actual GPU training on original synthetic images; saved-stage replay, not live training. The full English-UI video preserves real operation speed; the GIF selects excerpts. This short demonstration is not a quality, accuracy or speed benchmark.</sub>
+<sub>Edited from frames captured during real GPU training on original synthetic inputs. Not a continuous recording or a benchmark. The final panel shows sampled centers from the saved PLYs, not splat renders.</sub>
 
-## A visual tour
+<details>
+<summary>Earlier walkthrough: navigation, undo and PLY export</summary>
+
+[Continuous 73-second MP4](docs/media/gsw-native-operation.en.mp4) · [English subtitles](docs/media/gsw-native-operation.en.srt) · [English GIF excerpts](docs/media/gsw-native-preview.en.gif) · [Scene files and provenance](docs/media/README.md)
+
+This earlier recording opens saved training snapshots and shows actual native operations. It is not footage of training in progress.
+
+</details>
+
+## Development highlights
+
+The [December 9 development build](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/594d7d0ce37d8dcc5c2c5e9cc9053e6f4df7ad4b) keeps calibrated photos aligned to visible model depth during orbit. Recent development builds also support [single-file projects](docs/PORTABLE_PROJECTS.md), [LAS/LAZ point clouds](docs/LAS_POINT_CLOUDS.md) and [Gaussian GLB export](docs/GAUSSIAN_GLB.md). These are development features, separate from the public starter linked above.
+
+<details>
+<summary>Earlier interface gallery</summary>
 
 Click an image to inspect the full-size controls. These are real application screens, not mockups.
 
@@ -71,6 +85,8 @@ Click an image to inspect the full-size controls. These are real application scr
 [View the 2DGS settings screen](docs/images/readme/en/training-2dgs.png) · [Capture source and image hashes](docs/images/README.md#workflow-ui-gallery)
 
 <sub>Captured in public CI with independent synthetic inputs, from the previous-name build `ac5c77b` (2026-10-29). These examples show controls—not executed training, GPU performance, current-build delivery acceptance or reconstruction quality. Values and runner paths are test fixtures, not recommended settings or user data.</sub>
+
+</details>
 
 <details>
 <summary>Mixed-model viewport example</summary>

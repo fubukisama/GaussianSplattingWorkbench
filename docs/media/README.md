@@ -2,6 +2,16 @@
 
 <div lang="en">
 
+## Generation workflow film
+
+[35-second workflow MP4](gsw-generation-workflow.mp4) · [English](gsw-generation-workflow.en.srt) · <a href="gsw-generation-workflow.zh-CN.srt" lang="zh-CN">简体中文</a> · <a href="gsw-generation-workflow.ja.srt" lang="ja">日本語</a> · [Evidence and media hashes](gsw-generation-evidence.json).
+
+The demo follows one original synthetic scene: 24 training views with locked known cameras, the actual 12,000-point random initializer, recorded native framebuffers from both optimizers, and each final PLY saved at step 4,200. The training panels use real framebuffers captured **during** optimization on 2026-11-18 ([viewer and training source](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/645872411c0ec7369f9c6c0990665c7fc7730208)). The native observer received periodic PLY snapshots; these are not synchronized viewpoints, continuous video or proof of shared-GPU rendering. The final two panels project sampled centers and base color from the actual saved files, not rendered splats. This edit does not imply new training, geometric accuracy, throughput, or acceptance of a subsequent installer. The older continuous operation example below remains unchanged.
+
+<p lang="zh-CN">35 秒生成流程采用独立合成图像、实际初始化数据、两路优化过程中采集的原生预览帧和最终 PLY。不是实时录屏；末段为实际中心点投影，不是高斯渲染。两个结果分别保存于第 4,200 步；不用于比较精度或速度。</p>
+
+<p lang="ja">35 秒の生成例は、独自の合成画像、実際の初期化、両方式の最適化中のネイティブフレームと最終 PLY に基づきます。連続録画ではなく、最後は保存した中心点の投影です。スプラット描画や精度・速度の比較ではありません。</p>
+
 ## Video and preview
 
 [Continuous native-operation MP4](gsw-native-operation.en.mp4) (73.35 seconds, English UI) · Subtitles: [English](gsw-native-operation.en.srt), <a href="gsw-native-operation.zh-CN.srt" lang="zh-CN">简体中文</a>, <a href="gsw-native-operation.ja.srt" lang="ja">日本語</a>. The three localized GIFs are 16.63-second selected excerpts, not continuous captures: [English](gsw-native-preview.en.gif), <a href="gsw-native-preview.zh-CN.gif" lang="zh-CN">中文</a>, <a href="gsw-native-preview.ja.gif" lang="ja">日本語</a>.

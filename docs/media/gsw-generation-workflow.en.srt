@@ -1,0 +1,34 @@
+1
+00:00:00,000 --> 00:00:04,000
+One set of views, two real training runs.
+This film assembles sampled stages, not continuous footage.
+
+2
+00:00:04,000 --> 00:00:09,500
+Use 24 synthetic training views with known cameras.
+Six other views are reserved for validation and testing.
+
+3
+00:00:09,500 --> 00:00:14,500
+Both runs begin from the same 12,000 random points.
+The plot shows 4,000 sampled centers.
+
+4
+00:00:14,500 --> 00:00:18,500
+Real preview frames during optimization:
+3DGS step 577 and 2DGS step 305.
+
+5
+00:00:18,500 --> 00:00:22,500
+3DGS step 1,140 and 2DGS step 1,935.
+The frames use separate runs and different viewpoints.
+
+6
+00:00:22,500 --> 00:00:26,500
+3DGS step 1,723 and 2DGS step 2,288.
+The viewport HUD tracks optimizer progress separately.
+
+7
+00:00:26,500 --> 00:00:35,000
+Both runs saved a PLY at step 4,200.
+The plots show sampled centers, not rendered splats.

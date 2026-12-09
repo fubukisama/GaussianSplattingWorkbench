@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="README_RELEASE.md#プレビュー版の入手" title="ネイティブプレビューを入手"><img src="https://img.shields.io/badge/native_preview-development-2563eb?style=flat-square" alt="ネイティブプレビュー開発チャンネル"></a>
+  <a href="README_RELEASE.md#プレビュー版の入手" title="公開済みの Windows プレビューを入手"><img src="https://img.shields.io/badge/native_preview-public-2563eb?style=flat-square" alt="公開済みのネイティブプレビュー"></a>
   <a href="README_RELEASE.md#利用前の確認" title="Windows 対応環境と実行環境の要件"><img src="https://img.shields.io/badge/platform-Windows_x64-334155?style=flat-square" alt="Windows x64"></a>
   <a href="native/LICENSE.md"><img src="https://img.shields.io/badge/desktop_license-GPL--3.0--or--later-16a34a?style=flat-square" alt="独自ネイティブ主プログラム：GPL-3.0-or-later"></a>
 </p>
@@ -30,14 +30,14 @@
   <a href="docs/README.md">ドキュメント</a> ·
   <a href="CHANGELOG.ja.md">変更履歴</a> ·
   <a href="native/README.md">ソースからビルド</a> ·
-  <a href="https://github.com/fubukisama/Gaussian-Scene-Workbench/issues">不具合を報告</a>
+  <a href="https://github.com/fubukisama/GaussianSplattingWorkbench/issues">不具合を報告</a>
 </p>
 
 ---
 
 <strong lang="en">Gaussian Splatting Workbench (GSW)</strong> は、写真測量、3DGS / 2DGS 学習、複数モデルの編集、出所を追跡できる出力をつなぐ Windows ネイティブアプリです。写真・動画から始めるほか、外部で求めたカメラ情報や既存モデルを使って作業できます。
 
-**初回起動**：[管理型プレビューのスタートパック（f4b5886）](https://github.com/fubukisama/GaussianSplattingWorkbench/releases/tag/v0.3.9-native-preview.20261120.1)を新しい空フォルダーに展開し、`bin/Gaussian Scene Workbench Launcher.exe` を起動してください。
+**初回起動**：[管理型プレビューのスタートパック（f4b5886）](https://github.com/fubukisama/GaussianSplattingWorkbench/releases/tag/v0.3.9-native-preview.20261120.1)を空のフォルダーに展開し、`bin/` 内の **Gaussian Scene Workbench Launcher.exe** を開きます。
 
 **自動更新を有効にする**：「ヘルプ → ソフトウェアの更新…」で「プレビュー版」を選び、「バックグラウンドで自動確認（ポップアップなし）」と「自動ダウンロードし、通常終了時にインストール」を有効にします。更新の検証後に通常終了し、同じランチャーから起動すると新版を利用できます。
 
@@ -45,15 +45,29 @@
 
 ## 実際の操作を見る
 
-ランダム初期化から実際の 3DGS / 2DGS 学習結果へ。ネイティブ画面での視点操作、モデルの移動と取り消し、PLY 出力も確認できます。
+**ガウスシーンができるまで。** 同じ多視点画像と既知のカメラから、ランダム初期化、学習中に更新される 3DGS・2DGS の実際のプレビュー、最後に保存した PLY までをたどります。
 
-<p align="center"><a href="docs/media/gsw-native-operation.en.mp4"><img src="docs/media/gsw-native-preview.ja.gif" width="640" alt="実際の3DGS・2DGS学習スナップショット、視点操作と出力を示すネイティブ操作の抜粋"></a></p>
+<p align="center"><a href="docs/media/gsw-generation-workflow.mp4"><img src="docs/images/gsw-generation-poster.png" width="760" alt="学習中の実際の 2DGS フレームからガウスシーンの生成過程を見る"></a></p>
 
-[全編 MP4 · 73 秒](docs/media/gsw-native-operation.en.mp4) · [日本語字幕](docs/media/gsw-native-operation.ja.srt) · [シーンファイルと出所](docs/media/README.md)
+[生成過程を見る · 35 秒](docs/media/gsw-generation-workflow.mp4) · [日本語字幕](docs/media/gsw-generation-workflow.ja.srt) · [素材と収録方法](docs/media/README.md#generation-workflow-film)
 
-<sub>独自の合成画像を使って実際に GPU 学習した保存結果の再生で、リアルタイム学習ではありません。全編は英語 UI の等速操作、GIF は抜粋です。短期デモであり、品質・精度・速度のベンチマークではありません。</sub>
+<sub>独自の合成画像で実際に GPU 学習した際のフレームを編集しています。連続録画ではありません。終盤は最終 PLY の中心点を抽出した図で、スプラット描画や速度・精度の比較ではありません。</sub>
 
-## 画面で見るワークフロー
+<details>
+<summary>以前の操作例：視点の移動、取り消し、PLY 出力</summary>
+
+[等速の全編 · 73 秒](docs/media/gsw-native-operation.en.mp4) · [日本語字幕](docs/media/gsw-native-operation.ja.srt) · [日本語 GIF の抜粋](docs/media/gsw-native-preview.ja.gif) · [シーンファイルと出所](docs/media/README.md)
+
+以前の動画では保存済みの学習スナップショットを開いて操作しています。学習中の映像ではありません。
+
+</details>
+
+## 開発版の進捗
+
+[12 月 9 日の開発版](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/594d7d0ce37d8dcc5c2c5e9cc9053e6f4df7ad4b)では、モデルを回しても、その可視深度に基づいて校正済み写真が位置を合わせます。最近の開発版では[単一ファイルのプロジェクト](docs/PORTABLE_PROJECTS.md)、[LAS/LAZ 点群](docs/LAS_POINT_CLOUDS.md)、[ガウス GLB 出力](docs/GAUSSIAN_GLB.md)にも対応します。上の公開済みスタートパックとは別の開発状況です。
+
+<details>
+<summary>以前の画面ギャラリー</summary>
 
 画像をクリックすると原寸で確認できます。コンセプト画像ではなく、実際のアプリ画面です。
 
@@ -71,6 +85,8 @@
 [2DGS の設定画面を見る](docs/images/readme/ja/training-2dgs.png) · [画像の出所とハッシュ](docs/images/README.md#workflow-ui-gallery)
 
 <sub>公開 CI で独立した合成入力を使って取得した実際の画面です。旧製品名のビルド `ac5c77b`（2026-10-29）に由来し、操作項目を示すもので、学習の実行、GPU 性能、現行ビルドの配布検証、再構築品質を示しません。数値と実行環境のパスはテスト用であり、推奨設定や利用者のデータではありません。</sub>
+
+</details>
 
 <details>
 <summary>複数形式を混在させたビューポートの例</summary>
