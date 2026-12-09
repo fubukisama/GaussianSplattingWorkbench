@@ -160,6 +160,20 @@ def atomic_json(path, value):
                 time.sleep(0.01)
 
 
+def save_periodic_checkpoint(torch, output, model_state, iteration):
+    """Save the legacy tuple at the original periodic checkpoint path."""
+    path = Path(output) / ("chkpnt{}.pth".format(iteration))
+    # Older Windows PyTorch's native filename writer misreads non-ASCII
+    # parents. Python opens the path using Unicode; Torch only writes bytes.
+    # Leave a previous complete file intact if serialization fails.
+    with atomic_sibling(path, mode="wb") as (temporary, stream):
+        torch.save((model_state, iteration), stream)
+        stream.flush()
+        os.fsync(stream.fileno())
+        stream.close()
+        os.replace(str(temporary), str(path))
+
+
 def file_digest(path, text_source=False):
     if text_source:
         return hashlib.sha256(Path(path).read_bytes().replace(b'\r\n', b'\n')).hexdigest()

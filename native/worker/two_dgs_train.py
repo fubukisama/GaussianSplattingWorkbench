@@ -320,7 +320,8 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
             if (iteration in checkpoint_iterations):
                 native_runtime.profiler.mark('checkpoint')
                 print("\n[ITER {}] Saving Checkpoint".format(iteration))
-                torch.save((gaussians.capture(), iteration), scene.model_path + "/chkpnt" + str(iteration) + ".pth")
+                from native.worker.training_checkpoint import save_periodic_checkpoint
+                save_periodic_checkpoint(torch, scene.model_path, gaussians.capture(), iteration)
                 if quality_training is not None:
                     scene.save(iteration)
                     scheduled_state = capture_state(torch, np, gaussians, iteration, opt.iterations, identity,

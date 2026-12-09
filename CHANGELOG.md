@@ -20,6 +20,10 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-09
+
+- **Training checkpoints in Chinese and Japanese paths.** 3DGS and 2DGS now write periodic checkpoints at their original paths even when an older Windows PyTorch would wrongly report a missing folder. Failed writes do not replace a previous complete file. Full-state pause and resume still use the existing verified checkpoint and compatibility checks; a retained PLY or legacy periodic file is not a full-state resume.
+
 ## 2026-12-08
 
 - **Show a camera photo in its folder.** In the Camera Photos dock, select the photo, then click the folder icon beside **View original**. Windows Explorer selects the file bound to that camera (the archived original for a training task). Missing or replaced photos do not open a different file. The preview, model and photo bytes stay unchanged. [Source](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/a9e135d2f22b314592d265826b99fa56f7d1a252).

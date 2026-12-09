@@ -459,7 +459,8 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
                 if native_runtime:
                     native_runtime.profiler.mark('checkpoint')
                 print("\n[ITER {}] Saving Checkpoint".format(iteration))
-                torch.save((gaussians.capture(), iteration), scene.model_path + "/chkpnt" + str(iteration) + ".pth")
+                from native.worker.training_checkpoint import save_periodic_checkpoint
+                save_periodic_checkpoint(torch, scene.model_path, gaussians.capture(), iteration)
                 if quality_training is not None and native_checkpoint is not None:
                     # Complete opt-in snapshots are after optimizer/density updates,
                     # separate from the legacy tuple and from pause-ready state.
