@@ -22,6 +22,8 @@ separate claims.
 
 ## 2026-12-09
 
+- **Calibrated photos stay aligned while orbiting.** 3DGS and 2DGS use visible display depth to project the photo onto matching areas instead of placing a flat image through the scene. Occluded or unsupported areas keep the model visible. Front/back, opacity, the archived original, and the complete comparison at **Go to camera** are still separate. Display only; no retraining, model edits, or accuracy claim. [Viewport source](native/src/NativeViewport.cpp)
+
 - **Training checkpoints in Chinese and Japanese paths.** 3DGS and 2DGS now write periodic checkpoints at their original paths even when an older Windows PyTorch would wrongly report a missing folder. Failed writes do not replace a previous complete file. Full-state pause and resume still use the existing verified checkpoint and compatibility checks; a retained PLY or legacy periodic file is not a full-state resume. [Source](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/56f2bf4afecf155a213c094d12bfdea5d4024070).
 
 - **Scene photo overlay keeps the current view.** The verified calibrated photo is shown on a scene reference plane in both 3DGS and 2DGS. Orbit, pan, zoom, and photo changes no longer switch the view to the capture camera; Go to camera remains separate. The plane is a display aid, not a measured surface, and does not retrain or edit the model. [Source](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/14108f8c19f44779939ea6107207a863491bf17e)

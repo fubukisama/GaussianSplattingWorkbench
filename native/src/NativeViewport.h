@@ -658,10 +658,12 @@ private:
   void uploadPendingMesh();
   void synchronizeGaussianRenderingAvailability(bool previousAvailability);
   void applyPendingTrainingGpuPreview();
-  void drawPointCloud(const QMatrix4x4 &viewProjection);
-  void drawMesh(const QMatrix4x4 &viewProjection);
-  void drawTrainingPointCloud(const QMatrix4x4 &viewProjection);
-  void drawGaussianCloud(const QMatrix4x4 &view, const QMatrix4x4 &projection);
+  enum class PhotoDepthPass { None = 0, Surface, Occluder };
+  void drawPointCloud(const QMatrix4x4 &viewProjection, PhotoDepthPass pass, float pixelRatio);
+  void drawMesh(const QMatrix4x4 &viewProjection, PhotoDepthPass pass);
+  void drawTrainingPointCloud(const QMatrix4x4 &viewProjection, PhotoDepthPass pass, float pixelRatio);
+  void drawGaussianCloud(const QMatrix4x4 &view, const QMatrix4x4 &projection,
+                        PhotoDepthPass pass, const QSize &raster, bool orthographic);
   enum class TrainingProjection { Native, Waiting, Surfel, FullMip, Unsupported, LichtFeld };
   [[nodiscard]] TrainingProjection trainingProjection(const QMatrix4x4 &projection, bool ipc) const;
   [[nodiscard]] QString trainingProjectionDetail() const;
@@ -710,7 +712,22 @@ private:
   [[nodiscard]] QString calibratedPhotoKey(qsizetype index) const;
   [[nodiscard]] bool calibratedPhotoReady() const;
   [[nodiscard]] bool calibratedPhotoTransformSupported() const;
-  void drawCalibratedPhoto(QPainter &painter, const QMatrix4x4 &modelViewProjection);
+  struct PhotoProjectionFrame {
+    QMatrix4x4 captureView;
+    QMatrix4x4 captureProjection;
+    QMatrix4x4 inverseViewProjection;
+    QSize captureRaster;
+    bool sameOpticalCenter = false;
+  };
+  struct PhotoOverlayGpu;
+  [[nodiscard]] std::optional<PhotoProjectionFrame> calibratedPhotoFrame(
+      const QMatrix4x4 &viewProjection) const;
+  bool prepareCalibratedPhotoTexture();
+  bool renderCalibratedPhotoDepth(const PhotoProjectionFrame &frame,
+      const QMatrix4x4 &view, const QMatrix4x4 &projection,
+      const QList<std::shared_ptr<SceneState>> &prepared, const QSize &raster);
+  void drawCalibratedPhoto(const PhotoProjectionFrame &frame, const QSize &raster);
+  void releaseCalibratedPhotoGl();
   [[nodiscard]] QString calibratedPhotoStatusText() const;
   void queueCameraThumbnails(const QList<ProjectedCameraCard> &cards);
   void readNextCameraThumbnail();
@@ -806,7 +823,10 @@ private:
   bool mRenderingInactiveScene = false;
   void initializeSceneBuffers();
   void releaseSceneBuffers();
-  void drawSceneGeometry(const QMatrix4x4 &view, const QMatrix4x4 &projection);
+  [[nodiscard]] bool prepareSceneGeometry(const QMatrix4x4 &view,
+                                          const QMatrix4x4 &projection);
+  void drawPreparedSceneGeometry(const QMatrix4x4 &view, const QMatrix4x4 &projection,
+      PhotoDepthPass pass, const QSize &raster, bool orthographic);
   [[nodiscard]] QMatrix4x4 sceneDisplayTransform(const SceneState &from,
                                                const SceneState &to) const;
   void mapViewToScene(const QMatrix4x4 &mapping);
@@ -895,6 +915,9 @@ private:
   std::optional<QMatrix4x4> mCalibratedPhotoSelectionView;
   QHash<qsizetype, CalibratedPhoto> mCalibratedPhotos;
   CameraPhotoRead mCalibratedPhotoRead;
+  std::unique_ptr<PhotoOverlayGpu> mPhotoOverlayGpu;
+  QMetaObject::Connection mPhotoContextDestruction;
+  bool mCalibratedPhotoProjectionUnavailable = false;
   bool mCalibratedPhotoReadRequired = false;
   QFileSystemWatcher *mCalibratedPhotoFile = nullptr;
   std::shared_ptr<std::atomic<quint64>> mCalibratedPhotoEpoch =

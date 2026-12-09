@@ -435,6 +435,8 @@ bool mainCameraPhotos(const QString &fixtureRoot,const QString &python,const QSt
   viewport->restoreSourceCameraView();
   show->setChecked(false);
   window.resize(1360,730); // show the calibrated test raster without horizontal clipping
+  if(!check(viewport->setSourceCameraView(0),
+            "enable the photo from a different view that sees the surveyed quad"))return false;
   const auto oldTarget=viewport->viewTarget();
   const auto oldAngles=viewport->viewOrbitAngles();
   const auto oldDistance=viewport->viewDistance();
@@ -567,12 +569,14 @@ std::unique_ptr<Window> cameraPhotoWindow(const std::shared_ptr<PhotoLocationReq
 }
 
 bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
-                               const QString &evidence, const QString &backend) {
+                               const QString &evidence, const QString &backend,
+                               bool depthWitness = false) {
   QTemporaryDir project(QDir(fixtures).filePath(QStringLiteral("cp-XXXXXX")));
   if (!project.isValid()) return false;
   const auto file = project.filePath(QStringLiteral("checkpoint.gsw.json"));
   const QDir root(WorkspaceDocument::projectDataRootForFile(file));
-  const auto scene = QStringLiteral("completed-protected-") + backend;
+  const auto scene = QStringLiteral("completed-protected-") + backend +
+      (depthWitness ? QStringLiteral("-photo-depth") : QString());
   const auto dataset = root.filePath(QStringLiteral("data/owned"));
   const auto unrelated = root.filePath(QStringLiteral("data/current"));
   const auto output = root.filePath(QStringLiteral("out/task"));
@@ -587,9 +591,17 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
   const auto registered = QStringLiteral("images/") + name;
   const QDir images(dataset);
   const QColor archiveInk(207, 43, 141), archiveCorner(33, 182, 88), registeredInk(18, 37, 229);
+  const std::array<QColor, 2> depthPhotoInks{QColor(239, 17, 206), QColor(13, 221, 233)};
   QImage photo(64, 48, QImage::Format_RGB32);
   const auto savePhoto = [&](const QString &absolute, const QColor &ink) {
     photo.fill(ink);
+    if (depthWitness && ink == registeredInk) {
+      QPainter picker(&photo);
+      // Known optical-axis projections at (16,14) and (47,33), not positions
+      // derived from NativeViewport or sampled from its current output.
+      picker.fillRect(13, 11, 6, 6, depthPhotoInks[0]);
+      picker.fillRect(44, 30, 6, 6, depthPhotoInks[1]);
+    }
     return QDir().mkpath(QFileInfo(absolute).absolutePath()) && photo.save(absolute);
   };
   // The archived camera image is deliberately much larger than the dock and
@@ -601,7 +613,8 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
     painter.fillRect(1350, 1012, 450, 338, archiveCorner);
   }
   const auto archiveFile = images.filePath(archive);
-  QByteArray splats = "ply\nformat ascii 1.0\nelement vertex 4\n"
+  QByteArray splats = "ply\nformat ascii 1.0\nelement vertex " +
+      QByteArray::number(depthWitness ? 7 : 4) + "\n"
       "property float x\nproperty float y\nproperty float z\n"
       "property float f_dc_0\nproperty float f_dc_1\nproperty float f_dc_2\n"
       "property float opacity\nproperty float scale_0\nproperty float scale_1\n";
@@ -615,6 +628,21 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
     splats += " 1.4 -1.1 -1.4 2 -3 -3";
     if (volume) splats += " -3";
     splats += " 1 0 0 0\n";
+  }
+  if (depthWitness) {
+    // Camera 1: t=(0,.45,0), right=(0,-1,0), down=(1,0,0),
+    // forward=(0,0,1), intrinsics (50,55,32,24). These two independent
+    // reference positions project as documented above, but have depths 2.8 and 5.6.
+    for (const auto *row : {
+        "-0.50909 1.346 2.8 1.58 -1.72 -1.72 6 -2.6 -2.6",
+         "0.91636 -1.23 5.6 -1.72 1.58 -1.72 6 -2.6 -2.6",
+         // A smaller yellow marker directly behind the near one, on the
+         // same capture ray (16,14). Orbit disoccludes it only in the view.
+         "-0.8363636 1.922 4.6 1.59 1.55 -1.72 6 -3.25 -3.25"}) {
+      splats += row;
+      if (volume) splats += " -2.6";
+      splats += " 1 0 0 0\n";
+    }
   }
   QJsonArray cameras;
   for (int i = 0; i < 2; ++i) {
@@ -705,6 +733,104 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
       return original->isEnabled() && !pixels->pixmap().isNull() &&
           pixels->pixmap().toImage().pixelColor(0,0)==archiveInk;
     };
+    if (depthWitness) {
+      auto *front = window.findChild<QAction *>(QStringLiteral("calibratedPhotoFrontAction"));
+      if (!check(front && wait(originalPixels), "depth witness has an actual linked photo")) return false;
+      window.resize(1360, 730);
+      // Dock/layout negotiation may otherwise resize the backing framebuffer
+      // between the two captures, invalidating raw pixel comparisons.
+      viewport->setFixedSize(880, 494);
+      if (!check(wait([&]{return viewport->size() == QSize(880,494);}),
+                 "photo registration witness owns a fixed comparison canvas")) return false;
+      viewport->setShowCameras(false);
+      viewport->setShowObservationTrackball(false);
+      viewport->setEditToolsLocked(true);
+      locate->click();
+      front->trigger();
+      opaque->trigger();
+      const auto modelMarkers = [](const QImage &frame) {
+        std::array<QRect, 3> boxes;
+        for (int y=2; y<frame.height()-2; y+=2) {
+          for (int x=2; x<frame.width()-2; x+=2) {
+            const auto c=frame.pixelColor(x,y);
+            if (c.red()>170 && c.green()<32 && c.blue()<28) boxes[0]|=QRect(x,y,1,1);
+            if (c.green()>170 && c.red()<32 && c.blue()<28) boxes[1]|=QRect(x,y,1,1);
+            if (c.red()>175 && c.green()>175 && c.blue()<28) boxes[2]|=QRect(x,y,1,1);
+          }
+        }
+        return boxes;
+      };
+      const auto compareDepths = [&](const QString &view, const char *assertion) {
+        const auto state = navigationState(*viewport);
+        const QImage modelFrame = viewport->grabFramebuffer();
+        const auto modelBoxes = modelMarkers(modelFrame);
+        front->trigger();
+        overlay->setChecked(true);
+        QImage photoFrame;
+        std::array<QRect, 2> photoBoxes;
+        const bool visible = wait([&] {
+          photoFrame = viewport->grabFramebuffer();
+          photoBoxes = {photoInkBounds(photoFrame, depthPhotoInks[0]),
+                        photoInkBounds(photoFrame, depthPhotoInks[1])};
+          return photoBoxes[0].width() > 4 && photoBoxes[1].width() > 4;
+        });
+        if (!evidence.isEmpty()) {
+          const auto tag = QStringLiteral("photo-registration-%1-%2").arg(backend, view);
+          if (!modelFrame.save(QDir(evidence).filePath(tag + "-model.png")) ||
+              !photoFrame.save(QDir(evidence).filePath(tag + "-overlay.png"))) return false;
+        }
+        const auto delta = [&](int index) {
+          const auto diff = modelBoxes[index].center() - photoBoxes[index].center();
+          return std::hypot(double(diff.x()), double(diff.y()));
+        };
+        std::fprintf(stderr,
+                     "PHOTO_REGISTRATION %s %s near=%.2f far=%.2f model=%dx%d image=%dx%d markers=%dx%d\n",
+                     qPrintable(backend), qPrintable(view), delta(0), delta(1),
+                     modelFrame.width(), modelFrame.height(),
+                     photoFrame.width(), photoFrame.height(), photoBoxes[0].width(), photoBoxes[1].width());
+        const bool registration =
+            check(navigationState(*viewport) == state && visible && modelFrame.size() == photoFrame.size() &&
+                  modelBoxes[0].width()>4 && modelBoxes[1].width()>4,
+                  "front at 100% and visible photo/model landmarks at an unchanged view") &&
+            check(delta(0) <= 8. && delta(1) <= 8., assertion);
+        bool layers = true;
+        if (registration && view == QStringLiteral("orbit")) {
+          // The source cannot see the yellow center, although it is visible
+          // in this orbit. Foreground projection must not recolor it.
+          const auto yellow = modelBoxes[2].center();
+          layers = check(modelBoxes[2].width()>4 &&
+                         modelFrame.pixelColor(yellow) == photoFrame.pixelColor(yellow),
+                         "visible but source-occluded marker remains its original color");
+          behind->trigger();
+          const auto behindFrame = viewport->grabFramebuffer();
+          const auto nearColor = behindFrame.pixelColor(modelBoxes[0].center());
+          const auto farColor = behindFrame.pixelColor(modelBoxes[1].center());
+          layers = check(navigationState(*viewport) == state && nearColor.red()>170 &&
+                         nearColor.blue()<55 && farColor.green()>170 && farColor.blue()<55,
+                         "behind compositing keeps both real landmark colors in front") && layers;
+          if (layers) std::fprintf(stderr, "PHOTO_DEPTH_OCCLUSION %s\n", qPrintable(backend));
+          if (!evidence.isEmpty() && !behindFrame.save(QDir(evidence).filePath(
+                  QStringLiteral("photo-registration-%1-orbit-behind.png").arg(backend)))) layers = false;
+        }
+        overlay->setChecked(false);
+        return registration && layers;
+      };
+      if (!compareDepths(QStringLiteral("source"),
+              "landmarks at two different depths agree at the explicit source camera")) return false;
+      const auto before = navigationState(*viewport);
+      const QPointF start = viewport->rect().center(), target = start + QPointF(105, 18);
+      const auto send = [&](QEvent::Type type, const QPointF &p, Qt::MouseButton button,
+                            Qt::MouseButtons held) {
+        QMouseEvent event(type,p,viewport->mapToGlobal(p.toPoint()),button,held,Qt::NoModifier);
+        QApplication::sendEvent(viewport,&event);
+      };
+      send(QEvent::MouseButtonPress,start,Qt::LeftButton,Qt::LeftButton);
+      send(QEvent::MouseMove,target,Qt::NoButton,Qt::LeftButton);
+      send(QEvent::MouseButtonRelease,target,Qt::LeftButton,Qt::NoButton);
+      return check(navigationState(*viewport) != before, "use an actual off-axis mouse orbit") &&
+          compareDepths(QStringLiteral("orbit"),
+              "PHOTO_DEPTH_REGISTRATION: both landmarks stay on the same objects after orbit");
+    }
     const auto fittedOriginal = [&] {
       if (!originalPixels() || photoView->horizontalScrollBar()->maximum() != 0 ||
           photoView->verticalScrollBar()->maximum() != 0)
@@ -819,9 +945,22 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
           if(orange(x,y)&&orange(x+3,y)&&orange(x,y+3)) ++pixels;
       return pixels>=6;
     };
+    const auto projectedBlue = [](const QImage &frame) {
+      QRect bounds;
+      // Away from capture, the rear photo is visible through translucent
+      // splats, not as an opaque calibrated rectangle behind empty space.
+      for (int y=frame.height()/6; y<frame.height()*5/6; y+=2) {
+        for (int x=frame.width()/6; x<frame.width()*5/6; x+=2) {
+          const auto c=frame.pixelColor(x,y);
+          if(c.blue()>145 && c.blue()>c.red()+65 && c.blue()>c.green()+65)
+            bounds |= QRect(x,y,1,1);
+        }
+      }
+      return bounds;
+    };
     const auto visiblePhotoAndModel=[&]{
       const auto frame=viewport->grabFramebuffer();
-      return photoInkBounds(frame,registeredInk).width()>12 && renderedSplat(frame);
+      return projectedBlue(frame).width()>12 && renderedSplat(frame);
     };
     const auto drag = [&](const QPointF &delta, Qt::KeyboardModifiers modifiers) {
       const QPointF start=viewport->rect().center();
@@ -844,18 +983,18 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
     if(!check(wait(visiblePhotoAndModel),"behind overlay exposes the geometry of this reopened Gaussian backend"))
       return false;
     const auto beforeZoom=navigationState(*viewport);
-    const auto wide=photoInkBounds(viewport->grabFramebuffer(),registeredInk);
+    const auto wide=projectedBlue(viewport->grabFramebuffer());
     const QPoint point=viewport->rect().center();
     QWheelEvent wheel(point,viewport->mapToGlobal(point),{},QPoint(0,-120),Qt::NoButton,
                       Qt::NoModifier,Qt::NoScrollPhase,false);
     QApplication::sendEvent(viewport,&wheel);
     const auto afterZoom=navigationState(*viewport);
-    const auto narrow=photoInkBounds(viewport->grabFramebuffer(),registeredInk);
+    const auto narrow=projectedBlue(viewport->grabFramebuffer());
     if(!check(afterZoom!=beforeZoom&&remains(afterZoom)&&narrow.width()<wide.width(),
               "zoom changes the projected photo footprint without snapping or hiding the Gaussian model")) return false;
     const bool panning=drag(QPointF(18,5),Qt::ControlModifier);
     const auto afterPan=navigationState(*viewport);
-    const auto shifted=photoInkBounds(viewport->grabFramebuffer(),registeredInk);
+    const auto shifted=projectedBlue(viewport->grabFramebuffer());
     if(!check(panning&&afterPan!=afterZoom&&remains(afterPan)&&shifted.center()!=narrow.center(),
               "pan repositions the projected photo and keeps the Gaussian model visible")) return false;
     const bool orbiting=drag(QPointF(14,10),Qt::NoModifier);
@@ -894,7 +1033,7 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
     return true;
   };
   if (!reopen(false)) return false;
-  if (volume) {
+  if (volume && !depthWitness) {
     auto duplicate = owner;
     duplicate.id = QStringLiteral("competing-checkpoint-owner");
     if (!check(history.upsert(duplicate),"record a competing terminal owner for the same result") ||
@@ -1070,9 +1209,12 @@ bool runReconstructionReviewSmokeTest(const QString &python,const QString &backe
   other.close();
   for(const auto &id:{QStringLiteral("3dgs"),QStringLiteral("2dgs")}){TrainingDialog training(temp.path(),QStringLiteral("owned"),temp.path(),true,true);auto *backendCombo=training.findChild<QComboBox*>(QStringLiteral("trainingBackendCombo"));auto *button=training.findChild<QPushButton*>(QStringLiteral("trainingReconstructionReview"));if(!backendCombo||!button)return false;backendCombo->setCurrentIndex(backendCombo->findData(id));const auto config=training.configurationDocument();int requests=0;QObject::connect(&training,&TrainingDialog::reconstructionReviewRequested,&training,[&](const QString &path,const QString &,const QString &){if(path==temp.path())++requests;});button->click();if(!check(requests==1&&training.configurationDocument()==config,"3DGS/2DGS shared review entry never changes training settings or starts a worker"))return false;}
   MeshGenerationDialog mesh(temp.path());auto *button=mesh.findChild<QPushButton*>(QStringLiteral("meshReconstructionReview"));auto *method=mesh.findChild<QComboBox*>(QStringLiteral("meshMethodCombo"));if(!button||!method)return false;int requests=0;QObject::connect(&mesh,&MeshGenerationDialog::reconstructionReviewRequested,&mesh,[&]{++requests;});for(int i=0;i<method->count();++i){method->setCurrentIndex(i);const auto config=mesh.configuration();button->click();if(!check(mesh.configuration()==config,"all mesh/depth/texture methods retain their existing configuration and compatibility gate"))return false;}
-  return check(requests==method->count()&&snapshot(temp.path())==before,"shared entry emits observation requests only; no task or source write")&&
+  if (!(check(requests==method->count()&&snapshot(temp.path())==before,"shared entry emits observation requests only; no task or source write")&&
       mainCameraPhotos(fixtureRoot,python,output) &&
       completedCheckpointPhotos(fixtureRoot,python,output,QStringLiteral("3dgs")) &&
-      completedCheckpointPhotos(fixtureRoot,python,output,QStringLiteral("2dgs"));
+      completedCheckpointPhotos(fixtureRoot,python,output,QStringLiteral("2dgs")))) return false;
+  const bool volumeDepth=completedCheckpointPhotos(fixtureRoot,python,output,QStringLiteral("3dgs"),true);
+  const bool surfelDepth=completedCheckpointPhotos(fixtureRoot,python,output,QStringLiteral("2dgs"),true);
+  return volumeDepth && surfelDepth;
 }
 }
