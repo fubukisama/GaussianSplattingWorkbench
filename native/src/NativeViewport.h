@@ -588,14 +588,6 @@ private:
     float focalAspectCorrection = 1.0F;
     NavigationAxis axisView = NavigationAxis::None;
   };
-  struct PhotoOverlayReturnView {
-    StoredCameraView view;
-    std::optional<StoredCameraView> storedSourceView;
-    std::optional<std::array<double, 7>> intrinsics;
-    std::optional<std::array<double, 2>> clipping;
-    bool sourceActive;
-  };
-
   enum class TransformConstraintKind { None, Axis, Plane };
 
   struct TransformConstraint final {
@@ -716,10 +708,9 @@ private:
   void readCalibratedPhoto();
   void invalidateCalibratedPhoto();
   [[nodiscard]] QString calibratedPhotoKey(qsizetype index) const;
-  [[nodiscard]] bool calibratedPhotoAligned() const;
+  [[nodiscard]] bool calibratedPhotoReady() const;
   [[nodiscard]] bool calibratedPhotoTransformSupported() const;
-  [[nodiscard]] QRectF calibratedPhotoRect(const std::array<double, 7> &k) const;
-  void drawCalibratedPhoto(QPainter &painter);
+  void drawCalibratedPhoto(QPainter &painter, const QMatrix4x4 &modelViewProjection);
   [[nodiscard]] QString calibratedPhotoStatusText() const;
   void queueCameraThumbnails(const QList<ProjectedCameraCard> &cards);
   void readNextCameraThumbnail();
@@ -899,10 +890,9 @@ private:
   int mCalibratedPhotoOpacity = 50;
   qsizetype mCalibratedPhotoIndex = -1;
   QString mCalibratedPhotoRequestedKey;
-  std::weak_ptr<SceneState> mCalibratedPhotoViewScene;
-  std::optional<PhotoOverlayReturnView> mCalibratedPhotoReturnView;
-  QMatrix4x4 mCalibratedPhotoModel;
-  QMatrix4x4 mCalibratedPhotoView;
+  // Last view used to choose an image, never a view to apply or restore.
+  QMatrix4x4 mCalibratedPhotoSelectionModel;
+  std::optional<QMatrix4x4> mCalibratedPhotoSelectionView;
   QHash<qsizetype, CalibratedPhoto> mCalibratedPhotos;
   CameraPhotoRead mCalibratedPhotoRead;
   bool mCalibratedPhotoReadRequired = false;

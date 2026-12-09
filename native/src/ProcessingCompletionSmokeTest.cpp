@@ -573,24 +573,25 @@ sys.exit(2)
   {
     QString presentedCameraSource; // outlive the window's signal connections
     MainWindow gallery;
-    gallery.resize(1050, 730);
+    gallery.resize(1360, 730);
     gallery.show();
     auto *viewport = gallery.findChild<NativeViewport *>();
     auto *panel = gallery.findChild<QAction *>(QStringLiteral("cameraPhotoListAction"));
     auto *list = gallery.findChild<QListWidget *>(QStringLiteral("cameraPhotosList"));
     auto *original = gallery.findChild<QPushButton *>(QStringLiteral("cameraPhotoOriginal"));
+    auto *locate = gallery.findChild<QPushButton *>(QStringLiteral("cameraPhotoLocate"));
     auto *photo = gallery.findChild<QLabel *>(QStringLiteral("cameraPhotoPixels"));
     auto *overlay = gallery.findChild<QAction *>(QStringLiteral("showCalibratedPhotoAction"));
     auto *opaque = gallery.findChild<QAction *>(QStringLiteral("calibratedPhotoOpacity100Action"));
-    if (!check(viewport && panel && list && original && photo && overlay && opaque,
+    if (!check(viewport && panel && list && original && locate && photo && overlay && opaque,
                "find actual preview gallery and calibrated comparison controls")) return false;
     const auto overlayMatches = [&] {
       const auto frame = viewport->grabFramebuffer();
       if (frame.isNull()) return false;
       // Uniform registered-blue raster away from HUD and model edges.
-      const auto fit = QSizeF(64, 48).scaled(QSizeF(frame.size()), Qt::KeepAspectRatio);
-      const auto pixel = frame.pixelColor(int(frame.width() / 2. - .12 * fit.width()),
-                                          int(frame.height() / 2. + .19 * fit.height()));
+      const double imageWidth = frame.height() * 64. / 48.;
+      const auto pixel = frame.pixelColor(int(frame.width() / 2. - .12 * imageWidth),
+                                           int(frame.height() * .69));
       return pixel.blue() >= 251 && pixel.red() <= 4 && pixel.green() <= 4;
     };
     QObject::connect(viewport, &NativeViewport::cameraTrajectoryChanged, &gallery,
@@ -670,6 +671,7 @@ sys.exit(2)
         if (!check(list->isVisible() && select(poseName), "select the exact task camera in the visible dock") ||
             !check(wait(contentMatches), "live preview opens its verified task original before optimizer completion")) return false;
         opaque->trigger();
+        locate->click();
         overlay->setChecked(true);
         if (!check(wait([&] { return overlayMatches() && contentMatches(); }),
                    "live task compares its registered raster and separately retains the archived original") ||
@@ -708,6 +710,7 @@ sys.exit(2)
         } else if (!check(viewport->hasProcessingPreview() && wait(contentMatches),
                           "the retained terminal preview keeps its task-owned original without a published model")) return false;
         original->click();
+        locate->click();
         if (!check(overlay->isChecked() && wait([&] { return overlayMatches() && contentMatches(); }),
                    "calibrated comparison has registered pixels and an independent terminal original")) return false;
         std::fprintf(stderr, "Processing completion PASS: %s live + %s calibrated comparison\n",

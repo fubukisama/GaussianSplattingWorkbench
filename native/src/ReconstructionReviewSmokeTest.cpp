@@ -46,12 +46,30 @@
 #include <cmath>
 #include <functional>
 #include <memory>
+#include <tuple>
 #include <type_traits>
 namespace gsw {
 namespace {
 bool wait(const std::function<bool()> &f){QElapsedTimer timer;timer.start();while(!f()&&timer.elapsed()<20000){QEventLoop loop;QTimer::singleShot(10,&loop,&QEventLoop::quit);loop.exec();}return f();}
 bool check(bool ok,const char *s){std::fprintf(stderr,"Reconstruction review %s: %s\n",ok?"PASS":"FAIL",s);std::fflush(stderr);return ok;}
 bool write(const QString &p,const QByteArray &data){QFile f(p);return f.open(QIODevice::WriteOnly)&&f.write(data)==data.size();}
+
+auto navigationState(const NativeViewport &view) {
+  return std::tuple{view.viewTarget(), view.viewOrbitAngles(), view.viewDistance(),
+                    view.orthographicProjection()};
+}
+
+QRect photoInkBounds(const QImage &image, const QColor &ink) {
+  QRect bounds;
+  for (int y = 2; y < image.height() - 2; y += 4) {
+    for (int x = 2; x < image.width() - 2; x += 4) {
+      const auto color = image.pixelColor(x,y);
+      if (std::abs(color.red() - ink.red()) <= 2 && std::abs(color.green() - ink.green()) <= 2 &&
+          std::abs(color.blue() - ink.blue()) <= 2) bounds |= QRect(x,y,1,1);
+    }
+  }
+  return bounds;
+}
 
 // Observe actual selected-card pixels and ordinary mouse input, not the
 // projector's own computed bounds. Two identical image planes are at measured
@@ -416,17 +434,19 @@ bool mainCameraPhotos(const QString &fixtureRoot,const QString &python,const QSt
             viewport->modelTranslation()==transform,"main photo panel locates the exact pose without editing its model"))return false;
   viewport->restoreSourceCameraView();
   show->setChecked(false);
+  window.resize(1360,730); // show the calibrated test raster without horizontal clipping
   const auto oldTarget=viewport->viewTarget();
   const auto oldAngles=viewport->viewOrbitAngles();
+  const auto oldDistance=viewport->viewDistance();
   const auto oldProjection=viewport->orthographicProjection();
   const auto eye=[&] {
     return viewport->viewTarget()+orbitFrame(viewport->viewOrbitAngles()).cameraOffsetDirection*viewport->viewDistance();
   };
   const auto sample=[](const QImage &image,double u,double v) {
     if(image.isNull())return QColor();
-    const QSizeF size=QSizeF(64,48).scaled(QSizeF(image.size()),Qt::KeepAspectRatio);
-    return image.pixelColor(int((image.width()-size.width())/2+size.width()*u/64.),
-                            int((image.height()-size.height())/2+size.height()*v/48.));
+    const double imageWidth=image.height()*64./48.;
+    const QPoint p(int((image.width()-imageWidth)/2+imageWidth*u/64.),int(image.height()*v/48.));
+    return image.valid(p)?image.pixelColor(p):QColor();
   };
   const auto paints=[&](const QColor &expected) {
     const auto image=viewport->grabFramebuffer();
@@ -444,7 +464,13 @@ bool mainCameraPhotos(const QString &fixtureRoot,const QString &python,const QSt
   };
   opaque->trigger();
   overlay->trigger();
-  if(!check(wait([&]{return paints(secondRaster);}),"front overlay uses the exact registered pixels rather than archived original"))return false;
+  if(!check(wait([&]{return photoInkBounds(viewport->grabFramebuffer(),secondRaster).width()>12;})&&
+             viewport->viewTarget()==oldTarget&&viewport->viewOrbitAngles()==oldAngles&&
+             viewport->viewDistance()==oldDistance&&viewport->orthographicProjection()==oldProjection,
+             "enabling a verified photo overlay leaves the current view alone"))return false;
+  locate->click();
+  if(!check((eye()-center).length()<.0001F&&wait([&]{return paints(secondRaster);}),
+            "front overlay uses the exact registered pixels rather than archived original"))return false;
   auto frontFrame=viewport->grabFramebuffer();
   if(!evidence.isEmpty()&&!frontFrame.save(evidenceFile(QStringLiteral("calibrated-front.png"))))return false;
   behind->trigger();
@@ -462,12 +488,14 @@ bool mainCameraPhotos(const QString &fixtureRoot,const QString &python,const QSt
             "lower front opacity blends the same calibrated pixels with the model"))return false;
   opaque->trigger();
   lock->trigger();
-  if(!check(lock->isChecked()&&viewport->setSourceCameraView(0)&&wait([&]{return paints(secondRaster);})&&
-            (eye()-center).length()<.0001F,"the locked comparison holds its photo and exact pose while the view moves"))return false;
+  const auto expectedEye=viewport->sceneCoordinates().localFromGlobal({0,0,0});
+  if(!check(lock->isChecked()&&viewport->setSourceCameraView(0)&&
+             wait([&]{return photoInkBounds(viewport->grabFramebuffer(),secondRaster).width()>12;})&&
+             (eye()-expectedEye).length()<.0001F,
+             "the locked overlay holds its verified photo without restoring the previous camera pose"))return false;
   lock->trigger();
   const bool positioned=viewport->setSourceCameraView(0);
   const auto beforeFollow=eye();
-  const auto expectedEye=viewport->sceneCoordinates().localFromGlobal({0,0,0});
   if(!check(!lock->isChecked()&&positioned&&wait([&]{
               return paints(firstRaster)&&(eye()-expectedEye).length()<.0001F;}),
             "unlocked comparison follows the closest calibrated camera after navigation")) {
@@ -493,9 +521,14 @@ bool mainCameraPhotos(const QString &fixtureRoot,const QString &python,const QSt
     return false;
   }
   if(!evidence.isEmpty()&&!viewport->grabFramebuffer().save(evidenceFile(QStringLiteral("calibrated-auto-follow.png"))))return false;
+  const auto beforePhotoChange=navigationState(*viewport);
   list->setCurrentRow(0);
   list->setCurrentRow(1);
-  if(!check(wait([&]{return paints(secondRaster);}),"choosing a photo in the linked list changes comparison camera"))return false;
+  if(!check(wait([&]{return photoInkBounds(viewport->grabFramebuffer(),secondRaster).width()>12;})&&
+             navigationState(*viewport)==beforePhotoChange,
+             "choosing a verified photo changes the scene overlay without changing the current camera"))return false;
+  locate->click();
+  if(!check(wait([&]{return paints(secondRaster);}),"Locate Camera still provides the exact registered comparison"))return false;
   const auto rawRef=viewport->cameraPhotoReference(1);
   const auto wrongRaster=readCameraPhoto(rawRef,QSize(64,48),{},QSize(64,47));
   if(!check(wrongRaster.status==CameraPhotoStatus::InvalidCalibration&&wrongRaster.pixels.isNull(),
@@ -503,10 +536,10 @@ bool mainCameraPhotos(const QString &fixtureRoot,const QString &python,const QSt
   registered.fill(Qt::yellow);
   if(!check(registered.save(registeredPath(1))&&wait([&]{return !paints(secondRaster)&&!paints(Qt::yellow);}),
             "replacement pixels invalidate the comparison without replacing the verified photo"))return false;
+  const auto beforeClose=navigationState(*viewport);
   overlay->trigger();
-  return check(viewport->viewTarget()==oldTarget&&viewport->viewOrbitAngles()==oldAngles&&
-               viewport->orthographicProjection()==oldProjection&&viewport->modelTranslation()==transform&&
-               !lock->isChecked(),"closing the overlay restores navigation without changing the model");
+  return check(navigationState(*viewport)==beforeClose&&viewport->modelTranslation()==transform&&
+                !lock->isChecked(),"closing the overlay preserves the current navigation and model");
 }
 
 // Observe only the external OS location request. Photo association, byte
@@ -577,7 +610,9 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
   splats += "property float rot_0\nproperty float rot_1\nproperty float rot_2\nproperty float rot_3\nend_header\n";
   for (const auto *position : {"0 0 4", "0.4 0 4", "0 0.4 4", "0 0 4.4"}) {
     splats += position;
-    splats += " 0 0 0 1 -3 -3";
+    // Give the real splat renderer a color witness independent of the blue
+    // registered photo, white/gray grid and pink archived original.
+    splats += " 1.4 -1.1 -1.4 2 -3 -3";
     if (volume) splats += " -3";
     splats += " 1 0 0 0\n";
   }
@@ -645,10 +680,14 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
     auto *photoView = dock ? dock->findChild<QScrollArea *>() : nullptr;
     auto *status = window.findChild<QLabel *>(QStringLiteral("cameraPhotoStatus"));
     auto *original = window.findChild<QPushButton *>(QStringLiteral("cameraPhotoOriginal"));
+    auto *locate = window.findChild<QPushButton *>(QStringLiteral("cameraPhotoLocate"));
     auto *location = window.findChild<QToolButton *>(QStringLiteral("cameraPhotoLocation"));
     auto *overlay = window.findChild<QAction *>(QStringLiteral("showCalibratedPhotoAction"));
     auto *opaque = window.findChild<QAction *>(QStringLiteral("calibratedPhotoOpacity100Action"));
-    if (!check(viewport && gallery && list && pixels && photoView && status && original && overlay && opaque &&
+    auto *behind = window.findChild<QAction *>(QStringLiteral("calibratedPhotoBehindAction"));
+    auto *lock = window.findChild<QAction *>(QStringLiteral("lockCalibratedPhotoAction"));
+    if (!check(viewport && gallery && list && pixels && photoView && status && original && locate &&
+         overlay && opaque && behind && lock &&
          window.openProjectFile(file) && wait([&]{
            return viewport->cameraCount()==2 && !viewport->displayingProcessingPreview() &&
                   viewport->gaussianRenderingAvailable() && overlay->isEnabled();
@@ -689,12 +728,12 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
     const auto overlayPixels = [&] {
       const auto frame = viewport->grabFramebuffer();
       if (frame.isNull()) return false;
-      const QSizeF fit = QSizeF(64,48).scaled(QSizeF(frame.size()),Qt::KeepAspectRatio);
+      const double imageWidth = frame.height() * 64. / 48.;
       int count=0, total=0;
       for (int v=7;v<43;v+=2) for (int u=7;u<59;u+=2) {
-        const auto c=frame.pixelColor(int((frame.width()-fit.width())/2+fit.width()*u/64.),
-                                      int((frame.height()-fit.height())/2+fit.height()*v/48.));
-        count += std::abs(c.red()-registeredInk.red())<=2 &&
+        const QPoint p(int((frame.width()-imageWidth)/2+imageWidth*u/64.),int(frame.height()*v/48.));
+        const auto c=frame.valid(p)?frame.pixelColor(p):QColor();
+        count += c.isValid() && std::abs(c.red()-registeredInk.red())<=2 &&
                  std::abs(c.green()-registeredInk.green())<=2 &&
                  std::abs(c.blue()-registeredInk.blue())<=2;
         ++total;
@@ -751,14 +790,86 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
           QStringLiteral("completed-checkpoint-%1-file-location.png").arg(backend)))) return false;
     if (!evidence.isEmpty() && !pixels->pixmap().save(QDir(evidence).filePath(
             QStringLiteral("completed-checkpoint-%1-original.png").arg(backend)))) return false;
+    // Explicitly enter the capture view when testing fixed-raster pixel
+    // correspondence; the overlay itself must never select this viewpoint.
+    window.resize(1360,730);
+    locate->click();
+    const auto recordedView=navigationState(*viewport);
     opaque->trigger();
     overlay->setChecked(true);
     if (!check(wait([&]{return overlayPixels() && originalPixels();}),
                "completed checkpoint overlays the distinct registered picture after reopen")) return false;
+    if (!check(navigationState(*viewport)==recordedView,
+               "projecting a photo does not change the explicitly located camera")) return false;
     if (!evidence.isEmpty() && !viewport->grabFramebuffer().save(QDir(evidence).filePath(
             QStringLiteral("completed-checkpoint-%1-overlay.png").arg(backend)))) return false;
+    behind->trigger();
+    lock->trigger();
+    viewport->setShowCameras(false);
+    viewport->setEditToolsLocked(true);
+    viewport->setZoomToCursorEnabled(false);
+    const auto renderedSplat = [](const QImage &frame) {
+      const auto orange = [&](int x, int y) {
+        const auto c=frame.pixelColor(x,y);
+        return c.red()>75 && c.red()>c.green()+28 && c.red()>c.blue()+18;
+      };
+      int pixels=0;
+      for(int y=frame.height()/6+3;y<frame.height()*5/6-3;y+=3)
+        for(int x=frame.width()/6+3;x<frame.width()*5/6-3;x+=3)
+          if(orange(x,y)&&orange(x+3,y)&&orange(x,y+3)) ++pixels;
+      return pixels>=6;
+    };
+    const auto visiblePhotoAndModel=[&]{
+      const auto frame=viewport->grabFramebuffer();
+      return photoInkBounds(frame,registeredInk).width()>12 && renderedSplat(frame);
+    };
+    const auto drag = [&](const QPointF &delta, Qt::KeyboardModifiers modifiers) {
+      const QPointF start=viewport->rect().center();
+      const auto send=[&](QEvent::Type type,const QPointF &p,Qt::MouseButton button,Qt::MouseButtons held) {
+        QMouseEvent event(type,p,viewport->mapToGlobal(p.toPoint()),button,held,modifiers);
+        QApplication::sendEvent(viewport,&event);
+      };
+      send(QEvent::MouseButtonPress,start,Qt::LeftButton,Qt::LeftButton);
+      send(QEvent::MouseMove,start+delta,Qt::NoButton,Qt::LeftButton);
+      const bool during=visiblePhotoAndModel();
+      send(QEvent::MouseButtonRelease,start+delta,Qt::LeftButton,Qt::NoButton);
+      return during;
+    };
+    const auto remains = [&](const auto &state) {
+      QElapsedTimer timer;
+      timer.start();
+      return wait([&]{return navigationState(*viewport)!=state||timer.elapsed()>=320;}) &&
+          navigationState(*viewport)==state && visiblePhotoAndModel();
+    };
+    if(!check(wait(visiblePhotoAndModel),"behind overlay exposes the geometry of this reopened Gaussian backend"))
+      return false;
+    const auto beforeZoom=navigationState(*viewport);
+    const auto wide=photoInkBounds(viewport->grabFramebuffer(),registeredInk);
+    const QPoint point=viewport->rect().center();
+    QWheelEvent wheel(point,viewport->mapToGlobal(point),{},QPoint(0,-120),Qt::NoButton,
+                      Qt::NoModifier,Qt::NoScrollPhase,false);
+    QApplication::sendEvent(viewport,&wheel);
+    const auto afterZoom=navigationState(*viewport);
+    const auto narrow=photoInkBounds(viewport->grabFramebuffer(),registeredInk);
+    if(!check(afterZoom!=beforeZoom&&remains(afterZoom)&&narrow.width()<wide.width(),
+              "zoom changes the projected photo footprint without snapping or hiding the Gaussian model")) return false;
+    const bool panning=drag(QPointF(18,5),Qt::ControlModifier);
+    const auto afterPan=navigationState(*viewport);
+    const auto shifted=photoInkBounds(viewport->grabFramebuffer(),registeredInk);
+    if(!check(panning&&afterPan!=afterZoom&&remains(afterPan)&&shifted.center()!=narrow.center(),
+              "pan repositions the projected photo and keeps the Gaussian model visible")) return false;
+    const bool orbiting=drag(QPointF(14,10),Qt::NoModifier);
+    const auto afterOrbit=navigationState(*viewport);
+    if(!check(orbiting&&afterOrbit!=afterPan&&remains(afterOrbit),
+              "orbit does not snap the camera or drop the projected photo and Gaussian model")) return false;
+    if (!evidence.isEmpty() && !viewport->grabFramebuffer().save(QDir(evidence).filePath(
+            QStringLiteral("completed-checkpoint-%1-overlay-orbit.png").arg(backend)))) return false;
+    lock->trigger();
+    const auto beforeUnlinked=navigationState(*viewport);
     if (!check(select(testPhotoName(0)) && unlinked(),
                "same-basename camera without an owning import record cannot borrow old original or overlay")) return false;
+    if (!check(navigationState(*viewport)==beforeUnlinked&&renderedSplat(viewport->grabFramebuffer()),
+               "selecting an unlinked camera does not move the view or hide the Gaussian model")) return false;
     overlay->setChecked(false);
     if (!check(select(name) && wait([&]{return originalPixels() && location->isEnabled();}),
                "reselect the exact original to observe file replacement")) return false;

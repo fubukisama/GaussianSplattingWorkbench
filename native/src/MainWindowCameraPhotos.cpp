@@ -102,7 +102,7 @@ void MainWindow::addCalibratedPhotoMenu(QMenu *cameraMenu) {
   };
   mShowCalibratedPhotoAction = add("showCalibratedPhotoAction", AppLanguage::source("显示标定照片"));
   mShowCalibratedPhotoAction->setEnabled(mViewport->cameraCount() > 0);
-  AppLanguage::bind(mShowCalibratedPhotoAction, "toolTip", AppLanguage::source("从对应相机比较照片与模型；关闭后返回原视图。标定照片可能已去畸变，与原图不同。"));
+  AppLanguage::bind(mShowCalibratedPhotoAction, "toolTip", AppLanguage::source("在场景中叠加已核对的标定照片，不改变当前视角。要从拍摄位置对照，请用「定位相机」。"));
   auto *front = add("calibratedPhotoFrontAction", AppLanguage::source("叠在模型前方"));
   auto *behind = add("calibratedPhotoBehindAction", AppLanguage::source("放在模型后方"));
   auto *layers = new QActionGroup(menu);
@@ -114,7 +114,7 @@ void MainWindow::addCalibratedPhotoMenu(QMenu *cameraMenu) {
   });
   auto *lock = add("lockCalibratedPhotoAction", AppLanguage::source("锁定当前照片"));
   lock->setEnabled(false);
-  AppLanguage::bind(lock, "toolTip", AppLanguage::source("锁定当前比较照片；解锁后可随视角切换或选择其他相机。"));
+  AppLanguage::bind(lock, "toolTip", AppLanguage::source("只锁定当前叠加照片，仍可自由移动视角。"));
   connect(lock, &QAction::toggled, mViewport, &NativeViewport::setCalibratedPhotoLocked);
   connect(mViewport, &NativeViewport::calibratedPhotoLockChanged, lock, &QAction::setChecked);
   auto *opacity = AppLanguage::text(menu->addMenu(QString()), AppLanguage::source("叠加不透明度"), "title");

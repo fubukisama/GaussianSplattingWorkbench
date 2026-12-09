@@ -1221,12 +1221,6 @@ void NativeViewport::mapViewToScene(const QMatrix4x4 &mapping) {
     stored.yawDegrees=savedAngles.yawDegrees;stored.pitchDegrees=savedAngles.pitchDegrees;stored.rollDegrees=savedAngles.rollDegrees;
   };
   if(mStoredCameraView) mapStored(*mStoredCameraView);
-  if (mCalibratedPhotoReturnView && mCalibratedPhotoViewScene.lock() == mScene) {
-    auto &saved = *mCalibratedPhotoReturnView;
-    mapStored(saved.view);
-    if (saved.storedSourceView) mapStored(*saved.storedSourceView);
-    if (saved.clipping) for (auto &length : *saved.clipping) length *= lengthScale;
-  }
 }
 
 void NativeViewport::publishActiveSceneState() {
@@ -2293,6 +2287,7 @@ bool NativeViewport::highlightCameraPhoto(const qsizetype index) {
       invalidateCalibratedPhoto();
     mCalibratedPhotoRequestedKey = calibratedPhotoKey(index);
     mCalibratedPhotoKeyUnavailable = false;
+    mCalibratedPhotoSelectionView.reset();
     scheduleCalibratedPhoto();
   }
   update();
@@ -2331,7 +2326,6 @@ void NativeViewport::replaceCameraPhotoReferences(QHash<qsizetype, CameraPhotoRe
     return;
   }
   if (!sameScene) {
-    mCalibratedPhotoReturnView.reset();
     mCalibratedPhotoRequestedKey.clear();
     setCalibratedPhotoLocked(false);
   }
@@ -2380,17 +2374,6 @@ void NativeViewport::setShowCalibratedPhoto(const bool enabled) {
     mCalibratedPhotoRequestedKey = calibratedPhotoKey(mHighlightedCameraPhoto);
     scheduleCalibratedPhoto();
   } else {
-    if (mCalibratedPhotoReturnView && mCalibratedPhotoViewScene.lock() == mScene) {
-      mViewSnapTimer->stop();
-      const auto &saved = *mCalibratedPhotoReturnView;
-      restoreProcessingView(saved.view);
-      mStoredCameraView = saved.storedSourceView;
-      mSourceCameraIntrinsics = saved.intrinsics;
-      mSourceCameraClipping = saved.clipping;
-      mCameraViewActive = saved.sourceActive;
-    }
-    mCalibratedPhotoReturnView.reset();
-    mCalibratedPhotoViewScene.reset();
     mCalibratedPhotoRequestedKey.clear();
     setCalibratedPhotoLocked(false);
   }
@@ -2409,6 +2392,7 @@ void NativeViewport::setCalibratedPhotoLocked(const bool locked) {
   else if (mCalibratedPhotoIndex >= 0)
     mCalibratedPhotoRequestedKey = calibratedPhotoKey(mCalibratedPhotoIndex);
   mCalibratedPhotoKeyUnavailable = false;
+  mCalibratedPhotoSelectionView.reset();
   emit calibratedPhotoLockChanged(locked);
   scheduleCalibratedPhoto();
   update();
@@ -2434,6 +2418,7 @@ void NativeViewport::invalidateCalibratedPhoto() {
   mCalibratedPhotoReadRequired = false;
   mCalibratedPhotoKeyUnavailable = false;
   mCalibratedPhotoIndex = -1;
+  mCalibratedPhotoSelectionView.reset();
   if (mCalibratedPhotoFile && !mCalibratedPhotoFile->files().isEmpty())
     mCalibratedPhotoFile->removePaths(mCalibratedPhotoFile->files());
 }
@@ -2454,28 +2439,22 @@ bool NativeViewport::calibratedPhotoTransformSupported() const {
       (QVector3D::crossProduct(a, b) - c).lengthSquared() < 1e-10F;
 }
 
-bool NativeViewport::calibratedPhotoAligned() const {
-  if (!mShowCalibratedPhoto || !mScene->visible || !mCameraViewActive || mOrthographic ||
-      !cameraPhotoContextMatches() || mCalibratedPhotoViewScene.lock() != mScene ||
-      !mSourceCameraIntrinsics) return false;
-  const auto photo = mCalibratedPhotos.constFind(mCalibratedPhotoIndex);
-  return photo != mCalibratedPhotos.cend() && *mSourceCameraIntrinsics == photo->intrinsics &&
-      mCalibratedPhotoView == viewMatrix() && mCalibratedPhotoModel == modelMatrix();
-}
-
-QRectF NativeViewport::calibratedPhotoRect(const std::array<double, 7> &k) const {
-  const double scale = std::min(double(width()) / k[5], double(height()) / k[6]);
-  const QSizeF fitted(k[5] * scale, k[6] * scale);
-  return QRectF(QPointF((width() - fitted.width()) / 2., (height() - fitted.height()) / 2.), fitted);
+bool NativeViewport::calibratedPhotoReady() const {
+  return mShowCalibratedPhoto && mScene->visible && cameraPhotoContextMatches() &&
+      mCalibratedPhotos.contains(mCalibratedPhotoIndex) && !mCalibratedPhotoRead.pixels.isNull() &&
+      calibratedPhotoTransformSupported();
 }
 
 void NativeViewport::scheduleCalibratedPhoto() {
   if (!mShowCalibratedPhoto || mCalibratedPhotoNavigationQueued || !mScene->visible ||
       !cameraPhotoContextMatches() || mCalibratedPhotos.isEmpty() ||
       mCalibratedPhotoKeyUnavailable || mPressedButtons != Qt::NoButton ||
-      mViewSnapTimer->isActive() || calibratedPhotoAligned() ||
+      mViewSnapTimer->isActive() ||
       (displayingProcessingPreview() && (mProcessingPreviewPaused || mProcessingPreviewResumePending)) ||
       !calibratedPhotoTransformSupported()) return;
+  if (mCalibratedPhotoSelectionView &&
+      (mCalibratedPhotoLocked || (*mCalibratedPhotoSelectionView == viewMatrix() &&
+                                  mCalibratedPhotoSelectionModel == modelMatrix()))) return;
   mCalibratedPhotoNavigationQueued = true;
   QTimer::singleShot(130, this, [this] {
     mCalibratedPhotoNavigationQueued = false;
@@ -2489,8 +2468,8 @@ void NativeViewport::updateCalibratedPhoto() {
       mViewSnapTimer->isActive() || !calibratedPhotoTransformSupported() ||
       (displayingProcessingPreview() && (mProcessingPreviewPaused || mProcessingPreviewResumePending)))
     return;
-  // A camera photograph is not a texture on the model. Use the settled free
-  // view to choose a pose, then compare from exactly that one pinhole camera.
+  // Use the settled view only to choose the source image. The viewer and its
+  // projection are independent; only an explicit Locate Camera can set them.
   const auto model = modelMatrix();
   const auto eye = cameraPosition();
   const auto direction = -orbitFrame(viewOrbitAngles()).cameraOffsetDirection;
@@ -2519,24 +2498,13 @@ void NativeViewport::updateCalibratedPhoto() {
     update();
     return;
   }
-  if (!mCalibratedPhotoReturnView || mCalibratedPhotoViewScene.lock() != mScene) {
-    mCalibratedPhotoReturnView = PhotoOverlayReturnView{currentProcessingView(), mStoredCameraView,
-        mSourceCameraIntrinsics, mSourceCameraClipping, mCameraViewActive};
-    mCalibratedPhotoViewScene = mScene;
-  }
-  const QScopedValueRollback<bool> authorized(mReviewCameraAuthorized, mReconstructionReviewOnly);
-  if (!setSourceCameraView(index)) {
-    mCalibratedPhotoKeyUnavailable = true;
-    return;
-  }
   if (mCalibratedPhotoIndex != index) {
     invalidateCalibratedPhoto();
     mCalibratedPhotoIndex = index;
     mCalibratedPhotoReadRequired = true;
   }
-  mSourceCameraIntrinsics = mCalibratedPhotos[index].intrinsics;
-  mCalibratedPhotoModel = modelMatrix();
-  mCalibratedPhotoView = viewMatrix();
+  mCalibratedPhotoSelectionModel = model;
+  mCalibratedPhotoSelectionView = viewMatrix();
   if (mCalibratedPhotoLocked) mCalibratedPhotoRequestedKey = calibratedPhotoKey(index);
   else mCalibratedPhotoRequestedKey.clear();
   readCalibratedPhoto();
@@ -4326,10 +4294,9 @@ void NativeViewport::paintGL() {
   mCollectionProjection = projection;
   const QMatrix4x4 viewProjection = projection * view;
   const QMatrix4x4 modelViewProjection = viewProjection * modelMatrix();
-  if (!mCapturingProcessingReferenceImage && !mCalibratedPhotoInFront &&
-      !mCalibratedPhotoRead.pixels.isNull() && calibratedPhotoAligned()) {
+  if (!mCapturingProcessingReferenceImage && !mCalibratedPhotoInFront && calibratedPhotoReady()) {
     QPainter backdrop(this);
-    drawCalibratedPhoto(backdrop);
+    drawCalibratedPhoto(backdrop, modelViewProjection);
     backdrop.end();
     // QPainter's GL engine may leave raster state different from the
     // scene renderer. Re-establish the geometry pass inputs.
@@ -4393,7 +4360,7 @@ void NativeViewport::paintGL() {
 
   QPainter painter(this);
   painter.setRenderHint(QPainter::Antialiasing, true);
-  if (mCalibratedPhotoInFront) drawCalibratedPhoto(painter);
+  if (mCalibratedPhotoInFront) drawCalibratedPhoto(painter, modelViewProjection);
   drawCameraTrajectory(painter, modelViewProjection);
   drawSelectionGesture(painter);
   drawModelSelection(painter, modelViewProjection);
@@ -8111,13 +8078,11 @@ QMatrix4x4 NativeViewport::projectionMatrix() const {
     projection(0, 0) *= mFocalAspectCorrection;
     if(mCameraViewActive && mSourceCameraIntrinsics) {
       const auto &k=*mSourceCameraIntrinsics;
-      const double fit = calibratedPhotoAligned() && height() > 0
-          ? calibratedPhotoRect(k).height() / height() : 1.;
-      projection(0,0)=static_cast<float>(fit*2.*k[0]/(k[6]*aspect));
-      projection(0,1)=static_cast<float>(fit*-2.*k[4]/(k[6]*aspect));
-      projection(0,2)=static_cast<float>(fit*(k[5]-2.*k[2])/(k[6]*aspect));
-      projection(1,1)=static_cast<float>(fit*2.*k[1]/k[6]);
-      projection(1,2)=static_cast<float>(fit*(2.*k[3]/k[6]-1.));
+      projection(0,0)=static_cast<float>(2.*k[0]/(k[6]*aspect));
+      projection(0,1)=static_cast<float>(-2.*k[4]/(k[6]*aspect));
+      projection(0,2)=static_cast<float>((k[5]-2.*k[2])/(k[6]*aspect));
+      projection(1,1)=static_cast<float>(2.*k[1]/k[6]);
+      projection(1,2)=static_cast<float>(2.*k[3]/k[6]-1.);
     }
   }
   return projection;
@@ -9440,21 +9405,72 @@ void NativeViewport::drawDepthAwareModelBounds(
                       mModelDragActive ? 1.8F : 1.35F, GL_LINES, false);
 }
 
+namespace {
+struct ProjectedImagePlane final {
+  QPolygonF visible;
+  QTransform imageToScreen;
+};
+
+QPointF imagePlaneScreenPoint(const QVector4D &p, const QSizeF &viewport) {
+  return {(1. + double(p.x()) / p.w()) * viewport.width() * .5,
+          (1. - double(p.y()) / p.w()) * viewport.height() * .5};
+}
+
+std::optional<ProjectedImagePlane> projectImagePlane(
+    const QVector4D &origin, const QVector4D &u, const QVector4D &v,
+    const double referenceW, const QSizeF &viewport) {
+  if (viewport.isEmpty() || !std::isfinite(referenceW)) return std::nullopt;
+  const auto distance = [](const QVector4D &p, const int face) -> double {
+    const double w = p.w(), coordinate = p[face / 2];
+    return face % 2 ? w - coordinate : w + coordinate;
+  };
+  QList<QVector4D> polygon{origin, origin + u, origin + u + v, origin + v};
+  // Clip in homogeneous space, but keep the original UV range. A plane
+  // crossing the near plane must not wrap or stretch the remaining image.
+  for (int face = 0; face < 6 && !polygon.isEmpty(); ++face) {
+    if (std::all_of(polygon.cbegin(), polygon.cend(),
+                    [&](const auto &p) { return distance(p, face) >= 0; })) continue;
+    QList<QVector4D> kept;
+    auto previous = polygon.constLast();
+    double a = distance(previous, face);
+    for (const auto &point : std::as_const(polygon)) {
+      const double b = distance(point, face);
+      if (!std::isfinite(a) || !std::isfinite(b)) return std::nullopt;
+      if ((a >= 0) != (b >= 0)) kept.append(previous + (point - previous) * float(a / (a - b)));
+      if (b >= 0) kept.append(point);
+      previous = point;
+      a = b;
+    }
+    polygon = std::move(kept);
+  }
+  if (polygon.size() < 3) return std::nullopt;
+  QPolygonF visible;
+  for (const auto &point : std::as_const(polygon)) {
+    if (!(point.w() > 0)) return std::nullopt;
+    const auto screen = imagePlaneScreenPoint(point, viewport);
+    if (!std::isfinite(screen.x()) || !std::isfinite(screen.y())) return std::nullopt;
+    visible.append(screen);
+  }
+  const double w = std::max(std::abs(referenceW), 1.e-12);
+  const auto hx = [&](const QVector4D &p) {
+    return viewport.width() * .5 * (double(p.w()) + p.x()) / w;
+  };
+  const auto hy = [&](const QVector4D &p) {
+    return viewport.height() * .5 * (double(p.w()) - p.y()) / w;
+  };
+  const QTransform uv(hx(u), hy(u), u.w() / w, hx(v), hy(v), v.w() / w,
+                      hx(origin), hy(origin), origin.w() / w);
+  return ProjectedImagePlane{std::move(visible), uv};
+}
+} // namespace
+
 QList<NativeViewport::ProjectedCameraCard> NativeViewport::projectCameraCards(
     const QMatrix4x4 &viewProjection) const {
   QList<ProjectedCameraCard> cards;
   const auto &planes = mScene->mCameraGeometry.imagePlanes;
   cards.reserve(planes.size());
   const float markerScale = CameraMarkerSettings::instance().scale();
-  const qreal halfWidth = width() * 0.5, halfHeight = height() * 0.5;
-  const auto screen = [&](const QVector4D &p) {
-    return QPointF((1. + double(p.x()) / p.w()) * halfWidth,
-                   (1. - double(p.y()) / p.w()) * halfHeight);
-  };
-  const auto distance = [](const QVector4D &p, int face) -> double {
-    const double w = p.w(), coordinate = p[face / 2];
-    return face % 2 ? w - coordinate : w + coordinate;
-  };
+  const QSizeF viewport(size());
   for (const auto &plane : planes) {
     const QVector4D clip = viewProjection * QVector4D(plane.position, 1.0F);
     // A source camera being looked through has no visible marker of its own.
@@ -9463,39 +9479,10 @@ QList<NativeViewport::ProjectedCameraCard> NativeViewport::projectCameraCards(
     const QVector4D right = viewProjection * QVector4D(plane.rightExtent * markerScale, 0);
     const QVector4D down = viewProjection * QVector4D(plane.downExtent * markerScale, 0);
     const QVector4D origin = clip-right-down, u = 2.F*right, v = 2.F*down;
-    QList<QVector4D> polygon{origin, origin+u, origin+u+v, origin+v};
-    // Clip the actual corners before dividing by W. Neither a very close
-    // corner nor an offscreen center should wrap or inflate a finite card.
-    for (int face = 0; face < 6 && !polygon.isEmpty(); ++face) {
-      if (std::all_of(polygon.cbegin(), polygon.cend(),
-                      [&](const auto &p) { return distance(p,face) >= 0; })) continue;
-      QList<QVector4D> kept;
-      auto prev = polygon.constLast();
-      double a = distance(prev,face);
-      for (const auto &p : std::as_const(polygon)) {
-        const double b = distance(p,face);
-        if (!std::isfinite(a) || !std::isfinite(b)) { kept.clear(); break; }
-        if ((a >= 0) != (b >= 0)) kept.append(prev + (p-prev)*float(a/(a-b)));
-        if (b >= 0) kept.append(p);
-        prev=p; a=b;
-      }
-      polygon=std::move(kept);
-    }
-    if (polygon.size() < 3) continue;
-    QPolygonF visible;
-    for (const auto &p : std::as_const(polygon)) {
-      if (!(p.w()>0)) {visible.clear(); break;}
-      visible.append(screen(p));
-    }
-    if (visible.isEmpty()) continue;
-    // This projective mapping uses the original (unclipped) UV coordinates.
-    // Clipping must crop a thumbnail, never stretch it onto the remaining face.
-    const double w = clip.w();
-    const auto hx = [&](const QVector4D &p) {return halfWidth*(double(p.w())+p.x())/w;};
-    const auto hy = [&](const QVector4D &p) {return halfHeight*(double(p.w())-p.y())/w;};
-    QTransform uv(hx(u),hy(u),u.w()/w, hx(v),hy(v),v.w()/w,
-                  hx(origin),hy(origin),origin.w()/w);
-    cards.append({plane.cameraIndex, std::move(visible), screen(clip), clip.z()/clip.w(), uv});
+    auto image = projectImagePlane(origin, u, v, clip.w(), viewport);
+    if (!image) continue;
+    cards.append({plane.cameraIndex, std::move(image->visible), imagePlaneScreenPoint(clip, viewport),
+                  clip.z() / clip.w(), image->imageToScreen});
   }
   std::stable_sort(cards.begin(), cards.end(), [](const auto &a, const auto &b) {
     return a.depth > b.depth;
@@ -9781,13 +9768,35 @@ void NativeViewport::drawCameraTrajectory(QPainter &painter,
   painter.restore();
 }
 
-void NativeViewport::drawCalibratedPhoto(QPainter &painter) {
-  if (mCapturingProcessingReferenceImage || mCalibratedPhotoRead.pixels.isNull() ||
-      !calibratedPhotoAligned()) return;
+void NativeViewport::drawCalibratedPhoto(QPainter &painter, const QMatrix4x4 &modelViewProjection) {
+  if (mCapturingProcessingReferenceImage || !calibratedPhotoReady()) return;
+  const auto &poses = mScene->mCameraTrajectory.cameras();
+  if (mCalibratedPhotoIndex < 0 || mCalibratedPhotoIndex >= poses.size()) return;
+  const auto &pose = poses[mCalibratedPhotoIndex];
+  const auto &k = mCalibratedPhotos.constFind(mCalibratedPhotoIndex)->intrinsics;
+  const auto eye = mScene->mSceneCoordinates.localFromGlobal(pose.globalPosition);
+  // Place the calibrated image rays on a scene reference plane through the
+  // model center. This is a display plane, not measured surface geometry.
+  const double depth = QVector3D::dotProduct(mScene->mSceneCenter - eye, pose.forward);
+  if (!std::isfinite(depth) || depth <= 1.e-6 * std::max<double>(mScene->mSceneRadius, 1.e-4)) return;
+  const double top = -k[3] * depth / k[1];
+  const double left = (-k[2] * depth - k[4] * top) / k[0];
+  const double down = k[6] * depth / k[1];
+  const auto origin = modelViewProjection * QVector4D(
+      eye + pose.forward * float(depth) + pose.right * float(left) + pose.imageDown * float(top), 1.F);
+  const auto u = modelViewProjection * QVector4D(pose.right * float(k[5] * depth / k[0]), 0.F);
+  const auto v = modelViewProjection * QVector4D(
+      pose.imageDown * float(down) - pose.right * float(k[4] * down / k[0]), 0.F);
+  const auto image = projectImagePlane(origin, u, v, (origin + (u + v) * .5F).w(), QSizeF(size()));
+  if (!image || !image->imageToScreen.isInvertible()) return;
   painter.save();
   painter.setOpacity(mCalibratedPhotoOpacity / 100.);
+  QPainterPath clip;
+  clip.addPolygon(image->visible);
+  painter.setClipPath(clip, Qt::IntersectClip);
+  painter.setWorldTransform(image->imageToScreen, true);
   painter.setRenderHint(QPainter::SmoothPixmapTransform);
-  painter.drawImage(calibratedPhotoRect(*mSourceCameraIntrinsics), mCalibratedPhotoRead.pixels);
+  painter.drawImage(QRectF(0., 0., 1., 1.), mCalibratedPhotoRead.pixels);
   painter.restore();
 }
 
@@ -9799,8 +9808,8 @@ QString NativeViewport::calibratedPhotoStatusText() const {
     return QCoreApplication::translate("Workbench", "模型使用非等比或镜像变换，无法对齐照片。");
   if (!cameraPhotoContextMatches() || mCalibratedPhotos.isEmpty() || mCalibratedPhotoKeyUnavailable)
     return QCoreApplication::translate("Workbench", "没有可核实的标定照片，未使用原图替代。");
-  if (!calibratedPhotoAligned() || mCalibratedPhotoReadBusy || mCalibratedPhotoReadRequired)
-    return QCoreApplication::translate("Workbench", "正在对齐标定照片…");
+  if (mCalibratedPhotoIndex < 0 || mCalibratedPhotoReadBusy || mCalibratedPhotoReadRequired)
+    return QCoreApplication::translate("Workbench", "正在加载场景叠加照片…");
   if (mCalibratedPhotoRead.status == CameraPhotoStatus::InvalidCalibration)
     return cameraPhotoStatusText(CameraPhotoStatus::InvalidCalibration);
   if (mCalibratedPhotoRead.pixels.isNull())
