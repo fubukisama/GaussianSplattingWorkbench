@@ -13,6 +13,10 @@ on:
         description: Failed Native Windows run ID; owner-only exact-source CodeQL recheck
         type: string
         required: false
+      codeql_recheck_evidence_run:
+        description: Completed CodeQL-only run ID; read back evidence without starting another build
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -21,7 +25,9 @@ jobs:
   scope:
     # Do not pre-filter by paths: use the complete checked-out Git difference,
     # even when GitHub's workflow path-filter list would be truncated.
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.codeql_recheck_run == '' }}
+    if: >-
+      github.event_name != 'workflow_dispatch' ||
+      (inputs.codeql_recheck_run == '' && inputs.codeql_recheck_evidence_run == '')
     uses: ./.github/workflows/native-ci-scope.yml
     with:
       verify_contracts: true
@@ -205,7 +211,9 @@ jobs:
     name: Bind retained Windows checks to the exact CodeQL source
     # Fail explicitly in the read-only admission job instead of making an
     # unauthorized retry look like a successful (skipped) workflow.
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.codeql_recheck_run != '' }}
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      inputs.codeql_recheck_run != '' && inputs.codeql_recheck_evidence_run == ''
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -345,7 +353,12 @@ jobs:
 
   codeql-recheck-acceptance:
     name: Full Windows acceptance (exact-source CodeQL recheck)
-    if: ${{ !cancelled() && needs.codeql-recheck-context.result == 'success' && needs.native-codeql.result == 'success' }}
+    # A newer presentation-only commit cannot change the already scanned app.
+    # The verifier may read that completed scan without re-running compilation.
+    if: >-
+      !cancelled() && (
+        (needs.codeql-recheck-context.result == 'success' && needs.native-codeql.result == 'success') ||
+        (github.event_name == 'workflow_dispatch' && inputs.codeql_recheck_evidence_run != ''))
     needs: [codeql-recheck-context, native-codeql]
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -362,6 +375,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GSW_CODEQL_RECHECK_RUN: ${{ inputs.codeql_recheck_run }}
+          GSW_CODEQL_EVIDENCE_RUN: ${{ inputs.codeql_recheck_evidence_run }}
           GSW_RECHECK_SARIF_ID: ${{ needs.native-codeql.outputs.sarif_id }}
         run: python3 -I -B .github/scripts/verify_native_codeql_recheck.py seal
       - name: Retain exact-source evidence without rewriting the original run

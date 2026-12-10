@@ -1,5 +1,6 @@
 """Bind a manual CodeQL-only retry to the app and passed jobs of a failed Windows run."""
 
+from datetime import datetime
 import json
 import os
 from pathlib import Path
@@ -89,12 +90,12 @@ def steps(job):
     return {step["name"]: step["conclusion"] for step in job["steps"] if step["status"] == "completed"}
 
 
-def original_proof(run, control):
+def original_proof(run, control, live_control=None):
     old = api(f"actions/runs/{run}")
     source = oid(old["head_sha"])
     require(matching_run(old, source, "push") and (old["status"], old["conclusion"]) == ("completed", "failure"),
             "expected a previous failed first-attempt main Windows run")
-    require(api("git/ref/heads/main")["object"]["sha"] == control, "live main changed during the retry")
+    require(api("git/ref/heads/main")["object"]["sha"] == (live_control or control), "live main changed during the retry")
     tree = oid(api(f"git/commits/{source}")["tree"]["sha"])
     if control != source:
         child = api(f"git/commits/{control}")
@@ -152,11 +153,24 @@ def original_proof(run, control):
             "companionRuns": seen, "independentCheckCount": len(checks), "artifacts": saved}
 
 
-def confirm_scan(receipt, control):
-    sarif = os.environ["GSW_RECHECK_SARIF_ID"]
-    require(bool(re.fullmatch(r"[0-9a-fA-F-]{36}", sarif)), "missing processed CodeQL SARIF identity")
+def presentation_successor(control, live_control):
+    if live_control == control:
+        return []
+    diff = api(f"compare/{control}...{live_control}")
+    files = diff["files"]
+    require(diff["status"] == "ahead" and diff["merge_base_commit"]["sha"] == control
+            and 1 <= diff["total_commits"] <= 8 and 1 <= len(files) <= 48,
+            "the scan workflow does not have a bounded presentation-only successor")
+    def allowed(path):
+        return (path in CONTROL_PATHS or path in {"README.md", "README.zh-CN.md", "README.ja.md"}
+                or re.fullmatch(r"docs/(?:images|media)/[a-zA-Z0-9_.-]+\.(?:md|json|png|gif|svg|mp4|srt)", path))
+    require(all(row["status"] in {"added", "modified"} and allowed(row["filename"]) for row in files),
+            "another app/build/package file changed after the exact scan was started")
+    return sorted(row["filename"] for row in files)
+
+
+def confirm_scan(receipt, control, current, sarif):
     source = receipt["sourceCommit"]
-    current = number(os.environ["GITHUB_RUN_ID"])
     run = api(f"actions/runs/{current}")
     require(matching_run(run, control, "workflow_dispatch"), "retry workflow provenance mismatch")
     executed = jobs(current, control)
@@ -169,6 +183,19 @@ def confirm_scan(receipt, control):
             and all(steps(codeql).get(name) == "success" for name in (
                     "Verify exact CodeQL retry checkout", BUILD_STEP, ANALYZE_STEP)),
             "the actual exact CodeQL retry did not analyze the app")
+    if sarif is None:
+        # The original verification job could not receive a green status after
+        # main advanced. Locate only the exact analysis uploaded during this
+        # successful CodeQL job's Analyze step, never an earlier analysis.
+        require(run["status"] == "completed", "previous targeted CodeQL workflow is still running")
+        [step] = [s for s in codeql["steps"] if s["name"] == ANALYZE_STEP]
+        stamp = lambda iso: datetime.fromisoformat(iso.replace("Z", "+00:00"))
+        rows = api("code-scanning/analyses?ref=refs%2Fheads%2Fmain&per_page=100")
+        [candidate] = [a for a in rows if a["commit_sha"] == source and a["tool"]["name"] == "CodeQL"
+                       and a["category"] == "/native/c-cpp" and a["analysis_key"] == WORKFLOW + ":native-codeql"
+                       and stamp(step["started_at"]) <= stamp(a["created_at"]) <= stamp(step["completed_at"])]
+        sarif = candidate["sarif_id"]
+    require(bool(re.fullmatch(r"[0-9a-fA-F-]{36}", sarif)), "missing processed CodeQL SARIF identity")
     # Query the processed submission, not whichever scan happened to finish last.
     processed = api(f"code-scanning/sarifs/{sarif}")
     require(processed["processing_status"] == "complete" and not processed.get("errors"), "SARIF processing failed")
@@ -191,14 +218,29 @@ def main():
             and env.get("GITHUB_REF") == "refs/heads/main" and env.get("GITHUB_RUN_ATTEMPT") == "1",
             "this retry requires an owner-dispatched first attempt on the canonical main")
     control = oid(env["GITHUB_SHA"])
-    receipt = original_proof(number(env["GSW_CODEQL_RECHECK_RUN"]), control)
+    original = number(env["GSW_CODEQL_RECHECK_RUN"])
+    sealed_from = env.get("GSW_CODEQL_EVIDENCE_RUN", "")
+    if sealed_from:
+        require(mode == "seal", "verification-only input must never start another CodeQL build")
+        scan_run = number(sealed_from)
+        scan_control = oid(api(f"actions/runs/{scan_run}")["head_sha"])
+        presentation = presentation_successor(scan_control, control)
+        receipt = original_proof(original, scan_control, control)
+    else:
+        scan_run = number(env["GITHUB_RUN_ID"])
+        scan_control = control
+        presentation = []
+        receipt = original_proof(original, control)
     if mode == "admit":
         with Path(env["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as out:
             print("source=" + receipt["sourceCommit"], file=out)
             print("tree=" + receipt["sourceTree"], file=out)
         print("Previously passed Windows jobs and exact app source bound:", receipt["sourceCommit"])
     else:
-        result = {**receipt, **confirm_scan(receipt, control), "controlCommit": control,
+        sarif = None if sealed_from else env["GSW_RECHECK_SARIF_ID"]
+        result = {**receipt, **confirm_scan(receipt, scan_control, scan_run, sarif), "controlCommit": scan_control,
+                  "evidenceRun": number(env["GITHUB_RUN_ID"]), "evidenceControlCommit": control,
+                  "preservedPresentationOrEvidencePaths": presentation,
                   "schema": "gsw.exact_source_codeql_recheck/1", "publicReleaseAcceptance": False}
         root = Path(env["RUNNER_TEMP"]) / "gsw-codeql-recheck"
         root.mkdir(exist_ok=False)
