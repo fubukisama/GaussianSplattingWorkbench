@@ -570,13 +570,14 @@ std::unique_ptr<Window> cameraPhotoWindow(const std::shared_ptr<PhotoLocationReq
 
 bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
                                const QString &evidence, const QString &backend,
-                               bool depthWitness = false) {
+                               bool depthWitness = false, bool noOverlapWitness = false) {
   QTemporaryDir project(QDir(fixtures).filePath(QStringLiteral("cp-XXXXXX")));
   if (!project.isValid()) return false;
   const auto file = project.filePath(QStringLiteral("checkpoint.gsw.json"));
   const QDir root(WorkspaceDocument::projectDataRootForFile(file));
   const auto scene = QStringLiteral("completed-protected-") + backend +
-      (depthWitness ? QStringLiteral("-photo-depth") : QString());
+      (depthWitness ? QStringLiteral("-photo-depth")
+                    : noOverlapWitness ? QStringLiteral("-photo-no-overlap") : QString());
   const auto dataset = root.filePath(QStringLiteral("data/owned"));
   const auto unrelated = root.filePath(QStringLiteral("data/current"));
   const auto output = root.filePath(QStringLiteral("out/task"));
@@ -591,7 +592,9 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
   const auto registered = QStringLiteral("images/") + name;
   const QDir images(dataset);
   const QColor archiveInk(207, 43, 141), archiveCorner(33, 182, 88), registeredInk(18, 37, 229);
-  const std::array<QColor, 2> depthPhotoInks{QColor(239, 17, 206), QColor(13, 221, 233)};
+  const std::array<QColor, 3> depthPhotoInks{
+      QColor(239, 17, 206), QColor(13, 221, 233), QColor(244, 126, 25)};
+  constexpr int weakSurfaceSplatCount = 24;
   QImage photo(64, 48, QImage::Format_RGB32);
   const auto savePhoto = [&](const QString &absolute, const QColor &ink) {
     photo.fill(ink);
@@ -601,6 +604,8 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
       // derived from NativeViewport or sampled from its current output.
       picker.fillRect(13, 11, 6, 6, depthPhotoInks[0]);
       picker.fillRect(44, 30, 6, 6, depthPhotoInks[1]);
+      // (16,35), with independent source geometry given below.
+      picker.fillRect(13, 32, 6, 6, depthPhotoInks[2]);
     }
     return QDir().mkpath(QFileInfo(absolute).absolutePath()) && photo.save(absolute);
   };
@@ -614,20 +619,31 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
   }
   const auto archiveFile = images.filePath(archive);
   QByteArray splats = "ply\nformat ascii 1.0\nelement vertex " +
-      QByteArray::number(depthWitness ? 7 : 4) + "\n"
+      QByteArray::number(depthWitness ? 7 + weakSurfaceSplatCount : noOverlapWitness ? 2 : 4) + "\n"
       "property float x\nproperty float y\nproperty float z\n"
       "property float f_dc_0\nproperty float f_dc_1\nproperty float f_dc_2\n"
       "property float opacity\nproperty float scale_0\nproperty float scale_1\n";
   const bool volume = backend == QStringLiteral("3dgs");
   if (volume) splats += "property float scale_2\n";
   splats += "property float rot_0\nproperty float rot_1\nproperty float rot_2\nproperty float rot_3\nend_header\n";
-  for (const auto *position : {"0 0 4", "0.4 0 4", "0 0.4 4", "0 0 4.4"}) {
-    splats += position;
-    // Give the real splat renderer a color witness independent of the blue
-    // registered photo, white/gray grid and pink archived original.
-    splats += " 1.4 -1.1 -1.4 2 -3 -3";
-    if (volume) splats += " -3";
-    splats += " 1 0 0 0\n";
+  if (noOverlapWitness) {
+    // Two visible weak splats share the central capture ray but occupy
+    // different planes. Their sum would meet 20% only if incorrectly pooled.
+    for (const auto *position : {"0 .45 4", "0 .45 4.25"}) {
+      splats += position;
+      splats += " 1.58 -1.72 -1.72 -2 -1.7 -1.7";
+      if (volume) splats += " -1.7";
+      splats += " 1 0 0 0\n";
+    }
+  } else {
+    for (const auto *position : {"0 0 4", "0.4 0 4", "0 0.4 4", "0 0 4.4"}) {
+      splats += position;
+      // Give the real splat renderer a color witness independent of the blue
+      // registered photo, white/gray grid and pink archived original.
+      splats += " 1.4 -1.1 -1.4 2 -3 -3";
+      if (volume) splats += " -3";
+      splats += " 1 0 0 0\n";
+    }
   }
   if (depthWitness) {
     // Camera 1: t=(0,.45,0), right=(0,-1,0), down=(1,0,0),
@@ -641,6 +657,15 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
          "-0.8363636 1.922 4.6 1.59 1.55 -1.72 6 -3.25 -3.25"}) {
       splats += row;
       if (volume) splats += " -2.6";
+      splats += " 1 0 0 0\n";
+    }
+    // Center obtains >95% composed opacity from 24 coincident alpha=.119
+    // contributors. Ordinary viewing can clearly see this blue patch even
+    // though each individual contributor fails a .20 opacity test. Neither
+    // the opaque landmark controls nor the hidden yellow marker use it.
+    for (int i = 0; i < weakSurfaceSplatCount; ++i) {
+      splats += "0.78 1.698 3.9 -1.72 -1.72 1.58 -2 -2.4 -2.4";
+      if (volume) splats += " -2.4";
       splats += " 1 0 0 0\n";
     }
   }
@@ -733,7 +758,7 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
       return original->isEnabled() && !pixels->pixmap().isNull() &&
           pixels->pixmap().toImage().pixelColor(0,0)==archiveInk;
     };
-    if (depthWitness) {
+    if (depthWitness || noOverlapWitness) {
       auto *front = window.findChild<QAction *>(QStringLiteral("calibratedPhotoFrontAction"));
       if (!check(front && wait(originalPixels), "depth witness has an actual linked photo")) return false;
       window.resize(1360, 730);
@@ -748,14 +773,85 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
       locate->click();
       front->trigger();
       opaque->trigger();
+      const auto drag = [&](Qt::MouseButton button, const QPointF &shift) {
+        const QPointF start = viewport->rect().center(), target = start + shift;
+        const auto send = [&](QEvent::Type type, const QPointF &p, Qt::MouseButton pressed,
+                              Qt::MouseButtons held) {
+          QMouseEvent event(type,p,viewport->mapToGlobal(p.toPoint()),pressed,held,Qt::NoModifier);
+          QApplication::sendEvent(viewport,&event);
+        };
+        send(QEvent::MouseButtonPress,start,button,button);
+        send(QEvent::MouseMove,target,Qt::NoButton,button);
+        send(QEvent::MouseButtonRelease,target,button,Qt::NoButton);
+      };
+      if (noOverlapWitness) {
+        const auto source = navigationState(*viewport);
+        overlay->setChecked(true);
+        if (!check(wait([&]{return photoInkBounds(viewport->grabFramebuffer(),registeredInk).width()>200;}),
+                    "the exact capture eye shows the verified full photo without a surface")) return false;
+        overlay->setChecked(false);
+        drag(Qt::LeftButton, QPointF(83,11));
+        const auto offAxis = navigationState(*viewport);
+        const QImage modelOnly = viewport->grabFramebuffer();
+        // Real orbit translates this tiny fixture to the left; don't assert
+        // that its model stays centered. Inspect a wide band clear of the
+        // top status badge and separate right-side preview.
+        const QRect modelArea(8,96,modelOnly.width()*2/3-8,modelOnly.height()-156);
+        int redModel = 0, broadRedRows = 0;
+        for (int y=modelArea.top(); y<=modelArea.bottom(); y+=2) {
+          int row = 0;
+          for (int x=modelArea.left(); x<=modelArea.right(); x+=2) {
+            const auto c = modelOnly.pixelColor(x,y);
+            row += c.red()>c.green()+18 && c.red()>c.blue()+18;
+          }
+          redModel += row;
+          broadRedRows += row >= 8; // Exclude a solitary thin red grid axis.
+        }
+        overlay->setChecked(true);
+        QImage comparison;
+        const bool sideOnly = wait([&] {
+          comparison = viewport->grabFramebuffer();
+          if (comparison.isNull() || comparison.size()!=modelOnly.size()) return false;
+          const QRect blue = photoInkBounds(comparison,registeredInk);
+          return blue.width()>70 && blue.left()>comparison.width()*2/3 &&
+              blue.top()>comparison.height()*3/5 && blue.bottom()<comparison.height();
+        });
+        if (!evidence.isEmpty() && (!comparison.save(QDir(evidence).filePath(
+                QStringLiteral("photo-registration-%1-no-overlap-preview.png").arg(backend))) ||
+            !modelOnly.save(QDir(evidence).filePath(
+                QStringLiteral("photo-registration-%1-no-overlap-model.png").arg(backend))))) return false;
+        const bool unchangedModel = !comparison.isNull() && modelOnly.copy(modelArea)==comparison.copy(modelArea);
+        std::fprintf(stderr,"PHOTO_NO_OVERLAP_EVIDENCE %s red=%d broadRows=%d previewOnly=%d unchanged=%d\n",
+                     qPrintable(backend), redModel, broadRedRows, sideOnly, unchangedModel);
+        const bool safe = check(source != offAxis && navigationState(*viewport) == offAxis &&
+            sideOnly && redModel>40 && broadRedRows>=8 && unchangedModel,
+            "unrelated weak layers leave the model intact and show the photo only in a separate preview");
+        if (safe) std::fprintf(stderr,"PHOTO_NO_OVERLAP %s\n",qPrintable(backend));
+        if (safe && volume) {
+          const auto previousLanguage = AppLanguage::current();
+          const auto restoreLanguage = qScopeGuard([&] { (void)AppLanguage::apply(previousLanguage,false); });
+          const std::array<const char *,3> fragments{"没有重合时仅在一旁预览", "show a separate preview", "別枠でプレビュー"};
+          const std::array<QString,3> locales{QStringLiteral("zh_CN"),QStringLiteral("en_US"),QStringLiteral("ja_JP")};
+          for (size_t i=0;i<locales.size();++i) {
+            if (!check(AppLanguage::apply(locales[i],false) &&
+                overlay->toolTip().contains(QString::fromUtf8(fragments[i])) &&
+                navigationState(*viewport)==offAxis,
+                "photo guidance updates immediately in each locale without moving the view")) return false;
+            if (!evidence.isEmpty() && !viewport->grabFramebuffer().save(QDir(evidence).filePath(
+                QStringLiteral("photo-no-overlap-%1.png").arg(locales[i])))) return false;
+          }
+        }
+        return safe;
+      }
       const auto modelMarkers = [](const QImage &frame) {
-        std::array<QRect, 3> boxes;
+        std::array<QRect, 4> boxes;
         for (int y=2; y<frame.height()-2; y+=2) {
           for (int x=2; x<frame.width()-2; x+=2) {
             const auto c=frame.pixelColor(x,y);
             if (c.red()>170 && c.green()<32 && c.blue()<28) boxes[0]|=QRect(x,y,1,1);
             if (c.green()>170 && c.red()<32 && c.blue()<28) boxes[1]|=QRect(x,y,1,1);
             if (c.red()>175 && c.green()>175 && c.blue()<28) boxes[2]|=QRect(x,y,1,1);
+            if (c.blue()>170 && c.red()<38 && c.green()<38) boxes[3]|=QRect(x,y,1,1);
           }
         }
         return boxes;
@@ -767,11 +863,12 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
         front->trigger();
         overlay->setChecked(true);
         QImage photoFrame;
-        std::array<QRect, 2> photoBoxes;
+        std::array<QRect, 3> photoBoxes;
         const bool visible = wait([&] {
           photoFrame = viewport->grabFramebuffer();
           photoBoxes = {photoInkBounds(photoFrame, depthPhotoInks[0]),
-                        photoInkBounds(photoFrame, depthPhotoInks[1])};
+                        photoInkBounds(photoFrame, depthPhotoInks[1]),
+                        photoInkBounds(photoFrame, depthPhotoInks[2])};
           return photoBoxes[0].width() > 4 && photoBoxes[1].width() > 4;
         });
         if (!evidence.isEmpty()) {
@@ -793,6 +890,11 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
                   modelBoxes[0].width()>4 && modelBoxes[1].width()>4,
                   "front at 100% and visible photo/model landmarks at an unchanged view") &&
             check(delta(0) <= 8. && delta(1) <= 8., assertion);
+        const auto weakDelta = modelBoxes[3].center() - photoBoxes[2].center();
+        const double weakError = std::hypot(double(weakDelta.x()), double(weakDelta.y()));
+        std::fprintf(stderr, "PHOTO_COMPOSED_SUPPORT %s %s model=%dx%d photo=%dx%d error=%.2f\n",
+                     qPrintable(backend), qPrintable(view), modelBoxes[3].width(), modelBoxes[3].height(),
+                     photoBoxes[2].width(), photoBoxes[2].height(), weakError);
         bool layers = true;
         if (registration && view == QStringLiteral("orbit")) {
           // The source cannot see the yellow center, although it is visible
@@ -813,23 +915,31 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
                   QStringLiteral("photo-registration-%1-orbit-behind.png").arg(backend)))) layers = false;
         }
         overlay->setChecked(false);
-        return registration && layers;
+        return registration && layers &&
+            check(modelBoxes[3].width() > 6, "the layered weak-splat patch is visible in the ordinary model") &&
+            check(photoBoxes[2].width() > 4 && weakError <= 8.,
+                  "registered photo visibly covers the same composed splat surface without moving the view") &&
+            check(photoBoxes[2].width()*2 >= modelBoxes[3].width() &&
+                  photoBoxes[2].height()*2 >= modelBoxes[3].height(),
+                  "composed coverage contains an area, not just a token landmark");
       };
       if (!compareDepths(QStringLiteral("source"),
               "landmarks at two different depths agree at the explicit source camera")) return false;
       const auto before = navigationState(*viewport);
-      const QPointF start = viewport->rect().center(), target = start + QPointF(105, 18);
-      const auto send = [&](QEvent::Type type, const QPointF &p, Qt::MouseButton button,
-                            Qt::MouseButtons held) {
-        QMouseEvent event(type,p,viewport->mapToGlobal(p.toPoint()),button,held,Qt::NoModifier);
-        QApplication::sendEvent(viewport,&event);
-      };
-      send(QEvent::MouseButtonPress,start,Qt::LeftButton,Qt::LeftButton);
-      send(QEvent::MouseMove,target,Qt::NoButton,Qt::LeftButton);
-      send(QEvent::MouseButtonRelease,target,Qt::LeftButton,Qt::NoButton);
-      return check(navigationState(*viewport) != before, "use an actual off-axis mouse orbit") &&
-          compareDepths(QStringLiteral("orbit"),
-              "PHOTO_DEPTH_REGISTRATION: both landmarks stay on the same objects after orbit");
+      drag(Qt::LeftButton, QPointF(105,18));
+      if (!check(navigationState(*viewport) != before, "use an actual off-axis mouse orbit") ||
+          !compareDepths(QStringLiteral("orbit"),
+              "PHOTO_DEPTH_REGISTRATION: both landmarks stay on the same objects after orbit")) return false;
+      const auto orbit = navigationState(*viewport);
+      drag(Qt::MiddleButton, QPointF(12,9));
+      const auto panned = navigationState(*viewport);
+      const QPoint center = viewport->rect().center();
+      QWheelEvent zoom(center,viewport->mapToGlobal(center),{},QPoint(0,-120),Qt::NoButton,
+                       Qt::NoModifier,Qt::NoScrollPhase,false);
+      QApplication::sendEvent(viewport,&zoom);
+      return check(panned != orbit && navigationState(*viewport) != panned, "photo comparison permits pan and zoom") &&
+          compareDepths(QStringLiteral("pan-zoom"),
+              "landmarks and composed photo coverage stay aligned through pan and zoom");
     }
     const auto fittedOriginal = [&] {
       if (!originalPixels() || photoView->horizontalScrollBar()->maximum() != 0 ||
@@ -1033,7 +1143,7 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
     return true;
   };
   if (!reopen(false)) return false;
-  if (volume && !depthWitness) {
+  if (volume && !depthWitness && !noOverlapWitness) {
     auto duplicate = owner;
     duplicate.id = QStringLiteral("competing-checkpoint-owner");
     if (!check(history.upsert(duplicate),"record a competing terminal owner for the same result") ||
@@ -1215,6 +1325,8 @@ bool runReconstructionReviewSmokeTest(const QString &python,const QString &backe
       completedCheckpointPhotos(fixtureRoot,python,output,QStringLiteral("2dgs")))) return false;
   const bool volumeDepth=completedCheckpointPhotos(fixtureRoot,python,output,QStringLiteral("3dgs"),true);
   const bool surfelDepth=completedCheckpointPhotos(fixtureRoot,python,output,QStringLiteral("2dgs"),true);
-  return volumeDepth && surfelDepth;
+  const bool volumeNoOverlap=completedCheckpointPhotos(fixtureRoot,python,output,QStringLiteral("3dgs"),false,true);
+  const bool surfelNoOverlap=completedCheckpointPhotos(fixtureRoot,python,output,QStringLiteral("2dgs"),false,true);
+  return volumeDepth && surfelDepth && volumeNoOverlap && surfelNoOverlap;
 }
 }

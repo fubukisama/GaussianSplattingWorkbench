@@ -20,6 +20,10 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-10
+
+- **Calibrated photos remain visible over layered 3DGS and 2DGS surfaces.** Photo overlay now recognizes supported surfaces made of several translucent splats while retaining the depth, facing and occlusion checks. If there is no aligned area, a labeled side preview shows the calibrated image without shifting the view. The model, **Go to camera**, photo opacity and original file are unaffected. Display only; no change to training or measured accuracy. [Viewport source](native/src/NativeViewport.cpp)
+
 ## 2026-12-09
 
 - **Project Save retains point deletions and crops.** Save, Save As and reopen retain the exact trimmed state of editable point clouds, 3DGS and 2DGS without changing the original model. A package with saved edits requires the current reader; older packages still open. Export a separate cropped PLY to share only the kept points. During an active writer, Save still updates the recovery workspace without replacing the existing single-file project. [Project and compatibility details](docs/PORTABLE_PROJECTS.md)

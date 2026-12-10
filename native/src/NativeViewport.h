@@ -664,7 +664,7 @@ private:
   void uploadPendingMesh();
   void synchronizeGaussianRenderingAvailability(bool previousAvailability);
   void applyPendingTrainingGpuPreview();
-  enum class PhotoDepthPass { None = 0, Surface, Occluder };
+  enum class PhotoDepthPass { None = 0, Surface, Occluder, WeakSeed, WeakSupport };
   void drawPointCloud(const QMatrix4x4 &viewProjection, PhotoDepthPass pass, float pixelRatio);
   void drawMesh(const QMatrix4x4 &viewProjection, PhotoDepthPass pass);
   void drawTrainingPointCloud(const QMatrix4x4 &viewProjection, PhotoDepthPass pass, float pixelRatio);
@@ -924,6 +924,7 @@ private:
   std::unique_ptr<PhotoOverlayGpu> mPhotoOverlayGpu;
   QMetaObject::Connection mPhotoContextDestruction;
   bool mCalibratedPhotoProjectionUnavailable = false;
+  std::optional<bool> mCalibratedPhotoHasCoverage;
   bool mCalibratedPhotoReadRequired = false;
   QFileSystemWatcher *mCalibratedPhotoFile = nullptr;
   std::shared_ptr<std::atomic<quint64>> mCalibratedPhotoEpoch =

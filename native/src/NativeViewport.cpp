@@ -459,18 +459,52 @@ QString formatCount(const qint64 count) {
 } // namespace
 
 struct NativeViewport::PhotoOverlayGpu {
+  struct DepthLayers {
+    std::unique_ptr<QOpenGLFramebufferObject> surface;
+    std::unique_ptr<QOpenGLFramebufferObject> weakSeed;
+    std::unique_ptr<QOpenGLFramebufferObject> weakSupport;
+    bool weakReady = false;
+  };
+  struct CoverageLayer {
+    QString id;
+    int generation;
+    RenderMode mode;
+    QMatrix4x4 placement;
+    QVector3D translation;
+    QQuaternion rotation;
+    QVector3D scale;
+    quint64 gaussianUploads;
+    qsizetype renderedPoints, meshIndices, uploadedPoints, uploadedTriangles, deletedPoints;
+    bool suspended;
+    bool operator==(const CoverageLayer &) const = default;
+  };
+  struct CoverageFrame {
+    QMatrix4x4 clipToCapture;
+    QMatrix4x4 clipToWorld;
+    QSize raster;
+    qint64 imageKey;
+    QString sourceId;
+    QList<CoverageLayer> layers;
+    bool sameOpticalCenter;
+    bool operator==(const CoverageFrame &) const = default;
+  };
   QOpenGLShaderProgram compositor;
   QOpenGLVertexArrayObject vertices;
   bool linked = false;
   GLuint photo = 0;
   qint64 imageKey = 0;
   qint64 imageBytes = 0;
-  std::unique_ptr<QOpenGLFramebufferObject> capture;
-  std::unique_ptr<QOpenGLFramebufferObject> viewport;
+  DepthLayers capture;
+  DepthLayers viewport;
   std::weak_ptr<SceneState> cachedScene;
   QMatrix4x4 cachedCaptureTransform;
   quint64 cachedAttributeUploads = 0;
   int cachedGeneration = -1;
+  GLuint coverageQuery = 0;
+  std::optional<CoverageFrame> queryingCoverage, measuredCoverage;
+  bool covered = false;
+  bool coveragePollScheduled = false;
+  int remainingCoveragePolls = 0;
 };
 
 NativeViewport::NativeViewport(QWidget *parent) : QOpenGLWidget(parent) {
@@ -684,11 +718,14 @@ void NativeViewport::updateManagedResourceUsage() {
   qint64 ram = mProcessingReferenceImage.sizeInBytes() + mCalibratedPhotoRead.pixels.sizeInBytes();
   qint64 gpu = 0;
   if (mPhotoOverlayGpu) {
-    const auto depthBytes = [](const auto &fbo) -> qint64 {
-      return fbo && fbo->isValid() ? qint64(fbo->width()) * fbo->height() * 8 : 0;
+    const auto layerBytes = [](const auto &layers) -> qint64 {
+      const auto bytes = [](const auto &fbo, qint64 stride) {
+        return fbo ? qint64(fbo->width()) * fbo->height() * stride : 0;
+      };
+      return bytes(layers.surface, 8) + bytes(layers.weakSeed, 8) + bytes(layers.weakSupport, 2);
     };
-    gpu += mPhotoOverlayGpu->imageBytes + depthBytes(mPhotoOverlayGpu->capture) +
-           depthBytes(mPhotoOverlayGpu->viewport);
+    gpu += mPhotoOverlayGpu->imageBytes + layerBytes(mPhotoOverlayGpu->capture) +
+           layerBytes(mPhotoOverlayGpu->viewport);
   }
   auto states = mSceneStates;
   if (!states.contains(mScene)) states.append(mScene);
@@ -2454,6 +2491,7 @@ void NativeViewport::invalidateCalibratedPhoto() {
   mCalibratedPhotoKeyUnavailable = false;
   mCalibratedPhotoIndex = -1;
   mCalibratedPhotoSelectionView.reset();
+  mCalibratedPhotoHasCoverage.reset();
   if (mCalibratedPhotoFile && !mCalibratedPhotoFile->files().isEmpty())
     mCalibratedPhotoFile->removePaths(mCalibratedPhotoFile->files());
 }
@@ -3575,7 +3613,7 @@ void main() {
   }
   if (photoDepthPass != 0) {
     if (alpha < 0.5) discard;
-    fragmentColor = vec4(photoDepthPass == 1 ? gl_FragCoord.z : -1.0, 0.0, 0.0, 1.0);
+    fragmentColor = vec4(photoDepthPass == 1 ? gl_FragCoord.z : -2.0, 0.0, 0.0, 1.0);
     return;
   }
   vec3 displayColor = mix(vertexColor, vec3(1.0, 0.58, 0.22),
@@ -3632,7 +3670,7 @@ out vec4 fragmentColor;
 void main() {
   if (photoDepthPass != 0) {
     float side = gl_FrontFacing ? 0.0 : 2.0;
-    fragmentColor = vec4(photoDepthPass == 1 ? gl_FragCoord.z + side : -1.0, 0.0, 0.0, 1.0);
+    fragmentColor = vec4(photoDepthPass == 1 ? gl_FragCoord.z + side : -2.0, 0.0, 0.0, 1.0);
     return;
   }
   vec3 normal = normalize(worldNormal);
@@ -3883,10 +3921,18 @@ flat in vec2 surfelFilterCenter;
 flat in vec3 surfelCameraDepth;
 flat in float surfelDepthSide;
 uniform bool surfelRendering;
+uniform bool shOrthographic;
 uniform mat4 projection;
 uniform float selected;
 uniform int photoDepthPass;
+uniform sampler2D photoStrongDepth;
+uniform sampler2D photoWeakSeed;
 out vec4 fragmentColor;
+float cameraDepth(float windowDepth) {
+  float ndc = 2.0 * windowDepth - 1.0;
+  return shOrthographic ? (projection[3][2] - ndc) / projection[2][2]
+                        : projection[3][2] / (ndc + projection[2][2]);
+}
 void main() {
   gl_FragDepth = gl_FragCoord.z;
   float power = -0.5 * dot(gaussianCoordinate, gaussianCoordinate);
@@ -3902,11 +3948,33 @@ void main() {
   float alpha = vertexOpacity * exp(power);
   if (surfelRendering) alpha = min(0.99, alpha);
   if (photoDepthPass != 0) {
-    // Only a splat's supported core contributes to display depth. 2DGS uses
-    // the ray/disk intersection above; a 3DGS volume uses its projected center
-    // depth, not a measured surface and not the depth of the whole scene.
+    // Start with the supported core. Only fill gaps: existing strong and
+    // other-model occlusion marks cannot be overridden by weak contributors.
+    if (photoDepthPass >= 3) {
+      if (alpha < (1.0 / 255.0)) discard;
+      ivec2 pixel = ivec2(gl_FragCoord.xy);
+      if (texelFetch(photoStrongDepth, pixel, 0).r != -1.0) discard;
+      if (photoDepthPass == 3) {
+        fragmentColor = vec4(gl_FragDepth + surfelDepthSide, 0.0, 0.0, 1.0);
+      } else {
+        float seed = texelFetch(photoWeakSeed, pixel, 0).r;
+        float seedSide = seed >= 2.0 ? 2.0 : 0.0;
+        float seedDepth = seed - seedSide;
+        if (seedDepth < 0.0 || seedDepth >= 1.0 || seedSide != surfelDepthSide) discard;
+        float reference = cameraDepth(seedDepth);
+        float contributor = cameraDepth(gl_FragDepth);
+        // Count only fragments belonging to this near, coherently oriented
+        // layer. Optical thickness adds regardless of the submission order.
+        if (!(reference > 0.0 && contributor > 0.0) || isinf(reference) ||
+            abs(contributor - reference) > 0.008 * reference) discard;
+        fragmentColor = vec4(-log(1.0 - min(alpha, 0.99)), 0.0, 0.0, 1.0);
+      }
+      return;
+    }
+    // 2DGS uses the ray/disk intersection above; 3DGS uses the projected
+    // center depth as a display proxy, not a measured surface.
     if (alpha < 0.20) discard;
-    fragmentColor = vec4(photoDepthPass == 1 ? gl_FragDepth + surfelDepthSide : -1.0, 0.0, 0.0, 1.0);
+    fragmentColor = vec4(photoDepthPass == 1 ? gl_FragDepth + surfelDepthSide : -2.0, 0.0, 0.0, 1.0);
     return;
   }
   if (alpha < (1.0 / 255.0)) {
@@ -4435,8 +4503,10 @@ void NativeViewport::paintGL() {
       });
     if (!renderCalibratedPhotoDepth(*photo, view, projection, prepared, raster)) photo.reset();
   }
-  if (!mCapturingProcessingReferenceImage)
+  if (!mCapturingProcessingReferenceImage) {
     mCalibratedPhotoProjectionUnavailable = photoRequested && !photo;
+    mCalibratedPhotoHasCoverage.reset();
+  }
   if (photo && !mCalibratedPhotoInFront) drawCalibratedPhoto(*photo, raster);
 
   drawInfiniteGrid(viewProjection);
@@ -7055,7 +7125,13 @@ void NativeViewport::drawGaussianCloud(const QMatrix4x4 &view,
   // not write depth, so their back-to-front compositing remains unchanged.
   glEnable(GL_DEPTH_TEST);
   glDepthMask(depthOnly ? GL_TRUE : GL_FALSE);
-  if (depthOnly) {
+  if (pass == PhotoDepthPass::WeakSupport) {
+    glDisable(GL_DEPTH_TEST);
+    glDepthMask(GL_FALSE);
+    glEnable(GL_BLEND);
+    glBlendEquation(GL_FUNC_ADD);
+    glBlendFunc(GL_ONE, GL_ONE);
+  } else if (depthOnly) {
     glDisable(GL_BLEND);
   } else {
     glEnable(GL_BLEND);
@@ -7063,6 +7139,8 @@ void NativeViewport::drawGaussianCloud(const QMatrix4x4 &view,
   }
   const bool indexed = !ipcPreview && mScene->indexedGaussians;
   program->setUniformValue("photoDepthPass", int(pass));
+  program->setUniformValue("photoStrongDepth", 6);
+  program->setUniformValue("photoWeakSeed", 7);
   program->setUniformValue("indexedAttributes", indexed);
   program->setUniformValue("surfelRendering", !ipcPreview && mScene->mHasSurfelAttributes);
   program->setUniformValue("fullMipFilter",
@@ -10005,6 +10083,12 @@ in vec2 uv;
 uniform sampler2D picture;
 uniform sampler2D captureDepth;
 uniform sampler2D viewportDepth;
+uniform sampler2D captureWeakSeed;
+uniform sampler2D captureWeakSupport;
+uniform sampler2D viewportWeakSeed;
+uniform sampler2D viewportWeakSupport;
+uniform bool captureHasWeak;
+uniform bool viewportHasWeak;
 uniform mat4 clipToCapture;
 uniform vec4 clipToWorldW;
 uniform vec2 captureDepthFactors;
@@ -10012,9 +10096,18 @@ uniform float captureFocalPixels;
 uniform bool sameEye;
 uniform float opacity;
 out vec4 color;
+float supportedDepth(sampler2D primary, sampler2D seed, sampler2D support, bool hasWeak, vec2 at) {
+  float mark = texture(primary, at).r;
+  // 1-exp(-t) is the composed opacity; require the ordinary 20% core
+  // coverage. A single thin splat or two disjoint depth layers don't qualify.
+  if (mark == -1.0 && hasWeak && texture(support, at).r >= 0.22314355)
+    return texture(seed, at).r;
+  return mark;
+}
 void main() {
-  float mark = sameEye ? 0.99 : texture(viewportDepth, uv).r;
-  // -1 means no matchable coverage. The +2 tag keeps a two-sided mesh or
+  float mark = sameEye ? 0.99 :
+      supportedDepth(viewportDepth, viewportWeakSeed, viewportWeakSupport, viewportHasWeak, uv);
+  // Negative means no matchable coverage. The +2 tag keeps a two-sided mesh or
   // surfel seen from its opposite side from inheriting the source photograph.
   float depthSide = mark >= 2.0 ? 2.0 : 0.0;
   float visibleDepth = mark - depthSide;
@@ -10026,7 +10119,7 @@ void main() {
   vec2 at = captureClip.xy / captureClip.w * 0.5 + 0.5;
   if (any(lessThan(at, vec2(0))) || any(greaterThanEqual(at, vec2(1)))) discard;
   if (!sameEye) {
-    float capturedMark = texture(captureDepth, at).r;
+    float capturedMark = supportedDepth(captureDepth, captureWeakSeed, captureWeakSupport, captureHasWeak, at);
     float capturedSide = capturedMark >= 2.0 ? 2.0 : 0.0;
     if (capturedSide != depthSide) discard;
     float z = capturedMark - capturedSide;
@@ -10041,6 +10134,7 @@ void main() {
   }
   vec4 p = texture(picture, vec2(at.x, 1.0 - at.y));
   float a = p.a * opacity;
+  if (!(a > 0.0)) discard;
   color = vec4(p.rgb * a, a);
 }
 )GLSL") && gpu.compositor.link();
@@ -10090,18 +10184,31 @@ bool NativeViewport::renderCalibratedPhotoDepth(const PhotoProjectionFrame &fram
   if (!prepared.contains(mScene)) return false;
   auto &gpu = *mPhotoOverlayGpu;
   const auto activeScene = mScene;
+  const bool supportsWeak = mScene->mRenderMode == RenderMode::Gaussians && gaussianRenderingAvailable();
   const auto bounded = [](const QSize &input) {
     constexpr int maxSide = 1536;
     if (input.width() <= maxSide && input.height() <= maxSide) return input;
     return input.scaled(maxSide, maxSide, Qt::KeepAspectRatio).expandedTo(QSize(1,1));
   };
-  GLint draw = 0, read = 0, depthFunc = 0, viewport[4]{}, unpackBuffer = 0;
+  GLint draw = 0, read = 0, depthFunc = 0, viewport[4]{}, unpackBuffer = 0, activeTexture = 0;
+  constexpr std::array<GLenum, 3> units{GL_TEXTURE0, GL_TEXTURE6, GL_TEXTURE7};
+  std::array<GLint, units.size()> textureBindings{};
+  constexpr std::array<GLenum, 6> blendState{GL_BLEND_EQUATION_RGB, GL_BLEND_EQUATION_ALPHA,
+      GL_BLEND_SRC_RGB, GL_BLEND_DST_RGB, GL_BLEND_SRC_ALPHA, GL_BLEND_DST_ALPHA};
+  std::array<GLint, blendState.size()> blend{};
   GLboolean depthMask = GL_TRUE;
   glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &draw);
   glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &read);
   glGetIntegerv(GL_VIEWPORT, viewport);
   glGetIntegerv(GL_DEPTH_FUNC, &depthFunc);
   glGetIntegerv(GL_PIXEL_UNPACK_BUFFER_BINDING, &unpackBuffer);
+  glGetIntegerv(GL_ACTIVE_TEXTURE, &activeTexture);
+  for (size_t i = 0; i < units.size(); ++i) {
+    glActiveTexture(units[i]);
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &textureBindings[i]);
+  }
+  glActiveTexture(GL_TEXTURE0);
+  for (size_t i = 0; i < blendState.size(); ++i) glGetIntegerv(blendState[i], &blend[i]);
   glGetBooleanv(GL_DEPTH_WRITEMASK, &depthMask);
   constexpr std::array<GLenum,5> caps{GL_DEPTH_TEST, GL_BLEND, GL_SCISSOR_TEST, GL_STENCIL_TEST, GL_CULL_FACE};
   std::array<GLboolean, caps.size()> enabled{};
@@ -10113,16 +10220,24 @@ bool NativeViewport::renderCalibratedPhotoDepth(const PhotoProjectionFrame &fram
     glDepthFunc(GLenum(depthFunc));
     glDepthMask(depthMask);
     glBindBuffer(GL_PIXEL_UNPACK_BUFFER, GLuint(unpackBuffer));
+    glBlendEquationSeparate(GLenum(blend[0]), GLenum(blend[1]));
+    glBlendFuncSeparate(GLenum(blend[2]), GLenum(blend[3]), GLenum(blend[4]), GLenum(blend[5]));
+    for (size_t i = 0; i < units.size(); ++i) {
+      glActiveTexture(units[i]);
+      glBindTexture(GL_TEXTURE_2D, GLuint(textureBindings[i]));
+    }
+    glActiveTexture(GLenum(activeTexture));
     for (size_t i = 0; i < caps.size(); ++i) {
       if (enabled[i]) glEnable(caps[i]); else glDisable(caps[i]);
     }
   });
   glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
-  const auto allocate = [&](auto &slot, const QSize &size) {
+  const auto allocate = [&](auto &slot, const QSize &size, bool depth = true) {
     if (!slot || slot->size() != size) {
       QOpenGLFramebufferObjectFormat format;
-      format.setInternalTextureFormat(GL_R32F);
-      format.setAttachment(QOpenGLFramebufferObject::Depth);
+      format.setInternalTextureFormat(depth ? GL_R32F : GL_R16F);
+      format.setAttachment(depth ? QOpenGLFramebufferObject::Depth
+                                 : QOpenGLFramebufferObject::NoAttachment);
       slot = std::make_unique<QOpenGLFramebufferObject>(size, format);
       if (!slot->isValid()) return false;
       glActiveTexture(GL_TEXTURE0);
@@ -10135,18 +10250,46 @@ bool NativeViewport::renderCalibratedPhotoDepth(const PhotoProjectionFrame &fram
     }
     return slot->isValid();
   };
-  const auto begin = [&](QOpenGLFramebufferObject &target) {
+  const auto begin = [&](QOpenGLFramebufferObject &target, bool depth = true) {
     if (!target.bind()) return false;
     glViewport(0, 0, target.width(), target.height());
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LESS);
     glDepthMask(GL_TRUE);
     for (size_t i = 1; i < caps.size(); ++i) glDisable(caps[i]);
-    const GLfloat empty[] = {-1.F, 0.F, 0.F, 1.F};
+    const GLfloat empty[] = {depth ? -1.F : 0.F, 0.F, 0.F, 1.F};
     const GLfloat farDepth = 1.F;
     glClearBufferfv(GL_COLOR, 0, empty);
-    glClearBufferfv(GL_DEPTH, 0, &farDepth);
+    if (depth) glClearBufferfv(GL_DEPTH, 0, &farDepth);
     return true;
+  };
+  const auto weakLayers = [&](auto &layers, const QMatrix4x4 &cameraView, const QMatrix4x4 &lens,
+                              const QSize &size, bool orthographic) {
+    layers.weakReady = false;
+    if (!supportsWeak) {
+      layers.weakSeed.reset();
+      layers.weakSupport.reset();
+      return;
+    }
+    if (!allocate(layers.weakSeed, size) || !allocate(layers.weakSupport, size, false) ||
+        !begin(*layers.weakSeed)) return;
+    const auto restoreWeakTextures = qScopeGuard([&] {
+      for (const auto unit : {GL_TEXTURE6, GL_TEXTURE7}) {
+        glActiveTexture(unit);
+        glBindTexture(GL_TEXTURE_2D, 0);
+      }
+      glActiveTexture(GL_TEXTURE0);
+    });
+    glActiveTexture(GL_TEXTURE6);
+    glBindTexture(GL_TEXTURE_2D, layers.surface->texture());
+    glActiveTexture(GL_TEXTURE0);
+    drawPreparedSceneGeometry(cameraView, lens, PhotoDepthPass::WeakSeed, size, orthographic);
+    if (!begin(*layers.weakSupport, false)) return;
+    glActiveTexture(GL_TEXTURE7);
+    glBindTexture(GL_TEXTURE_2D, layers.weakSeed->texture());
+    glActiveTexture(GL_TEXTURE0);
+    drawPreparedSceneGeometry(cameraView, lens, PhotoDepthPass::WeakSupport, size, orthographic);
+    layers.weakReady = true;
   };
   const QSize captureSize = bounded(frame.captureRaster);
   const auto captureTransform = frame.captureProjection * frame.captureView * modelMatrix();
@@ -10155,14 +10298,15 @@ bool NativeViewport::renderCalibratedPhotoDepth(const PhotoProjectionFrame &fram
   const bool canCache = mScene->mRenderMode == RenderMode::Gaussians &&
       mScene->indexedGaussians && !trainingGpuPreviewForScene();
   const auto uploads = mScene->gaussianGpu.attributeUploads();
-  const bool cached = canCache && gpu.capture && gpu.capture->size() == captureSize &&
+  const bool cached = canCache && gpu.capture.surface && gpu.capture.surface->size() == captureSize &&
       gpu.cachedScene.lock() == mScene && gpu.cachedGeneration == mScene->mSceneGeneration &&
       gpu.cachedAttributeUploads == uploads && gpu.cachedCaptureTransform == captureTransform;
   if (!cached) {
     gpu.cachedScene.reset();
-    if (!allocate(gpu.capture, captureSize) || !begin(*gpu.capture)) return false;
+    if (!allocate(gpu.capture.surface, captureSize) || !begin(*gpu.capture.surface)) return false;
     drawPreparedSceneGeometry(frame.captureView, frame.captureProjection,
                               PhotoDepthPass::Surface, captureSize, false);
+    weakLayers(gpu.capture, frame.captureView, frame.captureProjection, captureSize, false);
     if (canCache) {
       gpu.cachedScene = mScene;
       gpu.cachedCaptureTransform = captureTransform;
@@ -10171,7 +10315,7 @@ bool NativeViewport::renderCalibratedPhotoDepth(const PhotoProjectionFrame &fram
     }
   }
   const QSize targetSize = bounded(raster);
-  if (!allocate(gpu.viewport, targetSize) || !begin(*gpu.viewport)) return false;
+  if (!allocate(gpu.viewport.surface, targetSize) || !begin(*gpu.viewport.surface)) return false;
   // All visible models may occlude the active model. Other objects write only
   // depth and an invalid photo mark; they never acquire its photograph.
   for (const auto &state : prepared) {
@@ -10183,13 +10327,17 @@ bool NativeViewport::renderCalibratedPhotoDepth(const PhotoProjectionFrame &fram
     drawPreparedSceneGeometry(view, projection,
         inactive ? PhotoDepthPass::Occluder : PhotoDepthPass::Surface, targetSize, mOrthographic);
   }
+  weakLayers(gpu.viewport, view, projection, targetSize, mOrthographic);
   return true;
 }
 
 void NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, const QSize &raster) {
   auto &gpu = *mPhotoOverlayGpu;
   auto &program = gpu.compositor;
-  if (!program.bind()) return;
+  if (!program.bind()) {
+    mCalibratedPhotoProjectionUnavailable = true;
+    return;
+  }
   glViewport(0, 0, raster.width(), raster.height());
   glDisable(GL_DEPTH_TEST);
   glDisable(GL_SCISSOR_TEST);
@@ -10202,24 +10350,79 @@ void NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
   program.setUniformValue("picture", 0);
   program.setUniformValue("captureDepth", 1);
   program.setUniformValue("viewportDepth", 2);
-  program.setUniformValue("clipToCapture", frame.captureProjection * frame.captureView * frame.inverseViewProjection);
+  program.setUniformValue("captureWeakSeed", 3);
+  program.setUniformValue("captureWeakSupport", 4);
+  program.setUniformValue("viewportWeakSeed", 5);
+  program.setUniformValue("viewportWeakSupport", 6);
+  const bool captureWeak = !frame.sameOpticalCenter && gpu.capture.weakReady;
+  const bool viewportWeak = !frame.sameOpticalCenter && gpu.viewport.weakReady;
+  program.setUniformValue("captureHasWeak", captureWeak);
+  program.setUniformValue("viewportHasWeak", viewportWeak);
+  const auto clipToCapture = frame.captureProjection * frame.captureView * frame.inverseViewProjection;
+  program.setUniformValue("clipToCapture", clipToCapture);
   program.setUniformValue("clipToWorldW", frame.inverseViewProjection.row(3));
   program.setUniformValue("captureDepthFactors", QVector2D(frame.captureProjection(2,2), frame.captureProjection(2,3)));
-  const auto pixels = gpu.capture ? gpu.capture->size() : frame.captureRaster;
+  const auto pixels = gpu.capture.surface ? gpu.capture.surface->size() : frame.captureRaster;
   const float focal = 0.5F * std::min(frame.captureProjection(0,0) * pixels.width(),
                                       frame.captureProjection(1,1) * pixels.height());
   program.setUniformValue("captureFocalPixels", std::max(focal, 1.0F));
   program.setUniformValue("opacity", float(mCalibratedPhotoOpacity) / 100.F);
-  const std::array<GLuint,3> textures{gpu.photo,
-      !frame.sameOpticalCenter ? gpu.capture->texture() : 0U,
-      !frame.sameOpticalCenter ? gpu.viewport->texture() : 0U};
+  const std::array<GLuint,7> textures{gpu.photo,
+      !frame.sameOpticalCenter ? gpu.capture.surface->texture() : 0U,
+      !frame.sameOpticalCenter ? gpu.viewport.surface->texture() : 0U,
+      captureWeak ? gpu.capture.weakSeed->texture() : 0U,
+      captureWeak ? gpu.capture.weakSupport->texture() : 0U,
+      viewportWeak ? gpu.viewport.weakSeed->texture() : 0U,
+      viewportWeak ? gpu.viewport.weakSupport->texture() : 0U};
   for (size_t i = 0; i < textures.size(); ++i) {
     glActiveTexture(GL_TEXTURE0 + GLenum(i));
     glBindTexture(GL_TEXTURE_2D, textures[i]);
   }
+  PhotoOverlayGpu::CoverageFrame coverage{clipToCapture, frame.inverseViewProjection, raster, gpu.imageKey,
+      mScene->id, {}, frame.sameOpticalCenter};
+  if (!frame.sameOpticalCenter) {
+    for (const auto &state : displayedSceneStates()) {
+      coverage.layers.append(PhotoOverlayGpu::CoverageLayer{
+          state->id, state->mSceneGeneration, state->mRenderMode, sceneDisplayTransform(*state, *mScene),
+          state->mModelTranslation, state->mModelRotation, state->mModelScale, state->gaussianGpu.attributeUploads(),
+          state->mRenderedPointCount, state->mRenderedMeshIndexCount, state->mUploadedFullResolutionPointCount,
+          state->mUploadedFullResolutionMeshTriangleCount, state->mEditModel.deletedCount(), state->processingGpuSuspended});
+    }
+  }
+  if (gpu.queryingCoverage) {
+    GLuint ready = GL_FALSE;
+    glGetQueryObjectuiv(gpu.coverageQuery, GL_QUERY_RESULT_AVAILABLE, &ready);
+    if (ready) {
+      GLuint visible = GL_FALSE;
+      glGetQueryObjectuiv(gpu.coverageQuery, GL_QUERY_RESULT, &visible);
+      gpu.covered = visible != GL_FALSE;
+      gpu.measuredCoverage = std::move(gpu.queryingCoverage);
+      gpu.queryingCoverage.reset();
+    }
+  }
+  if (gpu.measuredCoverage == coverage) mCalibratedPhotoHasCoverage = gpu.covered;
+  if (!gpu.coverageQuery) glGenQueries(1, &gpu.coverageQuery);
+  const bool measure = gpu.coverageQuery && !mCalibratedPhotoHasCoverage.has_value() && !gpu.queryingCoverage;
+  if (measure) {
+    // The query wraps the real photo fragments, including shader discards.
+    // Never wait for its result while submitting the viewport.
+    glBeginQuery(GL_ANY_SAMPLES_PASSED, gpu.coverageQuery);
+    gpu.queryingCoverage = std::move(coverage);
+    gpu.remainingCoveragePolls = 8;
+  }
   {
     QOpenGLVertexArrayObject::Binder bind(&gpu.vertices);
     glDrawArrays(GL_TRIANGLES, 0, 3);
+  }
+  if (measure) glEndQuery(GL_ANY_SAMPLES_PASSED);
+  if (gpu.queryingCoverage && !gpu.coveragePollScheduled && gpu.remainingCoveragePolls > 0) {
+    gpu.coveragePollScheduled = true;
+    --gpu.remainingCoveragePolls;
+    QTimer::singleShot(16, this, [this] {
+      if (!mPhotoOverlayGpu) return;
+      mPhotoOverlayGpu->coveragePollScheduled = false;
+      if (mShowCalibratedPhoto && isVisible() && !window()->isMinimized()) update();
+    });
   }
   for (size_t i = 0; i < textures.size(); ++i) {
     glActiveTexture(GL_TEXTURE0 + GLenum(i));
@@ -10238,8 +10441,10 @@ void NativeViewport::releaseCalibratedPhotoGl() {
   auto *const previousSurface = previous ? previous->surface() : nullptr;
   auto *const owner = context();
   if (owner && owner->isValid() && previous != owner) makeCurrent();
-  if (owner && QOpenGLContext::currentContext() == owner && mPhotoOverlayGpu->photo)
-    glDeleteTextures(1, &mPhotoOverlayGpu->photo);
+  if (owner && QOpenGLContext::currentContext() == owner) {
+    if (const auto photo = mPhotoOverlayGpu->photo) glDeleteTextures(1, &photo);
+    if (const auto query = mPhotoOverlayGpu->coverageQuery) glDeleteQueries(1, &query);
+  }
   mPhotoOverlayGpu.reset();
   if (owner && previous != owner && QOpenGLContext::currentContext() == owner) {
     doneCurrent();
@@ -10263,6 +10468,10 @@ QString NativeViewport::calibratedPhotoStatusText() const {
     return QCoreApplication::translate("Workbench", "标定照片缺失、已变化或不可读取。");
   if (mCalibratedPhotoProjectionUnavailable)
     return QCoreApplication::translate("Workbench", "此视角暂无法重投影标定照片。");
+  if (mCalibratedPhotoHasCoverage == false)
+    return QCoreApplication::translate("Workbench", "此视角没有可对齐区域。");
+  if (!mCalibratedPhotoHasCoverage.has_value())
+    return QCoreApplication::translate("Workbench", "正在检查照片叠加范围…");
   return QCoreApplication::translate("Workbench", "标定照片 · %1").arg(
       mCalibratedPhotos.value(mCalibratedPhotoIndex).imageName);
 }
@@ -10723,6 +10932,32 @@ void NativeViewport::drawOverlay(QPainter &painter) {
       painter.setPen(colors.text);
       painter.drawText(badge, Qt::AlignCenter | Qt::TextSingleLine, caption);
     }
+  }
+
+  // This is a separate, labelled preview of the verified calibrated image,
+  // never a simulated in-scene projection or an archived-original substitute.
+  if (width() >= 400 && height() >= 280 && calibratedPhotoReady() &&
+      (mCalibratedPhotoProjectionUnavailable || mCalibratedPhotoHasCoverage == false) &&
+      !(displayingProcessingPreview() && (mProcessingPreviewPaused || mProcessingPreviewResumePending))) {
+    const QSize limit(std::min(200, width() / 4), std::min(136, height() / 3));
+    const QSize fitted = mCalibratedPhotoRead.pixels.size().scaled(limit, Qt::KeepAspectRatio);
+    const int padding = 6;
+    const int captionHeight = lineHeight + padding;
+    const QRect pane(width() - viewportMargin - limit.width() - padding * 2,
+        height() - viewportMargin - fitted.height() - captionHeight - padding * 2,
+        limit.width() + padding * 2, fitted.height() + captionHeight + padding * 2);
+    painter.setPen(overlayBorder());
+    painter.setBrush(overlaySurface(colors.card, 245));
+    painter.drawRoundedRect(pane, 5, 5);
+    painter.setPen(colors.text);
+    const QRect caption(pane.left() + padding, pane.top() + padding, limit.width(), lineHeight);
+    const auto label = QCoreApplication::translate("Workbench", "仅预览 · %1")
+        .arg(mCalibratedPhotos.value(mCalibratedPhotoIndex).imageName);
+    painter.drawText(caption, Qt::AlignVCenter, metrics.elidedText(label, Qt::ElideMiddle, caption.width()));
+    const QRect picture(pane.center().x() - fitted.width() / 2,
+        pane.top() + padding + captionHeight, fitted.width(), fitted.height());
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+    painter.drawImage(picture, mCalibratedPhotoRead.pixels);
   }
 
   painter.restore();

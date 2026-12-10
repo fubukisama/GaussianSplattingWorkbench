@@ -102,7 +102,7 @@ void MainWindow::addCalibratedPhotoMenu(QMenu *cameraMenu) {
   };
   mShowCalibratedPhotoAction = add("showCalibratedPhotoAction", AppLanguage::source("显示标定照片"));
   mShowCalibratedPhotoAction->setEnabled(mViewport->cameraCount() > 0);
-  AppLanguage::bind(mShowCalibratedPhotoAction, "toolTip", AppLanguage::source("在有可靠深度且两种视角均可见的位置叠加标定照片，不改变视角。「定位相机」可查看完整标定照片。"));
+  AppLanguage::bind(mShowCalibratedPhotoAction, "toolTip", AppLanguage::source("只在两种视角均可见且有可靠深度的位置叠加照片。没有重合时仅在一旁预览，不改变视角。"));
   auto *front = add("calibratedPhotoFrontAction", AppLanguage::source("叠在模型前方"));
   auto *behind = add("calibratedPhotoBehindAction", AppLanguage::source("放在模型后方"));
   auto *layers = new QActionGroup(menu);
