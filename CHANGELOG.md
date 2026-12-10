@@ -22,7 +22,7 @@ separate claims.
 
 ## 2026-12-10
 
-- **Calibrated photos remain visible over layered 3DGS and 2DGS surfaces.** Photo overlay now recognizes supported surfaces made of several translucent splats while retaining the depth, facing and occlusion checks. If there is no aligned area, a labeled side preview shows the calibrated image without shifting the view. The model, **Go to camera**, photo opacity and original file are unaffected. Display only; no change to training or measured accuracy. [Viewport source](native/src/NativeViewport.cpp)
+- **Calibrated photos remain visible over layered 3DGS and 2DGS surfaces.** Photo overlay now recognizes supported surfaces made of several translucent splats while retaining the depth, facing and occlusion checks. If there is no aligned area, a labeled side preview shows the calibrated image without shifting the view. The model, **Go to camera**, photo opacity and original file are unaffected. Display only; no change to training or measured accuracy. [Source](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/5d2fb76acaeee2a317fb636a6aab00375ae3729a)
 
 ## 2026-12-09
 
