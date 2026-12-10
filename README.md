@@ -45,40 +45,40 @@
 
 ## Watch it in action
 
-**Two real training runs, recorded in the full GSW window.** Watch each synthetic scene from Start Training, through the model taking shape in Task Preview, to the completed model and saved project. Each recording is one uninterrupted take.
+**From 16 photos to a saved model.** Each recording starts with an empty project: select and import the synthetic photos, let COLMAP solve the cameras and generate a sparse point cloud, then watch the model take shape in Task Preview and save the project. Both show the whole GSW window in one uninterrupted take, with no precomputed cameras or model.
 
 ### 3D Gaussian Splatting
 
 <p align="center">
-  <a href="docs/media/gsw-3dgs-training-one-take.mp4">
+  <a href="docs/media/gsw-3dgs-photos-to-model.mp4">
     <picture>
-      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-3dgs-training-one-take-poster.png">
-      <img src="docs/images/gsw-3dgs-training-one-take.gif" width="800" alt="Complete GSW main window during a single 3DGS training take from start through live task preview and saving">
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-3dgs-photos-to-model-poster.png">
+      <img src="docs/images/gsw-3dgs-photos-to-model.gif" width="800" alt="Full GSW window: importing photos, solving cameras with COLMAP, training the 3DGS robot in Task Preview and saving the project">
     </picture>
   </a>
 </p>
 
-[Full 3DGS recording (MP4)](docs/media/gsw-3dgs-training-one-take.mp4)
+[Full 3DGS recording (MP4)](docs/media/gsw-3dgs-photos-to-model.mp4)
 
 ### 2D Gaussian Splatting
 
 <p align="center">
-  <a href="docs/media/gsw-2dgs-training-one-take.mp4">
+  <a href="docs/media/gsw-2dgs-photos-to-model.mp4">
     <picture>
-      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-2dgs-training-one-take-poster.png">
-      <img src="docs/images/gsw-2dgs-training-one-take.gif" width="800" alt="Complete GSW main window during a single 2DGS training take from start through live task preview and saving">
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-2dgs-photos-to-model-poster.png">
+      <img src="docs/images/gsw-2dgs-photos-to-model.gif" width="800" alt="Full GSW window: importing photos, solving cameras with COLMAP, training the 2DGS robot in Task Preview and saving the project">
     </picture>
   </a>
 </p>
 
-[Full 2DGS recording (MP4)](docs/media/gsw-2dgs-training-one-take.mp4) · [Recording setup and source](docs/media/README.md#native-training-in-one-take)
+[Full 2DGS recording (MP4)](docs/media/gsw-2dgs-photos-to-model.mp4) · [Recording setup and source](docs/media/README.md#photos-to-model-in-one-take)
 
-<sub>Each GIF plays at 50 FPS without interpolating new frames; the MP4s keep the actual captured timing. These synthetic demonstrations are not speed or quality benchmarks.</sub>
+<sub>The 50 FPS GIFs hold captured frames as needed without generating new ones. Open an MP4 for the larger recording with the original timing.</sub>
 
 <details>
 <summary>Earlier operation recording and training material</summary>
 
-[Window walkthrough on saved models](docs/media/gsw-native-operation.en.mp4) · [Subtitles](docs/media/gsw-native-operation.en.srt) · [Earlier operation excerpts](docs/media/gsw-native-preview.en.gif) · [Earlier training footage](docs/media/README.md#live-training-formation)
+[Window walkthrough on saved models](docs/media/gsw-native-operation.en.mp4) · [Subtitles](docs/media/gsw-native-operation.en.srt) · [Earlier operation excerpts](docs/media/gsw-native-preview.en.gif) · [Earlier training footage](docs/media/README.md#native-training-in-one-take)
 
 </details>
 

@@ -1,0 +1,212 @@
+{
+  "schema": "gsw.readme.photos_to_model/1",
+  "capturedDateLocal": "2026-12-10",
+  "input": {
+    "kind": "Original synthetic robot JPEG views; no imported model or camera metadata",
+    "dimensions": [
+      640,
+      480
+    ],
+    "jpegCount": 16,
+    "generatorSha256": "adfff125843a0e567fb8478e7d868fd949e0aec7662c0628370eee0707177b3d",
+    "jpegSha256": {
+      "view_000.jpg": "2447e2401bcdbaf2adfe3ee346d4f436ab1be7bad17e87df0e6874d0a3476b84",
+      "view_001.jpg": "7d488de3bc8152ead7ac648c9415bee2d1f3cf4487ec709b6d27887544d66836",
+      "view_002.jpg": "ff0f53d1e8b92e8a82d7fc20fee226b3ff0ed029c46e6ec2f50b0ac988fe8067",
+      "view_003.jpg": "fd1fa1e27722cb78f96cbd4b5fa5a628da04cd1500a8eb4bad4392cd9cb62d75",
+      "view_004.jpg": "92ab73facd34ceb8a4a4d5051fb003161aad0b2521b70106dc4d44d1660d9d42",
+      "view_005.jpg": "65f8e2163b26d610d495868f3248ff6e6586ba827315e6d9ad6e8044a7b7a1c6",
+      "view_006.jpg": "e25e6e7a18ea3763c31d230176fee5fe6092af0b434b242e938e0aa5457f6ebb",
+      "view_007.jpg": "a262bd280aaf30b08f1edee986e26e1c52253cc750509d3d0c7413f8d431fbd4",
+      "view_008.jpg": "9361b61a043f82f37ed6b908ae692a0877c61e612a8306665df94ccf7b9637dc",
+      "view_009.jpg": "169f6221008a58511f3af1f9793737db9e7c791ac7370876c5ca864690cc7a47",
+      "view_010.jpg": "8b3011d0a838274965ab21fd5cf6be4111d7eb59c601742e7eda151aa040cb50",
+      "view_011.jpg": "ae7ff28b81501bcc296bd116688bead3f89707f66d1c9999c9c757b6969377d2",
+      "view_012.jpg": "ff66585eb761b7323bc37e24972b479ef5fc4d497357148792012818185a41d2",
+      "view_013.jpg": "81ad91a5cd2340bda9ea17ba5ed682bcbec09332718f79f18da49db80a963fb6",
+      "view_014.jpg": "c9b51dfde120af11923f89f419fc93edd0d6c0109fc8159334858af9b2d92968",
+      "view_015.jpg": "e46359390f239285a13bec23fd76656cb029e9bec223f757c56c7f94429340fb"
+    }
+  },
+  "capture": {
+    "canvas": "One native GSW main-window client-area readback per recorded frame, including the native workflow dialogs",
+    "sourceDimensions": [
+      2160,
+      1350
+    ],
+    "uninterrupted": true,
+    "spliced": false,
+    "composited": false,
+    "optimizer": "Actual independent 3DGS and 2DGS CUDA training from each take's own COLMAP solve",
+    "displayCamera": "A source camera newly solved from that take's JPEGs, not an imported pose",
+    "nativeMainWindowSource": "41250876c9fa68e8d45e73510ae4b0c632b5cd23",
+    "recordingWorkerSha256": "ffd70e5b42703154acea84ac93d5d9dafad9209137bed168c8827cfb3f91c08f",
+    "unmodifiedInstalledWorkerSha256": "c172301e77ccf04e027a4b49507a328b6c889cfaae969bb76e7b8d57d152bfa3",
+    "recordingWorkerChange": "Retains the existing verified previewObservation metadata during a repeated serialization. No optimizer or installed software modification.",
+    "measurementLimits": "Synthetic workflow example; not a speed, convergence or physical-accuracy benchmark."
+  },
+  "takes": [
+    {
+      "mode": "3dgs",
+      "nativeApplicationCommit": "41250876c9fa68e8d45e73510ae4b0c632b5cd23",
+      "ownedCaptureAppSha256": "4f401cc01b8b1535b14a0949db3e24ea4103fdc9f102ea379e55590406d5e6b1",
+      "captureEventsSha256": "da85c1fa0c72a188663e379917abc5b80a5d7928dad757babb724717bed44723",
+      "inputPhotoCount": 16,
+      "reconstruction": {
+        "colmapVersion": "4.2.1",
+        "registeredImages": 16,
+        "validPoints": 1373,
+        "reportSha256": "dfcfb7fbc4666edf0d342604b6b751ec8396a15f889dde3c550eb3f940adbe1a",
+        "nativeBinarySha256": {
+          "cameras.bin": "5862d58cb56f5ffa87f99efc1ab6bc8aba245c81122ae5a386e1131874b4389f",
+          "images.bin": "94045ff944fb0be03f2f902bf6ee20bef88a390c7d302a28f00e5fcf1dd5b964",
+          "points3D.bin": "ce5c269bb5ae2a8a186b8b2f78500dca07517abcbb934d29ab892fd4041d4f0f"
+        }
+      },
+      "savedProjectSha256": "7a9d3ff6dd63d1a41abfc4fc0a85448be9d219c67d512506c97ffb84e90fbf16",
+      "outputPlySha256": "976c67032e25fb07db24517234e1a2dfd2f0addab02f3be613ab87edf5c4640d",
+      "outputPlyBytes": 22860682,
+      "outputGaussianCount": 92174,
+      "steps": 3600,
+      "uncutWholeWindow": true,
+      "noScreenCompositing": true,
+      "rawFrames": 789,
+      "optimizerActiveTaskPreviewFrames": 360,
+      "inputContainsNoCameraDataOrModel": true,
+      "firstFrameToStageSeconds": {
+        "import-photos-action-activation": 1.268,
+        "photo-file-selector-visible": 1.57,
+        "open-selected-photos-activation": 3.022,
+        "photo-import-dialog-visible": 3.253,
+        "import-button-activation": 4.773,
+        "photos-imported": 5.654,
+        "sparse-reconstruction-dialog-visible": 7.347,
+        "reconstruction-start-button-activation": 8.893,
+        "fresh-sparse-confirmed": 11.42,
+        "training-dialog-visible": 14.193,
+        "start-training-button-activation": 15.688,
+        "actual-worker-running": 17.693,
+        "actual-solved-camera-view-activated": 22.904,
+        "real-final-model-associated": 65.301,
+        "save-project-activation": 68.345
+      },
+      "mp4": {
+        "bytes": 4509317,
+        "sha256": "84bc5db7f588e022fc4795d9693ae5327e76307f869fc43c9230273ff2fc8bc2",
+        "dimensions": [
+          1728,
+          1080
+        ],
+        "frames": 789,
+        "durationSeconds": 70.93,
+        "timestampsMatchCapture": true,
+        "path": "docs/media/gsw-3dgs-photos-to-model.mp4"
+      },
+      "gif": {
+        "bytes": 2304199,
+        "sha256": "0491ad060b215e03aa4e245edece276bab9fc7d8467bfa5d39987b35e25772c8",
+        "dimensions": [
+          800,
+          500
+        ],
+        "durationSeconds": 70.94,
+        "frames": 3547,
+        "fps": 50,
+        "capturedSourceFramesRepresented": 789,
+        "noInterpolatedFrames": true,
+        "path": "docs/images/gsw-3dgs-photos-to-model.gif"
+      },
+      "poster": {
+        "bytes": 348963,
+        "sha256": "135109c64c733e82a7207b40f9685b6ade8a67bb8924a05636c354d1cda96568",
+        "dimensions": [
+          800,
+          500
+        ],
+        "imageFromLastCapturedFrame": true,
+        "path": "docs/images/gsw-3dgs-photos-to-model-poster.png"
+      }
+    },
+    {
+      "mode": "2dgs",
+      "nativeApplicationCommit": "41250876c9fa68e8d45e73510ae4b0c632b5cd23",
+      "ownedCaptureAppSha256": "4f401cc01b8b1535b14a0949db3e24ea4103fdc9f102ea379e55590406d5e6b1",
+      "captureEventsSha256": "8760cfa1a1521d31b5acf17b44bebf1c730bfa29c7088439085f608700c8eba8",
+      "inputPhotoCount": 16,
+      "reconstruction": {
+        "colmapVersion": "4.2.1",
+        "registeredImages": 16,
+        "validPoints": 1372,
+        "reportSha256": "920462566e2e63319daf328d0ba9c256d60d807c14be11ca20d38e3daaf9517e",
+        "nativeBinarySha256": {
+          "cameras.bin": "43e9d7d0e527b4f7bfd3247b306c3d467979effc05f7d914849accd6963d5bb8",
+          "images.bin": "85a22a9ed7df35a212b9c7e49089b5b0adc3b1131f01f75bf1f29302e592c1ba",
+          "points3D.bin": "440d40a3b89f8b4cc48e296f71ebe70134d6aa1021321d799ae4c2937cc4996a"
+        }
+      },
+      "savedProjectSha256": "70c8105826628c591721e5f14472e8678bc2734199d50a1ff9bcc38a5eceae73",
+      "outputPlySha256": "c600356bb0bcc7deca4901239c79f00aee3a4e9c9beaeeba86d913019f0a6161",
+      "outputPlyBytes": 9770291,
+      "outputGaussianCount": 40036,
+      "steps": 3600,
+      "uncutWholeWindow": true,
+      "noScreenCompositing": true,
+      "rawFrames": 763,
+      "optimizerActiveTaskPreviewFrames": 336,
+      "inputContainsNoCameraDataOrModel": true,
+      "firstFrameToStageSeconds": {
+        "import-photos-action-activation": 1.353,
+        "photo-file-selector-visible": 1.655,
+        "open-selected-photos-activation": 3.107,
+        "photo-import-dialog-visible": 3.346,
+        "import-button-activation": 4.866,
+        "photos-imported": 5.743,
+        "sparse-reconstruction-dialog-visible": 7.391,
+        "reconstruction-start-button-activation": 8.861,
+        "fresh-sparse-confirmed": 11.366,
+        "training-dialog-visible": 14.121,
+        "start-training-button-activation": 15.632,
+        "actual-worker-running": 18.319,
+        "actual-solved-camera-view-activated": 23.541,
+        "real-final-model-associated": 88.214,
+        "save-project-activation": 91.206
+      },
+      "mp4": {
+        "bytes": 5231849,
+        "sha256": "73e6e53b94e221e28bce1e4a8e076afc7dea98f3fffd778f2e4b8e8503163fc4",
+        "dimensions": [
+          1728,
+          1080
+        ],
+        "frames": 763,
+        "durationSeconds": 93.7,
+        "timestampsMatchCapture": true,
+        "path": "docs/media/gsw-2dgs-photos-to-model.mp4"
+      },
+      "gif": {
+        "bytes": 2557959,
+        "sha256": "efb9db8e0f117ad4b1e3310de0044722edcb1751066ca851c2280dd7805de654",
+        "dimensions": [
+          800,
+          500
+        ],
+        "durationSeconds": 93.7,
+        "frames": 4685,
+        "fps": 50,
+        "capturedSourceFramesRepresented": 763,
+        "noInterpolatedFrames": true,
+        "path": "docs/images/gsw-2dgs-photos-to-model.gif"
+      },
+      "poster": {
+        "bytes": 338040,
+        "sha256": "81a5e94e27a0dea88659e20c97af5c95507a7cf2d596f86a6dca7fd0526d682b",
+        "dimensions": [
+          800,
+          500
+        ],
+        "imageFromLastCapturedFrame": true,
+        "path": "docs/images/gsw-2dgs-photos-to-model-poster.png"
+      }
+    }
+  ]
+}

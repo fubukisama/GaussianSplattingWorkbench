@@ -45,40 +45,40 @@
 
 ## 実際の操作を見る
 
-**学習の開始から保存まで、GSW のメインウィンドウを全体表示。** 3DGS と 2DGS を別々に実行し、合成データで学習を開始してから、タスクプレビューでモデルが形になり、プロジェクトを保存するまでをそれぞれワンカットで収録しました。
+**16 枚の写真からモデルの保存まで。** 空のプロジェクトに合成写真を取り込み、COLMAP でカメラ姿勢と疎な点群を求め、タスクプレビューでモデルが形になる様子を見ながら、最後にプロジェクトを保存します。3DGS と 2DGS は別々に、GSW のウィンドウ全体をワンカットで収録しています。計算済みのカメラ情報や既存モデルは使用していません。
 
 ### 3D Gaussian Splatting（3DGS）
 
 <p align="center">
-  <a href="docs/media/gsw-3dgs-training-one-take.mp4">
+  <a href="docs/media/gsw-3dgs-photos-to-model.mp4">
     <picture>
-      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-3dgs-training-one-take-poster.png">
-      <img src="docs/images/gsw-3dgs-training-one-take.gif" width="800" alt="GSW のメインウィンドウ全体で見る 3DGS の学習開始、モデルのプレビュー、保存の連続録画">
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-3dgs-photos-to-model-poster.png">
+      <img src="docs/images/gsw-3dgs-photos-to-model.gif" width="800" alt="GSW ウィンドウ全体で見る 3DGS：写真の取り込み、COLMAP の疎な再構築、ロボットの学習プレビュー、プロジェクトの保存">
     </picture>
   </a>
 </p>
 
-[3DGS の全編を見る（MP4）](docs/media/gsw-3dgs-training-one-take.mp4)
+[3DGS の全編を見る（MP4）](docs/media/gsw-3dgs-photos-to-model.mp4)
 
 ### 2D Gaussian Splatting（2DGS）
 
 <p align="center">
-  <a href="docs/media/gsw-2dgs-training-one-take.mp4">
+  <a href="docs/media/gsw-2dgs-photos-to-model.mp4">
     <picture>
-      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-2dgs-training-one-take-poster.png">
-      <img src="docs/images/gsw-2dgs-training-one-take.gif" width="800" alt="GSW のメインウィンドウ全体で見る 2DGS の学習開始、モデルのプレビュー、保存の連続録画">
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-2dgs-photos-to-model-poster.png">
+      <img src="docs/images/gsw-2dgs-photos-to-model.gif" width="800" alt="GSW ウィンドウ全体で見る 2DGS：写真の取り込み、COLMAP の疎な再構築、ロボットの学習プレビュー、プロジェクトの保存">
     </picture>
   </a>
 </p>
 
-[2DGS の全編を見る（MP4）](docs/media/gsw-2dgs-training-one-take.mp4) · [収録条件と出典](docs/media/README.md#native-training-in-one-take)
+[2DGS の全編を見る（MP4）](docs/media/gsw-2dgs-photos-to-model.mp4) · [収録条件と出典](docs/media/README.md#photos-to-model-in-one-take)
 
-<sub>GIF はフレームを補間せず 50 FPS で再生します。MP4 は実際の収録時刻を保持しています。合成シーンのデモであり、速度や品質のベンチマークではありません。</sub>
+<sub>GIF は実際に収録したフレームを保持し、補間せず 50 FPS で再生します。MP4 では、より高い解像度で収録時と同じ速さの映像をご覧いただけます。</sub>
 
 <details>
 <summary>以前の操作録画と学習資料</summary>
 
-[保存済みモデルの操作録画](docs/media/gsw-native-operation.en.mp4) · [日本語字幕](docs/media/gsw-native-operation.ja.srt) · [以前の操作抜粋](docs/media/gsw-native-preview.ja.gif) · [以前の学習素材](docs/media/README.md#live-training-formation)
+[保存済みモデルの操作録画](docs/media/gsw-native-operation.en.mp4) · [日本語字幕](docs/media/gsw-native-operation.ja.srt) · [以前の操作抜粋](docs/media/gsw-native-preview.ja.gif) · [以前の学習素材](docs/media/README.md#native-training-in-one-take)
 
 </details>
 

@@ -45,40 +45,40 @@
 
 ## 看它实际运行
 
-**从开始训练到保存，全程显示 GSW 主窗口。** 3DGS 和 2DGS 各用一条连续录屏，展示用合成数据启动真实训练、模型在任务预览中逐渐成形，以及训练完成后保存工程。没有切镜或拼接。
+**从 16 张照片到保存模型。** 两条录像都从空工程开始：选入合成照片，由 COLMAP 现场求解相机位姿并生成稀疏点云，再看模型在训练预览中逐渐成形，最后保存工程。3DGS 和 2DGS 分别录制，始终显示完整 GSW 界面，不拼接，不加载现成的相机或模型。
 
 ### 3D 高斯泼溅（3DGS）
 
 <p align="center">
-  <a href="docs/media/gsw-3dgs-training-one-take.mp4">
+  <a href="docs/media/gsw-3dgs-photos-to-model.mp4">
     <picture>
-      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-3dgs-training-one-take-poster.png">
-      <img src="docs/images/gsw-3dgs-training-one-take.gif" width="800" alt="完整 GSW 主窗口中 3DGS 从开始训练、模型实时成形到保存的连续实录">
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-3dgs-photos-to-model-poster.png">
+      <img src="docs/images/gsw-3dgs-photos-to-model.gif" width="800" alt="GSW 完整界面中的 3DGS 实录：导入照片、COLMAP 稀疏重建、训练时生成机器人、保存工程">
     </picture>
   </a>
 </p>
 
-[观看 3DGS 完整录屏（MP4）](docs/media/gsw-3dgs-training-one-take.mp4)
+[观看 3DGS 完整录屏（MP4）](docs/media/gsw-3dgs-photos-to-model.mp4)
 
 ### 2D 高斯泼溅（2DGS）
 
 <p align="center">
-  <a href="docs/media/gsw-2dgs-training-one-take.mp4">
+  <a href="docs/media/gsw-2dgs-photos-to-model.mp4">
     <picture>
-      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-2dgs-training-one-take-poster.png">
-      <img src="docs/images/gsw-2dgs-training-one-take.gif" width="800" alt="完整 GSW 主窗口中 2DGS 从开始训练、模型实时成形到保存的连续实录">
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-2dgs-photos-to-model-poster.png">
+      <img src="docs/images/gsw-2dgs-photos-to-model.gif" width="800" alt="GSW 完整界面中的 2DGS 实录：导入照片、COLMAP 稀疏重建、训练时生成机器人、保存工程">
     </picture>
   </a>
 </p>
 
-[观看 2DGS 完整录屏（MP4）](docs/media/gsw-2dgs-training-one-take.mp4) · [录制设置与来源](docs/media/README.md#native-training-in-one-take)
+[观看 2DGS 完整录屏（MP4）](docs/media/gsw-2dgs-photos-to-model.mp4) · [录制设置与来源](docs/media/README.md#photos-to-model-in-one-take)
 
-<sub>动图以 50 FPS 播放，不补帧；MP4 保留实际采集时间。合成场景演示不用于比较速度或质量。</sub>
+<sub>动图以 50 FPS 播放，只保留或重复真实采集的帧，不做插帧。点击 MP4 可观看更清晰的原速录像。</sub>
 
 <details>
 <summary>早期操作实录与训练资料</summary>
 
-[对已保存模型的窗口操作](docs/media/gsw-native-operation.en.mp4) · [中文字幕](docs/media/gsw-native-operation.zh-CN.srt) · [早期操作选段](docs/media/gsw-native-preview.zh-CN.gif) · [早期训练素材](docs/media/README.md#live-training-formation)
+[对已保存模型的窗口操作](docs/media/gsw-native-operation.en.mp4) · [中文字幕](docs/media/gsw-native-operation.zh-CN.srt) · [早期操作选段](docs/media/gsw-native-preview.zh-CN.gif) · [早期训练素材](docs/media/README.md#native-training-in-one-take)
 
 </details>
 

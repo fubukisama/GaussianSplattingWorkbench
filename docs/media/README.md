@@ -2,11 +2,23 @@
 
 <div lang="en">
 
+## Photos to model in one take
+
+[3DGS full-window MP4](gsw-3dgs-photos-to-model.mp4) · [2DGS full-window MP4](gsw-2dgs-photos-to-model.mp4) · [Source, timeline and SHA-256 evidence](gsw-photos-to-model-evidence.json)
+
+Both recordings begin with an empty project and the same 16 original synthetic JPEGs of a textured robot. The file picker and import dialog are visible. Each take runs COLMAP 4.2.1 afresh, solves all 16 camera poses, and displays the resulting sparse cloud. It then trains its own model for 3,600 iterations from that reconstruction, shows real intermediate models in Task Preview, and saves the project with its new PLY. Neither take receives precomputed cameras, a sparse cache, a model, or a checkpoint.
+
+The recorder uses an isolated build linked to the native GSW application. The native dialogs are contained in the recorded main-window client area; the menus, toolbars, view and docks remain part of the same capture. A private worker copy preserves the original preview metadata during serialization; it does not change the optimizer or the installed application. The MP4 keeps the actual captured timing, and the 50 FPS GIF is a version of the same take with held frames and no interpolation. There are no cuts, added screens, or model replays. These are synthetic workflow recordings, not speed, convergence, or physical-accuracy benchmarks.
+
+<p lang="zh-CN">两条录像分别从空工程和同样的 16 张合成照片开始，各自求解相机、生成稀疏点云并从头训练。全程保留完整 GSW 界面和真实任务预览，直到新生成的 PLY 加入工程并保存。</p>
+
+<p lang="ja">各録画は空のプロジェクトに同じ 16 枚の合成写真を取り込むところから始まります。カメラ姿勢と疎な点群をそれぞれ計算し、新規学習のプレビューから、生成した PLY を含むプロジェクトの保存まで、GSW のウィンドウ全体を収録しています。</p>
+
 ## Native training in one take
 
 [3DGS full-window recording](gsw-3dgs-training-one-take.mp4) · [2DGS full-window recording](gsw-2dgs-training-one-take.mp4) · [Capture and file hashes](gsw-training-one-take-evidence.json).
 
-Each recording starts before the native training action, shows the actual Task Preview and training progress in the complete GSW main window, then shows the final PLY attached to the project and the project being saved. The separate 43.51-second and 71.393-second recordings have no cuts, added overlays, synthetic UI, or archive playback. Both independent jobs ran 4,200 iterations on the same original synthetic fixture: 30 views, 24 used for training, locked cameras, and a random 12,000-Gaussian initialization.
+These earlier recordings start after the synthetic photo and locked-camera dataset was brought in. They show the actual Task Preview and training progress in the complete GSW main window, then show the final PLY attached to the project and the project being saved. The separate 43.51-second and 71.393-second recordings have no cuts, added overlays, synthetic UI, or archive playback. Both independent jobs ran 4,200 iterations on the same original synthetic fixture: 30 views, 24 used for training, locked cameras, and a random 12,000-Gaussian initialization.
 
 The recordings use a private GSW instance built from the linked native source with a capture entry point. In the 2DGS recording only, a private copy of the worker adapter preserves the original preview metadata across status serialization. The regular application still validates and displays the actual observations. The change was not applied to the installed software or published as a product fix. See the capture evidence for the exact source and hashes.
 
