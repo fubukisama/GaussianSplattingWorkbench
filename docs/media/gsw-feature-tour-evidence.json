@@ -1,0 +1,94 @@
+{
+  "schema": "gsw.feature_tour_gif/1",
+  "gif": {
+    "path": "docs/images/gsw-feature-tour.gif",
+    "sha256": "b0d506eaf43d7771b6c1b3109cc77979adb1a1e7f1e5ad745d789537e1f7212f",
+    "bytes": 10089772,
+    "dimensions": [
+      480,
+      320
+    ],
+    "durationSeconds": 69.5,
+    "fps": 50,
+    "frameDelayMs": 20,
+    "frames": 3475,
+    "loops": true,
+    "matchedAllDecodedSourceFramesAfterPlacement": true,
+    "interpolatedFrames": 0
+  },
+  "poster": {
+    "path": "docs/images/gsw-feature-tour-poster.png",
+    "sha256": "397426760162c08f66e6dfb9ff7c4a8c6e1c9d211d2069062c0a35cff730aaea",
+    "bytes": 68187,
+    "atSecond": 11,
+    "dimensions": [
+      480,
+      320
+    ]
+  },
+  "chapters": [
+    {
+      "id": "actual_training_renderer",
+      "startSeconds": 0,
+      "durationSeconds": 36,
+      "sourcePath": "docs/images/gsw-live-training-formation.gif",
+      "sourceSha256": "fbd6ab356e85cb94418dc0f23104a45b65372370c58224dbaaad2e9b66a1a96d",
+      "sourceEvidence": "docs/media/gsw-live-training-formation-evidence.json",
+      "origin": [
+        80,
+        0
+      ],
+      "actualObservedStates": 234,
+      "operations": [
+        "3DGS training formation",
+        "2DGS training formation"
+      ]
+    },
+    {
+      "id": "earlier_native_operation_recording",
+      "startSeconds": 36,
+      "durationSeconds": 33.5,
+      "sourcePath": "docs/media/gsw-native-operation.en.mp4",
+      "sourceSha256": "c89a56865620ad542ce121b7a2cde42dc53deac33675c42c943adcfe1d6be5b2",
+      "sourceReceipt": "docs/media/composition-receipt.json",
+      "originalNativeApplicationCommit": "a5393be3772b8d49c6be93a767dc7dfd5abcec5a",
+      "captureRun": 40817099235,
+      "sourceRangesSeconds": [
+        [
+          9.8,
+          13.046
+        ],
+        [
+          19.8,
+          22.7
+        ],
+        [
+          27.6,
+          33.65
+        ],
+        [
+          52.05,
+          73.35
+        ]
+      ],
+      "sourceExcerptGifSha256": "7307dcaf1073a4ef1ba227f410ab6eb89d077311ee3170f8f9396e6e75e4d1c6",
+      "sourceGifImages": 402,
+      "origin": [
+        0,
+        6
+      ],
+      "operations": [
+        "zoom",
+        "3DGS PLY export",
+        "2DGS PLY export",
+        "orbit",
+        "pan",
+        "numeric X move",
+        "undo"
+      ],
+      "operatesOnSavedTrainingResults": true,
+      "showsLiveOptimization": false
+    }
+  ],
+  "noTrainingSpeedOrPhysicalAccuracyBenchmark": true
+}

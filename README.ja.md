@@ -45,27 +45,27 @@
 
 ## 実際の操作を見る
 
-**操作すると画面がどう変わるか。** 視点の回転・パン・ズーム、元の座標での PLY 出力、2DGS モデルの X 軸移動と取り消しを、実際の操作速度で確認できます。
+**学習からモデルの編集まで。** 3DGS と 2DGS の学習でシーンが形になる過程に加え、ズーム・回転・パン、元の座標での PLY 出力、モデルの移動と取り消しを確認できます。
 
 <p align="center">
-  <a href="docs/media/gsw-native-operation.en.mp4">
+  <a href="docs/media/gsw-live-training-formation.mp4">
     <picture>
-      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-native-walkthrough-poster.png">
-      <img src="docs/images/gsw-native-walkthrough.gif" width="720" alt="PLY 出力、視点の回転とパン、2DGS モデルの X 軸移動と取り消しを示す実際の操作映像">
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-feature-tour-poster.png">
+      <img src="docs/images/gsw-feature-tour.gif" width="720" alt="3DGS と 2DGS の実際の学習の後にズーム、回転、パン、PLY 出力、移動と取り消しを表示">
     </picture>
   </a>
 </p>
 
-[操作録画の全編 · 73 秒](docs/media/gsw-native-operation.en.mp4) · [日本語字幕](docs/media/gsw-native-operation.ja.srt) · [操作の章と収録元](docs/media/README.md#native-walkthrough-chapters)
+[学習過程の全編 · 58 秒](docs/media/gsw-live-training-formation.mp4) · [ネイティブ操作の録画 · 73 秒](docs/media/gsw-native-operation.en.mp4) · [プレビューの章と出典](docs/media/README.md#feature-tour)
 
-<sub>30 秒のループは視点操作、モデルの移動と取り消しを等速で抜粋したものです。以前のネイティブ版で保存済みの学習結果を再生しており、リアルタイム学習の録画ではありません。</sub>
+<sub>69.5 秒の GIF は固定 50 FPS です。最初の 36 秒は学習中の描画で、後半は保存済みの結果を以前のネイティブ版で操作した録画です。</sub>
 
 <details>
-<summary>学習例：初期化からモデル保存まで</summary>
+<summary>字幕と以前の例</summary>
 
-[学習工程の解説 · 35 秒](docs/media/gsw-generation-workflow.mp4) · [日本語字幕](docs/media/gsw-generation-workflow.ja.srt) · [素材と収録方法](docs/media/README.md#generation-workflow-film) · [以前の操作 GIF](docs/media/gsw-native-preview.ja.gif)
+[学習の日本語字幕](docs/media/gsw-live-training-formation.ja.srt) · [操作の日本語字幕](docs/media/gsw-native-operation.ja.srt) · [以前の操作 GIF](docs/media/gsw-native-preview.ja.gif)
 
-ランダム初期化、3DGS と 2DGS の最適化中に取得した実フレーム、ステップ 4,200 で保存した PLY の中心点を示します。連続録画やベンチマークではありません。
+[以前の学習段階の解説 · 35 秒](docs/media/gsw-generation-workflow.mp4) · [日本語字幕](docs/media/gsw-generation-workflow.ja.srt) · [以前の素材と収録方法](docs/media/README.md#generation-workflow-film)
 
 </details>
 

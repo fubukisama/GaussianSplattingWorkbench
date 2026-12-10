@@ -45,27 +45,27 @@
 
 ## 看它实际运行
 
-**看每一步怎么改变画面。** 原速展示绕转、平移和缩放视角，按源坐标导出 PLY，以及把 2DGS 模型沿 X 轴移动后撤销、回到原位。
+**从训练成形到操作模型。** 先看 3DGS 和 2DGS 在真实训练中逐渐出现轮廓与颜色，再看原生界面里的缩放、绕转和平移、按源坐标导出 PLY，以及移动模型后撤销回原位。
 
 <p align="center">
-  <a href="docs/media/gsw-native-operation.en.mp4">
+  <a href="docs/media/gsw-live-training-formation.mp4">
     <picture>
-      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-native-walkthrough-poster.png">
-      <img src="docs/images/gsw-native-walkthrough.gif" width="720" alt="原生操作实录：导出 PLY、绕转和平移视角、沿 X 轴移动 2DGS 模型，再撤销恢复原位">
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-feature-tour-poster.png">
+      <img src="docs/images/gsw-feature-tour.gif" width="720" alt="真实 3DGS 和 2DGS 训练成形，随后展示原生缩放、绕转、平移、PLY 导出、移动和撤销">
     </picture>
   </a>
 </p>
 
-[完整操作录像 · 73 秒](docs/media/gsw-native-operation.en.mp4) · [中文字幕](docs/media/gsw-native-operation.zh-CN.srt) · [操作章节与录像来源](docs/media/README.md#native-walkthrough-chapters)
+[完整训练 · 58 秒](docs/media/gsw-live-training-formation.mp4) · [原生操作实录 · 73 秒](docs/media/gsw-native-operation.en.mp4) · [动图章节与来源](docs/media/README.md#feature-tour)
 
-<sub>首页 30 秒动图保留摄像机运动、模型移动和撤销的原速画面。录像使用早期原生版，训练段是已保存快照的回放，不是实时训练。</sub>
+<sub>69.5 秒动图以固定 50 FPS 播放。前 36 秒是真实训练中的渲染更新，后半段是在早期原生版里操作已保存结果的实录，不是实时训练。</sub>
 
 <details>
-<summary>训练示例：从初始化到保存模型</summary>
+<summary>字幕与早期示例</summary>
 
-[35 秒训练流程说明](docs/media/gsw-generation-workflow.mp4) · [中文字幕](docs/media/gsw-generation-workflow.zh-CN.srt) · [素材与取帧说明](docs/media/README.md#generation-workflow-film) · [早期中文操作动图](docs/media/gsw-native-preview.zh-CN.gif)
+[训练中文字幕](docs/media/gsw-live-training-formation.zh-CN.srt) · [操作中文字幕](docs/media/gsw-native-operation.zh-CN.srt) · [早期操作动图](docs/media/gsw-native-preview.zh-CN.gif)
 
-从随机初始化开始，查看 3DGS 和 2DGS 优化时采集的真实帧，以及第 4,200 步保存 PLY 的采样点中心。它是阶段说明，不是连续录屏或基准测试。
+[早期训练阶段说明 · 35 秒](docs/media/gsw-generation-workflow.mp4) · [中文字幕](docs/media/gsw-generation-workflow.zh-CN.srt) · [早期训练素材来源](docs/media/README.md#generation-workflow-film)
 
 </details>
 

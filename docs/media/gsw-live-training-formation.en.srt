@@ -1,0 +1,1889 @@
+1
+00:00:00,000 --> 00:00:00,458
+3DGS | Live training render
+Step 0 / 4,200  ·  12,000 Gaussians
+
+2
+00:00:00,458 --> 00:00:00,500
+3DGS | Live training render
+Step 5 / 4,200  ·  12,000 Gaussians
+
+3
+00:00:00,500 --> 00:00:00,542
+3DGS | Live training render
+Step 10 / 4,200  ·  12,000 Gaussians
+
+4
+00:00:00,542 --> 00:00:00,625
+3DGS | Live training render
+Step 20 / 4,200  ·  12,000 Gaussians
+
+5
+00:00:00,625 --> 00:00:00,708
+3DGS | Live training render
+Step 35 / 4,200  ·  12,000 Gaussians
+
+6
+00:00:00,708 --> 00:00:00,833
+3DGS | Live training render
+Step 50 / 4,200  ·  12,000 Gaussians
+
+7
+00:00:00,833 --> 00:00:00,958
+3DGS | Live training render
+Step 75 / 4,200  ·  12,000 Gaussians
+
+8
+00:00:00,958 --> 00:00:01,083
+3DGS | Live training render
+Step 100 / 4,200  ·  12,000 Gaussians
+
+9
+00:00:01,083 --> 00:00:01,167
+3DGS | Live training render
+Step 135 / 4,200  ·  12,000 Gaussians
+
+10
+00:00:01,167 --> 00:00:01,333
+3DGS | Live training render
+Step 150 / 4,200  ·  12,000 Gaussians
+
+11
+00:00:01,333 --> 00:00:01,458
+3DGS | Live training render
+Step 186 / 4,200  ·  12,000 Gaussians
+
+12
+00:00:01,458 --> 00:00:01,583
+3DGS | Live training render
+Step 200 / 4,200  ·  12,245 Gaussians
+
+13
+00:00:01,583 --> 00:00:01,750
+3DGS | Live training render
+Step 235 / 4,200  ·  12,245 Gaussians
+
+14
+00:00:01,750 --> 00:00:01,917
+3DGS | Live training render
+Step 273 / 4,200  ·  12,245 Gaussians
+
+15
+00:00:01,917 --> 00:00:02,083
+3DGS | Live training render
+Step 305 / 4,200  ·  12,785 Gaussians
+
+16
+00:00:02,083 --> 00:00:02,208
+3DGS | Live training render
+Step 335 / 4,200  ·  12,785 Gaussians
+
+17
+00:00:02,208 --> 00:00:02,375
+3DGS | Live training render
+Step 371 / 4,200  ·  12,785 Gaussians
+
+18
+00:00:02,375 --> 00:00:02,542
+3DGS | Live training render
+Step 403 / 4,200  ·  13,350 Gaussians
+
+19
+00:00:02,542 --> 00:00:02,708
+3DGS | Live training render
+Step 437 / 4,200  ·  13,350 Gaussians
+
+20
+00:00:02,708 --> 00:00:02,833
+3DGS | Live training render
+Step 471 / 4,200  ·  13,350 Gaussians
+
+21
+00:00:02,833 --> 00:00:03,000
+3DGS | Live training render
+Step 503 / 4,200  ·  14,555 Gaussians
+
+22
+00:00:03,000 --> 00:00:03,167
+3DGS | Live training render
+Step 538 / 4,200  ·  14,555 Gaussians
+
+23
+00:00:03,167 --> 00:00:03,333
+3DGS | Live training render
+Step 574 / 4,200  ·  14,555 Gaussians
+
+24
+00:00:03,333 --> 00:00:03,458
+3DGS | Live training render
+Step 608 / 4,200  ·  16,495 Gaussians
+
+25
+00:00:03,458 --> 00:00:03,625
+3DGS | Live training render
+Step 639 / 4,200  ·  16,495 Gaussians
+
+26
+00:00:03,625 --> 00:00:03,792
+3DGS | Live training render
+Step 676 / 4,200  ·  16,495 Gaussians
+
+27
+00:00:03,792 --> 00:00:03,958
+3DGS | Live training render
+Step 703 / 4,200  ·  17,858 Gaussians
+
+28
+00:00:03,958 --> 00:00:04,083
+3DGS | Live training render
+Step 731 / 4,200  ·  17,858 Gaussians
+
+29
+00:00:04,083 --> 00:00:04,250
+3DGS | Live training render
+Step 759 / 4,200  ·  17,858 Gaussians
+
+30
+00:00:04,250 --> 00:00:04,417
+3DGS | Live training render
+Step 789 / 4,200  ·  17,858 Gaussians
+
+31
+00:00:04,417 --> 00:00:04,583
+3DGS | Live training render
+Step 814 / 4,200  ·  20,053 Gaussians
+
+32
+00:00:04,583 --> 00:00:04,708
+3DGS | Live training render
+Step 841 / 4,200  ·  20,053 Gaussians
+
+33
+00:00:04,708 --> 00:00:04,875
+3DGS | Live training render
+Step 869 / 4,200  ·  20,053 Gaussians
+
+34
+00:00:04,875 --> 00:00:05,042
+3DGS | Live training render
+Step 896 / 4,200  ·  20,053 Gaussians
+
+35
+00:00:05,042 --> 00:00:05,208
+3DGS | Live training render
+Step 924 / 4,200  ·  20,053 Gaussians
+
+36
+00:00:05,208 --> 00:00:05,333
+3DGS | Live training render
+Step 951 / 4,200  ·  20,053 Gaussians
+
+37
+00:00:05,333 --> 00:00:05,500
+3DGS | Live training render
+Step 980 / 4,200  ·  20,053 Gaussians
+
+38
+00:00:05,500 --> 00:00:05,667
+3DGS | Live training render
+Step 1,008 / 4,200  ·  20,053 Gaussians
+
+39
+00:00:05,667 --> 00:00:05,833
+3DGS | Live training render
+Step 1,036 / 4,200  ·  20,053 Gaussians
+
+40
+00:00:05,833 --> 00:00:05,958
+3DGS | Live training render
+Step 1,065 / 4,200  ·  20,053 Gaussians
+
+41
+00:00:05,958 --> 00:00:06,125
+3DGS | Live training render
+Step 1,098 / 4,200  ·  20,053 Gaussians
+
+42
+00:00:06,125 --> 00:00:06,292
+3DGS | Live training render
+Step 1,135 / 4,200  ·  20,053 Gaussians
+
+43
+00:00:06,292 --> 00:00:06,458
+3DGS | Live training render
+Step 1,168 / 4,200  ·  20,053 Gaussians
+
+44
+00:00:06,458 --> 00:00:06,583
+3DGS | Live training render
+Step 1,201 / 4,200  ·  20,053 Gaussians
+
+45
+00:00:06,583 --> 00:00:06,750
+3DGS | Live training render
+Step 1,233 / 4,200  ·  20,053 Gaussians
+
+46
+00:00:06,750 --> 00:00:06,917
+3DGS | Live training render
+Step 1,265 / 4,200  ·  20,053 Gaussians
+
+47
+00:00:06,917 --> 00:00:07,083
+3DGS | Live training render
+Step 1,301 / 4,200  ·  20,053 Gaussians
+
+48
+00:00:07,083 --> 00:00:07,208
+3DGS | Live training render
+Step 1,333 / 4,200  ·  20,053 Gaussians
+
+49
+00:00:07,208 --> 00:00:07,375
+3DGS | Live training render
+Step 1,365 / 4,200  ·  20,053 Gaussians
+
+50
+00:00:07,375 --> 00:00:07,542
+3DGS | Live training render
+Step 1,394 / 4,200  ·  20,053 Gaussians
+
+51
+00:00:07,542 --> 00:00:07,708
+3DGS | Live training render
+Step 1,433 / 4,200  ·  20,053 Gaussians
+
+52
+00:00:07,708 --> 00:00:07,833
+3DGS | Live training render
+Step 1,465 / 4,200  ·  20,053 Gaussians
+
+53
+00:00:07,833 --> 00:00:08,000
+3DGS | Live training render
+Step 1,494 / 4,200  ·  20,053 Gaussians
+
+54
+00:00:08,000 --> 00:00:08,167
+3DGS | Live training render
+Step 1,523 / 4,200  ·  20,053 Gaussians
+
+55
+00:00:08,167 --> 00:00:08,333
+3DGS | Live training render
+Step 1,555 / 4,200  ·  20,053 Gaussians
+
+56
+00:00:08,333 --> 00:00:08,458
+3DGS | Live training render
+Step 1,586 / 4,200  ·  20,053 Gaussians
+
+57
+00:00:08,458 --> 00:00:08,625
+3DGS | Live training render
+Step 1,616 / 4,200  ·  20,053 Gaussians
+
+58
+00:00:08,625 --> 00:00:08,792
+3DGS | Live training render
+Step 1,652 / 4,200  ·  20,053 Gaussians
+
+59
+00:00:08,792 --> 00:00:08,958
+3DGS | Live training render
+Step 1,690 / 4,200  ·  20,053 Gaussians
+
+60
+00:00:08,958 --> 00:00:09,083
+3DGS | Live training render
+Step 1,726 / 4,200  ·  20,053 Gaussians
+
+61
+00:00:09,083 --> 00:00:09,250
+3DGS | Live training render
+Step 1,759 / 4,200  ·  20,053 Gaussians
+
+62
+00:00:09,250 --> 00:00:09,417
+3DGS | Live training render
+Step 1,796 / 4,200  ·  20,053 Gaussians
+
+63
+00:00:09,417 --> 00:00:09,583
+3DGS | Live training render
+Step 1,833 / 4,200  ·  20,053 Gaussians
+
+64
+00:00:09,583 --> 00:00:09,708
+3DGS | Live training render
+Step 1,871 / 4,200  ·  20,053 Gaussians
+
+65
+00:00:09,708 --> 00:00:09,875
+3DGS | Live training render
+Step 1,904 / 4,200  ·  20,053 Gaussians
+
+66
+00:00:09,875 --> 00:00:10,042
+3DGS | Live training render
+Step 1,935 / 4,200  ·  20,053 Gaussians
+
+67
+00:00:10,042 --> 00:00:10,208
+3DGS | Live training render
+Step 1,967 / 4,200  ·  20,053 Gaussians
+
+68
+00:00:10,208 --> 00:00:10,333
+3DGS | Live training render
+Step 1,998 / 4,200  ·  20,053 Gaussians
+
+69
+00:00:10,333 --> 00:00:10,500
+3DGS | Live training render
+Step 2,028 / 4,200  ·  20,053 Gaussians
+
+70
+00:00:10,500 --> 00:00:10,667
+3DGS | Live training render
+Step 2,059 / 4,200  ·  20,053 Gaussians
+
+71
+00:00:10,667 --> 00:00:10,833
+3DGS | Live training render
+Step 2,090 / 4,200  ·  20,053 Gaussians
+
+72
+00:00:10,833 --> 00:00:10,958
+3DGS | Live training render
+Step 2,123 / 4,200  ·  20,053 Gaussians
+
+73
+00:00:10,958 --> 00:00:11,125
+3DGS | Live training render
+Step 2,152 / 4,200  ·  20,053 Gaussians
+
+74
+00:00:11,125 --> 00:00:11,292
+3DGS | Live training render
+Step 2,186 / 4,200  ·  20,053 Gaussians
+
+75
+00:00:11,292 --> 00:00:11,458
+3DGS | Live training render
+Step 2,218 / 4,200  ·  20,053 Gaussians
+
+76
+00:00:11,458 --> 00:00:11,583
+3DGS | Live training render
+Step 2,248 / 4,200  ·  20,053 Gaussians
+
+77
+00:00:11,583 --> 00:00:11,750
+3DGS | Live training render
+Step 2,278 / 4,200  ·  20,053 Gaussians
+
+78
+00:00:11,750 --> 00:00:11,917
+3DGS | Live training render
+Step 2,307 / 4,200  ·  20,053 Gaussians
+
+79
+00:00:11,917 --> 00:00:12,083
+3DGS | Live training render
+Step 2,337 / 4,200  ·  20,053 Gaussians
+
+80
+00:00:12,083 --> 00:00:12,208
+3DGS | Live training render
+Step 2,367 / 4,200  ·  20,053 Gaussians
+
+81
+00:00:12,208 --> 00:00:12,375
+3DGS | Live training render
+Step 2,397 / 4,200  ·  20,053 Gaussians
+
+82
+00:00:12,375 --> 00:00:12,542
+3DGS | Live training render
+Step 2,427 / 4,200  ·  20,053 Gaussians
+
+83
+00:00:12,542 --> 00:00:12,708
+3DGS | Live training render
+Step 2,456 / 4,200  ·  20,053 Gaussians
+
+84
+00:00:12,708 --> 00:00:12,833
+3DGS | Live training render
+Step 2,488 / 4,200  ·  20,053 Gaussians
+
+85
+00:00:12,833 --> 00:00:13,000
+3DGS | Live training render
+Step 2,518 / 4,200  ·  20,053 Gaussians
+
+86
+00:00:13,000 --> 00:00:13,167
+3DGS | Live training render
+Step 2,555 / 4,200  ·  20,053 Gaussians
+
+87
+00:00:13,167 --> 00:00:13,333
+3DGS | Live training render
+Step 2,585 / 4,200  ·  20,053 Gaussians
+
+88
+00:00:13,333 --> 00:00:13,458
+3DGS | Live training render
+Step 2,618 / 4,200  ·  20,053 Gaussians
+
+89
+00:00:13,458 --> 00:00:13,625
+3DGS | Live training render
+Step 2,647 / 4,200  ·  20,053 Gaussians
+
+90
+00:00:13,625 --> 00:00:13,792
+3DGS | Live training render
+Step 2,679 / 4,200  ·  20,053 Gaussians
+
+91
+00:00:13,792 --> 00:00:13,958
+3DGS | Live training render
+Step 2,707 / 4,200  ·  20,053 Gaussians
+
+92
+00:00:13,958 --> 00:00:14,083
+3DGS | Live training render
+Step 2,737 / 4,200  ·  20,053 Gaussians
+
+93
+00:00:14,083 --> 00:00:14,250
+3DGS | Live training render
+Step 2,767 / 4,200  ·  20,053 Gaussians
+
+94
+00:00:14,250 --> 00:00:14,417
+3DGS | Live training render
+Step 2,797 / 4,200  ·  20,053 Gaussians
+
+95
+00:00:14,417 --> 00:00:14,583
+3DGS | Live training render
+Step 2,827 / 4,200  ·  20,053 Gaussians
+
+96
+00:00:14,583 --> 00:00:14,708
+3DGS | Live training render
+Step 2,857 / 4,200  ·  20,053 Gaussians
+
+97
+00:00:14,708 --> 00:00:14,875
+3DGS | Live training render
+Step 2,886 / 4,200  ·  20,053 Gaussians
+
+98
+00:00:14,875 --> 00:00:15,042
+3DGS | Live training render
+Step 2,915 / 4,200  ·  20,053 Gaussians
+
+99
+00:00:15,042 --> 00:00:15,208
+3DGS | Live training render
+Step 2,946 / 4,200  ·  20,053 Gaussians
+
+100
+00:00:15,208 --> 00:00:15,333
+3DGS | Live training render
+Step 2,975 / 4,200  ·  20,053 Gaussians
+
+101
+00:00:15,333 --> 00:00:15,500
+3DGS | Live training render
+Step 3,005 / 4,200  ·  20,053 Gaussians
+
+102
+00:00:15,500 --> 00:00:15,667
+3DGS | Live training render
+Step 3,036 / 4,200  ·  20,053 Gaussians
+
+103
+00:00:15,667 --> 00:00:15,833
+3DGS | Live training render
+Step 3,065 / 4,200  ·  20,053 Gaussians
+
+104
+00:00:15,833 --> 00:00:15,958
+3DGS | Live training render
+Step 3,096 / 4,200  ·  20,053 Gaussians
+
+105
+00:00:15,958 --> 00:00:16,125
+3DGS | Live training render
+Step 3,130 / 4,200  ·  20,053 Gaussians
+
+106
+00:00:16,125 --> 00:00:16,292
+3DGS | Live training render
+Step 3,161 / 4,200  ·  20,053 Gaussians
+
+107
+00:00:16,292 --> 00:00:16,458
+3DGS | Live training render
+Step 3,191 / 4,200  ·  20,053 Gaussians
+
+108
+00:00:16,458 --> 00:00:16,583
+3DGS | Live training render
+Step 3,223 / 4,200  ·  20,053 Gaussians
+
+109
+00:00:16,583 --> 00:00:16,750
+3DGS | Live training render
+Step 3,260 / 4,200  ·  20,053 Gaussians
+
+110
+00:00:16,750 --> 00:00:16,917
+3DGS | Live training render
+Step 3,296 / 4,200  ·  20,053 Gaussians
+
+111
+00:00:16,917 --> 00:00:17,083
+3DGS | Live training render
+Step 3,327 / 4,200  ·  20,053 Gaussians
+
+112
+00:00:17,083 --> 00:00:17,208
+3DGS | Live training render
+Step 3,362 / 4,200  ·  20,053 Gaussians
+
+113
+00:00:17,208 --> 00:00:17,375
+3DGS | Live training render
+Step 3,398 / 4,200  ·  20,053 Gaussians
+
+114
+00:00:17,375 --> 00:00:17,542
+3DGS | Live training render
+Step 3,430 / 4,200  ·  20,053 Gaussians
+
+115
+00:00:17,542 --> 00:00:17,708
+3DGS | Live training render
+Step 3,463 / 4,200  ·  20,053 Gaussians
+
+116
+00:00:17,708 --> 00:00:17,833
+3DGS | Live training render
+Step 3,495 / 4,200  ·  20,053 Gaussians
+
+117
+00:00:17,833 --> 00:00:18,000
+3DGS | Live training render
+Step 3,525 / 4,200  ·  20,053 Gaussians
+
+118
+00:00:18,000 --> 00:00:18,167
+3DGS | Live training render
+Step 3,558 / 4,200  ·  20,053 Gaussians
+
+119
+00:00:18,167 --> 00:00:18,333
+3DGS | Live training render
+Step 3,589 / 4,200  ·  20,053 Gaussians
+
+120
+00:00:18,333 --> 00:00:18,458
+3DGS | Live training render
+Step 3,621 / 4,200  ·  20,053 Gaussians
+
+121
+00:00:18,458 --> 00:00:18,625
+3DGS | Live training render
+Step 3,655 / 4,200  ·  20,053 Gaussians
+
+122
+00:00:18,625 --> 00:00:18,792
+3DGS | Live training render
+Step 3,687 / 4,200  ·  20,053 Gaussians
+
+123
+00:00:18,792 --> 00:00:18,958
+3DGS | Live training render
+Step 3,721 / 4,200  ·  20,053 Gaussians
+
+124
+00:00:18,958 --> 00:00:19,083
+3DGS | Live training render
+Step 3,757 / 4,200  ·  20,053 Gaussians
+
+125
+00:00:19,083 --> 00:00:19,250
+3DGS | Live training render
+Step 3,789 / 4,200  ·  20,053 Gaussians
+
+126
+00:00:19,250 --> 00:00:19,417
+3DGS | Live training render
+Step 3,820 / 4,200  ·  20,053 Gaussians
+
+127
+00:00:19,417 --> 00:00:19,583
+3DGS | Live training render
+Step 3,856 / 4,200  ·  20,053 Gaussians
+
+128
+00:00:19,583 --> 00:00:19,708
+3DGS | Live training render
+Step 3,890 / 4,200  ·  20,053 Gaussians
+
+129
+00:00:19,708 --> 00:00:19,875
+3DGS | Live training render
+Step 3,922 / 4,200  ·  20,053 Gaussians
+
+130
+00:00:19,875 --> 00:00:20,042
+3DGS | Live training render
+Step 3,954 / 4,200  ·  20,053 Gaussians
+
+131
+00:00:20,042 --> 00:00:20,208
+3DGS | Live training render
+Step 3,987 / 4,200  ·  20,053 Gaussians
+
+132
+00:00:20,208 --> 00:00:20,333
+3DGS | Live training render
+Step 4,019 / 4,200  ·  20,053 Gaussians
+
+133
+00:00:20,333 --> 00:00:20,500
+3DGS | Live training render
+Step 4,050 / 4,200  ·  20,053 Gaussians
+
+134
+00:00:20,500 --> 00:00:20,667
+3DGS | Live training render
+Step 4,083 / 4,200  ·  20,053 Gaussians
+
+135
+00:00:20,667 --> 00:00:20,833
+3DGS | Live training render
+Step 4,116 / 4,200  ·  20,053 Gaussians
+
+136
+00:00:20,833 --> 00:00:20,958
+3DGS | Live training render
+Step 4,146 / 4,200  ·  20,053 Gaussians
+
+137
+00:00:20,958 --> 00:00:21,000
+3DGS | Live training render
+Step 4,182 / 4,200  ·  20,053 Gaussians
+
+138
+00:00:21,000 --> 00:00:21,375
+2DGS | Live training render
+Step 0 / 4,200  ·  12,000 Gaussians
+
+139
+00:00:21,375 --> 00:00:21,458
+2DGS | Live training render
+Step 1 / 4,200  ·  12,000 Gaussians
+
+140
+00:00:21,458 --> 00:00:21,500
+2DGS | Live training render
+Step 5 / 4,200  ·  12,000 Gaussians
+
+141
+00:00:21,500 --> 00:00:21,625
+2DGS | Live training render
+Step 10 / 4,200  ·  12,000 Gaussians
+
+142
+00:00:21,625 --> 00:00:21,792
+2DGS | Live training render
+Step 20 / 4,200  ·  12,000 Gaussians
+
+143
+00:00:21,792 --> 00:00:21,958
+2DGS | Live training render
+Step 35 / 4,200  ·  12,000 Gaussians
+
+144
+00:00:21,958 --> 00:00:22,125
+2DGS | Live training render
+Step 50 / 4,200  ·  12,000 Gaussians
+
+145
+00:00:22,125 --> 00:00:22,167
+2DGS | Live training render
+Step 68 / 4,200  ·  12,000 Gaussians
+
+146
+00:00:22,167 --> 00:00:22,333
+2DGS | Live training render
+Step 75 / 4,200  ·  12,000 Gaussians
+
+147
+00:00:22,333 --> 00:00:22,417
+2DGS | Live training render
+Step 91 / 4,200  ·  12,000 Gaussians
+
+148
+00:00:22,417 --> 00:00:22,583
+2DGS | Live training render
+Step 100 / 4,200  ·  12,000 Gaussians
+
+149
+00:00:22,583 --> 00:00:22,708
+2DGS | Live training render
+Step 117 / 4,200  ·  12,000 Gaussians
+
+150
+00:00:22,708 --> 00:00:22,833
+2DGS | Live training render
+Step 135 / 4,200  ·  12,000 Gaussians
+
+151
+00:00:22,833 --> 00:00:23,000
+2DGS | Live training render
+Step 150 / 4,200  ·  12,000 Gaussians
+
+152
+00:00:23,000 --> 00:00:23,167
+2DGS | Live training render
+Step 168 / 4,200  ·  12,000 Gaussians
+
+153
+00:00:23,167 --> 00:00:23,292
+2DGS | Live training render
+Step 187 / 4,200  ·  12,000 Gaussians
+
+154
+00:00:23,292 --> 00:00:23,458
+2DGS | Live training render
+Step 200 / 4,200  ·  10,201 Gaussians
+
+155
+00:00:23,458 --> 00:00:23,625
+2DGS | Live training render
+Step 216 / 4,200  ·  10,201 Gaussians
+
+156
+00:00:23,625 --> 00:00:23,750
+2DGS | Live training render
+Step 233 / 4,200  ·  10,201 Gaussians
+
+157
+00:00:23,750 --> 00:00:23,917
+2DGS | Live training render
+Step 251 / 4,200  ·  10,201 Gaussians
+
+158
+00:00:23,917 --> 00:00:24,083
+2DGS | Live training render
+Step 272 / 4,200  ·  10,201 Gaussians
+
+159
+00:00:24,083 --> 00:00:24,250
+2DGS | Live training render
+Step 288 / 4,200  ·  10,201 Gaussians
+
+160
+00:00:24,250 --> 00:00:24,375
+2DGS | Live training render
+Step 308 / 4,200  ·  9,394 Gaussians
+
+161
+00:00:24,375 --> 00:00:24,542
+2DGS | Live training render
+Step 328 / 4,200  ·  9,394 Gaussians
+
+162
+00:00:24,542 --> 00:00:24,708
+2DGS | Live training render
+Step 344 / 4,200  ·  9,394 Gaussians
+
+163
+00:00:24,708 --> 00:00:24,875
+2DGS | Live training render
+Step 363 / 4,200  ·  9,394 Gaussians
+
+164
+00:00:24,875 --> 00:00:25,000
+2DGS | Live training render
+Step 381 / 4,200  ·  9,394 Gaussians
+
+165
+00:00:25,000 --> 00:00:25,167
+2DGS | Live training render
+Step 399 / 4,200  ·  9,394 Gaussians
+
+166
+00:00:25,167 --> 00:00:25,333
+2DGS | Live training render
+Step 419 / 4,200  ·  11,071 Gaussians
+
+167
+00:00:25,333 --> 00:00:25,500
+2DGS | Live training render
+Step 437 / 4,200  ·  11,071 Gaussians
+
+168
+00:00:25,500 --> 00:00:25,625
+2DGS | Live training render
+Step 454 / 4,200  ·  11,071 Gaussians
+
+169
+00:00:25,625 --> 00:00:25,792
+2DGS | Live training render
+Step 473 / 4,200  ·  11,071 Gaussians
+
+170
+00:00:25,792 --> 00:00:25,958
+2DGS | Live training render
+Step 490 / 4,200  ·  11,071 Gaussians
+
+171
+00:00:25,958 --> 00:00:26,125
+2DGS | Live training render
+Step 506 / 4,200  ·  13,738 Gaussians
+
+172
+00:00:26,125 --> 00:00:26,250
+2DGS | Live training render
+Step 522 / 4,200  ·  13,738 Gaussians
+
+173
+00:00:26,250 --> 00:00:26,417
+2DGS | Live training render
+Step 538 / 4,200  ·  13,738 Gaussians
+
+174
+00:00:26,417 --> 00:00:26,583
+2DGS | Live training render
+Step 556 / 4,200  ·  13,738 Gaussians
+
+175
+00:00:26,583 --> 00:00:26,750
+2DGS | Live training render
+Step 574 / 4,200  ·  13,738 Gaussians
+
+176
+00:00:26,750 --> 00:00:26,875
+2DGS | Live training render
+Step 593 / 4,200  ·  13,738 Gaussians
+
+177
+00:00:26,875 --> 00:00:27,042
+2DGS | Live training render
+Step 610 / 4,200  ·  17,077 Gaussians
+
+178
+00:00:27,042 --> 00:00:27,208
+2DGS | Live training render
+Step 626 / 4,200  ·  17,077 Gaussians
+
+179
+00:00:27,208 --> 00:00:27,375
+2DGS | Live training render
+Step 643 / 4,200  ·  17,077 Gaussians
+
+180
+00:00:27,375 --> 00:00:27,542
+2DGS | Live training render
+Step 659 / 4,200  ·  17,077 Gaussians
+
+181
+00:00:27,542 --> 00:00:27,708
+2DGS | Live training render
+Step 667 / 4,200  ·  17,077 Gaussians
+
+182
+00:00:27,708 --> 00:00:27,833
+2DGS | Live training render
+Step 683 / 4,200  ·  17,077 Gaussians
+
+183
+00:00:27,833 --> 00:00:28,000
+2DGS | Live training render
+Step 699 / 4,200  ·  17,077 Gaussians
+
+184
+00:00:28,000 --> 00:00:28,167
+2DGS | Live training render
+Step 715 / 4,200  ·  19,451 Gaussians
+
+185
+00:00:28,167 --> 00:00:28,333
+2DGS | Live training render
+Step 731 / 4,200  ·  19,451 Gaussians
+
+186
+00:00:28,333 --> 00:00:28,458
+2DGS | Live training render
+Step 749 / 4,200  ·  19,451 Gaussians
+
+187
+00:00:28,458 --> 00:00:28,625
+2DGS | Live training render
+Step 763 / 4,200  ·  19,451 Gaussians
+
+188
+00:00:28,625 --> 00:00:28,792
+2DGS | Live training render
+Step 780 / 4,200  ·  19,451 Gaussians
+
+189
+00:00:28,792 --> 00:00:28,958
+2DGS | Live training render
+Step 797 / 4,200  ·  19,451 Gaussians
+
+190
+00:00:28,958 --> 00:00:29,083
+2DGS | Live training render
+Step 812 / 4,200  ·  22,409 Gaussians
+
+191
+00:00:29,083 --> 00:00:29,250
+2DGS | Live training render
+Step 828 / 4,200  ·  22,409 Gaussians
+
+192
+00:00:29,250 --> 00:00:29,417
+2DGS | Live training render
+Step 845 / 4,200  ·  22,409 Gaussians
+
+193
+00:00:29,417 --> 00:00:29,583
+2DGS | Live training render
+Step 863 / 4,200  ·  22,409 Gaussians
+
+194
+00:00:29,583 --> 00:00:29,708
+2DGS | Live training render
+Step 881 / 4,200  ·  22,409 Gaussians
+
+195
+00:00:29,708 --> 00:00:29,875
+2DGS | Live training render
+Step 901 / 4,200  ·  22,409 Gaussians
+
+196
+00:00:29,875 --> 00:00:30,042
+2DGS | Live training render
+Step 920 / 4,200  ·  22,409 Gaussians
+
+197
+00:00:30,042 --> 00:00:30,208
+2DGS | Live training render
+Step 940 / 4,200  ·  22,409 Gaussians
+
+198
+00:00:30,208 --> 00:00:30,333
+2DGS | Live training render
+Step 959 / 4,200  ·  22,409 Gaussians
+
+199
+00:00:30,333 --> 00:00:30,500
+2DGS | Live training render
+Step 978 / 4,200  ·  22,409 Gaussians
+
+200
+00:00:30,500 --> 00:00:30,667
+2DGS | Live training render
+Step 996 / 4,200  ·  22,409 Gaussians
+
+201
+00:00:30,667 --> 00:00:30,833
+2DGS | Live training render
+Step 1,015 / 4,200  ·  22,409 Gaussians
+
+202
+00:00:30,833 --> 00:00:30,958
+2DGS | Live training render
+Step 1,033 / 4,200  ·  22,409 Gaussians
+
+203
+00:00:30,958 --> 00:00:31,125
+2DGS | Live training render
+Step 1,052 / 4,200  ·  22,409 Gaussians
+
+204
+00:00:31,125 --> 00:00:31,292
+2DGS | Live training render
+Step 1,071 / 4,200  ·  22,409 Gaussians
+
+205
+00:00:31,292 --> 00:00:31,458
+2DGS | Live training render
+Step 1,091 / 4,200  ·  22,409 Gaussians
+
+206
+00:00:31,458 --> 00:00:31,583
+2DGS | Live training render
+Step 1,111 / 4,200  ·  22,409 Gaussians
+
+207
+00:00:31,583 --> 00:00:31,750
+2DGS | Live training render
+Step 1,130 / 4,200  ·  22,409 Gaussians
+
+208
+00:00:31,750 --> 00:00:31,917
+2DGS | Live training render
+Step 1,151 / 4,200  ·  22,409 Gaussians
+
+209
+00:00:31,917 --> 00:00:32,083
+2DGS | Live training render
+Step 1,170 / 4,200  ·  22,409 Gaussians
+
+210
+00:00:32,083 --> 00:00:32,208
+2DGS | Live training render
+Step 1,190 / 4,200  ·  22,409 Gaussians
+
+211
+00:00:32,208 --> 00:00:32,375
+2DGS | Live training render
+Step 1,209 / 4,200  ·  22,409 Gaussians
+
+212
+00:00:32,375 --> 00:00:32,542
+2DGS | Live training render
+Step 1,229 / 4,200  ·  22,409 Gaussians
+
+213
+00:00:32,542 --> 00:00:32,708
+2DGS | Live training render
+Step 1,248 / 4,200  ·  22,409 Gaussians
+
+214
+00:00:32,708 --> 00:00:32,833
+2DGS | Live training render
+Step 1,268 / 4,200  ·  22,409 Gaussians
+
+215
+00:00:32,833 --> 00:00:33,000
+2DGS | Live training render
+Step 1,287 / 4,200  ·  22,409 Gaussians
+
+216
+00:00:33,000 --> 00:00:33,167
+2DGS | Live training render
+Step 1,305 / 4,200  ·  22,409 Gaussians
+
+217
+00:00:33,167 --> 00:00:33,333
+2DGS | Live training render
+Step 1,322 / 4,200  ·  22,409 Gaussians
+
+218
+00:00:33,333 --> 00:00:33,458
+2DGS | Live training render
+Step 1,338 / 4,200  ·  22,409 Gaussians
+
+219
+00:00:33,458 --> 00:00:33,625
+2DGS | Live training render
+Step 1,355 / 4,200  ·  22,409 Gaussians
+
+220
+00:00:33,625 --> 00:00:33,792
+2DGS | Live training render
+Step 1,372 / 4,200  ·  22,409 Gaussians
+
+221
+00:00:33,792 --> 00:00:33,958
+2DGS | Live training render
+Step 1,385 / 4,200  ·  22,409 Gaussians
+
+222
+00:00:33,958 --> 00:00:34,083
+2DGS | Live training render
+Step 1,403 / 4,200  ·  22,409 Gaussians
+
+223
+00:00:34,083 --> 00:00:34,250
+2DGS | Live training render
+Step 1,422 / 4,200  ·  22,409 Gaussians
+
+224
+00:00:34,250 --> 00:00:34,417
+2DGS | Live training render
+Step 1,440 / 4,200  ·  22,409 Gaussians
+
+225
+00:00:34,417 --> 00:00:34,583
+2DGS | Live training render
+Step 1,459 / 4,200  ·  22,409 Gaussians
+
+226
+00:00:34,583 --> 00:00:34,708
+2DGS | Live training render
+Step 1,476 / 4,200  ·  22,409 Gaussians
+
+227
+00:00:34,708 --> 00:00:34,875
+2DGS | Live training render
+Step 1,495 / 4,200  ·  22,409 Gaussians
+
+228
+00:00:34,875 --> 00:00:35,042
+2DGS | Live training render
+Step 1,513 / 4,200  ·  22,409 Gaussians
+
+229
+00:00:35,042 --> 00:00:35,208
+2DGS | Live training render
+Step 1,530 / 4,200  ·  22,409 Gaussians
+
+230
+00:00:35,208 --> 00:00:35,333
+2DGS | Live training render
+Step 1,543 / 4,200  ·  22,409 Gaussians
+
+231
+00:00:35,333 --> 00:00:35,500
+2DGS | Live training render
+Step 1,558 / 4,200  ·  22,409 Gaussians
+
+232
+00:00:35,500 --> 00:00:35,667
+2DGS | Live training render
+Step 1,575 / 4,200  ·  22,409 Gaussians
+
+233
+00:00:35,667 --> 00:00:35,833
+2DGS | Live training render
+Step 1,591 / 4,200  ·  22,409 Gaussians
+
+234
+00:00:35,833 --> 00:00:35,958
+2DGS | Live training render
+Step 1,606 / 4,200  ·  22,409 Gaussians
+
+235
+00:00:35,958 --> 00:00:36,125
+2DGS | Live training render
+Step 1,624 / 4,200  ·  22,409 Gaussians
+
+236
+00:00:36,125 --> 00:00:36,292
+2DGS | Live training render
+Step 1,641 / 4,200  ·  22,409 Gaussians
+
+237
+00:00:36,292 --> 00:00:36,458
+2DGS | Live training render
+Step 1,659 / 4,200  ·  22,409 Gaussians
+
+238
+00:00:36,458 --> 00:00:36,583
+2DGS | Live training render
+Step 1,677 / 4,200  ·  22,409 Gaussians
+
+239
+00:00:36,583 --> 00:00:36,750
+2DGS | Live training render
+Step 1,693 / 4,200  ·  22,409 Gaussians
+
+240
+00:00:36,750 --> 00:00:36,917
+2DGS | Live training render
+Step 1,713 / 4,200  ·  22,409 Gaussians
+
+241
+00:00:36,917 --> 00:00:37,083
+2DGS | Live training render
+Step 1,731 / 4,200  ·  22,409 Gaussians
+
+242
+00:00:37,083 --> 00:00:37,208
+2DGS | Live training render
+Step 1,747 / 4,200  ·  22,409 Gaussians
+
+243
+00:00:37,208 --> 00:00:37,375
+2DGS | Live training render
+Step 1,764 / 4,200  ·  22,409 Gaussians
+
+244
+00:00:37,375 --> 00:00:37,542
+2DGS | Live training render
+Step 1,779 / 4,200  ·  22,409 Gaussians
+
+245
+00:00:37,542 --> 00:00:37,708
+2DGS | Live training render
+Step 1,796 / 4,200  ·  22,409 Gaussians
+
+246
+00:00:37,708 --> 00:00:37,833
+2DGS | Live training render
+Step 1,813 / 4,200  ·  22,409 Gaussians
+
+247
+00:00:37,833 --> 00:00:38,000
+2DGS | Live training render
+Step 1,827 / 4,200  ·  22,409 Gaussians
+
+248
+00:00:38,000 --> 00:00:38,167
+2DGS | Live training render
+Step 1,843 / 4,200  ·  22,409 Gaussians
+
+249
+00:00:38,167 --> 00:00:38,333
+2DGS | Live training render
+Step 1,858 / 4,200  ·  22,409 Gaussians
+
+250
+00:00:38,333 --> 00:00:38,458
+2DGS | Live training render
+Step 1,873 / 4,200  ·  22,409 Gaussians
+
+251
+00:00:38,458 --> 00:00:38,625
+2DGS | Live training render
+Step 1,887 / 4,200  ·  22,409 Gaussians
+
+252
+00:00:38,625 --> 00:00:38,792
+2DGS | Live training render
+Step 1,902 / 4,200  ·  22,409 Gaussians
+
+253
+00:00:38,792 --> 00:00:38,958
+2DGS | Live training render
+Step 1,917 / 4,200  ·  22,409 Gaussians
+
+254
+00:00:38,958 --> 00:00:39,083
+2DGS | Live training render
+Step 1,932 / 4,200  ·  22,409 Gaussians
+
+255
+00:00:39,083 --> 00:00:39,250
+2DGS | Live training render
+Step 1,948 / 4,200  ·  22,409 Gaussians
+
+256
+00:00:39,250 --> 00:00:39,417
+2DGS | Live training render
+Step 1,962 / 4,200  ·  22,409 Gaussians
+
+257
+00:00:39,417 --> 00:00:39,583
+2DGS | Live training render
+Step 1,976 / 4,200  ·  22,409 Gaussians
+
+258
+00:00:39,583 --> 00:00:39,708
+2DGS | Live training render
+Step 1,991 / 4,200  ·  22,409 Gaussians
+
+259
+00:00:39,708 --> 00:00:39,875
+2DGS | Live training render
+Step 2,005 / 4,200  ·  22,409 Gaussians
+
+260
+00:00:39,875 --> 00:00:40,042
+2DGS | Live training render
+Step 2,020 / 4,200  ·  22,409 Gaussians
+
+261
+00:00:40,042 --> 00:00:40,208
+2DGS | Live training render
+Step 2,035 / 4,200  ·  22,409 Gaussians
+
+262
+00:00:40,208 --> 00:00:40,333
+2DGS | Live training render
+Step 2,051 / 4,200  ·  22,409 Gaussians
+
+263
+00:00:40,333 --> 00:00:40,500
+2DGS | Live training render
+Step 2,067 / 4,200  ·  22,409 Gaussians
+
+264
+00:00:40,500 --> 00:00:40,667
+2DGS | Live training render
+Step 2,087 / 4,200  ·  22,409 Gaussians
+
+265
+00:00:40,667 --> 00:00:40,833
+2DGS | Live training render
+Step 2,106 / 4,200  ·  22,409 Gaussians
+
+266
+00:00:40,833 --> 00:00:40,958
+2DGS | Live training render
+Step 2,126 / 4,200  ·  22,409 Gaussians
+
+267
+00:00:40,958 --> 00:00:41,125
+2DGS | Live training render
+Step 2,145 / 4,200  ·  22,409 Gaussians
+
+268
+00:00:41,125 --> 00:00:41,292
+2DGS | Live training render
+Step 2,164 / 4,200  ·  22,409 Gaussians
+
+269
+00:00:41,292 --> 00:00:41,458
+2DGS | Live training render
+Step 2,183 / 4,200  ·  22,409 Gaussians
+
+270
+00:00:41,458 --> 00:00:41,583
+2DGS | Live training render
+Step 2,202 / 4,200  ·  22,409 Gaussians
+
+271
+00:00:41,583 --> 00:00:41,750
+2DGS | Live training render
+Step 2,222 / 4,200  ·  22,409 Gaussians
+
+272
+00:00:41,750 --> 00:00:41,917
+2DGS | Live training render
+Step 2,240 / 4,200  ·  22,409 Gaussians
+
+273
+00:00:41,917 --> 00:00:42,083
+2DGS | Live training render
+Step 2,259 / 4,200  ·  22,409 Gaussians
+
+274
+00:00:42,083 --> 00:00:42,208
+2DGS | Live training render
+Step 2,279 / 4,200  ·  22,409 Gaussians
+
+275
+00:00:42,208 --> 00:00:42,375
+2DGS | Live training render
+Step 2,298 / 4,200  ·  22,409 Gaussians
+
+276
+00:00:42,375 --> 00:00:42,542
+2DGS | Live training render
+Step 2,317 / 4,200  ·  22,409 Gaussians
+
+277
+00:00:42,542 --> 00:00:42,708
+2DGS | Live training render
+Step 2,337 / 4,200  ·  22,409 Gaussians
+
+278
+00:00:42,708 --> 00:00:42,833
+2DGS | Live training render
+Step 2,356 / 4,200  ·  22,409 Gaussians
+
+279
+00:00:42,833 --> 00:00:43,000
+2DGS | Live training render
+Step 2,375 / 4,200  ·  22,409 Gaussians
+
+280
+00:00:43,000 --> 00:00:43,167
+2DGS | Live training render
+Step 2,395 / 4,200  ·  22,409 Gaussians
+
+281
+00:00:43,167 --> 00:00:43,333
+2DGS | Live training render
+Step 2,414 / 4,200  ·  22,409 Gaussians
+
+282
+00:00:43,333 --> 00:00:43,458
+2DGS | Live training render
+Step 2,433 / 4,200  ·  22,409 Gaussians
+
+283
+00:00:43,458 --> 00:00:43,625
+2DGS | Live training render
+Step 2,451 / 4,200  ·  22,409 Gaussians
+
+284
+00:00:43,625 --> 00:00:43,792
+2DGS | Live training render
+Step 2,470 / 4,200  ·  22,409 Gaussians
+
+285
+00:00:43,792 --> 00:00:43,958
+2DGS | Live training render
+Step 2,488 / 4,200  ·  22,409 Gaussians
+
+286
+00:00:43,958 --> 00:00:44,083
+2DGS | Live training render
+Step 2,504 / 4,200  ·  22,409 Gaussians
+
+287
+00:00:44,083 --> 00:00:44,250
+2DGS | Live training render
+Step 2,520 / 4,200  ·  22,409 Gaussians
+
+288
+00:00:44,250 --> 00:00:44,417
+2DGS | Live training render
+Step 2,535 / 4,200  ·  22,409 Gaussians
+
+289
+00:00:44,417 --> 00:00:44,583
+2DGS | Live training render
+Step 2,550 / 4,200  ·  22,409 Gaussians
+
+290
+00:00:44,583 --> 00:00:44,708
+2DGS | Live training render
+Step 2,565 / 4,200  ·  22,409 Gaussians
+
+291
+00:00:44,708 --> 00:00:44,875
+2DGS | Live training render
+Step 2,580 / 4,200  ·  22,409 Gaussians
+
+292
+00:00:44,875 --> 00:00:45,042
+2DGS | Live training render
+Step 2,597 / 4,200  ·  22,409 Gaussians
+
+293
+00:00:45,042 --> 00:00:45,208
+2DGS | Live training render
+Step 2,616 / 4,200  ·  22,409 Gaussians
+
+294
+00:00:45,208 --> 00:00:45,333
+2DGS | Live training render
+Step 2,634 / 4,200  ·  22,409 Gaussians
+
+295
+00:00:45,333 --> 00:00:45,500
+2DGS | Live training render
+Step 2,653 / 4,200  ·  22,409 Gaussians
+
+296
+00:00:45,500 --> 00:00:45,667
+2DGS | Live training render
+Step 2,670 / 4,200  ·  22,409 Gaussians
+
+297
+00:00:45,667 --> 00:00:45,833
+2DGS | Live training render
+Step 2,689 / 4,200  ·  22,409 Gaussians
+
+298
+00:00:45,833 --> 00:00:45,958
+2DGS | Live training render
+Step 2,707 / 4,200  ·  22,409 Gaussians
+
+299
+00:00:45,958 --> 00:00:46,125
+2DGS | Live training render
+Step 2,725 / 4,200  ·  22,409 Gaussians
+
+300
+00:00:46,125 --> 00:00:46,292
+2DGS | Live training render
+Step 2,744 / 4,200  ·  22,409 Gaussians
+
+301
+00:00:46,292 --> 00:00:46,458
+2DGS | Live training render
+Step 2,761 / 4,200  ·  22,409 Gaussians
+
+302
+00:00:46,458 --> 00:00:46,583
+2DGS | Live training render
+Step 2,780 / 4,200  ·  22,409 Gaussians
+
+303
+00:00:46,583 --> 00:00:46,750
+2DGS | Live training render
+Step 2,798 / 4,200  ·  22,409 Gaussians
+
+304
+00:00:46,750 --> 00:00:46,917
+2DGS | Live training render
+Step 2,817 / 4,200  ·  22,409 Gaussians
+
+305
+00:00:46,917 --> 00:00:47,083
+2DGS | Live training render
+Step 2,835 / 4,200  ·  22,409 Gaussians
+
+306
+00:00:47,083 --> 00:00:47,208
+2DGS | Live training render
+Step 2,853 / 4,200  ·  22,409 Gaussians
+
+307
+00:00:47,208 --> 00:00:47,375
+2DGS | Live training render
+Step 2,872 / 4,200  ·  22,409 Gaussians
+
+308
+00:00:47,375 --> 00:00:47,542
+2DGS | Live training render
+Step 2,891 / 4,200  ·  22,409 Gaussians
+
+309
+00:00:47,542 --> 00:00:47,708
+2DGS | Live training render
+Step 2,910 / 4,200  ·  22,409 Gaussians
+
+310
+00:00:47,708 --> 00:00:47,833
+2DGS | Live training render
+Step 2,929 / 4,200  ·  22,409 Gaussians
+
+311
+00:00:47,833 --> 00:00:48,000
+2DGS | Live training render
+Step 2,947 / 4,200  ·  22,409 Gaussians
+
+312
+00:00:48,000 --> 00:00:48,167
+2DGS | Live training render
+Step 2,965 / 4,200  ·  22,409 Gaussians
+
+313
+00:00:48,167 --> 00:00:48,333
+2DGS | Live training render
+Step 2,984 / 4,200  ·  22,409 Gaussians
+
+314
+00:00:48,333 --> 00:00:48,458
+2DGS | Live training render
+Step 3,002 / 4,200  ·  22,409 Gaussians
+
+315
+00:00:48,458 --> 00:00:48,625
+2DGS | Live training render
+Step 3,021 / 4,200  ·  22,409 Gaussians
+
+316
+00:00:48,625 --> 00:00:48,792
+2DGS | Live training render
+Step 3,039 / 4,200  ·  22,409 Gaussians
+
+317
+00:00:48,792 --> 00:00:48,958
+2DGS | Live training render
+Step 3,058 / 4,200  ·  22,409 Gaussians
+
+318
+00:00:48,958 --> 00:00:49,083
+2DGS | Live training render
+Step 3,074 / 4,200  ·  22,409 Gaussians
+
+319
+00:00:49,083 --> 00:00:49,250
+2DGS | Live training render
+Step 3,094 / 4,200  ·  22,409 Gaussians
+
+320
+00:00:49,250 --> 00:00:49,417
+2DGS | Live training render
+Step 3,113 / 4,200  ·  22,409 Gaussians
+
+321
+00:00:49,417 --> 00:00:49,583
+2DGS | Live training render
+Step 3,129 / 4,200  ·  22,409 Gaussians
+
+322
+00:00:49,583 --> 00:00:49,708
+2DGS | Live training render
+Step 3,144 / 4,200  ·  22,409 Gaussians
+
+323
+00:00:49,708 --> 00:00:49,875
+2DGS | Live training render
+Step 3,162 / 4,200  ·  22,409 Gaussians
+
+324
+00:00:49,875 --> 00:00:50,042
+2DGS | Live training render
+Step 3,181 / 4,200  ·  22,409 Gaussians
+
+325
+00:00:50,042 --> 00:00:50,208
+2DGS | Live training render
+Step 3,198 / 4,200  ·  22,409 Gaussians
+
+326
+00:00:50,208 --> 00:00:50,333
+2DGS | Live training render
+Step 3,218 / 4,200  ·  22,409 Gaussians
+
+327
+00:00:50,333 --> 00:00:50,500
+2DGS | Live training render
+Step 3,237 / 4,200  ·  22,409 Gaussians
+
+328
+00:00:50,500 --> 00:00:50,667
+2DGS | Live training render
+Step 3,255 / 4,200  ·  22,409 Gaussians
+
+329
+00:00:50,667 --> 00:00:50,833
+2DGS | Live training render
+Step 3,274 / 4,200  ·  22,409 Gaussians
+
+330
+00:00:50,833 --> 00:00:50,958
+2DGS | Live training render
+Step 3,293 / 4,200  ·  22,409 Gaussians
+
+331
+00:00:50,958 --> 00:00:51,125
+2DGS | Live training render
+Step 3,311 / 4,200  ·  22,409 Gaussians
+
+332
+00:00:51,125 --> 00:00:51,292
+2DGS | Live training render
+Step 3,329 / 4,200  ·  22,409 Gaussians
+
+333
+00:00:51,292 --> 00:00:51,458
+2DGS | Live training render
+Step 3,349 / 4,200  ·  22,409 Gaussians
+
+334
+00:00:51,458 --> 00:00:51,583
+2DGS | Live training render
+Step 3,369 / 4,200  ·  22,409 Gaussians
+
+335
+00:00:51,583 --> 00:00:51,750
+2DGS | Live training render
+Step 3,388 / 4,200  ·  22,409 Gaussians
+
+336
+00:00:51,750 --> 00:00:51,917
+2DGS | Live training render
+Step 3,408 / 4,200  ·  22,409 Gaussians
+
+337
+00:00:51,917 --> 00:00:52,083
+2DGS | Live training render
+Step 3,426 / 4,200  ·  22,409 Gaussians
+
+338
+00:00:52,083 --> 00:00:52,208
+2DGS | Live training render
+Step 3,445 / 4,200  ·  22,409 Gaussians
+
+339
+00:00:52,208 --> 00:00:52,375
+2DGS | Live training render
+Step 3,462 / 4,200  ·  22,409 Gaussians
+
+340
+00:00:52,375 --> 00:00:52,542
+2DGS | Live training render
+Step 3,478 / 4,200  ·  22,409 Gaussians
+
+341
+00:00:52,542 --> 00:00:52,708
+2DGS | Live training render
+Step 3,495 / 4,200  ·  22,409 Gaussians
+
+342
+00:00:52,708 --> 00:00:52,833
+2DGS | Live training render
+Step 3,512 / 4,200  ·  22,409 Gaussians
+
+343
+00:00:52,833 --> 00:00:53,000
+2DGS | Live training render
+Step 3,529 / 4,200  ·  22,409 Gaussians
+
+344
+00:00:53,000 --> 00:00:53,167
+2DGS | Live training render
+Step 3,546 / 4,200  ·  22,409 Gaussians
+
+345
+00:00:53,167 --> 00:00:53,333
+2DGS | Live training render
+Step 3,562 / 4,200  ·  22,409 Gaussians
+
+346
+00:00:53,333 --> 00:00:53,458
+2DGS | Live training render
+Step 3,580 / 4,200  ·  22,409 Gaussians
+
+347
+00:00:53,458 --> 00:00:53,625
+2DGS | Live training render
+Step 3,596 / 4,200  ·  22,409 Gaussians
+
+348
+00:00:53,625 --> 00:00:53,792
+2DGS | Live training render
+Step 3,614 / 4,200  ·  22,409 Gaussians
+
+349
+00:00:53,792 --> 00:00:53,958
+2DGS | Live training render
+Step 3,634 / 4,200  ·  22,409 Gaussians
+
+350
+00:00:53,958 --> 00:00:54,083
+2DGS | Live training render
+Step 3,653 / 4,200  ·  22,409 Gaussians
+
+351
+00:00:54,083 --> 00:00:54,250
+2DGS | Live training render
+Step 3,672 / 4,200  ·  22,409 Gaussians
+
+352
+00:00:54,250 --> 00:00:54,417
+2DGS | Live training render
+Step 3,691 / 4,200  ·  22,409 Gaussians
+
+353
+00:00:54,417 --> 00:00:54,583
+2DGS | Live training render
+Step 3,710 / 4,200  ·  22,409 Gaussians
+
+354
+00:00:54,583 --> 00:00:54,708
+2DGS | Live training render
+Step 3,728 / 4,200  ·  22,409 Gaussians
+
+355
+00:00:54,708 --> 00:00:54,875
+2DGS | Live training render
+Step 3,749 / 4,200  ·  22,409 Gaussians
+
+356
+00:00:54,875 --> 00:00:55,042
+2DGS | Live training render
+Step 3,768 / 4,200  ·  22,409 Gaussians
+
+357
+00:00:55,042 --> 00:00:55,208
+2DGS | Live training render
+Step 3,788 / 4,200  ·  22,409 Gaussians
+
+358
+00:00:55,208 --> 00:00:55,333
+2DGS | Live training render
+Step 3,808 / 4,200  ·  22,409 Gaussians
+
+359
+00:00:55,333 --> 00:00:55,500
+2DGS | Live training render
+Step 3,827 / 4,200  ·  22,409 Gaussians
+
+360
+00:00:55,500 --> 00:00:55,667
+2DGS | Live training render
+Step 3,847 / 4,200  ·  22,409 Gaussians
+
+361
+00:00:55,667 --> 00:00:55,833
+2DGS | Live training render
+Step 3,866 / 4,200  ·  22,409 Gaussians
+
+362
+00:00:55,833 --> 00:00:55,958
+2DGS | Live training render
+Step 3,885 / 4,200  ·  22,409 Gaussians
+
+363
+00:00:55,958 --> 00:00:56,125
+2DGS | Live training render
+Step 3,903 / 4,200  ·  22,409 Gaussians
+
+364
+00:00:56,125 --> 00:00:56,292
+2DGS | Live training render
+Step 3,920 / 4,200  ·  22,409 Gaussians
+
+365
+00:00:56,292 --> 00:00:56,458
+2DGS | Live training render
+Step 3,939 / 4,200  ·  22,409 Gaussians
+
+366
+00:00:56,458 --> 00:00:56,583
+2DGS | Live training render
+Step 3,959 / 4,200  ·  22,409 Gaussians
+
+367
+00:00:56,583 --> 00:00:56,750
+2DGS | Live training render
+Step 3,979 / 4,200  ·  22,409 Gaussians
+
+368
+00:00:56,750 --> 00:00:56,917
+2DGS | Live training render
+Step 3,999 / 4,200  ·  22,409 Gaussians
+
+369
+00:00:56,917 --> 00:00:57,083
+2DGS | Live training render
+Step 4,019 / 4,200  ·  22,409 Gaussians
+
+370
+00:00:57,083 --> 00:00:57,208
+2DGS | Live training render
+Step 4,039 / 4,200  ·  22,409 Gaussians
+
+371
+00:00:57,208 --> 00:00:57,375
+2DGS | Live training render
+Step 4,058 / 4,200  ·  22,409 Gaussians
+
+372
+00:00:57,375 --> 00:00:57,542
+2DGS | Live training render
+Step 4,078 / 4,200  ·  22,409 Gaussians
+
+373
+00:00:57,542 --> 00:00:57,708
+2DGS | Live training render
+Step 4,096 / 4,200  ·  22,409 Gaussians
+
+374
+00:00:57,708 --> 00:00:57,833
+2DGS | Live training render
+Step 4,113 / 4,200  ·  22,409 Gaussians
+
+375
+00:00:57,833 --> 00:00:58,000
+2DGS | Live training render
+Step 4,131 / 4,200  ·  22,409 Gaussians
+
+376
+00:00:58,000 --> 00:00:58,167
+2DGS | Live training render
+Step 4,150 / 4,200  ·  22,409 Gaussians
+
+377
+00:00:58,167 --> 00:00:58,333
+2DGS | Live training render
+Step 4,170 / 4,200  ·  22,409 Gaussians
+
+378
+00:00:58,333 --> 00:00:58,375
+2DGS | Live training render
+Step 4,189 / 4,200  ·  22,409 Gaussians

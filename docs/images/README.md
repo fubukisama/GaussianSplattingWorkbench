@@ -2,13 +2,21 @@
 
 # README visual assets
 
+## Feature tour
+
+The [69.5-second, fixed 50 FPS GIF](gsw-feature-tour.gif) begins with actual training renders and then shows real operation in an earlier native build. The [same-aspect still](gsw-feature-tour-poster.png) serves viewers who prefer reduced motion. See the [chapter guide and source hashes](../media/README.md#feature-tour).
+
+## Live training loop
+
+The [36-second, fixed 50 FPS GIF](gsw-live-training-formation.gif) shows fixed-camera renders captured during real 3DGS and 2DGS training. The [still cover](gsw-live-training-formation-poster.png) uses the same capture for reduced-motion viewing. See the [full-time sequence and evidence](../media/README.md#live-training-formation).
+
 ## Native operation walkthrough
 
 The [30-second looping GIF](gsw-native-walkthrough.gif) retains the original speed within each selected interval of the [73-second native recording](../media/README.md#native-walkthrough-chapters). The [still cover](gsw-native-walkthrough-poster.png) comes from the same recording, at about 00:58.5, and appears when reduced motion is preferred. The source ranges and SHA-256 hashes are in the [preview receipt](../media/native-walkthrough-preview-receipt.json).
 
-<p lang="zh-CN">首页动图选自 73 秒原生操作录像，片段保持原速；减少动态效果时显示同一录像的静态帧。</p>
+<p lang="zh-CN">早期操作动图选自 73 秒原生操作录像，片段保持原速。</p>
 
-<p lang="ja">トップページの GIF は実際の操作録画から等速で抜粋しました。動きを減らす設定では同じ録画の静止画を使用します。</p>
+<p lang="ja">以前の操作 GIF は実際の操作録画から等速で抜粋しました。</p>
 
 ## Generation workflow preview
 

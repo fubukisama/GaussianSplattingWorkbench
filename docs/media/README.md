@@ -2,6 +2,36 @@
 
 <div lang="en">
 
+## Feature tour
+
+[69.5-second GIF at 50 FPS](../images/gsw-feature-tour.gif) · [Source ranges and hashes](gsw-feature-tour-evidence.json).
+
+| Time in GIF | What you see |
+| --- | --- |
+| 00:00–00:15 | 3DGS takes shape from the initial Gaussian cloud during real optimization. |
+| 00:15–00:36 | 2DGS develops at the same fixed camera, with measured step and Gaussian counts. |
+| 00:36–00:42 | An earlier native build zooms the view and shows a saved 3DGS stage. |
+| 00:42–00:55 | Export dialogs and saved PLY results for 3DGS and 2DGS in source coordinates. |
+| 00:55–01:09 | Orbit, pan, move along X and undo the model transform. |
+
+The operation chapter uses saved models; it does not show live optimization. Each excerpt retains its playback timing on a 20 ms grid and uses holds rather than invented transitions.
+
+<p lang="zh-CN">前 36 秒是 3DGS 与 2DGS 的实际训练渲染。后半是早期原生界面的缩放、PLY 导出、绕转、平移、模型移动与撤销实录；操作使用已保存模型。</p>
+
+<p lang="ja">前半 36 秒は 3DGS と 2DGS の学習中の描画です。後半は以前のネイティブ版で保存済みモデルをズーム・回転・パンし、PLY 出力、移動、取り消しを行った実録です。</p>
+
+## Live training formation
+
+[Full 58-second capture](gsw-live-training-formation.mp4) · [36-second, 50 FPS looping GIF](../images/gsw-live-training-formation.gif) · [Source and media hashes](gsw-live-training-formation-evidence.json).
+
+Both optimization runs use the same original synthetic views and a locked camera. The CUDA renderers supplied 138 actual frames during 3DGS (steps 0–4,182) and 242 during 2DGS (steps 0–4,189). The fixed-camera video shows 3DGS first and switches to 2DGS at 00:21. Both optimizers completed 4,200 steps. No viewer was opened and no saved PLY was replayed to make this video.
+
+The GIF has 1,800 playback frames of exactly 20 ms each. It retains 234 actual observations, holding each image until the next observation; no intermediate model states are interpolated. The source is a demo scene, not a quality, speed or measurement benchmark.
+
+<p lang="zh-CN">同一固定相机，分别记录 138 张 3DGS 与 242 张 2DGS 训练中的真实渲染；两路从第 0 步开始。完整版 00:21 切换到 2DGS。动图固定为 50 FPS，状态之间仅保持原画面，不插补模型变化。</p>
+
+<p lang="ja">同じ固定カメラで 3DGS の学習中に 138 枚、2DGS の学習中に 242 枚を取得しました。両方式ともステップ 0 から始まり、全編の 00:21 で 2DGS に切り替わります。GIF は固定 50 FPS で、学習状態の補間はありません。</p>
+
 ## Native walkthrough chapters
 
 [Full 73-second recording](gsw-native-operation.en.mp4) · [30-second original-speed GIF](../images/gsw-native-walkthrough.gif) · [Preview source and hashes](native-walkthrough-preview-receipt.json).

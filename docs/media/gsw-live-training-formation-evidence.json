@@ -1,0 +1,120 @@
+{
+  "schema": "gsw.actual_training_formation_media/1",
+  "captureDateJst": "2026-12-10",
+  "trainingSourceCheckout": "f20573c5d5a8b24f64d8ab85018ee2b4bc286648",
+  "trainingImplementation": "645872411c0ec7369f9c6c0990665c7fc7730208",
+  "captureMethod": "Direct CUDA renders recorded synchronously in the actual optimization processes. Not desktop recording or PLY playback.",
+  "dataset": {
+    "synthetic": true,
+    "identity": "749420e9bbc32ee8840c154bcef6cba857c0b292f6d478f6ff4cbd6b61c81a38",
+    "camera": "orbit-007",
+    "posePolicy": "locked",
+    "sourceImageDimensions": [
+      320,
+      320
+    ],
+    "train": 24,
+    "validation": 3,
+    "test": 3,
+    "initialRandomGaussians": 12000
+  },
+  "cases": [
+    {
+      "backend": "3dgs",
+      "sourceObservations": 138,
+      "observationsInVideo": 137,
+      "firstStep": 0,
+      "lastObservedStep": 4182,
+      "completedTrainingStep": 4200,
+      "sourceSeconds": 20.953,
+      "wallSeconds": 27.109,
+      "observationsSha256": "59508fa124ec235636d9ec16149773cff7571d5a79849361fab00a5bc38c105a",
+      "savedPlySha256": "e60ddd585f1152e0796c3478c9796c622ce88a16a8abdc3b1727fe0c96b2bcdf"
+    },
+    {
+      "backend": "2dgs",
+      "sourceObservations": 242,
+      "observationsInVideo": 241,
+      "firstStep": 0,
+      "lastObservedStep": 4189,
+      "completedTrainingStep": 4200,
+      "sourceSeconds": 37.297,
+      "wallSeconds": 54.484,
+      "observationsSha256": "168fbcd73fa86a7be128416c096247d3136fbfdba5e1d6a6cdd23f1960ea354b",
+      "savedPlySha256": "d90a6804a4479301f7811f144e43a7b1fd975f04739ac8ed277c839d9283e500"
+    }
+  ],
+  "video": {
+    "path": "docs/media/gsw-live-training-formation.mp4",
+    "sha256": "9adee56a061338bb4a7615ec5f684dc83b51e3c95c86d93068ed7fca735de357",
+    "bytes": 5784714,
+    "durationSeconds": 58.375,
+    "dimensions": [
+      720,
+      720
+    ],
+    "fps": 24,
+    "frames": 1401,
+    "secondBackendStartsSeconds": 21,
+    "localizedCaptionsAttachedSeparately": true
+  },
+  "inlineGif": {
+    "path": "docs/images/gsw-live-training-formation.gif",
+    "sha256": "fbd6ab356e85cb94418dc0f23104a45b65372370c58224dbaaad2e9b66a1a96d",
+    "bytes": 7684425,
+    "dimensions": [
+      320,
+      320
+    ],
+    "durationSeconds": 36,
+    "frameDelayMs": 20,
+    "fixedPlaybackFps": 50,
+    "encodedPlaybackFrames": 1800,
+    "distinctStoredObservationFrames": 234,
+    "unchangedHoldFrames": 1566,
+    "referenceVariableDelaySha256": "c4fe82fa361e57fa9ff0c7d72473e08ecc5615a5132b4dff6ddcf07d0d91a2d2",
+    "matchesReferencePixelsAtEachTick": true,
+    "sectionsInVideoSeconds": [
+      [
+        0,
+        15
+      ],
+      [
+        21,
+        42
+      ]
+    ],
+    "loops": true,
+    "interpolatedObservations": 0
+  },
+  "still": {
+    "path": "docs/images/gsw-live-training-formation-poster.png",
+    "sha256": "bc3911a6c5ffc6bfee070797b4489696856185a3de6f4b8b31961a7c965ef9de",
+    "bytes": 265416,
+    "atVideoSecond": 13
+  },
+  "captions": [
+    {
+      "language": "en",
+      "bytes": 38975,
+      "sha256": "313d966688c6a12ec4fff3e588af7eb9d84ed9c135f1fc54647a4302c202949b",
+      "path": "docs/media/gsw-live-training-formation.en.srt",
+      "cues": 378
+    },
+    {
+      "language": "zh-CN",
+      "bytes": 37463,
+      "sha256": "2a4a2aa0e6a753db65e3eb36e56b2710e0b1d649ffe5bd30b1e3fd6e94c727f2",
+      "path": "docs/media/gsw-live-training-formation.zh-CN.srt",
+      "cues": 378
+    },
+    {
+      "language": "ja",
+      "bytes": 44267,
+      "sha256": "5fc701872ca32a910060027c633527ee91f91c1884a204ec67b0a4f7728bd190",
+      "path": "docs/media/gsw-live-training-formation.ja.srt",
+      "cues": 378
+    }
+  ],
+  "noTimingOrPhysicalAccuracyBenchmark": true
+}
