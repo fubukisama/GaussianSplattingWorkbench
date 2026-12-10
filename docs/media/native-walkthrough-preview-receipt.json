@@ -1,0 +1,32 @@
+{
+  "schema": "gsw.native_walkthrough_preview/1",
+  "source": {
+    "path": "docs/media/gsw-native-operation.en.mp4",
+    "sha256": "c89a56865620ad542ce121b7a2cde42dc53deac33675c42c943adcfe1d6be5b2",
+    "seconds": 73.35,
+    "applicationCommit": "a5393be3772b8d49c6be93a767dc7dfd5abcec5a",
+    "captureCommit": "6be3d756eff0db2f44209e2ea51cfdb11b6140bb",
+    "captureRun": 40817099235,
+    "sourceReceipt": "docs/media/composition-receipt.json",
+    "historicalSavedTrainingSnapshotReplay": true,
+    "continuousLiveTrainingRecording": false
+  },
+  "animation": {
+    "path": "docs/images/gsw-native-walkthrough.gif",
+    "sha256": "10bc377c9d6b761ed39a627f31b4477c3f7af2d94c1b6ec0d3312dd60a16d8aa",
+    "bytes": 2117089,
+    "seconds": 30.25,
+    "dimensions": [480, 308],
+    "frames": 363,
+    "loop": "infinite",
+    "speedWithinSegments": 1,
+    "sourceRangesSeconds": [[19.8, 22.7], [27.6, 33.65], [52.05, 73.35]]
+  },
+  "reducedMotionStill": {
+    "path": "docs/images/gsw-native-walkthrough-poster.png",
+    "sha256": "01beff936c817a5a1235c19eb9b4b3b317a4dcb3ccfd6c5a563c143b53560e32",
+    "bytes": 937141,
+    "dimensions": [1520, 972],
+    "sourceSeekSeconds": 58.5
+  }
+}

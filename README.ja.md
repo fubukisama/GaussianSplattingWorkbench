@@ -45,27 +45,27 @@
 
 ## 実際の操作を見る
 
-**ガウスシーンができるまで。** 同じ多視点画像と既知のカメラから、ランダム初期化、学習中に更新される 3DGS・2DGS の実際のプレビュー、最後に保存した PLY までをたどります。
+**操作すると画面がどう変わるか。** 視点の回転・パン・ズーム、元の座標での PLY 出力、2DGS モデルの X 軸移動と取り消しを、実際の操作速度で確認できます。
 
 <p align="center">
-  <a href="docs/media/gsw-generation-workflow.mp4">
+  <a href="docs/media/gsw-native-operation.en.mp4">
     <picture>
-      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-generation-poster.png">
-      <img src="docs/images/gsw-generation-preview.gif" width="720" alt="多視点画像、ランダム初期化、3DGS と 2DGS の実際の学習フレーム、保存した PLY を順に示すループ映像">
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-native-walkthrough-poster.png">
+      <img src="docs/images/gsw-native-walkthrough.gif" width="720" alt="PLY 出力、視点の回転とパン、2DGS モデルの X 軸移動と取り消しを示す実際の操作映像">
     </picture>
   </a>
 </p>
 
-[全編 MP4 · 35 秒](docs/media/gsw-generation-workflow.mp4) · [日本語字幕](docs/media/gsw-generation-workflow.ja.srt) · [素材と収録方法](docs/media/README.md#generation-workflow-film)
+[操作録画の全編 · 73 秒](docs/media/gsw-native-operation.en.mp4) · [日本語字幕](docs/media/gsw-native-operation.ja.srt) · [操作の章と収録元](docs/media/README.md#native-walkthrough-chapters)
 
-<sub>16 秒のループは早送り編集で、実際の学習時間ではありません。独自の合成画像で GPU 学習した際の実フレームを使用しています。終盤は最終 PLY の中心点を抽出した図で、スプラット描画ではありません。</sub>
+<sub>30 秒のループは視点操作、モデルの移動と取り消しを等速で抜粋したものです。以前のネイティブ版で保存済みの学習結果を再生しており、リアルタイム学習の録画ではありません。</sub>
 
 <details>
-<summary>以前の操作例：視点の移動、取り消し、PLY 出力</summary>
+<summary>学習例：初期化からモデル保存まで</summary>
 
-[等速の全編 · 73 秒](docs/media/gsw-native-operation.en.mp4) · [日本語字幕](docs/media/gsw-native-operation.ja.srt) · [日本語 GIF の抜粋](docs/media/gsw-native-preview.ja.gif) · [シーンファイルと出所](docs/media/README.md)
+[学習工程の解説 · 35 秒](docs/media/gsw-generation-workflow.mp4) · [日本語字幕](docs/media/gsw-generation-workflow.ja.srt) · [素材と収録方法](docs/media/README.md#generation-workflow-film) · [以前の操作 GIF](docs/media/gsw-native-preview.ja.gif)
 
-以前の動画では保存済みの学習スナップショットを開いて操作しています。学習中の映像ではありません。
+ランダム初期化、3DGS と 2DGS の最適化中に取得した実フレーム、ステップ 4,200 で保存した PLY の中心点を示します。連続録画やベンチマークではありません。
 
 </details>
 

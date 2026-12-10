@@ -2,13 +2,21 @@
 
 # README visual assets
 
+## Native operation walkthrough
+
+The [30-second looping GIF](gsw-native-walkthrough.gif) retains the original speed within each selected interval of the [73-second native recording](../media/README.md#native-walkthrough-chapters). The [still cover](gsw-native-walkthrough-poster.png) comes from the same recording, at about 00:58.5, and appears when reduced motion is preferred. The source ranges and SHA-256 hashes are in the [preview receipt](../media/native-walkthrough-preview-receipt.json).
+
+<p lang="zh-CN">首页动图选自 73 秒原生操作录像，片段保持原速；减少动态效果时显示同一录像的静态帧。</p>
+
+<p lang="ja">トップページの GIF は実際の操作録画から等速で抜粋しました。動きを減らす設定では同じ録画の静止画を使用します。</p>
+
 ## Generation workflow preview
 
-The [16-second looping GIF](gsw-generation-preview.gif) is a 480 × 270 version of the [full workflow film](../media/README.md#generation-workflow-film), with the original sequence shortened uniformly for the homepage. The loop is an edit, not a measure of GPU training speed. The README uses the still cover for reduced-motion preferences.
+The [earlier 16-second looping GIF](gsw-generation-preview.gif) is a 480 × 270 version of the [full workflow film](../media/README.md#generation-workflow-film), with the original sequence shortened uniformly. The loop is an edit, not a measure of GPU training speed.
 
-<p lang="zh-CN">首页预览为 16 秒循环动图，源自同一段完整版视频；加速的是剪辑，不是训练。启用减少动态效果时使用静态封面。</p>
+<p lang="zh-CN">早期 16 秒动图源自完整版训练说明；加速的是剪辑，不是训练。</p>
 
-<p lang="ja">トップページは全編動画を短縮した 16 秒のループを表示します。学習時間を示すものではありません。動きを減らす設定では静止画を使用します。</p>
+<p lang="ja">以前の 16 秒の GIF は学習解説の短縮版で、実際の学習時間を示すものではありません。</p>
 
 ## Generation workflow cover
 

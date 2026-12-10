@@ -2,6 +2,21 @@
 
 <div lang="en">
 
+## Native walkthrough chapters
+
+[Full 73-second recording](gsw-native-operation.en.mp4) · [30-second original-speed GIF](../images/gsw-native-walkthrough.gif) · [Preview source and hashes](native-walkthrough-preview-receipt.json).
+
+| Approximate time in the MP4 | Operation | What changes on screen |
+| --- | --- | --- |
+| 00:01–00:13 | Orbit, pan and zoom | The camera moves around or toward the scene without editing the model. |
+| 00:21–00:30 and 00:38–00:55 | Open saved 3DGS and 2DGS stages | The viewport shows the trained result after the random initialization volume. These are archived snapshots, not live training. |
+| 00:30–00:34 and 00:55–00:59 | Export each result to PLY | The export dialog shows the source-coordinate option; the recorder verified both resulting files. |
+| 01:06–01:13 | Move a 2DGS model and undo | The model moves by +1 in the source X coordinate, then Undo restores its original transform. This is not a metric measurement. |
+
+<p lang="zh-CN">完整版为早期原生版原速录屏：00:01 绕转、平移和缩放；00:30 与 00:55 导出 PLY；01:06 起移动模型、再撤销。训练部分回放已保存的快照，训练中的真实帧见下一节。</p>
+
+<p lang="ja">全編は以前のネイティブ版の等速録画です。00:01 から視点操作、00:30 と 00:55 に PLY 出力、01:06 からモデルを移動して取り消します。保存済みスナップショットの再生と、次節の学習中のフレームは別の素材です。</p>
+
 ## Generation workflow film
 
 [35-second workflow MP4](gsw-generation-workflow.mp4) · [16-second GIF preview](../images/gsw-generation-preview.gif) · [English](gsw-generation-workflow.en.srt) · <a href="gsw-generation-workflow.zh-CN.srt" lang="zh-CN">简体中文</a> · <a href="gsw-generation-workflow.ja.srt" lang="ja">日本語</a> · [Evidence and media hashes](gsw-generation-evidence.json).

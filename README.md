@@ -45,27 +45,27 @@
 
 ## Watch it in action
 
-**How a Gaussian scene takes shape.** Follow one set of views with known cameras through random initialization, real 3DGS and 2DGS previews during optimization, and the saved PLY results.
+**See what each operation changes.** Orbit, pan and zoom the view, export a PLY in source coordinates, then move a 2DGS model along X and undo the move. The walkthrough uses the real native interface at its original speed.
 
 <p align="center">
-  <a href="docs/media/gsw-generation-workflow.mp4">
+  <a href="docs/media/gsw-native-operation.en.mp4">
     <picture>
-      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-generation-poster.png">
-      <img src="docs/images/gsw-generation-preview.gif" width="720" alt="Looping preview: input views, random initialization, actual 3DGS and 2DGS training frames, and the saved PLY results">
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-native-walkthrough-poster.png">
+      <img src="docs/images/gsw-native-walkthrough.gif" width="720" alt="Actual native operation: exporting a PLY, orbiting and panning a 2DGS model, moving it along X, and undoing the move">
     </picture>
   </a>
 </p>
 
-[Full MP4 · 35 seconds](docs/media/gsw-generation-workflow.mp4) · [English subtitles](docs/media/gsw-generation-workflow.en.srt) · [Source and capture notes](docs/media/README.md#generation-workflow-film)
+[Full native recording · 73 seconds](docs/media/gsw-native-operation.en.mp4) · [English subtitles](docs/media/gsw-native-operation.en.srt) · [Chapters and recording source](docs/media/README.md#native-walkthrough-chapters)
 
-<sub>The 16-second loop speeds up the edit, not the training. It shows frames captured during actual GPU training on original synthetic inputs. The final panel shows sampled PLY centers, not splat renders.</sub>
+<sub>The 30-second loop keeps camera movement, model editing and Undo at 1× speed. The earlier native build replays saved training snapshots; this is not a live training recording.</sub>
 
 <details>
-<summary>Earlier walkthrough: navigation, undo and PLY export</summary>
+<summary>Training example: from initialization to a saved model</summary>
 
-[Continuous 73-second MP4](docs/media/gsw-native-operation.en.mp4) · [English subtitles](docs/media/gsw-native-operation.en.srt) · [English GIF excerpts](docs/media/gsw-native-preview.en.gif) · [Scene files and provenance](docs/media/README.md)
+[35-second training explainer](docs/media/gsw-generation-workflow.mp4) · [English subtitles](docs/media/gsw-generation-workflow.en.srt) · [Source and capture notes](docs/media/README.md#generation-workflow-film) · [Earlier native GIF excerpts](docs/media/gsw-native-preview.en.gif)
 
-This earlier recording opens saved training snapshots and shows actual native operations. It is not footage of training in progress.
+See random initialization, real frames sampled during 3DGS and 2DGS optimization, and sampled centers from the saved step-4,200 PLYs. The explainer is not a continuous capture or a benchmark.
 
 </details>
 

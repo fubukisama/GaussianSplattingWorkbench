@@ -45,27 +45,27 @@
 
 ## 看它实际运行
 
-**高斯模型是怎么生成的？** 从同一组多视角图像和已知相机出发，依次看随机初始化、3DGS／2DGS 训练中真实更新的预览，以及最终保存的 PLY。
+**看每一步怎么改变画面。** 原速展示绕转、平移和缩放视角，按源坐标导出 PLY，以及把 2DGS 模型沿 X 轴移动后撤销、回到原位。
 
 <p align="center">
-  <a href="docs/media/gsw-generation-workflow.mp4">
+  <a href="docs/media/gsw-native-operation.en.mp4">
     <picture>
-      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-generation-poster.png">
-      <img src="docs/images/gsw-generation-preview.gif" width="720" alt="循环预览：多视角输入、随机初始化、3DGS 和 2DGS 的真实训练帧，以及保存的 PLY">
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-native-walkthrough-poster.png">
+      <img src="docs/images/gsw-native-walkthrough.gif" width="720" alt="原生操作实录：导出 PLY、绕转和平移视角、沿 X 轴移动 2DGS 模型，再撤销恢复原位">
     </picture>
   </a>
 </p>
 
-[完整版 MP4 · 35 秒](docs/media/gsw-generation-workflow.mp4) · [中文字幕](docs/media/gsw-generation-workflow.zh-CN.srt) · [素材与取帧说明](docs/media/README.md#generation-workflow-film)
+[完整操作录像 · 73 秒](docs/media/gsw-native-operation.en.mp4) · [中文字幕](docs/media/gsw-native-operation.zh-CN.srt) · [操作章节与录像来源](docs/media/README.md#native-walkthrough-chapters)
 
-<sub>16 秒循环是加速剪辑，不代表实际训练耗时。画面取自原创合成图像的真实 GPU 训练，末段为最终 PLY 的采样点中心，不是高斯渲染。</sub>
+<sub>首页 30 秒动图保留摄像机运动、模型移动和撤销的原速画面。录像使用早期原生版，训练段是已保存快照的回放，不是实时训练。</sub>
 
 <details>
-<summary>早期操作演示：视角、撤销与 PLY 导出</summary>
+<summary>训练示例：从初始化到保存模型</summary>
 
-[完整原速录像 · 73 秒](docs/media/gsw-native-operation.en.mp4) · [中文字幕](docs/media/gsw-native-operation.zh-CN.srt) · [中文动图选段](docs/media/gsw-native-preview.zh-CN.gif) · [场景文件与来源](docs/media/README.md)
+[35 秒训练流程说明](docs/media/gsw-generation-workflow.mp4) · [中文字幕](docs/media/gsw-generation-workflow.zh-CN.srt) · [素材与取帧说明](docs/media/README.md#generation-workflow-film) · [早期中文操作动图](docs/media/gsw-native-preview.zh-CN.gif)
 
-旧录像展示的是载入已保存的训练快照及后续操作，不是训练进行中的画面。
+从随机初始化开始，查看 3DGS 和 2DGS 优化时采集的真实帧，以及第 4,200 步保存 PLY 的采样点中心。它是阶段说明，不是连续录屏或基准测试。
 
 </details>
 
