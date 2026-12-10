@@ -42,12 +42,13 @@ class OverviewChecks(unittest.TestCase):
         self.assertTrue(any("outside folded details" in error for error in self.findings(source)))
 
     def test_gallery_can_keep_some_images_folded(self):
-        pattern = r'<img\b[^>]*src="docs/images/[^>]+>'
-        source, count = re.subn(pattern,
-            lambda match: "<details>\n<summary>Example</summary>\n" + match[0] + "\n</details>",
-            self.source, count=1)
-        self.assertEqual(count, 1)
-        self.assertEqual(self.findings(source), [])
+        # Add a folded example without hiding the live page's only showcase.
+        folded_example = (
+            "\n\n<details>\n<summary>Example</summary>\n\n"
+            "![Mixed-model viewport](docs/images/native-viewport-fixture.png)\n\n"
+            "</details>\n"
+        )
+        self.assertEqual(self.findings(self.source + folded_example), [])
 
     def test_image_alt_is_required(self):
         source, count = re.subn(r"!\[[^\]]+\]\((docs/images/[^)]+)\)", r"![](\1)", self.source, count=1)
