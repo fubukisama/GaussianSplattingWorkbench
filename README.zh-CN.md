@@ -47,11 +47,18 @@
 
 **高斯模型是怎么生成的？** 从同一组多视角图像和已知相机出发，依次看随机初始化、3DGS／2DGS 训练中真实更新的预览，以及最终保存的 PLY。
 
-<p align="center"><a href="docs/media/gsw-generation-workflow.mp4"><img src="docs/images/gsw-generation-poster.png" width="760" alt="观看高斯模型生成流程：取自实际训练中的一帧 2DGS 原生预览"></a></p>
+<p align="center">
+  <a href="docs/media/gsw-generation-workflow.mp4">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-generation-poster.png">
+      <img src="docs/images/gsw-generation-preview.gif" width="720" alt="循环预览：多视角输入、随机初始化、3DGS 和 2DGS 的真实训练帧，以及保存的 PLY">
+    </picture>
+  </a>
+</p>
 
-[观看生成流程 · 35 秒](docs/media/gsw-generation-workflow.mp4) · [中文字幕](docs/media/gsw-generation-workflow.zh-CN.srt) · [素材与取帧说明](docs/media/README.md#generation-workflow-film)
+[完整版 MP4 · 35 秒](docs/media/gsw-generation-workflow.mp4) · [中文字幕](docs/media/gsw-generation-workflow.zh-CN.srt) · [素材与取帧说明](docs/media/README.md#generation-workflow-film)
 
-<sub>使用原创合成图像实际 GPU 训练，剪辑的是训练时捕获的原生帧，不是连续录屏。末段画的是最终 PLY 的采样点中心，不是高斯渲染，也不用于比较速度或精度。</sub>
+<sub>16 秒循环是加速剪辑，不代表实际训练耗时。画面取自原创合成图像的真实 GPU 训练，末段为最终 PLY 的采样点中心，不是高斯渲染。</sub>
 
 <details>
 <summary>早期操作演示：视角、撤销与 PLY 导出</summary>

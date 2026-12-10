@@ -4,7 +4,7 @@
 
 ## Generation workflow film
 
-[35-second workflow MP4](gsw-generation-workflow.mp4) · [English](gsw-generation-workflow.en.srt) · <a href="gsw-generation-workflow.zh-CN.srt" lang="zh-CN">简体中文</a> · <a href="gsw-generation-workflow.ja.srt" lang="ja">日本語</a> · [Evidence and media hashes](gsw-generation-evidence.json).
+[35-second workflow MP4](gsw-generation-workflow.mp4) · [16-second GIF preview](../images/gsw-generation-preview.gif) · [English](gsw-generation-workflow.en.srt) · <a href="gsw-generation-workflow.zh-CN.srt" lang="zh-CN">简体中文</a> · <a href="gsw-generation-workflow.ja.srt" lang="ja">日本語</a> · [Evidence and media hashes](gsw-generation-evidence.json).
 
 The demo follows one original synthetic scene: 24 training views with locked known cameras, the actual 12,000-point random initializer, recorded native framebuffers from both optimizers, and each final PLY saved at step 4,200. The training panels use real framebuffers captured **during** optimization on 2026-11-18 ([viewer and training source](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/645872411c0ec7369f9c6c0990665c7fc7730208)). The native observer received periodic PLY snapshots; these are not synchronized viewpoints, continuous video or proof of shared-GPU rendering. The final two panels project sampled centers and base color from the actual saved files, not rendered splats. This edit does not imply new training, geometric accuracy, throughput, or acceptance of a subsequent installer. The older continuous operation example below remains unchanged.
 

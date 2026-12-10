@@ -47,11 +47,18 @@
 
 **How a Gaussian scene takes shape.** Follow one set of views with known cameras through random initialization, real 3DGS and 2DGS previews during optimization, and the saved PLY results.
 
-<p align="center"><a href="docs/media/gsw-generation-workflow.mp4"><img src="docs/images/gsw-generation-poster.png" width="760" alt="Watch how a Gaussian scene takes shape: a real 2DGS frame captured during training"></a></p>
+<p align="center">
+  <a href="docs/media/gsw-generation-workflow.mp4">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-generation-poster.png">
+      <img src="docs/images/gsw-generation-preview.gif" width="720" alt="Looping preview: input views, random initialization, actual 3DGS and 2DGS training frames, and the saved PLY results">
+    </picture>
+  </a>
+</p>
 
-[Watch the workflow · 35 seconds](docs/media/gsw-generation-workflow.mp4) · [English subtitles](docs/media/gsw-generation-workflow.en.srt) · [Source and capture notes](docs/media/README.md#generation-workflow-film)
+[Full MP4 · 35 seconds](docs/media/gsw-generation-workflow.mp4) · [English subtitles](docs/media/gsw-generation-workflow.en.srt) · [Source and capture notes](docs/media/README.md#generation-workflow-film)
 
-<sub>Edited from frames captured during real GPU training on original synthetic inputs. Not a continuous recording or a benchmark. The final panel shows sampled centers from the saved PLYs, not splat renders.</sub>
+<sub>The 16-second loop speeds up the edit, not the training. It shows frames captured during actual GPU training on original synthetic inputs. The final panel shows sampled PLY centers, not splat renders.</sub>
 
 <details>
 <summary>Earlier walkthrough: navigation, undo and PLY export</summary>

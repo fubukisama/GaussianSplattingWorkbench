@@ -136,6 +136,19 @@
       "subtitles": "external SRT"
     },
     "posterFromFilmSecond": 2,
+    "inlinePreview": {
+      "path": "docs/images/gsw-generation-preview.gif",
+      "bytes": 191644,
+      "sha256": "67ff712e0cbb9f32ce75679534ab155cb1021a5783e40b6ddf6f4db19df0ef23",
+      "sourcePath": "docs/media/gsw-generation-workflow.mp4",
+      "sourceSha256": "194b44ca9577487bda17d837421fccc87cd95b01f4b611c8589fa58304830d79",
+      "durationSeconds": 16,
+      "width": 480,
+      "height": 270,
+      "frames": 192,
+      "loop": "infinite",
+      "editorialPlaybackSpeed": 2.1875
+    },
     "files": [
       {
         "path": "docs/media/gsw-generation-workflow.mp4",

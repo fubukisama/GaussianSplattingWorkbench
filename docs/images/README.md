@@ -2,6 +2,14 @@
 
 # README visual assets
 
+## Generation workflow preview
+
+The [16-second looping GIF](gsw-generation-preview.gif) is a 480 × 270 version of the [full workflow film](../media/README.md#generation-workflow-film), with the original sequence shortened uniformly for the homepage. The loop is an edit, not a measure of GPU training speed. The README uses the still cover for reduced-motion preferences.
+
+<p lang="zh-CN">首页预览为 16 秒循环动图，源自同一段完整版视频；加速的是剪辑，不是训练。启用减少动态效果时使用静态封面。</p>
+
+<p lang="ja">トップページは全編動画を短縮した 16 秒のループを表示します。学習時間を示すものではありません。動きを減らす設定では静止画を使用します。</p>
+
 ## Generation workflow cover
 
 [The cover image](gsw-generation-poster.png) is the 2-second frame of the [generation workflow film](../media/README.md#generation-workflow-film), resized to 1520 × 856. It pairs an editorial title with the actual native 2DGS viewport at the displayed step 2,288 from the independent, synthetic training run. It is a composed cover, not an unedited screenshot or a result from a later build. Source and SHA-256 are recorded in the [generation evidence](../media/gsw-generation-evidence.json).
