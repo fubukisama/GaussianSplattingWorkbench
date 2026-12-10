@@ -1,0 +1,153 @@
+{
+  "schema": "gsw.native_training_one_take_media/1",
+  "sample": {
+    "kind": "original_synthetic_demo",
+    "cameraDatasetIdentity": "749420e9bbc32ee8840c154bcef6cba857c0b292f6d478f6ff4cbd6b61c81a38",
+    "cameraPolicy": "locked",
+    "trainViews": 24,
+    "validationViews": 3,
+    "testViews": 3,
+    "initialization": "random",
+    "initialGaussians": 12000
+  },
+  "capture": {
+    "dateJst": "2026-12-10",
+    "nativeWindowSourceCommit": "41250876c9fa68e8d45e73510ae4b0c632b5cd23",
+    "nativeSourceObjectEdits": "none; separate capture entry point drives actual native UI actions",
+    "rawWindowDimensions": [
+      2160,
+      1350
+    ],
+    "ownedNonInputDesktop": true,
+    "noUserWindowOrProject": true,
+    "oncameraControls": [
+      "real native Start",
+      "actual training Task Preview",
+      "completed native model association",
+      "native Save Project"
+    ],
+    "noCutsOrJoins": true,
+    "noCompositing": true,
+    "sourceFpsPreservedInMp4": true
+  },
+  "twoDgsCaptureOnlyMetadataFix": {
+    "installedWorkerSha256": "c172301e77ccf04e027a4b49507a328b6c889cfaae969bb76e7b8d57d152bfa3",
+    "recordingOnlyWorkerSha256": "ffd70e5b42703154acea84ac93d5d9dafad9209137bed168c8827cfb3f91c08f",
+    "change": "Pass through original previewObservation after a second serialization of a valid worker status. Both original raw and serialized metadata are accepted, but only for the same iteration. Normal native file/identity admission stays enabled. No optimizer change or installed/public code change."
+  },
+  "takes": [
+    {
+      "mode": "3dgs",
+      "nativeApplicationCommit": "41250876c9fa68e8d45e73510ae4b0c632b5cd23",
+      "ownedCaptureAppSha256": "fac5b157f66b7381caf010e7e4654e6a4f89410a326d59e59bb7e7c97e4fb815",
+      "captureEventsSha256": "967958a5135e2074a495f6d1f1710afcfbb6f70b34a2102fb111c617073e7b99",
+      "outputPlySha256": "8f71a0c87b2e84ec5343ce04f6317d43dfd63d4fe329baa10d6833fab50f9077",
+      "outputPlyBytes": 11690018,
+      "outputGaussianCount": 47131,
+      "steps": 4200,
+      "uncutWholeWindow": true,
+      "noScreenCompositing": true,
+      "rawFrames": 577,
+      "firstFrameToStageSeconds": {
+        "start-training-button-activation": 0.906,
+        "actual-worker-running": 3.255,
+        "real-final-model-associated": 39.071,
+        "save-project-activation": 40.982
+      },
+      "mp4": {
+        "bytes": 1721835,
+        "sha256": "2cac15528fb5a96a40055570ebb0ae5e1f2b5fd7389b0dc4f27cdff76780e7ff",
+        "dimensions": [
+          1728,
+          1080
+        ],
+        "frames": 577,
+        "durationSeconds": 43.51,
+        "timestampsMatchCapture": true,
+        "path": "docs/media/gsw-3dgs-training-one-take.mp4"
+      },
+      "gif": {
+        "bytes": 720292,
+        "sha256": "d7b87b41228d121dcbbf607d4c59c81b8fa89a491e816300149693d23565c961",
+        "dimensions": [
+          800,
+          500
+        ],
+        "durationSeconds": 43.52,
+        "frames": 2176,
+        "fps": 50,
+        "capturedSourceFramesRepresented": 577,
+        "noInterpolatedFrames": true,
+        "path": "docs/images/gsw-3dgs-training-one-take.gif"
+      },
+      "poster": {
+        "bytes": 338725,
+        "sha256": "dccc011f33d96d752eac422c9d84400229f62b7ef53374b07f4fdcedfe29d2bf",
+        "dimensions": [
+          800,
+          500
+        ],
+        "imageFromLastCapturedFrame": true,
+        "path": "docs/images/gsw-3dgs-training-one-take-poster.png"
+      },
+      "activeTaskPreviewFrameCount": 300
+    },
+    {
+      "mode": "2dgs",
+      "nativeApplicationCommit": "41250876c9fa68e8d45e73510ae4b0c632b5cd23",
+      "ownedCaptureAppSha256": "fac5b157f66b7381caf010e7e4654e6a4f89410a326d59e59bb7e7c97e4fb815",
+      "captureEventsSha256": "9c8d1120ab088c5fb1d0a8ee51c42ceb72e4323b5af05322288cd403222b56fb",
+      "outputPlySha256": "9cfb6e96e8fa2647987e9fe051c88b59560569a1f02abfc9a272d62c1fa50461",
+      "outputPlyBytes": 5588863,
+      "outputGaussianCount": 22899,
+      "steps": 4200,
+      "uncutWholeWindow": true,
+      "noScreenCompositing": true,
+      "rawFrames": 682,
+      "firstFrameToStageSeconds": {
+        "start-training-button-activation": 0.904,
+        "actual-worker-running": 3.527,
+        "real-final-model-associated": 66.937,
+        "save-project-activation": 68.878
+      },
+      "mp4": {
+        "bytes": 3557420,
+        "sha256": "e4d52297dd738730f88e5cb7fc8aadbb22190c2985806ac8234a39ac59194686",
+        "dimensions": [
+          1728,
+          1080
+        ],
+        "frames": 682,
+        "durationSeconds": 71.393,
+        "timestampsMatchCapture": true,
+        "path": "docs/media/gsw-2dgs-training-one-take.mp4"
+      },
+      "gif": {
+        "bytes": 2064637,
+        "sha256": "aed903b93094f316d5f6cbde0e7d4018259769107b159f1cc53a103b91bd6b09",
+        "dimensions": [
+          800,
+          500
+        ],
+        "durationSeconds": 71.4,
+        "frames": 3570,
+        "fps": 50,
+        "capturedSourceFramesRepresented": 682,
+        "noInterpolatedFrames": true,
+        "path": "docs/images/gsw-2dgs-training-one-take.gif"
+      },
+      "poster": {
+        "bytes": 309136,
+        "sha256": "6fb8700c47bbb7815aa454c1ab7aa761b58d6fafc57af0899a9b0a118b0ad693",
+        "dimensions": [
+          800,
+          500
+        ],
+        "imageFromLastCapturedFrame": true,
+        "path": "docs/images/gsw-2dgs-training-one-take-poster.png"
+      },
+      "activeTaskPreviewFrameCount": 516
+    }
+  ],
+  "noQualityOrSpeedBenchmark": true
+}

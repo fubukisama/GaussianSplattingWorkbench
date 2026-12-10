@@ -45,27 +45,40 @@
 
 ## 看它实际运行
 
-**从训练成形到操作模型。** 先看 3DGS 和 2DGS 在真实训练中逐渐出现轮廓与颜色，再看原生界面里的缩放、绕转和平移、按源坐标导出 PLY，以及移动模型后撤销回原位。
+**从开始训练到保存，全程显示 GSW 主窗口。** 3DGS 和 2DGS 各用一条连续录屏，展示用合成数据启动真实训练、模型在任务预览中逐渐成形，以及训练完成后保存工程。没有切镜或拼接。
+
+### 3D 高斯泼溅（3DGS）
 
 <p align="center">
-  <a href="docs/media/gsw-live-training-formation.mp4">
+  <a href="docs/media/gsw-3dgs-training-one-take.mp4">
     <picture>
-      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-feature-tour-poster.png">
-      <img src="docs/images/gsw-feature-tour.gif" width="720" alt="真实 3DGS 和 2DGS 训练成形，随后展示原生缩放、绕转、平移、PLY 导出、移动和撤销">
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-3dgs-training-one-take-poster.png">
+      <img src="docs/images/gsw-3dgs-training-one-take.gif" width="800" alt="完整 GSW 主窗口中 3DGS 从开始训练、模型实时成形到保存的连续实录">
     </picture>
   </a>
 </p>
 
-[完整训练 · 58 秒](docs/media/gsw-live-training-formation.mp4) · [原生操作实录 · 73 秒](docs/media/gsw-native-operation.en.mp4) · [动图章节与来源](docs/media/README.md#feature-tour)
+[观看 3DGS 完整录屏（MP4）](docs/media/gsw-3dgs-training-one-take.mp4)
 
-<sub>69.5 秒动图以固定 50 FPS 播放。前 36 秒是真实训练中的渲染更新，后半段是在早期原生版里操作已保存结果的实录，不是实时训练。</sub>
+### 2D 高斯泼溅（2DGS）
+
+<p align="center">
+  <a href="docs/media/gsw-2dgs-training-one-take.mp4">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-2dgs-training-one-take-poster.png">
+      <img src="docs/images/gsw-2dgs-training-one-take.gif" width="800" alt="完整 GSW 主窗口中 2DGS 从开始训练、模型实时成形到保存的连续实录">
+    </picture>
+  </a>
+</p>
+
+[观看 2DGS 完整录屏（MP4）](docs/media/gsw-2dgs-training-one-take.mp4) · [录制设置与来源](docs/media/README.md#native-training-in-one-take)
+
+<sub>动图以 50 FPS 播放，不补帧；MP4 保留实际采集时间。合成场景演示不用于比较速度或质量。</sub>
 
 <details>
-<summary>字幕与早期示例</summary>
+<summary>早期操作实录与训练资料</summary>
 
-[训练中文字幕](docs/media/gsw-live-training-formation.zh-CN.srt) · [操作中文字幕](docs/media/gsw-native-operation.zh-CN.srt) · [早期操作动图](docs/media/gsw-native-preview.zh-CN.gif)
-
-[早期训练阶段说明 · 35 秒](docs/media/gsw-generation-workflow.mp4) · [中文字幕](docs/media/gsw-generation-workflow.zh-CN.srt) · [早期训练素材来源](docs/media/README.md#generation-workflow-film)
+[对已保存模型的窗口操作](docs/media/gsw-native-operation.en.mp4) · [中文字幕](docs/media/gsw-native-operation.zh-CN.srt) · [早期操作选段](docs/media/gsw-native-preview.zh-CN.gif) · [早期训练素材](docs/media/README.md#live-training-formation)
 
 </details>
 

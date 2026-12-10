@@ -2,6 +2,20 @@
 
 <div lang="en">
 
+## Native training in one take
+
+[3DGS full-window recording](gsw-3dgs-training-one-take.mp4) · [2DGS full-window recording](gsw-2dgs-training-one-take.mp4) · [Capture and file hashes](gsw-training-one-take-evidence.json).
+
+Each recording starts before the native training action, shows the actual Task Preview and training progress in the complete GSW main window, then shows the final PLY attached to the project and the project being saved. The separate 43.51-second and 71.393-second recordings have no cuts, added overlays, synthetic UI, or archive playback. Both independent jobs ran 4,200 iterations on the same original synthetic fixture: 30 views, 24 used for training, locked cameras, and a random 12,000-Gaussian initialization.
+
+The recordings use a private GSW instance built from the linked native source with a capture entry point. In the 2DGS recording only, a private copy of the worker adapter preserves the original preview metadata across status serialization. The regular application still validates and displays the actual observations. The change was not applied to the installed software or published as a product fix. See the capture evidence for the exact source and hashes.
+
+The silent MP4s preserve all captured frames and their real presentation times; the separate GIFs use a 20 ms playback grid without interpolating any frames. Both show the entire main-window client area throughout. These are workflow recordings, not speed, quality or physical-accuracy benchmarks.
+
+<p lang="zh-CN">3DGS 和 2DGS 分别从开始训练连续录到保存工程，过程中保留完整 GSW 主窗口和实际任务预览。2DGS 使用录制专用后端副本传递原始预览校验信息，不修改已安装软件或训练算法。</p>
+
+<p lang="ja">3DGS と 2DGS を別々に、学習の開始からプロジェクトの保存まで、メインウィンドウ全体をワンカットで収録しています。2DGS の収録では、専用のワーカーコピーでプレビューの元の検証情報を保持しました。インストール済みのアプリと学習アルゴリズムは変更していません。</p>
+
 ## Feature tour
 
 [69.5-second GIF at 50 FPS](../images/gsw-feature-tour.gif) · [Source ranges and hashes](gsw-feature-tour-evidence.json).

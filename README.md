@@ -45,27 +45,40 @@
 
 ## Watch it in action
 
-**From training to editing.** Watch 3DGS and 2DGS gain shape during real training, then see zoom, orbit and pan, source-coordinate PLY export, and moving a model followed by Undo.
+**Two real training runs, recorded in the full GSW window.** Watch each synthetic scene from Start Training, through the model taking shape in Task Preview, to the completed model and saved project. Each recording is one uninterrupted take.
+
+### 3D Gaussian Splatting
 
 <p align="center">
-  <a href="docs/media/gsw-live-training-formation.mp4">
+  <a href="docs/media/gsw-3dgs-training-one-take.mp4">
     <picture>
-      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-feature-tour-poster.png">
-      <img src="docs/images/gsw-feature-tour.gif" width="720" alt="Real 3DGS and 2DGS training followed by native zoom, orbit, pan, PLY export, move and undo">
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-3dgs-training-one-take-poster.png">
+      <img src="docs/images/gsw-3dgs-training-one-take.gif" width="800" alt="Complete GSW main window during a single 3DGS training take from start through live task preview and saving">
     </picture>
   </a>
 </p>
 
-[Full training · 58 seconds](docs/media/gsw-live-training-formation.mp4) · [Native operation recording · 73 seconds](docs/media/gsw-native-operation.en.mp4) · [Preview chapters and source](docs/media/README.md#feature-tour)
+[Full 3DGS recording (MP4)](docs/media/gsw-3dgs-training-one-take.mp4)
 
-<sub>The 69.5-second GIF plays at a fixed 50 FPS. The first 36 seconds show actual training renderer updates; the second chapter shows earlier native software operating on saved results, not live training.</sub>
+### 2D Gaussian Splatting
+
+<p align="center">
+  <a href="docs/media/gsw-2dgs-training-one-take.mp4">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-2dgs-training-one-take-poster.png">
+      <img src="docs/images/gsw-2dgs-training-one-take.gif" width="800" alt="Complete GSW main window during a single 2DGS training take from start through live task preview and saving">
+    </picture>
+  </a>
+</p>
+
+[Full 2DGS recording (MP4)](docs/media/gsw-2dgs-training-one-take.mp4) · [Recording setup and source](docs/media/README.md#native-training-in-one-take)
+
+<sub>Each GIF plays at 50 FPS without interpolating new frames; the MP4s keep the actual captured timing. These synthetic demonstrations are not speed or quality benchmarks.</sub>
 
 <details>
-<summary>Subtitles and earlier examples</summary>
+<summary>Earlier operation recording and training material</summary>
 
-[Training subtitles](docs/media/gsw-live-training-formation.en.srt) · [Operation subtitles](docs/media/gsw-native-operation.en.srt) · [Earlier native GIF](docs/media/gsw-native-preview.en.gif)
-
-[Earlier training-stage explainer · 35 seconds](docs/media/gsw-generation-workflow.mp4) · [Subtitles](docs/media/gsw-generation-workflow.en.srt) · [Earlier training capture notes](docs/media/README.md#generation-workflow-film)
+[Window walkthrough on saved models](docs/media/gsw-native-operation.en.mp4) · [Subtitles](docs/media/gsw-native-operation.en.srt) · [Earlier operation excerpts](docs/media/gsw-native-preview.en.gif) · [Earlier training footage](docs/media/README.md#live-training-formation)
 
 </details>
 

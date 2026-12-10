@@ -2,6 +2,10 @@
 
 # README visual assets
 
+## Native training in one take
+
+[3DGS](gsw-3dgs-training-one-take.gif) and [2DGS](gsw-2dgs-training-one-take.gif) are separate 50 FPS GIFs that show each complete native training take, from Start through saving. Reduced-motion captures show the saved results: [3DGS](gsw-3dgs-training-one-take-poster.png) and [2DGS](gsw-2dgs-training-one-take-poster.png). See the [single-take recordings and capture notes](../media/README.md#native-training-in-one-take).
+
 ## Feature tour
 
 The [69.5-second, fixed 50 FPS GIF](gsw-feature-tour.gif) begins with actual training renders and then shows real operation in an earlier native build. The [same-aspect still](gsw-feature-tour-poster.png) serves viewers who prefer reduced motion. See the [chapter guide and source hashes](../media/README.md#feature-tour).

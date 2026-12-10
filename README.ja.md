@@ -45,27 +45,40 @@
 
 ## 実際の操作を見る
 
-**学習からモデルの編集まで。** 3DGS と 2DGS の学習でシーンが形になる過程に加え、ズーム・回転・パン、元の座標での PLY 出力、モデルの移動と取り消しを確認できます。
+**学習の開始から保存まで、GSW のメインウィンドウを全体表示。** 3DGS と 2DGS を別々に実行し、合成データで学習を開始してから、タスクプレビューでモデルが形になり、プロジェクトを保存するまでをそれぞれワンカットで収録しました。
+
+### 3D Gaussian Splatting（3DGS）
 
 <p align="center">
-  <a href="docs/media/gsw-live-training-formation.mp4">
+  <a href="docs/media/gsw-3dgs-training-one-take.mp4">
     <picture>
-      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-feature-tour-poster.png">
-      <img src="docs/images/gsw-feature-tour.gif" width="720" alt="3DGS と 2DGS の実際の学習の後にズーム、回転、パン、PLY 出力、移動と取り消しを表示">
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-3dgs-training-one-take-poster.png">
+      <img src="docs/images/gsw-3dgs-training-one-take.gif" width="800" alt="GSW のメインウィンドウ全体で見る 3DGS の学習開始、モデルのプレビュー、保存の連続録画">
     </picture>
   </a>
 </p>
 
-[学習過程の全編 · 58 秒](docs/media/gsw-live-training-formation.mp4) · [ネイティブ操作の録画 · 73 秒](docs/media/gsw-native-operation.en.mp4) · [プレビューの章と出典](docs/media/README.md#feature-tour)
+[3DGS の全編を見る（MP4）](docs/media/gsw-3dgs-training-one-take.mp4)
 
-<sub>69.5 秒の GIF は固定 50 FPS です。最初の 36 秒は学習中の描画で、後半は保存済みの結果を以前のネイティブ版で操作した録画です。</sub>
+### 2D Gaussian Splatting（2DGS）
+
+<p align="center">
+  <a href="docs/media/gsw-2dgs-training-one-take.mp4">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-2dgs-training-one-take-poster.png">
+      <img src="docs/images/gsw-2dgs-training-one-take.gif" width="800" alt="GSW のメインウィンドウ全体で見る 2DGS の学習開始、モデルのプレビュー、保存の連続録画">
+    </picture>
+  </a>
+</p>
+
+[2DGS の全編を見る（MP4）](docs/media/gsw-2dgs-training-one-take.mp4) · [収録条件と出典](docs/media/README.md#native-training-in-one-take)
+
+<sub>GIF はフレームを補間せず 50 FPS で再生します。MP4 は実際の収録時刻を保持しています。合成シーンのデモであり、速度や品質のベンチマークではありません。</sub>
 
 <details>
-<summary>字幕と以前の例</summary>
+<summary>以前の操作録画と学習資料</summary>
 
-[学習の日本語字幕](docs/media/gsw-live-training-formation.ja.srt) · [操作の日本語字幕](docs/media/gsw-native-operation.ja.srt) · [以前の操作 GIF](docs/media/gsw-native-preview.ja.gif)
-
-[以前の学習段階の解説 · 35 秒](docs/media/gsw-generation-workflow.mp4) · [日本語字幕](docs/media/gsw-generation-workflow.ja.srt) · [以前の素材と収録方法](docs/media/README.md#generation-workflow-film)
+[保存済みモデルの操作録画](docs/media/gsw-native-operation.en.mp4) · [日本語字幕](docs/media/gsw-native-operation.ja.srt) · [以前の操作抜粋](docs/media/gsw-native-preview.ja.gif) · [以前の学習素材](docs/media/README.md#live-training-formation)
 
 </details>
 
