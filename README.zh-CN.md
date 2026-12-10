@@ -75,6 +75,21 @@
 
 <sub>动图以 50 FPS 播放，只保留或重复真实采集的帧，不做插帧。点击 MP4 可观看更清晰的原速录像。</sub>
 
+### 操作同一个机器人模型
+
+用上面训练保存的同一个 3DGS 机器人演示：绕转、平移和缩放视角，切换高斯与点云显示，移动模型后撤销，最后导出 PLY。操作在独立工程中录制，没有重新训练。
+
+<p align="center">
+  <a href="docs/media/gsw-robot-model-operations.mp4">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-robot-model-operations-poster.png">
+      <img src="docs/images/gsw-robot-model-operations.gif" width="800" alt="完整 GSW 界面中对同一个机器人的绕转、平移、缩放、点云切换、移动与撤销、PLY 导出">
+    </picture>
+  </a>
+</p>
+
+[观看完整操作录屏（MP4）](docs/media/gsw-robot-model-operations.mp4) · [操作章节与来源](docs/media/README.md#operate-the-same-robot)
+
 <details>
 <summary>早期操作实录与训练资料</summary>
 

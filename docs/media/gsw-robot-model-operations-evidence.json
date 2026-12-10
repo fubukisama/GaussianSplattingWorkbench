@@ -1,0 +1,147 @@
+{
+  "schema": "gsw.readme.same_robot_operations/1",
+  "recordingDateLocal": "2026-12-10",
+  "nativeSourceCommit": "41250876c9fa68e8d45e73510ae4b0c632b5cd23",
+  "recordingApplicationSha256": "28bdc939f92c21eb91fad9691094e6ab9c63c60804654aac1c2f855df7b8a2c4",
+  "captureEventsSha256": "9a8dccd10d8f00103bc2cf44182d966a36d134b06d8bb5c409299499a4ef6d81",
+  "model": {
+    "backend": "3dgs",
+    "gaussians": 92174,
+    "sourcePlySha256": "976c67032e25fb07db24517234e1a2dfd2f0addab02f3be613ab87edf5c4640d",
+    "sourceCamerasSha256": "a599afa8040177b6e25c118b4b8454120afa99d8fb802d366824a720ae83e5c5",
+    "publishedTrainingEvidence": "gsw-photos-to-model-evidence.json",
+    "newTraining": false
+  },
+  "operations": {
+    "firstFrameToEventSeconds": {
+      "orbit-start": 2.406,
+      "orbit-verified": 5.661,
+      "pan-start": 7.309,
+      "pan-verified": 10.133,
+      "zoom-out": 11.797,
+      "zoom-verified": 13.303,
+      "point-view-verified": 14.879,
+      "gaussian-view-restored": 17.454,
+      "model-move-before": 19.554,
+      "numeric-move-verified": 22.397,
+      "undo-verified": 24.939,
+      "ply-export-dialog-visible": 27.811,
+      "export-confirm-activation": 30.939,
+      "export-output-created": 32.014
+    },
+    "transform": {
+      "before": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "moved": {
+        "translation": [
+          2,
+          0,
+          0
+        ],
+        "rotation": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "undone": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "translationUnits": "scene units, not physical scale"
+    },
+    "plyExport": {
+      "coordinateMode": "source",
+      "vertices": 92174,
+      "sourcePayloadAndSchemaIdentical": true,
+      "outputSha256": "976c67032e25fb07db24517234e1a2dfd2f0addab02f3be613ab87edf5c4640d",
+      "bytes": 22860682
+    }
+  },
+  "capture": {
+    "fullWindowClientArea": true,
+    "rawDimensions": [
+      2160,
+      1350
+    ],
+    "frames": 241,
+    "uncut": true,
+    "spliced": false,
+    "composited": false,
+    "realNativeDialog": true,
+    "ownedNonInputDesktop": true,
+    "newCudaTraining": false
+  },
+  "mp4": {
+    "bytes": 3118597,
+    "sha256": "c5f5949cced9e1381a87235cc4f75029d15974b393d584cd284c8c8fb9f9e8c3",
+    "dimensions": [
+      1728,
+      1080
+    ],
+    "frames": 241,
+    "durationSeconds": 35.676,
+    "timestampsMatchCapture": true,
+    "path": "docs/media/gsw-robot-model-operations.mp4"
+  },
+  "gif": {
+    "bytes": 2829521,
+    "sha256": "c11f2bdade5c6a811c886071342bafb8cc85e962a4b7ab568ffde40280920ffe",
+    "dimensions": [
+      800,
+      500
+    ],
+    "durationSeconds": 35.68,
+    "frames": 1784,
+    "fps": 50,
+    "capturedSourceFramesRepresented": 241,
+    "noInterpolatedFrames": true,
+    "path": "docs/images/gsw-robot-model-operations.gif"
+  },
+  "poster": {
+    "bytes": 338811,
+    "sha256": "84400d3b9b354d8ec72ed68216c62e1a73a9f33c78cb27d2ddeb1f1841790ed3",
+    "dimensions": [
+      800,
+      500
+    ],
+    "imageFromLastCapturedFrame": true,
+    "path": "docs/images/gsw-robot-model-operations-poster.png"
+  }
+}

@@ -6,6 +6,10 @@
 
 [3DGS GIF](gsw-3dgs-photos-to-model.gif) and [2DGS GIF](gsw-2dgs-photos-to-model.gif) show the full GSW window from the photo picker through a fresh COLMAP reconstruction, live training preview, and project save. The reduced-motion [3DGS still](gsw-3dgs-photos-to-model-poster.png) and [2DGS still](gsw-2dgs-photos-to-model-poster.png) are captured after saving. See the [original-time videos and the capture notes](../media/README.md#photos-to-model-in-one-take).
 
+## Operate the same robot
+
+The [operation GIF](gsw-robot-model-operations.gif) and its [reduced-motion still](gsw-robot-model-operations-poster.png) come from one full-window take using the 3DGS result above. The [chapter guide](../media/README.md#operate-the-same-robot) links the original-time MP4 and records the actual navigation, display switch, move, undo and source-coordinate PLY export.
+
 ## Native training in one take
 
 [3DGS](gsw-3dgs-training-one-take.gif) and [2DGS](gsw-2dgs-training-one-take.gif) are separate 50 FPS GIFs that show each complete native training take, from Start through saving. Reduced-motion captures show the saved results: [3DGS](gsw-3dgs-training-one-take-poster.png) and [2DGS](gsw-2dgs-training-one-take-poster.png). See the [single-take recordings and capture notes](../media/README.md#native-training-in-one-take).

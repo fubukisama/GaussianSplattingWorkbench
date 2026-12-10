@@ -75,6 +75,21 @@
 
 <sub>The 50 FPS GIFs hold captured frames as needed without generating new ones. Open an MP4 for the larger recording with the original timing.</sub>
 
+### Inspect, edit and export the same robot
+
+Orbit, pan and zoom, switch between Gaussian and point-cloud views, move the robot and undo, then export the PLY. This is the same 3DGS model saved above, opened in a separate project for the walkthrough.
+
+<p align="center">
+  <a href="docs/media/gsw-robot-model-operations.mp4">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-robot-model-operations-poster.png">
+      <img src="docs/images/gsw-robot-model-operations.gif" width="800" alt="Full GSW window: orbit, pan and zoom the same robot, switch to point-cloud view, move and undo, then export the PLY">
+    </picture>
+  </a>
+</p>
+
+[Full operation recording (MP4)](docs/media/gsw-robot-model-operations.mp4) · [Chapters and source](docs/media/README.md#operate-the-same-robot)
+
 <details>
 <summary>Earlier operation recording and training material</summary>
 

@@ -14,6 +14,24 @@ The recorder uses an isolated build linked to the native GSW application. The na
 
 <p lang="ja">各録画は空のプロジェクトに同じ 16 枚の合成写真を取り込むところから始まります。カメラ姿勢と疎な点群をそれぞれ計算し、新規学習のプレビューから、生成した PLY を含むプロジェクトの保存まで、GSW のウィンドウ全体を収録しています。</p>
 
+## Operate the same robot
+
+[Full operation MP4](gsw-robot-model-operations.mp4) · [50 FPS GIF](../images/gsw-robot-model-operations.gif) · [Source and export evidence](gsw-robot-model-operations-evidence.json)
+
+The walkthrough opens the exact 3DGS PLY from the [photos-to-model recording](#photos-to-model-in-one-take) in a separate project. It is one continuous full-window take, without new training, cuts, or compositing. The silent MP4 preserves the real capture timing; the GIF holds the same recorded states without interpolating motion.
+
+| Approximate time | Action |
+|---|---|
+| 00:02–00:07 | Orbit around the robot. |
+| 00:07–00:15 | Pan the view and zoom out and back in. |
+| 00:15–00:19 | Switch from Gaussians to points and back. |
+| 00:19–00:27 | Move along X by two scene units and undo to the exact original pose. |
+| 00:27–00:35 | Export a new PLY in the source coordinates. Its bytes match the input model. |
+
+<p lang="zh-CN">使用上一段生成实录保存的同一份 3DGS 机器人。绕转、平移、缩放、切换显示、移动与撤销、导出均为实际操作。位移采用未标定的场景单位，导出不改原文件。</p>
+
+<p lang="ja">生成動画で保存した同じ 3DGS のロボットを使い、視点操作、表示切り替え、移動と取り消し、PLY 出力を実演します。移動量は実寸を示すものではなく、出力時に元のファイルは変更しません。</p>
+
 ## Native training in one take
 
 [3DGS full-window recording](gsw-3dgs-training-one-take.mp4) · [2DGS full-window recording](gsw-2dgs-training-one-take.mp4) · [Capture and file hashes](gsw-training-one-take-evidence.json).

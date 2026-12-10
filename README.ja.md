@@ -75,6 +75,21 @@
 
 <sub>GIF は実際に収録したフレームを保持し、補間せず 50 FPS で再生します。MP4 では、より高い解像度で収録時と同じ速さの映像をご覧いただけます。</sub>
 
+### 同じロボットの表示・編集・出力
+
+上の学習で保存した 3DGS のロボットを別のプロジェクトで開き、視点の回転・パン・ズーム、ガウス表示と点群表示の切り替え、モデルの移動と取り消し、PLY 出力までを実演します。再学習は行っていません。
+
+<p align="center">
+  <a href="docs/media/gsw-robot-model-operations.mp4">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/gsw-robot-model-operations-poster.png">
+      <img src="docs/images/gsw-robot-model-operations.gif" width="800" alt="同じロボットを使った GSW の全画面録画：視点操作、点群表示、モデルの移動と取り消し、PLY 出力">
+    </picture>
+  </a>
+</p>
+
+[操作の全編を見る（MP4）](docs/media/gsw-robot-model-operations.mp4) · [操作の目次と出典](docs/media/README.md#operate-the-same-robot)
+
 <details>
 <summary>以前の操作録画と学習資料</summary>
 
