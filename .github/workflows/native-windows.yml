@@ -8,6 +8,11 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      codeql_recheck_run:
+        description: Failed Native Windows run ID; owner-only exact-source CodeQL recheck
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -16,6 +21,7 @@ jobs:
   scope:
     # Do not pre-filter by paths: use the complete checked-out Git difference,
     # even when GitHub's workflow path-filter list would be truncated.
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.codeql_recheck_run == '' }}
     uses: ./.github/workflows/native-ci-scope.yml
     with:
       verify_contracts: true
@@ -195,23 +201,67 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  codeql-recheck-context:
+    name: Bind retained Windows checks to the exact CodeQL source
+    # Fail explicitly in the read-only admission job instead of making an
+    # unauthorized retry look like a successful (skipped) workflow.
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.codeql_recheck_run != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    outputs:
+      source: ${{ steps.bind.outputs.source }}
+      tree: ${{ steps.bind.outputs.tree }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Bind the failed run and retained Windows jobs
+        id: bind
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GSW_CODEQL_RECHECK_RUN: ${{ inputs.codeql_recheck_run }}
+        run: python3 -I -B .github/scripts/verify_native_codeql_recheck.py admit
+
   native-codeql:
     name: Native C++ CodeQL
-    needs: scope
+    needs: [scope, codeql-recheck-context]
     if: >-
-      needs.scope.outputs.lane == 'full' && (
-      github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'pull_request' && github.base_ref == 'main') ||
-      (github.event_name != 'pull_request' && github.ref == 'refs/heads/main'))
+      !cancelled() && (
+      needs.codeql-recheck-context.result == 'success' ||
+      (needs.scope.result == 'success' && needs.scope.outputs.lane == 'full' && (
+        github.event_name == 'workflow_dispatch' ||
+        (github.event_name == 'pull_request' && github.base_ref == 'main') ||
+        (github.event_name != 'pull_request' && github.ref == 'refs/heads/main'))))
     runs-on: windows-2022
     timeout-minutes: 150
     permissions:
       contents: read
       actions: read
       security-events: write
+    outputs:
+      sarif_id: ${{ steps.native-analysis.outputs.sarif-id }}
     steps:
       - name: Checkout source
         uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.codeql-recheck-context.outputs.source }}
+      - name: Verify exact CodeQL retry checkout
+        if: needs.codeql-recheck-context.result == 'success'
+        shell: pwsh
+        env:
+          GSW_RECHECK_SOURCE: ${{ needs.codeql-recheck-context.outputs.source }}
+          GSW_RECHECK_TREE: ${{ needs.codeql-recheck-context.outputs.tree }}
+        run: |
+          $source = (git rev-parse HEAD).Trim()
+          $tree = (git rev-parse 'HEAD^{tree}').Trim()
+          if ($source -cne $env:GSW_RECHECK_SOURCE -or $tree -cne $env:GSW_RECHECK_TREE -or
+              @(git status --porcelain).Count -ne 0) {
+            throw 'Exact CodeQL retry checkout does not match the retained app source.'
+          }
       - name: Install Qt 6.8
         uses: jurplel/install-qt-action@v4
         with:
@@ -262,14 +312,19 @@ jobs:
         id: native-build
         timeout-minutes: 75
         shell: pwsh
-        # Test per-source compiler invocations with a global cap, retaining the
-        # full target set and deadline; this is not a timeout/coverage bypass.
+        # The full graph reached a two-slot bottleneck on a four-vCPU runner.
+        # Admit a third worker when available; preserve one CPU of headroom on
+        # the standard runner and never exceed the detected processor count.
         # https://devblogs.microsoft.com/cppblog/cpp-build-throughput-investigation-and-tune-up/
         env:
           UseMultiToolTask: "true"
           EnforceProcessCountAcrossBuilds: "true"
-          CL_MPCount: "2"
-        run: ./scripts/trace_native_ci_build.ps1 -BuildDirectory native/build-codeql -TraceDirectory native/codeql-build-trace/attempt-${{ github.run_attempt }}
+        run: |
+          $logical = [Environment]::ProcessorCount
+          $env:CL_MPCount = [string][Math]::Min(3, $logical)
+          Write-Host "CodeQL all-target compile: logical processors=$logical; global compiler slots=$env:CL_MPCount"
+          ./scripts/trace_native_ci_build.ps1 -BuildDirectory native/build-codeql -TraceDirectory native/codeql-build-trace/attempt-${{ github.run_attempt }}
+          exit $LASTEXITCODE
       - name: Upload native analysis build progress trace
         if: always()
         uses: actions/upload-artifact@v7
@@ -279,11 +334,43 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - name: Analyze native C++ code
+        id: native-analysis
         if: ${{ !cancelled() && steps.native-codeql.outcome == 'success' && steps.native-build.outcome == 'success' }}
         timeout-minutes: 20
         uses: github/codeql-action/analyze@v4
         with:
           category: /native/c-cpp
+          ref: ${{ needs.codeql-recheck-context.result == 'success' && github.ref || '' }}
+          sha: ${{ needs.codeql-recheck-context.outputs.source }}
+
+  codeql-recheck-acceptance:
+    name: Full Windows acceptance (exact-source CodeQL recheck)
+    if: ${{ !cancelled() && needs.codeql-recheck-context.result == 'success' && needs.native-codeql.result == 'success' }}
+    needs: [codeql-recheck-context, native-codeql]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      security-events: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check retained Windows jobs and processed CodeQL scan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GSW_CODEQL_RECHECK_RUN: ${{ inputs.codeql_recheck_run }}
+          GSW_RECHECK_SARIF_ID: ${{ needs.native-codeql.outputs.sarif_id }}
+        run: python3 -I -B .github/scripts/verify_native_codeql_recheck.py seal
+      - name: Retain exact-source evidence without rewriting the original run
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-codeql-recheck-evidence
+          path: ${{ runner.temp }}/gsw-codeql-recheck/full-windows-recheck.json
+          if-no-files-found: error
+          retention-days: 14
 
   build:
     name: ${{ needs.scope.outputs.lane == 'scoped-ui' && 'Qt 6 scoped UI preview' || 'Qt 6 native preview' }}
