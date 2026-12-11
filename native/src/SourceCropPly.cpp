@@ -137,7 +137,7 @@ void cropPly(const Request &r,const QDir &out,Partition &b,const Progress &progr
     const auto stem=b.stem(it.key());QFile tile(out.filePath(stem+".ply"));require(tile.open(QIODevice::WriteOnly|QIODevice::NewOnly),io());
     for(qsizetype i=0;i<h.lines.size();++i){QByteArray line=h.lines[i];
       if(i==h.countLine)line="element vertex "+QByteArray::number(it->count)+(line.endsWith("\r\n")?"\r\n":"\n");
-      if(i==h.e57Line){auto m=h.embeddedStation;m["pointCount"]=it->count;m["validIntensityCount"]=it->validIntensity;
+      if(i==h.e57Line){auto m=h.embeddedStation;m["pointCount"]=it->count;m["validIntensityCount"]=it->validIntensity;m["cropTile"]=stem+".ply";
         line="comment gsw_e57_station "+QJsonDocument(m).toJson(QJsonDocument::Compact).toBase64()+'\n';}
       require(tile.write(line)==line.size(),io());
     }

@@ -123,7 +123,9 @@ void MainWindow::openSourceCloudCrop(){
     for(const auto &v:rows){const auto t=v.toObject();SceneObject o;const auto name=t["file"].toString();o.vertexCount=t["count"].toInteger();o.intensityView=parent.intensityView;
       if(t.contains("working")){o.path=dir.filePath(t["working"].toString());o.lasCloud=t["lasCloud"].toObject();}
       else {o.path=dir.filePath("tiles/"+name);o.e57Station=parent.e57Station;o.textCloud=parent.textCloud;
-        for(auto *m:{&o.e57Station,&o.textCloud}){if(m->isEmpty())continue;(*m)["name"]=name;(*m)["pointCount"]=o.vertexCount;(*m)["validIntensityCount"]=t["validIntensityCount"];
+        for(auto *m:{&o.e57Station,&o.textCloud}){if(m->isEmpty())continue;
+          if(m==&o.e57Station)(*m)["cropTile"]=name;else (*m)["name"]=name;
+          (*m)["pointCount"]=o.vertexCount;(*m)["validIntensityCount"]=t["validIntensityCount"];
           if(m==&o.textCloud){(*m)["validColorCount"]=t["validColorCount"];m->remove("intensityRange");if(t.contains("intensityRange"))(*m)["intensityRange"]=t["intensityRange"];}}
       }additions.append(o);}
     QString err;

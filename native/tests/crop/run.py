@@ -47,7 +47,8 @@ def main(mode,exe):
             assert len(row)==1 and np.allclose([row[k][0] for k in ("x","y","z")],[650006.125,4500002.25,102.],rtol=0,atol=1.e-8)
             assert [row[k][0] for k in ("red","green","blue","intensity","e57_intensity_valid")]==[32,78,229,12.125,1]
             embedded=json.loads(base64.b64decode(next(s.split(" ",1)[1] for s in st.comments if s.startswith("gsw_e57_station "))))
-            assert embedded["pointCount"]==embedded["validIntensityCount"]==1 and embedded["rotationWxyz"]==w["station"]["rotationWxyz"] and embedded["translationMetres"]==w["station"]["translationMetres"]==[650008.125,4500001.25,101.5]
+            assert embedded==w["station"] and embedded["name"]=="東站" and embedded["cropTile"]=="crop.ply"
+            assert embedded["pointCount"]==embedded["validIntensityCount"]==1 and embedded["translationMetres"]==[650008.125,4500001.25,101.5]
             tx=PlyData.read(str(out/"text-cropped.ply"))["vertex"].data;orig=PlyData.read(str(out/"text-original.ply"))["vertex"].data
             assert tx.tobytes()==orig[:2].tobytes() and tx["intensity_valid"].tolist()==[1,0] and tx["intensity"][0]==0 and tx["text_red"].tolist()==[65535,31]
             raw=(out/"off-sample/crop.ply").read_bytes().split(b"end_header\n",1)[1]

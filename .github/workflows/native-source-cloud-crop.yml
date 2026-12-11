@@ -51,8 +51,13 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
-          python -I -B -m pip install --only-binary=:all: --no-deps --no-compile --target $env:GSW_LAS_QA_SITE plyfile==1.1.3
-          if($LASTEXITCODE){throw 'PLY reader unavailable'}
+          python -I -B -m pip install --only-binary=:all: --no-deps --no-compile --target $env:GSW_LAS_QA_SITE plyfile==1.1.3 'Pillow>=9.5'
+          if($LASTEXITCODE){throw 'PLY or framebuffer reader unavailable'}
+          # CMake checks the framebuffer reader before generating any targets.
+          # Use the same isolated non-system site for configuration and CTest.
+          $env:PYTHONPATH=$env:GSW_LAS_QA_SITE
+          python -B -c "import numpy,laspy,plyfile; from PIL import Image"
+          if($LASTEXITCODE){throw 'Configured Python lacks the independent point or framebuffer readers'}
           $deps=Join-Path $env:GSW_LAS_QA_TMP 'native-deps'
           & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows-static-md zstd:x64-windows-static-md libe57format:x64-windows-static-md "--x-install-root=$deps/installed" "--x-buildtrees-root=$deps/buildtrees" "--x-packages-root=$deps/packages" "--downloads-root=$deps/downloads"
           if($LASTEXITCODE){throw 'Native dependencies unavailable'}

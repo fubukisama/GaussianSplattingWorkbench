@@ -20,7 +20,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 ## 2026-12-12
 
 - **在场景中对照整张相机照片。** 单击「显示相机」旁的「显示照片」，或按 **Ctrl+Shift+I**。默认整张参考照片随场景缩放、绕转；放到模型后方时，前面的模型仍然可见。只想看有深度支持的区域，可用右侧箭头选「严格表面投影」。没有可靠深度的部分仅供目视对照，不用于测量。两种模式都不会自动移动相机，也不改动或重训 3DGS／2DGS 模型。[视口实现](native/src/NativeViewport.cpp) [此前的严格表面叠加实现](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/5d2fb76acaeee2a317fb636a6aab00375ae3729a)。
-- **原始点云分块裁剪。** 在「场景 → 原始点云分块裁剪…」提取一个三维区域或不重叠的网格。分页时仍逐块读取原始 PLY、LAS/LAZ 记录，排除已删除点，保留源坐标和属性。结果可加为可携带的新图层或另存到新目录；取消或失败不修改原件。原有网格及高斯编辑不变。[操作说明、限制与命令行](docs/SOURCE_CLOUD_CROP.md)。 [实现提交](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/9ce18e61a1cbf7369bb9976406860940c3d26414)。
+- **原始点云分块裁剪。** 在「场景 → 原始点云分块裁剪…」提取一个三维区域或不重叠的网格。分页时仍逐块读取原始 PLY、LAS/LAZ 记录，排除已删除点，保留源坐标和属性。结果可加为可携带的新图层或另存到新目录；取消或失败不修改原件。原有网格及高斯编辑不变。[操作说明、限制与命令行](docs/SOURCE_CLOUD_CROP.md)。 [实现提交](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/9ce18e61a1cbf7369bb9976406860940c3d26414)。 E57 分块保留原扫描站名与位姿，工程树另列分块文件名。
 
 ## 2026-12-10
 

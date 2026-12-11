@@ -8427,7 +8427,8 @@ void MainWindow::rebuildProjectTree() {
     const QString scanName=object.e57Station.value("name").toString();
     const QString title=!object.lasCloud.isEmpty()?object.lasCloud.value("name").toString():!object.textCloud.isEmpty()?object.textCloud.value("name").toString():object.e57Station.isEmpty()?QFileInfo(object.path).fileName():
       scanName.isEmpty()?QCoreApplication::translate("Workbench","扫描站 %1").arg(object.e57Station.value("index").toInt()):scanName;
-    auto *item = new QTreeWidgetItem(scene, {title});
+    const QString tile=object.e57Station.value("cropTile").toString();
+    auto *item = new QTreeWidgetItem(scene, {tile.isEmpty()?title:title+QStringLiteral(" · ")+tile});
     item->setData(0, Qt::UserRole, object.path);
     item->setData(0, Qt::UserRole + 1, QStringLiteral("scene"));
     item->setData(0, Qt::UserRole + 2, object.id);
