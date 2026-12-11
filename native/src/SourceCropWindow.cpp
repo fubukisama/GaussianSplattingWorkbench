@@ -37,7 +37,7 @@ void MainWindow::openSourceCloudCrop(){
   if(parent.path.isEmpty())return;
   const auto root=mWorkspace.rootPath();const auto opt=mViewport->modelExportOptions();const auto &coords=opt.coordinates;
   crop::Request req;req.source=QFileInfo(parent.path).absoluteFilePath();req.survey=parent.lasCloud;
-  for(const auto &layer:mViewport->modelCollectionLayers())if(layer.id==id){req.loadedBytes=layer.loadedSize;req.loadedModifiedMs=layer.loadedModifiedMs;break;}
+  const auto rev=mViewport->loadedSourceRevision();req.loadedBytes=rev[0];req.loadedModifiedMs=rev[1];
   if(!parent.pointEditKey.isEmpty()){
     req.editSourceSha256=pointEdits::boundSourceSha256(root,parent.pointEditKey,parent.vertexCount);
     if(req.editSourceSha256.isEmpty()){showError(QCoreApplication::translate("Workbench","未完成原始点云裁剪"),crop::changed());return;}
@@ -73,9 +73,12 @@ void MainWindow::openSourceCloudCrop(){
   auto *hint=new QLabel;hint->setWordWrap(true);layout->addWidget(hint);
   addTranslation(hint,AppLanguage::source("相邻分块不重叠，外边界计入。网格结果只默认显示第一块，其他块可在工程树中显示。"));
   auto *status=new QLabel;status->setWordWrap(true);layout->addWidget(status);
-  auto *buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel);layout->addWidget(buttons);
-  auto *apply=buttons->button(QDialogButtonBox::Ok);apply->setObjectName("applySourceCloudCrop");
-  addTranslation(apply,AppLanguage::source("开始裁剪"));addTranslation(buttons->button(QDialogButtonBox::Cancel),AppLanguage::source("取消"));
+  auto *buttons=new QDialogButtonBox;layout->addWidget(buttons);
+  // Qt retranslates standard buttons after AppLanguage updates bound text.
+  // An explicit accept-role button keeps our operation name in all three locales.
+  auto *apply=buttons->addButton(QString{},QDialogButtonBox::AcceptRole);apply->setObjectName("applySourceCloudCrop");
+  addTranslation(apply,AppLanguage::source("开始裁剪"));
+  addTranslation(buttons->addButton(QString{},QDialogButtonBox::RejectRole),AppLanguage::source("取消"));
   bool preview=true;QString target;
   auto valid=[&]{
     bool ok=true;req.region.outside=outside->isChecked();
@@ -95,8 +98,10 @@ void MainWindow::openSourceCloudCrop(){
   connect(buttons,&QDialogButtonBox::accepted,&box,&QDialog::accept);connect(buttons,&QDialogButtonBox::rejected,&box,&QDialog::reject);
   AppLanguage::onChanged(&box,valid);valid();const auto accepted=box.exec()==QDialog::Accepted;preview=false;mViewport->clearSourceCropPreview();
   if(!accepted||!apply->isEnabled()||!canCropSourceCloud()||mWorkspace.activeSceneId()!=id||mWorkspace.rootPath()!=root)return;
+  // Restore the action synchronously after the busy flag is rolled back,
+  // including cancellation or an early return without a document change.
+  auto refresh=qScopeGuard([this]{mSourceCloudCropAction->setEnabled(canCropSourceCloud());});
   QScopedValueRollback busy(mPointImportActive,true);
-  auto refresh=qScopeGuard([this]{QTimer::singleShot(0,this,[this]{mSourceCloudCropAction->setEnabled(canCropSourceCloud());});});
   QTemporaryDir holder(QDir(req.prepareLayers?root:QFileInfo(target).absolutePath()).filePath("cloud-crop-XXXXXX"));
   const auto fail=[&](const QString &e){showError(QCoreApplication::translate("Workbench","未完成原始点云裁剪"),e);};
   if(!holder.isValid()){fail(crop::io());return;}

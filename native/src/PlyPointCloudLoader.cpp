@@ -2502,10 +2502,9 @@ PointCloudData PlyPointCloudLoader::load(const QString &filePath,
                                qgetenv("GSW_FORCE_POINT_PAGING") == "1";
   if (!containsMeshFaces &&
       (vertexElement.count > maximumEditablePoints || forcePointPaging)) {
-    const auto &mask=resourcePolicy.savedPointDeletion;
-    if(!mask.isEmpty()&&result.hasGaussianAttributes){
-      result.error=QCoreApplication::translate("Workbench","当前预览无法应用已保存的删点，将保留工程中的删点记录。");return result;
-    }
+    // Only ordinary survey pages consume a source-order mask. Preserve the
+    // existing Gaussian preview admission/refusal path without filtering splats here.
+    const auto mask=result.hasGaussianAttributes?QBitArray{}:resourcePolicy.savedPointDeletion;
     if(loadFullResolutionPointPreview(
         file, header, vertexElement, xIndex, yIndex, zIndex, redIndex,
         greenIndex, blueIndex, sphericalHarmonicColor, coordinateMetadata,

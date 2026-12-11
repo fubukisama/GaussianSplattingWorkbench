@@ -28,13 +28,24 @@ def edges(exe,root):
             assert path.read_bytes()==h.replace(b"element vertex 9",f"element vertex {len(ids)}".encode())+b"".join(rows[i] for i in ids),path
             assert path.with_suffix(".prj").read_bytes()==prj.read_bytes()
         assert before==sha(src);result[fmt]={"idsByCell":{str(k):v for k,v in groups.items()},"sourceSha256":before}
+    for limits,grid in (("0,0,0,1,1,1","1,1,1"),("2,1,1,0,0,0","1,1,1"),(box,"4096,4096,1")):
+        missing=root/"no-result"
+        assert command(exe,src,missing,limits,grid).returncode==2 and not missing.exists()
     bad=root/"broken.ply";bad.write_bytes(h+b"".join(rows)[:-1])
     assert command(exe,bad,root/"not-published",box).returncode==2 and not (root/"not-published").exists()
     bad.write_bytes(b"ply\nformat ascii 1.0\nelement vertex 2\nproperty float x\nproperty float y\nproperty float z\nend_header\n0 0 0\n1 bad 0\n")
     assert command(exe,bad,root/"not-published",box).returncode==2 and not (root/"not-published").exists()
-    for tag,prop in (("mesh","element face 1\nproperty list uchar int vertex_indices\n"),("gaussian","property float scale_0\n")):
-        other=root/(tag+".ply");other.write_text("ply\nformat ascii 1.0\nelement vertex 1\nproperty float x\nproperty float y\nproperty float z\n"+prop+"end_header\n0 0 0 0\n")
-        assert command(exe,other,root/"not-published",box).returncode==2 and not (root/"not-published").exists()
+    originbox="-1,-1,-1,2,2,2";pos="property float x\nproperty float y\nproperty float z\n"
+    for dims in (2,3):
+        other=root/(f"gaussian-{dims}d.ply")
+        names=["opacity","f_dc_0",*(f"scale_{i}" for i in range(dims)),*(f"rot_{i}" for i in range(4))]
+        other.write_text("ply\nformat ascii 1.0\nelement vertex 1\n"+pos+"".join("property float "+n+"\n" for n in names)+"end_header\n"+" ".join(["0"]*(3+len(names)))+"\n")
+        assert command(exe,other,root/"not-published",originbox,"1,1,1").returncode==2 and not (root/"not-published").exists()
+    other=root/"mesh.ply"
+    other.write_text("ply\nformat ascii 1.0\nelement vertex 3\n"+pos+"element face 1\nproperty list uchar int vertex_indices\nend_header\n0 0 0\n1 0 0\n0 1 0\n3 0 1 2\n")
+    assert command(exe,other,root/"not-published",originbox,"1,1,1").returncode==2 and not (root/"not-published").exists()
+    custom=root/"custom-scale.ply";content=("ply\nformat ascii 1.0\nelement vertex 1\n"+pos+"property float scale_0\nend_header\n0 0 0 0.875").encode()
+    custom.write_bytes(content);dst=root/"custom";assert command(exe,custom,dst,originbox,"1,1,1").returncode==0 and (dst/"crop.ply").read_bytes()==content
     return result
 def memory(exe,root):
     stats=[]

@@ -224,6 +224,7 @@ public:
   // diagnostics, never candidate input for a source-record edit.
   [[nodiscard]] QSet<int> displayedPointPages() const {return mScene->mDisplayedPointPages;}
   [[nodiscard]] qint64 displayedPointSampleCount() const {
+    if(!mScene->visible)return 0;
     qint64 n=mScene->mRenderedPointCount;for(int id:mScene->mDisplayedPointPages)
       if(id>=0&&id<mScene->mPointCache.nodes.size())n+=mScene->mPointCache.nodes[id].pointCount;
     return n;
@@ -256,6 +257,7 @@ public:
     return mScene->mSceneCoordinates;
   }
   [[nodiscard]] QString scenePath() const { return mScene->mScenePath; }
+  [[nodiscard]] std::array<qint64,2> loadedSourceRevision() const {return {mScene->metadataSourceSize,mScene->metadataSourceModified};}
   void previewSourceCrop(const std::array<double,3> &low,const std::array<double,3> &high,const std::array<int,3> &cells){
     mCropLow=low;mCropHigh=high;mCropCells=cells;mCropPreviewSource=scenePath();update();
   }

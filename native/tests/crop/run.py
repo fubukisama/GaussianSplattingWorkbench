@@ -1,5 +1,5 @@
 """Remote-only acceptance via the actual native command, UI, and independent file decoders."""
-import hashlib,io,json,os,shutil,subprocess,sys,traceback,zipfile
+import base64,hashlib,io,json,os,shutil,subprocess,sys,traceback,zipfile,zlib
 from pathlib import Path
 base=Path(__file__).resolve().parents[3]
 sys.path.insert(0,str(base/"native/tests/las"))
@@ -32,11 +32,24 @@ def main(mode,exe):
             persist(out/"measurements.json",{"sparse":witnesses,"grid":grid,"survey":las,"memory":rss})
         else:
             inputs=root/"inputs";make_survey(inputs);make_sparse(inputs/"survey.ply")
-            before={n:sha(inputs/n) for n in ("survey.ply","points-8.laz")}
+            station=zlib.decompress(base64.b64decode((base/"native/tests/e57/stations.e57.zlib.b64").read_bytes()))
+            assert hashlib.sha256(station).hexdigest()=="a9c8555d074b7d7d5fb95b3568b927de41f07d14eece74d9ea01c9adbe3916ae"
+            (inputs/"測量.e57").write_bytes(station)
+            (inputs/"attributes.csv").write_text("x,y,z,red,green,blue,intensity\n650000.125,4500000.25,101.5,65535,257,513,0\n650001.125,4500000.25,101.5,31,65535,8192,\n650010.125,4500000.25,101.5,60000,5,9,12.5\n",encoding="utf8")
+            before={n:sha(inputs/n) for n in ("survey.ply","points-8.laz","測量.e57","attributes.csv")}
             subprocess.run([str(exe),"--smoke-test-source-cloud-crop",str(inputs),"--language","en_US","--theme","dark"],env=env,timeout=230,check=True)
             away=root/"originals-away";assert not inputs.exists() and {n:sha(away/n) for n in before}==before
             w=json.loads((out/"window.json").read_bytes())
             assert 0<w["liveLodRows"]<w["sourceRows"]==1_000_003 and w["liveLodHits"]==0 and w["cancelProgress"]>0 and w["cancelPreserved"] and w["trilingual"]
+            from plyfile import PlyData
+            import numpy as np
+            st=PlyData.read(str(out/"e57-cropped.ply"));row=st["vertex"].data
+            assert len(row)==1 and np.allclose([row[k][0] for k in ("x","y","z")],[650006.125,4500002.25,102.],rtol=0,atol=1.e-8)
+            assert [row[k][0] for k in ("red","green","blue","intensity","e57_intensity_valid")]==[32,78,229,12.125,1]
+            embedded=json.loads(base64.b64decode(next(s.split(" ",1)[1] for s in st.comments if s.startswith("gsw_e57_station "))))
+            assert embedded["pointCount"]==embedded["validIntensityCount"]==1 and embedded["rotationWxyz"]==w["station"]["rotationWxyz"] and embedded["translationMetres"]==w["station"]["translationMetres"]==[650008.125,4500001.25,101.5]
+            tx=PlyData.read(str(out/"text-cropped.ply"))["vertex"].data;orig=PlyData.read(str(out/"text-original.ply"))["vertex"].data
+            assert tx.tobytes()==orig[:2].tobytes() and tx["intensity_valid"].tolist()==[1,0] and tx["intensity"][0]==0 and tx["text_red"].tolist()==[65535,31]
             raw=(out/"off-sample/crop.ply").read_bytes().split(b"end_header\n",1)[1]
             assert raw==b"".join(ROW.pack(LOW,Y,-1.,i,i%65536,i%31) for i in (12345,987651)),raw[:80].hex()
             ref=away/"points-8.laz";shutil.copy2(ref,out/"original.laz")

@@ -102,7 +102,9 @@ window in `native_source_crop_files` and `native_source_crop_window`. The tests 
 bytes with independent fixtures/laspy, inspect the live paged draw, enforce an OS memory cap, cancel
 in-flight writes, physically move the originals, and reopen/export the portable tiles. Retain the original
 measurement files, output PNGs and receipts for 30 days in `native-source-cloud-crop-evidence`.
+
 中文：本地只做静态构建与文件核对；真实裁剪窗口及大点云压力测试在远端执行。
+
 日本語：実ウィンドウ・点群の負荷試験はリモートで実行し、元レコード単位で検証します。
 
 中文：自动测试默认在远端 CI 执行，包括所有会弹出应用窗口的图形与交互测试。

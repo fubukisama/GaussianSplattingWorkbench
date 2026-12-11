@@ -2,6 +2,7 @@
 #include "MainWindow.h"
 #include "AppLanguage.h"
 #include "PointCloudCache.h"
+#include "TextPointImport.h"
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
@@ -60,8 +61,11 @@ ActionRead drive(QAction &action,NativeViewport &view,const std::array<QString,6
       lo->setText(box[k]);hi->setText(box[k+3]);n->setValue(k==0?nx:1);}
     destMode->setCurrentIndex(dest.isEmpty()?0:1);where->setText(dest);
     if(!capture.isEmpty()){
-      auto verify=[&](const QString &lang,const QString &name){return AppLanguage::apply(lang,false)&&apply->text()==name&&
-            dialog->findChild<QLineEdit*>("cropMin0")->text()==box[0]&&destMode->currentIndex()==(dest.isEmpty()?0:1)&&apply->isEnabled();};
+      auto verify=[&](const QString &lang,const QString &name){
+        const bool switched=AppLanguage::apply(lang,false);const auto low=dialog->findChild<QLineEdit*>("cropMin0")->text();
+        const bool ok=switched&&apply->text()==name&&low==box[0]&&destMode->currentIndex()==(dest.isEmpty()?0:1)&&apply->isEnabled();
+        if(!ok)result.error=QString("locale=%1 actual=%2 apply=%3 enabled=%4 low=%5 destMode=%6")
+          .arg(lang,AppLanguage::current(),apply->text()).arg(apply->isEnabled()).arg(low).arg(destMode->currentIndex());return ok;};
       result.translated=verify("ja_JP",QString::fromUtf8(u8"切り抜き開始"))&&dialog->grab().save(capture+"/dialog-ja.png")&&
           verify("zh_CN",QString::fromUtf8(u8"开始裁剪"))&&dialog->grab().save(capture+"/dialog-zh.png")&&
           verify("en_US","Crop")&&dialog->grab().save(capture+"/dialog-en.png")&&view.grabFramebuffer().save(capture+"/crop-box.png");
@@ -121,7 +125,10 @@ bool runSourceCropSmoke(MainWindow &window,const QString &path){
   if(!need(externalStop.applied&&externalStop.cancelled&&externalStop.progress>0&&externalStop.error.isEmpty()&&
            !QFileInfo::exists(out.filePath("cancelled-target"))&&doc->sceneCollectionJson()==before,"cancel external transaction; existing project and output parent intact"))return false;
   auto cut=drive(*action,*view,slim,1,out.filePath("off-sample"),false,out.path());
-  if(!need(cut.applied&&cut.translated&&cut.error.isEmpty()&&doc->sceneCollectionJson()==before&&QFileInfo::exists(out.filePath("off-sample/crop.ply")),"actual translated crop writes previously unseen records: "+cut.error))return false;
+  const bool unchanged=doc->sceneCollectionJson()==before,exists=QFileInfo::exists(out.filePath("off-sample/crop.ply"));
+  if(!need(cut.applied&&cut.translated&&cut.error.isEmpty()&&unchanged&&exists,
+       QString("actual translated crop writes previously unseen records: dialog=%1 translated=%2 applied=%3 unchanged=%4 file=%5; ")
+         .arg(cut.dialog).arg(cut.translated).arg(cut.applied).arg(unchanged).arg(exists)+cut.error))return false;
   // Change only this runner-owned fixture after loading it. A stale crop must
   // not publish a folder (or an earlier tile) or change the scene document.
   const auto originalSize=QFileInfo(active().path).size();QFile changedFile(active().path);
@@ -153,7 +160,32 @@ bool runSourceCropSmoke(MainWindow &window,const QString &path){
        QFileInfo(o.path).dir().exists("source.lasblob")&&exportLaz(*exp,out.filePath("reopened-"+name)),"full original-entry LAS re-export: "+name))return false;
     names.append(name);
   }
+  // Already-imported E57 and text layers use the complete managed scalar PLY.
+  // In particular, the rotated station pose is provenance, not a second transform.
+  const QDir originals(owner.filePath("originals-away"));
+  if(!need(dir.mkdir("three")&&doc->createUntitled(dir.filePath("three"),"Station crop",&err)&&
+      dropCloud(*view,originals.filePath(QString::fromUtf8(u8"測量.e57"))),"import genuine two-station E57"))return false;
+  SceneObject east;for(const auto &o:doc->sceneObjects())if(o.e57Station["index"].toInt()==2)east=o;
+  if(!need(!east.id.isEmpty()&&doc->activateSceneObject(east.id)&&loaded(),"rotated station available"))return false;
+  const std::array<QString,6> stationBox{"650006.115","4500002.24","101.99","650006.135","4500002.26","102.01"};
+  auto stationCut=drive(*action,*view,stationBox,1,{},false);const auto station=active();
+  if(!need(stationCut.applied&&stationCut.error.isEmpty()&&station.vertexCount==1&&station.id!=east.id&&
+      station.e57Station["translationMetres"]==east.e57Station["translationMetres"]&&station.e57Station["rotationWxyz"]==east.e57Station["rotationWxyz"]&&
+      station.e57Station["validIntensityCount"].toInteger()==1&&QFile::copy(station.path,out.filePath("e57-cropped.ply")),
+      "station field frame, original pose, color and fractional intensity: "+stationCut.error))return false;
+  if(!need(dir.mkdir("four")&&doc->createUntitled(dir.filePath("four"),"Text crop",&err),"text workspace"))return false;
+  const auto preview=textpoints::inspect(originals.filePath("attributes.csv"));auto mapping=preview.suggested;
+  mapping.color=textpoints::ColorScale::Word;auto converted=textpoints::convert(preview,mapping,doc->rootPath());
+  if(!need(converted.error.isEmpty()&&converted.stage&&doc->adoptTextPointCloud(converted.path,converted.metadata,true,true,&err)&&loaded()&&
+      QFile::copy(converted.path,out.filePath("text-original.ply")),"import explicit text attributes and missingness: "+converted.error+err))return false;
+  converted.stage->setAutoRemove(false);
+  const std::array<QString,6> textBox{"650000","4500000","101","650001.5","4500001","102"};
+  auto textCut=drive(*action,*view,textBox,1,{},false);const auto derived=active();
+  if(!need(textCut.applied&&textCut.error.isEmpty()&&derived.vertexCount==2&&derived.textCloud["rgbMaximum"].toInt()==65535&&
+      derived.textCloud["validIntensityCount"].toInteger()==1&&derived.textCloud["validColorCount"].toInteger()==2&&QFile::copy(derived.path,out.filePath("text-cropped.ply")),
+      "text source precision, 16-bit color, missing intensity distinct from zero: "+textCut.error))return false;
   return write(out.filePath("window.json"),QJsonDocument(QJsonObject{{"sourceRows",1000003},{"liveLodRows",sampleCount},{"liveLodHits",sampleHits},
-    {"originalIds",QJsonArray{12345,987651}},{"cancelProgress",stop.progress},{"cancelPreserved",true},{"trilingual",true},{"movedTiles",names}}).toJson());
+    {"originalIds",QJsonArray{12345,987651}},{"cancelProgress",stop.progress},{"cancelPreserved",true},{"trilingual",true},{"movedTiles",names},
+    {"station",station.e57Station},{"text",derived.textCloud}}).toJson());
 }
 }

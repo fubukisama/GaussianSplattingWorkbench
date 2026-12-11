@@ -31,3 +31,49 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: {name: source-crop-records, path: source-crop-record-evidence/, retention-days: 30, if-no-files-found: warn}
+  window:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 40
+    env:
+      QT_FORCE_STDERR_LOGGING: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: jurplel/install-qt-action@v4
+        with: {version: '6.8.3', host: windows, target: desktop, arch: win64_msvc2022_64, cache: true}
+      - uses: actions/setup-python@v6
+        with: {python-version: '3.12', architecture: x64}
+      - name: Prepare independent point record readers
+        run: python -B native/tests/las/prepare_qa.py --scoped
+      - name: Compile the actual desktop application
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          python -I -B -m pip install --only-binary=:all: --no-deps --no-compile --target $env:GSW_LAS_QA_SITE plyfile==1.1.3
+          if($LASTEXITCODE){throw 'PLY reader unavailable'}
+          $deps=Join-Path $env:GSW_LAS_QA_TMP 'native-deps'
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows-static-md zstd:x64-windows-static-md libe57format:x64-windows-static-md "--x-install-root=$deps/installed" "--x-buildtrees-root=$deps/buildtrees" "--x-packages-root=$deps/packages" "--downloads-root=$deps/downloads"
+          if($LASTEXITCODE){throw 'Native dependencies unavailable'}
+          $date=(Get-Content native/build_manifest.json -Raw|ConvertFrom-Json).releaseDate
+          $python=(Get-Command python).Source
+          cmake -S native -B native/build-source-crop -G 'Visual Studio 17 2022' -A x64 -DBUILD_TESTING=ON -DGSW_TEST_OPENGL_BACKEND=software "-DGSW_RELEASE_DATE=$date" "-DPython3_EXECUTABLE=$python" "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" "-DVCPKG_INSTALLED_DIR=$deps/installed" -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
+          if($LASTEXITCODE){throw 'Configuration failed'}
+          cmake --build native/build-source-crop --config Release --parallel --target GaussianSceneWorkbench
+          if($LASTEXITCODE){throw 'Native desktop build failed'}
+      - name: Observe the real crop dialog, original file records and moved project
+        shell: pwsh
+        run: |
+          ./scripts/setup_native_ci_display.ps1
+          ./scripts/setup_native_ci_graphics.ps1
+          $env:PYTHONPATH=$env:GSW_LAS_QA_SITE
+          $env:GSW_SOURCE_CROP_EVIDENCE=Join-Path $env:GITHUB_WORKSPACE 'source-crop-window-evidence'
+          New-Item -ItemType Directory -Path $env:GSW_SOURCE_CROP_EVIDENCE -ErrorAction Stop | Out-Null
+          ctest --test-dir native/build-source-crop -C Release --no-tests=error --verbose --output-log "$env:GSW_SOURCE_CROP_EVIDENCE/ctest.log" -R '^native_source_crop_(files|window)$'
+          if($LASTEXITCODE){throw 'Native crop acceptance failed'}
+          python -B .github/qa/cloud-crop/check_ci.py $env:GSW_SOURCE_CROP_EVIDENCE
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: source-crop-window, path: source-crop-window-evidence/, retention-days: 30, if-no-files-found: warn}

@@ -1442,7 +1442,8 @@ void NativeViewport::setSceneObjects(const QList<SceneObject> &objects,
                  state->mEditModel.pointCount() > 0) {
         if (state->mEditModel.restoreProjectDeletion(object.savedDeletion))
           rebuildRenderedVertices();
-      } else if(savedCropChanged && (state->resourceLoading||state->mPointCache.isValid()||state->pointEditPreviewUnavailable)) {
+      } else if(savedCropChanged && !state->mHasMesh && !state->mHasGaussianAttributes && !state->mHasSurfelAttributes &&
+                (state->resourceLoading||state->mPointCache.isValid()||state->pointEditPreviewUnavailable)) {
         // Never retain pages from the previous edit mask for this source.
         state->mRequestedScenePath.clear();setScene(object.path,object.vertexCount);
       }
@@ -3300,7 +3301,7 @@ ModelExportOptions NativeViewport::exportOptionsFor(const SceneState &state) con
   ModelExportOptions options;
   options.sourcePath = state.mScenePath;
   options.deletedVertices = state.mEditModel.deletedBits();
-  if(state.mPreviewOnlyScene&&state.mPointCache.isValid()&&state.projectDeletionSource==state.mScenePath)
+  if(state.mPreviewOnlyScene&&!state.mHasGaussianAttributes&&!state.mHasSurfelAttributes&&state.mPointCache.isValid()&&state.projectDeletionSource==state.mScenePath)
     options.deletedVertices=state.savedProjectDeletion;
   options.coordinates = state.mSceneCoordinates;
   const float displayScale = static_cast<float>(options.coordinates.displayScale);
@@ -10977,9 +10978,9 @@ void NativeViewport::drawOverlay(QPainter &painter) {
     auto project=[&](const std::array<double,3> &p){return projectPoint(sceneCoordinates().localFromGlobal({p[0],p[1],p[2]}),vp);};
     auto line=[&](const auto &a,const auto &b){const auto pa=project(a),pb=project(b);if(pa&&pb)painter.drawLine(*pa,*pb);};
     for(int axis=0;axis<3;++axis){const int u=(axis+1)%3,v=(axis+2)%3;
-      painter.setPen(QPen(QColor(255,170,52),2));for(int k=0;k<4;++k){auto a=mCropLow,b=mCropLow;
+      painter.setPen(QPen(colors.highlight,2));for(int k=0;k<4;++k){auto a=mCropLow,b=mCropLow;
         a[u]=b[u]=(k&1)?mCropHigh[u]:mCropLow[u];a[v]=b[v]=(k&2)?mCropHigh[v]:mCropLow[v];b[axis]=mCropHigh[axis];line(a,b);}
-      painter.setPen(QPen(QColor(255,185,72,170),1,Qt::DashLine));
+      auto gridColor=colors.highlight;gridColor.setAlpha(180);painter.setPen(QPen(gridColor,1,Qt::DashLine));
       const int cells=mCropCells[axis];for(int s=1;s<cells;s+=std::max(1,(cells+15)/16)){
         auto a=mCropLow;a[axis]=std::lerp(mCropLow[axis],mCropHigh[axis],double(s)/cells);auto b=a,c=a,d=a;
         b[u]=c[u]=mCropHigh[u];c[v]=d[v]=mCropHigh[v];line(a,b);line(b,c);line(c,d);line(d,a);}
