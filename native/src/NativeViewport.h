@@ -147,6 +147,7 @@ public:
   void setShowCameraPhotos(bool enabled);
   void setShowCameraLabels(bool enabled);
   void setShowCalibratedPhoto(bool enabled);
+  void setCalibratedPhotoStrictSurface(bool strict);
   void setCalibratedPhotoInFront(bool enabled);
   void setCalibratedPhotoLocked(bool locked);
   void setCalibratedPhotoOpacity(int percent);
@@ -722,6 +723,8 @@ private:
     QMatrix4x4 captureView;
     QMatrix4x4 captureProjection;
     QMatrix4x4 inverseViewProjection;
+    QMatrix4x4 captureToViewport;
+    float referenceDepth = 1.0F;
     QSize captureRaster;
     bool sameOpticalCenter = false;
   };
@@ -732,6 +735,7 @@ private:
   bool renderCalibratedPhotoDepth(const PhotoProjectionFrame &frame,
       const QMatrix4x4 &view, const QMatrix4x4 &projection,
       const QList<std::shared_ptr<SceneState>> &prepared, const QSize &raster);
+  bool renderWholePhotoReference(const PhotoProjectionFrame &frame, const QSize &raster, bool hasSourceDepth);
   void drawCalibratedPhoto(const PhotoProjectionFrame &frame, const QSize &raster);
   void releaseCalibratedPhotoGl();
   [[nodiscard]] QString calibratedPhotoStatusText() const;
@@ -908,6 +912,7 @@ private:
   bool mShowCameraPhotos = false;
   bool mShowCameraLabels = false;
   bool mShowCalibratedPhoto = false;
+  bool mCalibratedPhotoStrictSurface = false;
   bool mCalibratedPhotoInFront = true;
   bool mCalibratedPhotoLocked = false;
   bool mCalibratedPhotoNavigationQueued = false;

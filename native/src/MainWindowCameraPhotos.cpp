@@ -8,12 +8,14 @@
 #include <QCoreApplication>
 #include <QDesktopServices>
 #include <QDockWidget>
+#include <QEvent>
 #include <QDir>
 #include <QFileInfo>
 #include <QFileSystemWatcher>
 #include <QFutureWatcher>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QKeySequence>
 #include <QListWidget>
 #include <QMenu>
 #include <QPainter>
@@ -22,6 +24,7 @@
 #include <QScrollArea>
 #include <QScopeGuard>
 #include <QSignalBlocker>
+#include <QToolBar>
 #include <QSizePolicy>
 #include <QThreadPool>
 #include <QToolButton>
@@ -89,6 +92,47 @@ protected:
   }
 };
 
+// The menu owns the command; the window builds its toolbars immediately
+// afterwards. Attach it once when the window is polished/shown, before its
+// first interactive frame. Never rebuild the toolbar on scene or locale
+// changes. The ordinary toolbar QAction also works in the overflow menu.
+class PhotoToolbarMount final : public QObject {
+public:
+  PhotoToolbarMount(QWidget *window,QAction *anchor,QAction *photo,QMenu *choices)
+      : QObject(window),mAnchor(anchor),mPhoto(photo),mChoices(choices) {
+    if (!mount()) window->installEventFilter(this);
+  }
+protected:
+  bool eventFilter(QObject *watched,QEvent *event) override {
+    if (watched==parent() && (event->type()==QEvent::Polish || event->type()==QEvent::Show) && mount())
+      watched->removeEventFilter(this);
+    return false;
+  }
+private:
+  bool mount() {
+    for (QObject *host:mAnchor->associatedObjects()) {
+      auto *bar=qobject_cast<QToolBar *>(host);
+      if (!bar || bar->objectName()!=QStringLiteral("renderToolbar")) continue;
+      const auto actions=bar->actions();
+      const auto pos=actions.indexOf(mAnchor);
+      if (pos<0) continue;
+      if (!actions.contains(mPhoto)) bar->insertAction(actions.value(pos+1,nullptr),mPhoto);
+      auto *button=qobject_cast<QToolButton *>(bar->widgetForAction(mPhoto));
+      if (!button) continue;
+      button->setObjectName(QStringLiteral("calibratedPhotoToolbarButton"));
+      button->setToolButtonStyle(Qt::ToolButtonIconOnly);
+      button->setMenu(mChoices);
+      button->setPopupMode(QToolButton::MenuButtonPopup);
+      AppLanguage::bind(button,"accessibleName",AppLanguage::source("显示照片"));
+      return true;
+    }
+    return false;
+  }
+  QAction *mAnchor;
+  QAction *mPhoto;
+  QMenu *mChoices;
+};
+
 } // namespace
 
 void MainWindow::addCalibratedPhotoMenu(QMenu *cameraMenu) {
@@ -102,7 +146,28 @@ void MainWindow::addCalibratedPhotoMenu(QMenu *cameraMenu) {
   };
   mShowCalibratedPhotoAction = add("showCalibratedPhotoAction", AppLanguage::source("显示标定照片"));
   mShowCalibratedPhotoAction->setEnabled(mViewport->cameraCount() > 0);
-  AppLanguage::bind(mShowCalibratedPhotoAction, "toolTip", AppLanguage::source("只在两种视角均可见且有可靠深度的位置叠加照片。没有重合时仅在一旁预览，不改变视角。"));
+  mShowCalibratedPhotoAction->setShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+I")));
+  mShowCalibratedPhotoAction->setShortcutContext(Qt::WindowShortcut);
+  mShowCalibratedPhotoAction->setAutoRepeat(false);
+  mShowCalibratedPhotoAction->setProperty("gswWorkbenchIconId",static_cast<int>(WorkbenchIconId::Image));
+  mShowCalibratedPhotoAction->setIcon(workbenchIcon(WorkbenchIconId::Image,palette()));
+  AppLanguage::bind(mShowCalibratedPhotoAction,"iconText",AppLanguage::source("显示照片"));
+  AppLanguage::bind(mShowCalibratedPhotoAction, "toolTip", AppLanguage::source("显示照片（Ctrl+Shift+I）\n单击开关照片；箭头选择显示方式。严格表面投影没有重合时仅在一旁预览，不移动视角。"));
+  addAction(mShowCalibratedPhotoAction);
+  new PhotoToolbarMount(this,mShowCamerasAction,mShowCalibratedPhotoAction,menu);
+  menu->addSeparator();
+  auto *whole = add("calibratedPhotoWholeReferenceAction", AppLanguage::source("整张场景参考照片"));
+  auto *strict = add("calibratedPhotoStrictSurfaceAction", AppLanguage::source("严格表面投影"));
+  AppLanguage::bind(whole, "toolTip", AppLanguage::source("在场景中显示有边界的完整照片。没有可靠深度的区域仅用于视觉对照，不用于测量。"));
+  AppLanguage::bind(strict, "toolTip", AppLanguage::source("只在两种视角均可见且有可靠深度的位置叠加照片。没有重合时仅在一旁预览，不改变视角。"));
+  auto *modes = new QActionGroup(menu);
+  modes->addAction(whole);
+  modes->addAction(strict);
+  whole->setChecked(true);
+  connect(modes, &QActionGroup::triggered, menu, [this,strict](QAction *action) {
+    mViewport->setCalibratedPhotoStrictSurface(action == strict);
+  });
+  menu->addSeparator();
   auto *front = add("calibratedPhotoFrontAction", AppLanguage::source("叠在模型前方"));
   auto *behind = add("calibratedPhotoBehindAction", AppLanguage::source("放在模型后方"));
   auto *layers = new QActionGroup(menu);

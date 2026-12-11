@@ -6,7 +6,6 @@
 #include "AppLanguage.h"
 #include "AppTheme.h"
 #include "MainWindow.h"
-#include "AppLanguage.h"
 #include "ViewportCamera.h"
 #include <QAction>
 #include <QApplication>
@@ -40,7 +39,10 @@
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QToolButton>
+#include <QToolBar>
+#include <QWindow>
 #include <QWheelEvent>
+#include <algorithm>
 #include <array>
 #include <cstdio>
 #include <cmath>
@@ -48,6 +50,13 @@
 #include <memory>
 #include <tuple>
 #include <type_traits>
+// QtGui's window-system key input used by QtTest's QWindow keyClick overload.
+// Drive only the smoke test's own window: no global SendInput, direct QAction
+// trigger, extra runtime test DLL or key delivered to another application.
+QT_BEGIN_NAMESPACE
+Q_GUI_EXPORT void qt_handleKeyEvent(QWindow *, QEvent::Type, int, Qt::KeyboardModifiers,
+                                    const QString &, bool, ushort);
+QT_END_NAMESPACE
 namespace gsw {
 namespace {
 bool wait(const std::function<bool()> &f){QElapsedTimer timer;timer.start();while(!f()&&timer.elapsed()<20000){QEventLoop loop;QTimer::singleShot(10,&loop,&QEventLoop::quit);loop.exec();}return f();}
@@ -69,6 +78,29 @@ QRect photoInkBounds(const QImage &image, const QColor &ink) {
     }
   }
   return bounds;
+}
+
+// Only count pixels from the known solid background of the *registered*
+// photograph, changed from the same free view with its overlay off. Camera
+// cards, the corner preview, HUD captions and isolated landmarks do not count.
+struct PhotoFieldInk { int hits = 0, samples = 0, broadRows = 0; };
+PhotoFieldInk photoFieldInk(const QImage &before, const QImage &after, QColor ink) {
+  PhotoFieldInk out;
+  if (before.isNull() || before.size() != after.size()) return out;
+  const int w = after.width(), h = after.height();
+  for (int y = h/5; y < h*4/5; y += 2) {
+    int run = 0, longest = 0;
+    for (int x = w/7; x < w*5/7; x += 2) {
+      const QColor a = before.pixelColor(x,y), b = after.pixelColor(x,y);
+      const bool photo = std::max({std::abs(b.red()-ink.red()), std::abs(b.green()-ink.green()),
+                                   std::abs(b.blue()-ink.blue())}) <= 12 &&
+          std::max({std::abs(b.red()-a.red()),std::abs(b.green()-a.green()),std::abs(b.blue()-a.blue())}) >= 24;
+      ++out.samples;
+      if (photo) { ++out.hits; longest = std::max(longest, ++run); } else run = 0;
+    }
+    out.broadRows += longest * 2 >= w/12;
+  }
+  return out;
 }
 
 // Observe actual selected-card pixels and ordinary mouse input, not the
@@ -473,17 +505,42 @@ bool mainCameraPhotos(const QString &fixtureRoot,const QString &python,const QSt
   locate->click();
   if(!check((eye()-center).length()<.0001F&&wait([&]{return paints(secondRaster);}),
             "front overlay uses the exact registered pixels rather than archived original"))return false;
-  auto frontFrame=viewport->grabFramebuffer();
+  // The four survey points predict scene pixels, not the QPainter guides
+  // drawn over them. In a 896x501 viewport (33,28) is inside the transparent
+  // orbit ball. Isolate the scene here; exercise the *visible* guide below.
+  viewport->setEditToolsLocked(true);
+  viewport->setShowObservationTrackball(false);
+  const auto layerPose=navigationState(*viewport);
+  const auto frontFrame=viewport->grabFramebuffer();
   if(!evidence.isEmpty()&&!frontFrame.save(evidenceFile(QStringLiteral("calibrated-front.png"))))return false;
   behind->trigger();
   const auto behindFrame=viewport->grabFramebuffer();
   const auto inQuad=sample(behindFrame,38,28);
+  if(!evidence.isEmpty()&&!behindFrame.save(evidenceFile(QStringLiteral("calibrated-behind.png"))))return false;
   if(!check(sample(frontFrame,38,28)==secondRaster&&inQuad.isValid()&&
             inQuad.red()>inQuad.blue()&&sample(behindFrame,33,28)==secondRaster&&
             sample(behindFrame,43,28)==secondRaster&&sample(behindFrame,38,22)==secondRaster,
             "the back layer exposes the surveyed quad at its independently known photo pixels"))return false;
-  if(!evidence.isEmpty()&&!behindFrame.save(evidenceFile(QStringLiteral("calibrated-behind.png"))))return false;
+  // A navigation decoration must remain on top of BOTH layers. Compare the
+  // same pixel in a pair, rather than requiring the decorated background to
+  // equal the source RGB. The surveyed foreground is still independently red.
+  viewport->setShowObservationTrackball(true);
+  const auto guidedBehind=viewport->grabFramebuffer();
   front->trigger();
+  const auto guidedFront=viewport->grabFramebuffer();
+  const auto clearNeighbor=sample(frontFrame,33,28);
+  const auto guidedNeighbor=sample(guidedFront,33,28);
+  if(!evidence.isEmpty()&&(!guidedFront.save(evidenceFile(QStringLiteral("calibrated-guide-front.png")))||
+      !guidedBehind.save(evidenceFile(QStringLiteral("calibrated-guide-behind.png")))))return false;
+  if(!check(viewport->observationTrackballVisible()&&navigationState(*viewport)==layerPose&&
+            clearNeighbor==secondRaster&&guidedNeighbor.isValid()&&
+            sample(guidedBehind,33,28)==guidedNeighbor&&
+            sample(guidedFront,43,28)==sample(guidedBehind,43,28)&&
+            sample(guidedFront,38,22)==sample(guidedBehind,38,22)&&
+            sample(guidedFront,38,28).blue()>sample(guidedFront,38,28).red()&&
+            sample(guidedBehind,38,28).red()>sample(guidedBehind,38,28).blue(),
+            "the visible orbit guide preserves the calibrated background and the surveyed front/back order"))return false;
+  viewport->setShowObservationTrackball(false);
   partial->trigger();
   const auto blended=sample(viewport->grabFramebuffer(),38,28);
   if(!check(blended.red()>secondRaster.red()&&blended.red()<inQuad.red()&&blended.blue()>inQuad.blue(),
@@ -568,15 +625,89 @@ std::unique_ptr<Window> cameraPhotoWindow(const std::shared_ptr<PhotoLocationReq
     return std::make_unique<Window>(); // Old product: the visible action is absent.
 }
 
+// Analytic turntable, unrelated to user data. Draw the two calibrated photos
+// from polygon faces, and sample separate 3D Gaussian / oriented surfel models
+// from the same surfaces. The reference background has no corresponding splats.
+struct ReferenceBoard {
+  QByteArray ply;
+  std::array<QImage,2> photos;
+};
+ReferenceBoard syntheticReferenceBoard(bool volume) {
+  ReferenceBoard board;
+  const QVector3D base(0,.48F,4.35F), ex(.866F,.286F,-.410F),
+       ey(.500F,-.495F,.710F), up(0,-.820F,-.572F);
+  const QColor backgrounds[]{QColor(102,75,98),QColor(76,103,123)};
+  const auto project=[](QVector3D p,int camera) {
+    return QPointF(320.+500.*(p.x()-(camera?0.:.45))/p.z(),240.+550.*p.y()/p.z());
+  };
+  for(int cam=0;cam<2;++cam) {
+    auto &img=board.photos[cam]; img=QImage(640,480,QImage::Format_RGB32);img.fill(backgrounds[cam]);
+    QPainter paint(&img); paint.setPen(QPen(QColor(214,225,231),3));
+    paint.drawRoundedRect(QRectF(12,12,616,456),10,10);
+    for(const int x:{28,612})for(const int y:{28,452}) {
+      paint.drawLine(x,y,x+(x<320?18:-18),y);paint.drawLine(x,y,x,y+(y<240?18:-18));
+    }
+  }
+  QByteArray rows;int count=0;
+  const auto point=[&](QVector3D p,QVector3D n,QColor c,float sigma) {
+    const QVector3D w(p.y(),.45F-p.x(),p.z()), normal(n.y(),-n.x(),n.z());
+    const auto q=QQuaternion::rotationTo({0,0,1},normal.normalized());
+    const auto number=[&](float v){rows+=QByteArray::number(v,'g',7);rows+=' ';};
+    for(const float v:{w.x(),w.y(),w.z(),(float(c.redF())-.5F)/.2820948F,
+          (float(c.greenF())-.5F)/.2820948F,(float(c.blueF())-.5F)/.2820948F,4.F,
+          std::log(sigma),std::log(sigma)})number(v);
+    if(volume)number(std::log(sigma*.65F));
+    number(q.scalar());number(q.x());number(q.y());rows+=QByteArray::number(q.z(),'g',7);rows+='\n';++count;
+  };
+  constexpr float tau=6.2831853F;
+  const QColor disk(177,185,190);
+  const auto polar=[&](float r,float a){return base+r*(std::cos(a)*ex+std::sin(a)*ey);};
+  for(int i=0;i<=27;++i)for(int j=0;j<100;++j)point(polar(i*1.22F/27.F,j*tau/100.F),up,disk,.040F);
+  for(int cam=0;cam<2;++cam) {
+    QPolygonF ring;
+    for(int j=0;j<100;++j)ring<<project(polar(1.22F,j*tau/100.F),cam);
+    QPainter p(&board.photos[cam]);p.setRenderHint(QPainter::Antialiasing);p.setPen(Qt::NoPen);
+    p.setBrush(disk);p.drawPolygon(ring);p.setBrush(QColor(48,57,65));
+    for(int j=0;j<8;++j)p.drawEllipse(project(polar(.98F,j*tau/8.F),cam),3.,3.);
+  }
+  const auto face=[&](QVector3D origin,QVector3D a,QVector3D b,QVector3D n,QColor ink) {
+    for(int y=0;y<=23;++y)for(int x=0;x<=23;++x) {
+      const auto c=(x/6+y/6)%2?ink.lighter(112):ink;
+      point(origin+a*(x/23.F)+b*(y/23.F),n,c,.033F);
+    }
+    for(int cam=0;cam<2;++cam) {
+      QPainter p(&board.photos[cam]);p.setRenderHint(QPainter::Antialiasing);
+      for(int j=0;j<4;++j)for(int i=0;i<4;++i) {
+        const auto corner=origin+a*(i*.25F)+b*(j*.25F);
+        QPolygonF patch;for(auto v:{corner,corner+a*.25F,corner+(a+b)*.25F,corner+b*.25F})
+          patch<<project(v,cam);
+        const auto c=(i+j)%2?ink.lighter(112):ink;
+        p.setPen(QPen(c,1));p.setBrush(c);p.drawPolygon(patch);
+      }
+    }
+  };
+  const auto side=ex*.86F,depth=ey*.86F,rise=up*.80F,backLeft=base-(side+depth)*.5F;
+  face(backLeft,side,rise,-ey,{202,116,66});
+  face(backLeft+side,depth,rise,ex,{74,143,118});
+  face(backLeft+rise,side,depth,up,{60,99,182});
+  board.ply="ply\nformat ascii 1.0\nelement vertex "+QByteArray::number(count)+
+     "\nproperty float x\nproperty float y\nproperty float z\nproperty float f_dc_0\nproperty float f_dc_1\n"
+     "property float f_dc_2\nproperty float opacity\nproperty float scale_0\nproperty float scale_1\n";
+  if(volume) board.ply+="property float scale_2\n";
+  board.ply+="property float rot_0\nproperty float rot_1\nproperty float rot_2\nproperty float rot_3\nend_header\n"+rows;
+  return board;
+}
+
 bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
                                const QString &evidence, const QString &backend,
-                               bool depthWitness = false, bool noOverlapWitness = false) {
+                               bool depthWitness = false, bool noOverlapWitness = false,
+                               bool referenceWitness = false) {
   QTemporaryDir project(QDir(fixtures).filePath(QStringLiteral("cp-XXXXXX")));
   if (!project.isValid()) return false;
   const auto file = project.filePath(QStringLiteral("checkpoint.gsw.json"));
   const QDir root(WorkspaceDocument::projectDataRootForFile(file));
   const auto scene = QStringLiteral("completed-protected-") + backend +
-      (depthWitness ? QStringLiteral("-photo-depth")
+      (referenceWitness ? QStringLiteral("-whole-reference") : depthWitness ? QStringLiteral("-photo-depth")
                     : noOverlapWitness ? QStringLiteral("-photo-no-overlap") : QString());
   const auto dataset = root.filePath(QStringLiteral("data/owned"));
   const auto unrelated = root.filePath(QStringLiteral("data/current"));
@@ -591,7 +722,8 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
   const auto archive = QString::fromUtf8("source/originals/別/原图 写真.png");
   const auto registered = QStringLiteral("images/") + name;
   const QDir images(dataset);
-  const QColor archiveInk(207, 43, 141), archiveCorner(33, 182, 88), registeredInk(18, 37, 229);
+  const QColor archiveInk(207, 43, 141), archiveCorner(33, 182, 88);
+  const QColor registeredInk = referenceWitness ? QColor(76,103,123) : QColor(18,37,229);
   const std::array<QColor, 3> depthPhotoInks{
       QColor(239, 17, 206), QColor(13, 221, 233), QColor(244, 126, 25)};
   constexpr int weakSurfaceSplatCount = 24;
@@ -624,6 +756,7 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
       "property float f_dc_0\nproperty float f_dc_1\nproperty float f_dc_2\n"
       "property float opacity\nproperty float scale_0\nproperty float scale_1\n";
   const bool volume = backend == QStringLiteral("3dgs");
+  const auto board=referenceWitness?syntheticReferenceBoard(volume):ReferenceBoard{};
   if (volume) splats += "property float scale_2\n";
   splats += "property float rot_0\nproperty float rot_1\nproperty float rot_2\nproperty float rot_3\nend_header\n";
   if (noOverlapWitness) {
@@ -670,9 +803,11 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
     }
   }
   QJsonArray cameras;
+  if(referenceWitness) splats=board.ply;
+  const int density=referenceWitness?10:1;
   for (int i = 0; i < 2; ++i) {
-    cameras.append(QJsonObject{{"id",i},{"img_name",testPhotoName(i)},{"width",64},{"height",48},
-        {"fx",50},{"fy",55},{"position",QJsonArray{0,i*.45,0}},
+    cameras.append(QJsonObject{{"id",i},{"img_name",testPhotoName(i)},{"width",64*density},{"height",48*density},
+        {"fx",50*density},{"fy",55*density},{"position",QJsonArray{0,i*.45,0}},
         {"rotation",QJsonArray{QJsonArray{0,1,0},QJsonArray{-1,0,0},QJsonArray{0,0,1}}}});
   }
   const auto outputCameras = QDir(output).filePath(QStringLiteral("cameras.json"));
@@ -686,8 +821,20 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
              "build a disposable protected Gaussian result and three distinguishable photo roles")) return false;
   const QJsonObject media{{"kind","image"},{"relativePath",name},{"archivePath",archive},
       {"trainingPath",registered},{"byteSize",QFileInfo(images.filePath(archive)).size()}};
+  QJsonArray records{media};
+  if(referenceWitness) {
+    const QString otherName=testPhotoName(0),otherPath=QStringLiteral("images/")+otherName;
+    const auto otherArchive=QStringLiteral("source/originals/other-archive.png");
+    if(!write(images.filePath(QStringLiteral("sparse/0/cameras.txt")),"91 PINHOLE 640 480 500 550 320 240\n") ||
+       !board.photos[1].save(images.filePath(registered)) || !board.photos[0].save(images.filePath(otherPath)) ||
+       !archivePhoto.save(images.filePath(otherArchive))) return false;
+    records.append(QJsonObject{{"kind","image"},{"relativePath",otherName},{"archivePath",otherArchive},
+        {"trainingPath",otherPath},{"byteSize",QFileInfo(images.filePath(otherArchive)).size()}});
+    if(!evidence.isEmpty() && !board.photos[1].save(QDir(evidence).filePath(
+        QStringLiteral("photo-whole-%1-verified-source.png").arg(backend)))) return false;
+  }
   if (!write(images.filePath(QStringLiteral("source/metadata_manifest.json")),
-             QJsonDocument(QJsonObject{{"version",1},{"files",QJsonArray{media}}}).toJson())) return false;
+             QJsonDocument(QJsonObject{{"version",1},{"files",records}}).toJson())) return false;
   WorkspaceDocument document;
   QString error;
   if (!check(document.create(root.absolutePath(), &error) && document.setDatasetPath(unrelated, &error) &&
@@ -739,6 +886,10 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
     auto *opaque = window.findChild<QAction *>(QStringLiteral("calibratedPhotoOpacity100Action"));
     auto *behind = window.findChild<QAction *>(QStringLiteral("calibratedPhotoBehindAction"));
     auto *lock = window.findChild<QAction *>(QStringLiteral("lockCalibratedPhotoAction"));
+    auto *photoButton = window.findChild<QToolButton *>(QStringLiteral("calibratedPhotoToolbarButton"));
+    if(referenceWitness && !check(photoButton && photoButton->defaultAction()==overlay &&
+        !photoButton->isEnabled() && !photoButton->isChecked(),
+        "empty photo shortcut is disabled before an eligible scene opens")) return false;
     if (!check(viewport && gallery && list && pixels && photoView && status && original && locate &&
          overlay && opaque && behind && lock &&
          window.openProjectFile(file) && wait([&]{
@@ -758,7 +909,7 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
       return original->isEnabled() && !pixels->pixmap().isNull() &&
           pixels->pixmap().toImage().pixelColor(0,0)==archiveInk;
     };
-    if (depthWitness || noOverlapWitness) {
+    if (depthWitness || noOverlapWitness || referenceWitness) {
       auto *front = window.findChild<QAction *>(QStringLiteral("calibratedPhotoFrontAction"));
       if (!check(front && wait(originalPixels), "depth witness has an actual linked photo")) return false;
       window.resize(1360, 730);
@@ -770,7 +921,6 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
       viewport->setShowCameras(false);
       viewport->setShowObservationTrackball(false);
       viewport->setEditToolsLocked(true);
-      locate->click();
       front->trigger();
       opaque->trigger();
       const auto drag = [&](Qt::MouseButton button, const QPointF &shift) {
@@ -784,6 +934,228 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
         send(QEvent::MouseMove,target,Qt::NoButton,button);
         send(QEvent::MouseButtonRelease,target,button,Qt::NoButton);
       };
+      auto *whole = window.findChild<QAction *>(QStringLiteral("calibratedPhotoWholeReferenceAction"));
+      auto *strict = window.findChild<QAction *>(QStringLiteral("calibratedPhotoStrictSurfaceAction"));
+      if (referenceWitness) {
+        // Enter as a regular user in free view. Never Locate Camera as a
+        // prerequisite to seeing a selected photo. Every geometry-free gap
+        // between markers used to disappear, even with a positive filename.
+        viewport->setAxisView(NavigationAxis::NegativeZ);
+        if (!check(wait([&]{return viewport->orthographicProjection() &&
+            std::abs(viewport->viewOrbitAngles().pitchDegrees+90.F)<.01F;}),
+            "the first selected photo starts in a settled free axis view")) return false;
+        drag(Qt::LeftButton, QPointF(44,19));
+        const QPoint overviewCenter=viewport->rect().center();
+        QWheelEvent zoomOut(overviewCenter,viewport->mapToGlobal(overviewCenter),{},QPoint(0,-300),
+                            Qt::NoButton,Qt::NoModifier,Qt::NoScrollPhase,false);
+        QApplication::sendEvent(viewport,&zoomOut);
+        const auto referenceView = navigationState(*viewport);
+        const auto freeModel = viewport->grabFramebuffer();
+        auto *toolbar=window.findChild<QToolBar *>(QStringLiteral("renderToolbar"));
+        auto *cameraToggle=window.findChild<QAction *>(QStringLiteral("showCamerasAction"));
+        auto *photoMenu=window.findChild<QMenu *>(QStringLiteral("calibratedPhotoMenu"));
+        if(!check(photoButton&&toolbar&&photoMenu&&cameraToggle&&whole&&strict&&
+            photoButton->isVisible()&&photoButton->isEnabled()&&photoButton->menu()==photoMenu&&
+            photoButton->popupMode()==QToolButton::MenuButtonPopup&&
+            toolbar->actions().indexOf(cameraToggle)>=0&&
+            toolbar->actions().indexOf(overlay)==toolbar->actions().indexOf(cameraToggle)+1&&
+            !photoButton->icon().isNull()&&overlay->shortcut()==QKeySequence(QStringLiteral("Ctrl+Shift+I"))&&
+            !overlay->autoRepeat()&&!overlay->isChecked(),
+            "Show Images has its own split button beside Show Cameras and an unambiguous window shortcut"))return false;
+        const auto mouseClick=[](QWidget *w,QPointF pt){
+          for(const auto type:{QEvent::MouseButtonPress,QEvent::MouseButtonRelease}){
+            QMouseEvent event(type,pt,w->mapToGlobal(pt.toPoint()),Qt::LeftButton,
+              type==QEvent::MouseButtonPress?Qt::LeftButton:Qt::NoButton,Qt::NoModifier);
+            QApplication::sendEvent(w,&event);
+          }
+        };
+        const bool camerasBefore=cameraToggle->isChecked();
+        mouseClick(photoButton,QPointF(photoButton->width()/3,photoButton->height()/2));
+        if(!check(overlay->isChecked()&&photoButton->isChecked()&&camerasBefore==cameraToggle->isChecked(),
+            "one click toggles the shared photo action without touching camera visibility"))return false;
+        PhotoFieldInk field;
+        QImage freePhoto;
+        const auto fieldVisible = [&] {
+          freePhoto = viewport->grabFramebuffer();
+          field = photoFieldInk(freeModel,freePhoto,registeredInk);
+          return field.samples > 0 && field.hits*12 >= field.samples &&
+                 field.broadRows >= freePhoto.height()/24;
+        };
+        const bool visible = wait(fieldVisible);
+        std::fprintf(stderr,"WHOLE_REFERENCE_FIRST %s hits=%d samples=%d broadRows=%d\n",
+            qPrintable(backend),field.hits,field.samples,field.broadRows);
+        if (!evidence.isEmpty() && (!freeModel.save(QDir(evidence).filePath(
+              QStringLiteral("photo-whole-%1-free-model.png").arg(backend))) ||
+            !freePhoto.save(QDir(evidence).filePath(
+              QStringLiteral("photo-whole-%1-free-photo.png").arg(backend))))) return false;
+        if (!check(visible && navigationState(*viewport)==referenceView,
+                   "default selected photo has a continuous recognizable field in free view without Locate Camera")) return false;
+        if (!check(whole && strict && whole->isChecked() && !strict->isChecked(),
+                   "whole scene reference is the default and strict projection remains a separate choice")) return false;
+        if(!evidence.isEmpty() && (!window.grab().save(QDir(evidence).filePath(
+              QStringLiteral("photo-whole-%1-window.png").arg(backend))) ||
+            !toolbar->grab().save(QDir(evidence).filePath(
+              QStringLiteral("photo-whole-%1-toolbar.png").arg(backend)))))return false;
+        // Let the actual popup receive a pointer click. A QMenu may enter a
+        // nested loop inside mousePressEvent; this timer is owned by the test
+        // and only interacts with that exact menu.
+        bool sawMenu=false,menuShot=evidence.isEmpty();
+        QTimer menuClick;menuClick.setInterval(15);
+        QObject::connect(&menuClick,&QTimer::timeout,&window,[&]{
+          if(!photoMenu->isVisible()||sawMenu)return;
+          sawMenu=true;menuClick.stop();
+          if(!evidence.isEmpty())menuShot=photoMenu->grab().save(QDir(evidence).filePath(
+                QStringLiteral("photo-whole-%1-options.png").arg(backend)));
+          mouseClick(photoMenu,photoMenu->actionGeometry(strict).center());
+          if(photoMenu->isVisible())photoMenu->close();
+        });
+        menuClick.start();
+        mouseClick(photoButton,QPointF(photoButton->width()-4,photoButton->height()/2));
+        const bool popupWorked=wait([&]{return sawMenu&&strict->isChecked();});
+        menuClick.stop();
+        if(!check(popupWorked&&menuShot&&overlay->isChecked()&&photoButton->isChecked()&&
+            navigationState(*viewport)==referenceView,"photo dropdown selects strict mode without toggling photos or moving the view"))return false;
+        QImage strictFrame;
+        if (!check(wait([&]{strictFrame=viewport->grabFramebuffer();
+            const auto clipped=photoFieldInk(freeModel,strictFrame,registeredInk);
+            return strict->isChecked() && clipped.samples>0 && clipped.hits*4<field.hits;}) &&
+            navigationState(*viewport)==referenceView,"strict mode does not fill unsupported photo background or move the view")) return false;
+        if (!evidence.isEmpty() && !strictFrame.save(QDir(evidence).filePath(
+              QStringLiteral("photo-whole-%1-free-strict.png").arg(backend)))) return false;
+        whole->trigger();
+        if (!check(wait(fieldVisible) && navigationState(*viewport)==referenceView,
+                   "switching back restores the same reference photograph without changing navigation")) return false;
+        window.activateWindow();viewport->setFocus(Qt::OtherFocusReason);
+        if(!check(wait([&]{return window.isActiveWindow()&&window.windowHandle()!=nullptr;}),
+              "the focused shortcut witness owns its own active native window"))return false;
+        const auto key=[&]{
+          auto *w=window.windowHandle();
+          const auto both=Qt::ControlModifier|Qt::ShiftModifier;
+          qt_handleKeyEvent(w,QEvent::KeyPress,Qt::Key_Shift,Qt::NoModifier,{},false,1);
+          qt_handleKeyEvent(w,QEvent::KeyPress,Qt::Key_Control,Qt::ShiftModifier,{},false,1);
+          qt_handleKeyEvent(w,QEvent::KeyPress,Qt::Key_I,both,QStringLiteral("I"),false,1);
+          qt_handleKeyEvent(w,QEvent::KeyRelease,Qt::Key_I,both,QStringLiteral("I"),false,1);
+          qt_handleKeyEvent(w,QEvent::KeyRelease,Qt::Key_Control,both,{},false,1);
+          qt_handleKeyEvent(w,QEvent::KeyRelease,Qt::Key_Shift,Qt::ShiftModifier,{},false,1);
+        };
+        key();
+        if(!check(wait([&]{return !overlay->isChecked()&&!photoButton->isChecked();})&&
+            navigationState(*viewport)==referenceView,"Ctrl+Shift+I hides the visible photo through the actual window shortcut"))return false;
+        key();
+        if(!check(wait(fieldVisible)&&overlay->isChecked()&&photoButton->isChecked()&&
+            camerasBefore==cameraToggle->isChecked()&&navigationState(*viewport)==referenceView,
+            "Ctrl+Shift+I restores the same visible photo and both controls stay synchronized"))return false;
+        if (!check(select(testPhotoName(0)) && wait([&]{const auto next=viewport->grabFramebuffer();
+            const auto swapped=photoFieldInk(freeModel,next,QColor(102,75,98));
+            return swapped.samples && swapped.hits*12>=swapped.samples && swapped.broadRows>=next.height()/24;})
+            && navigationState(*viewport)==referenceView,
+            "selecting a different reference photo changes the whole image without relocating the camera")) return false;
+        if (!check(select(name) && wait(fieldVisible),"the original verified whole reference can be reselected")) return false;
+        behind->trigger();
+        const QImage back=viewport->grabFramebuffer();
+        if(!evidence.isEmpty()&&!back.save(QDir(evidence).filePath(
+            QStringLiteral("photo-whole-%1-free-behind.png").arg(backend)))) return false;
+        int solid=0,preserved=0;int outsideLeft=0,outsideRight=0;
+        if(back.size()==freeModel.size() && freePhoto.size()==back.size()) {
+          for(int y=back.height()/3;y<back.height()*2/3;y+=2)for(int x=14;x<back.width()-14;x+=2) {
+            const auto a=freeModel.pixelColor(x,y), b=back.pixelColor(x,y);
+            if(x>back.width()/4 && x<back.width()*3/4 &&
+               ((a.red()>140&&a.red()>a.blue()+65) || (a.blue()>120&&a.blue()>a.red()+60) ||
+                (a.green()>100&&a.green()>a.red()+40))) {
+              ++solid;preserved+=std::max({std::abs(a.red()-b.red()),std::abs(a.green()-b.green()),
+                                          std::abs(a.blue()-b.blue())})<=16;
+            }
+            if(a==freePhoto.pixelColor(x,y)) {
+              outsideLeft+=x<back.width()/10;outsideRight+=x>back.width()*9/10;
+            }
+          }
+        }
+        std::fprintf(stderr,"REFERENCE_LAYER %s solid=%d preserved=%d outside=%d/%d\n",
+                     qPrintable(backend),solid,preserved,outsideLeft,outsideRight);
+        if(!check(solid>=30 && preserved>=30 && outsideLeft>30 && outsideRight>30 &&
+            navigationState(*viewport)==referenceView,"reference has a finite outline and the rear layer keeps real model pixels in front"))return false;
+        front->trigger();
+        lock->setChecked(true);
+        const QRect fullBefore=photoInkBounds(viewport->grabFramebuffer(),registeredInk);
+        const auto beforeOnlyZoom=navigationState(*viewport);
+        QWheelEvent onlyZoom(overviewCenter,viewport->mapToGlobal(overviewCenter),{},QPoint(0,-120),
+                             Qt::NoButton,Qt::NoModifier,Qt::NoScrollPhase,false);
+        QApplication::sendEvent(viewport,&onlyZoom);
+        QRect fullAfter;
+        const bool reduced=wait([&]{fullAfter=photoInkBounds(viewport->grabFramebuffer(),registeredInk);
+              return fullAfter.width()>40&&fullAfter.width()+4<fullBefore.width();});
+        std::fprintf(stderr,"WHOLE_REFERENCE_ZOOM %s before=%d after=%d\n",qPrintable(backend),fullBefore.width(),fullAfter.width());
+        if(!check(reduced&&navigationState(*viewport)!=beforeOnlyZoom&&whole->isChecked(),
+              "whole-reference zoom reduces the full bounded photograph without using the strict surface crop"))return false;
+        const auto zoomPose=navigationState(*viewport);
+        behind->trigger();
+        const auto zoomRear=viewport->grabFramebuffer();
+        const auto rearBounds=photoInkBounds(zoomRear,registeredInk);
+        const auto rearBefore=photoInkBounds(back,registeredInk);
+        overlay->setChecked(false);
+        const auto zoomModel=viewport->grabFramebuffer();
+        int colored=0, kept=0;
+        if (zoomRear.size()==zoomModel.size())
+          for(int y=zoomRear.height()/3;y<zoomRear.height()*2/3;y+=2)
+            for(int x=zoomRear.width()/4;x<zoomRear.width()*3/4;x+=2) {
+              const auto model=zoomModel.pixelColor(x,y), rear=zoomRear.pixelColor(x,y);
+              if(!((model.red()>140&&model.red()>model.blue()+65) ||
+                   (model.blue()>120&&model.blue()>model.red()+60) ||
+                   (model.green()>100&&model.green()>model.red()+40)))continue;
+              ++colored;
+              kept+=std::max({std::abs(model.red()-rear.red()),std::abs(model.green()-rear.green()),
+                              std::abs(model.blue()-rear.blue())})<=16;
+            }
+        std::fprintf(stderr,"WHOLE_REFERENCE_REAR_ZOOM %s before=%d after=%d model=%d kept=%d\n",
+                     qPrintable(backend),rearBefore.width(),rearBounds.width(),colored,kept);
+        if(!evidence.isEmpty()) {
+          const QDir out(evidence);
+          if(!zoomRear.save(out.filePath(QStringLiteral("photo-whole-%1-zoom-rear.png").arg(backend)))||
+             !zoomModel.save(out.filePath(QStringLiteral("photo-whole-%1-zoom-model.png").arg(backend))))return false;
+        }
+        if(!check(rearBounds.width()>40&&rearBounds.width()+4<rearBefore.width()&&
+                  colored>=30&&kept>=30&&navigationState(*viewport)==zoomPose,
+                  "zoom shrinks the rear whole photo and keeps independently rendered model pixels visible"))return false;
+        front->trigger();
+        lock->setChecked(false);
+        const auto beforeDrag=navigationState(*viewport);
+        drag(Qt::LeftButton,QPointF(45,19)); drag(Qt::MiddleButton,QPointF(11,7));
+        const QPoint center=viewport->rect().center();
+        QWheelEvent zoom(center,viewport->mapToGlobal(center),{},QPoint(0,-120),Qt::NoButton,
+                         Qt::NoModifier,Qt::NoScrollPhase,false);
+        QApplication::sendEvent(viewport,&zoom);
+        const auto moved=navigationState(*viewport);
+        const auto movedModel=viewport->grabFramebuffer();
+        if(!check(select(name),"select the same verified reference after moving"))return false;
+        overlay->setChecked(true);QImage movedPhoto;
+        if(!check(wait([&]{movedPhoto=viewport->grabFramebuffer();
+            const auto k=photoFieldInk(movedModel,movedPhoto,registeredInk);
+            return k.samples && k.hits*12>=k.samples && k.broadRows>=movedPhoto.height()/24;}) &&
+            moved!=beforeDrag && navigationState(*viewport)==moved,
+            "whole photograph remains recognizable after free orbit pan and zoom")) return false;
+        if(!evidence.isEmpty() && !movedPhoto.save(QDir(evidence).filePath(
+            QStringLiteral("photo-whole-%1-navigated.png").arg(backend))))return false;
+        const auto language=AppLanguage::current();
+        const auto resetLang=qScopeGuard([&]{(void)AppLanguage::apply(language,false);});
+        const std::array<QString,3> locales{QStringLiteral("zh_CN"),QStringLiteral("en_US"),QStringLiteral("ja_JP")};
+        const std::array<const char *,3> titles{"整张场景参考照片","Whole Photo in Scene","シーンに写真全体を表示"};
+        const std::array<const char *,3> shortcuts{"显示照片","Show Images","写真を表示"};
+        for(size_t i=0;i<locales.size();++i) {
+          if(!check(AppLanguage::apply(locales[i],false)&&whole->text()==QString::fromUtf8(titles[i])&&whole->isChecked()&&
+              navigationState(*viewport)==moved,"reference choice translates immediately while keeping the scene and view")) return false;
+          if(!check(photoButton->accessibleName()==QString::fromUtf8(shortcuts[i])&&
+              photoButton->toolTip().contains(QStringLiteral("Ctrl+Shift+I"))&&photoButton->isChecked(),
+              "visible photo shortcut translates immediately and retains its key and checked state")) return false;
+        }
+        std::fprintf(stderr,"PHOTO_QUICK_ACCESS %s click=1 key=1 dropdown=1 locales=3\n",qPrintable(backend));
+        std::fprintf(stderr,"WHOLE_SCENE_REFERENCE %s PASS\n",qPrintable(backend));
+        return true;
+      }
+      // All historical mutual-depth, occlusion, missing-data and no-overlap
+      // assertions remain intact and now exercise the named strict mode.
+      if (!check(strict!=nullptr,"strict surface projection can be selected independently")) return false;
+      strict->trigger();
+      locate->click();
       if (noOverlapWitness) {
         const auto source = navigationState(*viewport);
         overlay->setChecked(true);
@@ -941,6 +1313,11 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
           compareDepths(QStringLiteral("pan-zoom"),
               "landmarks and composed photo coverage stay aligned through pan and zoom");
     }
+    // The existing legacy crop below measures only mutually visible surface
+    // ink, not the clear areas of the complete comparison photograph.
+    auto *legacyStrict=window.findChild<QAction *>(QStringLiteral("calibratedPhotoStrictSurfaceAction"));
+    if(!check(legacyStrict!=nullptr,"legacy protected-checkpoint projection is available in strict mode"))return false;
+    legacyStrict->trigger();
     const auto fittedOriginal = [&] {
       if (!originalPixels() || photoView->horizontalScrollBar()->maximum() != 0 ||
           photoView->verticalScrollBar()->maximum() != 0)
@@ -1100,7 +1477,10 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
     QApplication::sendEvent(viewport,&wheel);
     const auto afterZoom=navigationState(*viewport);
     const auto narrow=projectedBlue(viewport->grabFramebuffer());
-    if(!check(afterZoom!=beforeZoom&&remains(afterZoom)&&narrow.width()<wide.width(),
+    const bool modelAndViewRemain=remains(afterZoom);
+    std::fprintf(stderr,"STRICT_REFERENCE_ZOOM %s moved=%d modelAndView=%d before=%d after=%d\n",
+        qPrintable(backend),afterZoom!=beforeZoom,modelAndViewRemain,wide.width(),narrow.width());
+    if(!check(afterZoom!=beforeZoom&&modelAndViewRemain&&narrow.width()<wide.width(),
               "zoom changes the projected photo footprint without snapping or hiding the Gaussian model")) return false;
     const bool panning=drag(QPointF(18,5),Qt::ControlModifier);
     const auto afterPan=navigationState(*viewport);
@@ -1143,6 +1523,8 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
     return true;
   };
   if (!reopen(false)) return false;
+  if(referenceWitness) return check(before==snapshot(dataset) && savedModel==snapshot(checkpoint.absolutePath()),
+      "whole-photo comparison never rewrites its sources or checkpoint");
   if (volume && !depthWitness && !noOverlapWitness) {
     auto duplicate = owner;
     duplicate.id = QStringLiteral("competing-checkpoint-owner");
@@ -1319,14 +1701,19 @@ bool runReconstructionReviewSmokeTest(const QString &python,const QString &backe
   other.close();
   for(const auto &id:{QStringLiteral("3dgs"),QStringLiteral("2dgs")}){TrainingDialog training(temp.path(),QStringLiteral("owned"),temp.path(),true,true);auto *backendCombo=training.findChild<QComboBox*>(QStringLiteral("trainingBackendCombo"));auto *button=training.findChild<QPushButton*>(QStringLiteral("trainingReconstructionReview"));if(!backendCombo||!button)return false;backendCombo->setCurrentIndex(backendCombo->findData(id));const auto config=training.configurationDocument();int requests=0;QObject::connect(&training,&TrainingDialog::reconstructionReviewRequested,&training,[&](const QString &path,const QString &,const QString &){if(path==temp.path())++requests;});button->click();if(!check(requests==1&&training.configurationDocument()==config,"3DGS/2DGS shared review entry never changes training settings or starts a worker"))return false;}
   MeshGenerationDialog mesh(temp.path());auto *button=mesh.findChild<QPushButton*>(QStringLiteral("meshReconstructionReview"));auto *method=mesh.findChild<QComboBox*>(QStringLiteral("meshMethodCombo"));if(!button||!method)return false;int requests=0;QObject::connect(&mesh,&MeshGenerationDialog::reconstructionReviewRequested,&mesh,[&]{++requests;});for(int i=0;i<method->count();++i){method->setCurrentIndex(i);const auto config=mesh.configuration();button->click();if(!check(mesh.configuration()==config,"all mesh/depth/texture methods retain their existing configuration and compatibility gate"))return false;}
-  if (!(check(requests==method->count()&&snapshot(temp.path())==before,"shared entry emits observation requests only; no task or source write")&&
-      mainCameraPhotos(fixtureRoot,python,output) &&
-      completedCheckpointPhotos(fixtureRoot,python,output,QStringLiteral("3dgs")) &&
-      completedCheckpointPhotos(fixtureRoot,python,output,QStringLiteral("2dgs")))) return false;
+  if (!check(requests==method->count()&&snapshot(temp.path())==before,"shared entry emits observation requests only; no task or source write"))return false;
+  // Each independent window owns its project. Preserve all failures while
+  // allowing the other backend and mode to retain their visual evidence.
+  const bool volumeWhole=completedCheckpointPhotos(fixtureRoot,python,output,QStringLiteral("3dgs"),false,false,true);
+  const bool surfelWhole=completedCheckpointPhotos(fixtureRoot,python,output,QStringLiteral("2dgs"),false,false,true);
+  const bool gallery=mainCameraPhotos(fixtureRoot,python,output);
+  const bool volumeOriginal=completedCheckpointPhotos(fixtureRoot,python,output,QStringLiteral("3dgs"));
+  const bool surfelOriginal=completedCheckpointPhotos(fixtureRoot,python,output,QStringLiteral("2dgs"));
   const bool volumeDepth=completedCheckpointPhotos(fixtureRoot,python,output,QStringLiteral("3dgs"),true);
   const bool surfelDepth=completedCheckpointPhotos(fixtureRoot,python,output,QStringLiteral("2dgs"),true);
   const bool volumeNoOverlap=completedCheckpointPhotos(fixtureRoot,python,output,QStringLiteral("3dgs"),false,true);
   const bool surfelNoOverlap=completedCheckpointPhotos(fixtureRoot,python,output,QStringLiteral("2dgs"),false,true);
-  return volumeDepth && surfelDepth && volumeNoOverlap && surfelNoOverlap;
+  return volumeWhole && surfelWhole && gallery && volumeOriginal && surfelOriginal &&
+      volumeDepth && surfelDepth && volumeNoOverlap && surfelNoOverlap;
 }
 }

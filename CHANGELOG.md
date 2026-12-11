@@ -20,6 +20,10 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-12
+
+- **Compare the whole selected photo in the scene.** Click **Show Images** beside **Show Cameras**, or press **Ctrl+Shift+I**. Use the arrow for **Strict Surface Projection** if you only want depth-supported pixels. The whole reference zooms and orbits with the scene; placing it behind the model keeps visible geometry in front. Areas without reliable depth are for visual comparison, not measurement. Neither mode moves the camera, edits the 3DGS/2DGS model or retrains it. [Viewport implementation](native/src/NativeViewport.cpp) [Earlier surface-only overlay](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/5d2fb76acaeee2a317fb636a6aab00375ae3729a).
+
 ## 2026-12-10
 
 - **Calibrated photos remain visible over layered 3DGS and 2DGS surfaces.** Photo overlay now recognizes supported surfaces made of several translucent splats while retaining the depth, facing and occlusion checks. If there is no aligned area, a labeled side preview shows the calibrated image without shifting the view. The model, **Go to camera**, photo opacity and original file are unaffected. Display only; no change to training or measured accuracy. [Source](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/5d2fb76acaeee2a317fb636a6aab00375ae3729a)
