@@ -73,12 +73,12 @@ struct PointCloudCachePage {
 class PointCloudCache final {
 public:
   [[nodiscard]] static PointCloudCacheIndex loadForSource(
-      const QString &sourcePath, QString *errorMessage = nullptr);
+      const QString &sourcePath, QString *errorMessage = nullptr,const QByteArray &deletionDigest = {});
   [[nodiscard]] static PointCloudCachePage readNode(
       const PointCloudCacheIndex &index, int nodeId);
   [[nodiscard]] static QString cacheDirectoryForSource(
       const QString &sourcePath);
-  [[nodiscard]] static QString indexPathForSource(const QString &sourcePath);
+  [[nodiscard]] static QString indexPathForSource(const QString &sourcePath,const QByteArray &deletionDigest = {});
 };
 
 class PointCloudCacheBuilder final {
@@ -86,7 +86,7 @@ public:
   PointCloudCacheBuilder(const QString &sourcePath,
                          const QVector3D &boundsMinimum,
                          const QVector3D &boundsMaximum,
-                         const SceneCoordinateInfo &coordinates = {});
+                         const SceneCoordinateInfo &coordinates = {},const QByteArray &deletionDigest = {});
   ~PointCloudCacheBuilder();
 
   PointCloudCacheBuilder(const PointCloudCacheBuilder &) = delete;

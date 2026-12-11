@@ -588,6 +588,31 @@ jobs:
           $bootstrapExit = $LASTEXITCODE
           exit $bootstrapExit
 
+      - name: Verify full-source point-cloud crop, grid and portable results
+        id: source-crop
+        if: needs.scope.outputs.lane == 'full'
+        timeout-minutes: 10
+        shell: pwsh
+        env:
+          QA_PYTHON: ${{ steps.qa-python.outputs.python-path }}
+          QT_FORCE_STDERR_LOGGING: "1"
+        run: |
+          $ErrorActionPreference='Stop'
+          $env:GSW_SOURCE_CROP_EVIDENCE=Join-Path $env:GITHUB_WORKSPACE 'native/source-crop-evidence'
+          if(Test-Path -LiteralPath $env:GSW_SOURCE_CROP_EVIDENCE){throw 'Fresh crop evidence directory required'}
+          New-Item -ItemType Directory -Path $env:GSW_SOURCE_CROP_EVIDENCE | Out-Null
+          ctest --test-dir native/build-ci -C Release --no-tests=error --verbose --output-log "$env:GSW_SOURCE_CROP_EVIDENCE/ctest.log" -R '^native_source_crop_(files|window)$'
+          if($LASTEXITCODE){throw 'Full-source crop, bounded memory or native window acceptance failed'}
+          & $env:QA_PYTHON -B .github/qa/cloud-crop/check_ci.py $env:GSW_SOURCE_CROP_EVIDENCE
+          exit $LASTEXITCODE
+      - name: Retain actual source crop exports, independent measurements and windows
+        if: ${{ !cancelled() && steps.source-crop.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-source-cloud-crop-evidence
+          path: native/source-crop-evidence/
+          if-no-files-found: warn
+          retention-days: 30
       - name: Verify native LAS LAZ survey exchange and portable project
         id: las-points
         if: needs.scope.outputs.lane == 'full'

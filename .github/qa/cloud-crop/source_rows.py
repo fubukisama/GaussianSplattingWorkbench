@@ -39,6 +39,7 @@ def run(exe,root,expect_old=False):
         return {"outcome":"original does not perform requested crop","returncode":p.returncode,"points":N,
                 "sourceSha256":before,"sourceUnchanged":True,"diagnostic":p.stdout.decode("utf8","replace")[-1600:]}
     assert p.returncode==0,p.stdout[-2000:]
+    assert json.loads((dest/"crop.json").read_bytes())["sourceSha256"]==before
     plys=list(dest.glob("*.ply"));assert len(plys)==1,plys
     with plys[0].open("rb") as f:
         header=b""

@@ -1,4 +1,5 @@
 #include "LasPointIO.h"
+#include "SourceCropPartition.h"
 #include <laszip_api.h>
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -13,6 +14,8 @@
 #include <bit>
 #include <cmath>
 #include <cstring>
+#include <cstddef>
+#include <type_traits>
 #include <filesystem>
 #include <fstream>
 #include <limits>
@@ -256,3 +259,55 @@ Result exportNew(const QString &source,const QString &dest,bool compressed,int f
     });});
 }
 } // namespace gsw::lidar
+
+namespace gsw::crop {
+// The input and every output record stay in LASzip's original integer frame.
+// Spools use only the fixed standard fields of this pinned ABI, never a
+// pointer, external extra bytes, waveform, or a floating/display point.
+void cropLas(const Request &r,const QDir &out,Partition &part,const Progress &progress,QString &ext){
+  using namespace lidar;
+  const bool snapshot=!r.survey.isEmpty();
+  const QString original=snapshot?companion(r.source):r.source;
+  const auto result=outcome([&]{
+    const auto before=fileHash(original,progress,0,5);
+    const Shape s=inspect(original);
+    if(snapshot){
+      const QFileInfo raw(original);need(raw.isFile()&&!raw.isSymLink()&&!raw.isJunction()&&r.survey["schema"]=="gsw.las_points/1"&&
+          r.survey["pointCount"].toInteger()==s.n&&before==r.survey["sourceSha256"].toString().toLatin1()&&
+          (r.editSourceSha256.isEmpty()||r.editSourceSha256==r.survey["workingSha256"].toString())&&
+          fileHash(r.source,progress,5,10)==r.survey["workingSha256"].toString().toLatin1(),crop::changed());
+    }
+    ext=s.zipped?QStringLiteral("laz"):QStringLiteral("las");
+    part.begin(s.n);Reader rd(original,s);
+    static_assert(std::is_standard_layout_v<laszip_point_struct> && std::is_trivially_copyable_v<laszip_point_struct>);
+    constexpr int saved=offsetof(laszip_point_struct,wave_packet);
+    for(qint64 i=0;i<s.n;++i){
+      if(!(i&4095))check(progress,10+int(46.*i/s.n));rd.next();
+      if(rd.p->num_extra_bytes!=0)throw Error{unsuitable()};
+      part.append(i,position(rd),QByteArrayView(reinterpret_cast<const char*>(rd.p),saved),
+                  {double(rd.p->intensity),true,rgb(s.format)});
+    }
+    part.finish();qint64 total=0;
+    // Reader stays open: copying the LAS header also needs its VLR storage.
+    for(auto it=part.buckets().cbegin();it!=part.buckets().cend();++it){
+      const auto path=out.filePath(part.stem(it.key())+'.'+ext);QFile spool(part.spool(it.key()));
+      need(spool.open(QIODevice::ReadOnly)&&spool.size()==it->count*saved,io());
+      std::ofstream file(native(path),std::ios::binary);Handle wr;codec(laszip_set_header(wr.h,rd.h));
+      auto *h=wr.header();h->start_of_waveform_data_packet_record=0;h->start_of_first_extended_variable_length_record=0;h->number_of_extended_variable_length_records=0;
+      writerOpen(wr,file,s.zipped,s.format);laszip_point_struct record{};
+      for(qint64 row=0;row<it->count;){
+        check(progress,56+int(30.*total/part.writtenCount()));
+        const auto n=std::min<qint64>(8192,it->count-row);const auto bytes=take(spool,n*saved);
+        for(qint64 j=0;j<n;++j){std::memcpy(&record,bytes.constData()+j*saved,saved);codec(laszip_set_point(wr.h,&record));emitPoint(wr);}
+        row+=n;total+=n;
+      }
+      finishFile(wr,file);patchEvlr(path,original,s,[&](int){return progress&&progress(56+int(30.*total/part.writtenCount()));});
+      // Verify header count/bounds inventory and a complete compression table before admission.
+      need(inspect(path).n==it->count,io());
+    }
+    rd.zip.finish();need(fileHash(original,progress,86,96)==before,crop::changed());part.sourceDigest=before;
+    if(snapshot)need(fileHash(r.source,progress,96,99)==r.survey["workingSha256"].toString().toLatin1(),crop::changed());
+  });
+  if(result.cancelled)throw crop::Cancel{};if(!result.ok)throw Error{result.error};
+}
+} // namespace gsw::crop

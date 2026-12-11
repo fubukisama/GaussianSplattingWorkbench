@@ -23,6 +23,7 @@ separate claims.
 ## 2026-12-12
 
 - **Compare the whole selected photo in the scene.** Click **Show Images** beside **Show Cameras**, or press **Ctrl+Shift+I**. Use the arrow for **Strict Surface Projection** if you only want depth-supported pixels. The whole reference zooms and orbits with the scene; placing it behind the model keeps visible geometry in front. Areas without reliable depth are for visual comparison, not measurement. Neither mode moves the camera, edits the 3DGS/2DGS model or retrains it. [Viewport implementation](native/src/NativeViewport.cpp) [Earlier surface-only overlay](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/5d2fb76acaeee2a317fb636a6aab00375ae3729a).
+- **Full-resolution point-cloud crop and tiling.** Use **Scene → Crop and Tile Source Point Cloud…** for a single box or non-overlapping grid. It reads original PLY or LAS/LAZ records, not the viewport sample, and honors existing deletions and source coordinates. Add new portable layers or export to a new folder; failures and cancellation leave originals intact. No change to mesh/Gaussian editing. [Usage, limits and CLI](docs/SOURCE_CLOUD_CROP.md).
 
 ## 2026-12-10
 

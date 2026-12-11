@@ -205,6 +205,8 @@ private:
   bool mPackageIoBusy = false;
   bool finalizePendingProjectSave(QString *errorMessage = nullptr);
   bool exportCroppedScene();
+  void openSourceCloudCrop();
+  bool canCropSourceCloud() const;
   bool exportModel();
   bool exportCoordinateReport();
   bool ensureProjectRecoveryReady();
@@ -431,6 +433,7 @@ private:
   QAction *mUndoEditAction = nullptr;
   QAction *mRedoEditAction = nullptr;
   QAction *mExportCropAction = nullptr;
+  QAction *mSourceCloudCropAction = nullptr;
   QAction *mExportModelAction = nullptr;
   QAction *mExportCoordinateReportAction = nullptr;
   QAction *mReloadModelMetadataAction = nullptr;

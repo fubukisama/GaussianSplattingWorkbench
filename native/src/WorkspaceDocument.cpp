@@ -1689,6 +1689,27 @@ bool WorkspaceDocument::adoptLasPointCloud(const QString &path,const QJsonObject
   object.lasCloud=attributes;object.intensityView=!attributes.value("hasRgb").toBool();
   publishImportedLayers({object},meta,append,activateNew);return true;
 }
+bool WorkspaceDocument::appendSourceCrop(const QString &parentId,QList<SceneObject> layers,bool activateNew,QString *error){
+  if(!hasProject()||parentId!=activeSceneId()||layers.isEmpty()||layers.size()>4096)return false;
+  const auto objects=sceneObjects();const auto parent=std::find_if(objects.cbegin(),objects.cend(),[&](const auto &s){return s.id==parentId;});
+  if(parent==objects.cend())return false;
+  PlyMetadata first;QSet<QString> files;
+  for(auto &obj:layers){
+    QFileInfo f(obj.path);
+    if(!relativePathInside(mRootPath,obj.path)||!f.isFile()||f.isSymLink()||f.isJunction()||files.contains(f.canonicalFilePath()))return false;
+    const auto meta=inspectPly(obj.path,error);
+    if(!meta.valid||meta.looksLikeMesh()||meta.looksLikeGaussianSplat()||meta.vertexCount<=0||obj.vertexCount!=meta.vertexCount)return false;
+    if(!obj.lasCloud.isEmpty()){const QFileInfo snap(f.dir().filePath(QStringLiteral("source.lasblob")));
+      if(f.fileName()!="points.ply"||!f.dir().dirName().startsWith("las-points-")||!snap.isFile()||snap.isSymLink()||snap.isJunction()||
+         obj.lasCloud["schema"]!="gsw.las_points/1"||obj.lasCloud["pointCount"].toInteger()!=meta.vertexCount)return false;}
+    if(files.isEmpty())first=meta;
+    obj.path=normalizedAbsolutePath(obj.path);obj.id=QUuid::createUuid().toString(QUuid::WithoutBraces);
+    obj.translation=parent->translation;obj.rotation=parent->rotation;obj.scale=parent->scale;
+    obj.visible=files.isEmpty();obj.savedDeletion.clear();obj.pointEditKey.clear();files.insert(f.canonicalFilePath());
+  }
+  // One notification for the complete validated group. A failed late tile does not publish earlier tiles.
+  publishImportedLayers(layers,first,true,activateNew);return true;
+}
 void WorkspaceDocument::publishImportedLayers(const QList<SceneObject> &additions,const PlyMetadata &firstMetadata,
                                              bool append,bool activateNew){
   auto next=sceneObjects();
@@ -1697,7 +1718,7 @@ void WorkspaceDocument::publishImportedLayers(const QList<SceneObject> &addition
   for(const auto &object:additions)next.insert(pos++,object);
   if(!append||activateNew||mActiveSceneId.isEmpty()){
     const auto &active=additions.constFirst();mActiveSceneId=active.id;mScenePath=active.path;
-    mSceneMetadata=firstMetadata;mSceneTranslation={};mSceneRotation={};mSceneScale={1,1,1};
+    mSceneMetadata=firstMetadata;mSceneTranslation=active.translation;mSceneRotation=active.rotation;mSceneScale=active.scale;
   }
   mSceneObjects=std::move(next);setModified(true);emit changed();
 }

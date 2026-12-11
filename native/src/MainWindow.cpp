@@ -2011,6 +2011,10 @@ void MainWindow::createActions() {
       AppLanguage::text(new QAction(workbenchIcon(WorkbenchIconId::Crop, palette()),
                   QCoreApplication::translate("Workbench", "裁剪另存为..."), this), AppLanguage::source("裁剪另存为..."));
   mExportCropAction->setShortcut(QKeySequence(QStringLiteral("Ctrl+Alt+S")));
+  mSourceCloudCropAction=AppLanguage::text(new QAction(workbenchIcon(WorkbenchIconId::Crop,palette()),{},this),AppLanguage::source("原始点云分块裁剪…"));
+  mSourceCloudCropAction->setObjectName(QStringLiteral("sourceCloudCropAction"));
+  AppLanguage::bind(mSourceCloudCropAction,"toolTip",AppLanguage::source("从完整原始点云提取裁剪框或网格；不使用视口抽样点。"));
+  connect(mSourceCloudCropAction,&QAction::triggered,this,&MainWindow::openSourceCloudCrop);
   AppLanguage::bind(mExportCropAction, "toolTip", AppLanguage::source("按原始顶点索引无损导出裁剪 PLY"));
   connect(mExportCropAction, &QAction::triggered, this,
           &MainWindow::exportCroppedScene);
@@ -2208,6 +2212,7 @@ void MainWindow::createMenus() {
   sceneMenu->addAction(mVisibleOnlyAction);
   sceneMenu->addSeparator();
   sceneMenu->addAction(mExportCropAction);
+  sceneMenu->addAction(mSourceCloudCropAction);
   sceneMenu->addAction(mExportModelAction);
   sceneMenu->addAction(mExportCoordinateReportAction);
   sceneMenu->addAction(mReloadModelMetadataAction);
@@ -4687,6 +4692,7 @@ void MainWindow::updateEditActions() {
   mUndoEditAction->setEnabled(baseInteractive && mCanUndoEdit);
   mRedoEditAction->setEnabled(baseInteractive && mCanRedoEdit);
   mExportCropAction->setEnabled(pointInteractive && mDeletedPointCount > 0);
+  mSourceCloudCropAction->setEnabled(canCropSourceCloud());
   updateEditStatus();
 }
 
@@ -8337,6 +8343,7 @@ void MainWindow::updateActionAvailability() {
       mViewport->sceneCoordinates().valid);
   mReloadModelMetadataAction->setEnabled(!mViewport->scenePath().isEmpty());
   mExportModelAction->setEnabled(!running && !mRecoveryBlocked && mViewport->canOpenModelExport());
+  mSourceCloudCropAction->setEnabled(canCropSourceCloud());
   mModelBasePlaneAction->setEnabled(mViewport->sceneCoordinates().valid);
   mWorldZeroPlaneAction->setEnabled(mViewport->sceneCoordinates().valid);
   const bool cleanupReady =

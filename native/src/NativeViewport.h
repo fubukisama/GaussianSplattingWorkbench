@@ -220,6 +220,14 @@ public:
   [[nodiscard]] bool meshRenderingAvailable() const;
   [[nodiscard]] bool meshPagingSettled() const;
   [[nodiscard]] bool pointPagingSettled() const;
+  // The last color pass, not requested/prefetched nodes. These are display
+  // diagnostics, never candidate input for a source-record edit.
+  [[nodiscard]] QSet<int> displayedPointPages() const {return mScene->mDisplayedPointPages;}
+  [[nodiscard]] qint64 displayedPointSampleCount() const {
+    qint64 n=mScene->mRenderedPointCount;for(int id:mScene->mDisplayedPointPages)
+      if(id>=0&&id<mScene->mPointCache.nodes.size())n+=mScene->mPointCache.nodes[id].pointCount;
+    return n;
+  }
   [[nodiscard]] qsizetype residentPointCount() const {
     return mScene->mUploadedFullResolutionPointCount;
   }
@@ -248,6 +256,10 @@ public:
     return mScene->mSceneCoordinates;
   }
   [[nodiscard]] QString scenePath() const { return mScene->mScenePath; }
+  void previewSourceCrop(const std::array<double,3> &low,const std::array<double,3> &high,const std::array<int,3> &cells){
+    mCropLow=low;mCropHigh=high;mCropCells=cells;mCropPreviewSource=scenePath();update();
+  }
+  void clearSourceCropPreview(){mCropPreviewSource.clear();update();}
   [[nodiscard]] QVector3D modelTranslation() const {
     return mScene->mModelTranslation;
   }
@@ -409,6 +421,9 @@ private:
     QList<SceneObject> after;
   };
   QSet<QString> mSelectedSceneIds;
+  QString mCropPreviewSource;
+  std::array<double,3> mCropLow{},mCropHigh{};
+  std::array<int,3> mCropCells{1,1,1};
   QList<SceneObject> mTransformDragBefore;
   QList<TransformCommand> mTransformHistory;
   qsizetype mTransformHistoryIndex = 0;
@@ -516,6 +531,7 @@ private:
     QVector<PointCloudVertex> mPendingVertices;
     PointCloudCacheIndex mPointCache;
     QSet<int> mDesiredPointCacheNodes;
+    QSet<int> mDisplayedPointPages;
     QHash<int, std::weak_ptr<const PointCacheReadBatch>> mPointCacheReadsInFlight;
     std::array<std::weak_ptr<const PointCacheReadBatch>, 2> mPointCacheReadLanes;
     quint64 mPointCacheReadEpoch = 0;

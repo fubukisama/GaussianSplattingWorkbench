@@ -101,6 +101,8 @@
 
 [12 月 9 日开发版](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/594d7d0ce37d8dcc5c2c5e9cc9053e6f4df7ad4b)可在绕转时按可见深度让标定照片保持与模型对位。近期开发版还支持[单文件工程](docs/PORTABLE_PROJECTS.md)、[LAS/LAZ 点云](docs/LAS_POINT_CLOUDS.md)和[高斯 GLB 导出](docs/GAUSSIAN_GLB.md)。这些是开发版进展，与上方已公开的首装包分开。
 
+[原始点云分块裁剪](docs/SOURCE_CLOUD_CROP.md)
+
 <details>
 <summary>早期界面图解</summary>
 

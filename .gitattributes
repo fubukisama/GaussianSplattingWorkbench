@@ -18,3 +18,4 @@
 /native/third_party/laszip/include/** -text -whitespace
 /native/third_party/laszip/COPYING.txt -text -whitespace
 /native/third_party/laszip/AUTHORS.txt -text -whitespace
+/native/third_party/cloudcompare-crop/LICENSE.txt -text -whitespace

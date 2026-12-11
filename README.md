@@ -101,6 +101,8 @@ Orbit, pan and zoom, switch between Gaussian and point-cloud views, move the rob
 
 The [December 9 development build](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/594d7d0ce37d8dcc5c2c5e9cc9053e6f4df7ad4b) keeps calibrated photos aligned to visible model depth during orbit. Recent development builds also support [single-file projects](docs/PORTABLE_PROJECTS.md), [LAS/LAZ point clouds](docs/LAS_POINT_CLOUDS.md) and [Gaussian GLB export](docs/GAUSSIAN_GLB.md). These are development features, separate from the public starter linked above.
 
+[Full-resolution point-cloud crop and tiling](docs/SOURCE_CLOUD_CROP.md)
+
 <details>
 <summary>Earlier interface gallery</summary>
 

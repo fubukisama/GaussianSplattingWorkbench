@@ -1,0 +1,33 @@
+name: Native source cloud crop records
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  records:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: jurplel/install-qt-action@v4
+        with: {version: '6.8.3', host: windows, target: desktop, arch: win64_msvc2022_64, cache: true}
+      - uses: actions/setup-python@v6
+        with: {python-version: '3.12'}
+      - name: Prepare independent file reader on data volume
+        run: python -B native/tests/las/prepare_qa.py --scoped
+      - name: Read full original PLY and LAS/LAZ files and measure process memory
+        shell: pwsh
+        run: |
+          $b=Join-Path $env:GSW_LAS_QA_TMP 'crop-build'
+          cmake -S .github/qa/cloud-crop -B $b -G 'Visual Studio 17 2022' -A x64
+          if($LASTEXITCODE){throw 'configuration failed'}
+          cmake --build $b --config Release --parallel 4
+          if($LASTEXITCODE){throw 'compilation failed'}
+          $env:GSW_SOURCE_CROP_EVIDENCE=Join-Path $env:GITHUB_WORKSPACE 'source-crop-record-evidence'
+          python -B native/tests/crop/run.py files "$b/Release/source_crop_files.exe"
+          if($LASTEXITCODE){throw 'source-record acceptance failed'}
+          python -B -c "import json,os,pathlib;pathlib.Path('source-crop-record-evidence/source.json').write_text(json.dumps({'source':os.environ['GITHUB_SHA'],'run':os.environ['GITHUB_RUN_ID']}),encoding='utf8')"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: source-crop-records, path: source-crop-record-evidence/, retention-days: 30, if-no-files-found: warn}

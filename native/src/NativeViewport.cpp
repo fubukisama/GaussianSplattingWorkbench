@@ -1442,6 +1442,9 @@ void NativeViewport::setSceneObjects(const QList<SceneObject> &objects,
                  state->mEditModel.pointCount() > 0) {
         if (state->mEditModel.restoreProjectDeletion(object.savedDeletion))
           rebuildRenderedVertices();
+      } else if(savedCropChanged && (state->resourceLoading||state->mPointCache.isValid()||state->pointEditPreviewUnavailable)) {
+        // Never retain pages from the previous edit mask for this source.
+        state->mRequestedScenePath.clear();setScene(object.path,object.vertexCount);
       }
       state->sourceTranslation = object.translation;
       setModelTransform(object.translation * static_cast<float>(state->mSceneCoordinates.displayScale),
@@ -3297,6 +3300,8 @@ ModelExportOptions NativeViewport::exportOptionsFor(const SceneState &state) con
   ModelExportOptions options;
   options.sourcePath = state.mScenePath;
   options.deletedVertices = state.mEditModel.deletedBits();
+  if(state.mPreviewOnlyScene&&state.mPointCache.isValid()&&state.projectDeletionSource==state.mScenePath)
+    options.deletedVertices=state.savedProjectDeletion;
   options.coordinates = state.mSceneCoordinates;
   const float displayScale = static_cast<float>(options.coordinates.displayScale);
   options.transform = {state.mModelTranslation / displayScale, state.mModelRotation, state.mModelScale};
@@ -4921,8 +4926,8 @@ void NativeViewport::startSceneLoad(const QString &scenePath, const bool continu
             }
             const auto savedCrop = targetScene->projectDeletionSource == scenePath
                 ? targetScene->savedProjectDeletion : QBitArray();
-            if (!savedCrop.isEmpty() && (data.previewOnly || data.hasMesh() ||
-                data.sourcePositions.size() != savedCrop.size())) {
+            if ((data.previewOnly && data.appliedPagedDeletion!=savedCrop) ||
+                (!savedCrop.isEmpty() && (data.hasMesh() || (!data.previewOnly && data.sourcePositions.size()!=savedCrop.size())))) {
               // An out-of-core/undersized representation cannot apply source
               // indices. Do not silently display the uncropped original.
               mScene->previewLoadFailed = true;
@@ -5104,8 +5109,9 @@ void NativeViewport::startSceneLoad(const QString &scenePath, const bool continu
             emit resourceBudgetStatusChanged();
           });
   const auto observation = continuous ? mScene->requestedPreviewIntegrity : ObservationFileIntegrity{};
+  const auto pointDeletion=mScene->projectDeletionSource==scenePath?mScene->savedProjectDeletion:QBitArray{};
   watcher->setFuture(QtConcurrent::run(
-      [scenePath, reservation, forcePaged, observation]() {
+      [scenePath, reservation, forcePaged, observation,pointDeletion]() {
         try {
           auto data = PlyPointCloudLoader::load(scenePath,
             PlyPointCloudLoader::DefaultMaximumPreviewPoints,
@@ -5113,7 +5119,7 @@ void NativeViewport::startSceneLoad(const QString &scenePath, const bool continu
             PlyPointCloudLoader::DefaultMaximumResidentMeshVertices,
             PlyPointCloudLoader::DefaultMaximumResidentMeshFaces,
             PlyPointCloudLoader::DefaultMaximumResidentMeshBytes,
-            LoaderResourcePolicy{reservation, forcePaged, observation});
+            LoaderResourcePolicy{reservation, forcePaged, observation,pointDeletion});
           data.resourceLimited = !data.isValid() && reservation->admissionWasRefused();
           return data;
         } catch (const std::bad_alloc &) {
@@ -5806,6 +5812,7 @@ void NativeViewport::uploadPendingPointCloud() {
 }
 
 void NativeViewport::releaseFullResolutionPointCloud() {
+  mScene->mDisplayedPointPages.clear();
   for (const FullResolutionGpuChunk &chunk :
        std::as_const(mScene->mFullResolutionPointGpuChunks)) {
     if (chunk.buffer != 0) {
@@ -6854,6 +6861,7 @@ void NativeViewport::drawPointCloud(const QMatrix4x4 &viewProjection, const Phot
       drawNodes.insert(chunk->nodeId);
     }
   }
+  if(!depthOnly)mScene->mDisplayedPointPages=drawNodes;
   bool hierarchicalLod = false;
   for (const int nodeId : std::as_const(drawNodes)) {
     FullResolutionGpuChunk *chunk = residentChunk(nodeId);
@@ -10964,6 +10972,19 @@ void NativeViewport::drawSelectionGesture(QPainter &painter) {
 void NativeViewport::drawOverlay(QPainter &painter) {
   const ViewportColors colors = viewportColors();
   painter.save();
+  if(!mCropPreviewSource.isEmpty()&&mCropPreviewSource==scenePath()&&sceneCoordinates().valid){
+    const auto vp=viewProjectionMatrix()*modelMatrix();
+    auto project=[&](const std::array<double,3> &p){return projectPoint(sceneCoordinates().localFromGlobal({p[0],p[1],p[2]}),vp);};
+    auto line=[&](const auto &a,const auto &b){const auto pa=project(a),pb=project(b);if(pa&&pb)painter.drawLine(*pa,*pb);};
+    for(int axis=0;axis<3;++axis){const int u=(axis+1)%3,v=(axis+2)%3;
+      painter.setPen(QPen(QColor(255,170,52),2));for(int k=0;k<4;++k){auto a=mCropLow,b=mCropLow;
+        a[u]=b[u]=(k&1)?mCropHigh[u]:mCropLow[u];a[v]=b[v]=(k&2)?mCropHigh[v]:mCropLow[v];b[axis]=mCropHigh[axis];line(a,b);}
+      painter.setPen(QPen(QColor(255,185,72,170),1,Qt::DashLine));
+      const int cells=mCropCells[axis];for(int s=1;s<cells;s+=std::max(1,(cells+15)/16)){
+        auto a=mCropLow;a[axis]=std::lerp(mCropLow[axis],mCropHigh[axis],double(s)/cells);auto b=a,c=a,d=a;
+        b[u]=c[u]=mCropHigh[u];c[v]=d[v]=mCropHigh[v];line(a,b);line(b,c);line(c,d);line(d,a);}
+    }
+  }
   painter.setPen(overlayBorder());
   painter.setBrush(overlaySurface(colors.card, 225));
 

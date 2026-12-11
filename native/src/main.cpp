@@ -57,6 +57,8 @@
 #include "TextPointSmokeTest.h"
 #include "LasPointSmokeTest.h"
 #include "LasPointProcess.h"
+#include "SourceCloudCrop.h"
+#include "SourceCropSmoke.h"
 #include <QCommandLineParser>
 #include <QCoreApplication>
 #include <QDebug>
@@ -153,6 +155,12 @@ bool configureWindowsApplicationIdentity() {
 #endif
 
 int main(int argc, char *argv[]) {
+  if(argc>1 && (QByteArrayView(argv[1])=="--crop-point-cloud"||QByteArrayView(argv[1])=="--internal-cloud-crop")){
+    QCoreApplication cropProcess(argc,argv);
+    if(cropProcess.arguments()[1]=="--internal-cloud-crop")
+      return argc==3?gsw::crop::workerMain(cropProcess.arguments()[2]):4;
+    return gsw::crop::commandLine(cropProcess.arguments());
+  }
   if(argc==3&&QByteArrayView(argv[1])=="--internal-las-transaction"){
     QCoreApplication worker(argc,argv);
     return gsw::lidar::workerMain(worker.arguments().value(2));
@@ -423,6 +431,8 @@ int main(int argc, char *argv[]) {
   parser.addOption(textPointsSmoke);
   QCommandLineOption lasSmoke(QStringLiteral("smoke-test-las-points"),QStringLiteral("LiDAR QA"),QStringLiteral("directory"));
   parser.addOption(lasSmoke);
+  QCommandLineOption cropSmoke(QStringLiteral("smoke-test-source-cloud-crop"),QStringLiteral("Source crop QA"),QStringLiteral("directory"));
+  parser.addOption(cropSmoke);
   QCommandLineOption projectTreeSelectionSmokeTestOption(
       QStringLiteral("smoke-test-project-tree-selection"),
       QStringLiteral("Verify Project tree selection after unloading all models."));
@@ -593,7 +603,7 @@ int main(int argc, char *argv[]) {
       parser.isSet(referenceAxesSmokeTestOption);
   const bool gpuPreviewInteropProbe =
       parser.isSet(gpuPreviewInteropProbeOption);
-  const bool smokeTest = parser.isSet(smokeTestOption) || parser.isSet(workspaceDropSmokeOption) || parser.isSet(iconUiSmokeOption) || parser.isSet(taskActionsSmokeOption) ||
+  const bool smokeTest = parser.isSet(cropSmoke) || parser.isSet(smokeTestOption) || parser.isSet(workspaceDropSmokeOption) || parser.isSet(iconUiSmokeOption) || parser.isSet(taskActionsSmokeOption) ||
                          parser.isSet(meshGenerationSmokeOption) ||
                          parser.isSet(trainingResumeSmokeOption) ||
                          parser.isSet(trainingPreflightSmokeOption) ||
@@ -969,6 +979,10 @@ int main(int argc, char *argv[]) {
     QTimer::singleShot(650, &application, [&] {
       smokeTestCompleted = gsw::runLanguageSmokeTest(window);
       application.exit(smokeTestCompleted ? 0 : 2);
+    });
+  } else if(parser.isSet(cropSmoke)) {
+    QTimer::singleShot(350,&application,[&]{
+      smokeTestCompleted=gsw::runSourceCropSmoke(window,parser.value(cropSmoke));application.exit(smokeTestCompleted?0:2);
     });
   } else if(parser.isSet(lasSmoke)) {
     QTimer::singleShot(350,&application,[&]{

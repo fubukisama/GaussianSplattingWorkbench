@@ -96,6 +96,15 @@ without weakening a failed language-switch assertion.
 
 ## Remote acceptance and static local delivery / 远端验收与本地静态交付 / リモート検証とローカル静的配布
 
+**Source cloud cropping.** An actual delivered baseline is exercised on Windows by the manual
+`native-cloud-crop-original.yml` observation. A full native build additionally runs the real CLI and
+window in `native_source_crop_files` and `native_source_crop_window`. The tests read the exported
+bytes with independent fixtures/laspy, inspect the live paged draw, enforce an OS memory cap, cancel
+in-flight writes, physically move the originals, and reopen/export the portable tiles. Retain the original
+measurement files, output PNGs and receipts for 30 days in `native-source-cloud-crop-evidence`.
+中文：本地只做静态构建与文件核对；真实裁剪窗口及大点云压力测试在远端执行。
+日本語：実ウィンドウ・点群の負荷試験はリモートで実行し、元レコード単位で検証します。
+
 中文：自动测试默认在远端 CI 执行，包括所有会弹出应用窗口的图形与交互测试。
 本地只进行静态校验、编译及安装包文件核验；只有用户明确要求才执行本地测试，
 远端不可用时也不自动回退本地 GUI。三语言、真实显示／拾取、工程持久化和相关

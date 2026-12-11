@@ -4,6 +4,13 @@
 
 The native desktop directly incorporates [LASzip 3.5.0](https://github.com/LASzip/LASzip/tree/fa089bd8b2b4ca5631e199d257374c32a125f73f), Apache-2.0, with original notices and corresponding source. See [source provenance](native/third_party/laszip/README.gsw.md) and [upstream license](native/third_party/laszip/COPYING.txt). CloudCompare qLASIO uses this codec; its separately licensed plugin code and the LAStools applications are not compiled or distributed here. 原生版保留上游源码与许可。上流のソースとライセンスを同梱します。
 
+## CloudCompare point-cloud crop
+
+The [CCCoreLib closed-box predicate](native/third_party/cloudcompare-crop/README.gsw.md)
+is copyright EDF R&D / TELECOM ParisTech, **LGPL-2.0-or-later**. The adapted source, pinned revision,
+modification note and [original library license](native/third_party/cloudcompare-crop/LICENSE.txt) accompany native packages.
+裁剪框判定保留原作者及许可；分块和磁盘处理为本项目实现。切り抜き判定の出典とライセンスを同梱します。
+
 ## CloudCompare ASCII point-cloud import
 
 The [ASCII column adapter](native/third_party/cloudcompare-ascii/README.gsw.md)

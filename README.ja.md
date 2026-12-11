@@ -101,6 +101,8 @@
 
 [12 月 9 日の開発版](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/594d7d0ce37d8dcc5c2c5e9cc9053e6f4df7ad4b)では、モデルを回しても、その可視深度に基づいて校正済み写真が位置を合わせます。最近の開発版では[単一ファイルのプロジェクト](docs/PORTABLE_PROJECTS.md)、[LAS/LAZ 点群](docs/LAS_POINT_CLOUDS.md)、[ガウス GLB 出力](docs/GAUSSIAN_GLB.md)にも対応します。上の公開済みスタートパックとは別の開発状況です。
 
+[元の点群の切り抜き・分割](docs/SOURCE_CLOUD_CROP.md)
+
 <details>
 <summary>以前の画面ギャラリー</summary>
 

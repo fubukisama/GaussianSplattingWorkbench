@@ -123,16 +123,24 @@ bool write(const QString &root, const ScenePointEditSnapshot &snapshot,
   return true;
 }
 
-bool read(const QString &root, const QString &key, const QString &source,
-          const qint64 vertexCount, QBitArray *deleted, QString *error) {
-  if (!isKey(key) || !deleted || vertexCount <= 0 || vertexCount > maximumMaskBytes * 8)
-    return fail(source, error);
+static QByteArray checkedRecord(const QString &root,const QString &key,qint64 vertexCount) {
+  if (!isKey(key) || vertexCount <= 0 || vertexCount > maximumMaskBytes * 8) return {};
   const auto directory = ownedDirectory(root, false);
-  if (directory.isEmpty()) return fail(source, error);
+  if (directory.isEmpty()) return {};
   const auto bytes = readRecord(QDir(directory).filePath(key + QStringLiteral(".bin")));
   if (bytes.size() != prefixSize + (vertexCount + 7) / 8 || !bytes.startsWith(magic) ||
       qFromLittleEndian<quint64>(bytes.constData() + magicSize) != quint64(vertexCount) ||
-      sha256(bytes) != key) return fail(source, error);
+      sha256(bytes) != key) return {};
+  return bytes;
+}
+QString boundSourceSha256(const QString &root,const QString &key,qint64 vertexCount) {
+  const auto bytes=checkedRecord(root,key,vertexCount);
+  return bytes.isEmpty()?QString{}:QString::fromLatin1(bytes.mid(magicSize+sizeof(quint64),digestSize).toHex());
+}
+bool read(const QString &root, const QString &key, const QString &source,
+          const qint64 vertexCount, QBitArray *deleted, QString *error) {
+  const auto bytes=checkedRecord(root,key,vertexCount);
+  if(!deleted||bytes.isEmpty())return fail(source,error);
   const auto digest = sourceDigest(source);
   if (digest.size() != digestSize || bytes.mid(magicSize + sizeof(quint64), digestSize) != digest)
     return fail(source, error);

@@ -258,6 +258,10 @@ User filenames, entered project/scene names, paths, project data, JSON/protocol 
 
 ## Mandatory feature maintenance
 
+Source cropping uses **原始点云分块裁剪 / Crop and Tile Source Point Cloud / 元の点群を切り抜き・分割**.
+“Displayed” is a viewport sample count, not the source count used for clipping. The dialog refreshes
+instructions and actions immediately without replacing numeric bounds, the current layer or grid.
+
 1. Use `QCoreApplication::translate("Workbench", "source text")` for dynamically formatted UI text. Bind persistent widget/action properties using `AppLanguage::text` / `AppLanguage::bind` with `AppLanguage::source("source text")`. Use `bindComboItem` for translated combo captions (it blocks signals so edited presets are not reset). Refresh dynamic labels and custom drawing with `AppLanguage::onChanged`; callbacks must change presentation only, never reload a scene or re-ingest telemetry. Connections are tied to the target QObject's lifetime. Never reverse-match rendered text to translate it. Prefer complete sentences and keep command/item identifiers separate from labels.
 2. Add/update `zh_CN`, `en_US`, and `ja_JP` in `native/i18n/catalog.json` in the same change. Source keys may be Chinese or English. Preserve placeholders, keyboard shortcuts, wildcard file filters and HTML markup. Update the glossary when introducing terms.
 3. Run the static validator `python scripts/native_i18n.py`; run `python scripts/test_native_i18n.py` on remote CI by default. Validation rejects missing entries/locales, duplicate keys, inconsistent placeholders, filters and markup. Literal auditing catches Chinese literals and English phrases in native implementation files; reviewers must also inspect short English labels and dynamically assembled UI text.

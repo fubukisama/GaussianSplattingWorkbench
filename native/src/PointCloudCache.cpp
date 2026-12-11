@@ -34,12 +34,10 @@ QString normalizedSourcePath(const QString &sourcePath) {
   return QDir::cleanPath(QFileInfo(sourcePath).absoluteFilePath());
 }
 
-QByteArray sourceKey(const QString &sourcePath) {
-  return QCryptographicHash::hash(
-             normalizedSourcePath(sourcePath).toCaseFolded().toUtf8(),
-             QCryptographicHash::Sha256)
-      .toHex()
-      .left(20);
+QByteArray sourceKey(const QString &sourcePath,const QByteArray &deletionDigest={}) {
+  auto identity=normalizedSourcePath(sourcePath).toCaseFolded().toUtf8();
+  if(!deletionDigest.isEmpty()){identity.append(char(0));identity.append(deletionDigest);}
+  return QCryptographicHash::hash(identity,QCryptographicHash::Sha256).toHex().left(20);
 }
 
 QString cacheRootForSource(const QString &sourcePath) {
@@ -226,10 +224,10 @@ bool PointCloudCacheIndex::isValid() const {
   return true;
 }
 
-QString PointCloudCache::indexPathForSource(const QString &sourcePath) {
+QString PointCloudCache::indexPathForSource(const QString &sourcePath,const QByteArray &deletionDigest) {
   return QDir(cacheDirectoryForSource(sourcePath))
       .filePath(QStringLiteral("%1.json")
-                    .arg(QString::fromLatin1(sourceKey(sourcePath))));
+                    .arg(QString::fromLatin1(sourceKey(sourcePath,deletionDigest))));
 }
 
 QString PointCloudCache::cacheDirectoryForSource(const QString &sourcePath) {
@@ -237,13 +235,13 @@ QString PointCloudCache::cacheDirectoryForSource(const QString &sourcePath) {
 }
 
 PointCloudCacheIndex PointCloudCache::loadForSource(
-    const QString &sourcePath, QString *errorMessage) {
+    const QString &sourcePath, QString *errorMessage,const QByteArray &deletionDigest) {
   if (errorMessage != nullptr) {
     errorMessage->clear();
   }
   PointCloudCacheIndex result;
   const QFileInfo source(normalizedSourcePath(sourcePath));
-  const QString indexPath = indexPathForSource(sourcePath);
+  const QString indexPath = indexPathForSource(sourcePath,deletionDigest);
   QFile indexFile(indexPath);
   if (!source.isFile() || !indexFile.open(QIODevice::ReadOnly)) {
     return result;
@@ -258,6 +256,8 @@ PointCloudCacheIndex PointCloudCache::loadForSource(
     return {};
   }
   const QJsonObject root = document.object();
+  if(root.value(QStringLiteral("deletionDigest")).toString().toLatin1()!=deletionDigest)return {};
+  if(!deletionDigest.isEmpty() && !root.value(QStringLiteral("dataFile")).toString().startsWith(QString::fromLatin1(sourceKey(sourcePath,deletionDigest))+"-v"))return {};
   result.formatVersion = root.value(QStringLiteral("formatVersion")).toInt();
   result.indexPath = indexPath;
   result.sourcePath = normalizedSourcePath(
@@ -353,6 +353,7 @@ PointCloudCachePage PointCloudCache::readNode(
 
 struct PointCloudCacheBuilder::Impl {
   QString sourcePath;
+  QByteArray deletionDigest;
   QVector3D boundsMinimum;
   QVector3D boundsMaximum;
   SceneCoordinateInfo coordinates;
@@ -401,9 +402,10 @@ struct PointCloudCacheBuilder::Impl {
 PointCloudCacheBuilder::PointCloudCacheBuilder(
     const QString &sourcePath, const QVector3D &boundsMinimum,
     const QVector3D &boundsMaximum,
-    const SceneCoordinateInfo &coordinates)
+    const SceneCoordinateInfo &coordinates,const QByteArray &deletionDigest)
     : mImpl(std::make_unique<Impl>()) {
   mImpl->sourcePath = normalizedSourcePath(sourcePath);
+  mImpl->deletionDigest=deletionDigest;
   mImpl->boundsMinimum = boundsMinimum;
   mImpl->boundsMaximum = boundsMaximum;
   mImpl->coordinates = coordinates;
@@ -440,7 +442,7 @@ bool PointCloudCacheBuilder::begin(QString *errorMessage) {
     error = QCoreApplication::translate("Workbench", "Unable to create the point-cache directory %1.")
                 .arg(mImpl->cacheRoot);
   }
-  const QString key = QString::fromLatin1(sourceKey(mImpl->sourcePath));
+  const QString key = QString::fromLatin1(sourceKey(mImpl->sourcePath,mImpl->deletionDigest));
   if (error.isEmpty()) {
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
     cacheRoot.setNameFilters({QStringLiteral("%1-build-*").arg(key)});
@@ -575,7 +577,7 @@ PointCloudCacheIndex PointCloudCacheBuilder::finish(QString *errorMessage) {
            mImpl->sourceModifiedMilliseconds)) {
     error = QCoreApplication::translate("Workbench", "The source point cloud changed while its cache was being built.");
   }
-  const QString key = QString::fromLatin1(sourceKey(mImpl->sourcePath));
+  const QString key = QString::fromLatin1(sourceKey(mImpl->sourcePath,mImpl->deletionDigest));
   const QString dataFileName =
       QStringLiteral("%1-v%2-%3-%4-%5.bin")
           .arg(key)
@@ -634,7 +636,7 @@ PointCloudCacheIndex PointCloudCacheBuilder::finish(QString *errorMessage) {
   }
 
   result.formatVersion = PointCloudCacheIndex::CurrentFormatVersion;
-  result.indexPath = PointCloudCache::indexPathForSource(mImpl->sourcePath);
+  result.indexPath = PointCloudCache::indexPathForSource(mImpl->sourcePath,mImpl->deletionDigest);
   result.dataPath = dataPath;
   result.sourcePath = mImpl->sourcePath;
   result.sourceSize = mImpl->sourceSize;
@@ -649,6 +651,7 @@ PointCloudCacheIndex PointCloudCacheBuilder::finish(QString *errorMessage) {
   QJsonObject root;
   root.insert(QStringLiteral("formatVersion"), result.formatVersion);
   root.insert(QStringLiteral("sourcePath"), result.sourcePath);
+  if(!mImpl->deletionDigest.isEmpty())root.insert(QStringLiteral("deletionDigest"),QString::fromLatin1(mImpl->deletionDigest));
   root.insert(QStringLiteral("sourceSize"), result.sourceSize);
   root.insert(QStringLiteral("sourceModifiedMilliseconds"),
               result.sourceModifiedMilliseconds);

@@ -105,6 +105,7 @@ struct PointCloudData {
   GaussianShData sphericalHarmonics;
   QVector<PointPosition> sourcePositions;
   PointCloudCacheIndex pointCache;
+  QBitArray appliedPagedDeletion; // implicit shared snapshot that produced these exact display pages
   MeshCacheIndex meshCache;
   QVector<MeshVertex> meshVertices;
   QVector<quint32> meshIndices;
@@ -147,6 +148,7 @@ struct LoaderResourcePolicy final {
   std::shared_ptr<ResourceReservation> reservation;
   bool forcePaged = false;
   ObservationFileIntegrity observation;
+  QBitArray savedPointDeletion;
 };
 
 class PlyPointCloudLoader final {

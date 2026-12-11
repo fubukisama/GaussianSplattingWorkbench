@@ -1457,7 +1457,7 @@ bool loadAsciiPointCache(
     const int greenIndex, const int blueIndex,
     const bool sphericalHarmonicColor,
     const SceneCoordinateMetadata &coordinateMetadata,
-    PointCloudData &result) {
+    PointCloudData &result,const QBitArray &deleted,const QByteArray &digest) {
   const qint64 vertexDataOffset = file.pos();
   const QFileInfo sourceBefore(file.fileName());
   QDir cacheDirectory(
@@ -1492,7 +1492,7 @@ bool loadAsciiPointCache(
   qint64 finitePointCount = 0;
   SceneCoordinateTracker coordinateTracker(coordinateMetadata);
   const int iCode=findProperty(vertexElement,{QStringLiteral("gsw_point_intensity_code"),QStringLiteral("gsw_e57_intensity_code")});
-  const auto appendPoint = [&](const double x, const double y, const double z,
+  const auto appendPoint = [&](const qint64 originalRow,const double x, const double y, const double z,
                                const double red, const double green,
                                const double blue, const double intensity) -> bool {
     if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) {
@@ -1544,6 +1544,7 @@ bool loadAsciiPointCache(
       result.boundsMaximum.setZ(
           std::max(result.boundsMaximum.z(), position.z()));
     }
+    if(!deleted.isEmpty()&&deleted.testBit(originalRow))return true;
     spoolBuffer.append(vertex);
     ++finitePointCount;
     return spoolBuffer.size() < kAsciiSpoolBufferPoints ||
@@ -1586,7 +1587,7 @@ bool loadAsciiPointCache(
         intensity=value;
       }
     }
-    if (!appendPoint(x, y, z, red, green, blue,intensity)) {
+    if (!appendPoint(recordIndex,x, y, z, red, green, blue,intensity)) {
       return false;
     }
   }
@@ -1615,7 +1616,7 @@ bool loadAsciiPointCache(
 
   PointCloudCacheBuilder cacheBuilder(
       file.fileName(), result.boundsMinimum, result.boundsMaximum,
-      result.coordinates);
+      result.coordinates,digest);
   if (!cacheBuilder.begin(&result.error)) {
     return false;
   }
@@ -1660,9 +1661,14 @@ bool loadFullResolutionPointPreview(
     const int greenIndex, const int blueIndex,
     const bool sphericalHarmonicColor,
     const SceneCoordinateMetadata &coordinateMetadata,
-    PointCloudData &result) {
+    PointCloudData &result,const QBitArray &deleted) {
+  if(!deleted.isEmpty()&&deleted.size()!=vertexElement.count){
+    result.error=QCoreApplication::translate("Workbench","原始点云或删除记录不一致，未提交裁剪结果。");return false;
+  }
+  const QByteArray digest=deleted.isEmpty()?QByteArray{}:QCryptographicHash::hash(
+      QByteArrayView(deleted.bits(),deleted.size()/8+(deleted.size()%8!=0)),QCryptographicHash::Sha256).toHex();
   const PointCloudCacheIndex existingCache =
-      PointCloudCache::loadForSource(file.fileName());
+      PointCloudCache::loadForSource(file.fileName(),nullptr,digest);
   if (existingCache.isValid()) {
     result.pointCache = existingCache;
     result.boundsMinimum = existingCache.boundsMinimum;
@@ -1696,7 +1702,7 @@ bool loadFullResolutionPointPreview(
     return loadAsciiPointCache(file, vertexElement, xIndex, yIndex, zIndex,
                                redIndex, greenIndex, blueIndex,
                                sphericalHarmonicColor, coordinateMetadata,
-                               result);
+                               result,deleted,digest);
   }
 
   QVector<qsizetype> offsets;
@@ -1774,7 +1780,7 @@ bool loadFullResolutionPointPreview(
 
   PointCloudCacheBuilder cacheBuilder(
       file.fileName(), result.boundsMinimum, result.boundsMaximum,
-      result.coordinates);
+      result.coordinates,digest);
   if (!cacheBuilder.begin(&result.error) || !file.seek(vertexDataOffset)) {
     if (result.error.isEmpty()) {
       result.error = QCoreApplication::translate("Workbench", "Unable to rewind the PLY for cache construction.");
@@ -1804,6 +1810,7 @@ bool loadFullResolutionPointPreview(
           !std::isfinite(*x) || !std::isfinite(*y) || !std::isfinite(*z)) {
         continue;
       }
+      if(!deleted.isEmpty()&&deleted.testBit(sourceFirstVertex+index))continue;
       PointPreviewVertex vertex;
       if(iCode>=0) {
         const double v=valueAt(record,iCode).value_or(0.);
@@ -2495,10 +2502,14 @@ PointCloudData PlyPointCloudLoader::load(const QString &filePath,
                                qgetenv("GSW_FORCE_POINT_PAGING") == "1";
   if (!containsMeshFaces &&
       (vertexElement.count > maximumEditablePoints || forcePointPaging)) {
-    loadFullResolutionPointPreview(
+    const auto &mask=resourcePolicy.savedPointDeletion;
+    if(!mask.isEmpty()&&result.hasGaussianAttributes){
+      result.error=QCoreApplication::translate("Workbench","当前预览无法应用已保存的删点，将保留工程中的删点记录。");return result;
+    }
+    if(loadFullResolutionPointPreview(
         file, header, vertexElement, xIndex, yIndex, zIndex, redIndex,
         greenIndex, blueIndex, sphericalHarmonicColor, coordinateMetadata,
-        result);
+        result,mask))result.appliedPagedDeletion=mask;
     return result;
   }
 

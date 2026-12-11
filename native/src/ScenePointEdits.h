@@ -17,6 +17,8 @@ struct ScenePointEditSnapshot {
 
 namespace pointEdits {
 [[nodiscard]] bool isKey(const QString &key);
+// Source identity from a verified immutable mask record; compare while streaming.
+QString boundSourceSha256(const QString &root,const QString &key,qint64 vertexCount);
 // A key is the SHA-256 of the immutable record, not a user-supplied path.
 [[nodiscard]] QString relativeFile(const QString &key);
 bool write(const QString &root, const ScenePointEditSnapshot &snapshot,
