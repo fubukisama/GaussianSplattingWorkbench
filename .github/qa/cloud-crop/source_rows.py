@@ -26,14 +26,16 @@ def make(path):
 def run(exe,root,expect_old=False):
     root.mkdir(parents=True,exist_ok=False)
     src=root/"survey.ply";dest=root/"kept";make(src)
-    env=dict(os.environ,QT_COMMAND_LINE_PARSER_NO_GUI_MESSAGE_BOXES="1",QT_QPA_PLATFORM="offscreen",GSW_FORCE_POINT_PAGING="1")
+    # The shipped native package includes qwindows, not the development-only
+    # offscreen plugin. Use the actual runner platform even for the old parser.
+    env=dict(os.environ,QT_COMMAND_LINE_PARSER_NO_GUI_MESSAGE_BOXES="1",QT_QPA_PLATFORM="windows",GSW_FORCE_POINT_PAGING="1")
     with src.open("rb") as f: before=hashlib.file_digest(f,"sha256").hexdigest()
     p=subprocess.run([str(exe),"--crop-point-cloud",str(src),str(dest),"--bounds",
                       "650000,4500000,-2,650001,4500001,0"],env=env,cwd=root,
                      stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=90)
     with src.open("rb") as f: assert hashlib.file_digest(f,"sha256").hexdigest()==before
     if expect_old:
-        assert p.returncode==1 and not dest.exists(),(p.returncode,p.stdout[-1000:])
+        assert p.returncode==1 and b"crop-point-cloud" in p.stdout and not dest.exists(),(p.returncode,p.stdout[-1000:])
         return {"outcome":"original does not perform requested crop","returncode":p.returncode,"points":N,
                 "sourceSha256":before,"sourceUnchanged":True,"diagnostic":p.stdout.decode("utf8","replace")[-1600:]}
     assert p.returncode==0,p.stdout[-2000:]
