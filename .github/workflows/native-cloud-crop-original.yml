@@ -1,0 +1,40 @@
+name: Native source cloud crop original observation
+on: workflow_dispatch
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v6
+        with: {python-version: '3.12'}
+      - name: Recover the previously delivered native binary
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $root=Join-Path $env:GITHUB_WORKSPACE 'qa-result'
+          New-Item -ItemType Directory $root | Out-Null
+          $api="repos/$env:GITHUB_REPOSITORY/actions/artifacts/16363595392"
+          $m=gh api $api | ConvertFrom-Json
+          if ($LASTEXITCODE -or $m.expired -or $m.workflow_run.id -ne 48451587490 -or $m.workflow_run.head_sha -cne '97525a4cf399fa456bf4bbfe71a79956289ed2ce') {throw 'wrong baseline'}
+          $p=Join-Path $root 'baseline.zip'
+          $psi=[Diagnostics.ProcessStartInfo]::new('gh'); $psi.UseShellExecute=$false; $psi.RedirectStandardOutput=$true
+          foreach ($a in @('api',"$api/zip")) {$psi.ArgumentList.Add($a)}
+          $proc=[Diagnostics.Process]::Start($psi)
+          $f=[IO.File]::Create($p)
+          try {$proc.StandardOutput.BaseStream.CopyTo($f)} finally {$f.Dispose()}
+          $proc.WaitForExit(); if ($proc.ExitCode -or ("sha256:"+(Get-FileHash $p).Hash.ToLowerInvariant()) -cne $m.digest -or $m.digest -cne 'sha256:af96ad181943011b6086e4dcce7c84ca61bb05fe2044130bc027b8ff9591a2a6'){throw 'wrong archive'}
+          Expand-Archive -LiteralPath $p -DestinationPath "$root/baseline"
+          $exe=Join-Path $root 'baseline/bin/Gaussian Scene Workbench.exe'
+          if ((Get-FileHash $exe).Hash.ToLowerInvariant() -cne 'd3b2fc10266914f4921db2dc2dcb600755f601cf3d35fb92122780f289f9e51b'){throw 'wrong exe'}
+          python -B .github/qa/cloud-crop/source_rows.py "$exe" "$root/input" "$root/original.json" --original
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v7
+        with: {name: original-full-cloud-crop, path: qa-result/original.json, retention-days: 30, if-no-files-found: error}
