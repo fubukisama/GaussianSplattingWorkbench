@@ -132,6 +132,7 @@
   "相机连线（按记录顺序）": {"zh_CN":"相机连线（按记录顺序）","en_US":"Connect Cameras (Record Order)","ja_JP":"カメラを結ぶ（記録順）"},
   "记录顺序不一定是实际拍摄路线。": {"zh_CN":"记录顺序不一定是实际拍摄路线。","en_US":"Record order may differ from the actual capture route.","ja_JP":"記録順は実際の撮影経路とは限りません。"},
   "相机照片": {"zh_CN":"相机照片","en_US":"Camera Photos","ja_JP":"カメラの写真"},
+  "显示照片时，列表随视角切换到当前叠加的照片。使用“锁定当前照片”可固定照片并自由环绕模型。": {"zh_CN":"显示照片时，列表随视角切换到当前叠加的照片。使用“锁定当前照片”可固定照片并自由环绕模型。","en_US":"With Show Images enabled, the list follows the photo displayed in the viewport. Use Lock Current Photo to orbit the model without switching photos.","ja_JP":"写真を表示中は、視点に応じてリストの選択が重ね合わせ中の写真に切り替わります。「現在の写真を固定」を使うと、写真を切り替えずにモデルを自由に回転表示できます。"},
   "相机 %1": {"zh_CN":"相机 %1","en_US":"Camera %1","ja_JP":"カメラ %1"},
   "正在核对对应照片…": {"zh_CN":"正在核对对应照片…","en_US":"Verifying the corresponding photo…","ja_JP":"対応する写真を照合中…"},
   "选择相机以查看对应照片。": {"zh_CN":"选择相机以查看对应照片。","en_US":"Select a camera to see its photo.","ja_JP":"対応する写真を表示するカメラを選択してください。"},

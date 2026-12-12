@@ -174,6 +174,8 @@ void MainWindow::createCameraPhotoDock() {
   mCameraPhotosList->setObjectName(QStringLiteral("cameraPhotosList"));
   mCameraPhotosList->setUniformItemSizes(true);
   AppLanguage::bind(mCameraPhotosList, "accessibleName", AppLanguage::source("相机照片"));
+  AppLanguage::bind(mCameraPhotosList, "toolTip", AppLanguage::source(
+      "显示照片时，列表随视角切换到当前叠加的照片。使用“锁定当前照片”可固定照片并自由环绕模型。"));
   layout->addWidget(mCameraPhotosList, 1);
   mCameraPhotoCaption = new QLabel(body);
   mCameraPhotoCaption->setWordWrap(true);
@@ -239,6 +241,17 @@ void MainWindow::createCameraPhotoDock() {
     }
     refreshCameraPhotoBinding();
     if (visible) rebuildCameraPhotoList();
+  });
+  // Following an overlay must not behave like clicking Locate Camera or
+  // recursively request an old photo when its asynchronous preview finishes.
+  connect(mViewport, &NativeViewport::overlayPhotoPresented, mCameraPhotoCallbacks, [this](qsizetype index) {
+    if (mCameraPhotoSelected == index) return;
+    mCameraPhotoSelected = index;
+    if (!mCameraPhotoDock->isVisible()) return;
+    const QSignalBlocker block(mCameraPhotosList);
+    mCameraPhotosList->setCurrentRow(int(index));
+    if (auto *item = mCameraPhotosList->currentItem()) mCameraPhotosList->scrollToItem(item);
+    inspectCameraPhoto(index, false);
   });
   connect(mViewport, &NativeViewport::cameraCardActivated, mCameraPhotoCallbacks, [this](qsizetype index, bool original) {
     mCameraPhotoSelected = index;

@@ -377,6 +377,7 @@ signals:
                                bool displayDecimated, const QString &sourcePath,
                                const QString &error);
   void cameraPhotoContextChanged();
+  void overlayPhotoPresented(qsizetype index);
   void cameraCardActivated(qsizetype index, bool openPhoto);
   void trainingGpuPreviewStateChanged(bool active, const QString &mode,
                                       const QString &detail);
@@ -742,10 +743,11 @@ private:
     QMatrix4x4 captureView;
     QMatrix4x4 captureProjection;
     QMatrix4x4 inverseViewProjection;
-    // Input: (photo NDC x, photo NDC y, 1, inverse optical depth).
-    QMatrix4x4 photoRayToClip;
-    QVector2D inverseDepthRange;
-    float referenceDepth = 1.0F;
+    // Unmeasured background: screen NDC -> photo NDC, in homogeneous coordinates.
+    QMatrix4x4 screenToReference;
+    QVector3D referenceClipZ;
+    bool referenceValid = false;
+    bool hasDepth = false;
     QSize captureRaster;
     bool sameOpticalCenter = false;
   };
@@ -756,7 +758,6 @@ private:
   bool renderCalibratedPhotoDepth(const PhotoProjectionFrame &frame,
       const QMatrix4x4 &view, const QMatrix4x4 &projection,
       const QList<std::shared_ptr<SceneState>> &prepared, const QSize &raster);
-  bool renderWholePhotoReference(const PhotoProjectionFrame &frame, const QSize &raster, bool hasSourceDepth);
   void drawCalibratedPhoto(const PhotoProjectionFrame &frame, const QSize &raster);
   void releaseCalibratedPhotoGl();
   [[nodiscard]] QString calibratedPhotoStatusText() const;
@@ -951,7 +952,9 @@ private:
   QMetaObject::Connection mPhotoContextDestruction;
   bool mCalibratedPhotoProjectionUnavailable = false;
   std::optional<bool> mCalibratedPhotoHasCoverage;
-  bool mCalibratedPhotoReadRequired = false;
+  // The displayed index and decoded pixels always belong to the same photo.
+  // Navigation may change the next request before the worker completes.
+  qsizetype mRequestedPhotoIndex = -1;
   QFileSystemWatcher *mCalibratedPhotoFile = nullptr;
   std::shared_ptr<std::atomic<quint64>> mCalibratedPhotoEpoch =
       std::make_shared<std::atomic<quint64>>(0);

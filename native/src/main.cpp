@@ -21,6 +21,7 @@
 #include "TrainingIsolationSmokeTest.h"
 #include "TrainingPreflightSmokeTest.h"
 #include "ReconstructionReviewSmokeTest.h"
+#include "PhotoOrbitSmokeTest.h"
 #include "TrainingPerformanceSmokeTest.h"
 #include "WorkspaceDropSmokeTest.h"
 #include "QualityComparisonSmokeTest.h"
@@ -377,6 +378,9 @@ int main(int argc, char *argv[]) {
   QCommandLineOption reconstructionReviewSmokeOption(QStringLiteral("smoke-test-reconstruction-review"),
       QStringLiteral("Verify read-only image/component review and isolated source-camera navigation."));
   parser.addOption(reconstructionReviewSmokeOption);
+  QCommandLineOption photoOrbitSmoke(QStringLiteral("smoke-test-photo-orbit"));
+  photoOrbitSmoke.setFlags(QCommandLineOption::HiddenFromHelp);
+  parser.addOption(photoOrbitSmoke);
   QCommandLineOption generationHistorySmokeOption(QStringLiteral("smoke-test-generation-history"),
       QStringLiteral("Verify persistent experiments, live translations, result viewing and safe resume selection."));
   parser.addOption(generationHistorySmokeOption);
@@ -608,6 +612,7 @@ int main(int argc, char *argv[]) {
                          parser.isSet(trainingResumeSmokeOption) ||
                          parser.isSet(trainingPreflightSmokeOption) ||
                          parser.isSet(reconstructionReviewSmokeOption) ||
+                         parser.isSet(photoOrbitSmoke) ||
                          parser.isSet(generationHistorySmokeOption) ||
                          parser.isSet(spzSmokeOption) ||
                          parser.isSet(processingPreviewOption) ||
@@ -864,6 +869,11 @@ int main(int argc, char *argv[]) {
   } else if (parser.isSet(generationHistorySmokeOption)) {
     QTimer::singleShot(100, &application, [&]() {
       smokeTestCompleted = gsw::runGenerationHistorySmokeTest(window);
+      application.exit(smokeTestCompleted ? 0 : 2);
+    });
+  } else if (parser.isSet(photoOrbitSmoke)) {
+    QTimer::singleShot(100, &application, [&]() {
+      smokeTestCompleted = gsw::orbitqa::runPhotoOrbitSmoke();
       application.exit(smokeTestCompleted ? 0 : 2);
     });
   } else if (parser.isSet(reconstructionReviewSmokeOption)) {
