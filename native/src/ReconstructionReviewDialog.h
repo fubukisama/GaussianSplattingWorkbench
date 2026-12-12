@@ -25,7 +25,8 @@ private:
   void cancel();
   void request(const QString &group, const QString &action = {}, const QString &rowId = {});
   void refreshLanguage();
-  void selectCurrent();
+  void refreshReport();
+  void selectCurrent(bool refreshImage = true);
   void loadImage(bool fullSize);
   void locate();
   bool stale() const;

@@ -20,6 +20,10 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-13
+
+- **Reconstruction review.** The six photo columns now fit their translated headings and font size. You can still resize columns or scroll across the table. Input, registration and training counts stay visible. Expand **Dataset and diagnostics** with a click or Space to read paths, list sources and admission reasons. Narrow windows reserve room for photo rows at large text sizes. The summary returns after camera navigation. This read-only view does not alter 3DGS, 2DGS or other training inputs or thresholds. [Previous layout](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/a1a9faae962d1bd321870fac0d1c6c87e421358f)
+
 ## 2026-12-12
 
 - **Whole Photo in Scene** now displays the entire verified camera image at its original aspect ratio. Orbit to follow the nearest view or lock a photo. The image no longer bends around splats or fills gaps with nearby colours. In free view, camera cards and the trackball stay out of the foreground photo. Opacity starts at **100%** (previously 50%); lower it or place the photo behind the model to compare. Use **Strict Surface Projection** for depth-aligned inspection. Shared by 3DGS and 2DGS; no source images, camera poses or models are changed. [Previous behaviour](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/01456391ba2bcafc25c228e39490e556efb4dfd5)

@@ -1,5 +1,6 @@
 #include "ReconstructionReviewDialog.h"
 #include "AppLanguage.h"
+#include "AppTheme.h"
 #include "CameraPhotoIO.h"
 #include "NativeViewport.h"
 #include <QCheckBox>
@@ -16,10 +17,13 @@
 #include <QJsonDocument>
 #include <QLabel>
 #include <QLineEdit>
+#include <QPlainTextEdit>
 #include <QProcess>
 #include <QPushButton>
 #include <QResizeEvent>
 #include <QScrollArea>
+#include <QScrollBar>
+#include <QScopedValueRollback>
 #include <QSignalBlocker>
 #include <QSortFilterProxyModel>
 #include <QSplitter>
@@ -27,8 +31,11 @@
 #include <QTableView>
 #include <QThreadPool>
 #include <QTimer>
+#include <QToolButton>
 #include <QVBoxLayout>
 #include <QtConcurrent/QtConcurrentRun>
+#include <algorithm>
+#include <array>
 #include <atomic>
 namespace gsw {
 namespace {
@@ -51,6 +58,76 @@ QString reasonText(const QString &code) {
   if(code==QStringLiteral("input_mismatch"))return text(AppLanguage::source("输入照片数量不匹配"));
   return text(AppLanguage::source("模型文件无效"));
 }
+// The outer scroll area owns the preview. Only the table scrolls across
+// columns, so a long translation never widens the entire dialog.
+class ReviewTable final : public QTableView {
+public:
+  explicit ReviewTable(QWidget *parent) : QTableView(parent) {
+    setHorizontalScrollMode(ScrollPerPixel);
+    setWordWrap(false);
+    horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
+    connect(horizontalHeader(), &QHeaderView::sectionResized, this,
+            [this](int column, int, int size) {
+      if (fitting || !initialized || column < 0 || column >= int(preferred.size())) return;
+      preferred[column] = size;
+      scheduleFit();
+    });
+  }
+
+  void scheduleFit() {
+    if (queued) return;
+    queued = true;
+    QTimer::singleShot(0, this, [this] { queued = false; fit(); });
+  }
+
+protected:
+  void resizeEvent(QResizeEvent *event) override {
+    QTableView::resizeEvent(event);
+    scheduleFit();
+  }
+  void changeEvent(QEvent *event) override {
+    QTableView::changeEvent(event);
+    if (event->type() == QEvent::FontChange || event->type() == QEvent::StyleChange)
+      scheduleFit();
+  }
+
+private:
+  std::array<int, 6> preferred{};
+  bool fitting = false, initialized = false, queued = false;
+
+  void fit() {
+    auto *header = horizontalHeader();
+    if (!model() || header->count() != int(preferred.size())) return;
+    QScopedValueRollback<bool> guard(fitting, true);
+    const int scale = qApp->property("gswUiScalePercent").toInt();
+    QFont label = header->font();
+    label.setBold(true);
+    const QFontMetrics metrics(label);
+    auto widths = preferred;
+    for (int i = 0; i < header->count(); ++i) {
+      const auto title = model()->headerData(i, Qt::Horizontal).toString();
+      const int ink = metrics.horizontalAdvance(title) + AppTheme::scaled(16, scale);
+      widths[i] = std::max({widths[i], header->sectionSizeHint(i), ink});
+    }
+    // Give space left after the last wholly visible column to filenames.
+    // A manual width is a preference, not replaced by a temporary font floor.
+    if (!preferred[0]) {
+      int extra = viewport()->width() - widths[0];
+      for (int i = 1; i < header->count() && extra >= widths[i]; ++i)
+        extra -= widths[i];
+      widths[0] += std::max(0, extra);
+    }
+    for (int i = 0; i < header->count(); ++i)
+      if (columnWidth(i) != widths[i]) setColumnWidth(i, widths[i]);
+    const int row = std::max(AppTheme::scaled(26, scale), fontMetrics().height() + AppTheme::scaled(8, scale));
+    if (verticalHeader()->defaultSectionSize() != row) verticalHeader()->setDefaultSectionSize(row);
+    const int height = 2 * frameWidth() + header->sizeHint().height() +
+        3 * verticalHeader()->defaultSectionSize() + horizontalScrollBar()->sizeHint().height();
+    if (minimumHeight() != height) setMinimumHeight(height);
+    initialized = true;
+  }
+};
+
 class Filter final : public QSortFilterProxyModel {
 public:
   QString status, search;
@@ -70,9 +147,13 @@ public:
   QHash<QString, CameraPhotoReference> photoRefs;
   QThreadPool *imagePool=nullptr;std::shared_ptr<std::atomic<quint64>> imageEpoch=std::make_shared<std::atomic<quint64>>(0);
   QByteArray output; bool pending=false,expired=false;
-  QLabel *summary=nullptr,*groupInfo=nullptr,*details=nullptr,*image=nullptr;
+  QLabel *summary=nullptr,*details=nullptr,*image=nullptr;
+  QToolButton *diagnosticsToggle=nullptr;
+  QPlainTextEdit *diagnostics=nullptr;
+  QBoxLayout *groupRow=nullptr;
+  QBoxLayout *searchRow=nullptr;
   QComboBox *groups=nullptr,*filter=nullptr;QLineEdit *search=nullptr;
-  QTableView *table=nullptr;QStandardItemModel *model=nullptr;Filter *proxy=nullptr;
+  ReviewTable *table=nullptr;QStandardItemModel *model=nullptr;Filter *proxy=nullptr;
   QPushButton *locate=nullptr,*photo=nullptr,*restore=nullptr;NativeViewport *viewport=nullptr;QSplitter *split=nullptr;
   QCheckBox *showPhotos=nullptr;
 };
@@ -87,17 +168,45 @@ ReconstructionReviewDialog::ReconstructionReviewDialog(const QString &dataset,co
   auto *scroll=new QScrollArea(this);scroll->setWidgetResizable(true);scroll->setFrameShape(QFrame::NoFrame);
   auto *body=new QWidget(scroll);auto *bodyLayout=new QVBoxLayout(body);scroll->setWidget(body);layout->addWidget(scroll,1);
   m->summary=new QLabel(body);m->summary->setObjectName(QStringLiteral("reviewSummary"));m->summary->setTextFormat(Qt::PlainText);m->summary->setWordWrap(true);bodyLayout->addWidget(m->summary);
-  m->groups=new QComboBox(body);m->groups->setObjectName(QStringLiteral("reviewGroups"));m->groups->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);m->groups->setMinimumContentsLength(10);bodyLayout->addWidget(m->groups);
-  m->groupInfo=new QLabel(body);m->groupInfo->setWordWrap(true);m->groupInfo->setTextFormat(Qt::PlainText);bodyLayout->addWidget(m->groupInfo);
+  m->groupRow = new QBoxLayout(QBoxLayout::LeftToRight);
+  bodyLayout->addLayout(m->groupRow);
+  m->groups = new QComboBox(body);
+  m->groups->setObjectName(QStringLiteral("reviewGroups"));
+  m->groups->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+  m->groups->setMinimumContentsLength(10);
+  m->groupRow->addWidget(m->groups, 1);
+  m->diagnosticsToggle = new QToolButton(body);
+  m->diagnosticsToggle->setObjectName(QStringLiteral("reviewDiagnosticsToggle"));
+  m->diagnosticsToggle->setCheckable(true);
+  m->diagnosticsToggle->setFocusPolicy(Qt::StrongFocus);
+  m->diagnosticsToggle->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+  m->diagnosticsToggle->setArrowType(Qt::RightArrow);
+  m->groupRow->addWidget(m->diagnosticsToggle, 0, Qt::AlignLeft);
+  m->diagnostics = new QPlainTextEdit(body);
+  m->diagnostics->setObjectName(QStringLiteral("reviewDiagnostics"));
+  AppLanguage::bind(m->diagnostics, "accessibleName", AppLanguage::source("数据集与诊断"));
+  m->diagnostics->setReadOnly(true);
+  m->diagnostics->setTabChangesFocus(true);
+  m->diagnostics->setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
+  m->diagnostics->hide();
+  bodyLayout->addWidget(m->diagnostics);
+  connect(m->diagnosticsToggle, &QToolButton::toggled, this, [this](bool expanded) {
+    m->diagnosticsToggle->setArrowType(expanded ? Qt::DownArrow : Qt::RightArrow);
+    m->diagnostics->setVisible(expanded);
+  });
+  m->searchRow = new QBoxLayout(QBoxLayout::LeftToRight);
+  bodyLayout->addLayout(m->searchRow);
   m->filter=new QComboBox(body);m->filter->setObjectName(QStringLiteral("reviewFilter"));
   for(const auto &id:{QString(),QStringLiteral("registered"),QStringLiteral("unregistered"),QStringLiteral("abnormal")})m->filter->addItem(QString(),QVariant(id));
-  bodyLayout->addWidget(m->filter);
-  m->search=new QLineEdit(body);m->search->setObjectName(QStringLiteral("reviewSearch"));AppLanguage::bind(m->search,"placeholderText",AppLanguage::source("按完整相对文件名搜索"));bodyLayout->addWidget(m->search);
+  m->filter->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+  m->filter->setMinimumContentsLength(12);
+  m->searchRow->addWidget(m->filter, 2);
+  m->search=new QLineEdit(body);m->search->setObjectName(QStringLiteral("reviewSearch"));AppLanguage::bind(m->search,"placeholderText",AppLanguage::source("按完整相对文件名搜索"));m->searchRow->addWidget(m->search, 3);
   m->split=new QSplitter(Qt::Horizontal,body);bodyLayout->addWidget(m->split,1);
-  m->table=new QTableView(m->split);m->table->setObjectName(QStringLiteral("reviewImages"));m->table->setSelectionBehavior(QAbstractItemView::SelectRows);m->table->setSelectionMode(QAbstractItemView::SingleSelection);
+  m->table=new ReviewTable(m->split);m->table->setObjectName(QStringLiteral("reviewImages"));m->table->setSelectionBehavior(QAbstractItemView::SelectRows);m->table->setSelectionMode(QAbstractItemView::SingleSelection);
   m->table->setEditTriggers(QAbstractItemView::NoEditTriggers);m->model=new QStandardItemModel(this);m->model->setColumnCount(6);
   m->proxy=new Filter;m->proxy->setParent(this);m->proxy->setSourceModel(m->model);m->proxy->setDynamicSortFilter(false);m->table->setModel(m->proxy);
-  m->table->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);m->table->horizontalHeader()->setStretchLastSection(true);m->table->setColumnWidth(0,230);
+  m->split->setCollapsible(0, false);
   auto *right=new QWidget(m->split);auto *rightLayout=new QVBoxLayout(right);
   m->image=new QLabel(right);m->image->setObjectName(QStringLiteral("reviewThumbnail"));m->image->setAlignment(Qt::AlignCenter);m->image->setMinimumHeight(120);m->image->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);rightLayout->addWidget(m->image);
   m->details=new QLabel(right);m->details->setObjectName(QStringLiteral("reviewDetails"));m->details->setTextFormat(Qt::PlainText);m->details->setWordWrap(true);rightLayout->addWidget(m->details);
@@ -149,7 +258,16 @@ QJsonObject ReconstructionReviewDialog::report()const{return m->report;}
 bool ReconstructionReviewDialog::busy()const{return m->pending;}
 void ReconstructionReviewDialog::cancel(){++m->generation;++m->imageGeneration;m->imageEpoch->store(m->imageGeneration);m->imagePool->clear();m->pending=false;if(m->process){m->process->disconnect(this);m->process->kill();m->process->deleteLater();m->process=nullptr;}}
 void ReconstructionReviewDialog::hideEvent(QHideEvent *e){cancel();m->viewport->restoreSourceCameraView();QDialog::hideEvent(e);}
-void ReconstructionReviewDialog::resizeEvent(QResizeEvent *e){m->split->setOrientation(width()<760?Qt::Vertical:Qt::Horizontal);QDialog::resizeEvent(e);}
+void ReconstructionReviewDialog::resizeEvent(QResizeEvent *e) {
+  const bool narrow = width() < 760;
+  m->split->setOrientation(narrow ? Qt::Vertical : Qt::Horizontal);
+  m->groupRow->setDirection(narrow ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
+  m->searchRow->setDirection(narrow ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
+  // Let the read-only details scroll first, leaving room for the list even
+  // with the disclosure open at large UI scales.
+  m->diagnostics->setMaximumHeight(std::max(96, height() / 6));
+  QDialog::resizeEvent(e);
+}
 bool ReconstructionReviewDialog::stale()const {
   const QString root=m->report.value(QStringLiteral("dataset")).toString();
   for(const auto &value:m->report.value(QStringLiteral("snapshots")).toArray()) {
@@ -166,7 +284,7 @@ void ReconstructionReviewDialog::invalidate(){m->expired=true;++m->imageGenerati
 void ReconstructionReviewDialog::inspect(const QString &group){m->expired=false;request(group);}
 void ReconstructionReviewDialog::setModelDirectory(const QString &directory){cancel();m->modelDirectory=directory;m->report={};}
 void ReconstructionReviewDialog::request(const QString &group,const QString &action,const QString &rowId) {
-  cancel();m->pending=true;m->output.clear();m->locate->setEnabled(false);m->photo->setEnabled(false);m->viewport->setEnabled(false);m->table->setEnabled(false);m->groupInfo->clear();m->details->clear();refreshLanguage();
+  cancel();m->pending=true;m->output.clear();m->locate->setEnabled(false);m->photo->setEnabled(false);m->viewport->setEnabled(false);m->table->setEnabled(false);m->details->clear();refreshReport();
   const auto generation=m->generation;const QString expected=m->report.value(QStringLiteral("identity")).toString();
   auto *process=new QProcess(this);m->process=process;process->setProcessEnvironment(m->environment);process->setWorkingDirectory(m->backend);
   QStringList args{QStringLiteral("-B"),QDir(m->backend).filePath(QStringLiteral("native/worker/reconstruction_review.py")),QStringLiteral("--backend-root"),m->backend,QStringLiteral("--dataset"),m->dataset};
@@ -189,6 +307,7 @@ void ReconstructionReviewDialog::request(const QString &group,const QString &act
       if(report.value(QStringLiteral("identity")).toString()!=expected){invalidate();emit inspectionFinished();return;}
       m->viewport->setEnabled(true);m->table->setEnabled(true);
       if(action==QStringLiteral("locate")) (void)m->viewport->setReviewCameraView(rowId);
+      refreshReport();
       selectCurrent();emit inspectionFinished();return;
     }
     m->report=report;m->expired=false;m->photoRefs=cameraPhotoReferences(report);m->image->clear();m->model->removeRows(0,m->model->rowCount());
@@ -210,25 +329,82 @@ void ReconstructionReviewDialog::refreshLanguage() {
     m->model->item(i,0)->setText(row.value(QStringLiteral("name")).toString());m->model->item(i,1)->setText(stateText(row.value(QStringLiteral("status")).toString()));
     m->model->item(i,2)->setText(membership(row.value(QStringLiteral("original"))));m->model->item(i,3)->setText(membership(row.value(QStringLiteral("training"))));
     m->model->item(i,4)->setText(row.value(QStringLiteral("split")).toString(text(AppLanguage::source("未知"))));m->model->item(i,5)->setText(text(AppLanguage::source("不可用")));}
-  if(m->pending){m->summary->setText(text(AppLanguage::source("正在只读检查照片与分组…")));return;}
-  if(m->expired){m->summary->setText(text(AppLanguage::source("报告已过期或无法核实来源；请重新检查。定位和图片读取已禁用。"))+QLatin1Char('\n')+
-      text(AppLanguage::source("技术诊断（原始标识保留）：%1")).arg(m->report.value(QStringLiteral("diagnostic")).toString()));return;}
-  m->summary->setText(text(AppLanguage::source("数据集"))+QStringLiteral(": ")+QDir::toNativeSeparators(m->report.value(QStringLiteral("dataset")).toString())+QLatin1Char('\n')+text(AppLanguage::source("原始输入：%1 · 当前分组注册：%2 · 未注册：%3 · 实际训练使用：%4\n原始清单来源：%5 · 训练清单状态：%6"))
-      .arg(count(m->report.value(QStringLiteral("originalCount"))),m->report.value(QStringLiteral("registrationApplicable")).toBool()?count(m->report.value(QStringLiteral("registeredCount"))):text(AppLanguage::source("不适用")),count(m->report.value(QStringLiteral("unregisteredCount"))),count(m->report.value(QStringLiteral("trainingCount"))),m->report.value(QStringLiteral("originalAvailable")).toBool()?m->report.value(QStringLiteral("originalSource")).toString():text(AppLanguage::source("原始清单不可核对")),m->report.value(QStringLiteral("trainingStatus")).toString().startsWith(QStringLiteral("verified"))?text(AppLanguage::source("已验证的训练清单")):text(AppLanguage::source("尚未准备或不可核实"))));
-  for(const auto &g:m->report.value(QStringLiteral("groups")).toArray()){const auto group=g.toObject();if(group.value(QStringLiteral("id"))!=m->report.value(QStringLiteral("selectedGroup")))continue;
-    QStringList reasons;for(const auto &r:group.value(QStringLiteral("reasons")).toArray())reasons.append(reasonText(r.toString())+QStringLiteral(" [")+r.toString()+QLatin1Char(']'));
-    m->groupInfo->setText(text(AppLanguage::source("查看分组：%1 · 标定：%2 · 稀疏点：%3 · 有效稀疏点平均误差：%4 px\n实际训练分组：%5；查看其他分组不更改训练选择。准入原因（原始标识）：%6"))
-        .arg(group.value(QStringLiteral("id")).toString(),count(group.value(QStringLiteral("cameraCount"))),count(group.value(QStringLiteral("sparsePoints"))),group.value(QStringLiteral("meanReprojectionError")).isDouble()?QString::number(group.value(QStringLiteral("meanReprojectionError")).toDouble(),'g',5):text(AppLanguage::source("不可用")),m->report.value(QStringLiteral("actualTrainingGroup")).toString(text(AppLanguage::source("尚未准备或不可核实"))),!m->report.value(QStringLiteral("registrationApplicable")).toBool()?text(AppLanguage::source("不适用")):reasons.isEmpty()?text(AppLanguage::source("最低有效性检查通过（不是重建精度保证）。")):reasons.join(QStringLiteral(" / "))));}
-  if(m->report.value(QStringLiteral("groups")).toArray().isEmpty())m->groupInfo->setText(text(AppLanguage::source("尚未重建或来源受限；此窗口不会启动重建、训练或网格生成。")));
-  selectCurrent();
+  m->table->scheduleFit();
+  refreshReport();
+  if (!m->expired && !m->pending) selectCurrent(false);
 }
-void ReconstructionReviewDialog::selectCurrent() {
+
+void ReconstructionReviewDialog::refreshReport() {
+  // Restoring a report after camera navigation must not depend on a later
+  // language change. Neither retranslation nor disclosure reloads photos.
+  const auto &report = m->report;
+  QStringList details;
+  int issues = 0;
+  if (m->pending) {
+    m->summary->setText(text(AppLanguage::source("正在只读检查照片与分组…")));
+  } else if (m->expired) {
+    m->summary->setText(text(AppLanguage::source("报告已过期或无法核实来源；请重新检查。定位和图片读取已禁用。")));
+    details << text(AppLanguage::source("技术诊断（原始标识保留）：%1"))
+                   .arg(report.value(QStringLiteral("diagnostic")).toString());
+  } else if (!report.isEmpty()) {
+    const bool registration = report.value(QStringLiteral("registrationApplicable")).toBool();
+    const QString na = text(AppLanguage::source("不适用"));
+    const QString unknown = text(AppLanguage::source("尚未准备或不可核实"));
+    const auto groups = report.value(QStringLiteral("groups")).toArray();
+    QString summary = text(AppLanguage::source("原始输入：%1 · 当前分组注册：%2 · 未注册：%3 · 实际训练使用：%4"))
+        .arg(count(report.value(QStringLiteral("originalCount"))),
+             registration ? count(report.value(QStringLiteral("registeredCount"))) : na,
+             count(report.value(QStringLiteral("unregisteredCount"))),
+             count(report.value(QStringLiteral("trainingCount"))));
+    if (groups.isEmpty())
+      summary += QLatin1Char('\n') + text(AppLanguage::source("尚未重建或来源受限；此窗口不会启动重建、训练或网格生成。"));
+    m->summary->setText(summary);
+    details << text(AppLanguage::source("数据集")) + QStringLiteral(": ") +
+                   QDir::toNativeSeparators(report.value(QStringLiteral("dataset")).toString())
+            << text(AppLanguage::source("原始清单来源：%1 · 训练清单状态：%2"))
+                   .arg(report.value(QStringLiteral("originalAvailable")).toBool()
+                            ? report.value(QStringLiteral("originalSource")).toString()
+                            : text(AppLanguage::source("原始清单不可核对")),
+                        report.value(QStringLiteral("trainingStatus")).toString().startsWith(QStringLiteral("verified"))
+                            ? text(AppLanguage::source("已验证的训练清单")) : unknown);
+    for (const auto &entry : groups) {
+      const auto group = entry.toObject();
+      if (group.value(QStringLiteral("id")) != report.value(QStringLiteral("selectedGroup"))) continue;
+      const auto error = group.value(QStringLiteral("meanReprojectionError"));
+      QStringList reasons;
+      for (const auto &reason : group.value(QStringLiteral("reasons")).toArray())
+        reasons << reasonText(reason.toString()) + QStringLiteral(" [") + reason.toString() + QLatin1Char(']');
+      issues = registration ? int(reasons.size()) : 0;
+      const auto diagnosis = reasons.isEmpty()
+          ? text(AppLanguage::source("最低有效性检查通过（不是重建精度保证）。"))
+          : reasons.join(QStringLiteral(" / "));
+      details << text(AppLanguage::source("查看分组：%1 · 标定：%2 · 稀疏点：%3 · 有效稀疏点平均误差：%4 px\n实际训练分组：%5；查看其他分组不更改训练选择。准入原因（原始标识）：%6"))
+                     .arg(group.value(QStringLiteral("id")).toString(),
+                          count(group.value(QStringLiteral("cameraCount"))),
+                          count(group.value(QStringLiteral("sparsePoints"))),
+                          error.isDouble() ? QString::number(error.toDouble(), 'g', 5) : text(AppLanguage::source("不可用")),
+                          report.value(QStringLiteral("actualTrainingGroup")).toString(unknown),
+                          registration ? diagnosis : na);
+      break;
+    }
+  } else {
+    m->summary->clear();
+  }
+  m->diagnosticsToggle->setText(issues
+      ? text(AppLanguage::source("数据集与诊断（%1 项提示）")).arg(issues)
+      : text(AppLanguage::source("数据集与诊断")));
+  m->diagnosticsToggle->setEnabled(!details.isEmpty());
+  m->diagnostics->setPlainText(details.join(QLatin1Char('\n')));
+  m->diagnostics->setVisible(!details.isEmpty() && m->diagnosticsToggle->isChecked());
+}
+void ReconstructionReviewDialog::selectCurrent(bool refreshImage) {
   const auto index=m->proxy->mapToSource(m->table->currentIndex());const auto row=index.isValid()?m->model->item(index.row(),0)->data(Qt::UserRole).toJsonObject():QJsonObject();
   const bool valid=!m->pending&&!m->expired&&!row.isEmpty();
   m->locate->setEnabled(valid&&m->viewport->isEnabled()&&row.value(QStringLiteral("pose")).isObject());
   m->photo->setEnabled(valid&&m->photoRefs.contains(row.value(QStringLiteral("id")).toString()));
   m->details->setText(row.isEmpty()?QString():text(AppLanguage::source("照片：%1\n%2\n定位：%3\n位姿/路径诊断（原始标识）：%4"))
       .arg(row.value(QStringLiteral("name")).toString(),stateText(row.value(QStringLiteral("status")).toString()),m->locate->isEnabled()?text(AppLanguage::source("在本分组独立预览中定位")):text(AppLanguage::source("无已验证位姿或坐标关系，不能定位")),row.value(QStringLiteral("poseReason")).toString()));
+  if (!refreshImage) return;
   if(m->photo->isEnabled())loadImage(false);
   else {
     ++m->imageGeneration;

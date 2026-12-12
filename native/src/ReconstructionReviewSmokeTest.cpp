@@ -1,5 +1,6 @@
 #include "ReconstructionReviewSmokeTest.h"
 #include "ReconstructionReviewDialog.h"
+#include "ReviewLayoutSmoke.h"
 #include "TrainingDialog.h"
 #include "MeshGenerationDialog.h"
 #include "NativeViewport.h"
@@ -1685,6 +1686,10 @@ bool runReconstructionReviewSmokeTest(const QString &python,const QString &backe
   std::fprintf(stderr,"Reconstruction review pose evidence: centerError=%.9g forwardError=%.9g upError=%.9g actualUp=(%.9g,%.9g,%.9g) expectedUp=(-1,0,0) tolerance=0.0001\n",double(centerError),double(forwardError),double(upError),double(frame.upDirection.x()),double(frame.upDirection.y()),double(frame.upDirection.z()));
   if(!check(centerError<.0001F&&forwardError<.0001F&&upError<.0001F,"native camera center, forward and roll match independently computed COLMAP source pose"))return false;
   restore->click();if(!check((viewport->viewTarget()-target).length()<.0001F&&std::abs(viewport->viewDistance()-distance)<.0001F&&viewport->viewOrbitAngles()==angles&&viewport->orthographicProjection()==orthographic,"restore returns projection, target, orbit and distance"))return false;
+  const auto layoutEvidence = qEnvironmentVariable("GSW_REVIEW_LAYOUT_EVIDENCE");
+  if (!layoutEvidence.isEmpty())
+    return reviewsmoke::exercise(dialog, *table, *viewport, *filter, *groups, layoutEvidence) &&
+           snapshot(temp.path()) == before;
   const QString originalLanguage=AppLanguage::current();const auto originalTheme=AppTheme::currentTheme();
   const int originalScale=QCoreApplication::instance()->property("gswUiScalePercent").toInt();
   const auto stableId=table->model()->index(0,0).data(Qt::UserRole).toJsonObject().value(QStringLiteral("id"));
