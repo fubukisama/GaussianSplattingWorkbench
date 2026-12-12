@@ -9,7 +9,7 @@ on:
         description: Exact camera cards, training originals, calibrated overlay, original-photo fit, or file location gate
         type: choice
         default: camera-cards
-        options: [camera-cards, task-preview-red, task-preview-green, labels-overlay-red, labels-overlay-green, completed-checkpoint, original-photo-fit, photo-file-location, depth-overlay-green]
+        options: [camera-cards, task-preview-red, task-preview-green, labels-overlay-red, labels-overlay-green, completed-checkpoint, original-photo-fit, photo-file-location, depth-overlay-green, navigation-crop-green]
       candidate:
         description: Unreferenced product commit directly extending the dispatch source
         type: string
@@ -37,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: ${{ fromJSON((inputs.suite == 'task-preview-red' || inputs.suite == 'labels-overlay-red') && '["witness"]' || (inputs.suite == 'task-preview-green' || inputs.suite == 'labels-overlay-green' || inputs.suite == 'depth-overlay-green') && '["candidate"]' || '["witness","candidate"]') }}
+        kind: ${{ fromJSON((inputs.suite == 'task-preview-red' || inputs.suite == 'labels-overlay-red') && '["witness"]' || (inputs.suite == 'task-preview-green' || inputs.suite == 'labels-overlay-green' || inputs.suite == 'depth-overlay-green' || inputs.suite == 'navigation-crop-green') && '["candidate"]' || '["witness","candidate"]') }}
     runs-on: windows-2022
     timeout-minutes: 45
     env:
@@ -81,7 +81,12 @@ jobs:
           $allowed = if ($taskPreview) { @('native/src/ProcessingCompletionSmokeTest.cpp') }
                      else { @('native/src/ReconstructionReviewSmokeTest.cpp') }
           $allowed = @($allowed)
-          if ($depthOverlay -and $env:CASE -ceq 'candidate') {
+          if ($env:SUITE -ceq 'navigation-crop-green' -and $env:CASE -ceq 'candidate') {
+            # Bounded follow-up: only the renderer, its actual-window witness,
+            # ordinary crop reader and existing changelogs. No workflow edits.
+            $allowed += @('native/src/NativeViewport.cpp','native/src/NativeViewport.h',
+              'native/tests/crop/run.py','CHANGELOG.md','CHANGELOG.zh-CN.md','CHANGELOG.ja.md')
+          } elseif ($depthOverlay -and $env:CASE -ceq 'candidate') {
             $allowed += @('native/src/NativeViewport.cpp','native/src/NativeViewport.h',
               'native/src/MainWindowCameraPhotos.cpp','native/i18n/catalog.json',
               'CHANGELOG.md','CHANGELOG.zh-CN.md','CHANGELOG.ja.md')
@@ -202,6 +207,13 @@ jobs:
             "--x-packages-root=$root/packages" "--downloads-root=$root/downloads"
           if ($LASTEXITCODE -ne 0) { throw 'Codec dependencies failed' }
 
+      - name: Prepare the same isolated point readers as the full suite
+        if: inputs.suite == 'navigation-crop-green'
+        shell: pwsh
+        run: |
+          & '${{ steps.python.outputs.python-path }}' -B native/tests/las/prepare_qa.py
+          exit $LASTEXITCODE
+
       - name: Build only the camera and viewport test targets
         shell: pwsh
         env:
@@ -217,7 +229,7 @@ jobs:
             "-DVCPKG_INSTALLED_DIR=$env:GSW_CAMERA_QA/deps/installed" -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
           if ($LASTEXITCODE -ne 0) { throw 'Camera configuration failed' }
           $targets = @('GaussianSceneWorkbench')
-          if ($env:SUITE -cin @('task-preview-red', 'task-preview-green', 'labels-overlay-green', 'depth-overlay-green')) {
+          if ($env:SUITE -cin @('task-preview-red', 'task-preview-green', 'labels-overlay-green', 'depth-overlay-green', 'navigation-crop-green')) {
             $targets += 'gsw_process_output_fixture'
           } elseif ($env:CASE -ceq 'candidate' -and $env:SUITE -cnotin @('completed-checkpoint', 'original-photo-fit', 'photo-file-location')) {
             $targets += @('gsw_camera_trajectory_tests','gsw_native_viewport_locale_tests')
@@ -245,8 +257,12 @@ jobs:
           $names = @('native_reconstruction_review')
           if ($env:SUITE -cin @('completed-checkpoint', 'original-photo-fit', 'photo-file-location')) {
             if ($env:CASE -ceq 'candidate') { $names += 'native_reconstruction_review_contracts' }
-          } elseif ($env:SUITE -cin @('labels-overlay-green', 'depth-overlay-green')) {
+          } elseif ($env:SUITE -cin @('labels-overlay-green', 'depth-overlay-green', 'navigation-crop-green')) {
             $names += @('native_processing_completion', 'native_reconstruction_review_contracts')
+            if ($env:SUITE -ceq 'navigation-crop-green') {
+              if (Test-Path Env:GSW_SOURCE_CROP_EVIDENCE) { throw 'The ordinary scratch cleanup path is required' }
+              $names += 'native_source_crop_window'
+            }
           } elseif ($taskPreview) {
             $names = @('native_processing_completion')
             if ($env:CASE -ceq 'candidate') {
@@ -357,7 +373,7 @@ jobs:
                 }
               }
             }
-            if ($env:SUITE -cin @('labels-overlay-green', 'depth-overlay-green')) {
+            if ($env:SUITE -cin @('labels-overlay-green', 'depth-overlay-green', 'navigation-crop-green')) {
               foreach ($backend in @('3dgs', '2dgs')) {
                 foreach ($terminal in @('paused', 'cancelled')) {
                   if (!$log.Contains("Processing completion PASS: $backend live + $terminal calibrated comparison")) {
@@ -370,7 +386,7 @@ jobs:
                 throw 'Missing gallery/geometry result'
               }
             }
-            if ($env:SUITE -ceq 'depth-overlay-green') {
+            if ($env:SUITE -cin @('depth-overlay-green', 'navigation-crop-green')) {
               foreach ($backend in @('3dgs', '2dgs')) {
                 if (!$log.Contains("PHOTO_REGISTRATION $backend source ") -or
                     !$log.Contains("PHOTO_REGISTRATION $backend orbit ") -or
@@ -380,6 +396,19 @@ jobs:
               }
               if ([regex]::Matches($log, 'PASS: PHOTO_DEPTH_REGISTRATION').Count -lt 2) {
                 throw 'Both depth landmark assertions are required'
+              }
+            }
+            if ($env:SUITE -ceq 'navigation-crop-green') {
+              if (!$log.Contains('SOURCE_CROP_REAL_FILES_PASS window')) { throw 'Missing ordinary crop record checks' }
+              foreach ($backend in @('3dgs', '2dgs')) {
+                if (!$log.Contains("WHOLE_SCENE_REFERENCE $backend PASS") -or
+                    !$log.Contains("PHOTO_NAVIGATION $backend visible=1 moved=1 target=1 angles=1 distance=1 projection=1")) {
+                  throw "Missing stable free navigation result for $backend"
+                }
+                foreach ($stage in @('zoom-front','zoom-rear','navigated','zoom-model','navigated-model')) {
+                  $frame = Join-Path $build "reconstruction-review-evidence/photo-whole-$backend-$stage.png"
+                  if (!(Test-Path -LiteralPath $frame -PathType Leaf)) { throw "Missing camera frame: $backend $stage" }
+                }
               }
             }
             'PASS (scoped real Windows viewport, not full release acceptance)' |

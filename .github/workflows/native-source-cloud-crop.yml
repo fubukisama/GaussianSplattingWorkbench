@@ -79,6 +79,13 @@ jobs:
           if($LASTEXITCODE){throw 'Native crop acceptance failed'}
           python -B .github/qa/cloud-crop/check_ci.py $env:GSW_SOURCE_CROP_EVIDENCE
           exit $LASTEXITCODE
+      - name: Verify ordinary CTest releases its temporary witness files on Windows
+        shell: pwsh
+        run: |
+          if(Test-Path Env:GSW_SOURCE_CROP_EVIDENCE){throw 'Ordinary suite must use its own temporary directory'}
+          $env:PYTHONPATH=$env:GSW_LAS_QA_SITE
+          ctest --test-dir native/build-source-crop -C Release --no-tests=error --verbose --output-log source-crop-window-evidence/ordinary-window.log -R '^native_source_crop_window$'
+          exit $LASTEXITCODE
       - uses: actions/upload-artifact@v7
         if: always()
         with: {name: source-crop-window, path: source-crop-window-evidence/, retention-days: 30, if-no-files-found: warn}
