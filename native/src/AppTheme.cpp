@@ -474,6 +474,38 @@ QToolButton:checked { background: @CHECKED@; border-color: @ACCENT@; }
 QToolButton:pressed { background: @PRESSED@; border-color: @ACCENT@; }
 QToolButton:focus { border-color: @FOCUS@; }
 QToolButton:disabled { color: @DISABLED_TEXT@; }
+/* A styled tool button does not reserve space for its menu. Keep the
+   full icon/text padding on both sides of the label, before the arrow. */
+QToolButton#calibratedPhotoToolbarButton, QToolButton#shDisplayButton {
+  padding-right: @TOOL_MENU_PAD@px;
+}
+QToolButton#calibratedPhotoToolbarButton::menu-button {
+  subcontrol-origin: padding;
+  subcontrol-position: center right;
+  width: @TOOL_MENU_WIDTH@px;
+  border-left: 1px solid @SEPARATOR@;
+  border-top-right-radius: 3px;
+  border-bottom-right-radius: 3px;
+}
+QToolButton#calibratedPhotoToolbarButton::menu-button:enabled:hover { background: @PRESSED@; }
+QToolButton#calibratedPhotoToolbarButton::menu-arrow, QToolButton#shDisplayButton::menu-indicator {
+  width: @TOOL_MENU_INK@px;
+  height: @TOOL_MENU_INK@px;
+  image: url(:/icons/form-marks/down-@MARK_THEME@.svg);
+}
+QToolButton#calibratedPhotoToolbarButton::menu-arrow { subcontrol-position: center; }
+QToolButton#shDisplayButton::menu-indicator {
+  subcontrol-origin: padding;
+  subcontrol-position: center right;
+  right: @TOOL_MENU_INSET@px;
+}
+QToolButton#calibratedPhotoToolbarButton::menu-arrow:disabled,
+QToolButton#shDisplayButton::menu-indicator:disabled { image: url(:/icons/form-marks/down-disabled.svg); }
+/* Qt fixes the overflow button's extent. Normal tool padding can consume
+   its entire glyph without removing the working hit target. */
+QToolBar#renderToolbar QToolButton#qt_toolbar_ext_button,
+QToolBar#selectionToolbar QToolButton#qt_toolbar_ext_button,
+QToolBar#editToolbar QToolButton#qt_toolbar_ext_button { padding: 0; border: 0; }
 QPushButton {
   min-height: @CONTROL_HEIGHT@px;
   padding: 0 @CONTROL_PAD@px;
@@ -735,7 +767,14 @@ QToolTip { background: @TOOLTIP@; color: @TOOLTIP_TEXT@; border: 1px solid @TOOL
   replace(QStringLiteral("@MENU_ROW_H@"), 26);
   replace(QStringLiteral("@TOOL_GAP@"), 2);
   replace(QStringLiteral("@TOOL_PAD@"), 3);
-  replace(QStringLiteral("@BUTTON_PAD@"), 5);
+  const int toolPadding = scaled(5, scalePercent);
+  const int menuWidth = scaled(20, scalePercent);
+  const int menuInk = scaled(12, scalePercent);
+  css.replace(QStringLiteral("@BUTTON_PAD@"), QString::number(toolPadding));
+  css.replace(QStringLiteral("@TOOL_MENU_WIDTH@"), QString::number(menuWidth));
+  css.replace(QStringLiteral("@TOOL_MENU_PAD@"), QString::number(toolPadding + menuWidth));
+  css.replace(QStringLiteral("@TOOL_MENU_INK@"), QString::number(menuInk));
+  css.replace(QStringLiteral("@TOOL_MENU_INSET@"), QString::number((menuWidth - menuInk) / 2));
   replace(QStringLiteral("@CONTROL_HEIGHT@"), 26);
   replace(QStringLiteral("@CONTROL_PAD@"), 10);
   replace(QStringLiteral("@INPUT_PAD@"), 7);

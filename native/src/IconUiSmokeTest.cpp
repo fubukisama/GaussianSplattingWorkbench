@@ -35,6 +35,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdio>
 #include <utility>
 
 namespace gsw {
@@ -142,6 +143,107 @@ bool selectedToolIsVisible(const QImage &button) {
   }
   return bluePixels > button.width() * button.height() / 4 && whitePixels >= 6;
 }
+
+// Inspect the actual ink, not just sizeHint: a style can paint its indicator
+// on top of the label even if the button itself is wide enough.
+QImage paintedButton(const QImage &row, QToolButton *button) {
+  if (!button || !button->isVisible()) return {};
+  const auto r = button->geometry();
+  const auto dpr = row.devicePixelRatio();
+  const QRect pixels(qRound(r.x()*dpr), qRound(r.y()*dpr), qRound(r.width()*dpr), qRound(r.height()*dpr));
+  return row.rect().contains(pixels) ? row.copy(pixels) : QImage{};
+}
+
+bool separatedIndicator(const QImage &image) {
+  if (image.isNull()) return false;
+  const int inset = qCeil(2 * image.devicePixelRatio());
+  QRect arrow;
+  int gap = 0;
+  for (int x = image.width() - inset - 1; x >= inset; --x) {
+    const QColor background = image.pixelColor(x, inset);
+    QRect column;
+    for (int y = inset; y < image.height() - inset; ++y) {
+      const QColor c = image.pixelColor(x, y);
+      if (std::max({qAbs(c.red() - background.red()), qAbs(c.green() - background.green()),
+                    qAbs(c.blue() - background.blue())}) > 25)
+        column |= QRect(x, y, 1, 1);
+    }
+    if (column.isEmpty()) {
+      if (!arrow.isEmpty()) ++gap;
+    } else if (gap) {
+      return gap >= inset && arrow.width() >= 2 * inset && arrow.height() >= inset &&
+             arrow.height() < image.height() / 2 &&
+             qAbs(arrow.center().y() - image.rect().center().y()) <= image.height() / 8;
+    } else {
+      arrow |= column;
+    }
+  }
+  return false;
+}
+
+// Extra hosted captures exercise both edges of the responsive breakpoint.
+// The normal smoke tests above/below still use the unmodified window size.
+bool captureRenderMenus(MainWindow &window, const QDir &out, const QString &id) {
+  auto *bar = window.findChild<QToolBar *>(QStringLiteral("renderToolbar"));
+  auto *photo = window.findChild<QToolButton *>(QStringLiteral("calibratedPhotoToolbarButton"));
+  auto *sh = window.findChild<QToolButton *>(QStringLiteral("shDisplayButton"));
+  auto *choices = window.findChild<QMenu *>(QStringLiteral("shDisplayMenu"));
+  if (!bar || !photo || !sh || !choices) return false;
+  const int minimum = window.minimumWidth(), maximum = window.maximumWidth(), width = window.width();
+  const auto fit = [&](int w) { window.setFixedWidth(w); settle(45); };
+  // Inspect the same composited pixels that are retained. Grabbing a
+  // transparent child again can repaint it without the toolbar background.
+  const auto capture = [&](const char *state) -> QImage {
+    auto shot = bar->grab().toImage();
+    if (!shot.save(out.filePath(id + QStringLiteral("-menu-") + QLatin1String(state) + QStringLiteral(".png"))))
+      return {};
+    return shot;
+  };
+  const auto naturalWidth = [&] {
+    int total = 0;
+    for (auto *peer : window.findChildren<QToolBar *>(QString(), Qt::FindDirectChildrenOnly))
+      if (peer->isVisible() && peer->y() == bar->y()) total += peer->sizeHint().width();
+    return total;
+  };
+  const int roomy = naturalWidth() + 260;
+  fit(roomy);
+  const auto row = capture("row");
+  const bool photoOk = separatedIndicator(paintedButton(row, photo)) && photo->width() >= photo->height() + 10;
+  const bool shOk = separatedIndicator(paintedButton(row, sh));
+  const bool full = photo->toolButtonStyle() == Qt::ToolButtonTextBesideIcon &&
+      !photo->text().isEmpty() && photo->width() >= photo->sizeHint().width() &&
+      sh->width() >= sh->sizeHint().width();
+  bool popup = false;
+  QTimer close;
+  QObject::connect(&close, &QTimer::timeout, choices, [&] {
+    if (choices->isVisible()) { popup = true; choices->close(); }
+  });
+  close.start(20);
+  if (sh->isVisible()) click(*sh, sh->rect().center());
+  close.stop();
+  fit(naturalWidth() - 16);
+  const auto compactShot = capture("compact");
+  const bool compact = photo->toolButtonStyle() == Qt::ToolButtonIconOnly &&
+      photo->width() >= photo->height() + 10 && separatedIndicator(paintedButton(compactShot, photo));
+  fit(qMax(340, bar->sizeHint().width() / 2));
+  auto *more = bar->findChild<QToolButton *>(QStringLiteral("qt_toolbar_ext_button"));
+  const auto moreInk = paintedButton(capture("overflow"), more);
+  int marks = 0;
+  for (int y = 1; y < moreInk.height()-1; ++y)
+    for (int x = 1; x < moreInk.width()-1; ++x)
+      if (qAbs(qGray(moreInk.pixel(x,y)) - qGray(moreInk.pixel(x,1))) > 40) ++marks;
+  const bool overflow = !photo->isVisible() && more && more->isVisible() && more->isEnabled() && marks >= 6;
+  fit(roomy);
+  const bool restored = photo->isVisible() && photo->toolButtonStyle() == Qt::ToolButtonTextBesideIcon &&
+                        photo->width() >= photo->sizeHint().width();
+  window.setMaximumWidth(maximum);
+  window.setMinimumWidth(minimum);
+  window.resize(width, window.height());
+  settle(45);
+  std::fprintf(stderr, "RENDER_MENU %s photo=%d sh=%d full=%d compact=%d overflow=%d restored=%d popup=%d\n",
+               qPrintable(id), photoOk, shOk, full, compact, overflow, restored, popup);
+  return photoOk && shOk && full && compact && overflow && restored && popup;
+}
 } // namespace
 
 bool runIconUiSmokeTest(MainWindow &window) {
@@ -216,6 +318,10 @@ bool runIconUiSmokeTest(MainWindow &window) {
       const QString prefix = locale + QLatin1Char('-') + theme->data().toString() +
                              QLatin1Char('-') + QString::number(percentage);
       qInfo().noquote() << "ICON_UI scenario:" << prefix;
+      auto *photo = window.findChild<QToolButton *>(QStringLiteral("calibratedPhotoToolbarButton"));
+      check(photo && (!photo->isVisible() ||
+            (photo->width() >= photo->height() + 10 && photo->width() >= photo->sizeHint().width())),
+            "render menu reserves a distinct photo dropdown target");
       const int edge = AppTheme::scaled(20, percentage);
       const int cell = edge + AppTheme::scaled(14, percentage);
       const int rows = (iconCount + 11) / 12;
@@ -355,6 +461,20 @@ bool runIconUiSmokeTest(MainWindow &window) {
   viewport->setMinimumHeight(originalMinimumHeight);
   viewport->setMaximumHeight(originalMaximumHeight);
   settle();
+  if (qEnvironmentVariableIsSet("GSW_RENDER_TOOLBAR_EVIDENCE")) {
+    for (auto *theme : {light, dark}) {
+      theme->trigger();
+      for (int pct : {90, 100, 110, 125, 150}) {
+        auto *action = scaleCommand(window, pct);
+        if (!action) return false;
+        action->trigger();
+        settle();
+        const auto id = locale + QLatin1Char('-') + theme->data().toString() +
+                        QLatin1Char('-') + QString::number(pct);
+        check(captureRenderMenus(window, QDir(output), id), "render menu spacing, popup and responsive widths");
+      }
+    }
+  }
   viewport->setEditToolsLocked(originalLock);
   if (automaticScale) {
     if (auto *automatic = window.findChild<QAction *>(QStringLiteral("autoUiScaleAction"))) automatic->trigger();

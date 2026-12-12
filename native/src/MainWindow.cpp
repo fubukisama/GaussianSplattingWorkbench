@@ -294,6 +294,29 @@ void setWorkbenchActionIcon(QAction *action, const WorkbenchIconId id,
   action->setIcon(workbenchIcon(id, palette));
 }
 
+// Budget the whole row, not the current render bar: spare space belongs to
+// the last toolbar, and the render bar's own width changes with this label.
+void fitPhotoCaption(QToolBar *render, QAction *action, int rowWidth,
+                     QToolBar *selection, QToolBar *edit) {
+  if (!render || !render->isVisible() || !action) return;
+  auto *photo = qobject_cast<QToolButton *>(render->widgetForAction(action));
+  if (!photo) return;
+  int required = render->sizeHint().width();
+  for (auto *peer : {selection, edit}) {
+    if (peer && peer->isVisible() && peer->y() == render->y())
+      required += peer->sizeHint().width();
+  }
+  // Account for the missing label, including its icon gap, while compact.
+  // This keeps the breakpoint stable across resize and language changes.
+  if (photo->toolButtonStyle() == Qt::ToolButtonIconOnly) {
+    const auto fm = photo->fontMetrics();
+    required += fm.size(Qt::TextShowMnemonic, photo->text()).width()
+                + 2 * fm.horizontalAdvance(QLatin1Char(' ')) + 4;
+  }
+  const auto style = required <= rowWidth ? Qt::ToolButtonTextBesideIcon : Qt::ToolButtonIconOnly;
+  if (photo->toolButtonStyle() != style) photo->setToolButtonStyle(style);
+}
+
 void setWorkbenchTreeIcon(QTreeWidgetItem *item, const WorkbenchIconId id,
                           const QPalette &palette) {
   item->setData(0, kWorkbenchTreeIconRole, static_cast<int>(id));
@@ -1092,6 +1115,10 @@ void MainWindow::keyPressEvent(QKeyEvent *event) {
 }
 
 bool MainWindow::eventFilter(QObject *watched, QEvent *event) {
+  if (watched == this && (event->type() == QEvent::Resize || event->type() == QEvent::Show ||
+                          event->type() == QEvent::LayoutRequest))
+    fitPhotoCaption(mRenderToolbar, mShowCalibratedPhotoAction, contentsRect().width(),
+                    mSelectionToolbar, mEditToolbar);
   if (watched == this && (event->type() == QEvent::Show ||
       event->type() == QEvent::ScreenChangeInternal || event->type() == QEvent::DevicePixelRatioChange) &&
       !mScreenFitPending) {
@@ -2528,16 +2555,21 @@ void MainWindow::createToolBars() {
   mRenderToolbar->addAction(mPointRenderAction);
   mRenderToolbar->addAction(mE57IntensityAction);
   mRenderToolbar->addAction(mTextIntensityAction);
-  auto *shButton = AppLanguage::text(new QToolButton(mRenderToolbar), AppLanguage::source("球谐显示"));
+  // Use ordinary toolbar actions so Qt can also expose them in overflow.
+  auto *shAction = findChild<QMenu *>(QStringLiteral("shDisplayMenu"))->menuAction();
+  AppLanguage::bind(shAction, "toolTip", AppLanguage::source("即时切换高斯球谐显示阶数（最高不超过源数据）。降低阶数可减少着色开销，不修改模型或导出数据；无可用 SH 时显示基础颜色。"));
+  mRenderToolbar->addAction(shAction);
+  auto *shButton = qobject_cast<QToolButton *>(mRenderToolbar->widgetForAction(shAction));
   shButton->setObjectName(QStringLiteral("shDisplayButton"));
-  shButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-  shButton->setIcon(workbenchIcon(WorkbenchIconId::Gaussians, shButton->palette()));
   shButton->setPopupMode(QToolButton::InstantPopup);
-  shButton->setMenu(findChild<QMenu *>(QStringLiteral("shDisplayMenu")));
-  AppLanguage::bind(shButton, "toolTip", AppLanguage::source("即时切换高斯球谐显示阶数（最高不超过源数据）。降低阶数可减少着色开销，不修改模型或导出数据；无可用 SH 时显示基础颜色。"));
-  mRenderToolbar->addWidget(shButton);
   mRenderToolbar->addSeparator();
   mRenderToolbar->addAction(mShowCamerasAction);
+  mRenderToolbar->addAction(mShowCalibratedPhotoAction);
+  auto *photo = qobject_cast<QToolButton *>(mRenderToolbar->widgetForAction(mShowCalibratedPhotoAction));
+  photo->setObjectName(QStringLiteral("calibratedPhotoToolbarButton"));
+  photo->setPopupMode(QToolButton::MenuButtonPopup);
+  photo->setMenu(findChild<QMenu *>(QStringLiteral("calibratedPhotoMenu")));
+  AppLanguage::bind(photo, "accessibleName", AppLanguage::source("显示照片"));
   mRenderToolbar->addAction(mTaskPreviewAction);
   mRenderToolbar->addAction(mPausePreviewAction);
 
@@ -4476,8 +4508,10 @@ void MainWindow::refreshThemePresentation() {
     if (id.isValid())
       (*it)->setIcon(0, workbenchIcon(static_cast<WorkbenchIconId>(id.toInt()), mProjectTree->palette()));
   }
-  if (auto *button = findChild<QToolButton *>(QStringLiteral("shDisplayButton")))
-    button->setIcon(workbenchIcon(WorkbenchIconId::Gaussians, button->palette()));
+  for (auto *bar : {mRenderToolbar, mSelectionToolbar, mEditToolbar}) {
+    if (auto *more = bar->findChild<QToolButton *>(QStringLiteral("qt_toolbar_ext_button")))
+      more->setIcon(workbenchIcon(WorkbenchIconId::Forward, palette()));
+  }
   mTaskTabs->setTabIcon(mTaskTabs->indexOf(mTaskPage), workbenchIcon(WorkbenchIconId::Tasks, palette()));
   mTaskTabs->setTabIcon(mTaskTabs->indexOf(mTrainingMonitor), workbenchIcon(WorkbenchIconId::Train, palette()));
   mTaskTabs->setTabIcon(mTaskTabs->indexOf(mLogPage), workbenchIcon(WorkbenchIconId::Logs, palette()));
@@ -4513,7 +4547,11 @@ void MainWindow::applyUiScale(const int scalePercent, const bool persist) {
     for (QToolButton *button : toolbar->findChildren<QToolButton *>()) {
       if (button->defaultAction() || button->menu()) {
         button->setMinimumHeight(AppTheme::scaled(32, mUiScalePercent));
-        button->setMinimumWidth(AppTheme::scaled(32, mUiScalePercent));
+        // An explicit square minimum overrides Qt's intrinsic label/menu
+        // width. Prefer whole buttons in overflow over squeezed captions.
+        const bool natural = toolbar == mRenderToolbar ||
+            (toolbar == mSelectionToolbar && button->toolButtonStyle() == Qt::ToolButtonTextBesideIcon);
+        button->setMinimumWidth(natural ? 0 : AppTheme::scaled(32, mUiScalePercent));
         button->setAutoRaise(true);
       }
     }
