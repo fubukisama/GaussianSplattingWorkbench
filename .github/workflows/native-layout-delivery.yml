@@ -1,0 +1,354 @@
+name: Native layout delivery checks
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Proposed direct child of the current main (full SHA)
+        required: true
+        type: string
+      tree:
+        description: Exact expected source tree
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  scope:
+    if: github.ref == 'refs/heads/main' && github.repository_id == '1286130219' && github.actor_id == github.repository_owner_id
+    runs-on: windows-2022
+    timeout-minutes: 5
+    env:
+      SOURCE_ID: ${{ inputs.source }}
+      SOURCE_TREE: ${{ inputs.tree }}
+      PYTHONUTF8: "1"
+      QT_FORCE_STDERR_LOGGING: "1"
+      CUDA_VISIBLE_DEVICES: "-1"
+    steps:
+      - name: Bind an immutable test-only proposal
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          if ($env:SOURCE_ID -cnotmatch '^[0-9a-f]{40}$' -or $env:SOURCE_TREE -cnotmatch '^[0-9a-f]{40}$' -or
+              $env:RUNNER_ENVIRONMENT -cne 'github-hosted') {throw 'Unbound proposal'}
+          $c=gh api "repos/$env:GITHUB_REPOSITORY/git/commits/$env:SOURCE_ID" | ConvertFrom-Json
+          if ($LASTEXITCODE -or $c.sha -cne $env:SOURCE_ID -or $c.tree.sha -cne $env:SOURCE_TREE -or
+              @($c.parents).Count -ne 1 -or $c.parents[0].sha -cne $env:GITHUB_SHA) {throw 'Invalid parent or tree'}
+      - uses: actions/checkout@v7
+        with: {ref: '${{ inputs.source }}', fetch-depth: 2, persist-credentials: false}
+      - name: Constrain the tested files and record immutable source identity
+        shell: pwsh
+        run: |
+          if ((git rev-parse HEAD).Trim() -cne $env:SOURCE_ID -or (git rev-parse 'HEAD^{tree}').Trim() -cne $env:SOURCE_TREE -or
+              (git rev-parse 'HEAD^').Trim() -cne $env:GITHUB_SHA -or @(git status --porcelain).Count) {throw 'Wrong checkout'}
+          $allowed=@('native/src/CoordinateSceneSmokeTest.cpp','native/src/ViewportStatusControlsSmokeTest.cpp','native/tests/NativeRecoveryUiTests.cpp')
+          $changed=@(git diff --no-renames --name-only 'HEAD^' HEAD)
+          if ($LASTEXITCODE -or (Compare-Object $allowed $changed -CaseSensitive)) {throw 'Only the three test files may differ'}
+          foreach($path in $changed) {
+            if ((git ls-tree HEAD -- $path) -cnotmatch '^100644 blob [0-9a-f]{40}\s') {throw 'Nonregular file'}
+          }
+  layout:
+    needs: scope
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      SOURCE_ID: ${{ inputs.source }}
+      SOURCE_TREE: ${{ inputs.tree }}
+      CASE: candidate
+      PYTHONUTF8: "1"
+      QT_FORCE_STDERR_LOGGING: "1"
+      CUDA_VISIBLE_DEVICES: "-1"
+    steps:
+      - uses: actions/checkout@v7
+        with: {ref: '${{ inputs.source }}', fetch-depth: 2, persist-credentials: false}
+      - name: Isolate captures and package identity
+        shell: pwsh
+        run: |
+          if ((git rev-parse HEAD).Trim() -cne $env:SOURCE_ID -or (git rev-parse 'HEAD^{tree}').Trim() -cne $env:SOURCE_TREE) {throw 'Checkout mismatch'}
+          $d=Join-Path $env:RUNNER_TEMP "layout-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          New-Item -ItemType Directory -Path "$d/evidence/frames","$d/tmp","$d/owned" -ErrorAction Stop | Out-Null
+          "GSW_LAYOUT=$d" >> $env:GITHUB_ENV
+          "GSW_BACKEND_ROOT=$env:GITHUB_WORKSPACE" >> $env:GITHUB_ENV
+          "GS_EDITOR_WORKSPACE_ROOT=$d/owned" >> $env:GITHUB_ENV
+          "GSW_UNTITLED_ROOT=$d/owned" >> $env:GITHUB_ENV
+          "GSW_RECONSTRUCTION_REVIEW_ROOT=$d/review" >> $env:GITHUB_ENV
+          "TEMP=$d/tmp" >> $env:GITHUB_ENV
+          "TMP=$d/tmp" >> $env:GITHUB_ENV
+          [ordered]@{sourceCommit=$env:SOURCE_ID;sourceTree=$env:SOURCE_TREE;parent=$env:GITHUB_SHA;
+            gateCommit=$env:GITHUB_WORKFLOW_SHA;runId=$env:GITHUB_RUN_ID;runAttempt=$env:GITHUB_RUN_ATTEMPT;
+            repositoryId=$env:GITHUB_REPOSITORY_ID;case=$env:CASE;suite='adaptive-workspace'} |
+            ConvertTo-Json|Set-Content -Encoding utf8 "$d/evidence/source.json"
+      - uses: jurplel/install-qt-action@v4
+        with: {version: '6.8.3', host: windows, target: desktop, arch: win64_msvc2022_64, cache: true}
+      - uses: actions/setup-python@v6
+        id: python
+        with: {python-version: '3.12', architecture: x64, cache: pip, cache-dependency-path: scripts/requirements-native-checks.txt}
+      - name: Build the actual desktop application
+        shell: pwsh
+        env:
+          QA_PYTHON: ${{ steps.python.outputs.python-path }}
+        run: |
+          $ErrorActionPreference='Stop'
+          & $env:QA_PYTHON -B -m pip install -r scripts/requirements-native-checks.txt
+          if ($LASTEXITCODE){throw 'QA dependencies'}
+          & $env:QA_PYTHON -I -B scripts/native_i18n.py
+          if ($LASTEXITCODE){throw 'Incomplete localization'}
+          $deps=Join-Path $env:GSW_LAYOUT 'deps'
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows-static-md zstd:x64-windows-static-md libe57format:x64-windows-static-md `
+            "--x-install-root=$deps/installed" "--x-buildtrees-root=$deps/buildtrees" "--x-packages-root=$deps/packages" "--downloads-root=$deps/downloads"
+          if ($LASTEXITCODE){throw 'Codec dependencies'}
+          $date=(Get-Content native/build_manifest.json -Raw|ConvertFrom-Json).releaseDate
+          $build=Join-Path $env:GSW_LAYOUT 'build'
+          cmake -S native -B "$build" -G 'Visual Studio 17 2022' -A x64 -DBUILD_TESTING=ON -DGSW_TEST_OPENGL_BACKEND=software `
+            "-DGSW_RELEASE_DATE=$date" '-DCMAKE_CXX_FLAGS=/MP2' "-DPython3_EXECUTABLE=$env:QA_PYTHON" `
+            "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            "-DVCPKG_INSTALLED_DIR=$deps/installed" -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
+          if ($LASTEXITCODE){throw 'CMake failed'}
+          cmake --build "$build" --config Release --parallel --target GaussianSceneWorkbench gsw_process_output_fixture
+          if ($LASTEXITCODE){throw 'MSVC build failed'}
+      - name: Inspect the real toolbars, dock contents, and viewport across five scales
+        timeout-minutes: 20
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$false
+          ./scripts/setup_native_ci_display.ps1
+          ./scripts/setup_native_ci_graphics.ps1 -OutputDirectory "$env:GSW_LAYOUT/mesa"
+          $build=Join-Path $env:GSW_LAYOUT 'build'
+          $out=Join-Path $env:GSW_LAYOUT 'evidence'
+          $env:GSW_SMOKE_OUTPUT_DIR="$out/frames"
+          $env:GSW_ADAPTIVE_LAYOUT_EVIDENCE='1'
+          $languages=@('zh_CN','en_US','ja_JP')
+          ctest --test-dir "$build" -C Release --verbose --no-tests=error --output-on-failure `
+            --output-log "$out/layout.log" --output-junit "$out/layout.xml" -R '^native_icon_ui_(zh_CN|en_US|ja_JP)$'
+          $code=$LASTEXITCODE
+          [xml]$j=Get-Content -LiteralPath "$out/layout.xml" -Raw
+          $cases=@($j.SelectNodes('//testcase'))
+          $log=Get-Content -LiteralPath "$out/layout.log" -Raw
+          if ($cases.Count -ne 3 -or $j.SelectNodes('//skipped').Count) {throw 'Incomplete workspace launch matrix'}
+          $red=0
+          foreach ($lang in $languages) {
+            if ("native_icon_ui_$lang" -cnotin $cases.name) {throw "Missing $lang"}
+            foreach ($theme in @('light','dark')) {
+              foreach ($pct in @(90,100,110,125,150)) {
+                $id="$lang-$theme-$pct"
+                $m=[regex]::Match($log,"LAYOUT_CELL $id toolbar=([01]) docks=([01]) viewport=([01])")
+                if (!$m.Success -or !(Test-Path "$out/frames/$id-shell.png")) {throw "Missing evidence $id"}
+                if ($m.Value.Contains('=0')) {$red++}
+              }
+            }
+          }
+          if ($code -or $red -or $j.SelectNodes('//failure').Count) {throw 'Workspace case failed'}
+          Remove-Item Env:GSW_ADAPTIVE_LAYOUT_EVIDENCE
+          $env:GSW_RENDER_TOOLBAR_EVIDENCE='1'
+          $env:GSW_SMOKE_OUTPUT_DIR="$out/controls"
+          $env:GSW_COORDINATE_SCENE_SCREENSHOT_DIR="$out/coordinates"
+          $expected=@('native_viewport_scheduling_light','native_viewport_scheduling_dark',
+            'native_adaptive_display_layout','native_reconstruction_review','native_reconstruction_review_contracts',
+            'native_processing_completion','native_gizmo_viewport')
+          foreach ($lang in $languages) {
+            $expected+=@("native_scene_coordinates_$lang","native_icon_ui_$lang","native_window_appearance_$lang","native_edit_navigation_$lang","native_task_actions_$lang")
+          }
+          $pattern='^('+($expected -join '|')+')$'
+          ctest --test-dir "$build" -C Release --verbose --no-tests=error --output-on-failure `
+            --output-log "$out/controls.log" --output-junit "$out/controls.xml" -R $pattern
+          if ($LASTEXITCODE) {throw 'Existing camera, navigation or shell regression'}
+          [xml]$j=Get-Content -LiteralPath "$out/controls.xml" -Raw
+          $cases=@($j.SelectNodes('//testcase'))
+          if ((Compare-Object $expected $cases.name -CaseSensitive) -or $j.SelectNodes('//failure|//skipped').Count) {
+            throw 'Original checks missing'
+          }
+      - name: Observe locked and following photographs during real drags
+        timeout-minutes: 8
+        env:
+          QA_PYTHON: ${{ steps.python.outputs.python-path }}
+        shell: pwsh
+        run: |
+          $build=Join-Path $env:GSW_LAYOUT 'build'
+          $out=Join-Path $env:GSW_LAYOUT 'evidence/photos'
+          New-Item -ItemType Directory -Path "$out/frames" -ErrorAction Stop | Out-Null
+          $env:GSW_SMOKE_OUTPUT_DIR="$out/frames"
+          $env:GAUSSIAN_SPLATTING_CONDA_PREFIX=Split-Path $env:QA_PYTHON
+          $env:QT_OPENGL='software'
+          $env:QT_QPA_PLATFORM='windows'
+          $env:QT_PLUGIN_PATH=Join-Path (Split-Path (Split-Path (Get-Command qmake.exe).Source)) 'plugins'
+          $env:QT_QPA_PLATFORM_PLUGIN_PATH=''
+          & $env:QA_PYTHON -B .github/qa/dynamic-photo/observe.py "$build/Release/Gaussian Scene Workbench.exe" $out $env:CASE
+          if ($LASTEXITCODE){throw 'Dynamic overlay contract failed'}
+          $out=Join-Path $env:GSW_LAYOUT 'evidence'
+          'PASS' | Set-Content -Encoding utf8 "$out/outcome.txt"
+      - uses: actions/upload-artifact@v7
+        if: always() && env.GSW_LAYOUT != ''
+        with:
+          name: adaptive-layout-candidate
+          path: |
+            ${{ env.GSW_LAYOUT }}/evidence/
+            ${{ env.GSW_LAYOUT }}/build/reconstruction-review-evidence/
+          if-no-files-found: error
+          retention-days: 14
+  isolated-stable-entry:
+    needs: scope
+    runs-on: windows-2022
+    timeout-minutes: 35
+    env:
+      CARGO_HOME: D:/gu/c
+      RUSTUP_HOME: D:/gu/r
+      CARGO_TARGET_DIR: D:/gu/e
+    steps:
+      - uses: actions/checkout@v7
+        with: {ref: '${{ inputs.source }}', persist-credentials: false}
+      - uses: actions/setup-python@v6
+        id: python
+        with:
+          python-version: '3.12'
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          cache: true
+          dir: ${{ github.workspace }}/native/.qt-updater
+      - uses: actions/cache/restore@v5
+        with:
+          path: |
+            D:/gu/c
+            D:/gu/r
+          key: updater-rust-1.99.1-${{ runner.os }}-${{ hashFiles('native/updater-trust/Cargo.lock') }}
+      - name: Build actual test windows and exact stable launcher
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path native/.tmp-updater,native/update-e2e-evidence -Force | Out-Null
+          "TEMP=$PWD/native/.tmp-updater" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "TMP=$PWD/native/.tmp-updater" | Out-File -FilePath $env:GITHUB_ENV -Append
+          & '${{ steps.python.outputs.python-path }}' -m venv "$PWD/native/.qa-update-e2e"
+          if($LASTEXITCODE -ne 0){throw 'E2E isolated Python unavailable.'}
+          & "$PWD/native/.qa-update-e2e/Scripts/python.exe" -m pip install -r packaging/updates/fixture-requirements.txt
+          if($LASTEXITCODE -ne 0){throw 'E2E fixture dependencies unavailable.'}
+          cmake -S native/updater -B native/build-update-e2e -G 'Visual Studio 17 2022' -A x64 -DBUILD_TESTING=OFF -DGSW_UPDATER_FIXTURE_BUILD=ON
+          if($LASTEXITCODE -ne 0){throw 'E2E native configure failed.'}
+          cmake --build native/build-update-e2e --config Release --parallel --target gsw_update_application_fixture_a gsw_update_application_fixture_b gsw_update_fixture_launcher
+          if($LASTEXITCODE -ne 0){throw 'E2E native windows/launcher build failed.'}
+          cmake -S native/recovery -B native/build-recovery-e2e -G 'Visual Studio 17 2022' -A x64 `
+            -DGSW_UPDATER_FIXTURE_BUILD=ON -DGSW_RECOVERY_UI_TESTS=ON `
+            "-DPython3_EXECUTABLE=$PWD/native/.qa-update-e2e/Scripts/python.exe"
+          if($LASTEXITCODE -ne 0){throw 'Independent recovery fixture configure failed.'}
+          cmake --build native/build-recovery-e2e --config Release --parallel --target gsw_native_recovery gsw_native_recovery_ui_tests
+          if($LASTEXITCODE -ne 0){throw 'Independent recovery fixture build failed.'}
+      - name: Issue private isolated A B and bad C
+        shell: pwsh
+        run: |
+          & "$PWD/native/.qa-update-e2e/Scripts/python.exe" -I -B scripts/prepare_native_update_end_to_end.py `
+            --remote-fixture-only --root "$PWD/native/.update-e2e" `
+            --fixture-a "$PWD/native/build-update-e2e/fixture-A/Release/Gaussian Scene Workbench.exe" `
+            --fixture-b "$PWD/native/build-update-e2e/fixture-B/Release/Gaussian Scene Workbench.exe" `
+            --launcher "$PWD/native/build-update-e2e/Release/Gaussian Scene Workbench Launcher.exe" `
+            --recovery "$PWD/native/build-recovery-e2e/Release/GSW Update Fixture Recovery.exe" `
+            --windeployqt (Get-Command windeployqt).Source --source-commit (git rev-parse HEAD).Trim() `
+            --source-tree (git rev-parse 'HEAD^{tree}').Trim() 2>&1 | Tee-Object native/update-e2e-evidence/prepare.log
+          if($LASTEXITCODE -ne 0){throw 'E2E private issuer failed.'}
+          $prepared=Get-Content native/.update-e2e/preparation.json -Raw | ConvertFrom-Json
+          "GSW_UPDATER_FIXTURE_PROFILE_PATH=$($prepared.profile)" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Rebuild each bundled Qt fixture corresponding source without starting it
+        shell: pwsh
+        run: |
+          foreach($label in @('A','B')){
+            cmake -S "native/.update-e2e/package-$label/source/native" -B "native/build-fixture-source-$label" `
+              -G 'Visual Studio 17 2022' -A x64
+            if($LASTEXITCODE -ne 0){throw "Bundled fixture $label source configure failed."}
+            cmake --build "native/build-fixture-source-$label" --config Release --parallel --target fixture `
+              2>&1 | Tee-Object "native/update-e2e-evidence/fixture-source-$label.log"
+            if($LASTEXITCODE -ne 0){throw "Bundled fixture $label corresponding source does not rebuild."}
+          }
+      - name: Link distinct native test helper with the issued root
+        id: e2e_helper
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --no-self-update
+          if($LASTEXITCODE -ne 0){throw 'E2E pinned Rust unavailable.'}
+          rustup run 1.99.1 cargo build --manifest-path native/updater-trust/Cargo.toml --locked --release --features fixture-cli --target-dir D:/gu/e
+          if($LASTEXITCODE -ne 0){throw 'E2E fixture trust build failed.'}
+          cmake -S native/updater -B native/build-update-e2e -DGSW_TRUST_LIBRARY=D:/gu/e/release/gsw_updater_trust.lib
+          if($LASTEXITCODE -ne 0){throw 'E2E native helper configure failed.'}
+          cmake --build native/build-update-e2e --config Release --parallel --target gsw_native_update_helper
+          if($LASTEXITCODE -ne 0){throw 'E2E native helper build failed.'}
+      - name: Real HTTPS signature activation same entry and rollback
+        shell: pwsh
+        run: |
+          & "$PWD/native/.qa-update-e2e/Scripts/python.exe" -I -B scripts/test_native_update_end_to_end.py `
+            --remote-fixture-only --preparation native/.update-e2e/preparation.json `
+            --helper "$PWD/native/build-update-e2e/Release/GSW Update Fixture Helper.exe" `
+            --trust-cli D:/gu/e/release/gsw-trust-fixture-cli.exe --windeployqt (Get-Command windeployqt).Source `
+            --evidence "$PWD/native/update-e2e-evidence" 2>&1 | Tee-Object native/update-e2e-evidence/end-to-end.log
+          if($LASTEXITCODE -ne 0){throw 'Real stable-entry lifecycle contract failed.'}
+      - name: Existing Qt window and owned CPU worker queue survive publication
+        if: ${{ !cancelled() && steps.e2e_helper.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          & "$PWD/native/.qa-update-e2e/Scripts/python.exe" -I -B scripts/test_native_update_live.py --remote-fixture-only `
+            --preparation native/.update-e2e/preparation.json --trust-cli D:/gu/e/release/gsw-trust-fixture-cli.exe `
+            --evidence "$PWD/native/update-live-evidence" 2>&1 | Tee-Object native/update-e2e-evidence/live.log
+          if($LASTEXITCODE -ne 0){throw 'Owned live-window CPU lifecycle contract failed.'}
+      - name: Independent recovery window remains reachable with a corrupt pointer
+        if: ${{ !cancelled() && steps.e2e_helper.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          & "$PWD/native/.qa-update-e2e/Scripts/python.exe" -I -B scripts/test_native_recovery_entry.py --remote-fixture-only `
+            --preparation native/.update-e2e/preparation.json --trust-cli D:/gu/e/release/gsw-trust-fixture-cli.exe `
+            --evidence "$PWD/native/recovery-entry-evidence" 2>&1 | Tee-Object native/update-e2e-evidence/recovery-entry.log
+          if($LASTEXITCODE -ne 0){throw 'Independent native recovery entry contract failed.'}
+      - name: Real trusted recovery chooser rejects tampering and revalidates explicit rollback
+        if: ${{ !cancelled() && steps.e2e_helper.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          & "$PWD/native/.qa-update-e2e/Scripts/python.exe" -I -B scripts/test_native_recovery_chooser.py --remote-fixture-only `
+            --preparation native/.update-e2e/preparation.json --trust-cli D:/gu/e/release/gsw-trust-fixture-cli.exe `
+            --qt-test "$PWD/native/build-recovery-e2e/Release/gsw_native_recovery_ui_tests.exe" `
+            --windeployqt (Get-Command windeployqt).Source --evidence "$PWD/native/recovery-chooser-evidence" `
+            2>&1 | Tee-Object native/update-e2e-evidence/recovery-chooser.log
+          if($LASTEXITCODE -ne 0){throw 'Independent trusted recovery chooser contract failed.'}
+      - name: Explicit signed rollback preserves state through pointer permission and sharing failures
+        if: ${{ !cancelled() && steps.e2e_helper.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          & "$PWD/native/.qa-update-e2e/Scripts/python.exe" -I -B scripts/test_native_update_rollback_resources.py --remote-fixture-only `
+            --preparation native/.update-e2e/preparation.json --trust-cli D:/gu/e/release/gsw-trust-fixture-cli.exe `
+            --evidence "$PWD/native/rollback-resource-evidence" 2>&1 | Tee-Object native/update-e2e-evidence/rollback-resource.log
+          if($LASTEXITCODE -ne 0){throw 'Signed rollback pointer-resource contract failed.'}
+      - name: Record isolated identity and stop only the test server
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path native/update-e2e-evidence -Force | Out-Null
+          [ordered]@{schema='gsw.updater_isolated_evidence/1';scope='real-qt-fixture-stable-launcher-only';
+            production=false;formalGswAcceptance=false;sourceCommit=(git rev-parse HEAD).Trim();
+            sourceTree=(git rev-parse 'HEAD^{tree}').Trim();runId=$env:GITHUB_RUN_ID;
+            runAttempt=$env:GITHUB_RUN_ATTEMPT} | ConvertTo-Json | Set-Content native/update-e2e-evidence/source.json
+          if(Test-Path native/.update-e2e/preparation.json){
+            $prepared=Get-Content native/.update-e2e/preparation.json -Raw | ConvertFrom-Json
+            $process=Get-CimInstance Win32_Process -Filter "ProcessId=$($prepared.serverPid)" -ErrorAction SilentlyContinue
+            if($process.CommandLine -and $process.CommandLine.Contains('native_update_network_fixture.py') -and
+                $process.CommandLine.Contains($prepared.root)){
+              Stop-Process -Id $prepared.serverPid -ErrorAction SilentlyContinue
+            }
+          }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: native-auto-update-stable-entry-evidence
+          path: native/update-e2e-evidence/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: native-auto-update-live-recovery-evidence
+          path: |
+            native/update-live-evidence/
+            native/recovery-entry-evidence/
+            native/recovery-chooser-evidence/
+            native/rollback-resource-evidence/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
