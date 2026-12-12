@@ -462,6 +462,12 @@ QToolBar {
   spacing: @TOOL_GAP@px;
   padding: @TOOL_PAD@px;
 }
+/* Expanding a Qt toolbar animates its geometry. If the window is widened
+   during collapse, the old animation can put the narrow geometry back.
+   Keep the docked command rows synchronous; floating docks are unaffected. */
+QToolBar#renderToolbar, QToolBar#selectionToolbar, QToolBar#editToolbar {
+  widget-animation-duration: 0;
+}
 QToolBar::separator { width: 1px; background: @SEPARATOR@; margin: 4px 6px; }
 QToolButton {
   background: transparent;
@@ -503,9 +509,11 @@ QToolButton#calibratedPhotoToolbarButton::menu-arrow:disabled,
 QToolButton#shDisplayButton::menu-indicator:disabled { image: url(:/icons/form-marks/down-disabled.svg); }
 /* Qt fixes the overflow button's extent. Normal tool padding can consume
    its entire glyph without removing the working hit target. */
-QToolBar#renderToolbar QToolButton#qt_toolbar_ext_button,
-QToolBar#selectionToolbar QToolButton#qt_toolbar_ext_button,
-QToolBar#editToolbar QToolButton#qt_toolbar_ext_button { padding: 0; border: 0; }
+QToolBar QToolButton#qt_toolbar_ext_button { padding: 0; border: 0; }
+QToolBar QToolButton#qt_toolbar_ext_button:focus {
+  outline: 1px solid @FOCUS@;
+  outline-offset: -1px;
+}
 QPushButton {
   min-height: @CONTROL_HEIGHT@px;
   padding: 0 @CONTROL_PAD@px;

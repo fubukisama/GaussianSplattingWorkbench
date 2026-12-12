@@ -29,6 +29,7 @@
 #include <QJsonObject>
 #include <QLineF>
 #include <QElapsedTimer>
+#include <QFont>
 #include <QMatrix4x4>
 #include <QOpenGLBuffer>
 #include <QOpenGLExtraFunctions>
@@ -769,6 +770,12 @@ private:
   void drawModelSelection(QPainter &painter,
                           const QMatrix4x4 &modelViewProjection);
   [[nodiscard]] QString selectionHintText() const;
+  struct SelectionHintLayout {
+    QRectF bounds;
+    QString text;
+    QFont font;
+  };
+  [[nodiscard]] SelectionHintLayout selectionHintLayout() const;
   void drawModelTransformGizmo(QPainter &painter);
   void drawTransformToolStrip(QPainter &painter);
   void drawOverlay(QPainter &painter);

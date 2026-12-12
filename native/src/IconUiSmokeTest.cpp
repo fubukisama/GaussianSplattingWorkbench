@@ -1,5 +1,7 @@
 #include "IconUiSmokeTest.h"
 
+#include "AdaptiveDockSmoke.h"
+#include "AdaptiveViewportSmoke.h"
 #include "AppLanguage.h"
 #include "AppTheme.h"
 #include "MainWindow.h"
@@ -25,6 +27,7 @@
 #include <QPainter>
 #include <QPixmap>
 #include <QScreen>
+#include <QSpinBox>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QToolBar>
@@ -244,6 +247,104 @@ bool captureRenderMenus(MainWindow &window, const QDir &out, const QString &id) 
                qPrintable(id), photoOk, shOk, full, compact, overflow, restored, popup);
   return photoOk && shOk && full && compact && overflow && restored && popup;
 }
+// Exercise the real extension (a popup or an expanding toolbar depending on
+// available height), not just the QAction behind it. Restore the view toggle.
+bool useOverflow(QToolBar *bar, QAction *toggle) {
+  auto *more = bar->findChild<QToolButton *>(QStringLiteral("qt_toolbar_ext_button"));
+  auto *target = bar->widgetForAction(toggle);
+  if (!more || !more->isVisible() || !more->isEnabled() || !target ||
+      target->isVisible() || !toggle->isEnabled()) return false;
+  const bool before = toggle->isChecked();
+  bool clicked = false;
+  QTimer find;
+  QElapsedTimer timeout;
+  timeout.start();
+  QObject::connect(&find, &QTimer::timeout, bar, [&] {
+    auto *popup = more->menu();
+    if (timeout.elapsed() > 1500) {
+      find.stop();
+      if (popup && popup->isVisible()) popup->close();
+    } else if (popup && popup->isVisible() && !popup->actionGeometry(toggle).isEmpty()) {
+      find.stop();
+      clicked = true;
+      click(*popup, popup->actionGeometry(toggle).center());
+      if (popup->isVisible()) popup->close();
+    } else if (target->isVisible() && bar->rect().contains(target->geometry())) {
+      find.stop();
+      clicked = true;
+      click(*target, target->rect().center());
+    }
+  });
+  find.start(25);
+  click(*more, more->rect().center());
+  while (find.isActive()) settle(20);
+  const bool toggled = toggle->isChecked() != before;
+  if (more->isChecked() && !more->menu()) click(*more, more->rect().center());
+  if (toggled) toggle->trigger();
+  return clicked && toggled && toggle->isChecked() == before;
+}
+
+bool checkAdaptiveRow(MainWindow &window, const QDir &out, const QString &id) {
+  auto *render = window.findChild<QToolBar *>(QStringLiteral("renderToolbar"));
+  auto *select = window.findChild<QToolBar *>(QStringLiteral("selectionToolbar"));
+  auto *edit = window.findChild<QToolBar *>(QStringLiteral("editToolbar"));
+  auto *label = select ? select->findChild<QLabel *>(QStringLiteral("mutedLabel")) : nullptr;
+  auto *radius = select ? select->findChild<QSpinBox *>(QStringLiteral("brushRadiusSpin")) : nullptr;
+  auto *track = window.findChild<QAction *>(QStringLiteral("observationTrackballAction"));
+  auto *photo = window.findChild<QToolButton *>(QStringLiteral("calibratedPhotoToolbarButton"));
+  if (!render || !select || !edit || !label || !radius || !track || !photo) return false;
+  const int oldMin = window.minimumWidth(), oldMax = window.maximumWidth(), oldWidth = window.width();
+  const auto fit = [&](int w) { window.setFixedWidth(w); settle(45); };
+  const auto capture = [&](const QString &key) {
+    const QRect row = render->geometry().united(select->geometry()).united(edit->geometry());
+    return window.grab(row).save(out.filePath(id + key + QStringLiteral(".png")));
+  };
+  const auto paired = [&] {
+    return label->isVisible() == radius->isVisible() &&
+        (!label->isVisible() || (label->width() >= label->fontMetrics().horizontalAdvance(label->text())
+          && radius->width() >= radius->minimumWidth()));
+  };
+  const int value = radius->value();
+  // Probe the gap where a caption alone used to fit before the spin box.
+  const auto width = [&] { return render->sizeHint().width() + select->sizeHint().width() + edit->sizeHint().width(); };
+  fit(width() + 900);
+  const int full = width();
+  const bool wide = paired() && label->isVisible() && photo->isVisible() &&
+      photo->toolButtonStyle() == Qt::ToolButtonTextBesideIcon && capture(QStringLiteral("-wide"));
+  bool group = true;
+  for (int w : {full - 120, full - 240, full - 310, 1600, 1280, 1050, 940}) {
+    fit(w);
+    if (!paired()) {
+      qCritical() << "ADAPTIVE_ROW unpaired radius" << id << w;
+      group = false;
+    }
+  }
+  const bool narrow = capture(QStringLiteral("-narrow"));
+  fit(render->minimumSizeHint().width() + select->minimumSizeHint().width() +
+      edit->minimumSizeHint().width() + 24);
+  const bool overflow = capture(QStringLiteral("-more")) && useOverflow(select, track);
+  fit(full + 260);
+  // The native expanding toolbar can still be animating after the click.
+  QElapsedTimer animation;
+  animation.start();
+  while ((!label->isVisible() || !radius->isVisible() ||
+          photo->toolButtonStyle() != Qt::ToolButtonTextBesideIcon) && animation.elapsed() < 800)
+    settle(20);
+  const bool restored = paired() && label->isVisible() && radius->value() == value &&
+      photo->toolButtonStyle() == Qt::ToolButtonTextBesideIcon && capture(QStringLiteral("-restored"));
+  qInfo() << "ADAPTIVE_ROW restore" << id << "window" << window.width()
+          << "render" << render->width() << "selection" << select->width()
+          << "preferred" << select->sizeHint().width() << "limit" << select->maximumWidth()
+          << "label" << label->isVisible() << "radius" << radius->isVisible()
+          << "photo" << photo->toolButtonStyle();
+  window.setMaximumWidth(oldMax);
+  window.setMinimumWidth(oldMin);
+  window.resize(oldWidth, window.height());
+  settle();
+  qInfo() << "ADAPTIVE_ROW" << id << "wide" << wide << "pair" << group << "overflow click"
+          << overflow << "restored" << restored;
+  return wide && group && narrow && overflow && restored;
+}
 } // namespace
 
 bool runIconUiSmokeTest(MainWindow &window) {
@@ -273,7 +374,12 @@ bool runIconUiSmokeTest(MainWindow &window) {
   const int originalScale = qApp->property("gswUiScalePercent").toInt();
   const bool automaticScale = qApp->property("gswAutomaticUiScale").toBool();
   const bool originalLock = viewport->editToolsLocked();
-  viewport->setScene(path, 0);
+  const bool adaptive = qEnvironmentVariableIsSet("GSW_ADAPTIVE_LAYOUT_EVIDENCE");
+  if (adaptive) {
+    if (!window.importSceneFile(path)) return false;
+  } else {
+    viewport->setScene(path, 0);
+  }
   QElapsedTimer load; load.start();
   while (!viewport->meshRenderingAvailable() && load.elapsed() < 15000) settle(20);
   check(viewport->meshRenderingAvailable(), "disposable cube reaches the real mesh renderer");
@@ -298,6 +404,37 @@ bool runIconUiSmokeTest(MainWindow &window) {
   check(light && dark, "real appearance commands are available");
   if (!light || !dark) return false;
   const QString locale = AppLanguage::current();
+  if (adaptive) {
+    window.showNormal();
+    window.resize(1600, 900);
+    settle();
+    for (auto *theme : {light, dark}) {
+      theme->trigger();
+      for (int pct : {90, 100, 110, 125, 150}) {
+        auto *scale = scaleCommand(window, pct);
+        if (!scale) return false;
+        scale->trigger();
+        settle();
+        const QString id = locale + QLatin1Char('-') + theme->data().toString() + QLatin1Char('-') + QString::number(pct);
+        const QDir out(output);
+        const bool shot = window.grab().save(out.filePath(id + QStringLiteral("-shell.png")));
+        const bool docks = checkAdaptiveDocks(window, out, id);
+        const bool row = checkAdaptiveRow(window, out, id);
+        viewport->selectModel();
+        settle();
+        const bool frame = checkAdaptiveViewport(viewport, out, id);
+        std::fprintf(stderr, "LAYOUT_CELL %s toolbar=%d docks=%d viewport=%d\n", qPrintable(id), row, docks, frame);
+        check(shot && row && docks && frame && unchanged(), "adaptive workspace and unchanged model");
+        // Forcing a 188px-wide central widget for the GL probe also forces
+        // both docks to grow. Don't pass that artificial layout to the next cell.
+        auto *reset = window.findChild<QAction *>(QStringLiteral("resetLayoutAction"));
+        if (!reset) return false;
+        reset->trigger();
+        settle();
+      }
+    }
+    return passed;
+  }
   const std::array<QIcon::Mode, 4> iconModes = {
       QIcon::Normal, QIcon::Disabled, QIcon::Normal, QIcon::Selected};
   const std::array<QIcon::State, 4> iconStates = {

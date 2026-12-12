@@ -1,5 +1,6 @@
 #include <QCoreApplication>
 #include "NativeViewport.h"
+#include "AdaptiveLayout.h"
 #include "CameraMarkerSettings.h"
 #include "../third_party/blender-navigation/BlenderViewNavigation.h"
 #include "../third_party/blender-grid/BlenderGridShaders.h"
@@ -216,6 +217,20 @@ void drawViewportCaption(QPainter &painter, const QRect &bounds,
   painter.setPen(ink);
   painter.drawText(bounds, alignment, text);
   painter.restore();
+}
+
+QFont viewportCaptionFont(QFont font, const bool tight) {
+  if (font.pointSizeF() > 0.0)
+    font.setPointSizeF(std::max(8.0, font.pointSizeF() - 1.0));
+  else if (font.pixelSize() > 0)
+    font.setPixelSize(std::max(11, font.pixelSize() - 1));
+  // Two lines, a one-pixel gap and shadow must fit above the wrapped rail.
+  if (tight && QFontMetrics(font).height() > 16) {
+    font.setPixelSize(13);
+    while (font.pixelSize() > 11 && QFontMetrics(font).height() > 16)
+      font.setPixelSize(font.pixelSize() - 1);
+  }
+  return font;
 }
 
 QVector4D viewportClearColor() {
@@ -5433,6 +5448,8 @@ QString NativeViewport::viewportStatusText() const {
 
 QString NativeViewport::viewportDetailsText() const {
   QStringList rows{viewportStatusText(), QString()};
+  if (!mEditToolsLocked && mModelSelected && selectableModelAvailable())
+    rows << selectionHintText() << QString();
   rows << QCoreApplication::translate("Workbench", "网格模式：%1").arg(
       mViewportGridSettings.spacingMode == ViewportGridSettings::SpacingMode::Fixed
           ? QCoreApplication::translate("Workbench", "固定间距")
@@ -5582,8 +5599,10 @@ QString NativeViewport::formatReferenceLength(const double value) const {
 void NativeViewport::refreshViewportPresentation() {
   if (!mViewportStatusLabel || !mViewportDetailsButton) return;
   const int scale = qApp->property("gswUiScalePercent").toInt();
-  const int margin = AppTheme::scaled(10, scale);
-  const int buttonEdge = std::max(32, AppTheme::scaled(28, scale));
+  const auto fontHeight = QFontMetricsF(font()).height();
+  const auto hud = viewportHudLayout(size(), fontHeight);
+  const int margin = hud.compact ? 3 : AppTheme::scaled(10, scale);
+  const int buttonEdge = hud.compact ? 32 : std::max(32, AppTheme::scaled(28, scale));
   const int iconEdge = AppTheme::scaled(17, scale);
   if (mViewportStatusLabel->font() != font()) mViewportStatusLabel->setFont(font());
   const auto colors = viewportColors();
@@ -5605,7 +5624,7 @@ void NativeViewport::refreshViewportPresentation() {
   const QRect buttonRect(margin, std::max(0, height() - margin - buttonEdge), buttonEdge, buttonEdge);
   if (mViewportDetailsButton->geometry() != buttonRect) mViewportDetailsButton->setGeometry(buttonRect);
   const QFontMetrics metrics(mViewportStatusLabel->font());
-  const int gap = AppTheme::scaled(5, scale);
+  const int gap = hud.compact ? 4 : AppTheme::scaled(5, scale);
   const int labelX = std::min(width(), buttonRect.right() + 1 + gap);
   const int labelHeight = std::min(height(), metrics.height() + 4);
   const int labelY = std::clamp(buttonRect.center().y() - labelHeight / 2, 0, height() - labelHeight);
@@ -5613,10 +5632,12 @@ void NativeViewport::refreshViewportPresentation() {
   // The direction controls are top-right. Their horizontal footprint is
   // only reserved when their vertical band overlaps this bottom status row.
   // The bounds don't depend on camera orientation; no view calculation is needed.
-  const auto navigation = navigationOverlayBounds(
-      navigationGizmoLayout(QMatrix4x4{}, QSizeF(size()), QFontMetricsF(font()).height()));
-  if (navigation.bottom() > labelY && navigation.top() < labelY + labelHeight)
-    labelRight = std::min(labelRight, static_cast<int>(std::floor(navigation.left())) - gap);
+  const auto nav = navigationGizmoLayout(QMatrix4x4{}, size(), fontHeight);
+  for (const auto &part : {nav.rotateBounds, nav.projectionLabel, nav.zoomButton,
+                           nav.panButton, nav.cameraButton, nav.projectionButton}) {
+    if (part.bottom() > labelY && part.top() < labelY + labelHeight)
+      labelRight = std::min(labelRight, static_cast<int>(std::floor(part.left())) - gap);
+  }
   const int available = std::max(0, labelRight - labelX);
   const QString full = viewportStatusText();
   QString shown = full;
@@ -7463,7 +7484,9 @@ void NativeViewport::mousePressEvent(QMouseEvent *event) {
       event->accept();
       return;
     }
-    if (mModelSelected && !event->modifiers().testFlag(Qt::ControlModifier) &&
+    if (mModelSelected &&
+        hitTestNavigationGizmo(navigationGizmo(), event->position()).part == NavigationGizmoPart::None &&
+        !event->modifiers().testFlag(Qt::ControlModifier) &&
         !event->modifiers().testFlag(Qt::ShiftModifier)) {
       const TransformGizmoHandle handle = hitTestTransformGizmo(
           modelTransformGizmo(), event->position(), mTransformGizmoMode);
@@ -8964,7 +8987,8 @@ void NativeViewport::updateTransformGizmoHover(const QPointF &position) {
                        ? hitTestTransformToolStrip(transformToolStrip(), position)
                        : -1;
   TransformGizmoHandle handle;
-  if (tool < 0 && mModelSelected) {
+  if (tool < 0 && mModelSelected &&
+      hitTestNavigationGizmo(navigationGizmo(), position).part == NavigationGizmoPart::None) {
     handle = hitTestTransformGizmo(modelTransformGizmo(), position,
                                    mTransformGizmoMode);
   }
@@ -10668,12 +10692,66 @@ QString NativeViewport::selectionHintText() const {
 }
 
 QRectF NativeViewport::selectionHintBounds() const {
+  return selectionHintLayout().bounds;
+}
+
+NativeViewport::SelectionHintLayout NativeViewport::selectionHintLayout() const {
   if (mEditToolsLocked || !mModelSelected || !selectableModelAvailable() ||
       !projectPoint(selectionPivot(), viewProjectionMatrix()).has_value()) return {};
-  const QFontMetrics metrics(font());
-  const QRect textBounds = metrics.boundingRect(selectionHintText()).adjusted(-7, -4, 7, 4);
-  return transformGizmoHintRect(modelTransformGizmo(), QSizeF(textBounds.size()),
-                                QSizeF(width(), height()));
+  const auto hud = viewportHudLayout(size(), QFontMetricsF(font()).height());
+  const QFont face = hud.tight ? viewportCaptionFont(font(), true) : font();
+  const QFontMetrics fm(face);
+  const QString full = selectionHintText();
+  const int pad = hud.tight ? 5 : 7;
+  const int height = fm.height() + (hud.tight ? 6 : 8);
+  const int width = fm.horizontalAdvance(full) + 2 * pad;
+  const auto gizmo = modelTransformGizmo();
+  if (!gizmo.valid) return {};
+  const QRectF preferred = transformGizmoHintRect(gizmo, QSizeF(width, height), size());
+  const auto nav = navigationGizmo();
+  const QRectF rail = transformToolStrip().background;
+  const QRectF handles = gizmo.viewRing.boundingRect().adjusted(-4, -4, 4, 4);
+  const qreal upper = hud.headingBottom;
+  const qreal lower = hud.footerTop - height;
+  if (lower < upper) return {};
+
+  // Keep the original pivot-relative placement if it clears the controls.
+  // Otherwise choose the widest clear run in a free row. The mini-buttons
+  // leave more room on the lower rows than the rotation sphere above them.
+  QRectF best, fallback;
+  for (qreal y : {preferred.top(), lower, upper, (upper + lower) * 0.5}) {
+    if (y < upper || y > lower) continue;
+    QRectF row(4, y, this->width() - 8, height);
+    if (row.intersects(rail)) row.setLeft(rail.right() + 4);
+    for (const auto &part : {nav.rotateBounds, nav.projectionLabel, nav.zoomButton,
+                             nav.panButton, nav.cameraButton, nav.projectionButton})
+      if (row.intersects(part)) row.setRight(part.left() - 4);
+    if (row.isEmpty()) continue;
+    if (row.width() > fallback.width()) fallback = row;
+    if (row.intersects(handles)) {
+      const qreal left = handles.left() - row.left();
+      const qreal right = row.right() - handles.right();
+      if (left > right) row.setRight(handles.left());
+      else row.setLeft(handles.right());
+    }
+    if (row.contains(preferred)) return {preferred, full, face};
+    if (row.width() > best.width()) best = row;
+    if (best.width() >= width) break;
+  }
+  // Never let a long translated shortcut list run outside the badge. The
+  // details control retains the full text even at the most compact widths.
+  QString label = full;
+  if (!mModelDragActive && best.width() < width)
+    label = QCoreApplication::translate("Workbench", "已选中");
+  if (best.width() < fm.horizontalAdvance(label) + 2 * pad && fallback.width() > best.width())
+    best = fallback;
+  if (best.width() <= 2 * pad) return {};
+  label = fm.elidedText(label, mModelDragActive ? Qt::ElideMiddle : Qt::ElideRight,
+                        int(std::floor(best.width())) - 2 * pad);
+  const qreal span = std::min(best.width(), qreal(fm.horizontalAdvance(label) + 2 * pad));
+  const qreal x = std::clamp(gizmo.center.x() - span / 2, best.left(),
+                              std::max(best.left(), best.right() - span));
+  return {QRectF(x, best.top(), span, height), label, face};
 }
 
 void NativeViewport::drawModelSelection(
@@ -10719,13 +10797,15 @@ void NativeViewport::drawModelSelection(
                               QColor(195, 131, 28, 50)));
     const qreal pivotRadius = modelTransformGizmo().centerHandle.width() * 0.3;
     painter.drawEllipse(*center, pivotRadius, pivotRadius);
-    const QString hint = selectionHintText();
-    const QRectF badge = selectionHintBounds();
-    painter.setPen(overlayBorder());
-    painter.setBrush(overlaySurface(colors.hintCard, 225));
-    painter.drawRoundedRect(badge, 5.0, 5.0);
-    painter.setPen(colors.hintText);
-    painter.drawText(badge, Qt::AlignCenter, hint);
+    const auto hint = selectionHintLayout();
+    if (!hint.bounds.isEmpty()) {
+      painter.setPen(overlayBorder());
+      painter.setBrush(overlaySurface(colors.hintCard, 225));
+      painter.drawRoundedRect(hint.bounds, 5.0, 5.0);
+      painter.setPen(colors.hintText);
+      painter.setFont(hint.font);
+      painter.drawText(hint.bounds, Qt::AlignCenter | Qt::TextSingleLine, hint.text);
+    }
   }
   painter.restore();
 }
@@ -11032,34 +11112,35 @@ void NativeViewport::drawOverlay(QPainter &painter) {
                  .arg(formatCount(mScene->mEditModel.selectedCount()),
                       formatCount(mScene->mEditModel.deletedCount()));
   }
-  QFont compactFont = font();
-  if (compactFont.pointSizeF() > 0.0) {
-    compactFont.setPointSizeF(
-        (std::max)(8.0, compactFont.pointSizeF() - 1.0));
-  } else if (compactFont.pixelSize() > 0) {
-    compactFont.setPixelSize((std::max)(11, compactFont.pixelSize() - 1));
-  }
+  const auto hud = viewportHudLayout(size(), QFontMetricsF(font()).height());
+  const QFont compactFont = viewportCaptionFont(font(), hud.tight);
   painter.setFont(compactFont);
   const QFontMetrics metrics(compactFont);
   const int lineHeight = metrics.height();
-  const int viewportMargin = 8;
-  const int headerPaddingX = 9;
-  const int headerPaddingY = 5;
+  const int viewportMargin = hud.tight ? 2 : 8;
+  const int headerPaddingX = hud.tight ? 3 : 9;
+  const int headerPaddingY = hud.tight ? 1 : 5;
   const int lineGap = 1;
   const QString mode =
       mEditToolsLocked ? QCoreApplication::translate("Workbench", "工具已锁定") :
       mScene->mSelectionBusy ? QCoreApplication::translate("Workbench", "选择处理中") : modeLabel(mMode);
-  const int modeWidth = qRound(navigationGizmo().rotateBounds.width());
+  const auto nav = navigationGizmo();
+  const int modeWidth = qRound(nav.rotateBounds.width());
   const QString compactCount = count + QStringLiteral(" · ") + mode;
-  const QString title = QStringLiteral("%1  ·  %2").arg(project, sceneName);
+  const bool oneLine = hud.compact && height() < 180 && !mEditToolsLocked &&
+      selectableModelAvailable() &&
+      transformToolStrip().background.top() < viewportMargin + headerPaddingY + 2 * lineHeight + lineGap + 2;
+  const QString title = QStringLiteral("%1  ·  %2").arg(
+      oneLine && mModelSelected && hud.sideLabel ? QCoreApplication::translate("Workbench", "已选中")
+                                                : project, sceneName);
   const int widthHint =
       (std::max)(metrics.horizontalAdvance(title),
                  metrics.horizontalAdvance(compactCount)) +
       headerPaddingX * 2;
   const int headerHeight =
       headerPaddingY * 2 + lineHeight * 2 + lineGap;
-  const int headerMaxWidth =
-      qMax(1, width() - modeWidth - viewportMargin * 4);
+  const qreal headingRight = std::min(nav.rotateBounds.left(), nav.projectionLabel.left());
+  const int headerMaxWidth = qMax(1, int(std::floor(headingRight)) - viewportMargin - 4);
   const int headerMinWidth = (std::min)(160, headerMaxWidth);
   const QRect headerRect(
       viewportMargin, viewportMargin,
@@ -11079,8 +11160,9 @@ void NativeViewport::drawOverlay(QPainter &painter) {
   painter.setFont(compactFont);
   painter.setPen(colors.accent);
   lineRect.translate(0, lineHeight + lineGap);
-  drawViewportCaption(painter, lineRect, Qt::AlignLeft | Qt::AlignVCenter,
-                   metrics.elidedText(compactCount, Qt::ElideRight, lineRect.width()), colors.muted);
+  if (!oneLine)
+    drawViewportCaption(painter, lineRect, Qt::AlignLeft | Qt::AlignVCenter,
+                        metrics.elidedText(compactCount, Qt::ElideRight, lineRect.width()), colors.muted);
 
   const QString photoStatus = calibratedPhotoStatusText();
   if (!mProcessingStage.isEmpty()) {

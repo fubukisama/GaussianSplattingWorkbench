@@ -105,6 +105,10 @@ TaskDetailsDialog::TaskDetailsDialog(const QSharedPointer<TaskRecord> &record, Q
   taskActions->addAction(mOpenOutput);
   taskActions->addAction(mCopySummary);
   taskActions->addAction(mExportLog);
+  if (auto *more = taskActions->findChild<QToolButton *>(QStringLiteral("qt_toolbar_ext_button"))) {
+    AppLanguage::bind(more, "accessibleName", AppLanguage::source("更多操作"));
+    AppLanguage::bind(more, "toolTip", AppLanguage::source("更多操作"));
+  }
   taskActions->widgetForAction(mOpenOutput)->setObjectName(QStringLiteral("taskDetailsOpenOutput"));
   taskActions->widgetForAction(mCopySummary)->setObjectName(QStringLiteral("taskDetailsCopySummary"));
   taskActions->widgetForAction(mExportLog)->setObjectName(QStringLiteral("taskDetailsExportLog"));
@@ -182,6 +186,8 @@ void TaskDetailsDialog::refreshIcons() {
     const int scale = qApp->property("gswUiScalePercent").toInt();
     const int size = qMax(AppTheme::scaled(18, scale), actions->fontMetrics().height());
     actions->setIconSize(QSize(size, size));
+    if (auto *more = actions->findChild<QToolButton *>(QStringLiteral("qt_toolbar_ext_button")))
+      more->setIcon(workbenchIcon(WorkbenchIconId::Forward, palette()));
   }
 }
 

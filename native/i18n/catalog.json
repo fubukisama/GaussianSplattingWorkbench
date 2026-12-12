@@ -76,6 +76,8 @@
   "无法写入模型集合清单。": {"zh_CN":"无法写入模型集合清单。","en_US":"Could not write the model collection manifest.","ja_JP":"モデル一覧ファイルを書き込めません。"},
   "无法发布模型集合；目标目录必须是新目录。": {"zh_CN":"无法发布模型集合；目标目录必须是新目录。","en_US":"Could not finalize the model collection. The destination must be a new folder.","ja_JP":"モデルの一括エクスポートを完了できません。出力先には新しいフォルダーを指定してください。"},
   "当前模型": {"zh_CN":"当前模型","en_US":"Current Model","ja_JP":"現在のモデル"},
+  "已选中": {"zh_CN":"已选中","en_US":"Selected","ja_JP":"選択中"},
+  "更多操作": {"zh_CN":"更多操作","en_US":"More actions","ja_JP":"その他の操作"},
   "所选模型": {"zh_CN":"所选模型","en_US":"Selected Models","ja_JP":"選択したモデル"},
   "全部可见模型": {"zh_CN":"全部可见模型","en_US":"All Visible Models","ja_JP":"表示中のすべてのモデル"},
   "导出范围": {"zh_CN":"导出范围","en_US":"Export Scope","ja_JP":"エクスポート範囲"},

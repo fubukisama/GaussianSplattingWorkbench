@@ -169,7 +169,8 @@ private:
   void saveWindowState();
   void resetDockLayout();
   void updateDockMetrics();
-  void rebalanceDockSizes();
+  void scheduleDockAdaptation();
+  void adaptDefaultDocks(int previousScalePercent = 0);
   void applyUiScale(int scalePercent, bool persist);
   void refreshThemePresentation();
   void refreshAutomaticTheme();
@@ -301,6 +302,9 @@ private:
   QDockWidget *mProjectDock = nullptr;
   QDockWidget *mInspectorDock = nullptr;
   QDockWidget *mTaskDock = nullptr;
+  // Last extent requested by the default layout. A missing dock is user-sized.
+  QHash<QDockWidget *, int> mAdaptiveDockExtents;
+  bool mDockAdaptationPending = false;
   QTreeWidget *mProjectTree = nullptr;
   QTabWidget *mTaskTabs = nullptr;
   QWidget *mTaskPage = nullptr;
@@ -316,6 +320,7 @@ private:
   QAction *mExportLogsAction = nullptr;
   TrainingMonitorWidget *mTrainingMonitor = nullptr;
   QToolBar *mRenderToolbar = nullptr;
+  bool mToolbarReflowPending = false;
   QToolBar *mSelectionToolbar = nullptr;
   QToolBar *mEditToolbar = nullptr;
   QTimer *mUiAdaptTimer = nullptr;

@@ -12,6 +12,7 @@
  * GSW's input handler distinguishes axis clicks from orbit drags.
  */
 #include "NavigationGizmo.h"
+#include "AdaptiveLayout.h"
 
 #include <QVector3D>
 #include <QVector4D>
@@ -71,28 +72,13 @@ NavigationGizmoLayout navigationGizmoLayout(const QMatrix4x4 &viewMatrix,
                                             const QSizeF &viewportSize,
                                             const qreal fontHeight) {
   NavigationGizmoLayout layout;
-  layout.radius = std::clamp(fontHeight * 2.65, 44.0, 68.0);
-  const qreal margin = std::clamp(fontHeight * 0.65, 10.0, 18.0);
-  qreal buttonSize = std::clamp(fontHeight * 1.7, 28.0, 44.0);
-  qreal buttonGap = std::clamp(fontHeight * 0.25, 4.0, 8.0);
-  qreal projectionLabelHeight = std::clamp(fontHeight * 1.25, 20.0, 30.0);
-  qreal projectionLabelGap = std::clamp(fontHeight * 0.20, 3.0, 6.0);
-  const qreal requiredHeight = layout.radius * 2.0 + projectionLabelHeight +
-                               projectionLabelGap + buttonSize * 4.0 +
-                               buttonGap * 4.0;
-  const qreal availableHeight =
-      std::max(1.0, viewportSize.height() - margin * 2.0);
-  const qreal availableWidth =
-      std::max(1.0, viewportSize.width() - margin * 2.0);
-  const qreal fit = std::min({1.0, availableHeight / requiredHeight,
-                             availableWidth / (layout.radius * 2.0)});
-  if (fit < 1.0) {
-    layout.radius *= fit;
-    buttonSize *= fit;
-    buttonGap *= fit;
-    projectionLabelHeight *= fit;
-    projectionLabelGap *= fit;
-  }
+  const auto hud = viewportHudLayout(viewportSize, fontHeight);
+  layout.radius = hud.radius;
+  const qreal margin = hud.navigationMargin;
+  const qreal buttonSize = hud.button;
+  const qreal buttonGap = hud.gap;
+  const qreal projectionLabelHeight = hud.labelHeight;
+  const qreal projectionLabelGap = hud.labelGap;
   layout.lineWidth = std::clamp(layout.radius / 20.0, 2.0, 3.4);
   layout.center =
       QPointF(viewportSize.width() - margin - layout.radius,
@@ -105,6 +91,8 @@ NavigationGizmoLayout navigationGizmoLayout(const QMatrix4x4 &viewMatrix,
   qreal buttonCenterY =
       layout.center.y() + layout.radius + projectionLabelGap +
           projectionLabelHeight + buttonGap + buttonSize * 0.5;
+  if (hud.sideLabel)
+    buttonCenterY = layout.rotateBounds.bottom() + buttonGap + buttonSize * 0.5;
   layout.zoomButton = buttonRect(buttonRight, buttonCenterY, buttonSize);
   buttonCenterY += buttonSize + buttonGap;
   layout.panButton = buttonRect(buttonRight, buttonCenterY, buttonSize);
@@ -112,12 +100,15 @@ NavigationGizmoLayout navigationGizmoLayout(const QMatrix4x4 &viewMatrix,
   layout.cameraButton = buttonRect(buttonRight, buttonCenterY, buttonSize);
   buttonCenterY += buttonSize + buttonGap;
   layout.projectionButton = buttonRect(buttonRight, buttonCenterY, buttonSize);
-  const qreal projectionLabelWidth =
-      std::min(availableWidth, std::max(layout.radius * 1.35, fontHeight * 3.0 * fit));
+  const qreal projectionLabelWidth = hud.labelWidth;
   layout.projectionLabel =
       QRectF(layout.center.x() - projectionLabelWidth * 0.5,
              layout.center.y() + layout.radius + projectionLabelGap,
              projectionLabelWidth, projectionLabelHeight);
+  if (hud.sideLabel) {
+    layout.projectionLabel.moveRight(layout.rotateBounds.left() - projectionLabelGap);
+    layout.projectionLabel.moveTop(layout.center.y() - projectionLabelHeight / 2);
+  }
 
   const qreal handleBaseRadius = layout.radius * kHandleSizeRatio;
   const qreal axisExtent = layout.radius * kAxisExtentRatio;

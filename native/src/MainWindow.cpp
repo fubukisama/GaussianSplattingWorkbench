@@ -122,6 +122,8 @@
 #include <QTableWidgetItem>
 #include <QTemporaryFile>
 #include <QTextCursor>
+#include <QTextDocument>
+#include <QTextOption>
 #include <QTimer>
 #include <QToolBar>
 #include <QToolButton>
@@ -165,7 +167,6 @@ private:
   WorkspaceDocument &doc; QProgressDialog dialog; QElapsedTimer timer;
 };
 constexpr int kDockLayoutStateVersion = 5;
-constexpr int kDefaultTaskDockHeight = 105;
 constexpr int kWorkbenchTreeIconRole = Qt::UserRole + 20;
 
 QMargins mainWindowFrameMargins(const QWidget &window) {
@@ -294,28 +295,98 @@ void setWorkbenchActionIcon(QAction *action, const WorkbenchIconId id,
   action->setIcon(workbenchIcon(id, palette));
 }
 
-// Budget the whole row, not the current render bar: spare space belongs to
-// the last toolbar, and the render bar's own width changes with this label.
-void fitPhotoCaption(QToolBar *render, QAction *action, int rowWidth,
-                     QToolBar *selection, QToolBar *edit) {
-  if (!render || !render->isVisible() || !action) return;
-  auto *photo = qobject_cast<QToolButton *>(render->widgetForAction(action));
-  if (!photo) return;
-  int required = render->sizeHint().width();
-  for (auto *peer : {selection, edit}) {
-    if (peer && peer->isVisible() && peer->y() == render->y())
-      required += peer->sizeHint().width();
+// The preferred size always describes the fully labelled bar. Folding a
+// caption must not move its own breakpoint or claim the space it freed.
+class SceneToolBar final : public QToolBar {
+public:
+  using QToolBar::QToolBar;
+
+  void setFoldOrder(QList<QAction *> actions) { mFoldOrder = std::move(actions); }
+
+  QSize sizeHint() const override {
+    auto size = QToolBar::sizeHint();
+    for (auto *action : mFoldOrder) {
+      auto *button = qobject_cast<QToolButton *>(widgetForAction(action));
+      if (button && action->isVisible() && button->toolButtonStyle() == Qt::ToolButtonIconOnly)
+        size.rwidth() += captionWidth(button);
+    }
+    return size;
   }
-  // Account for the missing label, including its icon gap, while compact.
-  // This keeps the breakpoint stable across resize and language changes.
-  if (photo->toolButtonStyle() == Qt::ToolButtonIconOnly) {
-    const auto fm = photo->fontMetrics();
-    required += fm.size(Qt::TextShowMnemonic, photo->text()).width()
-                + 2 * fm.horizontalAdvance(QLatin1Char(' ')) + 4;
+
+  bool fitCaptions(int &deficit) {
+    bool compact = false;
+    bool changed = false;
+    for (auto *action : mFoldOrder) {
+      auto *button = qobject_cast<QToolButton *>(widgetForAction(action));
+      if (!button || !action->isVisible()) continue;
+      const bool fold = deficit > 0;
+      const auto style = fold ? Qt::ToolButtonIconOnly : Qt::ToolButtonTextBesideIcon;
+      if (button->toolButtonStyle() != style) {
+        button->setToolButtonStyle(style);
+        changed = true;
+      }
+      if (fold) {
+        compact = true;
+        deficit -= captionWidth(button);
+      }
+    }
+    // An expanded toolbar may still be caching the narrow row. Invalidate
+    // that measurement before assigning the available space to its peers.
+    if (changed) layout()->invalidate();
+    const int limit = compact ? QToolBar::sizeHint().width() : QWIDGETSIZE_MAX;
+    if (maximumWidth() != limit) {
+      setMaximumWidth(limit);
+      changed = true;
+    }
+    if (changed) updateGeometry();
+    return changed;
   }
-  const auto style = required <= rowWidth ? Qt::ToolButtonTextBesideIcon : Qt::ToolButtonIconOnly;
-  if (photo->toolButtonStyle() != style) photo->setToolButtonStyle(style);
-}
+
+private:
+  static int captionWidth(const QToolButton *button) {
+    const auto fm = button->fontMetrics();
+    return fm.size(Qt::TextShowMnemonic, button->text()).width()
+           + 2 * fm.horizontalAdvance(QLatin1Char(' ')) + 4;
+  }
+  QList<QAction *> mFoldOrder;
+};
+
+// The radius label and editor are one command. Qt can request a second
+// representation in its overflow popup; it must edit the very same value.
+class BrushRadiusAction final : public QWidgetAction {
+public:
+  explicit BrushRadiusAction(QSpinBox *editor, QToolBar *bar)
+      : QWidgetAction(bar), mEditor(editor) {}
+
+  QWidget *createWidget(QWidget *parent) override {
+    auto *group = new QWidget(parent);
+    group->setProperty("gswLayoutContainer", true);
+    auto *row = new QHBoxLayout(group);
+    row->setContentsMargins(0, 0, 0, 0);
+    row->setSpacing(4);
+    auto *label = AppLanguage::text(new QLabel(group), AppLanguage::source("半径"));
+    label->setObjectName(QStringLiteral("mutedLabel"));
+    auto *spin = mEditor;
+    if (parent != this->parent()) {
+      spin = new QSpinBox(group);
+      AppLanguage::bind(spin, "accessibleName", AppLanguage::source("笔刷半径"));
+      spin->setRange(mEditor->minimum(), mEditor->maximum());
+      spin->setSingleStep(mEditor->singleStep());
+      spin->setSuffix(mEditor->suffix());
+      spin->setKeyboardTracking(mEditor->keyboardTracking());
+      spin->setValue(mEditor->value());
+      connect(spin, &QSpinBox::valueChanged, mEditor, &QSpinBox::setValue);
+      connect(mEditor, &QSpinBox::valueChanged, spin, &QSpinBox::setValue);
+    }
+    label->setBuddy(spin);
+    row->addWidget(label);
+    row->addWidget(spin);
+    group->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
+    return group;
+  }
+private:
+  QSpinBox *mEditor;
+};
 
 void setWorkbenchTreeIcon(QTreeWidgetItem *item, const WorkbenchIconId id,
                           const QPalette &palette) {
@@ -518,9 +589,95 @@ void updateDockTitleBarScale(QDockWidget *dock, const int scalePercent) {
   static_cast<DockTitleBar *>(dock->titleBarWidget())->applyScale(scalePercent);
 }
 
+class InspectorCaption final : public QLabel {
+public:
+  using QLabel::QLabel;
+
+  QSize sizeHint() const override {
+    const int width = captionWidth();
+    return {width, QLabel::heightForWidth(width)};
+  }
+
+  int heightForWidth(int width) const override {
+    // QFormLayout measures the entire column but draws each caption only as
+    // wide as its own size hint. Use that same width for the line count.
+    return QLabel::heightForWidth(qMin(width, captionWidth()));
+  }
+
+private:
+  int captionWidth() const {
+    // Prefer a complete line over QLabel's heuristic balanced wrap. The
+    // panel caps this hint for a long caption stacked above its field.
+    const auto fm = fontMetrics();
+    const int natural = qMax(fm.horizontalAdvance(text()), fm.size(Qt::TextSingleLine, text()).width());
+    return qMin(maximumWidth(), natural + 4);
+  }
+};
+
+class InspectorPanel final : public QFrame {
+public:
+  using QFrame::QFrame;
+
+  void addRow(QFormLayout *form, const char *source, QLabel *field) {
+    auto *caption = AppLanguage::text(new InspectorCaption(this), source);
+    caption->setBuddy(field);
+    caption->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+    caption->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
+    caption->setWordWrap(true);
+    mCaptions.append(caption);
+    form->addRow(caption, field);
+  }
+
+protected:
+  void resizeEvent(QResizeEvent *event) override {
+    QFrame::resizeEvent(event);
+    // A stacked QFormLayout caption otherwise keeps its single-line width.
+    const auto margins = layout()->contentsMargins();
+    const int available = qMax(1, event->size().width() - margins.left() - margins.right());
+    for (auto *caption : mCaptions)
+      if (caption->maximumWidth() != available) caption->setMaximumWidth(available);
+  }
+
+private:
+  QList<QLabel *> mCaptions;
+};
+
+class InspectorValue final : public QLabel {
+public:
+  using QLabel::QLabel;
+
+  QSize minimumSizeHint() const override {
+    // Let WrapLongRows stack a field before it becomes a few letters wide.
+    // An unbroken path is not a minimum width for the entire form.
+    return {fontMetrics().averageCharWidth() * 13, fontMetrics().height()};
+  }
+
+  int heightForWidth(int width) const override {
+    // A selectable QLabel lays out its text document lazily and resets the
+    // wrap mode on a text/geometry change. Keep native selection and copying:
+    // no synthetic spaces, markup, truncated path or separate painted text.
+    const int height = QLabel::heightForWidth(width);
+    auto *document = findChild<QTextDocument *>();
+    if (!document) return height;
+    auto option = document->defaultTextOption();
+    if (option.wrapMode() == QTextOption::WrapAtWordBoundaryOrAnywhere) return height;
+    option.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
+    document->setDefaultTextOption(option);
+    return QLabel::heightForWidth(width);
+  }
+
+protected:
+  void resizeEvent(QResizeEvent *event) override {
+    QLabel::resizeEvent(event);
+    heightForWidth(event->size().width());
+  }
+};
+
 QLabel *createValueLabel(QWidget *parent = nullptr) {
-  auto *label = new QLabel(QStringLiteral("-"), parent);
+  auto *label = new InspectorValue(QStringLiteral("-"), parent);
   label->setObjectName(QStringLiteral("mutedLabel"));
+  label->setTextFormat(Qt::PlainText);
+  label->setAlignment(Qt::AlignLeft | Qt::AlignTop);
   label->setTextInteractionFlags(Qt::TextSelectableByMouse);
   label->setWordWrap(true);
   return label;
@@ -1115,10 +1272,29 @@ void MainWindow::keyPressEvent(QKeyEvent *event) {
 }
 
 bool MainWindow::eventFilter(QObject *watched, QEvent *event) {
-  if (watched == this && (event->type() == QEvent::Resize || event->type() == QEvent::Show ||
-                          event->type() == QEvent::LayoutRequest))
-    fitPhotoCaption(mRenderToolbar, mShowCalibratedPhotoAction, contentsRect().width(),
-                    mSelectionToolbar, mEditToolbar);
+  if (watched == this && mRenderToolbar && mSelectionToolbar && mEditToolbar &&
+      (event->type() == QEvent::Resize || event->type() == QEvent::Show ||
+       event->type() == QEvent::LayoutRequest)) {
+    // Work from the whole row, including space assigned to its last bar.
+    int deficit = -contentsRect().width();
+    for (auto *bar : {mRenderToolbar, mSelectionToolbar, mEditToolbar})
+      if (bar->isVisible()) deficit += bar->sizeHint().width();
+    bool changed = false;
+    for (auto *bar : {mRenderToolbar, mSelectionToolbar}) {
+      if (bar->isVisible() && static_cast<SceneToolBar *>(bar)->fitCaptions(deficit))
+        changed = true;
+    }
+    if (changed && !mToolbarReflowPending) {
+      // Qt may already have sized the row using the compact width limits.
+      // Refit once, after both bars have invalidated their size hints.
+      mToolbarReflowPending = true;
+      QTimer::singleShot(0, this, [this] {
+        mToolbarReflowPending = false;
+        layout()->invalidate();
+        layout()->activate();
+      });
+    }
+  }
   if (watched == this && (event->type() == QEvent::Show ||
       event->type() == QEvent::ScreenChangeInternal || event->type() == QEvent::DevicePixelRatioChange) &&
       !mScreenFitPending) {
@@ -1265,6 +1441,7 @@ void MainWindow::moveEvent(QMoveEvent *event) {
 
 void MainWindow::resizeEvent(QResizeEvent *event) {
   QMainWindow::resizeEvent(event);
+  scheduleDockAdaptation();
   scheduleAutomaticUiScale();
 }
 
@@ -2526,27 +2703,27 @@ void MainWindow::createToolBars() {
   mainToolbar->addAction(actions().at(0));
   mainToolbar->addAction(actions().at(1));
   mainToolbar->addAction(mSaveAction);
-  auto *exportButton = new QToolButton(mainToolbar);
+  mainToolbar->addAction(mExportModelAction);
+  auto *exportButton = qobject_cast<QToolButton *>(mainToolbar->widgetForAction(mExportModelAction));
   exportButton->setObjectName(QStringLiteral("exportModelButton"));
-  exportButton->setDefaultAction(mExportModelAction);
   exportButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-  mainToolbar->addWidget(exportButton);
   mainToolbar->addSeparator();
   mainToolbar->addAction(mImportDatasetAction);
   mainToolbar->addAction(mImportSceneAction);
   mainToolbar->addSeparator();
   mainToolbar->addAction(mReconstructAction);
   mainToolbar->addAction(mTrainAction);
-  auto *meshButton = new QToolButton(mainToolbar);
-  meshButton->setDefaultAction(mGenerateMeshAction);
+  mainToolbar->addAction(mGenerateMeshAction);
+  auto *meshButton = qobject_cast<QToolButton *>(mainToolbar->widgetForAction(mGenerateMeshAction));
   meshButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-  mainToolbar->addWidget(meshButton);
   mainToolbar->addAction(mPauseTrainingAction);
   mainToolbar->addAction(mResumeTrainingAction);
   mainToolbar->addAction(mStopAction);
 
   addToolBarBreak(Qt::TopToolBarArea);
-  mRenderToolbar = AppLanguage::text(addToolBar(QCoreApplication::translate("Workbench", "渲染模式")), AppLanguage::source("渲染模式"), "windowTitle");
+  auto *render = new SceneToolBar(this);
+  mRenderToolbar = AppLanguage::text(render, AppLanguage::source("渲染模式"), "windowTitle");
+  addToolBar(render);
   mRenderToolbar->setObjectName(QStringLiteral("renderToolbar"));
   mRenderToolbar->setMovable(false);
   mRenderToolbar->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
@@ -2572,8 +2749,12 @@ void MainWindow::createToolBars() {
   AppLanguage::bind(photo, "accessibleName", AppLanguage::source("显示照片"));
   mRenderToolbar->addAction(mTaskPreviewAction);
   mRenderToolbar->addAction(mPausePreviewAction);
+  render->setFoldOrder({mShowCalibratedPhotoAction, mPausePreviewAction, mTaskPreviewAction,
+                        mShowCamerasAction});
 
-  mSelectionToolbar = AppLanguage::text(addToolBar(QCoreApplication::translate("Workbench", "选择模式")), AppLanguage::source("选择模式"), "windowTitle");
+  auto *selection = new SceneToolBar(this);
+  mSelectionToolbar = AppLanguage::text(selection, AppLanguage::source("选择模式"), "windowTitle");
+  addToolBar(selection);
   mSelectionToolbar->setObjectName(QStringLiteral("selectionToolbar"));
   mSelectionToolbar->setMovable(false);
   mSelectionToolbar->setToolButtonStyle(Qt::ToolButtonIconOnly);
@@ -2586,16 +2767,12 @@ void MainWindow::createToolBars() {
   mSelectionToolbar->addAction(mLassoAction);
   mSelectionToolbar->addAction(mBrushAction);
   mSelectionToolbar->addAction(mVisibleOnlyAction);
-  // Persistent state toggles retain their translated captions; selection
-  // tools use distinct shapes and keep their full shortcut tooltips.
+  // Keep full translated action names and tooltips even in compact mode.
   for (QAction *action : {mLockEditToolsAction, mVisibleOnlyAction})
     if (auto *button = qobject_cast<QToolButton *>(mSelectionToolbar->widgetForAction(action)))
       button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
   mSelectionToolbar->addSeparator();
-  auto *brushRadiusLabel =
-      AppLanguage::text(new QLabel(QCoreApplication::translate("Workbench", "半径"), mSelectionToolbar), AppLanguage::source("半径"));
-  brushRadiusLabel->setObjectName(QStringLiteral("mutedLabel"));
-  mSelectionToolbar->addWidget(brushRadiusLabel);
+  selection->setFoldOrder({mVisibleOnlyAction, mLockEditToolsAction});
   mBrushRadiusSpin = new QSpinBox(mSelectionToolbar);
   mBrushRadiusSpin->setObjectName(QStringLiteral("brushRadiusSpin"));
   AppLanguage::bind(mBrushRadiusSpin, "accessibleName", AppLanguage::source("笔刷半径"));
@@ -2616,7 +2793,10 @@ void MainWindow::createToolBars() {
             QSettings().setValue(QStringLiteral("selection/brushRadius"),
                                  radius);
           });
-  mSelectionToolbar->addWidget(mBrushRadiusSpin);
+  auto *radiusAction = new BrushRadiusAction(mBrushRadiusSpin, mSelectionToolbar);
+  radiusAction->setObjectName(QStringLiteral("brushRadiusAction"));
+  AppLanguage::bind(radiusAction, "text", AppLanguage::source("笔刷半径"));
+  mSelectionToolbar->addAction(radiusAction);
 
   mEditToolbar = AppLanguage::text(addToolBar(QCoreApplication::translate("Workbench", "编辑操作")), AppLanguage::source("编辑操作"), "windowTitle");
   mEditToolbar->setObjectName(QStringLiteral("editToolbar"));
@@ -2791,7 +2971,7 @@ void MainWindow::createInspectorDock() {
   scrollArea->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
   scrollArea->setWidgetResizable(true);
   scrollArea->setFrameShape(QFrame::NoFrame);
-  auto *panel = new QFrame(scrollArea);
+  auto *panel = new InspectorPanel(scrollArea);
   panel->setObjectName(QStringLiteral("inspectorPanel"));
   auto *layout = new QVBoxLayout(panel);
   layout->setContentsMargins(12, 4, 12, 12);
@@ -2808,10 +2988,8 @@ void MainWindow::createInspectorDock() {
   mProjectNameValue->setObjectName(QStringLiteral("projectNameValue"));
   mProjectRootValue = createValueLabel(panel);
   mProjectRootValue->setObjectName(QStringLiteral("projectRootValue"));
-  projectForm->addRow(QCoreApplication::translate("Workbench", "名称"), mProjectNameValue);
-  AppLanguage::text(qobject_cast<QLabel *>(projectForm->labelForField(mProjectNameValue)), AppLanguage::source("名称"));
-  projectForm->addRow(QCoreApplication::translate("Workbench", "路径"), mProjectRootValue);
-  AppLanguage::text(qobject_cast<QLabel *>(projectForm->labelForField(mProjectRootValue)), AppLanguage::source("路径"));
+  panel->addRow(projectForm, AppLanguage::source("名称"), mProjectNameValue);
+  panel->addRow(projectForm, AppLanguage::source("路径"), mProjectRootValue);
   layout->addLayout(projectForm);
 
   layout->addWidget(createSectionTitle(AppLanguage::source("数据集"), panel));
@@ -2825,18 +3003,14 @@ void MainWindow::createInspectorDock() {
   mDatasetNameValue = createValueLabel(panel);
   mDatasetNameValue->setObjectName(QStringLiteral("datasetNameValue"));
   mDatasetNameValue->setTextFormat(Qt::PlainText);
-  datasetForm->addRow(QCoreApplication::translate("Workbench", "名称"), mDatasetNameValue);
-  AppLanguage::text(qobject_cast<QLabel *>(datasetForm->labelForField(mDatasetNameValue)), AppLanguage::source("名称"));
+  panel->addRow(datasetForm, AppLanguage::source("名称"), mDatasetNameValue);
   mImageCountValue = createValueLabel(panel);
-  datasetForm->addRow(QCoreApplication::translate("Workbench", "目录"), mDatasetValue);
-  AppLanguage::text(qobject_cast<QLabel *>(datasetForm->labelForField(mDatasetValue)), AppLanguage::source("目录"));
-  datasetForm->addRow(QCoreApplication::translate("Workbench", "图像"), mImageCountValue);
-  AppLanguage::text(qobject_cast<QLabel *>(datasetForm->labelForField(mImageCountValue)), AppLanguage::source("图像"));
+  panel->addRow(datasetForm, AppLanguage::source("目录"), mDatasetValue);
+  panel->addRow(datasetForm, AppLanguage::source("图像"), mImageCountValue);
   mCameraDatasetInfoValue = createValueLabel(panel);
   mCameraDatasetInfoValue->setObjectName(QStringLiteral("cameraDatasetInfoValue"));
   mCameraDatasetInfoValue->setTextFormat(Qt::PlainText);
-  datasetForm->addRow(QCoreApplication::translate("Workbench", "相机／尺度记录"), mCameraDatasetInfoValue);
-  AppLanguage::text(qobject_cast<QLabel *>(datasetForm->labelForField(mCameraDatasetInfoValue)), AppLanguage::source("相机／尺度记录"));
+  panel->addRow(datasetForm, AppLanguage::source("相机／尺度记录"), mCameraDatasetInfoValue);
   layout->addLayout(datasetForm);
 
   layout->addWidget(createSectionTitle(AppLanguage::source("场景"), panel));
@@ -2862,32 +3036,19 @@ void MainWindow::createInspectorDock() {
   mDisplayShiftValue = createValueLabel(panel);
   mReferencePlaneValue = createValueLabel(panel);
   mSceneTransformValue = createValueLabel(panel);
-  sceneForm->addRow(QCoreApplication::translate("Workbench", "文件"), mSceneValue);
-  AppLanguage::text(qobject_cast<QLabel *>(sceneForm->labelForField(mSceneValue)), AppLanguage::source("文件"));
-  sceneForm->addRow(QCoreApplication::translate("Workbench", "数量"), mGaussianCountValue);
-  AppLanguage::text(qobject_cast<QLabel *>(sceneForm->labelForField(mGaussianCountValue)), AppLanguage::source("数量"));
-  sceneForm->addRow(QCoreApplication::translate("Workbench", "格式"), mPlyFormatValue);
-  AppLanguage::text(qobject_cast<QLabel *>(sceneForm->labelForField(mPlyFormatValue)), AppLanguage::source("格式"));
-  sceneForm->addRow(QCoreApplication::translate("Workbench", "相机"), mCameraCountValue);
-  AppLanguage::text(qobject_cast<QLabel *>(sceneForm->labelForField(mCameraCountValue)), AppLanguage::source("相机"));
-  sceneForm->addRow(QCoreApplication::translate("Workbench", "坐标系"), mCoordinateSystemValue);
-  AppLanguage::text(qobject_cast<QLabel *>(sceneForm->labelForField(mCoordinateSystemValue)), AppLanguage::source("坐标系"));
-  sceneForm->addRow(QCoreApplication::translate("Workbench", "场景坐标关系"), mSceneCoordinateRelationValue);
-  AppLanguage::text(qobject_cast<QLabel *>(sceneForm->labelForField(mSceneCoordinateRelationValue)), AppLanguage::source("场景坐标关系"));
-  sceneForm->addRow(QCoreApplication::translate("Workbench", "单位"), mSceneUnitValue);
-  AppLanguage::text(qobject_cast<QLabel *>(sceneForm->labelForField(mSceneUnitValue)), AppLanguage::source("单位"));
-  sceneForm->addRow(QCoreApplication::translate("Workbench", "中心"), mSceneCenterValue);
-  AppLanguage::text(qobject_cast<QLabel *>(sceneForm->labelForField(mSceneCenterValue)), AppLanguage::source("中心"));
-  sceneForm->addRow(QCoreApplication::translate("Workbench", "尺寸"), mSceneSizeValue);
-  AppLanguage::text(qobject_cast<QLabel *>(sceneForm->labelForField(mSceneSizeValue)), AppLanguage::source("尺寸"));
-  sceneForm->addRow(QCoreApplication::translate("Workbench", "范围"), mSceneBoundsValue);
-  AppLanguage::text(qobject_cast<QLabel *>(sceneForm->labelForField(mSceneBoundsValue)), AppLanguage::source("范围"));
-  sceneForm->addRow(QCoreApplication::translate("Workbench", "显示变换"), mDisplayShiftValue);
-  AppLanguage::text(qobject_cast<QLabel *>(sceneForm->labelForField(mDisplayShiftValue)), AppLanguage::source("显示变换"));
-  sceneForm->addRow(QCoreApplication::translate("Workbench", "模型变换"), mSceneTransformValue);
-  AppLanguage::text(qobject_cast<QLabel *>(sceneForm->labelForField(mSceneTransformValue)), AppLanguage::source("模型变换"));
-  sceneForm->addRow(QCoreApplication::translate("Workbench", "基准面"), mReferencePlaneValue);
-  AppLanguage::text(qobject_cast<QLabel *>(sceneForm->labelForField(mReferencePlaneValue)), AppLanguage::source("基准面"));
+  panel->addRow(sceneForm, AppLanguage::source("文件"), mSceneValue);
+  panel->addRow(sceneForm, AppLanguage::source("数量"), mGaussianCountValue);
+  panel->addRow(sceneForm, AppLanguage::source("格式"), mPlyFormatValue);
+  panel->addRow(sceneForm, AppLanguage::source("相机"), mCameraCountValue);
+  panel->addRow(sceneForm, AppLanguage::source("坐标系"), mCoordinateSystemValue);
+  panel->addRow(sceneForm, AppLanguage::source("场景坐标关系"), mSceneCoordinateRelationValue);
+  panel->addRow(sceneForm, AppLanguage::source("单位"), mSceneUnitValue);
+  panel->addRow(sceneForm, AppLanguage::source("中心"), mSceneCenterValue);
+  panel->addRow(sceneForm, AppLanguage::source("尺寸"), mSceneSizeValue);
+  panel->addRow(sceneForm, AppLanguage::source("范围"), mSceneBoundsValue);
+  panel->addRow(sceneForm, AppLanguage::source("显示变换"), mDisplayShiftValue);
+  panel->addRow(sceneForm, AppLanguage::source("模型变换"), mSceneTransformValue);
+  panel->addRow(sceneForm, AppLanguage::source("基准面"), mReferencePlaneValue);
   layout->addLayout(sceneForm);
   layout->addStretch(1);
 
@@ -3005,6 +3166,10 @@ void MainWindow::createTaskDock() {
   });
   mTaskDock->setWidget(mTaskTabs);
   addDockWidget(Qt::BottomDockWidgetArea, mTaskDock);
+  connect(mTaskTabs, &QTabWidget::currentChanged, this, &MainWindow::scheduleDockAdaptation);
+  connect(mTaskTable->model(), &QAbstractItemModel::rowsInserted, this, &MainWindow::scheduleDockAdaptation);
+  connect(mTaskTable->model(), &QAbstractItemModel::rowsRemoved, this, &MainWindow::scheduleDockAdaptation);
+  connect(&mWorkspace, &WorkspaceDocument::changed, this, &MainWindow::scheduleDockAdaptation);
   updateTaskRecordActions();
 }
 
@@ -4325,6 +4490,32 @@ void MainWindow::restoreWindowState() {
   }
   if (state.isEmpty() || !restoreState(state, kDockLayoutStateVersion)) {
     resetDockLayout();
+  } else {
+    // Qt applies the saved splitter extents when the window is first laid out.
+    // Only migrate an intact legacy default, not an arbitrary short task pane.
+    const auto key = QStringLiteral("window/adaptiveDocks");
+    const auto names = settings.value(key).toStringList();
+    QTimer::singleShot(0, this, [this, names, firstUpgrade = !settings.contains(key)] {
+      bool legacy = false;
+      if (firstUpgrade && dockWidgetArea(mProjectDock) == Qt::LeftDockWidgetArea &&
+          dockWidgetArea(mInspectorDock) == Qt::RightDockWidgetArea &&
+          dockWidgetArea(mTaskDock) == Qt::BottomDockWidgetArea &&
+          mProjectDock->isVisible() && mInspectorDock->isVisible() && mTaskDock->isVisible() &&
+          !mProjectDock->isFloating() && !mInspectorDock->isFloating() && !mTaskDock->isFloating()) {
+        for (const int scale : {90, 100, 110, 125, 150}) {
+          if (qAbs(mProjectDock->width() - AppTheme::scaled(225, scale)) <= 1 &&
+              qAbs(mInspectorDock->width() - AppTheme::scaled(270, scale)) <= 1 &&
+              qAbs(mTaskDock->height() - AppTheme::scaled(105, scale)) <= 1) {
+            legacy = true;
+            break;
+          }
+        }
+      }
+      for (auto *dock : {mProjectDock, mInspectorDock, mTaskDock}) {
+        if (legacy || names.contains(dock->objectName())) mAdaptiveDockExtents.insert(dock, 0);
+      }
+      adaptDefaultDocks();
+    });
   }
   fitOversizedWindowToScreen();
 }
@@ -4356,11 +4547,17 @@ void MainWindow::saveWindowState() {
   settings.setValue(QStringLiteral("window/geometry"), saveGeometry());
   settings.setValue(QStringLiteral("window/state"),
                     saveState(kDockLayoutStateVersion));
-  for (const auto *dock : {mProjectDock, mInspectorDock, mTaskDock}) {
+  QStringList managed;
+  for (auto *dock : {mProjectDock, mInspectorDock, mTaskDock}) {
+    const int extent = dock == mTaskDock ? dock->height() : dock->width();
+    if (!dock->isFloating() && !dock->isHidden() &&
+        mAdaptiveDockExtents.value(dock, -1) == extent)
+      managed.append(dock->objectName());
     const QSize floatingSize = dock->property("gswFloatingSize").toSize();
     if (floatingSize.isValid())
       settings.setValue(QStringLiteral("window/floatingSize/") + dock->objectName(), floatingSize);
   }
+  settings.setValue(QStringLiteral("window/adaptiveDocks"), managed);
 }
 
 void MainWindow::resetDockLayout() {
@@ -4375,20 +4572,63 @@ void MainWindow::resetDockLayout() {
   mProjectDock->show();
   mInspectorDock->show();
   mTaskDock->show();
-  rebalanceDockSizes();
+  updateDockMetrics();
+  for (auto *dock : {mProjectDock, mInspectorDock, mTaskDock})
+    mAdaptiveDockExtents.insert(dock, 0);
+  adaptDefaultDocks();
 }
 
-void MainWindow::rebalanceDockSizes() {
-  updateDockMetrics();
-  resizeDocks({mProjectDock, mInspectorDock},
-              {std::max(AppTheme::scaled(225, mUiScalePercent),
-                        mProjectDock->minimumWidth()),
-               std::max(AppTheme::scaled(270, mUiScalePercent),
-                        mInspectorDock->minimumWidth())},
-              Qt::Horizontal);
-  resizeDocks({mTaskDock},
-              {AppTheme::scaled(kDefaultTaskDockHeight, mUiScalePercent)},
-              Qt::Vertical);
+void MainWindow::scheduleDockAdaptation() {
+  if (mDockAdaptationPending || mAdaptiveDockExtents.isEmpty()) return;
+  mDockAdaptationPending = true;
+  QTimer::singleShot(0, this, [this] {
+    mDockAdaptationPending = false;
+    adaptDefaultDocks();
+  });
+}
+
+void MainWindow::adaptDefaultDocks(const int previousScalePercent) {
+  if (!mTaskDock || isMinimized()) return;
+  const bool rescale = previousScalePercent > 0 && previousScalePercent != mUiScalePercent;
+  const auto target = [this, rescale, previousScalePercent](
+      QDockWidget *dock, Qt::DockWidgetArea area, int desired) {
+    if (dock->isFloating() || dock->isHidden() || dockWidgetArea(dock) != area ||
+        !tabifiedDockWidgets(dock).isEmpty()) return 0;
+    const int actual = dock == mTaskDock ? dock->height() : dock->width();
+    const int last = mAdaptiveDockExtents.value(dock, -1);
+    if (last > 0 && isVisible() && actual != last) {
+      // A splitter was moved. Leave this dock alone on later resizes and
+      // content changes, but retain the existing relative UI scale behavior.
+      mAdaptiveDockExtents.remove(dock);
+    }
+    if (!mAdaptiveDockExtents.contains(dock))
+      return rescale ? AppTheme::rescaledDockExtent(actual, previousScalePercent,
+                                                   mUiScalePercent, 1) : 0;
+    if (last == desired) return 0;
+    mAdaptiveDockExtents.insert(dock, desired);
+    return desired;
+  };
+  // Reserve at least 40% of the client width (less separators) for the scene.
+  // Use small width steps so a continuous drag doesn't constantly move splitters.
+  const auto side = [this](int preferred, int percent) {
+    return qMin(AppTheme::scaled(preferred, mUiScalePercent),
+                qMax(1, (width() * percent / 800) * 8));
+  };
+  const int project = target(mProjectDock, Qt::LeftDockWidgetArea, side(246, 29));
+  const int inspector = target(mInspectorDock, Qt::RightDockWidgetArea, side(320, 31));
+  const bool compact = mTaskTabs->currentWidget() == mTaskPage &&
+      mTaskTable->rowCount() == 0 && mWorkspace.scenePath().isEmpty() &&
+      mWorkspace.datasetPath().isEmpty();
+  const int tray = target(mTaskDock, Qt::BottomDockWidgetArea,
+      qMin(AppTheme::scaled(compact ? 138 : 192, mUiScalePercent), qMax(1, height() * 38 / 100)));
+  if (project && inspector)
+    resizeDocks({mProjectDock, mInspectorDock}, {project, inspector}, Qt::Horizontal);
+  else if (project)
+    resizeDocks({mProjectDock}, {project}, Qt::Horizontal);
+  else if (inspector)
+    resizeDocks({mInspectorDock}, {inspector}, Qt::Horizontal);
+  if (tray) resizeDocks({mTaskDock}, {tray}, Qt::Vertical);
+  if (isVisible() && (project || inspector || tray)) layout()->activate();
 }
 
 void MainWindow::updateDockMetrics() {
@@ -4398,13 +4638,23 @@ void MainWindow::updateDockMetrics() {
   if (mProjectDock != nullptr) {
     mProjectDock->setMinimumWidth(0);
   }
-  if (mProjectTree != nullptr)
-    mProjectTree->setColumnWidth(1, AppTheme::scaled(30, mUiScalePercent));
+  if (mProjectTree != nullptr) {
+    mProjectTree->setIndentation(AppTheme::scaled(11, mUiScalePercent));
+    mProjectTree->header()->setMinimumSectionSize(AppTheme::scaled(24, mUiScalePercent));
+    mProjectTree->setColumnWidth(1, AppTheme::scaled(26, mUiScalePercent));
+  }
   if (mInspectorDock != nullptr) {
     mInspectorDock->setMinimumWidth(0);
   }
   if (mTaskDock != nullptr) {
     mTaskDock->setMinimumHeight(0);
+    // Avoid inheriting a tall style-specific header when there is only
+    // enough space for the controls, the header and a single task row.
+    auto *header = mTaskTable->horizontalHeader();
+    header->setFixedHeight(header->fontMetrics().height() + AppTheme::scaled(14, mUiScalePercent));
+    mTaskTable->verticalHeader()->setDefaultSectionSize(
+        qMax(AppTheme::scaled(25, mUiScalePercent),
+             mTaskTable->fontMetrics().height() + AppTheme::scaled(6, mUiScalePercent)));
   }
 }
 
@@ -4508,7 +4758,7 @@ void MainWindow::refreshThemePresentation() {
     if (id.isValid())
       (*it)->setIcon(0, workbenchIcon(static_cast<WorkbenchIconId>(id.toInt()), mProjectTree->palette()));
   }
-  for (auto *bar : {mRenderToolbar, mSelectionToolbar, mEditToolbar}) {
+  for (auto *bar : findChildren<QToolBar *>()) {
     if (auto *more = bar->findChild<QToolButton *>(QStringLiteral("qt_toolbar_ext_button")))
       more->setIcon(workbenchIcon(WorkbenchIconId::Forward, palette()));
   }
@@ -4525,32 +4775,22 @@ void MainWindow::applyUiScale(const int scalePercent, const bool persist) {
   mUiScalePercent = std::clamp(scalePercent, 90, 150);
   AppTheme::apply(*qApp, mUiScalePercent, persist);
   updateDockMetrics();
-  if (previousScalePercent != mUiScalePercent) {
-    resizeDocks({mProjectDock, mInspectorDock},
-                {AppTheme::rescaledDockExtent(
-                     mProjectDock->width(), previousScalePercent,
-                     mUiScalePercent, mProjectDock->minimumWidth()),
-                 AppTheme::rescaledDockExtent(
-                     mInspectorDock->width(), previousScalePercent,
-                     mUiScalePercent, mInspectorDock->minimumWidth())},
-                Qt::Horizontal);
-    resizeDocks({mTaskDock},
-                {AppTheme::rescaledDockExtent(
-                    mTaskDock->height(), previousScalePercent, mUiScalePercent,
-                    mTaskDock->minimumHeight())},
-                Qt::Vertical);
-  }
   const QSize iconSize(AppTheme::scaled(20, mUiScalePercent),
                        AppTheme::scaled(20, mUiScalePercent));
   for (QToolBar *toolbar : findChildren<QToolBar *>()) {
     toolbar->setIconSize(iconSize);
     for (QToolButton *button : toolbar->findChildren<QToolButton *>()) {
+      if (button->objectName() == QStringLiteral("qt_toolbar_ext_button")) {
+        AppLanguage::bind(button, "accessibleName", AppLanguage::source("更多操作"));
+        AppLanguage::bind(button, "toolTip", AppLanguage::source("更多操作"));
+        continue;
+      }
       if (button->defaultAction() || button->menu()) {
         button->setMinimumHeight(AppTheme::scaled(32, mUiScalePercent));
         // An explicit square minimum overrides Qt's intrinsic label/menu
         // width. Prefer whole buttons in overflow over squeezed captions.
-        const bool natural = toolbar == mRenderToolbar ||
-            (toolbar == mSelectionToolbar && button->toolButtonStyle() == Qt::ToolButtonTextBesideIcon);
+        const bool natural = toolbar == mRenderToolbar || toolbar == mSelectionToolbar ||
+            button->toolButtonStyle() == Qt::ToolButtonTextBesideIcon;
         button->setMinimumWidth(natural ? 0 : AppTheme::scaled(32, mUiScalePercent));
         button->setAutoRaise(true);
       }
@@ -4561,6 +4801,7 @@ void MainWindow::applyUiScale(const int scalePercent, const bool persist) {
   if (mTaskTabs)
     mTaskTabs->setIconSize(QSize(AppTheme::scaled(16, mUiScalePercent), AppTheme::scaled(16, mUiScalePercent)));
   refreshThemePresentation();
+  adaptDefaultDocks(previousScalePercent);
   if (mBrushRadiusSpin != nullptr) {
     mBrushRadiusSpin->setMinimumWidth(AppTheme::scaled(86, mUiScalePercent));
     mBrushRadiusSpin->setMaximumWidth(AppTheme::scaled(120, mUiScalePercent));
@@ -4585,7 +4826,7 @@ void MainWindow::setAutomaticUiScale(const bool automatic, const bool persist) {
   }
   if (automatic) {
     refreshAutomaticUiScale();
-    rebalanceDockSizes();
+    scheduleDockAdaptation();
   } else {
     applyUiScale(mUiScalePercent, false);
   }
@@ -4718,8 +4959,8 @@ void MainWindow::updateEditActions() {
   mLassoAction->setEnabled(pointInteractive);
   mBrushAction->setEnabled(pointInteractive);
   if (mBrushRadiusSpin != nullptr) {
-    mBrushRadiusSpin->setEnabled(pointInteractive &&
-                                 mBrushAction->isChecked());
+    if (auto *radius = mSelectionToolbar->findChild<QWidgetAction *>(QStringLiteral("brushRadiusAction")))
+      radius->setEnabled(pointInteractive && mBrushAction->isChecked());
   }
   mVisibleOnlyAction->setEnabled(pointInteractive);
   mClearSelectionAction->setEnabled(

@@ -1,4 +1,5 @@
 #include "TransformGizmo.h"
+#include "AdaptiveLayout.h"
 #include "../third_party/blender-gizmo/BlenderGizmoGeometry.h"
 
 #include <QVector4D>
@@ -856,16 +857,29 @@ TransformToolStripLayout transformToolStripLayout(const QSizeF &viewportSize,
   const qreal outerMargin = std::max(0.0, margin - padding);
   const qreal stripLength = buttonSize * 5 + gap * 2 + sectionGap * 2 + padding * 2;
   const qreal stripBreadth = buttonSize + padding * 2;
+  const auto hud = viewportHudLayout(viewportSize, fontHeight);
+  const qreal right = viewportSize.width() - hud.navigationMargin - 2 * hud.radius - 4 -
+                      (hud.sideLabel ? hud.labelGap + hud.labelWidth : 0);
+  const QRectF workArea(0, hud.headingBottom, right, hud.footerTop - hud.headingBottom);
+  // A splitter can leave less space than a two-row strip plus two caption
+  // lines. First give up the second line, then use the wider band below the
+  // compass, still keeping the bottom status widgets and the right stack free.
+  const qreal titleEnd = hud.tight ? 22.0 : 20.0 + fontHeight;
+  const QRectF belowTitle(0, titleEnd, right, hud.footerTop - titleEnd);
+  const qreal compassEnd = hud.navigationMargin + 2 * hud.radius + 2 +
+                           (hud.sideLabel ? 0 : hud.labelGap + hud.labelHeight);
+  const QRectF belowCompass(0, compassEnd, viewportSize.width() - hud.navigationMargin - hud.button - 2,
+                            hud.footerTop - compassEnd);
   const auto setButton = [&layout](const int index, const QRectF &rect) {
     if (index < 4) layout.buttons[static_cast<std::size_t>(index)] = rect;
     else layout.orientationButton = rect;
   };
-  const auto placeLinear = [&](const bool horizontal) {
+  const auto placeLinear = [&](const QRectF &area, const bool horizontal) {
     layout.horizontal = horizontal;
     const QSizeF extent(horizontal ? stripLength : stripBreadth,
                          horizontal ? stripBreadth : stripLength);
-    const qreal backgroundTop = std::clamp(top - padding, outerMargin,
-        std::max(outerMargin, viewportSize.height() - outerMargin - extent.height()));
+    const qreal backgroundTop = std::clamp(top - padding, area.top(),
+        std::max(area.top(), area.bottom() - extent.height()));
     layout.background = QRectF(QPointF(outerMargin, backgroundTop), extent);
     for (int index = 0; index < 5; ++index) {
       const qreal advance = index * (buttonSize + gap) +
@@ -877,52 +891,48 @@ TransformToolStripLayout transformToolStripLayout(const QSizeF &viewportSize,
       setButton(index, QRectF(origin, QSizeF(buttonSize, buttonSize)));
     }
   };
-  const QSizeF available = viewportSize - QSizeF(outerMargin * 2, outerMargin * 2);
-  if (stripBreadth <= available.width() && stripLength <= available.height()) {
-    placeLinear(false);
-    return layout;
-  }
-  if (stripLength <= available.width() && stripBreadth <= available.height()) {
-    placeLinear(true);
-    return layout;
-  }
-  // A short, narrow viewport wraps the five targets. Try normal spacing first,
-  // then compact spacing; preserve the 32 px target minimum even at the edge.
-  // The final flush layout is used only when decorative spacing cannot fit.
+  // Keep regular targets where possible. At the side of a small canvas,
+  // prefer fewer columns over a large rail crossing the selection pivot.
+  // Only fall back to the edge-to-edge grid when even five 32px targets
+  // cannot fit between the other controls (e.g. a collapsed splitter).
   struct Spacing { qreal outer; qreal padding; qreal gap; };
-  const std::array<Spacing, 3> spacings{{
-      {outerMargin, padding, gap}, {2.0, 2.0, 2.0}, {0.0, 0.0, 0.0}}};
-  for (const auto &spacing : spacings) {
-    int bestColumns = 0;
-    qreal bestSize = 0;
+  const std::array<Spacing, 4> spacings{{
+      {outerMargin, padding, gap}, {3.0, 2.0, 1.0}, {2.0, 1.0, 1.0}, {0.0, 0.0, 0.0}}};
+  for (const auto &area : {workArea, belowTitle, belowCompass, QRectF(0, 0, right, hud.footerTop),
+                           QRectF(QPointF(), viewportSize)}) {
+    if (stripBreadth + 2 * outerMargin <= area.width() && stripLength <= area.height()) {
+      placeLinear(area, false);
+      return layout;
+    }
+    if (stripLength + 2 * outerMargin <= area.width() && stripBreadth <= area.height() &&
+        stripLength + outerMargin < viewportSize.width() * 0.5) {
+      placeLinear(area, true);
+      return layout;
+    }
     for (int columns = 1; columns <= 5; ++columns) {
       const int rows = (5 + columns - 1) / columns;
-      const qreal widthLimit = (viewportSize.width() - spacing.outer * 2 -
-          spacing.padding * 2 - spacing.gap * (columns - 1)) / columns;
-      const qreal heightLimit = (viewportSize.height() - spacing.outer * 2 -
-          spacing.padding * 2 - spacing.gap * (rows - 1)) / rows;
-      const qreal fittedSize = std::min({buttonSize, widthLimit, heightLimit});
-      if (fittedSize >= 32 && fittedSize >= bestSize) {
-        bestColumns = columns;
-        bestSize = fittedSize;
+      for (const auto &spacing : spacings) {
+        const qreal widthLimit = (area.width() - spacing.outer * 2 -
+            spacing.padding * 2 - spacing.gap * (columns - 1)) / columns;
+        const qreal heightLimit = (area.height() - spacing.padding * 2 -
+            spacing.gap * (rows - 1)) / rows;
+        const qreal edge = std::floor(std::min({buttonSize, widthLimit, heightLimit}));
+        if (edge < 32) continue;
+        const QSizeF extent(columns * edge + (columns - 1) * spacing.gap + spacing.padding * 2,
+                            rows * edge + (rows - 1) * spacing.gap + spacing.padding * 2);
+        const qreal y = std::clamp(top - spacing.padding, area.top(),
+                                   std::max(area.top(), area.bottom() - extent.height()));
+        layout.horizontal = columns > 1;
+        layout.background = QRectF(QPointF(spacing.outer, y), extent);
+        for (int index = 0; index < 5; ++index) {
+          const QPointF origin = layout.background.topLeft() + QPointF(
+              spacing.padding + (index % columns) * (edge + spacing.gap),
+              spacing.padding + (index / columns) * (edge + spacing.gap));
+          setButton(index, QRectF(origin, QSizeF(edge, edge)));
+        }
+        return layout;
       }
     }
-    if (bestColumns == 0) continue;
-    const int rows = (5 + bestColumns - 1) / bestColumns;
-    const QSizeF extent(bestColumns * bestSize + (bestColumns - 1) * spacing.gap +
-                            spacing.padding * 2,
-                        rows * bestSize + (rows - 1) * spacing.gap + spacing.padding * 2);
-    const qreal backgroundTop = std::clamp(top - spacing.padding, spacing.outer,
-        std::max(spacing.outer, viewportSize.height() - spacing.outer - extent.height()));
-    layout.horizontal = bestColumns > 1;
-    layout.background = QRectF(QPointF(spacing.outer, backgroundTop), extent);
-    for (int index = 0; index < 5; ++index) {
-      const QPointF origin = layout.background.topLeft() + QPointF(
-          spacing.padding + (index % bestColumns) * (bestSize + spacing.gap),
-          spacing.padding + (index / bestColumns) * (bestSize + spacing.gap));
-      setButton(index, QRectF(origin, QSizeF(bestSize, bestSize)));
-    }
-    return layout;
   }
   // If five 32 px targets cannot fit in any grid, omit the rail rather than
   // publishing clipped/inaccessible controls. Menus and shortcuts still exist.
