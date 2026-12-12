@@ -2483,9 +2483,21 @@ void NativeViewport::setCalibratedPhotoInFront(const bool enabled) {
   update();
 }
 
-void NativeViewport::setCalibratedPhotoStrictSurface(const bool strict) {
-  if (mCalibratedPhotoStrictSurface == strict) return;
-  mCalibratedPhotoStrictSurface = strict;
+void NativeViewport::beginPhotoReveal() {
+  if (mPhotoMode != PhotoMode::Registered) return;
+  // Live rendering can submit many frames before the next timer event.
+  // The timer requests a repaint if idle; it does not gate the photo.
+  constexpr int revealMs = 150;
+  mPhotoRevealUntilMs = mResourceClock.elapsed() + revealMs;
+  QTimer::singleShot(revealMs, Qt::PreciseTimer, this, [this] { update(); });
+}
+
+void NativeViewport::setPhotoMode(PhotoMode mode) {
+  if (mPhotoMode == mode) return;
+  mPhotoMode = mode;
+  mPhotoCamera.reset();
+  mFrontPhotoBounds = {};
+  if (calibratedPhotoReady()) beginPhotoReveal();
   mCalibratedPhotoHasCoverage.reset();
   mCalibratedPhotoProjectionUnavailable = false;
   update(); // Only presentation changes. Keep the verified source, interaction and model.
@@ -2495,6 +2507,11 @@ void NativeViewport::setCalibratedPhotoLocked(const bool locked) {
   if (mCalibratedPhotoLocked == locked) return;
   mCalibratedPhotoLocked = locked;
   if (!locked) mCalibratedPhotoRequestedKey.clear();
+  else if (mPhotoCamera && mPhotoCamera->index == mRequestedPhotoIndex) {
+    // A lock on the blue frame belongs to that capture, not to the old
+    // texture held in the cache while the new photograph decodes.
+    mCalibratedPhotoRequestedKey = calibratedPhotoKey(mRequestedPhotoIndex);
+  }
   else if (mCalibratedPhotoIndex >= 0) {
     // A decode submitted before locking cannot replace the locked photo.
     mRequestedPhotoIndex = mCalibratedPhotoIndex;
@@ -2522,6 +2539,8 @@ QString NativeViewport::calibratedPhotoKey(const qsizetype index) const {
 }
 
 void NativeViewport::invalidateCalibratedPhoto() {
+  mPhotoCamera.reset();
+  mPhotoRevealUntilMs = 0;
   mFrontPhotoBounds = {};
   ++*mCalibratedPhotoEpoch;
   mCalibratedPhotoRead = {};
@@ -2568,7 +2587,7 @@ void NativeViewport::scheduleCalibratedPhoto() {
   if (mCalibratedPhotoReadBusy && mPressedButtons != Qt::NoButton &&
       mCalibratedPhotoRequestedKey.isEmpty()) return;
   if (mCalibratedPhotoSelectionView &&
-      (mCalibratedPhotoLocked || (*mCalibratedPhotoSelectionView == viewMatrix() &&
+      (mCalibratedPhotoLocked || (*mCalibratedPhotoSelectionView == navigationView() &&
                                   mCalibratedPhotoSelectionModel == modelMatrix()))) return;
   mCalibratedPhotoNavigationQueued = true;
   // Coalesce moves, but do not defer the entire gesture until release.
@@ -2584,10 +2603,10 @@ void NativeViewport::updateCalibratedPhoto() {
       mViewSnapTimer->isActive() || !calibratedPhotoTransformSupported() ||
       (displayingProcessingPreview() && (mProcessingPreviewPaused || mProcessingPreviewResumePending)))
     return;
-  // Use the current view only to choose the source image. The viewer and its
-  // projection are independent; only an explicit Locate Camera can set them.
+  // Choose from the unsnapped orbit. Feeding the display pose back here
+  // would pin the first capture forever, even while the user keeps dragging.
   const auto model = modelMatrix();
-  const auto eye = cameraPosition();
+  const auto eye = navigationEye();
   const auto direction = -orbitFrame(viewOrbitAngles()).cameraOffsetDirection;
   const double radius = std::max<double>(mScene->mSceneRadius *
       model.mapVector(QVector3D(1, 0, 0)).length(), 1e-4);
@@ -2638,7 +2657,7 @@ void NativeViewport::updateCalibratedPhoto() {
   }
   mRequestedPhotoIndex = index;
   mCalibratedPhotoSelectionModel = model;
-  mCalibratedPhotoSelectionView = viewMatrix();
+  mCalibratedPhotoSelectionView = navigationView();
   if (mCalibratedPhotoLocked) mCalibratedPhotoRequestedKey = calibratedPhotoKey(index);
   else mCalibratedPhotoRequestedKey.clear();
   // A locked photo can remain visible while a different original is inspected.
@@ -2693,6 +2712,7 @@ void NativeViewport::readCalibratedPhoto() {
         }
         mCalibratedPhotoFile->addPath(QDir(ref.datasetRoot).filePath(ref.relativePath));
         mHighlightedCameraPhoto = index;
+        beginPhotoReveal();
         emit overlayPhotoPresented(index);
       }
     }
@@ -2843,7 +2863,8 @@ float NativeViewport::observationTrackballRadius() const {
 }
 
 int NativeViewport::observationTrackballAxisAt(const QPointF &position) const {
-  if (!observationTrackballVisible() || mFrontPhotoBounds.contains(position)) return -1;
+  if (!observationTrackballVisible() || mFrontPhotoBounds.contains(position) ||
+      (mPhotoCamera && !mCameraViewActive)) return -1;
   const QPointF center(width() * 0.5, height() * 0.5);
   const float radius = observationTrackballRadius();
   if (QLineF(center, position).length() < radius * 0.2F) return -1;
@@ -3935,20 +3956,20 @@ void main() {
   filteredCovariance = gswLichtFeldClampFootprint(filteredCovariance, vertexOpacity);
 #else
   float depth = -cameraCenter.z;
-  float focalX = 0.5 * viewportPixels.x * projection[0][0];
-  float focalY = 0.5 * viewportPixels.y * projection[1][1];
+  // A rolled image has off-diagonal focal terms. Dropping either row's
+  // transverse component collapses the Gaussian footprint at a quarter turn.
+  vec2 rowX = 0.5 * viewportPixels.x * vec2(projection[0][0], projection[1][0]);
+  vec2 rowY = 0.5 * viewportPixels.y * vec2(projection[0][1], projection[1][1]);
   vec3 jacobianX;
   vec3 jacobianY;
   if (shOrthographic) {
     // Orthographic pixel coordinates are affine in camera X/Y. Dividing by
     // depth here incorrectly shrinks splats twice when the viewport zooms.
-    jacobianX = vec3(focalX, 0.0, 0.0);
-    jacobianY = vec3(0.0, focalY, 0.0);
+    jacobianX = vec3(rowX, 0.0);
+    jacobianY = vec3(rowY, 0.0);
   } else {
-    jacobianX = vec3(focalX / depth, 0.0,
-                     focalX * cameraCenter.x / (depth * depth));
-    jacobianY = vec3(0.0, focalY / depth,
-                     focalY * cameraCenter.y / (depth * depth));
+    jacobianX = vec3(rowX / depth, dot(rowX, cameraCenter.xy) / (depth * depth));
+    jacobianY = vec3(rowY / depth, dot(rowY, cameraCenter.xy) / (depth * depth));
   }
   vec3 filteredCovariance = gswApplyGaussian2dFilter(vec3(
       dot(jacobianX, cameraCovariance * jacobianX),
@@ -4421,6 +4442,7 @@ void NativeViewport::noteRenderDiagnosticDraw(const char *name, const qint64 cou
 
 void NativeViewport::paintGL() {
   if (!isVisible() || window()->isMinimized()) { updateFrameRefreshPolicy(); return; }
+  mPhotoCamera.reset();
   mFrontPhotoBounds = {};
   if (!mCapturingProcessingReferenceImage) {
     QScopedValueRollback<std::shared_ptr<SceneState>> previewScope(mScene,
@@ -4530,13 +4552,35 @@ void NativeViewport::paintGL() {
     updateFrameRefreshPolicy();
     return;
   }
+  const auto dpr = devicePixelRatioF();
+  const QSize raster(qRound(width() * dpr), qRound(height() * dpr));
+  if (!mShowCalibratedPhoto && mPhotoOverlayGpu) releaseCalibratedPhotoGl();
+  // A decoder may still hold the previous image. Its pixels must never
+  // land in a newly selected camera's frame, even during continuous input.
+  const bool pending = mPhotoMode == PhotoMode::Registered && mShowCalibratedPhoto &&
+      mScene->visible && mCalibratedPhotoReadBusy && mRequestedPhotoIndex != mCalibratedPhotoIndex &&
+      mCalibratedPhotos.contains(mRequestedPhotoIndex) && cameraPhotoContextMatches() &&
+      calibratedPhotoTransformSupported() && !mCalibratedPhotoKeyUnavailable;
+  const bool photoRequested = !mCapturingProcessingReferenceImage && (pending || calibratedPhotoReady());
+  const auto index = pending ? mRequestedPhotoIndex : mCalibratedPhotoIndex;
+  auto photo = photoRequested ? calibratedPhotoFrame(index, navigationView(), navigationProjection(), raster)
+                              : std::nullopt;
+  if (photo && !pending && !prepareCalibratedPhotoTexture()) photo.reset();
+  if (photo && !photo->outline.isEmpty()) {
+    const double zoom = 100. * dpr * QLineF(photo->outline[0],photo->outline[1]).length()
+                        / photo->captureRaster.width();
+    mPhotoCamera = DisplayCamera{photo->captureView, photo->captureProjection,
+                                 photo->captureEye, photo->outline, index, zoom};
+  }
+  // Locate already shows the selected capture. Only wait for the verified
+  // pixels there, not a second artificial transition after decoding.
+  const bool wire = mPhotoCamera && (pending || (!(mCameraViewActive && photo->sameOpticalCenter) &&
+                                                mResourceClock.elapsed() < mPhotoRevealUntilMs));
   const QMatrix4x4 view = viewMatrix();
   const QMatrix4x4 projection = projectionMatrix();
   mCollectionProjection = projection;
   const QMatrix4x4 viewProjection = projection * view;
   const QMatrix4x4 modelViewProjection = viewProjection * modelMatrix();
-  const auto dpr = devicePixelRatioF();
-  const QSize raster(qRound(width() * dpr), qRound(height() * dpr));
   const auto active = mScene;
   auto ordered = displayedSceneStates();
   // Opaque objects share depth. Draw transparent objects back-to-front at the
@@ -4568,11 +4612,7 @@ void NativeViewport::paintGL() {
     if (!inactive) signalBlocker.unblock();
     action();
   };
-  if (!mShowCalibratedPhoto && mPhotoOverlayGpu) releaseCalibratedPhotoGl();
-  const bool photoRequested = !mCapturingProcessingReferenceImage && calibratedPhotoReady();
-  auto photo = photoRequested ? calibratedPhotoFrame(viewProjection) : std::nullopt;
-  if (photo && !prepareCalibratedPhotoTexture()) photo.reset();
-  const bool geometryPreparedForPhoto = photo && photo->wholePhoto.isEmpty() && !photo->sameOpticalCenter;
+  const bool geometryPreparedForPhoto = photo && mPhotoMode == PhotoMode::Strict && !photo->sameOpticalCenter;
   QList<std::shared_ptr<SceneState>> prepared;
   if (geometryPreparedForPhoto) {
     for (const auto &state : ordered)
@@ -4584,9 +4624,10 @@ void NativeViewport::paintGL() {
   }
   if (!mCapturingProcessingReferenceImage) {
     mCalibratedPhotoProjectionUnavailable = photoRequested && !photo;
-    mCalibratedPhotoHasCoverage.reset();
+    if (wire) mCalibratedPhotoHasCoverage = true;
+    else mCalibratedPhotoHasCoverage.reset();
   }
-  if (photo && !mCalibratedPhotoInFront) drawCalibratedPhoto(*photo, raster);
+  if (photo && !wire && !mCalibratedPhotoInFront) drawCalibratedPhoto(*photo, raster);
 
   drawInfiniteGrid(viewProjection);
   if (diagnosticFrame) mRenderDiagnostics->stage(QStringLiteral("after-grid"));
@@ -4594,13 +4635,14 @@ void NativeViewport::paintGL() {
     withScene(state, [&]{
       const bool ready = geometryPreparedForPhoto ? prepared.contains(state)
                                                   : prepareSceneGeometry(view, projection);
-      if (ready) drawPreparedSceneGeometry(view, projection, PhotoDepthPass::None, raster, mOrthographic);
+      if (ready) drawPreparedSceneGeometry(view, projection, PhotoDepthPass::None, raster,
+                                           mOrthographic && !mPhotoCamera);
       if (diagnosticFrame)
         mRenderDiagnostics->stage(QStringLiteral("after-model-%1").arg(state->id),
                                   renderDiagnosticMetadata());
     });
   }
-  if (photo && mCalibratedPhotoInFront) {
+  if (photo && !wire && mCalibratedPhotoInFront) {
     drawCalibratedPhoto(*photo, raster);
     if (!photo->wholePhoto.isEmpty() && !mCalibratedPhotoProjectionUnavailable &&
         !(mCameraViewActive && photo->sameOpticalCenter)) {
@@ -4627,6 +4669,12 @@ void NativeViewport::paintGL() {
   // An intact foreground photo takes precedence over the camera cards and
   // orbit glass. Keep the surrounding navigation aids and their hit regions.
   painter.save();
+  if (mPhotoCamera && mCalibratedPhotoInFront) {
+    QPainterPath outside;
+    outside.addRect(rect());
+    outside.addPolygon(mPhotoCamera->photo);
+    painter.setClipPath(outside);
+  }
   if (!mFrontPhotoBounds.isEmpty()) {
     painter.setClipRegion(QRegion(rect()).subtracted(QRegion(mFrontPhotoBounds.toAlignedRect())));
     painter.setBrush(Qt::NoBrush);
@@ -4635,10 +4683,18 @@ void NativeViewport::paintGL() {
   }
   drawCameraTrajectory(painter, modelViewProjection);
   painter.restore();
+  if (wire) {
+    painter.save();
+    painter.setBrush(Qt::NoBrush);
+    painter.setPen(QPen(QColor(38, 133, 217), 2.0));
+    painter.drawPolygon(mPhotoCamera->photo);
+    painter.restore();
+  }
   drawSelectionGesture(painter);
   drawModelSelection(painter, modelViewProjection);
   drawModelTransformGizmo(painter);
-  if (mFrontPhotoBounds.isEmpty()) drawObservationTrackball(painter);
+  if (mFrontPhotoBounds.isEmpty() && (!mPhotoCamera || mCameraViewActive))
+    drawObservationTrackball(painter);
 
   if (!mCapturingProcessingReferenceImage) {
     drawOverlay(painter);
@@ -4670,7 +4726,7 @@ bool NativeViewport::prepareSceneGeometry(const QMatrix4x4 &view, const QMatrix4
       !frozenPreview &&
       (!trainingGpuPreviewForScene() || !mTrainingGpuPreview.hasFrame())) {
     const QVector3D forward = modelMatrix().transposed().mapVector(
-        (mTarget - cameraPosition()).normalized()).normalized();
+        -view.row(2).toVector3D()).normalized();
     if (!mScene->sortDirectionValid ||
         (forward - mScene->sortedForward).lengthSquared() > 1.0e-8F) {
       if (mScene->indexedGaussians) {
@@ -5318,7 +5374,7 @@ void NativeViewport::rebuildRenderedVertices() {
   mScene->mRenderedPointCount = mScene->mPendingVertices.size();
   mScene->indexedGaussians = false;
   if (mScene->mRenderMode == RenderMode::Gaussians && gaussianRenderingAvailable()) {
-    QVector3D forward = (mTarget - cameraPosition()).normalized();
+    QVector3D forward = -viewMatrix().row(2).toVector3D();
     bool invertible = false;
     const QMatrix4x4 model = modelMatrix();
     (void)model.inverted(&invertible);
@@ -5479,7 +5535,7 @@ QString NativeViewport::viewportDetailsText() const {
         .arg(formatReferenceLength(mViewportGridSettings.majorSpacing / mViewportGridSettings.subdivisions));
   } else if (const auto steps = displayGridSteps(mViewportGridSettings)) {
     const double worldPerPixel = (mOrthographic ? 2.0 : 2.0 * mDistance) /
-        std::max(1e-12, static_cast<double>(std::abs(projectionMatrix()(1, 1)))) /
+        std::max(1e-12, static_cast<double>(std::abs(navigationProjection()(1, 1)))) /
         std::max(1.0, height() * devicePixelRatioF());
     const double resolution = worldPerPixel * 4.0 / mViewportGridSettings.density;
     int level = 7;
@@ -5540,7 +5596,7 @@ std::optional<std::array<float, 8>> NativeViewport::displayGridSteps(const Viewp
     return result;
   }
   const double worldPerPixel = (mOrthographic ? 2.0 : 2.0 * mDistance) /
-      std::max(1e-12, static_cast<double>(std::abs(projectionMatrix()(1, 1)))) /
+      std::max(1e-12, static_cast<double>(std::abs(navigationProjection()(1, 1)))) /
       std::max(1.0, height() * devicePixelRatioF());
   if (!std::isfinite(worldPerPixel) || worldPerPixel <= 0.0) return std::nullopt;
   double unitLog = std::log10(localPerCoordinate);
@@ -7314,9 +7370,9 @@ void NativeViewport::drawInfiniteGrid(const QMatrix4x4 &viewProjection) {
   glLineWidth(1.0F);
   mGridProgram->bind();
   const auto referenceMapping=sceneDisplayTransform(coordinateReferenceScene(),*mScene);
-  const auto referenceOffset=referenceMapping.inverted().mapVector(orbitFrame(viewOrbitAngles()).cameraOffsetDirection).normalized();
+  const auto referenceOffset=referenceMapping.inverted().mapVector(viewMatrix().row(2).toVector3D()).normalized();
   const ReferenceGridPlane plane = referenceGridPlane({std::atan2(referenceOffset.x(),referenceOffset.y())*180.F/kPi,
-      std::asin(std::clamp(referenceOffset.z(),-1.F,1.F))*180.F/kPi},mOrthographic);
+      std::asin(std::clamp(referenceOffset.z(),-1.F,1.F))*180.F/kPi},mOrthographic && !mPhotoCamera);
   auto grid = referenceGridFrame(plane);
   grid.axisU=referenceMapping.mapVector(grid.axisU).normalized();
   grid.axisV=referenceMapping.mapVector(grid.axisV).normalized();
@@ -7367,7 +7423,7 @@ void NativeViewport::drawInfiniteGrid(const QMatrix4x4 &viewProjection) {
   mGridProgram->setUniformValue("gridDistance", static_cast<float>(std::min(
       static_cast<double>(mDistance) * 8.0, static_cast<double>(std::numeric_limits<float>::max()) / 16.0)));
   mGridProgram->setUniformValue("gridLineSize", static_cast<float>(std::max(devicePixelRatioF() - 1.0, 0.0) * 0.5));
-  mGridProgram->setUniformValue("isOrthographic", mOrthographic ? 1 : 0);
+  mGridProgram->setUniformValue("isOrthographic", mOrthographic && !mPhotoCamera ? 1 : 0);
   mGridProgram->setUniformValue("showGrid", mViewportGridSettings.gridVisible && configuredSteps ? 1 : 0);
   mGridProgram->setUniformValue("showAxes", mViewportGridSettings.axesVisible ? 1 : 0);
   mGridProgram->setUniformValue("fixedGrid", mViewportGridSettings.spacingMode == ViewportGridSettings::SpacingMode::Fixed ? 1 : 0);
@@ -7811,12 +7867,12 @@ void NativeViewport::zoomCamera(const float factor, const QPointF &cursor) {
       !std::isfinite(cursor.x()) || !std::isfinite(cursor.y())) return;
   leaveCameraView();
   mViewSnapTimer->stop();
-  const auto beforeView = viewMatrix();
-  const auto beforeProjection = projectionMatrix();
+  const auto beforeView = navigationView();
+  const auto beforeProjection = navigationProjection();
   mDistance = clampViewportDistance(mDistance * factor, transformedSceneRadius());
   if (mZoomToCursorEnabled) {
     if (const auto target = blenderViewZoomTarget(mTarget, beforeView, beforeProjection,
-            viewMatrix(), projectionMatrix(), size(), cursor)) mTarget = *target;
+            navigationView(), navigationProjection(), size(), cursor)) mTarget = *target;
   }
   update();
 }
@@ -7996,7 +8052,7 @@ void NativeViewport::orbitCamera(const QPoint &delta) {
 
 void NativeViewport::panCamera(const QPoint &delta) {
   mViewSnapTimer->stop();
-  if (const auto target = blenderViewPanTarget(mTarget, viewMatrix(), projectionMatrix(),
+  if (const auto target = blenderViewPanTarget(mTarget, navigationView(), navigationProjection(),
           size(), QPointF(delta))) mTarget = *target;
 }
 
@@ -8170,6 +8226,10 @@ void NativeViewport::leaveCameraView() {
 }
 
 QVector3D NativeViewport::cameraPosition() const {
+  return mPhotoCamera ? mPhotoCamera->eye : navigationEye();
+}
+
+QVector3D NativeViewport::navigationEye() const {
   const OrbitFrame frame = orbitFrame(viewOrbitAngles());
   return mTarget + frame.cameraOffsetDirection * mDistance;
 }
@@ -8366,7 +8426,7 @@ ReferenceGridScale NativeViewport::sceneGridScale() const {
   // Report the central emphasized Blender level, not the retired 1-2-5
   // finite-patch spacing. Other pixels may show the adjacent blended levels.
   const double worldPerPixel = (mOrthographic ? 2.0 : 2.0 * mDistance) /
-      std::max(1e-12, static_cast<double>(std::abs(projectionMatrix()(1, 1)))) /
+      std::max(1e-12, static_cast<double>(std::abs(navigationProjection()(1, 1)))) /
       std::max(1.0, height() * devicePixelRatioF());
   const double level = std::max(0.0, std::floor(std::log10(
       std::max(worldPerPixel * 4.0 / scale.minimumStep, 1e-20))) + 1.0);
@@ -8375,6 +8435,10 @@ ReferenceGridScale NativeViewport::sceneGridScale() const {
 }
 
 QMatrix4x4 NativeViewport::viewMatrix() const {
+  return mPhotoCamera ? mPhotoCamera->view : navigationView();
+}
+
+QMatrix4x4 NativeViewport::navigationView() const {
   QMatrix4x4 view;
   const OrbitFrame frame = orbitFrame(viewOrbitAngles());
   const QVector3D position = mTarget + frame.cameraOffsetDirection * mDistance;
@@ -8383,6 +8447,10 @@ QMatrix4x4 NativeViewport::viewMatrix() const {
 }
 
 QMatrix4x4 NativeViewport::projectionMatrix() const {
+  return mPhotoCamera ? mPhotoCamera->projection : navigationProjection();
+}
+
+QMatrix4x4 NativeViewport::navigationProjection() const {
   if (mRenderingInactiveScene) return mCollectionProjection;
   QMatrix4x4 projection;
   const float aspect =
@@ -8397,7 +8465,7 @@ QMatrix4x4 NativeViewport::projectionMatrix() const {
           (sourceToSceneUnitScale() * reference.displayScale)) : 1.0F;
   float nearPlane = std::max(0.001F * referenceLocalUnit, mDistance / 10000.0F);
   const float modelDistance =
-      (transformedSceneCenter() - cameraPosition()).length();
+      (transformedSceneCenter() - navigationEye()).length();
   const float transformedRadius =
       mScene->mSceneRadius *
       std::max({std::abs(mScene->mModelScale.x()), std::abs(mScene->mModelScale.y()),
@@ -8412,7 +8480,7 @@ QMatrix4x4 NativeViewport::projectionMatrix() const {
                   std::abs(state->mModelScale.z())}) *
         mapping.mapVector(QVector3D(1, 0, 0)).length();
     farPlane = std::max(farPlane, (mapping.map(state->mSceneCenter + state->mModelTranslation) -
-                                  cameraPosition()).length() + radius * 12);
+                                  navigationEye()).length() + radius * 12);
   }
   if(mCameraViewActive&&mSourceCameraClipping) {
     const double near=(*mSourceCameraClipping)[0],far=(*mSourceCameraClipping)[1];
@@ -9844,6 +9912,8 @@ QList<NativeViewport::ProjectedCameraCard> NativeViewport::projectCameraCards(
 }
 
 qsizetype NativeViewport::cameraCardAt(const QPointF &position) const {
+  if (mPhotoCamera && mCalibratedPhotoInFront &&
+      mPhotoCamera->photo.containsPoint(position, Qt::OddEvenFill)) return -1;
   if (!mShowCameras || !mScene->visible || !camerasAvailable() || mFrontPhotoBounds.contains(position)) return -1;
   const auto cards = projectCameraCards(viewProjectionMatrix() * modelMatrix());
   if (mShowCameraLabels) {
@@ -10121,12 +10191,74 @@ void NativeViewport::drawCameraTrajectory(QPainter &painter,
   painter.restore();
 }
 
+bool NativeViewport::registerCapture(PhotoProjectionFrame &frame, const QMatrix4x4 &view,
+                                     const QMatrix4x4 &projection, const QSize &raster) const {
+  // Only a shared camera centre can keep features at *different depths*
+  // aligned under a single intact photograph. Use the capture for rendering,
+  // the orbit for choosing a camera and for positioning its film in the view.
+  const float w = float(frame.captureRaster.width()), h = float(frame.captureRaster.height());
+  if (raster.isEmpty() || w <= 0 || h <= 0) return false;
+  const auto target = frame.captureProjection * (frame.captureView * QVector4D(mTarget,1));
+  if (!(target.w() > 0.F)) return false;
+  const auto right = view.row(0).toVector3D(), up = view.row(1).toVector3D();
+  const auto x = frame.captureView.row(0).toVector3D(), y = frame.captureView.row(1).toVector3D();
+  // Closest 2D rotation between the two camera bases. Do not use Euler roll:
+  // it jumps on a pole crossing and ignores the azimuth at high elevations.
+  float a = QVector3D::dotProduct(right,x) + QVector3D::dotProduct(up,y);
+  float b = QVector3D::dotProduct(up,x) - QVector3D::dotProduct(right,y);
+  float length = std::hypot(a,b);
+  // No opposite-facing automatic snap. For a locked capture, the closest
+  // rotation at the antipode is ambiguous; retain its projected horizontal.
+  if (!mCalibratedPhotoLocked && length < 1.F) return false;
+  if (length <= 1.e-5F) {
+    a = QVector3D::dotProduct(right,x);
+    b = QVector3D::dotProduct(up,x);
+    length = std::hypot(a,b);
+  }
+  if (!(length > 1.e-5F)) return false;
+  const float c = a / length, s = b / length;
+  const bool located = frame.sameOpticalCenter && mCameraViewActive;
+  const float depth = mOrthographic ? 1.F : mDistance;
+  // Match the orbital magnification at the inspection target. In capture
+  // view retain the source principal point instead of re-centring it.
+  // Fit both dimensions at the capture, even with wide source photos
+  // between two docks. Retain the same fit factor on the first wheel step.
+  const float aspect = float(raster.height()) / raster.width();
+  const float fit = std::min(1.F, h / (w * aspect));
+  const float scale = located ? fit :
+      fit * projection(1,1) * target.w() / (frame.captureProjection(1,1) * depth);
+  if (!(scale > 0.F) || !std::isfinite(scale)) return false;
+  QMatrix4x4 film;
+  film(0,0) = scale * aspect * c * w/h;
+  film(0,1) = -scale * aspect * s;
+  film(1,0) = scale * s * w/h;
+  film(1,1) = scale * c;
+  if (!located) {
+    const auto pivot = film * target;
+    film(0,3) = -pivot.x() / pivot.w();
+    film(1,3) = -pivot.y() / pivot.w();
+  }
+  bool invertible = false;
+  frame.screenToImage = film.inverted(&invertible);
+  if (!invertible) return false;
+  for (const auto &corner : {QPointF(-1,1),QPointF(1,1),QPointF(1,-1),QPointF(-1,-1)}) {
+    const auto p = film.map(corner);
+    if (!std::isfinite(p.x()) || !std::isfinite(p.y())) return false;
+    frame.outline << QPointF((1+p.x())*width()*.5, (1-p.y())*height()*.5);
+  }
+  // Keep the original clipping rows and the *same* screen transform for
+  // model, reference grid, occlusion, hit testing and the image sampler.
+  if (!frame.outline.intersects(QPolygonF(QRectF(rect())))) return false;
+  frame.captureProjection = film * frame.captureProjection;
+  return true;
+}
+
 std::optional<NativeViewport::PhotoProjectionFrame> NativeViewport::calibratedPhotoFrame(
-    const QMatrix4x4 &viewProjection) const {
+    const qsizetype index, const QMatrix4x4 &view, const QMatrix4x4 &projection, const QSize &raster) const {
   const auto &poses = mScene->mCameraTrajectory.cameras();
-  if (mCalibratedPhotoIndex < 0 || mCalibratedPhotoIndex >= poses.size()) return std::nullopt;
-  const auto &pose = poses[mCalibratedPhotoIndex];
-  const auto &k = mCalibratedPhotos.constFind(mCalibratedPhotoIndex)->intrinsics;
+  if (index < 0 || index >= poses.size()) return std::nullopt;
+  const auto &pose = poses[index];
+  const auto &k = mCalibratedPhotos.constFind(index)->intrinsics;
   const auto model = modelMatrix();
   const auto eye = model.map(mScene->mSceneCoordinates.localFromGlobal(pose.globalPosition));
   const auto direction = model.mapVector(pose.forward);
@@ -10165,14 +10297,17 @@ std::optional<NativeViewport::PhotoProjectionFrame> NativeViewport::calibratedPh
                        [](float v) { return std::isfinite(v); });
   };
   bool invertible = false;
-  frame.inverseViewProjection = viewProjection.inverted(&invertible);
+  frame.inverseViewProjection = (projection * view).inverted(&invertible);
   if (!invertible || !finiteMatrix(frame.captureView) || !finiteMatrix(frame.captureProjection) ||
       !finiteMatrix(frame.inverseViewProjection)) return std::nullopt;
   // Rays from the actual capture eye can display the complete original field
   // without geometry: depth cancels. A translated/orthographic view cannot.
   frame.sameOpticalCenter = !mOrthographic &&
       (cameraPosition() - eye).length() <= std::max(1.e-7F, radius * 1.e-5F);
-  if (!mCalibratedPhotoStrictSurface) {
+  if (mPhotoMode == PhotoMode::Registered) {
+    frame.captureEye = eye;
+    if (!registerCapture(frame, view, projection, raster)) return std::nullopt;
+  } else if (mPhotoMode == PhotoMode::Whole) {
     // The reference is a photograph, not a texture on reconstructed geometry.
     // Frame it once in physical pixels; rotate the view to change the source,
     // never to shear the source or expose a different face of the model.
@@ -10233,6 +10368,8 @@ uniform float captureFocalPixels;
 uniform bool sameEye;
 uniform bool hasDepth;
 uniform vec4 photoRect;
+uniform bool registeredPhoto;
+uniform mat4 screenToImage;
 uniform float opacity;
 out vec4 color;
 float supportedDepth(sampler2D primary, sampler2D seed, sampler2D support, bool hasWeak, vec2 at) {
@@ -10250,6 +10387,12 @@ void writePhoto(vec2 at) {
   color = vec4(p.rgb * a, a);
 }
 void main() {
+  if (registeredPhoto) {
+    vec2 at = (screenToImage * vec4(uv * 2.0 - 1.0, 0.0, 1.0)).xy * 0.5 + 0.5;
+    if (any(lessThan(at, vec2(0))) || any(greaterThanEqual(at, vec2(1)))) discard;
+    writePhoto(at);
+    return;
+  }
   if (photoRect.z > 0.0) {
     vec2 at = (gl_FragCoord.xy - photoRect.xy) / photoRect.zw;
     if (any(lessThan(at, vec2(0))) || any(greaterThanEqual(at, vec2(1)))) discard;
@@ -10515,6 +10658,8 @@ void NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
   glEnable(GL_BLEND);
   glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
   const QRect &photo = frame.wholePhoto;
+  program.setUniformValue("registeredPhoto", !frame.outline.isEmpty());
+  program.setUniformValue("screenToImage", frame.screenToImage);
   program.setUniformValue("photoRect", QVector4D(photo.x(), raster.height() - photo.y() - photo.height(),
                                                  photo.width(), photo.height()));
   program.setUniformValue("hasDepth", frame.hasDepth);
@@ -10552,7 +10697,7 @@ void NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
   }
   PhotoOverlayGpu::CoverageFrame coverage{clipToCapture, frame.inverseViewProjection, raster, gpu.imageKey,
       mScene->id, {}, frame.sameOpticalCenter};
-  if (photo.isEmpty() && !frame.sameOpticalCenter) {
+  if (mPhotoMode == PhotoMode::Strict && !frame.sameOpticalCenter) {
     for (const auto &state : displayedSceneStates()) {
       coverage.layers.append(PhotoOverlayGpu::CoverageLayer{
           state->id, state->mSceneGeneration, state->mRenderMode, sceneDisplayTransform(*state, *mScene),
@@ -10572,7 +10717,7 @@ void NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
       gpu.queryingCoverage.reset();
     }
   }
-  if (!photo.isEmpty()) mCalibratedPhotoHasCoverage = true;
+  if (!photo.isEmpty() || !frame.outline.isEmpty()) mCalibratedPhotoHasCoverage = true;
   else if (gpu.measuredCoverage == coverage) mCalibratedPhotoHasCoverage = gpu.covered;
   if (!gpu.coverageQuery) glGenQueries(1, &gpu.coverageQuery);
   const bool measure = gpu.coverageQuery && !mCalibratedPhotoHasCoverage.has_value() && !gpu.queryingCoverage;
@@ -10633,6 +10778,8 @@ QString NativeViewport::calibratedPhotoStatusText() const {
     return QCoreApplication::translate("Workbench", "模型使用非等比或镜像变换，无法对齐照片。");
   if (!cameraPhotoContextMatches() || mCalibratedPhotos.isEmpty() || mCalibratedPhotoKeyUnavailable)
     return QCoreApplication::translate("Workbench", "没有可核实的标定照片，未使用原图替代。");
+  if (mPhotoCamera && mPhotoCamera->index != mCalibratedPhotoIndex)
+    return QCoreApplication::translate("Workbench", "正在加载场景叠加照片…");
   if (mCalibratedPhotoIndex < 0)
     return QCoreApplication::translate("Workbench", "正在加载场景叠加照片…");
   if (mCalibratedPhotoRead.status == CameraPhotoStatus::InvalidCalibration)
@@ -10640,16 +10787,19 @@ QString NativeViewport::calibratedPhotoStatusText() const {
   if (mCalibratedPhotoRead.pixels.isNull())
     return QCoreApplication::translate("Workbench", "标定照片缺失、已变化或不可读取。");
   if (mCalibratedPhotoProjectionUnavailable)
-    return mCalibratedPhotoStrictSurface
+    return mPhotoMode == PhotoMode::Strict
         ? QCoreApplication::translate("Workbench", "此视角暂无法重投影标定照片。")
         : QCoreApplication::translate("Workbench", "暂时无法在场景中显示参考照片。");
   if (mCalibratedPhotoHasCoverage == false)
-    return mCalibratedPhotoStrictSurface
+    return mPhotoMode == PhotoMode::Strict
         ? QCoreApplication::translate("Workbench", "此视角没有可对齐区域。")
         : QCoreApplication::translate("Workbench", "当前视野未显示参考照片。");
   if (!mCalibratedPhotoHasCoverage.has_value() && !mCameraManipulated)
     return QCoreApplication::translate("Workbench", "正在检查照片叠加范围…");
-  const auto label = mCalibratedPhotoStrictSurface
+  if (mPhotoCamera)
+    return QCoreApplication::translate("Workbench", "配准照片 · %1 · 缩放 %2%")
+        .arg(mCalibratedPhotos.value(mCalibratedPhotoIndex).imageName, QString::number(mPhotoCamera->zoom,'f',1));
+  const auto label = mPhotoMode == PhotoMode::Strict
       ? QCoreApplication::translate("Workbench", "标定照片 · %1")
       : QCoreApplication::translate("Workbench", "场景参考照片 · %1");
   return label.arg(mCalibratedPhotos.value(mCalibratedPhotoIndex).imageName);
@@ -11186,7 +11336,7 @@ void NativeViewport::drawOverlay(QPainter &painter) {
 
   // This is a separate, labelled preview of the verified calibrated image,
   // never a simulated in-scene projection or an archived-original substitute.
-  if (width() >= 400 && height() >= 280 && calibratedPhotoReady() &&
+  if (mPhotoMode != PhotoMode::Registered && width() >= 400 && height() >= 280 && calibratedPhotoReady() &&
       (mCalibratedPhotoProjectionUnavailable || mCalibratedPhotoHasCoverage == false) &&
       !(displayingProcessingPreview() && (mProcessingPreviewPaused || mProcessingPreviewResumePending))) {
     const QSize limit(std::min(200, width() / 4), std::min(136, height() / 3));

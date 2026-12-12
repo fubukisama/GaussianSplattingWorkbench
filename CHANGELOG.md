@@ -22,6 +22,8 @@ separate claims.
 
 ## 2026-12-13
 
+- **Registered Photo Overlay** is now the default for Show Images. The model and intact photo use the same calibrated camera. Orbit to follow nearby captures, or lock a photo and pan, rotate or zoom them together. A blue outline marks the frame before the image appears. Locating a camera fits the entire photo even in a narrow viewport. Switch to Whole Photo in Scene for a centered reference, or Strict Surface Projection for depth checks. The change applies to 3DGS and 2DGS and does not edit camera poses or source data. [Previous display](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/a1a9faae962d1bd321870fac0d1c6c87e421358f)
+
 - **Reconstruction review.** The six photo columns now fit their translated headings and font size. You can still resize columns or scroll across the table. Input, registration and training counts stay visible. Expand **Dataset and diagnostics** with a click or Space to read paths, list sources and admission reasons. Narrow windows reserve room for photo rows at large text sizes. The summary returns after camera navigation. This read-only view does not alter 3DGS, 2DGS or other training inputs or thresholds. [Previous layout](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/a1a9faae962d1bd321870fac0d1c6c87e421358f)
 
 ## 2026-12-12

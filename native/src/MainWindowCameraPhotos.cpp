@@ -112,16 +112,21 @@ void MainWindow::addCalibratedPhotoMenu(QMenu *cameraMenu) {
   AppLanguage::bind(mShowCalibratedPhotoAction, "toolTip", AppLanguage::source("显示照片（Ctrl+Shift+I）\n单击开关照片；箭头选择显示方式。严格表面投影没有重合时仅在一旁预览，不移动视角。"));
   addAction(mShowCalibratedPhotoAction);
   menu->addSeparator();
+  auto *registered = add("calibratedPhotoRegisteredAction", AppLanguage::source("照片空间配准"));
   auto *whole = add("calibratedPhotoWholeReferenceAction", AppLanguage::source("整张场景参考照片"));
   auto *strict = add("calibratedPhotoStrictSurfaceAction", AppLanguage::source("严格表面投影"));
-  AppLanguage::bind(whole, "toolTip", AppLanguage::source("按原比例显示整张标定照片，默认不透明度为 100%。转动视角可自动换片。需要与模型表面对齐时，请选严格表面投影。"));
+  AppLanguage::bind(registered, "toolTip", AppLanguage::source("根据拍摄机位对齐照片和模型。转动视角自动换片，蓝框显示照片边界；平移和缩放同时作用于两者。"));
+  AppLanguage::bind(whole, "toolTip", AppLanguage::source("按原比例居中显示整张标定照片，独立于模型。要与模型对齐，请选择照片空间配准。"));
   AppLanguage::bind(strict, "toolTip", AppLanguage::source("只在两种视角均可见且有可靠深度的位置叠加照片。没有重合时仅在一旁预览，不改变视角。"));
   auto *modes = new QActionGroup(menu);
+  modes->addAction(registered);
   modes->addAction(whole);
   modes->addAction(strict);
-  whole->setChecked(true);
-  connect(modes, &QActionGroup::triggered, menu, [this,strict](QAction *action) {
-    mViewport->setCalibratedPhotoStrictSurface(action == strict);
+  registered->setChecked(true);
+  connect(modes, &QActionGroup::triggered, menu, [this,strict,whole](QAction *action) {
+    using Mode = NativeViewport::PhotoMode;
+    mViewport->setPhotoMode(action == strict ? Mode::Strict :
+                            action == whole ? Mode::Whole : Mode::Registered);
   });
   menu->addSeparator();
   auto *front = add("calibratedPhotoFrontAction", AppLanguage::source("叠在模型前方"));

@@ -149,7 +149,8 @@ public:
   void setShowCameraPhotos(bool enabled);
   void setShowCameraLabels(bool enabled);
   void setShowCalibratedPhoto(bool enabled);
-  void setCalibratedPhotoStrictSurface(bool strict);
+  enum class PhotoMode { Registered, Whole, Strict };
+  void setPhotoMode(PhotoMode mode);
   void setCalibratedPhotoInFront(bool enabled);
   void setCalibratedPhotoLocked(bool locked);
   void setCalibratedPhotoOpacity(int percent);
@@ -626,6 +627,9 @@ private:
   };
 
   [[nodiscard]] QVector3D cameraPosition() const;
+  [[nodiscard]] QVector3D navigationEye() const;
+  [[nodiscard]] QMatrix4x4 navigationView() const;
+  [[nodiscard]] QMatrix4x4 navigationProjection() const;
   [[nodiscard]] QVector3D gridOrigin(ReferenceGridPlane plane) const;
   [[nodiscard]] QString formatViewportDistance(float localDistance) const;
   [[nodiscard]] bool pagedMeshAvailable() const;
@@ -745,15 +749,22 @@ private:
     QMatrix4x4 captureView;
     QMatrix4x4 captureProjection;
     QMatrix4x4 inverseViewProjection;
-    // Device pixels from the top left. Empty only for strict 3D projection.
+    // Whole uses a screen rectangle. Registered uses one oriented photo and
+    // an identically transformed capture camera for every rendered layer.
     QRect wholePhoto;
+    QMatrix4x4 screenToImage;
+    QPolygonF outline;
+    QVector3D captureEye;
     bool hasDepth = false;
     QSize captureRaster;
     bool sameOpticalCenter = false;
   };
   struct PhotoOverlayGpu;
   [[nodiscard]] std::optional<PhotoProjectionFrame> calibratedPhotoFrame(
-      const QMatrix4x4 &viewProjection) const;
+      qsizetype index, const QMatrix4x4 &view, const QMatrix4x4 &projection, const QSize &raster) const;
+  bool registerCapture(PhotoProjectionFrame &frame, const QMatrix4x4 &view,
+                       const QMatrix4x4 &projection, const QSize &raster) const;
+  void beginPhotoReveal();
   bool prepareCalibratedPhotoTexture();
   bool renderCalibratedPhotoDepth(const PhotoProjectionFrame &frame,
       const QMatrix4x4 &view, const QMatrix4x4 &projection,
@@ -940,7 +951,16 @@ private:
   bool mShowCameraPhotos = false;
   bool mShowCameraLabels = false;
   bool mShowCalibratedPhoto = false;
-  bool mCalibratedPhotoStrictSurface = false;
+  PhotoMode mPhotoMode = PhotoMode::Registered;
+  struct DisplayCamera {
+    QMatrix4x4 view, projection;
+    QVector3D eye;
+    QPolygonF photo;
+    qsizetype index;
+    double zoom;
+  };
+  std::optional<DisplayCamera> mPhotoCamera;
+  qint64 mPhotoRevealUntilMs = 0;
   bool mCalibratedPhotoInFront = true;
   bool mCalibratedPhotoLocked = false;
   bool mCalibratedPhotoNavigationQueued = false;

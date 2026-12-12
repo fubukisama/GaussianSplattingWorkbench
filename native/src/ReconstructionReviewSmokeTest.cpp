@@ -938,6 +938,11 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
       auto *whole = window.findChild<QAction *>(QStringLiteral("calibratedPhotoWholeReferenceAction"));
       auto *strict = window.findChild<QAction *>(QStringLiteral("calibratedPhotoStrictSurfaceAction"));
       if (referenceWitness) {
+        auto *registered = window.findChild<QAction *>(QStringLiteral("calibratedPhotoRegisteredAction"));
+        if (!check(registered && registered->isChecked() && whole && strict &&
+                   !whole->isChecked() && !strict->isChecked(),
+                   "spatial registration is the default; standalone and strict are independent choices")) return false;
+        whole->trigger();
         // Enter as a regular user in free view. Never Locate Camera as a
         // prerequisite to seeing a selected photo. Every geometry-free gap
         // between markers used to disappear, even with a positive filename.
@@ -992,7 +997,7 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
         if (!check(visible && navigationState(*viewport)==referenceView,
                    "default selected photo has a continuous recognizable field in free view without Locate Camera")) return false;
         if (!check(whole && strict && whole->isChecked() && !strict->isChecked(),
-                   "whole scene reference is the default and strict projection remains a separate choice")) return false;
+                   "standalone whole reference remains selectable independently of strict projection")) return false;
         if(!evidence.isEmpty() && (!window.grab().save(QDir(evidence).filePath(
               QStringLiteral("photo-whole-%1-window.png").arg(backend))) ||
             !toolbar->grab().save(QDir(evidence).filePath(

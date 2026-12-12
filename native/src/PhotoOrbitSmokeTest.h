@@ -158,7 +158,13 @@ inline bool runOrbitCase(const QDir &out,bool volume) {
         if(frame.pixel(x,y)==target && ++hits>=15)return true;
     return false;
   };
-  if(!check(front->isChecked() && whole->isChecked(),"whole photo is in front by default"))return false;
+  auto *registered=action("calibratedPhotoRegisteredAction");
+  const bool registeredDefault=registered && registered->isChecked();
+  std::fprintf(stderr,"ORBIT_QA %s REGISTERED default=%d\n",qPrintable(backend),int(registeredDefault));
+  if(!check(front->isChecked() && (registered ? registeredDefault : whole->isChecked()),
+            "initial photo mode is in front"))return false;
+  whole->trigger();
+  if(!check(whole->isChecked(),"independent whole photo remains selectable"))return false;
   std::fprintf(stderr,"ORBIT_QA %s DEFAULT opaque=%d\n",qPrintable(backend),int(opaque->isChecked()));
   // Only the negative control needs this; exercise the product's real default.
   if(!opaque->isChecked())opaque->trigger();
@@ -246,7 +252,86 @@ inline bool runOrbitCase(const QDir &out,bool volume) {
   std::fprintf(stderr,"ORBIT_QA %s GAPS front=%d rear=%d held=%d\n",qPrintable(backend),a,b,c);
   const bool backdrop=check(std::min({a,b,c})>=0 && std::max({a,b,c})<=20,
                             "no clear-colour crescent around the moving turntable");
-  return followOk && lower && backdrop;
+  if(!followOk || !lower || !backdrop)return false;
+  // The unchanged product has no registered mode: measure its actual default
+  // against the same target. The external observer must see the old offset.
+  if(!registered)return save("reg-orbit",f) && save("reg-orbit-model",behind);
+
+  show->setChecked(false);
+  v->resetCamera();
+  if(!choose(12))return false;
+  locate->click();
+  show->setChecked(true);
+  if(!until([&]{return imageIdVisible(v->grabFramebuffer(),12);}))return false;
+  lock->setChecked(true);
+  QApplication::sendEvent(v,&wheel);
+  const auto drag=[&](Qt::MouseButton key,QPointF delta){
+    send(QEvent::MouseButtonPress,center,key);
+    send(QEvent::MouseMove,center+delta,key);
+    send(QEvent::MouseButtonRelease,center+delta,key);
+  };
+  drag(Qt::LeftButton,{65,4});
+  drag(Qt::MiddleButton,{15,7});
+  const auto original=snapshot();
+  registered->trigger();
+  if(!check(registered->isChecked() && save("reg-outline",v->grabFramebuffer()) &&
+            snapshot()==original,"registered outline at unchanged navigation pose"))return false;
+  const auto pair=[&](QString tag,int id){
+    const auto pose=snapshot();
+    QImage image;
+    if(!until([&]{
+      image=v->grabFramebuffer();
+      return hasPatch(image) && imageIdVisible(image,id);
+    },4000))return false;
+    rear->trigger();
+    const auto scene=v->grabFramebuffer();
+    front->trigger();
+    return pose==snapshot() && save("reg-"+tag,image) && save("reg-"+tag+"-model",scene);
+  };
+  if(!check(pair("orbit",12),"source and model share the moved capture"))return false;
+  drag(Qt::MiddleButton,{36,9});
+  if(!check(pair("pan",12) && snapshot()!=original,"locked image pans with scene"))return false;
+  QWheelEvent shrink(center,v->mapToGlobal(center.toPoint()),{},QPoint(0,-120),Qt::NoButton,
+                     Qt::NoModifier,Qt::NoScrollPhase,false);
+  QApplication::sendEvent(v,&shrink);
+  if(!check(pair("zoom",12) && lock->isChecked(),"locked image zooms with scene"))return false;
+  // A straight trackball stroke has zero twist. A closed sequence around
+  // distinct screen axes rolls the image without losing the inspected point.
+  drag(Qt::LeftButton,{0,48});
+  drag(Qt::LeftButton,{-65,-4});
+  drag(Qt::LeftButton,{0,-48});
+  drag(Qt::LeftButton,{65,4});
+  if(!check(pair("roll",12) && lock->isChecked(),"locked capture rotates around the inspected point"))return false;
+  lock->setChecked(false);
+  send(QEvent::MouseButtonPress,center);
+  send(QEvent::MouseMove,center+QPointF(29,-3));
+  const auto swept=snapshot();
+  const bool swapped=until([&]{
+    const int id=otherCamera();
+    return (id==10 || id==11 || id==22 || id==23) && imageIdVisible(v->grabFramebuffer(),id);
+  },5000);
+  const int next=otherCamera();
+  const bool aligned=swapped && pair("follow",next) && swept==snapshot() &&
+                     save("reg-follow-source",board.photos[next]);
+  send(QEvent::MouseButtonRelease,center+QPointF(29,-3));
+  if(!check(aligned,"registered view follows another photo while dragging"))return false;
+
+  // A full-height projection would push the left edge of this square
+  // photograph offscreen. Check the source ID at the actual corner.
+  show->setChecked(false);
+  v->setFixedSize(416,660);
+  if(!choose(12))return false;
+  locate->click();
+  show->setChecked(true);
+  QImage fitted;
+  const bool corner=until([&]{
+    fitted=v->grabFramebuffer();
+    if(fitted.isNull() || fitted.height()<=fitted.width())return false;
+    const int inset=fitted.width()/32;
+    return fitted.pixelColor(inset,(fitted.height()-fitted.width())/2+inset)==badge(12) &&
+           hasPatch(fitted);
+  });
+  return check(corner && save("reg-fit",fitted),"located photo fits both dimensions of a narrow viewport");
 }
 
 inline bool runPhotoOrbitSmoke() {
