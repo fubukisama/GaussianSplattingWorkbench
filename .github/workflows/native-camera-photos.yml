@@ -9,7 +9,7 @@ on:
         description: Exact camera cards, training originals, calibrated overlay, original-photo fit, or file location gate
         type: choice
         default: camera-cards
-        options: [camera-cards, task-preview-red, task-preview-green, labels-overlay-red, labels-overlay-green, completed-checkpoint, original-photo-fit, photo-file-location, depth-overlay-green, navigation-crop-green]
+        options: [camera-cards, task-preview-red, task-preview-green, labels-overlay-red, labels-overlay-green, completed-checkpoint, original-photo-fit, photo-file-location, depth-overlay-green, navigation-crop-green, toolbar-red, toolbar-green]
       candidate:
         description: Unreferenced product commit directly extending the dispatch source
         type: string
@@ -37,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: ${{ fromJSON((inputs.suite == 'task-preview-red' || inputs.suite == 'labels-overlay-red') && '["witness"]' || (inputs.suite == 'task-preview-green' || inputs.suite == 'labels-overlay-green' || inputs.suite == 'depth-overlay-green' || inputs.suite == 'navigation-crop-green') && '["candidate"]' || '["witness","candidate"]') }}
+        kind: ${{ fromJSON((inputs.suite == 'task-preview-red' || inputs.suite == 'labels-overlay-red' || inputs.suite == 'toolbar-red') && '["witness"]' || (inputs.suite == 'task-preview-green' || inputs.suite == 'labels-overlay-green' || inputs.suite == 'depth-overlay-green' || inputs.suite == 'navigation-crop-green' || inputs.suite == 'toolbar-green') && '["candidate"]' || '["witness","candidate"]') }}
     runs-on: windows-2022
     timeout-minutes: 45
     env:
@@ -81,7 +81,13 @@ jobs:
           $allowed = if ($taskPreview) { @('native/src/ProcessingCompletionSmokeTest.cpp') }
                      else { @('native/src/ReconstructionReviewSmokeTest.cpp') }
           $allowed = @($allowed)
-          if ($env:SUITE -ceq 'navigation-crop-green' -and $env:CASE -ceq 'candidate') {
+          if ($env:SUITE -cin @('toolbar-red','toolbar-green')) {
+            $allowed = @('native/src/IconUiSmokeTest.cpp')
+            if ($env:CASE -ceq 'candidate') {
+              $allowed += @('native/src/AppTheme.cpp','native/src/MainWindow.cpp',
+                'native/src/MainWindowCameraPhotos.cpp','CHANGELOG.md','CHANGELOG.zh-CN.md','CHANGELOG.ja.md')
+            }
+          } elseif ($env:SUITE -ceq 'navigation-crop-green' -and $env:CASE -ceq 'candidate') {
             # Bounded follow-up: only the renderer, its actual-window witness,
             # ordinary crop reader and existing changelogs. No workflow edits.
             $allowed += @('native/src/NativeViewport.cpp','native/src/NativeViewport.h',
@@ -229,7 +235,7 @@ jobs:
             "-DVCPKG_INSTALLED_DIR=$env:GSW_CAMERA_QA/deps/installed" -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
           if ($LASTEXITCODE -ne 0) { throw 'Camera configuration failed' }
           $targets = @('GaussianSceneWorkbench')
-          if ($env:SUITE -cin @('task-preview-red', 'task-preview-green', 'labels-overlay-green', 'depth-overlay-green', 'navigation-crop-green')) {
+          if ($env:SUITE -cin @('task-preview-red', 'task-preview-green', 'labels-overlay-green', 'depth-overlay-green', 'navigation-crop-green', 'toolbar-green')) {
             $targets += 'gsw_process_output_fixture'
           } elseif ($env:CASE -ceq 'candidate' -and $env:SUITE -cnotin @('completed-checkpoint', 'original-photo-fit', 'photo-file-location')) {
             $targets += @('gsw_camera_trajectory_tests','gsw_native_viewport_locale_tests')
@@ -255,7 +261,13 @@ jobs:
           $evidence = $env:GSW_CAMERA_EVIDENCE
           $taskPreview = $env:SUITE -cin @('task-preview-red', 'task-preview-green')
           $names = @('native_reconstruction_review')
-          if ($env:SUITE -cin @('completed-checkpoint', 'original-photo-fit', 'photo-file-location')) {
+          if ($env:SUITE -cin @('toolbar-red','toolbar-green')) {
+            $env:GSW_RENDER_TOOLBAR_EVIDENCE = '1'
+            $names = @('native_icon_ui_zh_CN','native_icon_ui_en_US','native_icon_ui_ja_JP')
+            if ($env:CASE -ceq 'candidate') {
+              $names += @('native_reconstruction_review','native_reconstruction_review_contracts')
+            }
+          } elseif ($env:SUITE -cin @('completed-checkpoint', 'original-photo-fit', 'photo-file-location')) {
             if ($env:CASE -ceq 'candidate') { $names += 'native_reconstruction_review_contracts' }
           } elseif ($env:SUITE -cin @('labels-overlay-green', 'depth-overlay-green', 'navigation-crop-green')) {
             $names += @('native_processing_completion', 'native_reconstruction_review_contracts')
@@ -284,7 +296,20 @@ jobs:
             throw 'Missing or unexpected camera test cases'
           }
           $log = Get-Content -Raw -LiteralPath "$evidence/ctest.log"
-          if ($env:SUITE -ceq 'photo-file-location' -and $env:CASE -ceq 'witness') {
+          if ($env:SUITE -ceq 'toolbar-red') {
+            if ($exit -eq 0 -or $report.SelectNodes('//testcase/failure').Count -ne 3 -or
+                $report.SelectNodes('//testcase/skipped').Count -or $log -cmatch 'ICON_UI FAIL: (?!render menu)') {
+              throw 'Expected an isolated toolbar failure for each language'
+            }
+            foreach ($lang in @('zh_CN','en_US','ja_JP')) {
+              if (!$log.Contains("RENDER_MENU $lang-light-100 photo=0") -or
+                  !(Test-Path "$evidence/screenshots/$lang-light-100-menu-row.png")) {
+                throw "Missing original photo overlap: $lang"
+              }
+            }
+            'REPRODUCED_RED (toolbar photo and arrow not separated)' |
+              Set-Content -LiteralPath "$evidence/outcome.txt" -Encoding utf8
+          } elseif ($env:SUITE -ceq 'photo-file-location' -and $env:CASE -ceq 'witness') {
             if ($exit -eq 0 -or $null -eq $cases[0].SelectSingleNode('failure') -or
                 !$log.Contains('Reconstruction review PASS: resizing the dock refits the same original without scrollbars') -or
                 !$log.Contains('Reconstruction review FAIL: the verified camera photo has an enabled file location action') -or
@@ -408,6 +433,27 @@ jobs:
                 foreach ($stage in @('zoom-front','zoom-rear','navigated','zoom-model','navigated-model')) {
                   $frame = Join-Path $build "reconstruction-review-evidence/photo-whole-$backend-$stage.png"
                   if (!(Test-Path -LiteralPath $frame -PathType Leaf)) { throw "Missing camera frame: $backend $stage" }
+                }
+              }
+            }
+            if ($env:SUITE -ceq 'toolbar-green') {
+              foreach ($lang in @('zh_CN','en_US','ja_JP')) {
+                foreach ($theme in @('light','dark')) {
+                  foreach ($pct in @(90,100,110,125,150)) {
+                    $id = "$lang-$theme-$pct"
+                    if (!$log.Contains("RENDER_MENU $id photo=1 sh=1 full=1 compact=1 overflow=1 restored=1") -or
+                        !(Test-Path "$evidence/screenshots/$id-menu-row.png") -or
+                        !(Test-Path "$evidence/screenshots/$id-menu-compact.png") -or
+                        !(Test-Path "$evidence/screenshots/$id-menu-overflow.png")) {
+                      throw "Missing render menu evidence: $id"
+                    }
+                  }
+                }
+              }
+              foreach ($backend in @('3dgs','2dgs')) {
+                if (!$log.Contains("WHOLE_SCENE_REFERENCE $backend PASS") -or
+                    !(Test-Path "$build/reconstruction-review-evidence/photo-whole-$backend-toolbar.png")) {
+                  throw "Missing real photo toggle and popup: $backend"
                 }
               }
             }
