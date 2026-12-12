@@ -141,6 +141,34 @@ def registration(grab, log, backend):
                 delta=movement.round(2).tolist(), zoomRatio=round(float(scale), 4))
 
 
+def control(grab, log, backend):
+    # Continuous gesture: the opaque original is replaced by the live model.
+    # Its independent yellow marker must move across intermediate frames;
+    # neither a stationary card nor an empty viewport is a successful drag.
+    trace = re.search(r"ORBIT_QA "+backend+r" CONTROL roll=([0-9.]+) pivot=(\d) settled=(\d) alt=([0-9.]+)", log)
+    require(trace, "no input trace")
+    path = []
+    for i in range(1, 7):
+        image = grab("control-" + str(i))
+        y, x = np.where(patch(image, True))
+        if len(x) >= 8:
+            path.append([float(np.median(x)), float(np.median(y))])
+    steps = np.linalg.norm(np.diff(np.array(path).reshape(-1, 2), axis=0), axis=1)
+    travel = np.linalg.norm(np.subtract(path[0], path[-1])) if path else 0.
+    match = landmark(grab("control-rest-model"), grab("control-rest"))
+    initial = grab("control-start")
+    left = int(patch(initial, False).sum())
+    area = int(patch(grab("control-rest"), False).sum())
+    ratio = area / max(1, left)
+    worst = float(steps.max(initial=0))
+    return dict(path=path, maxStep=round(worst, 2), travel=round(float(travel), 2),
+                roll=float(trace[1]), pivot=int(trace[2]), settled=int(trace[3]), alt=float(trace[4]),
+                relativeArea=round(ratio, 3), marker=match,
+                passed=bool(len(path) == 6 and travel > 4 and worst < 32 and
+                            float(trace[1]) < .1 and trace[2] == trace[3] == "1" and
+                            float(trace[4]) >= 4 and .45 < ratio < 2.1 and match["passed"]))
+
+
 def observe(folder, backend, log):
     grab = lambda stage: read(folder / f"{backend}-{stage}.png")
     model = grab("model")
@@ -180,7 +208,7 @@ def observe(folder, backend, log):
     locked = all(near(grab(tag), badge(12), 1).sum() >= 15 for tag in ("drag-18", "drag-38", "drag-65", "front"))
     lower = int(near(grab("lower"), badge(3), 1).sum()) >= 15
     require(near(grab("source"), badge(12), 0).sum() >= 100, "wrong source reference")
-    return dict(registration=registration(grab, log, backend), intact=fidelity, defaultOpaque=default, camera=selected, dock=rgb, badgePixels=count, previousBadgePixels=previous,
+    return dict(control=control(grab, log, backend), registration=registration(grab, log, backend), intact=fidelity, defaultOpaque=default, camera=selected, dock=rgb, badgePixels=count, previousBadgePixels=previous,
                 stable=match[2] == "1", followsWhileHeld=followed, locked=bool(locked),
                 lowerRing=lower, edges=checks, landmark=anchor, rearKeepsModel=occlusion, retainedPixels=kept)
 
@@ -207,9 +235,11 @@ def main(exe, out, case):
                 b + ": standalone whole image has changed shape, pixels, corners or opacity")
         reg = m["registration"]
         if case == "witness":
-            require(not reg["default"] and reg["orbit"]["marker"]["drift"] > 50,
-                    b + ": original screen-fixed offset not reproduced")
+            require(reg["default"] and reg["orbit"]["marker"]["passed"] and
+                    not m["control"]["passed"] and len(m["control"]["path"]) < 6,
+                    b + ": original capture still controls the moving viewpoint not reproduced")
         else:
+            require(m["control"]["passed"], b + ": motion, horizon, pivot, explicit roll or settling failed")
             require(reg["default"] and reg["beforeFill"]["passed"], b + ": frame to photo jumps")
             require(reg["wirePixels"] >= 250 and reg["borderMatches"] >= .8*reg["wirePixels"],
                     b + ": outline disagrees with the actual photo")

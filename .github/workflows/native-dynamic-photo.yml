@@ -11,7 +11,7 @@ on:
         required: true
         type: string
       case:
-        description: Screen-fixed reference with only the registration witness, or corrected product
+        description: Unchanged renderer with the control witness, or corrected product
         required: true
         type: choice
         options: [witness, candidate]
@@ -51,7 +51,7 @@ jobs:
           $allowed=$qa
           if ($env:CASE -ceq 'candidate') {
             $allowed+=@('native/src/NativeViewport.cpp','native/src/NativeViewport.h','native/src/MainWindowCameraPhotos.cpp','native/i18n/catalog.json',
-              'native/src/ReconstructionReviewSmokeTest.cpp','CHANGELOG.md','CHANGELOG.zh-CN.md','CHANGELOG.ja.md')
+              'CHANGELOG.md','CHANGELOG.zh-CN.md','CHANGELOG.ja.md')
           }
           $changed=@(git diff --no-renames --name-only 'HEAD^' HEAD)
           if ($LASTEXITCODE -or (Compare-Object $changed $allowed -CaseSensitive)) {throw 'Candidate outside the agreed scope'}
