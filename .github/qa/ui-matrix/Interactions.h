@@ -1,0 +1,176 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "Evidence.h"
+#include "SpzSmokeTest.h"
+
+namespace matrix {
+inline void popup(Evidence &e,QWidget &view,QPoint pos,const QString &id) {
+  bool seen=false;
+  QTimer dismiss;
+  QObject::connect(&dismiss,&QTimer::timeout,&dismiss,[&] {
+    auto *menu=qobject_cast<QMenu *>(QApplication::activePopupWidget());
+    if (!menu) return;
+    seen=!menu->isEmpty(); e.picture(menu,id);
+    QTest::keyClick(menu,Qt::Key_Escape);
+  });
+  dismiss.start(100);
+  view.customContextMenuRequested(pos);
+  dismiss.stop();
+  e.check(seen && !QApplication::activePopupWidget(),id+"/open and escape");
+}
+
+inline void shell(Evidence &e,MainWindow &w) {
+  auto *doc=w.findChild<WorkspaceDocument *>();
+  auto *tree=w.findChild<QTreeWidget *>("projectTree");
+  auto *tabs=w.findChild<QTabWidget *>();
+  auto *tasks=w.findChild<QTableWidget *>("taskRecords");
+  if(!e.check(doc && tree && tabs && tasks,"main controls present"))return;
+  const auto before=doc->sceneCollectionJson();
+  int n=0;
+  for(auto *action:w.menuBar()->actions()){
+    if(!action->isVisible() || !action->isEnabled() || !action->menu())continue;
+    auto *menu=action->menu();
+    menu->popup(w.menuBar()->mapToGlobal(w.menuBar()->actionGeometry(action).bottomLeft()));
+    if(e.check(until([&]{return menu->isVisible();},500),"menu opens")) {
+      e.picture(menu,"menu-"+QString::number(++n));
+      QTest::keyClick(menu,Qt::Key_Escape);
+    }
+  }
+  e.check(n>=6 && before==doc->sceneCollectionJson(),"all top menus reachable; no command triggered");
+  for(const char *id:{"projectDock","inspectorDock","taskDock"}){
+    auto *dock=w.findChild<QDockWidget *>(id);
+    if (!e.check(dock && dock->isVisible(),QString(id)+"/visible"))continue;
+    const auto area=w.dockWidgetArea(dock);
+    dock->setFloating(true);
+    QTest::qWait(140);
+    e.check(dock->isFloating(),QString(id)+"/float");
+    e.picture(dock,QString(id)+"-floating");
+    dock->setFloating(false);
+    dock->toggleViewAction()->trigger();
+    e.check(!dock->isVisible(),QString(id)+"/close");
+    dock->toggleViewAction()->trigger();
+    QTest::qWait(120);
+    e.check(dock->isVisible() && w.dockWidgetArea(dock)==area,QString(id)+"/redock");
+  }
+  runAction(w,"resetLayoutAction",e);
+  QTest::qWait(220);
+  e.picture(&w,"shell");
+  if(auto *root=tree->topLevelItem(0)){
+    root->setExpanded(true);
+    for(int i=0;i<root->childCount();++i){
+      auto *item=root->child(i);
+      const auto kind=item->data(0,Qt::UserRole+1).toString();
+      if(!QStringList{"dataset","reconstruction","tasks","scene"}.contains(kind))continue;
+      tree->scrollToItem(item);
+      popup(e,*tree,tree->visualItemRect(item).center(),"tree-"+kind);
+    }
+  }
+  popup(e,*tasks,QPoint(8,8),"task-context");
+  {
+    Modal dialog(e,[&](QDialog *d){
+      e.picture(d,"about");
+      d->reject();
+    });
+    runAction(w,"aboutWorkbenchAction",e);
+  }
+  {
+    Modal dialog(e,[&](QDialog *d){
+      auto *box=qobject_cast<QMessageBox *>(d);
+      if (e.check(box && box->objectName()=="exitConfirmationDialog" &&
+                  box->defaultButton() && box->defaultButton()==box->escapeButton(),"safe exit default"))
+        e.picture(box,"exit-cancel");
+      QTest::keyClick(d,Qt::Key_Escape);
+    });
+    e.check(!w.close() && w.isVisible() && doc->sceneCollectionJson()==before,"cancel retains window and scene");
+  }
+  runAction(w,"nativeUpdateAction",e);
+  auto *update=w.findChild<QDialog *>("nativeUpdateDialog");
+  if(e.check(update && until([&]{return update->isVisible();},800),"update dialog reachable")){
+    e.picture(update,"updates");
+    update->reject();
+  }
+}
+
+inline void gestures(Evidence &e,MainWindow &w,QTemporaryDir &temp) {
+  auto *vp=w.findChild<NativeViewport *>();
+  auto *doc=w.findChild<WorkspaceDocument *>();
+  const auto ply=temp.filePath(QStringLiteral("壱号墳 · 北側 · inspection A · 测量模型 001.ply"));
+  QByteArray payload="ply\nformat ascii 1.0\ncomment units m\nelement vertex 1600\nproperty float x\nproperty float y\nproperty float z\nend_header\n";
+  for(int i=0;i<1600;++i)
+    payload+=QByteArray::number(i%40)+' '+QByteArray::number(i/40)+' '+QByteArray::number(i%7)+"\n";
+  if(!e.check(vp && doc && writeNew(ply,payload) && w.importSceneFile(ply) &&
+             until([&]{return vp->hasEditableScene() && vp->selectableModelAvailable();},15000),
+             "owned editable model loaded"))return;
+  const auto collection=doc->sceneCollectionJson();
+  auto *lock=command(w,"lockEditToolsAction",e);
+  auto *spin=w.findChild<QSpinBox *>("brushRadiusSpin");
+  auto *tools=w.findChild<QToolBar *>("selectionToolbar");
+  if(!e.check(lock && spin && tools,"selection UI is present"))return;
+  if(!lock->isChecked())lock->trigger();
+  QTest::qWait(120);
+  e.picture(vp,"observation",false);
+  e.check(vp->editToolsLocked() && vp->observationTrackballVisible(),"trackball visible in locked inspection");
+  lock->trigger();
+  QTest::qWait(180);
+  if(!e.check(!vp->editToolsLocked() && vp->hasEditableScene(),"unlocked editing"))return;
+  e.picture(&w,"loaded");
+  if (auto *tree=w.findChild<QTreeWidget *>("projectTree")) {
+    for(QTreeWidgetItemIterator it(tree);*it;++it) {
+      if((*it)->data(0,Qt::UserRole+2).toString()!=doc->activeSceneId())continue;
+      tree->scrollToItem(*it);
+      popup(e,*tree,tree->visualItemRect(*it).center(),"tree-model");
+      break;
+    }
+  }
+  auto *access=QAccessible::queryAccessibleInterface(spin);
+  e.check(access && access->text(QAccessible::Name)==QCoreApplication::translate("Workbench","笔刷半径"),
+          "brush accessible name");
+  int modeIndex=0;
+  for(auto mode:{TransformGizmoMode::Move,TransformGizmoMode::Rotate,TransformGizmoMode::Scale,TransformGizmoMode::Transform}){
+    vp->selectModel(); vp->setModelGizmoMode(mode);
+    QTest::qWait(80);
+    e.check(vp->modelSelected() && vp->modelGizmoMode()==mode,"model gizmo mode "+QString::number(modeIndex));
+    e.picture(vp,"gizmo-"+QString::number(modeIndex++),false);
+  }
+  const auto mouse=[&](QEvent::Type type,const QPoint &pos){
+    QMouseEvent event(type,QPointF(pos),QPointF(vp->mapToGlobal(pos)),
+       type==QEvent::MouseMove?Qt::NoButton:Qt::LeftButton,
+       type==QEvent::MouseButtonRelease?Qt::NoButton:Qt::LeftButton,Qt::NoModifier);
+    QApplication::sendEvent(vp,&event);
+  };
+  for(const QString &key:{QString("Shift+R"),QString("L"),QString("B")}) {
+    QAction *action=nullptr;
+    for(auto *a:tools->actions())if(a->shortcut()==QKeySequence(key))action=a;
+    if(!e.check(action && action->isEnabled(),"gesture available "+key))continue;
+    action->trigger();
+    if(key=="B" && e.check(spin->isEnabled(),"brush radius enabled in brush mode")){
+      const int radius=spin->value();
+      spin->setFocus();
+      QTest::keyClick(spin,Qt::Key_Up);
+      e.check(spin->value()==radius+4,"brush keyboard increment");
+      QTest::keyClick(spin,Qt::Key_Down);
+      e.check(spin->value()==radius,"brush keyboard restore");
+      vp->setFocus();
+    }
+    const QPoint center=vp->rect().center();
+    const QPoint end=center+QPoint(50,45);
+    mouse(QEvent::MouseButtonPress,center-QPoint(54,49));
+    mouse(QEvent::MouseMove,center+QPoint(45,-36));
+    mouse(QEvent::MouseMove,end);
+    e.picture(vp,key=="B"?"brush":key=="L"?"lasso":"rectangle",false);
+    // Cancelling via the actual inspection action must not apply deletion.
+    vp->setInteractionMode(NativeViewport::InteractionMode::Inspect);
+    mouse(QEvent::MouseButtonRelease,end);
+    e.check(!vp->hasUnsavedSceneEdits() && doc->sceneCollectionJson()==collection,"cancel gesture "+key);
+  }
+  vp->clearSelection(); vp->invertSelection(); vp->deleteSelection();
+  e.check(vp->hasUnsavedSceneEdits(),"fixture deletion pending");
+  vp->undoEdit();
+  e.check(!vp->hasUnsavedSceneEdits(),"undo deletion");
+  vp->redoEdit();
+  e.check(vp->hasUnsavedSceneEdits(),"redo deletion");
+  vp->undoEdit(); vp->clearSelection();
+  e.check(!vp->hasUnsavedSceneEdits() && bytes(ply)==payload && doc->sceneCollectionJson()==collection,
+          "source and transform preserved");
+}
+} // namespace matrix

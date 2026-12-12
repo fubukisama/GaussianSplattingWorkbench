@@ -1,0 +1,114 @@
+name: Native UI remaining interactions
+
+# Manual QA only. Never publish an application from this instrumented build.
+on:
+  workflow_dispatch:
+    inputs:
+      product_sha:
+        description: Fully identified main source; only this workflow and its isolated test driver can differ
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  matrix:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 50
+    env:
+      GSW_MATRIX_SOURCE: ${{ inputs.product_sha }}
+      QT_FORCE_STDERR_LOGGING: '1'
+      QT_LOGGING_TO_CONSOLE: '1'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 8
+          persist-credentials: false
+      - name: Bind driver and original product source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $source=$env:GSW_MATRIX_SOURCE
+          if ($source -cnotmatch '^[0-9a-f]{40}$' -or (git rev-parse HEAD) -cne $env:GITHUB_SHA) {throw 'Invalid source'}
+          git merge-base --is-ancestor $source HEAD
+          if ($LASTEXITCODE -ne 0) {throw 'Not a reachable main source'}
+          $files=@(git diff --name-only --no-renames $source HEAD --)
+          if ($LASTEXITCODE -ne 0 -or @($files | Where-Object {
+            $_ -cnotmatch '^\.github/(qa/ui-matrix/[A-Za-z0-9_.-]+|workflows/native-ui-matrix\.yml)$'
+          }).Count) {throw 'Refuse a product or pre-existing gate change'}
+          $root=Join-Path $env:RUNNER_TEMP 'gsw-matrix'
+          New-Item -ItemType Directory -Path $root -ErrorAction Stop | Out-Null
+          [ordered]@{product=$source;productTree=(git rev-parse "$source^{tree}");driver=$env:GITHUB_SHA;
+            driverFiles=$files;run=$env:GITHUB_RUN_ID;attempt=$env:GITHUB_RUN_ATTEMPT;
+            testBuild=$true;productionBinary=$false;physicalDisplayClaim=$false} |
+            ConvertTo-Json -Depth 5 | Set-Content "$root/source.json" -Encoding utf8
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: scripts/requirements-native-checks.txt
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: win64_msvc2022_64
+          cache: true
+      - name: Build isolated interface driver and unmodified native launcher
+        id: build
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$true
+          python -m pip install -r scripts/requirements-native-checks.txt
+          python -I -B scripts/native_i18n.py
+          $root = Join-Path $PWD 'native/.deps'
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows-static-md zstd:x64-windows-static-md libe57format:x64-windows-static-md `
+            "--x-install-root=$root/installed" "--x-buildtrees-root=$root/buildtrees" `
+            "--x-packages-root=$root/packages" "--downloads-root=$root/downloads"
+          $date=(Get-Content native/build_manifest.json -Raw | ConvertFrom-Json).releaseDate
+          $qa=(Resolve-Path .github/qa/ui-matrix/Matrix.cmake).Path.Replace('\','/')
+          $python=(Get-Command python.exe).Source
+          cmake -S native -B native/build-ui-matrix -G 'Visual Studio 17 2022' -A x64 `
+            -DBUILD_TESTING=ON '-DCMAKE_CXX_FLAGS=/MP2' -DGSW_TEST_OPENGL_BACKEND=software "-DGSW_RELEASE_DATE=$date" `
+            "-DCMAKE_PROJECT_GaussianSceneWorkbenchNative_INCLUDE=$qa" "-DPython3_EXECUTABLE=$python" `
+            "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            "-DVCPKG_INSTALLED_DIR=$root/installed" -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
+          cmake --build native/build-ui-matrix --config Release --parallel --target GaussianSceneWorkbench GaussianSceneWorkbenchLauncher gsw_process_output_fixture
+          Get-FileHash -Algorithm SHA256 -LiteralPath 'native/build-ui-matrix/Release/GSW UI Matrix.exe','native/build-ui-matrix/Release/Gaussian Scene Workbench Launcher.exe' |
+            Select-Object Hash,Path | ConvertTo-Json | Set-Content "$env:RUNNER_TEMP/gsw-matrix/binaries.json"
+      - name: Prepare isolated real windows with software OpenGL
+        id: display
+        shell: pwsh
+        run: |
+          ./scripts/setup_native_ci_display.ps1
+          ./scripts/setup_native_ci_graphics.ps1
+      - name: Exercise owned windows, monitor, protected files, selection and cancellation
+        shell: pwsh
+        run: ./.github/qa/ui-matrix/run.ps1
+      - name: Retain original drop, file dialog, processing and navigation interactions
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.display.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $root="$env:RUNNER_TEMP/gsw-matrix/original"
+          $env:GSW_SMOKE_OUTPUT_DIR="$root/drop"
+          $env:GSW_LANGUAGE_SCREENSHOT_DIR="$root/processing"
+          $env:GSW_FILE_HISTORY_CAPTURE_DIR="$root/files"
+          $env:GSW_EDIT_NAVIGATION_SCREENSHOT_DIR="$root/navigation"
+          New-Item -ItemType Directory -Path $root,$env:GSW_LANGUAGE_SCREENSHOT_DIR -ErrorAction Stop | Out-Null
+          ctest --test-dir native/build-ui-matrix -C Release --parallel 1 --no-tests=error --verbose --output-on-failure `
+            --output-junit "$root/tests.xml" --output-log "$root/tests.log" `
+            -R '^(native_(workspace_drop|file_dialog_history_ui|edit_navigation)_(zh_CN|ja_JP|en_US)|native_processing_preview)$'
+          if ($LASTEXITCODE) { throw 'Original UI interactions failed' }
+          [xml]$j=Get-Content -Raw "$root/tests.xml"
+          if ($j.testsuite.tests -ne '10' -or [int]$j.testsuite.skipped -ne 0) {throw 'Incomplete interaction set'}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: native-ui-matrix-${{ github.run_id }}
+          path: ${{ runner.temp }}/gsw-matrix/
+          if-no-files-found: error
+          retention-days: 21
