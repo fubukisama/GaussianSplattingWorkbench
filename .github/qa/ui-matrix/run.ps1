@@ -15,6 +15,9 @@ $env:QT_PLUGIN_PATH = "$env:QT_ROOT_DIR/plugins"
 $env:QT_OPENGL = 'software'
 $env:QT_SCALE_FACTOR_ROUNDING_POLICY = 'PassThrough'
 $env:GSW_UNTITLED_ROOT = Join-Path $env:RUNNER_TEMP 'gsw-matrix-projects'
+$env:TEMP = Join-Path $env:RUNNER_TEMP 'gsw-matrix-scratch'
+$env:TMP = $env:TEMP
+New-Item -ItemType Directory -Path $env:TEMP -ErrorAction Stop | Out-Null
 $problem = [Collections.Generic.List[string]]::new()
 $results = [Collections.Generic.List[object]]::new()
 $locales = 'zh_CN','en_US','ja_JP'
@@ -55,7 +58,9 @@ function Check-Slice([string]$case,[string]$locale,[string]$theme,[string]$facto
                      'initialization','geometry-iso','geometry-xz' }
       'gestures'   { 'loaded','observation','tree-model','rectangle','lasso','brush',
                      'gizmo-0','gizmo-1','gizmo-2','gizmo-3' }
-      'history'    { 'snapshots','backups','restore-progress','restore-result' }
+      'history'    { 'snapshots','backups','restore-selection','restore-progress','restore-result' }
+      'recovery-layout' { 'settled-zh_CN','settled-en_US','settled-ja_JP' }
+      'narrow'     { 'narrow-loaded' }
       'recovery'   { 'recovery','cancel-batch','confirm-batch','remove-progress' }
       'exchange'   { 'export-progress','import-progress' }
       'launcher'   { 'launcher-error' }
@@ -66,8 +71,10 @@ function Check-Slice([string]$case,[string]$locale,[string]$theme,[string]$facto
     $files = @($record.images | ForEach-Object { $_.image })
     foreach ($name in $required) { if ($files -cnotcontains "$name.png") { throw "Missing $name.png" } }
     foreach ($image in $record.images) {
-      if ($image.image -cnotmatch '^[a-zA-Z0-9-]+\.png$' -or $image.locale -cne $locale -or
-          ($case -ne 'launcher' -and ($image.theme -cne $theme -or [double]$image.dpr -ne [double]$factor)) -or
+      if ($image.image -cnotmatch '^[a-zA-Z0-9_-]+\.png$' -or
+          ($case -eq 'recovery-layout' -and $image.image -cne "settled-$($image.locale).png") -or
+          ($case -ne 'recovery-layout' -and $image.locale -cne $locale) -or
+          ($case -notin 'launcher','recovery-layout' -and ($image.theme -cne $theme -or [double]$image.dpr -ne [double]$factor)) -or
           (Get-FileHash -LiteralPath (Join-Path $env:GSW_MATRIX_OUT $image.image)).Hash.ToLowerInvariant() -cne $image.sha256) {
         throw 'Image binding mismatch'
       }
@@ -83,15 +90,24 @@ function Check-Slice([string]$case,[string]$locale,[string]$theme,[string]$facto
     $results | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath "$root/results.json" -Encoding utf8
   }
 }
+$targeted = $env:GSW_MATRIX_SCOPE -ceq 'followup'
+if ($env:GSW_MATRIX_SCOPE -cnotin 'all','followup') { throw 'Unknown UI matrix scope' }
+$cases = if ($targeted) { 'history','narrow' } else {
+  'shell','training','resume-3dgs','resume-2dgs','history','recovery','exchange','narrow'
+}
 foreach ($locale in $locales) {
   foreach ($theme in $themes) {
-    foreach ($case in 'shell','training','resume-3dgs','resume-2dgs','history','recovery','exchange') {
+    foreach ($case in $cases) {
       Check-Slice $case $locale $theme '1'
     }
   }
   Check-Slice 'launcher' $locale 'light' '1'
 }
-foreach ($factor in '1','1.25','1.5','1.75','2') {
-  foreach ($theme in $themes) { Check-Slice 'gestures' 'zh_CN' $theme $factor }
+Check-Slice 'recovery-layout' 'zh_CN' 'light' '1'
+if (!$targeted) {
+  foreach ($factor in '1','1.25','1.5','1.75','2') {
+    foreach ($theme in $themes) { Check-Slice 'gestures' 'zh_CN' $theme $factor }
+  }
 }
-if ($results.Count -ne 55 -or $problem.Count) { throw "UI witnesses incomplete: $($problem -join ', ')" }
+$expected = if ($targeted) { 16 } else { 62 }
+if ($results.Count -ne $expected -or $problem.Count) { throw "UI witnesses incomplete: $($problem -join ', ')" }

@@ -54,7 +54,7 @@ inline void histories(Evidence &e, MainWindow &w) {
   showRecords("snapshotHistoryAction","snapshotRecords","snapshots");
   showRecords("externalBackupsAction","backupRecords","backups");
   if (!e.check(backups.snapshots().size()==2 && bytes(source)==witness,"backup cancel kept sources"))return;
-  bool chose=false, submitted=false, completed=false;
+  bool chose=false, entered=false, submitted=false, completed=false, acceptedTarget=false;
   {
     Modal drive(e,[&](QDialog *dialog){
       if (auto *table=dialog->findChild<QTableWidget *>("backupRecords");table && !chose) {
@@ -65,10 +65,37 @@ inline void histories(Evidence &e, MainWindow &w) {
             b->click();return;
           }
       } else if (auto *file=qobject_cast<QFileDialog *>(dialog); file && !submitted) {
+        // selectFile(existingDirectory) can navigate to its parent, which
+        // previously made the test accept a different directory silently.
+        // Use the visible editor, verify the public selection and require the
+        // accepted signal to name exactly the test-owned restore directory.
+        if(!entered){
+          entered=true;
+          file->setDirectory(temp.path());
+          auto *edit=file->findChild<QLineEdit *>("fileNameEdit");
+          if(!e.check(edit && edit->isVisible(),"restore directory input visible")){
+            dialog->reject();return;
+          }
+          edit->setFocus();
+          QTest::keyClick(edit,Qt::Key_A,Qt::ControlModifier);
+          QTest::keyClicks(edit,"restore");
+          return;
+        }
+        auto *box=file->findChild<QDialogButtonBox *>();
+        auto *accept=box?box->button(QDialogButtonBox::Open):nullptr;
+        if(!accept && box)for(auto *b:box->buttons())
+          if(box->buttonRole(b)==QDialogButtonBox::AcceptRole)accept=qobject_cast<QPushButton *>(b);
+        const auto selected=file->selectedFiles();
+        if(!e.check(selected.size()==1 && QFileInfo(selected.first())==QFileInfo(restore) &&
+           accept && accept->isEnabled() && accept->isVisible(),"restore destination actually selected")){
+          e.picture(file,"unexpected-selection");dialog->reject();return;
+        }
+        QObject::connect(file,&QFileDialog::fileSelected,file,[&](const QString &destination){
+          acceptedTarget=QFileInfo(destination)==QFileInfo(restore);
+        });
+        e.picture(file,"restore-selection");
         submitted=true;
-        file->setDirectory(restore);
-        file->selectFile(restore);
-        static_cast<QDialog *>(file)->accept();
+        QTest::mouseClick(accept,Qt::LeftButton);
         return;
       } else if(auto *box=qobject_cast<QMessageBox *>(dialog);box && submitted) {
         completed=box->icon()==QMessageBox::Information;
@@ -84,8 +111,11 @@ inline void histories(Evidence &e, MainWindow &w) {
   bool found=false;
   QDirIterator it(restore,QStringList{"record-70.dat"},QDir::Files,QDirIterator::Subdirectories);
   while (it.hasNext()) found|=bytes(it.next())==QByteArray(8192,char(70));
-  e.check(chose && submitted && completed && found && bytes(source)==witness &&
-          bytes(project)==bytesBefore && backups.snapshots().size()==2,"restore writes separate verified files");
+  e.check(chose && submitted && acceptedTarget,"chooser accepted the requested restore folder");
+  e.check(completed,"restore completed");
+  e.check(found,"restored payload matches under the chosen directory");
+  e.check(bytes(source)==witness && bytes(project)==bytesBefore && backups.snapshots().size()==2,
+          "original project and both backups remain intact");
 }
 
 inline void recovery(Evidence &e, MainWindow &w) {

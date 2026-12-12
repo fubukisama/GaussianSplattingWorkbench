@@ -8,6 +8,11 @@ on:
         description: Fully identified main source; only this workflow and its isolated test driver can differ
         type: string
         required: true
+      scope:
+        description: All cases or just restore, launcher and two visual follow-ups (not full acceptance)
+        type: choice
+        default: all
+        options: [all, followup]
 
 permissions:
   contents: read
@@ -19,6 +24,7 @@ jobs:
     timeout-minutes: 50
     env:
       GSW_MATRIX_SOURCE: ${{ inputs.product_sha }}
+      GSW_MATRIX_SCOPE: ${{ inputs.scope }}
       QT_FORCE_STDERR_LOGGING: '1'
       QT_LOGGING_TO_CONSOLE: '1'
       PYTHONUTF8: '1'
@@ -44,7 +50,7 @@ jobs:
           New-Item -ItemType Directory -Path $root -ErrorAction Stop | Out-Null
           [ordered]@{product=$source;productTree=(git rev-parse "$source^{tree}");driver=$env:GITHUB_SHA;
             driverFiles=$files;run=$env:GITHUB_RUN_ID;attempt=$env:GITHUB_RUN_ATTEMPT;
-            testBuild=$true;productionBinary=$false;physicalDisplayClaim=$false} |
+            scope=$env:GSW_MATRIX_SCOPE;testBuild=$true;productionBinary=$false;physicalDisplayClaim=$false} |
             ConvertTo-Json -Depth 5 | Set-Content "$root/source.json" -Encoding utf8
       - uses: actions/setup-python@v6
         with:
@@ -89,7 +95,7 @@ jobs:
         shell: pwsh
         run: ./.github/qa/ui-matrix/run.ps1
       - name: Retain original drop, file dialog, processing and navigation interactions
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.display.outcome == 'success' }}
+        if: ${{ !cancelled() && inputs.scope == 'all' && steps.build.outcome == 'success' && steps.display.outcome == 'success' }}
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'

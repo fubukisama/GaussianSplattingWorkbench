@@ -6,6 +6,7 @@
 #include "Monitor.h"
 #include "Records.h"
 #include "Resume.h"
+#include "StableRecovery.h"
 #include <cstdio>
 
 int workbenchSmokeMain(int argc,char *argv[]);
@@ -38,6 +39,10 @@ int main(int argc,char **argv){
   if(!settings || !qputenv("GSW_UNTITLED_ROOT",temp.filePath("session").toUtf8()))return 4;
   app.setProperty("gswSmokeSettingsDirectory",settings->path());
   QSettings().setValue("updates/automaticCheck",false);
+  if(slice=="recovery-layout"){
+    Evidence report(directory);
+    return recoveryLayout(report,temp)?0:2;
+  }
   AppTheme::apply(app,100,false);
   AppTheme::applyThemeMode(app,theme=="dark"?UiThemeMode::Dark:UiThemeMode::Light,false);
   if(!AppLanguage::initialize(lang))return 4;
@@ -64,6 +69,7 @@ int main(int argc,char **argv){
   else if(slice=="history")histories(e,window);
   else if(slice=="recovery")recovery(e,window);
   else if(slice=="gestures")gestures(e,window,temp);
+  else if(slice=="narrow")gestures(e,window,temp,true);
   else if(slice=="exchange"){
     e.progressTag="exchange";
     e.check(runSpzSmokeTest(window),"real SPZ export/import/reopen and malformed input preserves edits");

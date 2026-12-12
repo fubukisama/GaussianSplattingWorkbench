@@ -91,7 +91,52 @@ inline void shell(Evidence &e,MainWindow &w) {
   }
 }
 
-inline void gestures(Evidence &e,MainWindow &w,QTemporaryDir &temp) {
+inline void narrowTools(Evidence &e,MainWindow &w,QToolBar *bar,QAction *lock) {
+  auto *vp=w.findChild<NativeViewport *>();
+  auto *doc=w.findChild<WorkspaceDocument *>();
+  const auto original=doc->sceneCollectionJson();
+  const auto scale=w.findChild<QAction *>("autoUiScaleAction");
+  if(scale)scale->trigger();
+  w.resize(1050,730);
+  QTest::qWait(360);
+  const auto capture=[&](QAction *a, const QString &key) {
+    auto *button=qobject_cast<QToolButton *>(bar->widgetForAction(a));
+    if(!e.check(button && a->isEnabled() && !a->text().isEmpty() &&
+                !a->toolTip().isEmpty() && button->toolTip()==a->toolTip(),key+"/full tooltip"))return;
+    const bool originalState=a->isChecked();
+    if(button->isVisible()){
+      QTest::mouseClick(button,Qt::LeftButton);
+    }else{
+      auto *more=bar->findChild<QToolButton *>("qt_toolbar_ext_button");
+      if(!e.check(more && more->isVisible(),key+"/overflow available"))return;
+      QTimer action;
+      QObject::connect(&action,&QTimer::timeout,&action,[&]{
+        auto *menu=qobject_cast<QMenu *>(QApplication::activePopupWidget());
+        if(!menu)return;
+        action.stop();
+        if(menu->actions().contains(a)){
+          e.picture(menu,key+"-overflow");
+          QTest::mouseClick(menu,Qt::LeftButton,Qt::NoModifier,menu->actionGeometry(a).center());
+        } else {e.check(false,key+"/overflow contains action");menu->close();}
+      });
+      action.start(120); QTest::mouseClick(more,Qt::LeftButton);
+      if(button->isVisible() && a->isChecked()==originalState)QTest::mouseClick(button,Qt::LeftButton);
+    }
+    e.check(a->isChecked()!=originalState,key+"/state toggled");
+    if(a->isChecked()!=originalState)a->trigger();
+    e.check(a->isChecked()==originalState && doc->sceneCollectionJson()==original,
+            key+"/restored without changing scene");
+  };
+  e.picture(&w,"narrow-loaded");
+  capture(lock,"lock");
+  e.check(!vp->editToolsLocked(),"editor restored");
+  const auto label=QCoreApplication::translate("Workbench","仅选择可见点");
+  QAction *visible=nullptr;
+  for(auto *a:bar->actions())if(a->text()==label)visible=a;
+  if(e.check(visible!=nullptr,"visible selection text"))capture(visible,"visible");
+}
+
+inline void gestures(Evidence &e,MainWindow &w,QTemporaryDir &temp,bool narrowOnly=false) {
   auto *vp=w.findChild<NativeViewport *>();
   auto *doc=w.findChild<WorkspaceDocument *>();
   const auto ply=temp.filePath(QStringLiteral("壱号墳 · 北側 · inspection A · 测量模型 001.ply"));
@@ -113,6 +158,7 @@ inline void gestures(Evidence &e,MainWindow &w,QTemporaryDir &temp) {
   lock->trigger();
   QTest::qWait(180);
   if(!e.check(!vp->editToolsLocked() && vp->hasEditableScene(),"unlocked editing"))return;
+  if(narrowOnly){narrowTools(e,w,tools,lock);return;}
   e.picture(&w,"loaded");
   if (auto *tree=w.findChild<QTreeWidget *>("projectTree")) {
     for(QTreeWidgetItemIterator it(tree);*it;++it) {

@@ -66,10 +66,18 @@ inline void launcher(Evidence &e,QTemporaryDir &temp) {
     }
     if(bitmap)DeleteObject(bitmap);
     if(dc)DeleteDC(dc);
-    PostMessageW(h,WM_COMMAND,IDOK,0);
+    // WM_COMMAND with lParam=0 is a menu notification, not a button
+    // click. Address the real button and keep pumping the Qt event loop.
+    const auto ok=GetDlgItem(h,IDOK);
+    DWORD buttonPid=0;
+    if(ok)GetWindowThreadProcessId(ok,&buttonPid);
+    const bool ownButton=ok && buttonPid==pid && IsChild(h,ok) && IsWindowEnabled(ok);
+    e.check(ownButton && PostMessageW(ok,BM_CLICK,0,0),"click actual owned OK button");
   }
-  e.check(process.waitForFinished(10000) && process.exitStatus()==QProcess::NormalExit &&
-          process.exitCode()==2 && !QFileInfo::exists(temp.filePath("broken/current.json")),
-          "broken installation refused without repair");
+  const bool finished=until([&]{return process.state()==QProcess::NotRunning;},10000);
+  e.check(finished && !IsWindow(h),"launcher error dialog dismissed and process finished");
+  e.check(finished && process.exitStatus()==QProcess::NormalExit && process.exitCode()==2,
+          "invalid installation returns explicit failure");
+  e.check(!QFileInfo::exists(temp.filePath("broken/current.json")),"no installation created");
 }
 } // namespace matrix
