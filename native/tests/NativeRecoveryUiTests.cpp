@@ -49,9 +49,6 @@ bool writeBytes(const QString &path, const QByteArray &data) {
   QFile file(path);
   return file.open(QIODevice::WriteOnly | QIODevice::Truncate) && file.write(data) == data.size();
 }
-QString activeVersion(const QString &root) {
-  return QJsonDocument::fromJson(bytes(QDir(root).filePath("current.json"))).object().value("version").toString();
-}
 void driveConfirmation(QTimer &timer, gsw::NativeRecoveryWindow &window,
     QMessageBox::StandardButton choice, bool &seen) {
   auto deadline = std::make_shared<QElapsedTimer>(); deadline->start();
@@ -96,10 +93,11 @@ private slots:
     QVERIFY(QTest::qWaitForWindowExposed(&window));
     auto *list = window.findChild<QListWidget *>(QStringLiteral("recoveryCandidates"));
     auto *restore = window.findChild<QPushButton *>(QStringLiteral("recoveryRestore"));
+    auto *refresh = window.findChild<QPushButton *>(QStringLiteral("recoveryRefresh"));
     auto *status = window.findChild<QLabel *>(QStringLiteral("recoveryStatus"));
     auto *language = window.findChild<QComboBox *>(QStringLiteral("recoveryLanguage"));
     QVERIFY2(list, "The independent window must expose a real trusted chooser, not an entry-only placeholder");
-    QVERIFY(restore); QVERIFY(status); QVERIFY(language);
+    QVERIFY(restore); QVERIFY(refresh); QVERIFY(status); QVERIFY(language);
     QTRY_COMPARE_WITH_TIMEOUT(list->count(), 1, 10000);
     QCOMPARE(list->item(0)->data(Qt::UserRole).toString(), QStringLiteral("fixture-a"));
     QTest::mouseClick(list->viewport(), Qt::LeftButton, Qt::NoModifier, list->visualItemRect(list->item(0)).center());
@@ -159,13 +157,24 @@ private slots:
     QCOMPARE(bytes(QDir(root).filePath(".update-trust-anchor")), anchorBefore);
     QVERIFY(writeBytes(sourcePath, originalSource));
 
+    const auto backupDir = QDir(root).filePath("updates/pointer-backups");
+    const auto backupsBefore = hashes(backupDir);
     bool confirmedGood = false;
     QTimer goodTimer; driveConfirmation(goodTimer, window, QMessageBox::Yes, confirmedGood);
     QTest::mouseClick(restore, Qt::LeftButton);
     QTRY_VERIFY_WITH_TIMEOUT(confirmedGood, 5000);
-    QTRY_COMPARE_WITH_TIMEOUT(activeVersion(root), QStringLiteral("fixture-a"), 15000);
-    QTRY_VERIFY(status->text().contains("next launch"));
+    // Poll the chooser, not current.json: a QFile reader can deny the
+    // helper's atomic replacement on Windows while restoration is in flight.
+    QTRY_VERIFY_WITH_TIMEOUT(refresh->isEnabled(), 15000);
+    QVERIFY2(status->text().contains("next launch"), qPrintable(status->text()));
     const auto current = QJsonDocument::fromJson(bytes(pointerPath)).object();
+    QCOMPARE(current.value("version").toString(), QStringLiteral("fixture-a"));
+    QVERIFY(QDir(root).entryList({"current.json.new-*"}, QDir::Files | QDir::Hidden).isEmpty());
+    auto backupsAfter = hashes(backupDir);
+    for (auto it = backupsBefore.cbegin(); it != backupsBefore.cend(); ++it)
+      QCOMPARE(backupsAfter.take(it.key()), it.value());
+    QCOMPARE(backupsAfter.size(), 1);
+    QCOMPARE(bytes(QDir(backupDir).filePath(backupsAfter.firstKey())), malformed);
     const auto exe = QDir(root).filePath(QString::fromLatin1("versions/fixture-a/bin/Gaussian Scene Workbench.exe"));
     QCOMPARE(current.value("executableSha256").toString(), QString::fromLatin1(
         QCryptographicHash::hash(bytes(exe), QCryptographicHash::Sha256).toHex()));

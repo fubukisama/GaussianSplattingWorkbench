@@ -328,7 +328,7 @@ bool frameRatePresentationControls(MainWindow &window, NativeViewport &viewport,
     }
     return false;
   };
-  enum class CadenceLayout { Full, Narrow, FpsOnly, DetailsOnly };
+  enum class CadenceLayout { Full, Narrow, FpsOnly, Transition, DetailsOnly };
   const auto exerciseLayout = [&](const QString &layout, CadenceLayout expected) {
     for (const auto &locale : locales) {
       const Snapshot before(document, viewport);
@@ -345,14 +345,18 @@ bool frameRatePresentationControls(MainWindow &window, NativeViewport &viewport,
       const QFontMetrics font(status->font());
       const int fpsWidth = font.horizontalAdvance(abbreviated);
       const int fullWidth = font.horizontalAdvance(performance);
-      const bool textFits = expected == CadenceLayout::Full
-          ? status->text().contains(performance)
-          : expected == CadenceLayout::DetailsOnly
-              ? status->width() < fpsWidth && status->text().isEmpty() && details->isVisible()
-              : expected == CadenceLayout::FpsOnly
-                  ? fpsWidth <= status->width() && status->width() < fullWidth &&
-                        status->text() == abbreviated
-                  : fpsWidth <= status->width() && status->text().contains(abbreviated);
+      const int available = status->width();
+      const bool detailsOnly = available < fpsWidth && status->text().isEmpty() && details->isVisible();
+      const bool fpsOnly = fpsWidth <= available && available < fullWidth && status->text() == abbreviated;
+      const bool complete = fullWidth <= available && status->text().contains(performance);
+      bool textFits = false;
+      switch (expected) {
+        case CadenceLayout::Full: textFits = complete; break;
+        case CadenceLayout::Narrow: textFits = fpsOnly || complete; break;
+        case CadenceLayout::FpsOnly: textFits = fpsOnly; break;
+        case CadenceLayout::Transition: textFits = detailsOnly || fpsOnly || complete; break;
+        case CadenceLayout::DetailsOnly: textFits = available == 35 && detailsOnly; break;
+      }
       qInfo() << "VIEWPORT_FPS_LAYOUT" << locale << theme << layout
               << "viewport/label widths" << viewport.width() << status->width()
               << "abbreviated/full text widths" << fpsWidth << fullWidth
@@ -411,7 +415,12 @@ bool frameRatePresentationControls(MainWindow &window, NativeViewport &viewport,
   const bool narrowGood = originalWidthGood && check(wanted < 257 && constrainWidth(wanted),
       "also exercise the more constrained FPS-only layout") &&
       exerciseLayout(QStringLiteral("narrow"), CadenceLayout::FpsOnly) &&
-      check(constrainWidth(reserved + 35), "reproduce the original 35 px text budget") &&
+      check(constrainWidth(170), "exercise the original transition width across locales") &&
+      exerciseLayout(QStringLiteral("transition-170"), CadenceLayout::Transition) &&
+      // At smaller widths the top-right controls no longer overlap the footer.
+      // Use the actual left inset and its matching outer margin; do not carry
+      // over the previous language's navigation reservation from 257 px.
+      check(constrainWidth(status->x() + details->x() + 35), "reproduce the original 35 px text budget") &&
       exerciseLayout(QStringLiteral("details-only"), CadenceLayout::DetailsOnly);
   viewport.setMinimumWidth(originalMinimum);
   viewport.setMaximumWidth(originalMaximum);

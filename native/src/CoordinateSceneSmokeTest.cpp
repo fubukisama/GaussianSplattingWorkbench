@@ -25,6 +25,7 @@
 #include <QLineF>
 #include <QMouseEvent>
 #include <QPointer>
+#include <QScopedValueRollback>
 #include <QSignalBlocker>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -178,11 +179,11 @@ struct Footprint {
   QRect bounds;
 };
 
-Footprint footprint(const QImage &image, bool cyan, bool fullWidth = false,
+Footprint footprint(const QImage &image, bool cyan, bool fullFrame = false,
                     bool allowPastels = false) {
   Footprint result;
-  for (int y = 110; y < image.height() - 100; ++y) {
-    for (int x = fullWidth ? 0 : 100; x < image.width() - (fullWidth ? 0 : 150); ++x) {
+  for (int y = fullFrame ? 0 : 110; y < image.height() - (fullFrame ? 0 : 100); ++y) {
+    for (int x = fullFrame ? 0 : 100; x < image.width() - (fullFrame ? 0 : 150); ++x) {
       const auto c = image.pixelColor(x, y);
       const int other = cyan ? c.green() : c.red();
       const int rejected = cyan ? c.red() : c.green();
@@ -621,12 +622,34 @@ bool runCoordinateSceneSmokeTest(NativeViewport &viewport) {
     const bool pointCoverage = kind == QStringLiteral("points");
     const auto firstPatch = footprint(matrixBefore, false, false, pointCoverage);
     const auto secondPatch = footprint(matrixBefore, true, false, pointCoverage);
-    const auto fullFirstPatch = footprint(matrixBefore, false, true, pointCoverage);
-    const auto fullSecondPatch = footprint(matrixBefore, true, true, pointCoverage);
+    // A translucent navigation button over the red grid can have the exact
+    // colour of an antialiased point. Render the same scene without the HUD
+    // instead of masking the button: real geometry behind it still counts.
+    QImage geometry;
+    {
+      QScopedValueRollback<bool> capture(viewport.mCapturingProcessingReferenceImage, true);
+      geometry = viewport.grabFramebuffer();
+    }
+    if (!check(!geometry.isNull() && geometry.size() == matrixBefore.size(),
+               "full scene capture retains the visible framebuffer size")) return false;
+    const auto fullFirstPatch = footprint(geometry, false, true, pointCoverage);
+    const auto fullSecondPatch = footprint(geometry, true, true, pointCoverage);
     const QRect matrixRoi(100, 110, matrixBefore.width() - 250, matrixBefore.height() - 210);
-    check(matrixRoi.adjusted(2, 2, -2, -2).contains(fullFirstPatch.bounds) &&
-          matrixRoi.adjusted(2, 2, -2, -2).contains(fullSecondPatch.bounds),
+    const auto contained = [&](const Footprint &patch) {
+      return patch.pixels > 100 && matrixRoi.adjusted(2, 2, -2, -2).contains(patch.bounds);
+    };
+    check(contained(fullFirstPatch) && contained(fullSecondPatch),
           "entire colored matrix fixtures fit inside the measurement region without boundary clipping");
+    check(firstPatch.pixels == fullFirstPatch.pixels && firstPatch.bounds == fullFirstPatch.bounds &&
+          secondPatch.pixels == fullSecondPatch.pixels && secondPatch.bounds == fullSecondPatch.bounds,
+          "both scene markers agree with the normal visible measurement");
+    // One extra sample in either margin must still fail, even under the HUD.
+    QImage spill = geometry;
+    spill.setPixelColor(spill.width() - 20, spill.height() / 2, Qt::magenta);
+    spill.setPixelColor(20, spill.height() / 2, Qt::cyan);
+    check(!contained(footprint(spill, false, true, pointCoverage)) &&
+          !contained(footprint(spill, true, true, pointCoverage)),
+          "a single outlying sample of either colour fails the full-frame guard");
     const double matrixWidthRatio = firstPatch.bounds.width() > 0
         ? static_cast<double>(secondPatch.bounds.width()) / firstPatch.bounds.width() : -1.0;
     qInfo() << "COORDINATE_SCENE capability matrix:" << kind << "pixels" << firstPatch.pixels << secondPatch.pixels
@@ -655,6 +678,7 @@ bool runCoordinateSceneSmokeTest(NativeViewport &viewport) {
           changedBodyFraction(matrixBefore, matrixAfter) < 0.002 && viewport.referencePlaneDescription() == matrixDescription,
           "point, 3DGS and 2DGS active switches preserve both rendered models and the shared reference grid");
     if (!evidence.isEmpty()) check(matrixBefore.save(QDir(evidence).filePath(originalLanguage + "-" + kind + "-before.png")) &&
+                                  geometry.save(QDir(evidence).filePath(originalLanguage + "-" + kind + "-geometry.png")) &&
                                   matrixAfter.save(QDir(evidence).filePath(originalLanguage + "-" + kind + "-after.png")),
                                   "capability-matrix framebuffer evidence is saved");
     viewport.setSceneObjects({}, {});
