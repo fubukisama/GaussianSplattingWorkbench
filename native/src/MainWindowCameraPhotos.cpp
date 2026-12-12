@@ -114,7 +114,7 @@ void MainWindow::addCalibratedPhotoMenu(QMenu *cameraMenu) {
   menu->addSeparator();
   auto *whole = add("calibratedPhotoWholeReferenceAction", AppLanguage::source("整张场景参考照片"));
   auto *strict = add("calibratedPhotoStrictSurfaceAction", AppLanguage::source("严格表面投影"));
-  AppLanguage::bind(whole, "toolTip", AppLanguage::source("在场景中显示有边界的完整照片。没有可靠深度的区域仅用于视觉对照，不用于测量。"));
+  AppLanguage::bind(whole, "toolTip", AppLanguage::source("按原比例显示整张标定照片，默认不透明度为 100%。转动视角可自动换片。需要与模型表面对齐时，请选严格表面投影。"));
   AppLanguage::bind(strict, "toolTip", AppLanguage::source("只在两种视角均可见且有可靠深度的位置叠加照片。没有重合时仅在一旁预览，不改变视角。"));
   auto *modes = new QActionGroup(menu);
   modes->addAction(whole);
@@ -146,7 +146,7 @@ void MainWindow::addCalibratedPhotoMenu(QMenu *cameraMenu) {
     action->setObjectName(QStringLiteral("calibratedPhotoOpacity%1Action").arg(percent));
     action->setData(percent);
     levels->addAction(action);
-    action->setChecked(percent == 50);
+    action->setChecked(percent == mViewport->calibratedPhotoOpacity());
   }
   connect(levels, &QActionGroup::triggered, menu, [this](QAction *action) {
     mViewport->setCalibratedPhotoOpacity(action->data().toInt());

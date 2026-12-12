@@ -153,6 +153,7 @@ public:
   void setCalibratedPhotoInFront(bool enabled);
   void setCalibratedPhotoLocked(bool locked);
   void setCalibratedPhotoOpacity(int percent);
+  [[nodiscard]] int calibratedPhotoOpacity() const { return mCalibratedPhotoOpacity; }
   void setCameraPhotoDataset(const QString &root, const QString &inputIdentity);
   void setCameraPhotoReview(const QJsonObject &report, const QString &taskCameraIdentity = {});
   [[nodiscard]] QString cameraInputDataIdentity() const;
@@ -744,10 +745,8 @@ private:
     QMatrix4x4 captureView;
     QMatrix4x4 captureProjection;
     QMatrix4x4 inverseViewProjection;
-    // Unmeasured background: screen NDC -> photo NDC, in homogeneous coordinates.
-    QMatrix4x4 screenToReference;
-    QVector3D referenceClipZ;
-    bool referenceValid = false;
+    // Device pixels from the top left. Empty only for strict 3D projection.
+    QRect wholePhoto;
     bool hasDepth = false;
     QSize captureRaster;
     bool sameOpticalCenter = false;
@@ -947,7 +946,8 @@ private:
   bool mCalibratedPhotoNavigationQueued = false;
   bool mCalibratedPhotoReadBusy = false;
   bool mCalibratedPhotoKeyUnavailable = false;
-  int mCalibratedPhotoOpacity = 50;
+  int mCalibratedPhotoOpacity = 100;
+  QRectF mFrontPhotoBounds; // Last displayed free-view image, in logical pixels.
   qsizetype mCalibratedPhotoIndex = -1;
   QString mCalibratedPhotoRequestedKey;
   // Last view used to choose an image, never a view to apply or restore.

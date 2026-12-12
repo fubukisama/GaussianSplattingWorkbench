@@ -108,7 +108,7 @@
   "叠在模型前方": {"zh_CN":"叠在模型前方","en_US":"Show In Front of Model","ja_JP":"モデルの手前に表示"},
   "整张场景参考照片": {"zh_CN":"整张场景参考照片","en_US":"Whole Photo in Scene","ja_JP":"シーンに写真全体を表示"},
   "严格表面投影": {"zh_CN":"严格表面投影","en_US":"Strict Surface Projection","ja_JP":"厳密な表面投影"},
-  "在场景中显示有边界的完整照片。没有可靠深度的区域仅用于视觉对照，不用于测量。": {"zh_CN":"在场景中显示有边界的完整照片。没有可靠深度的区域仅用于视觉对照，不用于测量。","en_US":"Show the whole photo with a visible boundary in the scene. Areas without reliable depth are for visual comparison, not measurement.","ja_JP":"写真の輪郭を含めてシーン内に表示します。信頼できる深度がない領域は目視比較専用で、計測には使えません。"},
+  "按原比例显示整张标定照片，默认不透明度为 100%。转动视角可自动换片。需要与模型表面对齐时，请选严格表面投影。": {"zh_CN":"按原比例显示整张标定照片，默认不透明度为 100%。转动视角可自动换片。需要与模型表面对齐时，请选严格表面投影。","en_US":"Display the entire calibrated photo at its original aspect ratio and 100% opacity by default. Orbit to switch photos automatically. For alignment with the model, choose Strict Surface Projection.","ja_JP":"較正済みの写真全体を元の縦横比で表示します。既定の不透明度は 100% です。視点を回転すると写真が自動で切り替わります。モデル表面に合わせるには「厳密な表面投影」を選びます。"},
   "显示照片": {"zh_CN":"显示照片","en_US":"Show Images","ja_JP":"写真を表示"},
   "显示照片（Ctrl+Shift+I）\n单击开关照片；箭头选择显示方式。严格表面投影没有重合时仅在一旁预览，不移动视角。": {"zh_CN":"显示照片（Ctrl+Shift+I）\n单击开关照片；箭头选择显示方式。严格表面投影没有重合时仅在一旁预览，不移动视角。","en_US":"Show Images (Ctrl+Shift+I)\nClick to toggle photos; use the arrow to choose a mode. In strict mode, show a separate preview if nothing overlaps, without moving the view.","ja_JP":"写真を表示（Ctrl+Shift+I）\nクリックで写真を切り替え、矢印で表示方法を選びます。厳密な表面投影で重なる領域がない場合は、視点を変えずに別枠でプレビューします。"},
   "场景参考照片 · %1": {"zh_CN":"场景参考照片 · %1","en_US":"Scene Photo Reference · %1","ja_JP":"シーンの参照写真 · %1"},

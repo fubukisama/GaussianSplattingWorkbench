@@ -24,6 +24,8 @@ namespace gsw::orbitqa {
 
 inline constexpr int count = 24;
 inline constexpr int raster = 512;
+// One lower-ring portrait exercises a different aspect ratio and intrinsics.
+inline constexpr int photoHeight(int i) { return i == 3 ? 640 : raster; }
 inline constexpr int focal = 530;
 inline constexpr double radius = 4.5;
 inline constexpr double pi = 3.14159265358979323846;
@@ -61,7 +63,7 @@ inline QPointF project(int i, QVector3D world) {
   const auto d = world - c.eye;
   const double f = focal / double(QVector3D::dotProduct(d,c.forward));
   return {raster*.5 + f*QVector3D::dotProduct(d,c.right),
-          raster*.5 + f*QVector3D::dotProduct(d,c.down)};
+          photoHeight(i)*.5 + f*QVector3D::dotProduct(d,c.down)};
 }
 
 struct Board {
@@ -100,13 +102,14 @@ struct Board {
       for (double value : {ch*ca, sh*ca, sh*sa, -ch*sa, 0., 0., radius}) {
         poses += ' '; poses += QByteArray::number(value,'g',17);
       }
-      poses += " 91 "; poses += file.toUtf8(); poses += '\n';
+      poses += (i==3 ? " 92 " : " 91 "); poses += file.toUtf8(); poses += '\n';
       // A surveyed tie point on the top face visible from both camera rings.
       const auto uv=project(i,marker());
       poses += QByteArray::number(uv.x(),'g',12)+' '+QByteArray::number(uv.y(),'g',12)+" 1\n";
       tracks += ' '; tracks += QByteArray::number(3+7*i); tracks += " 0";
     }
-    return put(QStringLiteral("sparse/0/cameras.txt"),"91 PINHOLE 512 512 530 530 256 256\n") &&
+    return put(QStringLiteral("sparse/0/cameras.txt"),
+               "91 PINHOLE 512 512 530 530 256 256\n92 PINHOLE 512 640 530 530 256 320\n") &&
            put(QStringLiteral("sparse/0/images.txt"),poses) &&
            put(QStringLiteral("sparse/0/points3D.txt"),"1 0.32 -0.27 0.52 247 16 210 0.0"+tracks+'\n') &&
            put(QStringLiteral("source/metadata_manifest.json"),
@@ -124,21 +127,21 @@ inline Board makeBoard(bool volume) {
     const auto cam=camera(i);
     QJsonArray rotation;
     for (int k=0;k<3;++k) rotation.append(QJsonArray{cam.right[k],cam.down[k],cam.forward[k]});
-    board.cameras.append(QJsonObject{{"id",i},{"img_name",name(i)},{"width",raster},{"height",raster},
+    board.cameras.append(QJsonObject{{"id",i},{"img_name",name(i)},{"width",raster},{"height",photoHeight(i)},
       {"fx",focal},{"fy",focal},{"position",QJsonArray{cam.eye.x(),cam.eye.y(),cam.eye.z()}},
       {"rotation",rotation}});
     auto &img=board.photos[i];
-    img=QImage(raster,raster,QImage::Format_RGB32);
+    img=QImage(raster,photoHeight(i),QImage::Format_RGB32);
     img.fill(background());
     QPainter paint(&img);
     paint.setRenderHint(QPainter::Antialiasing);
     // The outer frame and surrounding field have no corresponding splats.
     paint.setPen(QPen(QColor(229,239,246),3));
-    paint.drawRect(QRectF(12,12,raster-24,raster-24));
+    paint.drawRect(QRectF(12,12,raster-24,img.height()-24));
     paint.fillRect(0,0,32,32,badge(i));
     // Repeat the source ID away from cropped corners in the free viewport.
     paint.fillRect(244,44,24,18,badge(i));
-    paint.fillRect(244,450,24,18,badge(i));
+    paint.fillRect(244,img.height()-62,24,18,badge(i));
     paint.setPen(Qt::NoPen);
     paint.setBrush(disk);
     QPolygonF rim;

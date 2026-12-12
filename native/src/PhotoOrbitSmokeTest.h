@@ -109,7 +109,8 @@ inline bool runOrbitCase(const QDir &out,bool volume) {
   auto *show=action("showCalibratedPhotoAction"),*lock=action("lockCalibratedPhotoAction");
   auto *front=action("calibratedPhotoFrontAction"),*rear=action("calibratedPhotoBehindAction");
   auto *gallery=action("cameraPhotoListAction"),*opaque=action("calibratedPhotoOpacity100Action");
-  if(!check(v && list && preview && locate && show && lock && front && rear && gallery && opaque &&
+  auto *whole=action("calibratedPhotoWholeReferenceAction"),*strict=action("calibratedPhotoStrictSurfaceAction");
+  if(!check(v && list && preview && locate && show && lock && front && rear && gallery && opaque && whole && strict &&
       window.openProjectFile(file) && until([&]{return v->cameraCount()==count && show->isEnabled() &&
           v->gaussianRenderingAvailable();}),"reopen 24 cameras in actual main window"))return false;
   if(!list->isVisible()) gallery->trigger();
@@ -157,7 +158,10 @@ inline bool runOrbitCase(const QDir &out,bool volume) {
         if(frame.pixel(x,y)==target && ++hits>=15)return true;
     return false;
   };
-  front->trigger();opaque->trigger();
+  if(!check(front->isChecked() && whole->isChecked(),"whole photo is in front by default"))return false;
+  std::fprintf(stderr,"ORBIT_QA %s DEFAULT opaque=%d\n",qPrintable(backend),int(opaque->isChecked()));
+  // Only the negative control needs this; exercise the product's real default.
+  if(!opaque->isChecked())opaque->trigger();
   if(!check(choose(12),"choose upper capture by full name"))return false;
   locate->click();
   show->setChecked(true);
@@ -178,6 +182,15 @@ inline bool runOrbitCase(const QDir &out,bool volume) {
   send(QEvent::MouseButtonRelease,center+QPointF(15,7),Qt::MiddleButton);
   const auto moved=snapshot();
   const auto f=v->grabFramebuffer();
+  v->setShowCameras(true);
+  v->setShowObservationTrackball(true);
+  if(!save("decorated",v->grabFramebuffer()))return false;
+  v->setShowCameras(false);
+  v->setShowObservationTrackball(false);
+  strict->trigger();
+  if(!check(strict->isChecked() && save("strict",v->grabFramebuffer()) &&
+            snapshot()==moved,"strict projection at the same moved pose"))return false;
+  whole->trigger();
   rear->trigger();
   const auto behind=v->grabFramebuffer();
   const bool held=lock->isChecked() && dockReady(12) && moved!=start && moved==snapshot();
@@ -212,7 +225,8 @@ inline bool runOrbitCase(const QDir &out,bool volume) {
   const int idx=otherCamera();
   const bool stable=dragPose!=initial && dragPose==snapshot();
   const auto heldFrame=v->grabFramebuffer();
-  const bool saved=save("held",heldFrame) && save("dock",preview->pixmap().toImage());
+  const bool saved=save("held",heldFrame) && save("dock",preview->pixmap().toImage()) &&
+                   idx>=0 && idx<count && save("held-source",board.photos[idx]);
   send(QEvent::MouseButtonRelease,center+QPointF(94,1));
   if(!saved)return false;
   std::fprintf(stderr,"ORBIT_QA %s FOLLOW before=12 after=%d stable=%d\n",qPrintable(backend),idx,int(stable));
@@ -223,6 +237,11 @@ inline bool runOrbitCase(const QDir &out,bool volume) {
   const bool manual=located && until([&]{return dockReady(3) && hasPatch(v->grabFramebuffer()) &&
                                            imageIdVisible(v->grabFramebuffer(),3);});
   const bool lower=check(manual && save("lower",v->grabFramebuffer()),"explicit lower-ring pose and photo");
+  if(!lower)return false;
+  lock->setChecked(true);
+  QApplication::sendEvent(v,&wheel);
+  if(!check(save("portrait",v->grabFramebuffer()) && save("portrait-source",board.photos[3]) &&
+            dockReady(3),"portrait capture in free view"))return false;
   const int a=exposedBackground(f),b=exposedBackground(behind),c=exposedBackground(heldFrame);
   std::fprintf(stderr,"ORBIT_QA %s GAPS front=%d rear=%d held=%d\n",qPrintable(backend),a,b,c);
   const bool backdrop=check(std::min({a,b,c})>=0 && std::max({a,b,c})<=20,

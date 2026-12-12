@@ -56,6 +56,7 @@
 #include <QToolButton>
 #include <QVector2D>
 #include <QVector4D>
+#include <QRegion>
 #include <QWheelEvent>
 #include <QtConcurrent>
 
@@ -501,7 +502,6 @@ struct NativeViewport::PhotoOverlayGpu {
     QString sourceId;
     QList<CoverageLayer> layers;
     bool sameOpticalCenter;
-    bool wholeReference;
     bool operator==(const CoverageFrame &) const = default;
   };
   QOpenGLShaderProgram compositor;
@@ -2522,6 +2522,7 @@ QString NativeViewport::calibratedPhotoKey(const qsizetype index) const {
 }
 
 void NativeViewport::invalidateCalibratedPhoto() {
+  mFrontPhotoBounds = {};
   ++*mCalibratedPhotoEpoch;
   mCalibratedPhotoRead = {};
   mRequestedPhotoIndex = -1;
@@ -2842,7 +2843,7 @@ float NativeViewport::observationTrackballRadius() const {
 }
 
 int NativeViewport::observationTrackballAxisAt(const QPointF &position) const {
-  if (!observationTrackballVisible()) return -1;
+  if (!observationTrackballVisible() || mFrontPhotoBounds.contains(position)) return -1;
   const QPointF center(width() * 0.5, height() * 0.5);
   const float radius = observationTrackballRadius();
   if (QLineF(center, position).length() < radius * 0.2F) return -1;
@@ -4420,6 +4421,7 @@ void NativeViewport::noteRenderDiagnosticDraw(const char *name, const qint64 cou
 
 void NativeViewport::paintGL() {
   if (!isVisible() || window()->isMinimized()) { updateFrameRefreshPolicy(); return; }
+  mFrontPhotoBounds = {};
   if (!mCapturingProcessingReferenceImage) {
     QScopedValueRollback<std::shared_ptr<SceneState>> previewScope(mScene,
         mProcessingScene ? mProcessingScene : mScene);
@@ -4570,7 +4572,7 @@ void NativeViewport::paintGL() {
   const bool photoRequested = !mCapturingProcessingReferenceImage && calibratedPhotoReady();
   auto photo = photoRequested ? calibratedPhotoFrame(viewProjection) : std::nullopt;
   if (photo && !prepareCalibratedPhotoTexture()) photo.reset();
-  const bool geometryPreparedForPhoto = photo && !photo->sameOpticalCenter;
+  const bool geometryPreparedForPhoto = photo && photo->wholePhoto.isEmpty() && !photo->sameOpticalCenter;
   QList<std::shared_ptr<SceneState>> prepared;
   if (geometryPreparedForPhoto) {
     for (const auto &state : ordered)
@@ -4578,7 +4580,7 @@ void NativeViewport::paintGL() {
         if (prepareSceneGeometry(view, projection)) prepared.append(state);
       });
     photo->hasDepth = renderCalibratedPhotoDepth(*photo, view, projection, prepared, raster);
-    if (!photo->hasDepth && !photo->referenceValid) photo.reset();
+    if (!photo->hasDepth) photo.reset();
   }
   if (!mCapturingProcessingReferenceImage) {
     mCalibratedPhotoProjectionUnavailable = photoRequested && !photo;
@@ -4598,7 +4600,14 @@ void NativeViewport::paintGL() {
                                   renderDiagnosticMetadata());
     });
   }
-  if (photo && mCalibratedPhotoInFront) drawCalibratedPhoto(*photo, raster);
+  if (photo && mCalibratedPhotoInFront) {
+    drawCalibratedPhoto(*photo, raster);
+    if (!photo->wholePhoto.isEmpty() && !mCalibratedPhotoProjectionUnavailable &&
+        !(mCameraViewActive && photo->sameOpticalCenter)) {
+      const QRect &r = photo->wholePhoto;
+      mFrontPhotoBounds = QRectF(r.x()/dpr, r.y()/dpr, r.width()/dpr, r.height()/dpr);
+    }
+  }
 
   // Selection is an annotation, never a scene-depth occluder. In particular,
   // transparent Gaussian/surfel fragments must not be rejected by a bound's
@@ -4615,11 +4624,21 @@ void NativeViewport::paintGL() {
 
   QPainter painter(this);
   painter.setRenderHint(QPainter::Antialiasing, true);
+  // An intact foreground photo takes precedence over the camera cards and
+  // orbit glass. Keep the surrounding navigation aids and their hit regions.
+  painter.save();
+  if (!mFrontPhotoBounds.isEmpty()) {
+    painter.setClipRegion(QRegion(rect()).subtracted(QRegion(mFrontPhotoBounds.toAlignedRect())));
+    painter.setBrush(Qt::NoBrush);
+    painter.setPen(QPen(themeInk(QColor(201, 209, 218), QColor(92, 102, 114)), 1.0));
+    painter.drawRect(mFrontPhotoBounds.adjusted(-0.5, -0.5, 0.5, 0.5));
+  }
   drawCameraTrajectory(painter, modelViewProjection);
+  painter.restore();
   drawSelectionGesture(painter);
   drawModelSelection(painter, modelViewProjection);
   drawModelTransformGizmo(painter);
-  drawObservationTrackball(painter);
+  if (mFrontPhotoBounds.isEmpty()) drawObservationTrackball(painter);
 
   if (!mCapturingProcessingReferenceImage) {
     drawOverlay(painter);
@@ -9825,7 +9844,7 @@ QList<NativeViewport::ProjectedCameraCard> NativeViewport::projectCameraCards(
 }
 
 qsizetype NativeViewport::cameraCardAt(const QPointF &position) const {
-  if (!mShowCameras || !mScene->visible || !camerasAvailable()) return -1;
+  if (!mShowCameras || !mScene->visible || !camerasAvailable() || mFrontPhotoBounds.contains(position)) return -1;
   const auto cards = projectCameraCards(viewProjectionMatrix() * modelMatrix());
   if (mShowCameraLabels) {
     for (const auto &label : placeCameraLabels(cards))
@@ -10153,36 +10172,34 @@ std::optional<NativeViewport::PhotoProjectionFrame> NativeViewport::calibratedPh
   // without geometry: depth cancels. A translated/orthographic view cannot.
   frame.sameOpticalCenter = !mOrthographic &&
       (cameraPosition() - eye).length() <= std::max(1.e-7F, radius * 1.e-5F);
-  // A single projective plane fills unobserved background only. Build it
-  // from camera rays, not near-one NDC depths, to retain long-range precision.
-  if (!frame.sameOpticalCenter && !mCalibratedPhotoStrictSurface) {
-    const auto &p = frame.captureProjection;
-    if (!(p(0,0) > 0.F && p(1,1) > 0.F)) return std::nullopt;
-    // For a camera looking along -Z, unproject the two image coordinates at
-    // unit depth, including the principal point and skew. Keeping 1/depth
-    // in W preserves projective interpolation and ordinary viewport clipping.
-    QMatrix4x4 ray;
-    const auto y = QVector4D(0.F, 1.F, p(1,2), 0.F) / p(1,1);
-    ray.setRow(0, (QVector4D(1.F, 0.F, p(0,2), 0.F) - p(0,1) * y) / p(0,0));
-    ray.setRow(1, y);
-    ray.setRow(2, QVector4D(0.F, 0.F, -1.F, 0.F));
-    const float centerDepth = QVector3D::dotProduct(model.map(mScene->mSceneCenter) - eye, forward);
-    const float depth = std::clamp(centerDepth > 0.F && std::isfinite(centerDepth) ? centerDepth :
-        nearPlane + (farPlane - nearPlane) * .5F, nearPlane, farPlane);
-    // Columns are the two image axes and the optical ray at image NDC (0,0).
-    // Homogeneous scale is inverse optical depth, independent of scene units.
-    ray.setRow(3, QVector4D(0.F, 0.F, 1.F / depth, 0.F));
-    const auto clip = viewProjection * frame.captureView.inverted(&invertible) * ray;
-    if (invertible && finiteMatrix(clip)) {
-      QMatrix4x4 plane;
-      plane.setRow(0, clip.row(0));
-      plane.setRow(1, clip.row(1));
-      plane.setRow(2, clip.row(3));
-      frame.referenceClipZ = clip.row(2).toVector3D();
-      frame.screenToReference = plane.inverted(&invertible);
-      // Edge-on photographs can still contribute mutually visible samples.
-      frame.referenceValid = invertible && finiteMatrix(frame.screenToReference);
+  if (!mCalibratedPhotoStrictSurface) {
+    // The reference is a photograph, not a texture on reconstructed geometry.
+    // Frame it once in physical pixels; rotate the view to change the source,
+    // never to shear the source or expose a different face of the model.
+    const qreal dpr = devicePixelRatioF();
+    const QSize canvas(qRound(width()*dpr), qRound(height()*dpr));
+    if (canvas.isEmpty() || frame.captureRaster.isEmpty()) return std::nullopt;
+    QRect available(QPoint(), canvas);
+    if (!(mCameraViewActive && frame.sameOpticalCenter)) {
+      // Reserve room for navigation and captions. Zoom around the scene's
+      // ordinary framing distance, keeping even a distant photo readable.
+      const int side = std::min(canvas.width()/6, qRound(96*dpr));
+      const int top = std::min(canvas.height()/5, qRound(96*dpr));
+      const int bottom = std::min(canvas.height()/9, qRound(48*dpr));
+      available.adjust(side, top, -side, -bottom);
+      const float home = std::max(2.8F * transformedSceneRadius(), 0.1F);
+      const float ratio = home / std::max(home, mDistance);
+      const QSize scaled = available.size() * (0.45 + 0.55 * std::sqrt(ratio));
+      const QPoint center = available.center();
+      available.setSize(scaled.expandedTo(QSize(1,1)));
+      available.moveCenter(center);
     }
+    // At the explicit camera keep its calibrated full-height framing when
+    // it fits. A narrower window letterboxes rather than cutting off edges.
+    const QSize size = frame.captureRaster.scaled(available.size(), Qt::KeepAspectRatio)
+                           .expandedTo(QSize(1,1));
+    frame.wholePhoto = QRect(available.topLeft() + QPoint((available.width()-size.width())/2,
+                                                         (available.height()-size.height())/2), size);
   }
   return frame;
 }
@@ -10214,10 +10231,8 @@ uniform vec4 clipToWorldW;
 uniform vec2 captureDepthFactors;
 uniform float captureFocalPixels;
 uniform bool sameEye;
-uniform bool referenceLayer;
 uniform bool hasDepth;
-uniform mat4 screenToReference;
-uniform vec3 referenceClipZ;
+uniform vec4 photoRect;
 uniform float opacity;
 out vec4 color;
 float supportedDepth(sampler2D primary, sampler2D seed, sampler2D support, bool hasWeak, vec2 at) {
@@ -10234,61 +10249,17 @@ void writePhoto(vec2 at) {
   if (!(a > 0.0)) discard;
   color = vec4(p.rgb * a, a);
 }
-// A change of viewpoint can uncover a strip behind a foreground silhouette.
-// On a uniform backdrop only, use a real uncovered texel when two neighbouring
-// directions agree. Never stretch a patterned edge or copy a foreground
-// texel; ambiguous regions remain transparent. Not used for strict projection.
-bool backdropSample(inout vec2 at) {
-  const vec2 offsets[8] = vec2[8](vec2(1,0),vec2(.707,.707),vec2(0,1),vec2(-.707,.707),
-      vec2(-1,0),vec2(-.707,-.707),vec2(0,-1),vec2(.707,-.707));
-  vec2 texel = 1.0 / vec2(textureSize(picture, 0));
-  vec2 probe = vec2(texel.x, -texel.y) * 2.0;
-  for (int ring = 0; ring < 6; ++ring) {
-    float radius = exp2(float(ring)) / 256.0;
-    bool have = false;
-    vec3 last = vec3(0);
-    for (int i=0; i<=8; ++i) {
-      vec2 pos = at + radius * offsets[i%8];
-      if (any(lessThan(pos, 3.0 * texel)) || any(greaterThan(pos, 1.0 - 3.0 * texel)) ||
-          supportedDepth(captureDepth, captureWeakSeed, captureWeakSupport, captureHasWeak, pos) != -1.0) {
-        have = false;
-        continue;
-      }
-      vec2 coord = vec2(pos.x, 1.0-pos.y);
-      vec4 px = textureLod(picture, coord, 0.0);
-      if (px.a < .999 || any(greaterThan(abs(px - textureLod(picture, coord+probe, 0.0)), vec4(.025))) ||
-          any(greaterThan(abs(px - textureLod(picture, coord-probe, 0.0)), vec4(.025)))) {
-        have = false;
-        continue;
-      }
-      if (have && all(lessThan(abs(px.rgb - last), vec3(.025)))) {
-        at = pos;
-        return true;
-      }
-      have = true;
-      last = px.rgb;
-    }
-  }
-  return false;
-}
 void main() {
-  // Gather at a viewport pixel, never interpolate across a foreground edge.
-  // -2 is a different object occluding the active one; -1 is empty space.
-  float mark = sameEye ? 0.99 : -1.0;
-  if (hasDepth)
-    mark = supportedDepth(viewportDepth, viewportWeakSeed, viewportWeakSupport, viewportHasWeak, uv);
-  if (referenceLayer && mark == -1.0) {
-    vec3 ray = (screenToReference * vec4(uv * 2.0 - 1.0, 1.0, 0.0)).xyz;
-    if (!(ray.z > 0.0) || abs(dot(referenceClipZ, ray)) > 1.0) discard;
-    vec2 at = ray.xy / ray.z * 0.5 + 0.5;
+  if (photoRect.z > 0.0) {
+    vec2 at = (gl_FragCoord.xy - photoRect.xy) / photoRect.zw;
     if (any(lessThan(at, vec2(0))) || any(greaterThanEqual(at, vec2(1)))) discard;
-    // Do not stamp a second, displaced copy of a foreground feature onto
-    // the backdrop where its old location was uncovered by the orbit.
-    if (hasDepth && supportedDepth(captureDepth, captureWeakSeed, captureWeakSupport,
-                                   captureHasWeak, at) != -1.0 && !backdropSample(at)) discard;
     writePhoto(at);
     return;
   }
+  // Only strict surface projection uses visibility in both cameras.
+  float mark = sameEye ? 0.99 : -1.0;
+  if (hasDepth)
+    mark = supportedDepth(viewportDepth, viewportWeakSeed, viewportWeakSupport, viewportHasWeak, uv);
   // Negative means no matchable coverage. The +2 tag keeps a two-sided mesh or
   // surfel seen from its opposite side from inheriting the source photograph.
   float depthSide = mark >= 2.0 ? 2.0 : 0.0;
@@ -10543,9 +10514,9 @@ void NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
   glDepthMask(GL_FALSE);
   glEnable(GL_BLEND);
   glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-  program.setUniformValue("referenceLayer", frame.referenceValid);
-  program.setUniformValue("screenToReference", frame.screenToReference);
-  program.setUniformValue("referenceClipZ", frame.referenceClipZ);
+  const QRect &photo = frame.wholePhoto;
+  program.setUniformValue("photoRect", QVector4D(photo.x(), raster.height() - photo.y() - photo.height(),
+                                                 photo.width(), photo.height()));
   program.setUniformValue("hasDepth", frame.hasDepth);
   program.setUniformValue("sameEye", frame.sameOpticalCenter);
   program.setUniformValue("picture", 0);
@@ -10580,8 +10551,8 @@ void NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
     glBindTexture(GL_TEXTURE_2D, textures[i]);
   }
   PhotoOverlayGpu::CoverageFrame coverage{clipToCapture, frame.inverseViewProjection, raster, gpu.imageKey,
-      mScene->id, {}, frame.sameOpticalCenter, !mCalibratedPhotoStrictSurface};
-  if (!frame.sameOpticalCenter) {
+      mScene->id, {}, frame.sameOpticalCenter};
+  if (photo.isEmpty() && !frame.sameOpticalCenter) {
     for (const auto &state : displayedSceneStates()) {
       coverage.layers.append(PhotoOverlayGpu::CoverageLayer{
           state->id, state->mSceneGeneration, state->mRenderMode, sceneDisplayTransform(*state, *mScene),
@@ -10601,7 +10572,8 @@ void NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
       gpu.queryingCoverage.reset();
     }
   }
-  if (gpu.measuredCoverage == coverage) mCalibratedPhotoHasCoverage = gpu.covered;
+  if (!photo.isEmpty()) mCalibratedPhotoHasCoverage = true;
+  else if (gpu.measuredCoverage == coverage) mCalibratedPhotoHasCoverage = gpu.covered;
   if (!gpu.coverageQuery) glGenQueries(1, &gpu.coverageQuery);
   const bool measure = gpu.coverageQuery && !mCalibratedPhotoHasCoverage.has_value() && !gpu.queryingCoverage;
   if (measure) {
