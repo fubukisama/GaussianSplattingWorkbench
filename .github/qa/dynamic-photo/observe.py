@@ -99,6 +99,48 @@ def intact(image, original):
                 passed=bool(outliers == 0 and worst_corner <= 1 and error.mean() <= 1))
 
 
+def registration(grab, log, backend):
+    # Independent witnesses: an ink patch visible ONLY in the source PNG
+    # and a yellow landmark visible ONLY in the rendered model.  Both views
+    # must refer to the same pose, even with nonzero pan, roll and zoom.
+    def pair(stage):
+        photo = grab("reg-" + stage)
+        scene = grab("reg-" + stage + "-model")
+        align = landmark(scene, photo)
+        field = near(photo, [76, 103, 123], 4)
+        y, x = np.where(field)
+        require(len(x) > 5000, backend + ": no continuous photograph at " + stage)
+        rows = np.flatnonzero(field.sum(axis=1) > 90)
+        require(len(rows) > 75, backend + ": fragmented image at " + stage)
+        inner = rows[len(rows)//3:2*len(rows)//3]
+        angle = np.polyfit(inner, field.argmax(axis=1)[inner], 1)[0]
+        return dict(marker=align, center=[float(x.mean()), float(y.mean())],
+                    area=int(field.sum()), slope=round(float(angle), 4))
+
+    first = pair("orbit")
+    if "ORBIT_QA " + backend + " REGISTERED default=1" not in log:
+        return dict(default=False, orbit=first)
+    outline = grab("reg-outline")
+    # Only the wireframe is visible until the matching image is presented.
+    wire = near(outline, [38, 133, 217], 12)
+    pixels = int(wire.sum())
+    anchor = landmark(outline, grab("reg-orbit"))
+    # Verify actual border contact with the photographic field on all sides.
+    yy, xx = np.where(wire)
+    field = near(grab("reg-orbit"), [76, 103, 123], 6)
+    h, w = field.shape
+    matches = np.zeros(len(xx), dtype=bool)
+    for dy in range(-4, 5):
+        for dx in range(-4, 5):
+            matches |= field[np.clip(yy+dy, 0, h-1), np.clip(xx+dx, 0, w-1)]
+    pan, zoom, follow = pair("pan"), pair("zoom"), pair("follow")
+    movement = np.subtract(pan["center"], first["center"])
+    scale = np.sqrt(zoom["area"]/pan["area"])
+    return dict(default=True, orbit=first, pan=pan, zoom=zoom, roll=pair("roll"), follow=follow,
+                wirePixels=pixels, borderMatches=int(matches.sum()), beforeFill=anchor,
+                delta=movement.round(2).tolist(), zoomRatio=round(float(scale), 4))
+
+
 def observe(folder, backend, log):
     grab = lambda stage: read(folder / f"{backend}-{stage}.png")
     model = grab("model")
@@ -138,7 +180,7 @@ def observe(folder, backend, log):
     locked = all(near(grab(tag), badge(12), 1).sum() >= 15 for tag in ("drag-18", "drag-38", "drag-65", "front"))
     lower = int(near(grab("lower"), badge(3), 1).sum()) >= 15
     require(near(grab("source"), badge(12), 0).sum() >= 100, "wrong source reference")
-    return dict(intact=fidelity, defaultOpaque=default, camera=selected, dock=rgb, badgePixels=count, previousBadgePixels=previous,
+    return dict(registration=registration(grab, log, backend), intact=fidelity, defaultOpaque=default, camera=selected, dock=rgb, badgePixels=count, previousBadgePixels=previous,
                 stable=match[2] == "1", followsWhileHeld=followed, locked=bool(locked),
                 lowerRing=lower, edges=checks, landmark=anchor, rearKeepsModel=occlusion, retainedPixels=kept)
 
@@ -161,12 +203,20 @@ def main(exe, out, case):
                 b + ": actual selected photo, dock, lock or free pose disagreed")
         require(m["landmark"]["passed"] and m["rearKeepsModel"], b + ": strict marker drift, smear or occlusion")
         require(all(r["passed"] for r in m["edges"].values()), b + ": bent background edge")
+        require(m["defaultOpaque"] and all(r["passed"] for r in m["intact"].values()),
+                b + ": standalone whole image has changed shape, pixels, corners or opacity")
+        reg = m["registration"]
         if case == "witness":
-            require(not m["defaultOpaque"] and not m["intact"]["front"]["passed"] and
-                    not m["intact"]["held"]["passed"], b + ": depth-fragmented control did not reproduce")
+            require(not reg["default"] and reg["orbit"]["marker"]["drift"] > 50,
+                    b + ": original screen-fixed offset not reproduced")
         else:
-            require(m["defaultOpaque"] and all(r["passed"] for r in m["intact"].values()),
-                    b + ": whole image has changed shape, pixels, corners or opacity")
+            require(reg["default"] and reg["beforeFill"]["passed"], b + ": frame to photo jumps")
+            require(reg["wirePixels"] >= 250 and reg["borderMatches"] >= .8*reg["wirePixels"],
+                    b + ": outline disagrees with the actual photo")
+            require(all(reg[k]["marker"]["passed"] for k in ("orbit", "pan", "zoom", "roll", "follow")),
+                    b + ": photo not registered to the scene")
+            require(abs(reg["roll"]["slope"] - reg["zoom"]["slope"]) > .04 and reg["delta"][0] > 12 and
+                    .60 < reg["zoomRatio"] < .94, b + ": photo fixed to screen or wrong zoom")
     print("PHOTO_ORBIT_REPRODUCED" if case == "witness" else "PHOTO_ORBIT_ACCEPTED")
 
 
