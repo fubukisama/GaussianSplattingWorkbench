@@ -1088,6 +1088,10 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
         if(!check(reduced&&navigationState(*viewport)!=beforeOnlyZoom&&whole->isChecked(),
               "whole-reference zoom reduces the full bounded photograph without using the strict surface crop"))return false;
         const auto zoomPose=navigationState(*viewport);
+        // Two isolated specks can have the same bounding box as a complete
+        // photograph. Save and measure the *actual* zoomed fields on both
+        // sides of the model, against an independently drawn model-only frame.
+        const auto zoomFront=viewport->grabFramebuffer();
         behind->trigger();
         const auto zoomRear=viewport->grabFramebuffer();
         const auto rearBounds=photoInkBounds(zoomRear,registeredInk);
@@ -1110,12 +1114,22 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
                      qPrintable(backend),rearBefore.width(),rearBounds.width(),colored,kept);
         if(!evidence.isEmpty()) {
           const QDir out(evidence);
-          if(!zoomRear.save(out.filePath(QStringLiteral("photo-whole-%1-zoom-rear.png").arg(backend)))||
+          if(!zoomFront.save(out.filePath(QStringLiteral("photo-whole-%1-zoom-front.png").arg(backend)))||
+             !zoomRear.save(out.filePath(QStringLiteral("photo-whole-%1-zoom-rear.png").arg(backend)))||
              !zoomModel.save(out.filePath(QStringLiteral("photo-whole-%1-zoom-model.png").arg(backend))))return false;
         }
         if(!check(rearBounds.width()>40&&rearBounds.width()+4<rearBefore.width()&&
                   colored>=30&&kept>=30&&navigationState(*viewport)==zoomPose,
                   "zoom shrinks the rear whole photo and keeps independently rendered model pixels visible"))return false;
+        const auto continuous=[&](const QImage &model,const QImage &photo,const char *stage) {
+          const auto ink=photoFieldInk(model,photo,registeredInk);
+          std::fprintf(stderr,"PHOTO_FIELD %s %s hits=%d samples=%d broadRows=%d height=%d\n",
+                       qPrintable(backend),stage,ink.hits,ink.samples,ink.broadRows,photo.height());
+          // The same area and uninterrupted-row requirements as after orbit.
+          return ink.samples && ink.hits*12>=ink.samples && ink.broadRows>=photo.height()/24;
+        };
+        const bool zoomFrontContinuous=continuous(zoomModel,zoomFront,"zoom-front");
+        const bool zoomRearContinuous=continuous(zoomModel,zoomRear,"zoom-rear");
         front->trigger();
         lock->setChecked(false);
         const auto beforeDrag=navigationState(*viewport);
@@ -1128,13 +1142,28 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
         const auto movedModel=viewport->grabFramebuffer();
         if(!check(select(name),"select the same verified reference after moving"))return false;
         overlay->setChecked(true);QImage movedPhoto;
-        if(!check(wait([&]{movedPhoto=viewport->grabFramebuffer();
-            const auto k=photoFieldInk(movedModel,movedPhoto,registeredInk);
-            return k.samples && k.hits*12>=k.samples && k.broadRows>=movedPhoto.height()/24;}) &&
-            moved!=beforeDrag && navigationState(*viewport)==moved,
-            "whole photograph remains recognizable after free orbit pan and zoom")) return false;
-        if(!evidence.isEmpty() && !movedPhoto.save(QDir(evidence).filePath(
-            QStringLiteral("photo-whole-%1-navigated.png").arg(backend))))return false;
+        const bool visibleAfterMove=wait([&] {
+          movedPhoto=viewport->grabFramebuffer();
+          const auto ink=photoFieldInk(movedModel,movedPhoto,registeredInk);
+          return ink.samples && ink.hits*12>=ink.samples && ink.broadRows>=movedPhoto.height()/24;
+        });
+        // Retain the exact deciding frames even on failure. Never re-grab a
+        // possibly newer frame to explain a failed asynchronous comparison.
+        const auto finalView=navigationState(*viewport);
+        const bool movedField=continuous(movedModel,movedPhoto,"navigated");
+        std::fprintf(stderr,"PHOTO_NAVIGATION %s visible=%d moved=%d target=%d angles=%d distance=%d projection=%d\n",
+            qPrintable(backend),int(visibleAfterMove),int(moved!=beforeDrag),
+            int(std::get<0>(finalView)==std::get<0>(moved)),int(std::get<1>(finalView)==std::get<1>(moved)),
+            int(std::get<2>(finalView)==std::get<2>(moved)),int(std::get<3>(finalView)==std::get<3>(moved)));
+        if(!evidence.isEmpty()) {
+          const QDir out(evidence);
+          if(!movedModel.save(out.filePath(QStringLiteral("photo-whole-%1-navigated-model.png").arg(backend)))||
+             !movedPhoto.save(out.filePath(QStringLiteral("photo-whole-%1-navigated.png").arg(backend))))return false;
+        }
+        if(!check(visibleAfterMove && movedField && moved!=beforeDrag && finalView==moved,
+                  "whole photograph remains recognizable after free orbit pan and zoom"))return false;
+        if(!check(zoomFrontContinuous && zoomRearContinuous,
+                  "zoomed reference retains a continuous field in front of and behind the model"))return false;
         const auto language=AppLanguage::current();
         const auto resetLang=qScopeGuard([&]{(void)AppLanguage::apply(language,false);});
         const std::array<QString,3> locales{QStringLiteral("zh_CN"),QStringLiteral("en_US"),QStringLiteral("ja_JP")};

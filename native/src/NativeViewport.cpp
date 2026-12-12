@@ -10096,13 +10096,25 @@ std::optional<NativeViewport::PhotoProjectionFrame> NativeViewport::calibratedPh
   // without geometry: depth cancels. A translated/orthographic view cannot.
   frame.sameOpticalCenter = !mOrthographic &&
       (cameraPosition() - eye).length() <= std::max(1.e-7F, radius * 1.e-5F);
-  // Only the whole-photo sheet needs the inverse capture transform. A strict
-  // surface projection (and the direct capture view in either layer) must
-  // not disappear because a display-only reference transform is ill-conditioned.
+  // Whole-photo vertices already have inverse optical depth. Do not encode
+  // it as near-one capture NDC Z and multiply by inverse(Pcapture * Vcapture):
+  // that subtracts large, nearly equal terms in the output Z and W. At a
+  // long far/near ratio the round-off can even put whole rows beyond W.
   if (!frame.sameOpticalCenter && !mCalibratedPhotoStrictSurface) {
-    frame.captureToViewport = viewProjection *
-        (frame.captureProjection * frame.captureView).inverted(&invertible);
-    if (!invertible || !finiteMatrix(frame.captureToViewport)) return std::nullopt;
+    const auto &p = frame.captureProjection;
+    if (!(p(0,0) > 0.F && p(1,1) > 0.F)) return std::nullopt;
+    // For a camera looking along -Z, unproject the two image coordinates at
+    // unit depth, including the principal point and skew. Keeping 1/depth
+    // in W preserves projective interpolation and ordinary viewport clipping.
+    QMatrix4x4 ray;
+    const auto y = QVector4D(0.F, 1.F, p(1,2), 0.F) / p(1,1);
+    ray.setRow(0, (QVector4D(1.F, 0.F, p(0,2), 0.F) - p(0,1) * y) / p(0,0));
+    ray.setRow(1, y);
+    ray.setRow(2, QVector4D(0.F, 0.F, -1.F, 0.F));
+    frame.photoRayToClip = viewProjection * frame.captureView.inverted(&invertible) * ray;
+    frame.inverseDepthRange = QVector2D(1.F / farPlane, 1.F / nearPlane);
+    if (!invertible || !finiteMatrix(frame.photoRayToClip) ||
+        !std::isfinite(frame.inverseDepthRange.y())) return std::nullopt;
     const float centerDepth = QVector3D::dotProduct(model.map(mScene->mSceneCenter) - eye, forward);
     frame.referenceDepth = std::clamp(centerDepth > 0.F && std::isfinite(centerDepth) ? centerDepth :
         nearPlane + (farPlane - nearPlane) * .5F, nearPlane, farPlane);
@@ -10429,8 +10441,8 @@ uniform sampler2D field;
 uniform bool hasField;
 uniform int maxLevel;
 uniform ivec2 cells;
-uniform mat4 captureToViewport;
-uniform vec2 depthAB;
+uniform mat4 photoRayToClip;
+uniform vec2 inverseDepthRange;
 uniform float scaleZ;
 out vec2 photoUv;
 void main() {
@@ -10444,10 +10456,8 @@ void main() {
       if (m.y>0.000001) relativeInv=mix(relativeInv,m.x/m.y,smoothstep(0.0,0.30,m.y));
     }
   }
-  float clipZ=clamp(depthAB.y*(relativeInv/scaleZ)-depthAB.x,-1.0,0.99999994);
-  // Keeping homogeneous W gives perspective-correct capture UVs over each
-  // triangle, including orthographic viewing and near-plane clipping.
-  gl_Position=captureToViewport*vec4(photoUv*2.0-1.0,clipZ,1.0);
+  float inverseZ=clamp(relativeInv/scaleZ,inverseDepthRange.x,inverseDepthRange.y);
+  gl_Position=photoRayToClip*vec4(photoUv*2.0-1.0,1.0,inverseZ);
 }
 )GLSL",R"GLSL(#version 330 core
 in vec2 photoUv;
@@ -10558,8 +10568,9 @@ void main() {
   glUniform2i(p.uniformLocation("cells"),nx,ny);
   p.setUniformValue("field",1); p.setUniformValue("picture",0);
   p.setUniformValue("hasField",useField); p.setUniformValue("maxLevel",level);
-  p.setUniformValue("captureToViewport",frame.captureToViewport);
-  p.setUniformValue("scaleZ",frame.referenceDepth); p.setUniformValue("depthAB",depthAB);
+  p.setUniformValue("photoRayToClip",frame.photoRayToClip);
+  p.setUniformValue("inverseDepthRange",frame.inverseDepthRange);
+  p.setUniformValue("scaleZ",frame.referenceDepth);
   glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D,useField?gpu.referenceField->texture():0U);
   glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D,gpu.photo);
   // The private depth buffer resolves folds before opacity is applied once.

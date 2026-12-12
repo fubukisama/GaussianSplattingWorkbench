@@ -43,13 +43,19 @@ def main(mode,exe):
             assert 0<w["liveLodRows"]<w["sourceRows"]==1_000_003 and w["liveLodHits"]==0 and w["cancelProgress"]>0 and w["cancelPreserved"] and w["trilingual"]
             from plyfile import PlyData
             import numpy as np
-            st=PlyData.read(str(out/"e57-cropped.ply"));row=st["vertex"].data
+            # These are tiny observation files, not the stress input. plyfile maps
+            # binary arrays by default; keeping one alive until finally would
+            # prevent Windows from removing its owned file in the ordinary suite.
+            def read_witness(name):
+                with (out/name).open("rb") as stream:
+                    return PlyData.read(stream,mmap=False)
+            st=read_witness("e57-cropped.ply");row=st["vertex"].data
             assert len(row)==1 and np.allclose([row[k][0] for k in ("x","y","z")],[650006.125,4500002.25,102.],rtol=0,atol=1.e-8)
             assert [row[k][0] for k in ("red","green","blue","intensity","e57_intensity_valid")]==[32,78,229,12.125,1]
             embedded=json.loads(base64.b64decode(next(s.split(" ",1)[1] for s in st.comments if s.startswith("gsw_e57_station "))))
             assert embedded==w["station"] and embedded["name"]=="東站" and embedded["cropTile"]=="crop.ply"
             assert embedded["pointCount"]==embedded["validIntensityCount"]==1 and embedded["translationMetres"]==[650008.125,4500001.25,101.5]
-            tx=PlyData.read(str(out/"text-cropped.ply"))["vertex"].data;orig=PlyData.read(str(out/"text-original.ply"))["vertex"].data
+            tx=read_witness("text-cropped.ply")["vertex"].data;orig=read_witness("text-original.ply")["vertex"].data
             assert tx.tobytes()==orig[:2].tobytes() and tx["intensity_valid"].tolist()==[1,0] and tx["intensity"][0]==0 and tx["text_red"].tolist()==[65535,31]
             raw=(out/"off-sample/crop.ply").read_bytes().split(b"end_header\n",1)[1]
             assert raw==b"".join(ROW.pack(LOW,Y,-1.,i,i%65536,i%31) for i in (12345,987651)),raw[:80].hex()

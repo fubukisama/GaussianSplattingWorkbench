@@ -43,6 +43,7 @@
 #include <QRectF>
 #include <QSet>
 #include <QString>
+#include <QVector2D>
 #include <QVector3D>
 
 #include <array>
@@ -741,7 +742,9 @@ private:
     QMatrix4x4 captureView;
     QMatrix4x4 captureProjection;
     QMatrix4x4 inverseViewProjection;
-    QMatrix4x4 captureToViewport;
+    // Input: (photo NDC x, photo NDC y, 1, inverse optical depth).
+    QMatrix4x4 photoRayToClip;
+    QVector2D inverseDepthRange;
     float referenceDepth = 1.0F;
     QSize captureRaster;
     bool sameOpticalCenter = false;
