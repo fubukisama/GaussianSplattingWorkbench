@@ -11,7 +11,7 @@ on:
         required: true
         type: string
       case:
-        description: Original renderer with only the witness, or corrected product
+        description: Depth-masked whole photo with only the witness, or corrected product
         required: true
         type: choice
         options: [witness, candidate]
@@ -47,7 +47,7 @@ jobs:
         run: |
           if ((git rev-parse HEAD).Trim() -cne $env:SOURCE_ID -or (git rev-parse 'HEAD^{tree}').Trim() -cne $env:SOURCE_TREE -or
               (git rev-parse 'HEAD^').Trim() -cne $env:GITHUB_SHA -or @(git status --porcelain).Count) {throw 'Wrong checkout'}
-          $qa=@('native/src/PhotoOrbitWitness.h','native/src/PhotoOrbitSmokeTest.h','native/src/main.cpp')
+          $qa=@('native/src/PhotoOrbitWitness.h','native/src/PhotoOrbitSmokeTest.h')
           $allowed=$qa
           if ($env:CASE -ceq 'candidate') {
             $allowed+=@('native/src/NativeViewport.cpp','native/src/NativeViewport.h','native/src/MainWindowCameraPhotos.cpp','native/i18n/catalog.json',
