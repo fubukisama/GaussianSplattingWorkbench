@@ -142,13 +142,14 @@ def registration(grab, log, backend):
 
 
 def control(grab, log, backend):
-    # Continuous gesture: the opaque original is replaced by the live model.
-    # Its independent yellow marker must move across intermediate frames;
-    # neither a stationary card nor an empty viewport is a successful drag.
-    trace = re.search(r"ORBIT_QA "+backend+r" CONTROL roll=([0-9.]+) pivot=(\d) settled=(\d) alt=([0-9.]+)", log)
+    # With the same mouse position capture both user-visible layers.
+    # The photograph stays intact while the live model responds to input.
+    trace = re.search(r"ORBIT_QA "+backend+r" CONTROL roll=([0-9.]+) pivot=(\d) settled=(\d) tilt=([0-9.]+) terrain=(\d)", log)
     require(trace, "no input trace")
-    path = []
+    path, areas = [], []
     for i in range(1, 7):
+        front = grab("control-front-" + str(i))
+        areas.append(int(near(front, [76,103,123], 5).sum()))
         image = grab("control-" + str(i))
         y, x = np.where(patch(image, True))
         if len(x) >= 8:
@@ -162,11 +163,13 @@ def control(grab, log, backend):
     ratio = area / max(1, left)
     worst = float(steps.max(initial=0))
     return dict(path=path, maxStep=round(worst, 2), travel=round(float(travel), 2),
-                roll=float(trace[1]), pivot=int(trace[2]), settled=int(trace[3]), alt=float(trace[4]),
+                roll=float(trace[1]), pivot=int(trace[2]), settled=int(trace[3]), tilt=float(trace[4]),
+                terrain=int(trace[5]), visibleAreas=areas,
                 relativeArea=round(ratio, 3), marker=match,
                 passed=bool(len(path) == 6 and travel > 4 and worst < 32 and
                             float(trace[1]) < .1 and trace[2] == trace[3] == "1" and
-                            float(trace[4]) >= 4 and .45 < ratio < 2.1 and match["passed"]))
+                            float(trace[4]) >= 4 and trace[5] == "1" and min(areas)>5000 and
+                            .45 < ratio < 2.1 and match["passed"]))
 
 
 def observe(folder, backend, log):
@@ -236,8 +239,8 @@ def main(exe, out, case):
         reg = m["registration"]
         if case == "witness":
             require(reg["default"] and reg["orbit"]["marker"]["passed"] and
-                    not m["control"]["passed"] and len(m["control"]["path"]) < 6,
-                    b + ": original capture still controls the moving viewpoint not reproduced")
+                    not m["control"]["passed"] and m["control"]["roll"] > 10,
+                    b + ": original lateral drag did not reproduce the tilted horizon")
         else:
             require(m["control"]["passed"], b + ": motion, horizon, pivot, explicit roll or settling failed")
             require(reg["default"] and reg["beforeFill"]["passed"], b + ": frame to photo jumps")
