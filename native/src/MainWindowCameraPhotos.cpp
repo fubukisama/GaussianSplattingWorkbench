@@ -115,7 +115,7 @@ void MainWindow::addCalibratedPhotoMenu(QMenu *cameraMenu) {
   auto *registered = add("calibratedPhotoRegisteredAction", AppLanguage::source("照片空间配准"));
   auto *whole = add("calibratedPhotoWholeReferenceAction", AppLanguage::source("整张场景参考照片"));
   auto *strict = add("calibratedPhotoStrictSurfaceAction", AppLanguage::source("严格表面投影"));
-  AppLanguage::bind(registered, "toolTip", AppLanguage::source("根据拍摄机位对齐照片和模型。转动视角自动换片，蓝框显示照片边界；平移和缩放同时作用于两者。"));
+  AppLanguage::bind(registered, "toolTip", AppLanguage::source("自由旋转模型，照片随视角投影。切换照片不改变视角或缩放；只有“定位相机”才进入拍摄视角。无法投影时在一旁预览。"));
   AppLanguage::bind(whole, "toolTip", AppLanguage::source("按原比例居中显示整张标定照片，独立于模型。要与模型对齐，请选择照片空间配准。"));
   AppLanguage::bind(strict, "toolTip", AppLanguage::source("只在两种视角均可见且有可靠深度的位置叠加照片。没有重合时仅在一旁预览，不改变视角。"));
   auto *modes = new QActionGroup(menu);

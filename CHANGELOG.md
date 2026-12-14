@@ -22,6 +22,8 @@ separate claims.
 
 ## 2026-12-14
 
+- **Free orbit with photos.** Registered overlays now follow the live 3DGS or 2DGS view. Dragging reveals other sides of the model, and releasing the mouse or switching photos no longer restores a capture pose. Use **Go to camera** to move to a capture. Background fill is for viewing only. No model edits or retraining are needed.
+
 - [Registered navigation implementation](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/0eba8241d64d86f22c5cd5738c6901e8ed7c55b5)
 
 - **Registered photo navigation.** 3DGS and 2DGS now keep the selected photo and model moving together between camera positions. Opening a photo in free view no longer depends on a distant scene centre being in front of its camera. In **Object Orbit**, left-drag to orbit and right-drag horizontally for deliberate roll. Choose **Terrain Navigation** to keep the horizon level and turn with the right button. Middle-drag or Ctrl+left-drag pans. The separate whole-photo and strict surface modes, camera calibration, model files and training remain unchanged. [Viewport source](native/src/NativeViewport.cpp)

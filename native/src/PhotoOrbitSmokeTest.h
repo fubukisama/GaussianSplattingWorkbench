@@ -10,6 +10,7 @@
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QLabel>
+#include <QLineF>
 #include <QListWidget>
 #include <QMouseEvent>
 #include <QPushButton>
@@ -18,6 +19,7 @@
 #include <QWheelEvent>
 #include <algorithm>
 #include <cstdio>
+#include <optional>
 #include <tuple>
 
 namespace gsw::orbitqa {
@@ -339,12 +341,38 @@ inline bool runOrbitCase(const QDir &out,bool volume) {
   v->setShowObservationTrackball(true);
   v->setShowCameras(true);
   v->setShowCameraPhotos(true);
+  // A translated capture can pass a screen-motion test without revealing
+  // another side of the cube. Measure the model-only yellow marker relative
+  // to the red face, and the newly visible purple side, in the actual frames.
+  struct FaceView {
+    QPointF marker;
+    double offset;
+    int side;
+  };
+  const auto faces=[](const QImage &image)->std::optional<FaceView> {
+    QPointF marker;
+    double redX=0;
+    int yellow=0,red=0,side=0;
+    for(int y=85;y<image.height()-65;++y)for(int x=image.width()/4;x<3*image.width()/4;++x) {
+      const auto pixel=image.pixel(x,y);
+      const int r=qRed(pixel),g=qGreen(pixel),b=qBlue(pixel);
+      if(r>180 && g>165 && b<75) {marker+=QPointF(x,y);++yellow;}
+      if(r>155 && g<95 && b<95) {redX+=x;++red;}
+      if(r>85 && r<155 && g<85 && b>155)++side;
+    }
+    if(yellow<8 || red<250)return std::nullopt;
+    marker/=double(yellow);
+    return FaceView{marker,marker.x()-redX/red,side};
+  };
+  std::array<std::optional<FaceView>,6> heldFaces;
   send(QEvent::MouseButtonPress,center);
   for(int i=1;i<=6;++i) {
     send(QEvent::MouseMove,center+QPointF(i*12,0));
     if(!save("control-front-"+QString::number(i),v->grabFramebuffer()))return false;
     rear->trigger();
-    if(!save("control-"+QString::number(i),v->grabFramebuffer()))return false;
+    const auto modelFrame=v->grabFramebuffer();
+    if(!save("control-"+QString::number(i),modelFrame))return false;
+    heldFaces[i-1]=faces(modelFrame);
     front->trigger();
   }
   send(QEvent::MouseButtonRelease,center+QPointF(72,0));
@@ -362,7 +390,17 @@ inline bool runOrbitCase(const QDir &out,bool volume) {
   v->setShowCameraPhotos(false);
   v->setShowObservationTrackball(false);
   rear->trigger();
-  if(!save("control-rest",rest) || !save("control-rest-model",v->grabFramebuffer()))return false;
+  const auto settledModel=v->grabFramebuffer();
+  if(!save("control-rest",rest) || !save("control-rest-model",settledModel))return false;
+  const auto settledFaces=faces(settledModel);
+  const auto sameModel=[](const auto &x,const auto &y) {
+    return x && y && QLineF(x->marker,y->marker).length()<=2.0 &&
+           std::abs(x->offset-y->offset)<=2.0;
+  };
+  const bool rotated=std::all_of(heldFaces.begin(),heldFaces.end(),[](const auto &p){return p.has_value();}) &&
+      std::abs(heldFaces.back()->offset-heldFaces.front()->offset)>4. &&
+      heldFaces.back()->side>heldFaces.front()->side+100;
+  const bool noSnap=sameModel(heldFaces.back(),settledFaces);
   front->trigger();
   const bool kept=settled && stopped==snapshot();
   auto *terrain=action("photoTerrainNavigationAction");
@@ -386,7 +424,23 @@ inline bool runOrbitCase(const QDir &out,bool volume) {
 
   // A full-height projection would push the left edge of this square
   // photograph offscreen. Check the source ID at the actual corner.
+  rear->trigger();
+  const auto priorToSwitch=v->grabFramebuffer();
+  const auto freePose=snapshot();
+  if(!choose(12))return false;
+  front->trigger();
+  if(!until([&]{return imageIdVisible(v->grabFramebuffer(),12);}))return false;
+  rear->trigger();
+  const auto switchedModel=v->grabFramebuffer();
   show->setChecked(false);
+  const auto withoutOverlay=v->grabFramebuffer();
+  const bool freeSwitch=freePose==snapshot() && sameModel(faces(priorToSwitch),faces(switchedModel)) &&
+      sameModel(faces(switchedModel),faces(withoutOverlay));
+  if(!save("switch-before",priorToSwitch) || !save("switch-after",switchedModel) ||
+     !save("switch-off",withoutOverlay))return false;
+  std::fprintf(stderr,"ORBIT_QA %s WORLD rotated=%d settled=%d switch=%d\n",
+               qPrintable(backend),int(rotated),int(noSnap),int(freeSwitch));
+  front->trigger();
   v->setFixedSize(416,660);
   if(!choose(12))return false;
   locate->click();
@@ -399,7 +453,20 @@ inline bool runOrbitCase(const QDir &out,bool volume) {
     return fitted.pixelColor(inset,(fitted.height()-fitted.width())/2+inset)==badge(12) &&
            hasPatch(fitted);
   });
-  return check(corner && save("reg-fit",fitted),"located photo fits both dimensions of a narrow viewport");
+  if(!check(corner && save("reg-fit",fitted),"located photo fits both dimensions of a narrow viewport"))return false;
+  // On a protected project the image index is bound asynchronously, often
+  // after Locate. The already loaded camera rays must suffice for orbit.
+  show->setChecked(false);
+  v->setCameraPhotoDataset({},{});
+  QApplication::sendEvent(v,&wheel);
+  if(!v->setSourceCameraView(12))return false;
+  const auto aimWithoutPhotos=v->viewTarget();
+  if(!v->setSourceCameraView(16))return false;
+  return check((aimWithoutPhotos-v->viewTarget()).length() < .001F*v->viewDistance(),
+               "Locate on converging cameras shares the subject before photos are bound") &&
+         check(rotated,"continuous orbit reveals a new cube face, not a translated photograph") &&
+         check(noSnap,"release and automatic follow keep the rendered model still") &&
+         check(freeSwitch,"selecting or hiding a photo preserves the visible 3D viewpoint");
 }
 
 inline bool runPhotoOrbitSmoke() {

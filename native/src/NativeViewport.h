@@ -619,6 +619,7 @@ private:
     float fovDegrees = 46.0F;
     float focalAspectCorrection = 1.0F;
     NavigationAxis axisView = NavigationAxis::None;
+    std::optional<std::array<double,7>> orbitLens;
   };
   enum class TransformConstraintKind { None, Axis, Plane };
 
@@ -751,12 +752,10 @@ private:
     QMatrix4x4 captureView;
     QMatrix4x4 captureProjection;
     QMatrix4x4 inverseViewProjection;
-    // Whole uses a screen rectangle. Registered uses one oriented photo and
-    // an identically transformed capture camera for every rendered layer.
+    // Image placement never supplies the scene's view or projection.
     QRect wholePhoto;
     QMatrix4x4 screenToImage;
     QPolygonF outline;
-    QVector3D captureEye;
     bool hasDepth = false;
     QSize captureRaster;
     bool sameOpticalCenter = false;
@@ -764,10 +763,10 @@ private:
   struct PhotoOverlayGpu;
   [[nodiscard]] std::optional<PhotoProjectionFrame> calibratedPhotoFrame(
       qsizetype index, const QMatrix4x4 &view, const QMatrix4x4 &projection, const QSize &raster) const;
-  bool registerCapture(PhotoProjectionFrame &frame, const QMatrix4x4 &view,
+  bool registerCapture(qsizetype index, PhotoProjectionFrame &frame, const QMatrix4x4 &view,
                        const QMatrix4x4 &projection, const QSize &raster) const;
+  [[nodiscard]] std::optional<float> captureSubjectDistance(qsizetype index) const;
   void beginPhotoReveal();
-  void resetPhotoFraming();
   [[nodiscard]] bool registeredNavigationActive() const;
   void orbitRegisteredPhoto(QPointF delta);
   bool prepareCalibratedPhotoTexture();
@@ -958,22 +957,13 @@ private:
   bool mShowCalibratedPhoto = false;
   PhotoMode mPhotoMode = PhotoMode::Registered;
   PhotoNavigation mPhotoNavigation = PhotoNavigation::Object;
-  struct PhotoFraming {
-    QVector3D target;
-    float distance = 1.F;
-    float fit = 1.F;
-    float twist = 0.F;
-  };
-  PhotoFraming mPhotoFraming;
   QVector3D mPhotoRigUp{0,0,1};
-  struct DisplayCamera {
-    QMatrix4x4 view, projection;
-    QVector3D eye;
+  struct RegisteredPhotoFootprint {
     QPolygonF photo;
     qsizetype index;
     double zoom;
   };
-  std::optional<DisplayCamera> mPhotoCamera;
+  std::optional<RegisteredPhotoFootprint> mPhotoFootprint;
   qint64 mPhotoRevealUntilMs = 0;
   bool mCalibratedPhotoInFront = true;
   bool mCalibratedPhotoLocked = false;
@@ -1049,6 +1039,7 @@ private:
   float mPerspectiveFovDegrees = 46.0F;
   float mFocalAspectCorrection = 1.0F;
   std::optional<std::array<double,7>> mSourceCameraIntrinsics;
+  std::optional<std::array<double,7>> mOrbitLens;
   std::optional<std::array<double,2>> mSourceCameraClipping;
   NavigationGizmoHit mNavigationHover;
   NavigationGizmoHit mNavigationPress;
