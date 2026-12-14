@@ -19,6 +19,8 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-14
 
+- [照片配准导航实现](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/0eba8241d64d86f22c5cd5738c6901e8ed7c55b5)
+
 - **照片空间配准的导航。** 3DGS 和 2DGS 在换片之间也能连续拖动照片和模型，远处的场景中心不再导致自由视角选图时照片不显示。「物体环绕」用左键环绕，右键水平拖动才滚转；「地形导航」保持水平，右键转向。中键或 Ctrl+左键平移。整张场景参考照片、严格表面投影、相机标定、模型文件和训练不变。[视口源码](native/src/NativeViewport.cpp)
 
 ## 2026-12-13
