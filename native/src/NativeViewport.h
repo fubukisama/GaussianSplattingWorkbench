@@ -151,6 +151,8 @@ public:
   void setShowCalibratedPhoto(bool enabled);
   enum class PhotoMode { Registered, Whole, Strict };
   void setPhotoMode(PhotoMode mode);
+  enum class PhotoNavigation { Object, Terrain };
+  void setPhotoNavigation(PhotoNavigation mode);
   void setCalibratedPhotoInFront(bool enabled);
   void setCalibratedPhotoLocked(bool locked);
   void setCalibratedPhotoOpacity(int percent);
@@ -765,6 +767,9 @@ private:
   bool registerCapture(PhotoProjectionFrame &frame, const QMatrix4x4 &view,
                        const QMatrix4x4 &projection, const QSize &raster) const;
   void beginPhotoReveal();
+  void resetPhotoFraming();
+  [[nodiscard]] bool registeredNavigationActive() const;
+  void orbitRegisteredPhoto(QPointF delta);
   bool prepareCalibratedPhotoTexture();
   bool renderCalibratedPhotoDepth(const PhotoProjectionFrame &frame,
       const QMatrix4x4 &view, const QMatrix4x4 &projection,
@@ -952,6 +957,15 @@ private:
   bool mShowCameraLabels = false;
   bool mShowCalibratedPhoto = false;
   PhotoMode mPhotoMode = PhotoMode::Registered;
+  PhotoNavigation mPhotoNavigation = PhotoNavigation::Object;
+  struct PhotoFraming {
+    QVector3D target;
+    float distance = 1.F;
+    float fit = 1.F;
+    float twist = 0.F;
+  };
+  PhotoFraming mPhotoFraming;
+  QVector3D mPhotoRigUp{0,0,1};
   struct DisplayCamera {
     QMatrix4x4 view, projection;
     QVector3D eye;

@@ -2426,9 +2426,18 @@ void NativeViewport::replaceCameraPhotoReferences(QHash<qsizetype, CameraPhotoRe
   if (!sameScene) {
     mCalibratedPhotoRequestedKey.clear();
     setCalibratedPhotoLocked(false);
+    resetPhotoFraming();
   }
   if (!sameScene || mCalibratedPhotos != calibrated) invalidateCalibratedPhoto();
   mCalibratedPhotos = std::move(calibrated);
+  // COLMAP axes are arbitrary. A ring of upright photographs identifies a
+  // common up direction even when its scene is almost sideways in world Z.
+  // Cache it on dataset changes, not on every mouse move or image change.
+  QVector3D up;
+  const auto &cameras = mScene->mCameraTrajectory.cameras();
+  for (auto i = mCalibratedPhotos.cbegin(); i != mCalibratedPhotos.cend(); ++i)
+    if (i.key() >= 0 && i.key() < cameras.size()) up -= cameras[i.key()].imageDown;
+  mPhotoRigUp = up.length() > .1F * float(mCalibratedPhotos.size()) ? up.normalized() : QVector3D(0,0,1);
   ++*mCameraPhotoEpoch;
   mCameraPhotoScene = mScene;
   mCameraPhotoTrajectoryGeneration = mScene->mPublishedCameraTrajectoryRevision;
@@ -2468,7 +2477,9 @@ void NativeViewport::setShowCalibratedPhoto(const bool enabled) {
   if (mShowCalibratedPhoto == enabled) return;
   mShowCalibratedPhoto = enabled;
   invalidateCalibratedPhoto();
+  updateObservationNavigationToolTip();
   if (enabled) {
+    resetPhotoFraming();
     mCalibratedPhotoRequestedKey = calibratedPhotoKey(mHighlightedCameraPhoto);
     scheduleCalibratedPhoto();
   } else {
@@ -2495,12 +2506,62 @@ void NativeViewport::beginPhotoReveal() {
 void NativeViewport::setPhotoMode(PhotoMode mode) {
   if (mPhotoMode == mode) return;
   mPhotoMode = mode;
+  if (mode == PhotoMode::Registered) resetPhotoFraming();
+  updateObservationNavigationToolTip();
   mPhotoCamera.reset();
   mFrontPhotoBounds = {};
   if (calibratedPhotoReady()) beginPhotoReveal();
   mCalibratedPhotoHasCoverage.reset();
   mCalibratedPhotoProjectionUnavailable = false;
   update(); // Only presentation changes. Keep the verified source, interaction and model.
+}
+
+void NativeViewport::resetPhotoFraming() {
+  // A source pose locates the eye, not the inspected object's depth. In a
+  // scene with distant floaters mTarget may even be behind a selected camera.
+  // Pan and zoom are relative to the view at entry, never to that guessed Z.
+  mPhotoFraming = {mTarget, std::max(mDistance, 1.e-7F), mCameraViewActive ? 1.F : .8F, 0.F};
+}
+
+bool NativeViewport::registeredNavigationActive() const {
+  return mShowCalibratedPhoto && mPhotoMode == PhotoMode::Registered && mScene->visible &&
+         cameraPhotoContextMatches() && !mCalibratedPhotos.isEmpty() && calibratedPhotoTransformSupported();
+}
+
+void NativeViewport::setPhotoNavigation(PhotoNavigation mode) {
+  if (mode == mPhotoNavigation) return;
+  mPhotoNavigation = mode;
+  if (mode == PhotoNavigation::Terrain && registeredNavigationActive()) {
+    mRollDegrees = 0.F;
+    mPhotoFraming.twist = 0.F;
+  }
+  updateObservationNavigationToolTip();
+  update();
+}
+
+void NativeViewport::orbitRegisteredPhoto(QPointF delta) {
+  if (delta.isNull()) return;
+  // A turntable has a fixed vertical. Repeated rotations about the current
+  // screen up instead accumulate twist, particularly near an elevation pole.
+  if (mPhotoNavigation == PhotoNavigation::Terrain) {
+    const auto next = orbitAnglesAfterLeftDrag(viewOrbitAngles(), delta.toPoint());
+    mYawDegrees = next.yawDegrees;
+    mPitchDegrees = std::clamp(next.pitchDegrees, -89.95F, 89.95F);
+    mRollDegrees = 0.F;
+    return;
+  }
+  const QVector3D up = modelMatrix().mapVector(mPhotoRigUp).normalized();
+  const auto offset = orbitFrame(viewOrbitAngles()).cameraOffsetDirection;
+  auto right = QVector3D::crossProduct(-offset, up);
+  if (right.lengthSquared() < 1.e-8F) right = navigationView().row(0).toVector3D();
+  const float pitch = std::asin(std::clamp(QVector3D::dotProduct(offset,up),-1.F,1.F))*180.F/kPi;
+  const float tilt = std::clamp(pitch + .28F * float(delta.y()),-89.95F,89.95F) - pitch;
+  const auto rotation = QQuaternion::fromAxisAndAngle(up,-.32F * float(delta.x())) *
+                        QQuaternion::fromAxisAndAngle(right.normalized(),-tilt);
+  const auto next = orbitAnglesAfterRotation(viewOrbitAngles(), rotation);
+  mYawDegrees = next.yawDegrees;
+  mPitchDegrees = next.pitchDegrees;
+  mRollDegrees = next.rollDegrees;
 }
 
 void NativeViewport::setCalibratedPhotoLocked(const bool locked) {
@@ -2693,6 +2754,7 @@ void NativeViewport::readCalibratedPhoto() {
         currentPhoto->reference == ref) {
       if (mCalibratedPhotoFile && !mCalibratedPhotoFile->files().isEmpty())
         mCalibratedPhotoFile->removePaths(mCalibratedPhotoFile->files());
+      const bool replacingVerified = calibratedPhotoReady();
       mCalibratedPhotoIndex = index;
       mCalibratedPhotoRead = result;
       mCalibratedPhotoHasCoverage.reset();
@@ -2712,7 +2774,8 @@ void NativeViewport::readCalibratedPhoto() {
         }
         mCalibratedPhotoFile->addPath(QDir(ref.datasetRoot).filePath(ref.relativePath));
         mHighlightedCameraPhoto = index;
-        beginPhotoReveal();
+        if (replacingVerified) mPhotoRevealUntilMs = 0;
+        else beginPhotoReveal();
         emit overlayPhotoPresented(index);
       }
     }
@@ -2896,6 +2959,12 @@ int NativeViewport::observationTrackballAxisAt(const QPointF &position) const {
 void NativeViewport::updateObservationNavigationToolTip() {
   if (mEditToolsLocked && mMode == InteractionMode::Inspect &&
       mNavigationHover.part == NavigationGizmoPart::None) {
+    if (mShowCalibratedPhoto && mPhotoMode == PhotoMode::Registered) {
+      setToolTip(mPhotoNavigation == PhotoNavigation::Terrain
+          ? QCoreApplication::translate("Workbench", "地形导航：左键环绕，右键水平转向，中键或 Ctrl+左键平移，滚轮缩放。")
+          : QCoreApplication::translate("Workbench", "物体环绕：左键环绕，右键水平拖动使画面滚转，中键或 Ctrl+左键平移，滚轮缩放。"));
+      return;
+    }
     setToolTip(QCoreApplication::translate("Workbench", "观察导航：整个视口左键拖动自由旋转，拖动球上彩色弧线按轴旋转；Ctrl+左键或中/右键平移，Shift+左键或滚轮缩放；双击模型表面设置旋转中心。隐藏轨迹球不影响自由导航。"));
   }
 }
@@ -2909,7 +2978,7 @@ void NativeViewport::beginObservationRotation(const QPointF &position, const boo
   mObservationDragAngles = viewOrbitAngles();
   mObservationDragProjection = viewProjectionMatrix();
   mObservationDragRadius = observationTrackballRadius();
-  mObservationDragAxis = pickAxis ? observationTrackballAxisAt(position) : -1;
+  mObservationDragAxis = pickAxis && !registeredNavigationActive() ? observationTrackballAxisAt(position) : -1;
 }
 
 void NativeViewport::updateObservationRotation(const QPointF &position) {
@@ -2917,6 +2986,11 @@ void NativeViewport::updateObservationRotation(const QPointF &position) {
   if (!mObservationDragMoved && position == mObservationDragStart) return;
   if (prepareCameraOrbit()) mObservationDragProjection = viewProjectionMatrix();
   mObservationDragMoved = true;
+  if (registeredNavigationActive()) {
+    orbitRegisteredPhoto(position - mObservationDragStart);
+    mObservationDragStart = position;
+    return;
+  }
   OrbitAngles angles;
   if (mObservationDragAxis >= 0) {
     QVector3D axis;
@@ -3263,6 +3337,7 @@ void NativeViewport::resetCamera() {
   mAxisView = NavigationAxis::None;
   mCameraViewActive = false;
   mStoredCameraView.reset();
+  resetPhotoFraming();
   update();
 }
 
@@ -4557,7 +4632,9 @@ void NativeViewport::paintGL() {
   if (!mShowCalibratedPhoto && mPhotoOverlayGpu) releaseCalibratedPhotoGl();
   // A decoder may still hold the previous image. Its pixels must never
   // land in a newly selected camera's frame, even during continuous input.
-  const bool pending = mPhotoMode == PhotoMode::Registered && mShowCalibratedPhoto &&
+  // On automatic follow, keep the *pair* of old verified pixels and old
+  // calibration together until the replacement has finished verification.
+  const bool pending = !calibratedPhotoReady() && mPhotoMode == PhotoMode::Registered && mShowCalibratedPhoto &&
       mScene->visible && mCalibratedPhotoReadBusy && mRequestedPhotoIndex != mCalibratedPhotoIndex &&
       mCalibratedPhotos.contains(mRequestedPhotoIndex) && cameraPhotoContextMatches() &&
       calibratedPhotoTransformSupported() && !mCalibratedPhotoKeyUnavailable;
@@ -4574,7 +4651,7 @@ void NativeViewport::paintGL() {
   }
   // Locate already shows the selected capture. Only wait for the verified
   // pixels there, not a second artificial transition after decoding.
-  const bool wire = mPhotoCamera && (pending || (!(mCameraViewActive && photo->sameOpticalCenter) &&
+  const bool wire = mPhotoCamera && (pending || (!mCameraManipulated && !(mCameraViewActive && photo->sameOpticalCenter) &&
                                                 mResourceClock.elapsed() < mPhotoRevealUntilMs));
   const QMatrix4x4 view = viewMatrix();
   const QMatrix4x4 projection = projectionMatrix();
@@ -7727,7 +7804,23 @@ void NativeViewport::mouseMoveEvent(QMouseEvent *event) {
   mLastMousePosition = current;
   if (!delta.isNull()) {
     mCameraManipulated = true;
+    if (registeredNavigationActive()) mPhotoRevealUntilMs = 0;
     leaveCameraView();
+  }
+
+  if (mPressedButtons == Qt::RightButton && event->modifiers() == Qt::NoModifier &&
+      mMode == InteractionMode::Inspect && registeredNavigationActive()) {
+    mViewSnapTimer->stop();
+    if (mPhotoNavigation == PhotoNavigation::Terrain) {
+      orbitRegisteredPhoto(QPointF(delta.x(),0));
+    } else {
+      const float angle = .32F * delta.x();
+      mRollDegrees = std::remainder(mRollDegrees + angle,360.F);
+      mPhotoFraming.twist = std::remainder(mPhotoFraming.twist + angle,360.F);
+    }
+    update();
+    event->accept();
+    return;
   }
 
   if (mEditToolsLocked && mMode == InteractionMode::Inspect) {
@@ -8040,6 +8133,10 @@ void NativeViewport::orbitCamera(const QPoint &delta) {
   if (delta.isNull()) return;
   mViewSnapTimer->stop();
   (void)prepareCameraOrbit();
+  if (registeredNavigationActive()) {
+    orbitRegisteredPhoto(QPointF(delta));
+    return;
+  }
   // Editing and the navigation gizmo must follow the current screen axes,
   // just like locked observation. World yaw/pitch reverses drags after a
   // rolled/upside-down view and collapses horizontal orbit at the poles.
@@ -8209,6 +8306,7 @@ bool NativeViewport::setSourceCameraView(const qsizetype index) {
   mOrthographic = false;
   mAxisView = NavigationAxis::None;
   mCameraViewActive = true;
+  resetPhotoFraming();
   update();
   return true;
 }
@@ -10198,35 +10296,16 @@ bool NativeViewport::registerCapture(PhotoProjectionFrame &frame, const QMatrix4
   // the orbit for choosing a camera and for positioning its film in the view.
   const float w = float(frame.captureRaster.width()), h = float(frame.captureRaster.height());
   if (raster.isEmpty() || w <= 0 || h <= 0) return false;
-  const auto target = frame.captureProjection * (frame.captureView * QVector4D(mTarget,1));
-  if (!(target.w() > 0.F)) return false;
-  const auto right = view.row(0).toVector3D(), up = view.row(1).toVector3D();
-  const auto x = frame.captureView.row(0).toVector3D(), y = frame.captureView.row(1).toVector3D();
-  // Closest 2D rotation between the two camera bases. Do not use Euler roll:
-  // it jumps on a pole crossing and ignores the azimuth at high elevations.
-  float a = QVector3D::dotProduct(right,x) + QVector3D::dotProduct(up,y);
-  float b = QVector3D::dotProduct(up,x) - QVector3D::dotProduct(right,y);
-  float length = std::hypot(a,b);
-  // No opposite-facing automatic snap. For a locked capture, the closest
-  // rotation at the antipode is ambiguous; retain its projected horizontal.
-  if (!mCalibratedPhotoLocked && length < 1.F) return false;
-  if (length <= 1.e-5F) {
-    a = QVector3D::dotProduct(right,x);
-    b = QVector3D::dotProduct(up,x);
-    length = std::hypot(a,b);
-  }
-  if (!(length > 1.e-5F)) return false;
-  const float c = a / length, s = b / length;
+  // Navigation moves a *single* calibrated film, not the camera recording.
+  // A relative view-basis rotation used to convert azimuth into image roll
+  // and otherwise cancel the entire drag between two discrete photographs.
+  const float twist = radians(-mPhotoFraming.twist);
+  const float c = std::cos(twist), s = std::sin(twist);
   const bool located = frame.sameOpticalCenter && mCameraViewActive;
-  const float depth = mOrthographic ? 1.F : mDistance;
-  // Match the orbital magnification at the inspection target. In capture
-  // view retain the source principal point instead of re-centring it.
-  // Fit both dimensions at the capture, even with wide source photos
-  // between two docks. Retain the same fit factor on the first wheel step.
+  const float distance = std::max(mDistance,1.e-7F);
   const float aspect = float(raster.height()) / raster.width();
   const float fit = std::min(1.F, h / (w * aspect));
-  const float scale = located ? fit :
-      fit * projection(1,1) * target.w() / (frame.captureProjection(1,1) * depth);
+  const float scale = located ? fit : fit * mPhotoFraming.fit * mPhotoFraming.distance / distance;
   if (!(scale > 0.F) || !std::isfinite(scale)) return false;
   QMatrix4x4 film;
   film(0,0) = scale * aspect * c * w/h;
@@ -10234,9 +10313,23 @@ bool NativeViewport::registerCapture(PhotoProjectionFrame &frame, const QMatrix4
   film(1,0) = scale * s * w/h;
   film(1,1) = scale * c;
   if (!located) {
-    const auto pivot = film * target;
-    film(0,3) = -pivot.x() / pivot.w();
-    film(1,3) = -pivot.y() / pivot.w();
+    // Pan is the displacement of the original inspection plane in the live
+    // navigation camera. Use vectors, not absolute scene coordinates, to
+    // avoid near/far cancellation or an arbitrary backward-facing pivot.
+    const QVector3D pan = view.mapVector(mPhotoFraming.target - mTarget);
+    const float divisor = mOrthographic ? 1.F : distance;
+    film(0,3) = (projection(0,0)*pan.x() + projection(0,1)*pan.y()) / divisor;
+    film(1,3) = projection(1,1)*pan.y() / divisor;
+
+    // Track the residual angular motion between captures on a bounded
+    // inspection sphere. Limit its radius to one eighth of the fitted film
+    // height, fading the residual for a manually selected opposing camera.
+    // This is a display transform only: the eye, depth,
+    // object transform and world-space rotation centre are never displaced.
+    const QVector3D offset = view.mapVector(frame.captureView.row(2).toVector3D());
+    const float radius = .25F * std::min(scale,fit) * std::clamp(offset.z(),.25F,1.F);
+    film(0,3) += aspect * radius * offset.x();
+    film(1,3) += radius * offset.y();
   }
   bool invertible = false;
   frame.screenToImage = film.inverted(&invertible);

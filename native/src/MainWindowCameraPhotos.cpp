@@ -128,6 +128,25 @@ void MainWindow::addCalibratedPhotoMenu(QMenu *cameraMenu) {
     mViewport->setPhotoMode(action == strict ? Mode::Strict :
                             action == whole ? Mode::Whole : Mode::Registered);
   });
+  auto *navigation = AppLanguage::text(menu->addMenu(QString()), AppLanguage::source("配准视图导航"), "title");
+  navigation->setObjectName(QStringLiteral("photoNavigationMenu"));
+  auto *object = AppLanguage::text(navigation->addAction(QString()), AppLanguage::source("物体环绕"));
+  auto *terrain = AppLanguage::text(navigation->addAction(QString()), AppLanguage::source("地形导航"));
+  object->setObjectName(QStringLiteral("photoObjectNavigationAction"));
+  terrain->setObjectName(QStringLiteral("photoTerrainNavigationAction"));
+  auto *navigationModes = new QActionGroup(navigation);
+  for (auto *choice : {object,terrain}) {
+    choice->setCheckable(true);
+    navigationModes->addAction(choice);
+  }
+  object->setChecked(true);
+  AppLanguage::bind(object, "toolTip", AppLanguage::source("物体环绕：左键环绕，右键水平拖动使画面滚转，中键或 Ctrl+左键平移，滚轮缩放。"));
+  AppLanguage::bind(terrain, "toolTip", AppLanguage::source("地形导航：左键环绕，右键水平转向，中键或 Ctrl+左键平移，滚轮缩放。"));
+  connect(registered,&QAction::toggled,navigation,&QMenu::setEnabled);
+  connect(navigationModes,&QActionGroup::triggered,menu,[this,terrain](QAction *choice) {
+    using Navigation = NativeViewport::PhotoNavigation;
+    mViewport->setPhotoNavigation(choice == terrain ? Navigation::Terrain : Navigation::Object);
+  });
   menu->addSeparator();
   auto *front = add("calibratedPhotoFrontAction", AppLanguage::source("叠在模型前方"));
   auto *behind = add("calibratedPhotoBehindAction", AppLanguage::source("放在模型后方"));

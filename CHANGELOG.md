@@ -20,6 +20,10 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-14
+
+- **Registered photo navigation.** 3DGS and 2DGS now keep the selected photo and model moving together between camera positions. Opening a photo in free view no longer depends on a distant scene centre being in front of its camera. In **Object Orbit**, left-drag to orbit and right-drag horizontally for deliberate roll. Choose **Terrain Navigation** to keep the horizon level and turn with the right button. Middle-drag or Ctrl+left-drag pans. The separate whole-photo and strict surface modes, camera calibration, model files and training remain unchanged. [Viewport source](native/src/NativeViewport.cpp)
+
 ## 2026-12-13
 
 - **Registered Photo Overlay** is now the default for Show Images. The model and intact photo use the same calibrated camera. Orbit to follow nearby captures, or lock a photo and pan, rotate or zoom them together. A blue outline marks the frame before the image appears. Locating a camera fits the entire photo even in a narrow viewport. Switch to Whole Photo in Scene for a centered reference, or Strict Surface Projection for depth checks. The change applies to 3DGS and 2DGS and does not edit camera poses or source data. [Previous display](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/a1a9faae962d1bd321870fac0d1c6c87e421358f)

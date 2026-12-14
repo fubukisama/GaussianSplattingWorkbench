@@ -131,9 +131,10 @@ inline bool runOrbitCase(const QDir &out,bool volume) {
   };
   const auto snapshot=[&]{return std::tuple{v->viewTarget(),v->viewOrbitAngles(),v->viewDistance(),v->orthographicProjection()};};
   const auto center=QPointF(v->rect().center());
-  const auto send=[&](QEvent::Type type,QPointF pos,Qt::MouseButton button=Qt::LeftButton) {
+  const auto send=[&](QEvent::Type type,QPointF pos,Qt::MouseButton button=Qt::LeftButton,
+                      Qt::KeyboardModifiers mods=Qt::NoModifier) {
     QMouseEvent event(type,pos,v->mapToGlobal(pos.toPoint()),type==QEvent::MouseMove?Qt::NoButton:button,
-                      type==QEvent::MouseButtonRelease?Qt::NoButton:button,Qt::NoModifier);
+                      type==QEvent::MouseButtonRelease?Qt::NoButton:button,mods);
     QApplication::sendEvent(v,&event);
   };
   const auto choose=[&](int id) {
@@ -295,12 +296,19 @@ inline bool runOrbitCase(const QDir &out,bool volume) {
                      Qt::NoModifier,Qt::NoScrollPhase,false);
   QApplication::sendEvent(v,&shrink);
   if(!check(pair("zoom",12) && lock->isChecked(),"locked image zooms with scene"))return false;
-  // A straight trackball stroke has zero twist. A closed sequence around
-  // distinct screen axes rolls the image without losing the inspected point.
+  // An ordinary closed path must not induce twist. Deliberate roll has
+  // its own gesture and must still rotate both registered layers together.
+  const auto rollBefore=v->viewOrbitAngles().rollDegrees;
   drag(Qt::LeftButton,{0,48});
   drag(Qt::LeftButton,{-65,-4});
   drag(Qt::LeftButton,{0,-48});
   drag(Qt::LeftButton,{65,4});
+  const auto rollAfter=v->viewOrbitAngles().rollDegrees;
+  const auto endRoll=center+QPointF(18,0);
+  send(QEvent::MouseButtonPress,center,Qt::RightButton);
+  send(QEvent::MouseMove,endRoll,Qt::RightButton);
+  send(QEvent::MouseButtonRelease,endRoll,Qt::RightButton);
+  const auto explicitRoll=v->viewOrbitAngles().rollDegrees;
   if(!check(pair("roll",12) && lock->isChecked(),"locked capture rotates around the inspected point"))return false;
   lock->setChecked(false);
   send(QEvent::MouseButtonPress,center);
@@ -315,6 +323,66 @@ inline bool runOrbitCase(const QDir &out,bool volume) {
                      save("reg-follow-source",board.photos[next]);
   send(QEvent::MouseButtonRelease,center+QPointF(29,-3));
   if(!check(aligned,"registered view follows another photo while dragging"))return false;
+
+  // Inspect actual intermediate images. A perfectly registered final frame
+  // alone says nothing about the mouse trajectory that led to it.
+  show->setChecked(false);
+  v->resetCamera();
+  if(!choose(12))return false;
+  locate->click();
+  show->setChecked(true);
+  if(!until([&]{return imageIdVisible(v->grabFramebuffer(),12);}) ||
+     !save("control-start",v->grabFramebuffer()))return false;
+  const auto aim=v->viewTarget();
+  const float distance=v->viewDistance();
+  const float startRoll=v->viewOrbitAngles().rollDegrees;
+  v->setShowObservationTrackball(true);
+  v->setShowCameras(true);
+  v->setShowCameraPhotos(true);
+  send(QEvent::MouseButtonPress,center);
+  for(int i=1;i<=6;++i) {
+    send(QEvent::MouseMove,center+QPointF(i*12,0));
+    if(!save("control-front-"+QString::number(i),v->grabFramebuffer()))return false;
+    rear->trigger();
+    if(!save("control-"+QString::number(i),v->grabFramebuffer()))return false;
+    front->trigger();
+  }
+  send(QEvent::MouseButtonRelease,center+QPointF(72,0));
+  const auto stopped=snapshot();
+  const auto drift=std::max(std::abs(rollAfter-rollBefore),
+                            std::abs(v->viewOrbitAngles().rollDegrees-startRoll));
+  const bool stablePivot=v->viewTarget()==aim && v->viewDistance()==distance;
+  QImage rest;
+  const bool settled=until([&]{
+    rest=v->grabFramebuffer();
+    const int id=otherCamera();
+    return id>=0 && id<count && hasPatch(rest) && imageIdVisible(rest,id);
+  },5000);
+  v->setShowCameras(false);
+  v->setShowCameraPhotos(false);
+  v->setShowObservationTrackball(false);
+  rear->trigger();
+  if(!save("control-rest",rest) || !save("control-rest-model",v->grabFramebuffer()))return false;
+  front->trigger();
+  const bool kept=settled && stopped==snapshot();
+  auto *terrain=action("photoTerrainNavigationAction");
+  auto *object=action("photoObjectNavigationAction");
+  bool upright=false;
+  if(terrain && object && object->isChecked()) {
+    terrain->trigger();
+    const auto a=v->viewOrbitAngles();
+    drag(Qt::LeftButton,{0,24});
+    const auto b=v->viewOrbitAngles();
+    drag(Qt::RightButton,{36,0});
+    const auto c=v->viewOrbitAngles();
+    upright=terrain->isChecked() && std::abs(b.pitchDegrees-a.pitchDegrees)>2 &&
+            std::abs(c.yawDegrees-b.yawDegrees)>2 && std::abs(c.rollDegrees)<.1 &&
+            std::abs(c.pitchDegrees-b.pitchDegrees)<.1 && v->viewTarget()==aim;
+    object->trigger();
+  }
+  std::fprintf(stderr,"ORBIT_QA %s CONTROL roll=%.5f pivot=%d settled=%d tilt=%.5f terrain=%d\n",
+               qPrintable(backend),double(drift),int(stablePivot),int(kept),
+               double(std::abs(explicitRoll-rollAfter)),int(upright));
 
   // A full-height projection would push the left edge of this square
   // photograph offscreen. Check the source ID at the actual corner.
