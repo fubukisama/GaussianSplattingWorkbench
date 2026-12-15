@@ -83,7 +83,20 @@ inline bool runOrbitCase(const QDir &out,bool volume) {
   const auto dataset=root.filePath(QStringLiteral("data/ring"));
   const auto output=root.filePath(QStringLiteral("output/orbit"));
   const auto model=QDir(output).filePath(QStringLiteral("result.ply"));
-  const auto board=makeBoard(volume);
+  auto board=makeBoard(volume);
+  // A second landmark on the turntable, 1.04 units below the cube marker.
+  // Only the ink changes between cameras. Its position comes from the
+  // analytic pinhole fixture, not from the application's depth renderer.
+  const auto plateInk=[](int id){return id==12 ? QColor(12,236,226) : QColor(123,249,12);};
+  for(int id:{12,23}) {
+    QPainter paint(&board.photos[id]);
+    paint.setPen(Qt::NoPen);
+    paint.setBrush(plateInk(id));
+    QPolygonF patch;
+    for(auto p:{QPointF(.22,-1.14),QPointF(.38,-1.14),QPointF(.38,-.98),QPointF(.22,-.98)})
+      patch << project(id,{float(p.x()),float(p.y()),-halfSide});
+    paint.drawPolygon(patch);
+  }
   if(!check(board.writeDataset(dataset) && QDir().mkpath(output) && writeNew(model,board.ply) &&
             writeNew(QDir(output).filePath(QStringLiteral("cameras.json")),QJsonDocument(board.cameras).toJson()),
             "24 analytic cameras and source images"))return false;
@@ -162,6 +175,8 @@ inline bool runOrbitCase(const QDir &out,bool volume) {
     return false;
   };
   auto *registered=action("calibratedPhotoRegisteredAction");
+  auto *depthOnly=action("calibratedPhotoDepthOnlyAction");
+  auto *tilted=action("calibratedPhotoSheetAction");
   const bool registeredDefault=registered && registered->isChecked();
   std::fprintf(stderr,"ORBIT_QA %s REGISTERED default=%d\n",qPrintable(backend),int(registeredDefault));
   if(!check(front->isChecked() && (registered ? registeredDefault : whole->isChecked()),
@@ -297,7 +312,8 @@ inline bool runOrbitCase(const QDir &out,bool volume) {
     return trace;
   };
   show->setChecked(false);
-  registered->trigger();
+  if(!check(tilted!=nullptr,"separate complete tilted photograph"))return false;
+  tilted->trigger();
   locate->click();
   QApplication::sendEvent(v,&wheel);
   const auto ordinaryStart=snapshot();
@@ -319,16 +335,16 @@ inline bool runOrbitCase(const QDir &out,bool volume) {
   drag(Qt::LeftButton,{65,4});
   drag(Qt::MiddleButton,{15,7});
   const auto original=snapshot();
-  registered->trigger();
+  tilted->trigger();
   const auto sheetReady=[&] {
     const auto sheet=v->grabFramebuffer();
     return hasPatch(sheet) && imageIdVisible(sheet,12);
   };
-  if(!check(until(sheetReady),"default in-scene photo after orbit"))return false;
+  if(!check(until(sheetReady),"optional tilted photo after orbit"))return false;
   const auto sheet=v->grabFramebuffer();
   const int sheetGaps=exposedBackground(sheet);
   std::fprintf(stderr,"ORBIT_QA %s SCENE_SHEET gaps=%d\n",qPrintable(backend),sheetGaps);
-  if(!check(registered->isChecked() && save("scene-sheet",sheet) &&
+  if(!check(tilted->isChecked() && save("scene-sheet",sheet) &&
             sheetGaps>=0 && sheetGaps<=20 && snapshot()==original,
             "the tilted foreground photo has no clear-colour holes over the scene"))return false;
   lock->setChecked(false);
@@ -354,6 +370,91 @@ inline bool runOrbitCase(const QDir &out,bool volume) {
   drag(Qt::LeftButton,{65,4});
   drag(Qt::MiddleButton,{15,7});
   if(!check(snapshot()==original,"same oblique pose for the surface comparison"))return false;
+  // Restore the actual default. A full-screen or tilted copy fails both
+  // depth checks; a stale capture cannot satisfy the second colour check.
+  registered->trigger();
+  const auto mark=[](const QImage &image,QColor ink,int minimum)->std::optional<QPointF>{
+    QPointF sum;
+    int hits=0;
+    for(int y=85;y<image.height()-65;++y)for(int x=image.width()/4;x<3*image.width()/4;++x) {
+      const auto pixel=image.pixel(x,y);
+      if(std::max({std::abs(qRed(pixel)-ink.red()),std::abs(qGreen(pixel)-ink.green()),
+                   std::abs(qBlue(pixel)-ink.blue())})>23)continue;
+      sum+=QPointF(x,y);++hits;
+    }
+    if(hits<minimum)return std::nullopt;
+    return sum/double(hits);
+  };
+  rear->trigger();
+  const auto reference=v->grabFramebuffer();
+  front->trigger();
+  const auto cube=mark(reference,modelMarkerInk(),12);
+  if(!check(registeredDefault && registered->isChecked() && depthOnly && cube && save("fit-model",reference),
+            "visible model control for the default projection"))return false;
+  std::optional<QPointF> previousRim;
+  for(int id : {12,23,12}) {
+    if(previousRim) {
+      lock->setChecked(false);
+      if(!choose(id))return false;
+    }
+    QImage fitted;
+    std::optional<QPointF> rim;
+    if(!check(until([&]{
+      fitted=v->grabFramebuffer();
+      rim=mark(fitted,plateInk(id),12);
+      return rim && dockReady(id);
+    },4000),"matching source ink on the turntable"))return false;
+    lock->setChecked(true);
+    const auto top=mark(fitted,markerInk(),12);
+    if(!check(top.has_value() && save(QString("context-%1").arg(id),fitted),
+              "photo ink on the top face"))return false;
+    const double cubeError=QLineF(*cube,*top).length();
+    const double rimError=previousRim ? QLineF(*previousRim,*rim).length() : 0.;
+    const int gaps=exposedBackground(fitted);
+    std::fprintf(stderr,"ORBIT_QA %s CONTEXT id=%d cube=%.2f plate=%.2f gaps=%d\n",
+                 qPrintable(backend),id,cubeError,rimError,gaps);
+    if(!check(gaps>=0 && gaps<=20 && cubeError<=6. && rimError<=6. && snapshot()==original,
+              "default photo continues beyond both aligned surfaces without clear gaps"))return false;
+    if(id==12) {
+      // Same camera, same lens and same capture as the optional flat
+      // sheet. Check the exterior, independently of the foreground mark.
+      const auto edge=[](const QImage &im,int y,int direction) {
+        for(int i=0;i<im.width()/2;++i) {
+          const int x=direction>0 ? i : im.width()-1-i;
+          const QColor c=im.pixelColor(x,y);
+          if(std::abs(c.red()-76)<=6 && std::abs(c.green()-103)<=6 && std::abs(c.blue()-123)<=6)return x;
+        }
+        return -1;
+      };
+      int changed=0;
+      for(int y=fitted.height()/3;y<2*fitted.height()/3;++y)for(int sign:{-1,1}) {
+        int a=edge(sheet,y,sign), b=edge(fitted,y,sign);
+        if(a>=0 && b>=0 && std::abs(a-b)>=2)++changed;
+      }
+      if(!check(changed>=30,"background follows source depth instead of the flat image plane"))return false;
+    }
+    // Keep the original measured-surface-only checks independent of the
+    // default's display-only continuation. Both must use the same ink.
+    depthOnly->trigger();
+    fitted=v->grabFramebuffer();
+    const auto exactTop=mark(fitted,markerInk(),12),exactRim=mark(fitted,plateInk(id),12);
+    if(!check(depthOnly->isChecked() && exactTop && exactRim && QLineF(*cube,*exactTop).length()<=6. &&
+              QLineF(*exactTop,*top).length()<=1. && QLineF(*exactRim,*rim).length()<=1. &&
+              save(QString("fit-%1").arg(id),fitted),"context never duplicates or displaces foreground ink"))return false;
+    int backgroundLeaks=0;
+    for(int y=100;y<fitted.height()-55;++y)for(int x=120;x<fitted.width()-120;++x) {
+      const auto pixel=fitted.pixel(x,y);
+      if(std::abs(qRed(pixel)-76)<5 && std::abs(qGreen(pixel)-103)<5 &&
+         std::abs(qBlue(pixel)-123)<5 &&
+         std::abs(x-fitted.width()/2)>170)++backgroundLeaks;
+    }
+    std::fprintf(stderr,"ORBIT_QA %s FIT id=%d cube=%.2f plate=%.2f leaks=%d\n",
+                 qPrintable(backend),id,cubeError,rimError,backgroundLeaks);
+    if(!check(cubeError<=6. && rimError<=6. && backgroundLeaks<=20 && snapshot()==original,
+              "two depths stay aligned without painting unsupported background or moving the camera"))return false;
+    previousRim=rim;
+    registered->trigger();
+  }
   // The measured 3D landmark belongs to the surface mode, not the display plane.
   auto *surface=action("calibratedPhotoSurfaceAction");
   auto *object=action("photoObjectNavigationAction");
@@ -524,6 +625,135 @@ inline bool runOrbitCase(const QDir &out,bool volume) {
      !save("switch-off",withoutOverlay))return false;
   std::fprintf(stderr,"ORBIT_QA %s WORLD rotated=%d settled=%d switch=%d\n",
                qPrintable(backend),int(rotated),int(noSnap),int(freeSwitch));
+  // A red arc press followed by a radial crossing previously fed a signed
+  // polar angle through the pivot. Compare physical camera frames, never
+  // wrapped Euler angles. Keep the guide visible for both journeys.
+  standard->trigger();
+  registered->trigger();
+  // The previous occlusion comparison deliberately ended on the rear
+  // layer. Hiding/showing an image preserves that user preference.
+  front->trigger();
+  if(!check(front->isChecked() && !rear->isChecked() && !show->isChecked() &&
+            standard->isChecked() && registered->isChecked(),
+            "upright surface fit with foreground selected before the guide comparison"))return false;
+  v->setShowObservationTrackball(true);
+  if(!check(choose(13),"upper camera 13 selected and decoded for the red arc"))return false;
+  locate->click();
+  const auto initialFrame=orbitFrame(v->viewOrbitAngles());
+  QMatrix4x4 basis;
+  basis.lookAt(initialFrame.cameraOffsetDirection,QVector3D(),initialFrame.upDirection);
+  QVector3D red=initialFrame.cameraOffsetDirection;
+  red.setX(0);
+  red.normalize();
+  const QPointF pivot(v->width()*.5,v->height()*.5);
+  const auto arc=[&](QVector3D p) {
+    const auto screen=basis.mapVector(p);
+    return pivot+QPointF(screen.x(),-screen.y())*(.12*std::min(v->width(),v->height()));
+  };
+  const QPointF press=arc(red);
+  const auto cross=[&]{
+    QList<decltype(snapshot())> trace;
+    const auto anchor=snapshot();
+    auto last=orbitFrame(v->viewOrbitAngles());
+    send(QEvent::MouseButtonPress,press);
+    for(int i=1;i<=16;++i) {
+      send(QEvent::MouseMove,press+(pivot-press)*(i/8.));
+      trace.append(snapshot());
+      const auto now=orbitFrame(v->viewOrbitAngles());
+      if((last.cameraOffsetDirection-now.cameraOffsetDirection).length()>.05F ||
+         (last.upDirection-now.upDirection).length()>.05F ||
+         std::abs(v->viewOrbitAngles().rollDegrees)>.1F ||
+         std::get<0>(anchor)!=v->viewTarget() || std::get<2>(anchor)!=v->viewDistance())trace.clear();
+      last=now;
+    }
+    send(QEvent::MouseButtonRelease,pivot+(pivot-press));
+    if(trace.empty() || trace.last()!=snapshot() || trace.last()==anchor)trace.clear();
+    return trace;
+  };
+  const auto noPhoto=cross();
+  if(!check(noPhoto.size()==16,"upright red arc crossing with the photo off"))return false;
+  locate->click();
+  // At this pose the entire patch lies inside the translucent trackball.
+  // Check the unoccluded source pixels first, then show the same guide
+  // for both input paths. Never relax the ink threshold or the deadline.
+  v->setShowObservationTrackball(false);
+  show->setChecked(true);
+  QImage bare;
+  const bool ready13=until([&]{bare=v->grabFramebuffer();return hasPatch(bare) && dockReady(13);});
+  if(!save("fit-source-13",bare) || !check(ready13,"source 13 ink before drawing the trackball"))return false;
+  // On the calibrated square, the two side strips have photo pixels
+  // but no model. Neither a floating thumbnail nor a patch on the cube
+  // can stand in for the complete source field at the located camera.
+  const auto fieldPercent=[](const QImage &image) {
+    const int h=image.height(),left=(image.width()-h)/2;
+    int n=0,hits=0;
+    for(int y=h/4;y<3*h/4;++y)for(int dx=h/14;dx<h/8;++dx)
+      for(int x:{left+dx,image.width()-1-left-dx}) {
+        const auto c=image.pixelColor(x,y);
+        hits+=std::abs(c.red()-76)<=4 && std::abs(c.green()-103)<=4 && std::abs(c.blue()-123)<=4;
+        ++n;
+      }
+    return n ? 100.*hits/n : -1.;
+  };
+  if(!check(imageIdVisible(bare,13) && fieldPercent(bare)>=95.,
+            "Locate shows the complete verified source including its unsupported sides"))return false;
+  lock->setChecked(true);
+  const auto beforeGuide=snapshot();
+  v->setShowObservationTrackball(true);
+  const auto guided=v->grabFramebuffer();
+  if(!check(save("fit-guide-13",guided) && guided!=bare && snapshot()==beforeGuide && dockReady(13),
+            "trackball visible without moving the selected photograph"))return false;
+  send(QEvent::MouseButtonPress,press);
+  send(QEvent::MouseButtonRelease,press);
+  if(!check(snapshot()==beforeGuide && fieldPercent(v->grabFramebuffer())>=95.,
+            "press and release without moving preserves the complete located field"))return false;
+  const auto withPhoto=cross();
+  if(!check(noPhoto.size()==16 && withPhoto==noPhoto && save("fit-cross",v->grabFramebuffer()),
+            "red arc through pivot: upright and continuous with photos on and off"))return false;
+  const auto releasedPose=snapshot();
+  v->setShowObservationTrackball(false);
+  const auto context=v->grabFramebuffer();
+  const int contextGaps=exposedBackground(context);
+  if(!check(registered->isChecked() && save("context-released-13",context) && hasPatch(context) &&
+            imageIdVisible(context,13) && contextGaps>=0 && contextGaps<=20 &&
+            fieldPercent(context)>50. && snapshot()==releasedPose,
+            "continuous source field around the model after the red arc drag"))return false;
+  depthOnly->trigger();
+  const auto released=v->grabFramebuffer();
+  v->setShowObservationTrackball(true);
+  const auto releasedField=fieldPercent(released);
+  if(!check(save("fit-released-13",released) && snapshot()==releasedPose &&
+            dockReady(13) && lock->isChecked() && hasPatch(released) && !imageIdVisible(released,13) &&
+            releasedField>=0. && releasedField<=1.,
+            "surface-only comparison retains the same photo without a background"))return false;
+  registered->trigger();
+  locate->click();
+  if(!check(fieldPercent(v->grabFramebuffer())>=95. && snapshot()==beforeGuide,
+            "Locate restores the same complete calibrated frame after orbit"))return false;
+  const auto tangent=arc(QQuaternion::fromAxisAndAngle(1,0,0,18).rotatedVector(red));
+  send(QEvent::MouseButtonPress,press,Qt::LeftButton,Qt::AltModifier);
+  send(QEvent::MouseMove,tangent,Qt::LeftButton,Qt::AltModifier);
+  send(QEvent::MouseButtonRelease,tangent,Qt::LeftButton,Qt::AltModifier);
+  const auto constrained=orbitFrame(v->viewOrbitAngles());
+  if(!check((constrained.cameraOffsetDirection-initialFrame.cameraOffsetDirection).length()>.01F &&
+     std::abs(constrained.cameraOffsetDirection.x()-initialFrame.cameraOffsetDirection.x())<.0001F &&
+     std::abs(constrained.upDirection.x()-initialFrame.upDirection.x())<.0001F,
+     "Alt and red arc still constrain a deliberate X rotation"))return false;
+  show->setChecked(false);
+  locate->click();
+  send(QEvent::MouseButtonPress,center);
+  bool level=true;
+  for(int i=1;i<=60;++i) {
+    send(QEvent::MouseMove,center+QPointF(i*20,std::min(190,i*9)));
+    const auto angles=v->viewOrbitAngles();
+    level=level && std::abs(angles.rollDegrees)<.1F && angles.pitchDegrees>=49.F && angles.pitchDegrees<90.F;
+  }
+  send(QEvent::MouseButtonRelease,center+QPointF(1200,190));
+  if(!check(level && v->viewOrbitAngles().pitchDegrees>88.F,
+            "no inversion on a sustained turn at the upper pole"))return false;
+  v->setShowObservationTrackball(false);
+  surface->trigger();
+  object->trigger();
   front->trigger();
   v->setFixedSize(416,660);
   if(!choose(12))return false;

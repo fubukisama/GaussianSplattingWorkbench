@@ -112,29 +112,37 @@ void MainWindow::addCalibratedPhotoMenu(QMenu *cameraMenu) {
   AppLanguage::bind(mShowCalibratedPhotoAction, "toolTip", AppLanguage::source("显示照片（Ctrl+Shift+I）\n单击开关照片；箭头选择显示方式。严格表面投影没有重合时仅在一旁预览，不移动视角。"));
   addAction(mShowCalibratedPhotoAction);
   menu->addSeparator();
-  auto *registered = add("calibratedPhotoRegisteredAction", AppLanguage::source("场景照片（随视角倾斜）"));
+  auto *registered = add("calibratedPhotoRegisteredAction", AppLanguage::source("照片贴合与背景延展"));
+  auto *depthOnly = add("calibratedPhotoDepthOnlyAction", AppLanguage::source("照片贴合表面"));
+  auto *sheet = add("calibratedPhotoSheetAction", AppLanguage::source("场景照片（随视角倾斜）"));
   auto *surface = add("calibratedPhotoSurfaceAction", AppLanguage::source("照片空间配准"));
   auto *whole = add("calibratedPhotoWholeReferenceAction", AppLanguage::source("整张场景参考照片"));
   auto *strict = add("calibratedPhotoStrictSurfaceAction", AppLanguage::source("严格表面投影"));
-  AppLanguage::bind(registered, "toolTip", AppLanguage::source("在模型附近显示完整照片，随视角倾斜，不按模型深度裁切。仅供查看，不用于测量。"));
+  AppLanguage::bind(registered, "toolTip", AppLanguage::source("照片贴合可见表面，周围的照片背景随视角变形。延展区域仅供查看，不能用于测量。定位相机后显示完整标定照片。"));
+  AppLanguage::bind(depthOnly, "toolTip", AppLanguage::source("自由观察时，照片贴合可见表面，没有可靠深度的地方保留模型。定位相机后显示对应的完整标定照片。仅供查看，不用于测量。"));
+  AppLanguage::bind(sheet, "toolTip", AppLanguage::source("在模型附近显示完整照片，随视角倾斜，不按模型深度裁切。仅供查看，不用于测量。"));
   AppLanguage::bind(surface, "toolTip", AppLanguage::source("自由旋转模型，照片随视角投影。切换照片不改变视角或缩放；只有“定位相机”才进入拍摄视角。无法投影时在一旁预览。"));
   AppLanguage::bind(whole, "toolTip", AppLanguage::source("按原比例居中显示整张标定照片，独立于模型。要与模型对齐，请选择照片空间配准。"));
   AppLanguage::bind(strict, "toolTip", AppLanguage::source("只在两种视角均可见且有可靠深度的位置叠加照片。没有重合时仅在一旁预览，不改变视角。"));
   auto *modes = new QActionGroup(menu);
   modes->addAction(registered);
+  modes->addAction(depthOnly);
+  modes->addAction(sheet);
   modes->addAction(surface);
   modes->addAction(whole);
   modes->addAction(strict);
   registered->setChecked(true);
-  connect(modes, &QActionGroup::triggered, menu, [this,strict,whole,surface](QAction *action) {
+  connect(modes, &QActionGroup::triggered, menu, [this,strict,whole,surface,sheet,depthOnly](QAction *action) {
     using Mode = NativeViewport::PhotoMode;
     mViewport->setPhotoMode(action == strict ? Mode::Strict :
+                            action == depthOnly ? Mode::DepthOnly :
+                            action == sheet ? Mode::Sheet :
                             action == surface ? Mode::Surface :
                             action == whole ? Mode::Whole : Mode::Registered);
   });
   auto *navigation = AppLanguage::text(menu->addMenu(QString()), AppLanguage::source("配准视图导航"), "title");
   navigation->setObjectName(QStringLiteral("photoNavigationMenu"));
-  auto *standard = AppLanguage::text(navigation->addAction(QString()), AppLanguage::source("跟随视口操作"));
+  auto *standard = AppLanguage::text(navigation->addAction(QString()), AppLanguage::source("竖直环绕"));
   standard->setObjectName(QStringLiteral("photoViewportNavigationAction"));
   auto *object = AppLanguage::text(navigation->addAction(QString()), AppLanguage::source("物体环绕"));
   auto *terrain = AppLanguage::text(navigation->addAction(QString()), AppLanguage::source("地形导航"));
@@ -146,11 +154,11 @@ void MainWindow::addCalibratedPhotoMenu(QMenu *cameraMenu) {
     navigationModes->addAction(choice);
   }
   standard->setChecked(true);
-  AppLanguage::bind(standard, "toolTip", AppLanguage::source("开关照片不改变视口操作。左键自由旋转，中键或右键平移，滚轮缩放。"));
+  AppLanguage::bind(standard, "toolTip", AppLanguage::source("左键拖动保持竖直环绕，Alt+左键拖动彩色弧线按轴旋转；Ctrl+左键或中/右键平移，Shift+左键或滚轮缩放；双击模型表面设置旋转中心。开关照片不改变操作。"));
   AppLanguage::bind(object, "toolTip", AppLanguage::source("物体环绕：左键环绕，右键水平拖动使画面滚转，中键或 Ctrl+左键平移，滚轮缩放。"));
   AppLanguage::bind(terrain, "toolTip", AppLanguage::source("地形导航：左键环绕，右键水平转向，中键或 Ctrl+左键平移，滚轮缩放。"));
-  connect(modes, &QActionGroup::triggered, navigation, [navigation,registered,surface](QAction *mode) {
-    navigation->setEnabled(mode == registered || mode == surface);
+  connect(modes, &QActionGroup::triggered, navigation, [navigation,registered,depthOnly,sheet,surface](QAction *mode) {
+    navigation->setEnabled(mode == registered || mode == depthOnly || mode == sheet || mode == surface);
   });
   connect(navigationModes,&QActionGroup::triggered,menu,[this,terrain,object](QAction *choice) {
     using Navigation = NativeViewport::PhotoNavigation;

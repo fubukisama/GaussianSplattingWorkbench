@@ -22,6 +22,16 @@ separate claims.
 
 ## 2026-12-15
 
+- **Photo overlay and orbit (candidate):** Fit Photo with Surroundings
+  keeps the subject aligned and warps the surrounding photograph as you
+  orbit. Extended areas are visual estimates, not measurement data.
+  Fit Photo to Surface, the tilted sheet, whole photo and strict projection remain
+  available. In calibrated scenes, left-drag orbits upright with photos
+  on or off; hold Alt and drag a colored arc to rotate about its axis.
+  Go to camera shows the full matching calibrated photo. Orbiting returns
+  to surface fit without changing the lens. This affects the display of
+  3DGS and 2DGS, not the data or measurement accuracy.
+
 - [Scene photo and navigation changes](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/bcad881f083fa6795344df25b2c4637c970a3e29)
 
 - **Show Images follows the scene.** In 3DGS and 2DGS, the full photo now tilts around the subject without being cut up by scene depth. Near edge-on views only the display plane’s tilt is limited. Drag and pan use the normal viewport controls by default. Registered Photo Overlay, strict projection, Object Orbit, Terrain Navigation and Go to camera remain separate choices. The photo plane is for viewing, not measurement. No retraining or project conversion is required.

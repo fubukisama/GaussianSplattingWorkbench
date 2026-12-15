@@ -151,7 +151,7 @@ public:
   void setShowCalibratedPhoto(bool enabled);
   // Registered places the intact sensor plane in the scene. Only Surface
   // and Strict sample reconstruction depth; Whole is the fixed 2D viewer.
-  enum class PhotoMode { Registered, Whole, Strict, Surface };
+  enum class PhotoMode { Registered, Whole, Strict, Surface, Sheet, DepthOnly };
   void setPhotoMode(PhotoMode mode);
   enum class PhotoNavigation { Viewport, Object, Terrain };
   void setPhotoNavigation(PhotoNavigation mode);
@@ -761,6 +761,11 @@ private:
     bool hasDepth = false;
     QSize captureRaster;
     bool sameOpticalCenter = false;
+    bool fitToSurface = false;
+    // Optional display-only field. Never a source of depth for picking,
+    // calibration, geometry extraction or measurements.
+    float contextDepth = 0.F;
+    QMatrix4x4 rayOrigin, rayDirection;
   };
   struct PhotoOverlayGpu;
   [[nodiscard]] std::optional<PhotoProjectionFrame> calibratedPhotoFrame(
@@ -769,9 +774,16 @@ private:
                        const QMatrix4x4 &projection, const QSize &raster) const;
   [[nodiscard]] std::optional<float> captureSubjectDistance(qsizetype index) const;
   void beginPhotoReveal();
-  [[nodiscard]] bool scenePhotoActive() const {
-    return mPhotoMode == PhotoMode::Registered || mPhotoMode == PhotoMode::Surface;
+  [[nodiscard]] bool fittedPhotoMode() const {
+    return mPhotoMode == PhotoMode::Registered || mPhotoMode == PhotoMode::DepthOnly;
   }
+  [[nodiscard]] bool scenePhotoActive() const {
+    return fittedPhotoMode() || photoUsesPlane();
+  }
+  [[nodiscard]] bool photoUsesPlane() const {
+    return mPhotoMode == PhotoMode::Sheet || mPhotoMode == PhotoMode::Surface;
+  }
+  [[nodiscard]] bool uprightPhotoOrbit() const;
   [[nodiscard]] bool registeredNavigationActive() const;
   void orbitRegisteredPhoto(QPointF delta);
   bool prepareCalibratedPhotoTexture();
@@ -802,7 +814,7 @@ private:
   void drawObservationTrackball(QPainter &painter);
   void updateObservationNavigationToolTip();
   [[nodiscard]] float observationTrackballRadius() const;
-  [[nodiscard]] int observationTrackballAxisAt(const QPointF &position) const;
+  [[nodiscard]] int observationTrackballAxisAt(const QPointF &position, QPointF *tangent = nullptr) const;
   void beginObservationRotation(const QPointF &position, bool pickAxis);
   void updateObservationRotation(const QPointF &position);
   [[nodiscard]] NavigationGizmoLayout navigationGizmo() const;
@@ -937,8 +949,8 @@ private:
   bool mObservationDragMoved = false;
   int mObservationDragAxis = -1;
   QPointF mObservationDragStart;
+  QPointF mObservationAxisTangent;
   OrbitAngles mObservationDragAngles;
-  QMatrix4x4 mObservationDragProjection;
   float mObservationDragRadius = 1.0F;
   quint64 mSelectionRequestEpoch = 0;
   bool mModelDragActive = false;
@@ -952,6 +964,7 @@ private:
   NavigationAxis mAxisView = NavigationAxis::None;
   int mMaximumShDegree = -1; // automatic = use the source degree
   bool mCameraViewActive = false;
+  QString mLocatedPhotoKey;
   bool mReconstructionReviewOnly = false;
   bool mReviewCameraAuthorized = false;
   bool mShowCameras = false;
@@ -987,6 +1000,7 @@ private:
   std::unique_ptr<PhotoOverlayGpu> mPhotoOverlayGpu;
   QMetaObject::Connection mPhotoContextDestruction;
   bool mCalibratedPhotoProjectionUnavailable = false;
+  bool mPresentingLocatedPhoto = false;
   std::optional<bool> mCalibratedPhotoHasCoverage;
   // The displayed index and decoded pixels always belong to the same photo.
   // Navigation may change the next request before the worker completes.
