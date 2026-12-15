@@ -27,7 +27,10 @@ PASSED_STEPS = {
                                    "Run actual upstream viewport shard", "Upload actual viewport shard proof"},
     "Upstream viewport shard 3/3": {"Run actual upstream viewport shard", "Upload actual viewport shard proof"},
     "Upstream viewport acceptance": {"Read same-attempt viewport proof", "Verify actual upstream viewport behavior"},
-    "Qt 6 native preview": {"Test native worker", "Test", "Build and verify Windows setup wizard",
+    "Build full Windows test binaries": {"Test native worker", "Build", "Bind compiled CTest binaries",
+                                         "Upload compiled CTest binaries"},
+    **{f"Full Windows CTest shard {i}/3": {"Test", "Retain full CTest shard"} for i in (1, 2, 3)},
+    "Qt 6 native preview": {"Read exact full CTest results", "Test", "Build and verify Windows setup wizard",
                             "Verify managed update publication and stable entry points",
                             "Verify actual downloaded package and corresponding source bytes"},
     "github-preview-installations / Setup and managed updates through their original entries":

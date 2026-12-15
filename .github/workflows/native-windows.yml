@@ -386,11 +386,12 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  build:
-    name: ${{ needs.scope.outputs.lane == 'scoped-ui' && 'Qt 6 scoped UI preview' || 'Qt 6 native preview' }}
+  # Build once: all shards and the packaging job use the exact same Release binaries.
+  full-test-build:
+    name: Build full Windows test binaries
     needs: scope
     if: >-
-      (needs.scope.outputs.lane == 'full' || needs.scope.outputs.lane == 'scoped-ui') && (
+      needs.scope.outputs.lane == 'full' && (
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'pull_request' && github.base_ref == 'main') ||
       (github.event_name != 'pull_request' && github.ref == 'refs/heads/main'))
@@ -398,24 +399,19 @@ jobs:
     runs-on: windows-2022
     # Keep every target, worker/CTest assertion and package gate. Native C++
     # extraction has its own required job, so its cost cannot block these gates.
-    timeout-minutes: 150
+    timeout-minutes: 100
     permissions:
       contents: read
       actions: read
-    env:
-      GSW_NATIVE_PREVIEW_ARTIFACT: ${{ needs.scope.outputs.lane == 'scoped-ui' && 'Gaussian-Scene-Workbench-scoped-ui-local-win-x64' || 'Gaussian-Scene-Workbench-0.3.1-native-preview-win-x64' }}
-      GSW_NATIVE_SETUP_ARTIFACT: ${{ needs.scope.outputs.lane == 'scoped-ui' && 'Gaussian-Scene-Workbench-scoped-ui-local-setup' || 'Gaussian-Scene-Workbench-windows-x64-setup' }}
     outputs:
-      preview_id: ${{ steps.native-preview-upload.outputs.artifact-id }}
-      preview_digest: ${{ steps.native-preview-upload.outputs.artifact-digest }}
-      setup_id: ${{ steps.native-setup-upload.outputs.artifact-id }}
-      setup_digest: ${{ steps.native-setup-upload.outputs.artifact-digest }}
-
+      manifest: ${{ steps.freeze.outputs.manifest }}
     steps:
-      - name: Checkout source
+      - &ci-checkout
+        name: Checkout source
         uses: actions/checkout@v7
 
-      - name: Install Qt 6.8
+      - &ci-qt
+        name: Install Qt 6.8
         uses: jurplel/install-qt-action@v4
         with:
           version: "6.8.3"
@@ -425,7 +421,8 @@ jobs:
           cache: true
 
       # Keep Qt's installer Python separate from the tested backend interpreter.
-      - name: Set up QA Python
+      - &ci-python
+        name: Set up QA Python
         id: qa-python
         uses: actions/setup-python@v6
         with:
@@ -434,7 +431,8 @@ jobs:
           cache: pip
           cache-dependency-path: scripts/requirements-native-checks.txt
 
-      - name: Install native QA dependencies
+      - &ci-deps
+        name: Install native QA dependencies
         shell: pwsh
         env:
           QA_PYTHON: ${{ steps.qa-python.outputs.python-path }}
@@ -446,7 +444,8 @@ jobs:
           & $env:QA_PYTHON -I -B scripts/verify_native_backend.py --root .
           if ($LASTEXITCODE -ne 0) { throw "Native source boundary verification failed." }
 
-      - name: Verify isolated staged backend import before native build
+      - &ci-backend
+        name: Verify isolated staged backend import before native build
         shell: pwsh
         env:
           QA_PYTHON: ${{ steps.qa-python.outputs.python-path }}
@@ -464,7 +463,8 @@ jobs:
 
       # Fail fast on CPU/backend regressions before the ordinary C++ build.
       # This is the same complete worker suite, not a filtered replacement.
-      - name: Prepare isolated independent LAS reader on the workspace drive
+      - &ci-las
+        name: Prepare isolated independent LAS reader on the workspace drive
         if: needs.scope.outputs.lane == 'full'
         shell: pwsh
         run: |
@@ -495,7 +495,8 @@ jobs:
           & $env:QA_PYTHON -I -B scripts/test_stage_native_dependency_licenses.py
           if ($LASTEXITCODE -ne 0) { throw "Native dependency notice staging contracts failed." }
 
-      - name: Install SPZ codec dependencies
+      - &ci-codecs
+        name: Install SPZ codec dependencies
         shell: pwsh
         run: |
           $root = Join-Path $env:GITHUB_WORKSPACE "native/.deps"
@@ -506,7 +507,8 @@ jobs:
             "--x-packages-root=$root/packages" "--downloads-root=$root/downloads"
           if ($LASTEXITCODE -ne 0) { throw "SPZ codec dependencies failed to build." }
 
-      - name: Configure
+      - &ci-configure
+        name: Configure
         shell: pwsh
         env:
           QA_PYTHON: ${{ steps.qa-python.outputs.python-path }}
@@ -529,14 +531,6 @@ jobs:
         shell: pwsh
         run: ./scripts/trace_native_ci_build.ps1 -BuildDirectory native/build-ci -TraceDirectory native/ci-build-trace/attempt-${{ github.run_attempt }}
 
-      - name: Build application, focused UI tests and managed-package targets
-        if: needs.scope.outputs.lane == 'scoped-ui'
-        timeout-minutes: 60
-        shell: pwsh
-        run: |
-          cmake --build native/build-ci --config Release --parallel 2 --target GaussianSceneWorkbench GaussianSceneWorkbenchLauncher gsw_native_shortcut_fixture gsw_process_output_fixture gsw_app_theme_tests gsw_ui_visual_role_tests
-          exit $LASTEXITCODE
-
       # Retain only a numeric/source-basename allowlist, never process command
       # lines, environment variables, raw CodeQL logs, or binary logs.
       - name: Upload native build progress trace
@@ -548,13 +542,139 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      - name: Prepare native test display
+      - name: Bind compiled CTest binaries
+        id: freeze
+        shell: pwsh
+        run: |
+          & '${{ steps.qa-python.outputs.python-path }}' -I -B scripts/native_full_ctest.py pack
+          exit $LASTEXITCODE
+      - name: Upload compiled CTest binaries
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-ctest-input-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/gsw-ctest-input/
+          if-no-files-found: error
+          retention-days: 7
+
+  full-test-shards:
+    name: Full Windows CTest shard ${{ matrix.shard }}/3
+    needs: [scope, full-test-build]
+    if: needs.scope.outputs.lane == 'full' && needs.full-test-build.result == 'success'
+    runs-on: windows-2022
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      # Configure only, so CTest regenerates fixtures and paths for this machine.
+      - *ci-checkout
+      - *ci-qt
+      - *ci-python
+      - *ci-deps
+      - *ci-las
+      - *ci-codecs
+      - *ci-configure
+      - &ci-input
+        name: Download compiled CTest binaries
+        if: needs.scope.outputs.lane == 'full'
+        uses: actions/download-artifact@v8
+        with:
+          name: native-ctest-input-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/gsw-ctest-input
+          digest-mismatch: error
+      - &ci-display
+        name: Prepare native test display
         shell: pwsh
         run: ./scripts/setup_native_ci_display.ps1
 
-      - name: Prepare modern software OpenGL
+      - &ci-gl
+        name: Prepare modern software OpenGL
         shell: pwsh
         run: ./scripts/setup_native_ci_graphics.ps1
+
+      - name: Test
+        timeout-minutes: 50
+        shell: pwsh
+        env:
+          QT_FORCE_STDERR_LOGGING: "1"
+          GSW_TEST_MANIFEST: ${{ needs.full-test-build.outputs.manifest }}
+        run: |
+          & '${{ steps.qa-python.outputs.python-path }}' -I -B scripts/native_full_ctest.py run --shard ${{ matrix.shard }}
+          exit $LASTEXITCODE
+      - name: Retain full CTest shard
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-full-ctest-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: |
+            native/full-shard/
+            native/build-ci/Testing/Temporary/LastTest.log
+            native/build-ci/Testing/Temporary/LastTestsFailed.log
+            native/build-ci/Testing/Temporary/CTestCostData.txt
+            native/build-ci/reconstruction-review-evidence/photo-whole-*-navigated*.png
+            native/build-ci/reconstruction-review-evidence/photo-whole-*-zoom-*.png
+            native/build-ci/native-managed-installation.log
+          if-no-files-found: error
+          retention-days: 7
+
+  build:
+    name: ${{ needs.scope.outputs.lane == 'scoped-ui' && 'Qt 6 scoped UI preview' || 'Qt 6 native preview' }}
+    needs: [scope, full-test-build, full-test-shards]
+    if: >-
+      !cancelled() && needs.scope.result == 'success' &&
+      (needs.scope.outputs.lane == 'scoped-ui' ||
+       (needs.scope.outputs.lane == 'full' && needs.full-test-build.result == 'success' &&
+        needs.full-test-shards.result == 'success')) && (
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && github.base_ref == 'main') ||
+      (github.event_name != 'pull_request' && github.ref == 'refs/heads/main'))
+    # Qt's win64_msvc2022_64 package must use the VS 2022 runner image.
+    runs-on: windows-2022
+    # Keep every target, worker/CTest assertion and package gate. Native C++
+    # extraction has its own required job, so its cost cannot block these gates.
+    timeout-minutes: 150
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GSW_NATIVE_PREVIEW_ARTIFACT: ${{ needs.scope.outputs.lane == 'scoped-ui' && 'Gaussian-Scene-Workbench-scoped-ui-local-win-x64' || 'Gaussian-Scene-Workbench-0.3.1-native-preview-win-x64' }}
+      GSW_NATIVE_SETUP_ARTIFACT: ${{ needs.scope.outputs.lane == 'scoped-ui' && 'Gaussian-Scene-Workbench-scoped-ui-local-setup' || 'Gaussian-Scene-Workbench-windows-x64-setup' }}
+    outputs:
+      preview_id: ${{ steps.native-preview-upload.outputs.artifact-id }}
+      preview_digest: ${{ steps.native-preview-upload.outputs.artifact-digest }}
+      setup_id: ${{ steps.native-setup-upload.outputs.artifact-id }}
+      setup_digest: ${{ steps.native-setup-upload.outputs.artifact-digest }}
+
+    steps:
+      - *ci-checkout
+      - *ci-qt
+      - *ci-python
+      - *ci-deps
+      - *ci-backend
+      - *ci-las
+      - *ci-codecs
+      - *ci-configure
+      - *ci-input
+      - name: Restore the tested Release binaries
+        if: needs.scope.outputs.lane == 'full'
+        id: restore-full-native
+        shell: pwsh
+        env:
+          GSW_TEST_MANIFEST: ${{ needs.full-test-build.outputs.manifest }}
+        run: |
+          & '${{ steps.qa-python.outputs.python-path }}' -I -B scripts/native_full_ctest.py restore
+          exit $LASTEXITCODE
+      - name: Build application, focused UI tests and managed-package targets
+        if: needs.scope.outputs.lane == 'scoped-ui'
+        timeout-minutes: 60
+        shell: pwsh
+        run: |
+          cmake --build native/build-ci --config Release --parallel 2 --target GaussianSceneWorkbench GaussianSceneWorkbenchLauncher gsw_native_shortcut_fixture gsw_process_output_fixture gsw_app_theme_tests gsw_ui_visual_role_tests
+          exit $LASTEXITCODE
+
+      - *ci-display
+      - *ci-gl
 
       - name: Verify native graphics bootstrap
         id: native-graphics-bootstrap
@@ -700,21 +820,32 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: Read exact full CTest results
+        if: needs.scope.outputs.lane == 'full'
+        uses: actions/download-artifact@v8
+        with:
+          pattern: native-full-ctest-${{ github.run_attempt }}-*
+          path: native/full-results
+          merge-multiple: false
+          digest-mismatch: error
       - name: Test
         if: needs.scope.outputs.lane == 'full'
         timeout-minutes: 50
         shell: pwsh
         env:
-          QT_FORCE_STDERR_LOGGING: "1"
-        run: ctest --test-dir native/build-ci -C Release --no-tests=error --output-on-failure --output-log native/full-tests.log
+          GSW_TEST_MANIFEST: ${{ needs.full-test-build.outputs.manifest }}
+        run: |
+          & '${{ steps.qa-python.outputs.python-path }}' -I -B scripts/native_full_ctest.py verify
+          exit $LASTEXITCODE
 
       - name: Upload full native test evidence
-        if: ${{ !cancelled() && steps.native-build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.restore-full-native.outcome == 'success' }}
         uses: actions/upload-artifact@v7
         with:
           name: native-full-test-evidence
           path: |
-            native/full-tests.log
+            native/full-results/
+            native/full-coverage.json
             native/build-ci/Testing/Temporary/LastTest.log
             native/build-ci/Testing/Temporary/LastTestsFailed.log
             native/build-ci/Testing/Temporary/CTestCostData.txt
@@ -954,6 +1085,13 @@ jobs:
           & '${{ steps.qa-python.outputs.python-path }}' -I -B scripts/verify_native_backend.py `
             --root "$env:RUNNER_TEMP/gsw-native-artifact-downloaded" --package
           if($LASTEXITCODE -ne 0){throw 'Downloaded package native-only boundary failed.'}
+          if ('${{ needs.scope.outputs.lane }}' -eq 'full') {
+            $tested = Get-Content native/full-coverage.json -Raw | ConvertFrom-Json
+            $download = Get-Content "$env:RUNNER_TEMP/gsw-native-artifact-roundtrip.json" -Raw | ConvertFrom-Json
+            if ($tested.source -cne $env:GITHUB_SHA -or $tested.executableSha256 -cne $download.executableSha256) {
+              throw 'Downloaded desktop differs from the full CTest binary.'
+            }
+          }
 
       - name: Retain native artifact round-trip receipts
         if: always()
@@ -967,7 +1105,7 @@ jobs:
       # Keep a failed run failed, but retain binaries and logs for reproducing
       # rendering failures on a workstation with a hardware OpenGL driver.
       - name: Collect failed-run diagnostic build
-        if: failure() && steps.native-build.outcome == 'success'
+        if: failure() && steps.restore-full-native.outcome == 'success'
         shell: pwsh
         env:
           QA_PYTHON: ${{ steps.qa-python.outputs.python-path }}
@@ -983,7 +1121,7 @@ jobs:
           Copy-Item native/build-ci/Release/gsw_gaussian_sh_tests.exe "$root/bin/"
 
       - name: Upload failed-run diagnostics
-        if: failure() && steps.native-build.outcome == 'success'
+        if: failure() && steps.restore-full-native.outcome == 'success'
         uses: actions/upload-artifact@v7
         with:
           name: native-windows-failed-run-diagnostics
@@ -993,6 +1131,7 @@ jobs:
 
   github-preview-installations:
     needs: [scope, build]
+    if: ${{ !cancelled() && needs.scope.result == 'success' && needs.build.result == 'success' }}
     permissions:
       contents: read
       actions: read
@@ -1007,7 +1146,7 @@ jobs:
   full-windows-acceptance:
     name: Full Windows acceptance
     if: ${{ !cancelled() && needs.scope.outputs.lane == 'full' }}
-    needs: [scope, upstream-acceptance, native-codeql, build, github-preview-installations]
+    needs: [scope, upstream-acceptance, native-codeql, full-test-build, full-test-shards, build, github-preview-installations]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -1015,10 +1154,12 @@ jobs:
         env:
           VIEWPORT: ${{ needs.upstream-acceptance.result }}
           CODEQL: ${{ needs.native-codeql.result }}
+          BINARIES: ${{ needs.full-test-build.result }}
+          SHARDS: ${{ needs.full-test-shards.result }}
           PRODUCT: ${{ needs.build.result }}
           INSTALL: ${{ needs.github-preview-installations.result }}
         run: |
-          for result in "$VIEWPORT" "$CODEQL" "$PRODUCT" "$INSTALL"; do
+          for result in "$VIEWPORT" "$CODEQL" "$BINARIES" "$SHARDS" "$PRODUCT" "$INSTALL"; do
             [[ "$result" == success ]] || { echo "A required full Windows job did not pass."; exit 1; }
           done
           echo "Full Windows jobs passed for $GITHUB_SHA. Public release also requires the independent verification gates."

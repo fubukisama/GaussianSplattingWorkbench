@@ -16,6 +16,10 @@ REPOSITORY_ID = 1286130219
 WINDOWS = ".github/workflows/native-windows.yml"
 EVENTS = {"push", "workflow_dispatch"}
 FULL_WINDOWS = {
+    "Build full Windows test binaries": ("Test native worker", "Build", "Bind compiled CTest binaries",
+                                         "Upload compiled CTest binaries"),
+    **{f"Full Windows CTest shard {i}/3": ("Test", "Retain full CTest shard") for i in (1, 2, 3)},
+    "Full Windows acceptance": ("Check actual full Windows jobs",),
     "Upstream viewport acceptance": ("Verify actual upstream viewport behavior",),
     "Native C++ CodeQL": ("Build all native targets under CodeQL", "Analyze native C++ code"),
     "Qt 6 native preview": ("Test", "Build and verify Windows setup wizard",

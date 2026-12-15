@@ -37,6 +37,11 @@ class GitHubFixture:
                          "Verify actual downloaded package and corresponding source bytes"),
                 self.job(21, "github-preview-installations / Setup and managed updates through their original entries",
                          "Run actual application from the original entries"),
+                self.job(21, "Build full Windows test binaries", "Test native worker", "Build",
+                         "Bind compiled CTest binaries", "Upload compiled CTest binaries"),
+                *[self.job(21, f"Full Windows CTest shard {i}/3", "Test", "Retain full CTest shard")
+                  for i in (1, 2, 3)],
+                self.job(21, "Full Windows acceptance", "Check actual full Windows jobs"),
             ],
             22: [self.job(22, name) for name in ("Backend security regression", "CodeQL (python)", "CodeQL (actions)")],
             23: [self.job(23, "Windows setup acceptance")],
@@ -94,6 +99,14 @@ class PublicAdmissionTests(unittest.TestCase):
             api = GitHubFixture()
             api.rows[21][3][field] = value
             with self.assertRaisesRegex(ValueError, "full_job_not_executed"):
+                verify_full_preview(SOURCE, 21, evidence=api)
+
+    def test_successful_packaging_is_not_a_substitute_for_a_full_ctest_partition(self):
+        for number in (1, 2, 3):
+            api = GitHubFixture()
+            shard = next(j for j in api.rows[21] if j["name"] == f"Full Windows CTest shard {number}/3")
+            shard["steps"][0]["conclusion"] = "skipped"
+            with self.subTest(number=number), self.assertRaisesRegex(ValueError, "full_step_not_executed"):
                 verify_full_preview(SOURCE, 21, evidence=api)
 
     def test_standalone_first_install_is_not_all_update_acceptance(self):
