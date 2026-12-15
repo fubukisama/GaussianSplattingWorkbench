@@ -22,6 +22,8 @@ separate claims.
 
 ## 2026-12-15
 
+- [Scene photo and navigation changes](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/bcad881f083fa6795344df25b2c4637c970a3e29)
+
 - **Show Images follows the scene.** In 3DGS and 2DGS, the full photo now tilts around the subject without being cut up by scene depth. Near edge-on views only the display plane’s tilt is limited. Drag and pan use the normal viewport controls by default. Registered Photo Overlay, strict projection, Object Orbit, Terrain Navigation and Go to camera remain separate choices. The photo plane is for viewing, not measurement. No retraining or project conversion is required.
 
 ## 2026-12-14
