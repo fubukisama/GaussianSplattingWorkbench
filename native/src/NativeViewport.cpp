@@ -2494,7 +2494,7 @@ void NativeViewport::setCalibratedPhotoInFront(const bool enabled) {
 }
 
 void NativeViewport::beginPhotoReveal() {
-  if (mPhotoMode != PhotoMode::Registered) return;
+  if (!scenePhotoActive()) return;
   // Live rendering can submit many frames before the next timer event.
   // The timer requests a repaint if idle; it does not gate the photo.
   constexpr int revealMs = 150;
@@ -2515,7 +2515,8 @@ void NativeViewport::setPhotoMode(PhotoMode mode) {
 }
 
 bool NativeViewport::registeredNavigationActive() const {
-  return mShowCalibratedPhoto && mPhotoMode == PhotoMode::Registered && mScene->visible &&
+  return mPhotoNavigation != PhotoNavigation::Viewport &&
+         mShowCalibratedPhoto && scenePhotoActive() && mScene->visible &&
          cameraPhotoContextMatches() && !mCalibratedPhotos.isEmpty() && calibratedPhotoTransformSupported();
 }
 
@@ -2917,7 +2918,7 @@ float NativeViewport::observationTrackballRadius() const {
 
 int NativeViewport::observationTrackballAxisAt(const QPointF &position) const {
   if (!observationTrackballVisible() || mFrontPhotoBounds.contains(position) ||
-      (mPhotoFootprint && !mCameraViewActive)) return -1;
+      (mPhotoFootprint && !mCameraViewActive && registeredNavigationActive())) return -1;
   const QPointF center(width() * 0.5, height() * 0.5);
   const float radius = observationTrackballRadius();
   if (QLineF(center, position).length() < radius * 0.2F) return -1;
@@ -2949,7 +2950,7 @@ int NativeViewport::observationTrackballAxisAt(const QPointF &position) const {
 void NativeViewport::updateObservationNavigationToolTip() {
   if (mEditToolsLocked && mMode == InteractionMode::Inspect &&
       mNavigationHover.part == NavigationGizmoPart::None) {
-    if (mShowCalibratedPhoto && mPhotoMode == PhotoMode::Registered) {
+    if (registeredNavigationActive()) {
       setToolTip(mPhotoNavigation == PhotoNavigation::Terrain
           ? QCoreApplication::translate("Workbench", "地形导航：左键环绕，右键水平转向，中键或 Ctrl+左键平移，滚轮缩放。")
           : QCoreApplication::translate("Workbench", "物体环绕：左键环绕，右键水平拖动使画面滚转，中键或 Ctrl+左键平移，滚轮缩放。"));
@@ -4625,7 +4626,7 @@ void NativeViewport::paintGL() {
   // land in a newly selected camera's frame, even during continuous input.
   // On automatic follow, keep the *pair* of old verified pixels and old
   // calibration together until the replacement has finished verification.
-  const bool pending = !calibratedPhotoReady() && mPhotoMode == PhotoMode::Registered && mShowCalibratedPhoto &&
+  const bool pending = !calibratedPhotoReady() && scenePhotoActive() && mShowCalibratedPhoto &&
       mScene->visible && mCalibratedPhotoReadBusy && mRequestedPhotoIndex != mCalibratedPhotoIndex &&
       mCalibratedPhotos.contains(mRequestedPhotoIndex) && cameraPhotoContextMatches() &&
       calibratedPhotoTransformSupported() && !mCalibratedPhotoKeyUnavailable;
@@ -4679,7 +4680,8 @@ void NativeViewport::paintGL() {
     if (!inactive) signalBlocker.unblock();
     action();
   };
-  const bool geometryPreparedForPhoto = photo && !wire && mPhotoMode != PhotoMode::Whole &&
+  const bool geometryPreparedForPhoto = photo && !wire &&
+                                        (mPhotoMode == PhotoMode::Surface || mPhotoMode == PhotoMode::Strict) &&
                                         !photo->sameOpticalCenter;
   QList<std::shared_ptr<SceneState>> prepared;
   if (geometryPreparedForPhoto) {
@@ -4764,7 +4766,7 @@ void NativeViewport::paintGL() {
   drawSelectionGesture(painter);
   drawModelSelection(painter, modelViewProjection);
   drawModelTransformGizmo(painter);
-  if (mFrontPhotoBounds.isEmpty() && (!mPhotoFootprint || mCameraViewActive))
+  if (mFrontPhotoBounds.isEmpty() && (!mPhotoFootprint || mCameraViewActive || !registeredNavigationActive()))
     drawObservationTrackball(painter);
 
   if (!mCapturingProcessingReferenceImage) {
@@ -7798,7 +7800,7 @@ void NativeViewport::mouseMoveEvent(QMouseEvent *event) {
   mLastMousePosition = current;
   if (!delta.isNull()) {
     mCameraManipulated = true;
-    if (registeredNavigationActive()) mPhotoRevealUntilMs = 0;
+    if (mShowCalibratedPhoto && scenePhotoActive()) mPhotoRevealUntilMs = 0;
     leaveCameraView();
   }
 
@@ -10351,12 +10353,11 @@ std::optional<float> NativeViewport::captureSubjectDistance(const qsizetype inde
 bool NativeViewport::registerCapture(const qsizetype index, PhotoProjectionFrame &frame,
                                      const QMatrix4x4 &view, const QMatrix4x4 &projection,
                                      const QSize &raster) const {
-  // Project an image-plane footprint INTO the live view. It supplies the
-  // border and geometry-free background only. Supported model pixels use
-  // their actual depth in both views, never this plane.
+  // Project the sensor rectangle into the live view. The default uses it
+  // for all pixels. Surface uses it only for the footprint and empty field.
   if (raster.isEmpty() || frame.captureRaster.isEmpty()) return false;
-  const auto cameraToView = view * frame.captureView.inverted();
-  if (cameraToView(2,2) <= .1F) return false; // do not mirror a back-facing photograph
+  auto cameraToView = view * frame.captureView.inverted();
+  if (mPhotoMode == PhotoMode::Surface && cameraToView(2,2) <= .1F) return false;
   const auto &k = frame.captureProjection;
   const float targetDepth = -frame.captureView.map(mTarget).z();
   const float depth = frame.sameOpticalCenter ? 1.F :
@@ -10371,6 +10372,34 @@ bool NativeViewport::registerCapture(const qsizetype index, PhotoProjectionFrame
   plane(0,1) = -k(0,1)*plane(1,1)/k(0,0);
   plane(0,3) = (depth*k(0,2)-k(0,1)*plane(1,3))/k(0,0);
   plane(2,3) = -depth;
+  if (mPhotoMode == PhotoMode::Registered && !frame.sameOpticalCenter) {
+    // A locked or still-decoding photo can turn edge-on (even backwards)
+    // during a sweep. Tilt only the display sheet around the optical-axis
+    // intersection, never the navigation camera or the calibrated pose.
+    const auto anchor = cameraToView.map(QVector3D(0,0,-depth));
+    if (!(-anchor.z() > 1.e-6F)) return false;
+    const auto normal = cameraToView.mapVector(QVector3D(0,0,1)).normalized();
+    const float tilt = std::acos(std::clamp(normal.z(), -1.F, 1.F));
+    float limit = radians(65.F);
+    if (!mOrthographic) {
+      // Leave every corner in front of the eye, even with an off-centre
+      // principal point or skew, and avoid a reversed image after a pan.
+      const float extent = std::hypot(std::abs(plane(0,0))+std::abs(plane(0,1))+std::abs(plane(0,3)),
+                                      std::abs(plane(1,1))+std::abs(plane(1,3)));
+      const float offAxis = std::atan2(std::hypot(anchor.x(),anchor.y()), -anchor.z());
+      limit = std::min({limit, std::max(0.F,radians(85.F)-offAxis),
+                        std::asin(std::min(1.F, -.9F*anchor.z()/std::max(extent,1.e-6F)))});
+    }
+    if (tilt > limit) {
+      auto axis = QVector3D::crossProduct(normal, QVector3D(0,0,1));
+      if (axis.lengthSquared() < 1.e-10F) axis = cameraToView.mapVector(QVector3D(0,1,0));
+      QMatrix4x4 adjust;
+      adjust.translate(anchor);
+      adjust.rotate((tilt-limit)*180.F/kPi,axis.normalized());
+      adjust.translate(-anchor);
+      cameraToView = adjust * cameraToView;
+    }
+  }
   auto film = projection*cameraToView*plane;
   film.setRow(2,QVector4D(0,0,1,0));
   film.setColumn(2,QVector4D(0,0,1,0));
@@ -10438,7 +10467,7 @@ std::optional<NativeViewport::PhotoProjectionFrame> NativeViewport::calibratedPh
   // without geometry: depth cancels. A translated/orthographic view cannot.
   frame.sameOpticalCenter = !mOrthographic &&
       (cameraPosition() - eye).length() <= std::max(1.e-7F, radius * 1.e-5F);
-  if (mPhotoMode == PhotoMode::Registered) {
+  if (scenePhotoActive()) {
     if (!registerCapture(index, frame, view, projection, raster)) return std::nullopt;
   } else if (mPhotoMode == PhotoMode::Whole) {
     // The reference is a photograph, not a texture on reconstructed geometry.
@@ -10502,6 +10531,7 @@ uniform bool sameEye;
 uniform bool hasDepth;
 uniform vec4 photoRect;
 uniform bool registeredPhoto;
+uniform bool sceneSheet;
 uniform mat4 screenToImage;
 uniform float opacity;
 out vec4 color;
@@ -10526,7 +10556,7 @@ void main() {
     writePhoto(at);
     return;
   }
-  // Both free orbit and strict projection must respect real scene depth.
+  // Only the explicitly surface-aligned modes consult scene depth.
   float mark = sameEye ? 0.99 : -1.0;
   if (hasDepth)
     mark = supportedDepth(viewportDepth, viewportWeakSeed, viewportWeakSupport, viewportHasWeak, uv);
@@ -10535,7 +10565,7 @@ void main() {
     if (plane.w <= 0.0) discard;
     vec2 field = plane.xy / plane.w * 0.5 + 0.5;
     if (any(lessThan(field, vec2(0))) || any(greaterThanEqual(field, vec2(1)))) discard;
-    if (sameEye) {
+    if (sceneSheet || sameEye) {
       writePhoto(field);
       return;
     }
@@ -10804,6 +10834,7 @@ void NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
   glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
   const QRect &photo = frame.wholePhoto;
   program.setUniformValue("registeredPhoto", !frame.outline.isEmpty());
+  program.setUniformValue("sceneSheet", mPhotoMode == PhotoMode::Registered);
   program.setUniformValue("screenToImage", frame.screenToImage);
   program.setUniformValue("photoRect", QVector4D(photo.x(), raster.height() - photo.y() - photo.height(),
                                                  photo.width(), photo.height()));
@@ -10941,6 +10972,9 @@ QString NativeViewport::calibratedPhotoStatusText() const {
         : QCoreApplication::translate("Workbench", "当前视野未显示参考照片。");
   if (!mCalibratedPhotoHasCoverage.has_value() && !mCameraManipulated)
     return QCoreApplication::translate("Workbench", "正在检查照片叠加范围…");
+  if (mPhotoFootprint && mPhotoMode == PhotoMode::Registered)
+    return QCoreApplication::translate("Workbench", "场景参考照片 · %1")
+        .arg(mCalibratedPhotos.value(mCalibratedPhotoIndex).imageName);
   if (mPhotoFootprint)
     return QCoreApplication::translate("Workbench", "配准照片 · %1 · 缩放 %2%")
         .arg(mCalibratedPhotos.value(mCalibratedPhotoIndex).imageName, QString::number(mPhotoFootprint->zoom,'f',1));

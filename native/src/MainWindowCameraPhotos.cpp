@@ -112,40 +112,50 @@ void MainWindow::addCalibratedPhotoMenu(QMenu *cameraMenu) {
   AppLanguage::bind(mShowCalibratedPhotoAction, "toolTip", AppLanguage::source("显示照片（Ctrl+Shift+I）\n单击开关照片；箭头选择显示方式。严格表面投影没有重合时仅在一旁预览，不移动视角。"));
   addAction(mShowCalibratedPhotoAction);
   menu->addSeparator();
-  auto *registered = add("calibratedPhotoRegisteredAction", AppLanguage::source("照片空间配准"));
+  auto *registered = add("calibratedPhotoRegisteredAction", AppLanguage::source("场景照片（随视角倾斜）"));
+  auto *surface = add("calibratedPhotoSurfaceAction", AppLanguage::source("照片空间配准"));
   auto *whole = add("calibratedPhotoWholeReferenceAction", AppLanguage::source("整张场景参考照片"));
   auto *strict = add("calibratedPhotoStrictSurfaceAction", AppLanguage::source("严格表面投影"));
-  AppLanguage::bind(registered, "toolTip", AppLanguage::source("自由旋转模型，照片随视角投影。切换照片不改变视角或缩放；只有“定位相机”才进入拍摄视角。无法投影时在一旁预览。"));
+  AppLanguage::bind(registered, "toolTip", AppLanguage::source("在模型附近显示完整照片，随视角倾斜，不按模型深度裁切。仅供查看，不用于测量。"));
+  AppLanguage::bind(surface, "toolTip", AppLanguage::source("自由旋转模型，照片随视角投影。切换照片不改变视角或缩放；只有“定位相机”才进入拍摄视角。无法投影时在一旁预览。"));
   AppLanguage::bind(whole, "toolTip", AppLanguage::source("按原比例居中显示整张标定照片，独立于模型。要与模型对齐，请选择照片空间配准。"));
   AppLanguage::bind(strict, "toolTip", AppLanguage::source("只在两种视角均可见且有可靠深度的位置叠加照片。没有重合时仅在一旁预览，不改变视角。"));
   auto *modes = new QActionGroup(menu);
   modes->addAction(registered);
+  modes->addAction(surface);
   modes->addAction(whole);
   modes->addAction(strict);
   registered->setChecked(true);
-  connect(modes, &QActionGroup::triggered, menu, [this,strict,whole](QAction *action) {
+  connect(modes, &QActionGroup::triggered, menu, [this,strict,whole,surface](QAction *action) {
     using Mode = NativeViewport::PhotoMode;
     mViewport->setPhotoMode(action == strict ? Mode::Strict :
+                            action == surface ? Mode::Surface :
                             action == whole ? Mode::Whole : Mode::Registered);
   });
   auto *navigation = AppLanguage::text(menu->addMenu(QString()), AppLanguage::source("配准视图导航"), "title");
   navigation->setObjectName(QStringLiteral("photoNavigationMenu"));
+  auto *standard = AppLanguage::text(navigation->addAction(QString()), AppLanguage::source("跟随视口操作"));
+  standard->setObjectName(QStringLiteral("photoViewportNavigationAction"));
   auto *object = AppLanguage::text(navigation->addAction(QString()), AppLanguage::source("物体环绕"));
   auto *terrain = AppLanguage::text(navigation->addAction(QString()), AppLanguage::source("地形导航"));
   object->setObjectName(QStringLiteral("photoObjectNavigationAction"));
   terrain->setObjectName(QStringLiteral("photoTerrainNavigationAction"));
   auto *navigationModes = new QActionGroup(navigation);
-  for (auto *choice : {object,terrain}) {
+  for (auto *choice : {standard,object,terrain}) {
     choice->setCheckable(true);
     navigationModes->addAction(choice);
   }
-  object->setChecked(true);
+  standard->setChecked(true);
+  AppLanguage::bind(standard, "toolTip", AppLanguage::source("开关照片不改变视口操作。左键自由旋转，中键或右键平移，滚轮缩放。"));
   AppLanguage::bind(object, "toolTip", AppLanguage::source("物体环绕：左键环绕，右键水平拖动使画面滚转，中键或 Ctrl+左键平移，滚轮缩放。"));
   AppLanguage::bind(terrain, "toolTip", AppLanguage::source("地形导航：左键环绕，右键水平转向，中键或 Ctrl+左键平移，滚轮缩放。"));
-  connect(registered,&QAction::toggled,navigation,&QMenu::setEnabled);
-  connect(navigationModes,&QActionGroup::triggered,menu,[this,terrain](QAction *choice) {
+  connect(modes, &QActionGroup::triggered, navigation, [navigation,registered,surface](QAction *mode) {
+    navigation->setEnabled(mode == registered || mode == surface);
+  });
+  connect(navigationModes,&QActionGroup::triggered,menu,[this,terrain,object](QAction *choice) {
     using Navigation = NativeViewport::PhotoNavigation;
-    mViewport->setPhotoNavigation(choice == terrain ? Navigation::Terrain : Navigation::Object);
+    mViewport->setPhotoNavigation(choice == terrain ? Navigation::Terrain :
+                                  choice == object ? Navigation::Object : Navigation::Viewport);
   });
   menu->addSeparator();
   auto *front = add("calibratedPhotoFrontAction", AppLanguage::source("叠在模型前方"));

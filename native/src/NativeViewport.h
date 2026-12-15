@@ -149,9 +149,11 @@ public:
   void setShowCameraPhotos(bool enabled);
   void setShowCameraLabels(bool enabled);
   void setShowCalibratedPhoto(bool enabled);
-  enum class PhotoMode { Registered, Whole, Strict };
+  // Registered places the intact sensor plane in the scene. Only Surface
+  // and Strict sample reconstruction depth; Whole is the fixed 2D viewer.
+  enum class PhotoMode { Registered, Whole, Strict, Surface };
   void setPhotoMode(PhotoMode mode);
-  enum class PhotoNavigation { Object, Terrain };
+  enum class PhotoNavigation { Viewport, Object, Terrain };
   void setPhotoNavigation(PhotoNavigation mode);
   void setCalibratedPhotoInFront(bool enabled);
   void setCalibratedPhotoLocked(bool locked);
@@ -767,6 +769,9 @@ private:
                        const QMatrix4x4 &projection, const QSize &raster) const;
   [[nodiscard]] std::optional<float> captureSubjectDistance(qsizetype index) const;
   void beginPhotoReveal();
+  [[nodiscard]] bool scenePhotoActive() const {
+    return mPhotoMode == PhotoMode::Registered || mPhotoMode == PhotoMode::Surface;
+  }
   [[nodiscard]] bool registeredNavigationActive() const;
   void orbitRegisteredPhoto(QPointF delta);
   bool prepareCalibratedPhotoTexture();
@@ -956,7 +961,7 @@ private:
   bool mShowCameraLabels = false;
   bool mShowCalibratedPhoto = false;
   PhotoMode mPhotoMode = PhotoMode::Registered;
-  PhotoNavigation mPhotoNavigation = PhotoNavigation::Object;
+  PhotoNavigation mPhotoNavigation = PhotoNavigation::Viewport;
   QVector3D mPhotoRigUp{0,0,1};
   struct RegisteredPhotoFootprint {
     QPolygonF photo;

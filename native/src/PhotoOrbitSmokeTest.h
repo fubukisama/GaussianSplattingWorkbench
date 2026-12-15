@@ -273,11 +273,96 @@ inline bool runOrbitCase(const QDir &out,bool volume) {
     send(QEvent::MouseMove,center+delta,key);
     send(QEvent::MouseButtonRelease,center+delta,key);
   };
+  // Use the ordinary, photo-off gesture as the independent navigation
+  // reference. Include a steep, continuous drag and right-button pan.
+  bool intact=true;
+  const auto sweep=[&](bool withPhoto) {
+    QList<decltype(snapshot())> trace;
+    send(QEvent::MouseButtonPress,center);
+    for(const QPointF point : {QPointF(42,18),QPointF(93,112),QPointF(126,220),
+                               QPointF(225,206),QPointF(279,163)}) {
+      send(QEvent::MouseMove,center+point);
+      trace.append(snapshot());
+      if(withPhoto) {
+        const auto frame=v->grabFramebuffer();
+        const int gaps=exposedBackground(frame);
+        if(!save(QString("scene-held-%1").arg(trace.size()),frame) ||
+           gaps<0 || gaps>20 || !hasPatch(frame))intact=false;
+      }
+    }
+    send(QEvent::MouseButtonRelease,center+QPointF(279,163));
+    trace.append(snapshot());
+    drag(Qt::RightButton,{24,6});
+    trace.append(snapshot());
+    return trace;
+  };
+  show->setChecked(false);
+  registered->trigger();
+  locate->click();
+  QApplication::sendEvent(v,&wheel);
+  const auto ordinaryStart=snapshot();
+  const auto ordinary=sweep(false);
+  locate->click();
+  QApplication::sendEvent(v,&wheel);
+  show->setChecked(true);
+  if(!check(until([&]{return hasPatch(v->grabFramebuffer()) && dockReady(12);}),
+            "verified scene photo before steep orbit"))return false;
+  lock->setChecked(true);
+  const bool sameStart=ordinaryStart==snapshot();
+  const auto overlayPath=sweep(true);
+  if(!check(sameStart && ordinaryStart!=ordinary[0] && ordinary[4]==ordinary[5] &&
+            ordinary[5]!=ordinary[6] && overlayPath==ordinary,
+            "same camera at every drag, release and pan with Show Images on or off") ||
+     !check(intact,"locked photo remains continuous at oblique and side angles"))return false;
+  locate->click();
+  QApplication::sendEvent(v,&wheel);
   drag(Qt::LeftButton,{65,4});
   drag(Qt::MiddleButton,{15,7});
   const auto original=snapshot();
   registered->trigger();
-  if(!check(registered->isChecked() && save("reg-outline",v->grabFramebuffer()) &&
+  const auto sheetReady=[&] {
+    const auto sheet=v->grabFramebuffer();
+    return hasPatch(sheet) && imageIdVisible(sheet,12);
+  };
+  if(!check(until(sheetReady),"default in-scene photo after orbit"))return false;
+  const auto sheet=v->grabFramebuffer();
+  const int sheetGaps=exposedBackground(sheet);
+  std::fprintf(stderr,"ORBIT_QA %s SCENE_SHEET gaps=%d\n",qPrintable(backend),sheetGaps);
+  if(!check(registered->isChecked() && save("scene-sheet",sheet) &&
+            sheetGaps>=0 && sheetGaps<=20 && snapshot()==original,
+            "the tilted foreground photo has no clear-colour holes over the scene"))return false;
+  lock->setChecked(false);
+  send(QEvent::MouseButtonPress,center);
+  for (int dx : {20,40,60}) send(QEvent::MouseMove,center+QPointF(dx,12));
+  const auto live=snapshot();
+  QImage following;
+  const bool newImage=until([&]{
+    const int id=otherCamera();
+    if(id<0)return false;
+    following=v->grabFramebuffer();
+    return imageIdVisible(following,id) && hasPatch(following);
+  },5000);
+  send(QEvent::MouseButtonRelease,center+QPointF(60,12));
+  const int followingGaps=newImage ? exposedBackground(following) : -1;
+  if(!check(newImage && followingGaps>=0 && followingGaps<=20 && live!=original &&
+            live==snapshot() && save("scene-follow",following),
+            "complete matching scene photo while dragging and no pose reset on release"))return false;
+  if(!choose(12) || !until(sheetReady))return false;
+  lock->setChecked(true);
+  locate->click();
+  QApplication::sendEvent(v,&wheel);
+  drag(Qt::LeftButton,{65,4});
+  drag(Qt::MiddleButton,{15,7});
+  if(!check(snapshot()==original,"same oblique pose for the surface comparison"))return false;
+  // The measured 3D landmark belongs to the surface mode, not the display plane.
+  auto *surface=action("calibratedPhotoSurfaceAction");
+  auto *object=action("photoObjectNavigationAction");
+  auto *standard=action("photoViewportNavigationAction");
+  if(!check(surface && object && standard && standard->isChecked(),
+            "default viewport navigation and explicit surface registration"))return false;
+  surface->trigger();
+  object->trigger();
+  if(!check(surface->isChecked() && save("reg-outline",v->grabFramebuffer()) &&
             snapshot()==original,"registered outline at unchanged navigation pose"))return false;
   const auto pair=[&](QString tag,int id){
     const auto pose=snapshot();
@@ -404,7 +489,6 @@ inline bool runOrbitCase(const QDir &out,bool volume) {
   front->trigger();
   const bool kept=settled && stopped==snapshot();
   auto *terrain=action("photoTerrainNavigationAction");
-  auto *object=action("photoObjectNavigationAction");
   bool upright=false;
   if(terrain && object && object->isChecked()) {
     terrain->trigger();

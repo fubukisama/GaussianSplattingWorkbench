@@ -20,6 +20,10 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-15
+
+- **Show Images follows the scene.** In 3DGS and 2DGS, the full photo now tilts around the subject without being cut up by scene depth. Near edge-on views only the display plane’s tilt is limited. Drag and pan use the normal viewport controls by default. Registered Photo Overlay, strict projection, Object Orbit, Terrain Navigation and Go to camera remain separate choices. The photo plane is for viewing, not measurement. No retraining or project conversion is required.
+
 ## 2026-12-14
 
 - **Free orbit with photos.** Registered overlays now follow the live 3DGS or 2DGS view. Dragging reveals other sides of the model, and releasing the mouse or switching photos no longer restores a capture pose. Use **Go to camera** to move to a capture. Background fill is for viewing only. No model edits or retraining are needed.
