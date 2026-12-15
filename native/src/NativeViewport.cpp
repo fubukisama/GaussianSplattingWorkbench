@@ -2432,14 +2432,6 @@ void NativeViewport::replaceCameraPhotoReferences(QHash<qsizetype, CameraPhotoRe
   }
   if (!sameScene || mCalibratedPhotos != calibrated) invalidateCalibratedPhoto();
   mCalibratedPhotos = std::move(calibrated);
-  // COLMAP axes are arbitrary. A ring of upright photographs identifies a
-  // common up direction even when its scene is almost sideways in world Z.
-  // Cache it on dataset changes, not on every mouse move or image change.
-  QVector3D up;
-  const auto &cameras = mScene->mCameraTrajectory.cameras();
-  for (auto i = mCalibratedPhotos.cbegin(); i != mCalibratedPhotos.cend(); ++i)
-    if (i.key() >= 0 && i.key() < cameras.size()) up -= cameras[i.key()].imageDown;
-  mPhotoRigUp = up.length() > .1F * float(mCalibratedPhotos.size()) ? up.normalized() : QVector3D(0,0,1);
   ++*mCameraPhotoEpoch;
   mCameraPhotoScene = mScene;
   mCameraPhotoTrajectoryGeneration = mScene->mPublishedCameraTrajectoryRevision;
@@ -2518,11 +2510,10 @@ void NativeViewport::setPhotoMode(PhotoMode mode) {
 }
 
 bool NativeViewport::uprightPhotoOrbit() const {
-  // Binding belongs to the scene, not to the visibility of its photo,
-  // the selected source or a pending read. Plain uncalibrated scenes
-  // retain the free trackball and their existing arc gestures.
+  // A protected task can release its photo index when overlays are off.
+  // Pose-only navigation must not depend on access to any image bytes.
   return !mReconstructionReviewOnly && mScene->visible &&
-         cameraPhotoContextMatches() && !mCalibratedPhotos.isEmpty() && calibratedPhotoTransformSupported();
+         camerasAvailable() && calibratedPhotoTransformSupported();
 }
 
 bool NativeViewport::registeredNavigationActive() const {
@@ -2552,7 +2543,7 @@ void NativeViewport::orbitRegisteredPhoto(QPointF delta) {
     mRollDegrees = 0.F;
     return;
   }
-  const QVector3D up = modelMatrix().mapVector(mPhotoRigUp).normalized();
+  const QVector3D up = modelMatrix().mapVector(mScene->mOrbitRigUp).normalized();
   const auto offset = orbitFrame(viewOrbitAngles()).cameraOffsetDirection;
   auto right = QVector3D::crossProduct(-offset, up);
   if (right.lengthSquared() < 1.e-8F) right = navigationView().row(0).toVector3D();
@@ -2985,7 +2976,7 @@ void NativeViewport::updateObservationNavigationToolTip() {
       return;
     }
     if (uprightPhotoOrbit()) {
-      setToolTip(QCoreApplication::translate("Workbench", "左键拖动保持竖直环绕，Alt+左键拖动彩色弧线按轴旋转；Ctrl+左键或中/右键平移，Shift+左键或滚轮缩放；双击模型表面设置旋转中心。开关照片不改变操作。"));
+      setToolTip(QCoreApplication::translate("Workbench", "左键拖动保持竖直环绕，Alt+左键拖动彩色弧线按轴旋转；Ctrl+左键或中/右键平移，Shift+左键或滚轮缩放；双击模型表面设置旋转中心。竖直方向由场景相机决定，不受照片开关或加载进度影响。"));
       return;
     }
     setToolTip(QCoreApplication::translate("Workbench", "观察导航：整个视口左键拖动自由旋转，拖动球上彩色弧线按轴旋转；Ctrl+左键或中/右键平移，Shift+左键或滚轮缩放；双击模型表面设置旋转中心。隐藏轨迹球不影响自由导航。"));
@@ -4990,6 +4981,16 @@ void NativeViewport::reloadCameraTrajectory(const QString &scenePath,
 }
 
 void NativeViewport::rebuildCameraGeometry() {
+  if (mScene->mOrbitRigRevision != mScene->mPublishedCameraTrajectoryRevision) {
+    // COLMAP world axes are arbitrary. Sum poses in trajectory order, not
+    // in a hash-table order that changes as asynchronous images arrive.
+    const auto &poses = mScene->mCameraTrajectory.cameras();
+    QVector3D up;
+    for (const auto &pose : poses) up -= pose.imageDown;
+    mScene->mOrbitRigUp = up.length() > .1F * float(poses.size())
+        ? up.normalized() : QVector3D(0,0,1);
+    mScene->mOrbitRigRevision = mScene->mPublishedCameraTrajectoryRevision;
+  }
   mScene->mCameraGeometry = mScene->mCameraTrajectory.geometry(mScene->mSceneRadius,mScene->mSceneCoordinates);
 }
 

@@ -22,6 +22,10 @@ separate claims.
 
 ## 2026-12-15
 
+- **Consistent orbit:** The scene's camera poses now define the vertical
+  even while protected task photos are unavailable or loading. Showing or
+  hiding photos no longer switches rotation behavior. [Overlay changes](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/dc9ba798f36d0adfc256322f4b85f01c79529acf)
+
 - **Photo overlay and orbit (candidate):** Fit Photo with Surroundings
   keeps the subject aligned and warps the surrounding photograph as you
   orbit. Extended areas are visual estimates, not measurement data.

@@ -770,8 +770,30 @@ inline bool runOrbitCase(const QDir &out,bool volume) {
   if(!check(corner && save("reg-fit",fitted),"located photo fits both dimensions of a narrow viewport"))return false;
   // On a protected project the image index is bound asynchronously, often
   // after Locate. The already loaded camera rays must suffice for orbit.
+  registered->trigger();
+  standard->trigger();
+  v->setShowObservationTrackball(false);
+  const auto dragFromCapture=[&]{
+    QList<decltype(snapshot())> samples;
+    if(!v->setSourceCameraView(12))return samples;
+    const auto anchor=QPointF(v->rect().center());
+    samples.append(snapshot());
+    send(QEvent::MouseButtonPress,anchor);
+    for(const auto step : {QPointF(42,18),QPointF(93,112),QPointF(126,220),QPointF(225,206)}) {
+      send(QEvent::MouseMove,anchor+step);
+      samples.append(snapshot());
+    }
+    send(QEvent::MouseButtonRelease,anchor+QPointF(225,206));
+    samples.append(snapshot());
+    return samples;
+  };
+  const auto withIndex=dragFromCapture();
   show->setChecked(false);
   v->setCameraPhotoDataset({},{});
+  const auto withoutIndex=dragFromCapture();
+  if(!check(withIndex.size()==6 && withIndex==withoutIndex && withIndex[0]!=withIndex[1] &&
+            withIndex[4]==withIndex[5] && v->cameraCount()==count,
+            "the same loaded camera rig orbits identically before and after photo unbinding"))return false;
   QApplication::sendEvent(v,&wheel);
   if(!v->setSourceCameraView(12))return false;
   const auto aimWithoutPhotos=v->viewTarget();

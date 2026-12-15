@@ -519,6 +519,8 @@ private:
     qint64 requestedPreviewCount = 0;
     int mCameraTrajectoryGeneration = 0;
     int mPublishedCameraTrajectoryRevision = 0;
+    int mOrbitRigRevision = -1;
+    QVector3D mOrbitRigUp{0,0,1};
     TrainingPreviewPhotoScope trainingPreviewPhotoScope;
     int mMetadataGeneration = 0;
     qint64 metadataSourceSize = -1;
@@ -975,7 +977,6 @@ private:
   bool mShowCalibratedPhoto = false;
   PhotoMode mPhotoMode = PhotoMode::Registered;
   PhotoNavigation mPhotoNavigation = PhotoNavigation::Viewport;
-  QVector3D mPhotoRigUp{0,0,1};
   struct RegisteredPhotoFootprint {
     QPolygonF photo;
     qsizetype index;

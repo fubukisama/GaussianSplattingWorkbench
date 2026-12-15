@@ -154,7 +154,7 @@ void MainWindow::addCalibratedPhotoMenu(QMenu *cameraMenu) {
     navigationModes->addAction(choice);
   }
   standard->setChecked(true);
-  AppLanguage::bind(standard, "toolTip", AppLanguage::source("左键拖动保持竖直环绕，Alt+左键拖动彩色弧线按轴旋转；Ctrl+左键或中/右键平移，Shift+左键或滚轮缩放；双击模型表面设置旋转中心。开关照片不改变操作。"));
+  AppLanguage::bind(standard, "toolTip", AppLanguage::source("左键拖动保持竖直环绕，Alt+左键拖动彩色弧线按轴旋转；Ctrl+左键或中/右键平移，Shift+左键或滚轮缩放；双击模型表面设置旋转中心。竖直方向由场景相机决定，不受照片开关或加载进度影响。"));
   AppLanguage::bind(object, "toolTip", AppLanguage::source("物体环绕：左键环绕，右键水平拖动使画面滚转，中键或 Ctrl+左键平移，滚轮缩放。"));
   AppLanguage::bind(terrain, "toolTip", AppLanguage::source("地形导航：左键环绕，右键水平转向，中键或 Ctrl+左键平移，滚轮缩放。"));
   connect(modes, &QActionGroup::triggered, navigation, [navigation,registered,depthOnly,sheet,surface](QAction *mode) {
