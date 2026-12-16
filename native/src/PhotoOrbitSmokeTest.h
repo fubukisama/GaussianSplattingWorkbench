@@ -69,7 +69,30 @@ inline int exposedBackground(const QImage &image) {
   return gaps;
 }
 
-inline bool runOrbitCase(const QDir &out,bool volume) {
+// Only the negative-control board has splats beyond the camera field. At
+// capture 12 a half-width spans 2.17 world units at the subject distance.
+// Two bright green disks at +/-2.85 are outside it, but in the wide viewport.
+inline bool addExteriorSplats(Board &board, bool volume) {
+  const auto cam=camera(12);
+  const auto q=QQuaternion::rotationTo(QVector3D(0,0,1),-cam.forward);
+  const int offset=board.ply.indexOf("element vertex ")+15;
+  const int end=board.ply.indexOf('\n',offset);
+  bool ok=false;
+  const int n=board.ply.mid(offset,end-offset).toInt(&ok);
+  if(!ok || n<1)return false;
+  board.ply.replace(offset,end-offset,QByteArray::number(n+2));
+  for(float x:{-2.85F,2.85F}) {
+    const auto p=x*cam.right;
+    const auto field=[&](float v){board.ply+=QByteArray::number(v,'g',8)+' ';};
+    for(float v:{p.x(),p.y(),p.z(),-1.76F,1.76F,-1.76F,6.F,-2.6F,-2.6F})field(v);
+    if(volume)field(-3.F);
+    field(q.scalar());field(q.x());field(q.y());
+    board.ply+=QByteArray::number(q.z(),'g',8)+'\n';
+  }
+  return true;
+}
+
+inline bool runOrbitCase(const QDir &out,bool volume,bool exterior=false) {
   const auto backend=volume?QStringLiteral("3dgs"):QStringLiteral("2dgs");
   const auto check=[&](bool good,const char *step) {
     std::fprintf(stderr,"ORBIT_QA %s %s %s\n",qPrintable(backend),good?"PASS":"FAIL",step);
@@ -84,6 +107,7 @@ inline bool runOrbitCase(const QDir &out,bool volume) {
   const auto output=root.filePath(QStringLiteral("output/orbit"));
   const auto model=QDir(output).filePath(QStringLiteral("result.ply"));
   auto board=makeBoard(volume);
+  if(exterior && !addExteriorSplats(board,volume))return false;
   // A second landmark on the turntable, 1.04 units below the cube marker.
   // Only the ink changes between cameras. Its position comes from the
   // analytic pinhole fixture, not from the application's depth renderer.
@@ -181,6 +205,49 @@ inline bool runOrbitCase(const QDir &out,bool volume) {
   std::fprintf(stderr,"ORBIT_QA %s REGISTERED default=%d\n",qPrintable(backend),int(registeredDefault));
   if(!check(front->isChecked() && (registered ? registeredDefault : whole->isChecked()),
             "initial photo mode is in front"))return false;
+  if(exterior) {
+    if(!registeredDefault || !choose(12))return false;
+    locate->click();
+    QWheelEvent back(center,v->mapToGlobal(center.toPoint()),{},QPoint(0,-240),Qt::NoButton,
+                     Qt::NoModifier,Qt::NoScrollPhase,false);
+    QApplication::sendEvent(v,&back);
+    send(QEvent::MouseButtonPress,center);
+    send(QEvent::MouseMove,center+QPointF(12,4));
+    send(QEvent::MouseButtonRelease,center+QPointF(12,4));
+    const auto pose=snapshot();
+    const auto fringe=[](const QImage &im) {
+      int left=0,right=0;
+      for(int y=im.height()/4;y<3*im.height()/4;++y)for(int x=0;x<im.width();++x) {
+        const QRgb c=im.pixel(x,y);
+        if(qGreen(c)>180 && qRed(c)<80 && qBlue(c)<80) {
+          if(x<im.width()/4)++left;
+          if(x>=im.width()*3/4)++right;
+        }
+      }
+      return std::pair{left,right};
+    };
+    const auto before=v->grabFramebuffer();
+    const auto [left,right]=fringe(before);
+    if(!check(save("fringe-before",before) && left>=12 && right>=12,
+              "both exterior witnesses visible without a photo"))return false;
+    show->setChecked(true);
+    QImage photo;
+    if(!until([&]{photo=v->grabFramebuffer();return hasPatch(photo) && dockReady(12);}))return false;
+    rear->trigger();
+    const auto behind=v->grabFramebuffer();
+    front->trigger();
+    show->setChecked(false);
+    const auto restored=v->grabFramebuffer();
+    const auto [a,b]=fringe(photo);
+    const auto [c,d]=fringe(behind);
+    std::fprintf(stderr,"ORBIT_QA %s EXTERIOR left=%d right=%d front=%d rear=%d\n",
+                 qPrintable(backend),left,right,a+b,c+d);
+    return check(save("fringe-photo",photo) && save("fringe-rear",behind) &&
+                 save("fringe-restored",restored) && a+b+c+d==0 &&
+                 fringe(before)==fringe(restored) && pose==snapshot() &&
+                 exposedBackground(photo)>=0 && exposedBackground(photo)<=20,
+                 "only the projected photo bounds hide exterior splats; off restores both");
+  }
   whole->trigger();
   if(!check(whole->isChecked(),"independent whole photo remains selectable"))return false;
   std::fprintf(stderr,"ORBIT_QA %s DEFAULT opaque=%d\n",qPrintable(backend),int(opaque->isChecked()));
@@ -812,6 +879,8 @@ inline bool runPhotoOrbitSmoke() {
     return false;
   const bool a=runOrbitCase(QDir(folder),true);
   const bool b=runOrbitCase(QDir(folder),false);
-  return a && b;
+  const bool fringe3d=runOrbitCase(QDir(folder),true,true);
+  const bool fringe2d=runOrbitCase(QDir(folder),false,true);
+  return a && b && fringe3d && fringe2d;
 }
 } // namespace gsw::orbitqa

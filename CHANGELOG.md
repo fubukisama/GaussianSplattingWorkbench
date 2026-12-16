@@ -20,6 +20,14 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-16
+
+- **Photo outline (candidate):** In Fit Photo with Surroundings, the
+  active 3DGS or 2DGS model is temporarily clipped to the projected photo
+  boundary. Turning the overlay off restores the full model. This only
+  affects display; it does not delete splats, move the camera or change
+  the other photo modes. [Previous overlay](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/aadd14251391681683c9ad45ee2935223e5e4fca)
+
 ## 2026-12-15
 
 - **Consistent orbit:** The scene's camera poses now define the vertical

@@ -703,7 +703,7 @@ private:
   void drawMesh(const QMatrix4x4 &viewProjection, PhotoDepthPass pass);
   void drawTrainingPointCloud(const QMatrix4x4 &viewProjection, PhotoDepthPass pass, float pixelRatio);
   void drawGaussianCloud(const QMatrix4x4 &view, const QMatrix4x4 &projection,
-                        PhotoDepthPass pass, const QSize &raster, bool orthographic);
+                        PhotoDepthPass pass, const QSize &raster, bool orthographic, GLuint exterior);
   enum class TrainingProjection { Native, Waiting, Surfel, FullMip, Unsupported, LichtFeld };
   [[nodiscard]] TrainingProjection trainingProjection(const QMatrix4x4 &projection, bool ipc) const;
   [[nodiscard]] QString trainingProjectionDetail() const;
@@ -792,7 +792,10 @@ private:
   bool renderCalibratedPhotoDepth(const PhotoProjectionFrame &frame,
       const QMatrix4x4 &view, const QMatrix4x4 &projection,
       const QList<std::shared_ptr<SceneState>> &prepared, const QSize &raster);
-  void drawCalibratedPhoto(const PhotoProjectionFrame &frame, const QSize &raster);
+  enum class PhotoPass { Regular, Exterior, Bounded };
+  [[nodiscard]] GLuint photoExteriorMask(const PhotoProjectionFrame &frame, const QSize &raster);
+  bool drawCalibratedPhoto(const PhotoProjectionFrame &frame, const QSize &raster,
+                           PhotoPass pass);
   void releaseCalibratedPhotoGl();
   [[nodiscard]] QString calibratedPhotoStatusText() const;
   void queueCameraThumbnails(const QList<ProjectedCameraCard> &cards);
@@ -898,7 +901,7 @@ private:
   [[nodiscard]] bool prepareSceneGeometry(const QMatrix4x4 &view,
                                           const QMatrix4x4 &projection);
   void drawPreparedSceneGeometry(const QMatrix4x4 &view, const QMatrix4x4 &projection,
-      PhotoDepthPass pass, const QSize &raster, bool orthographic);
+      PhotoDepthPass pass, const QSize &raster, bool orthographic, GLuint exterior = 0);
   [[nodiscard]] QMatrix4x4 sceneDisplayTransform(const SceneState &from,
                                                const SceneState &to) const;
   void mapViewToScene(const QMatrix4x4 &mapping);

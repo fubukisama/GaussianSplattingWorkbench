@@ -514,6 +514,7 @@ struct NativeViewport::PhotoOverlayGpu {
   qint64 imageBytes = 0;
   DepthLayers capture;
   DepthLayers viewport;
+  std::unique_ptr<QOpenGLFramebufferObject> exterior;
   std::weak_ptr<SceneState> cachedScene;
   QMatrix4x4 cachedCaptureTransform;
   std::optional<QMatrix4x4> cachedViewportTransform;
@@ -747,6 +748,8 @@ void NativeViewport::updateManagedResourceUsage() {
     };
     gpu += mPhotoOverlayGpu->imageBytes + layerBytes(mPhotoOverlayGpu->capture) +
            layerBytes(mPhotoOverlayGpu->viewport);
+    if (const auto &mask = mPhotoOverlayGpu->exterior)
+      gpu += qint64(mask->width()) * mask->height(); // R8, no depth or multisampling.
   }
   auto states = mSceneStates;
   if (!states.contains(mScene)) states.append(mScene);
@@ -4118,6 +4121,8 @@ uniform float selected;
 uniform int photoDepthPass;
 uniform sampler2D photoStrongDepth;
 uniform sampler2D photoWeakSeed;
+uniform sampler2D photoExterior;
+uniform vec2 exteriorPixel;
 out vec4 fragmentColor;
 float cameraDepth(float windowDepth) {
   float ndc = 2.0 * windowDepth - 1.0;
@@ -4126,6 +4131,8 @@ float cameraDepth(float windowDepth) {
 }
 void main() {
   gl_FragDepth = gl_FragCoord.z;
+  if (exteriorPixel.x > 0.0 && texture(photoExterior, gl_FragCoord.xy * exteriorPixel).r > 0.5)
+    discard;
   float power = -0.5 * dot(gaussianCoordinate, gaussianCoordinate);
   if (surfelRendering) {
     vec2 uv;
@@ -4727,7 +4734,11 @@ void NativeViewport::paintGL() {
     if (wire) mCalibratedPhotoHasCoverage = true;
     else mCalibratedPhotoHasCoverage.reset();
   }
-  if (photo && !wire && !mCalibratedPhotoInFront) drawCalibratedPhoto(*photo, raster);
+  const GLuint exterior = photo && !wire && mPhotoMode == PhotoMode::Registered &&
+          active->mRenderMode == RenderMode::Gaussians && gaussianRenderingAvailable()
+      ? photoExteriorMask(*photo, raster) : 0;
+  if (photo && !wire && !mCalibratedPhotoInFront)
+    drawCalibratedPhoto(*photo, raster, exterior ? PhotoPass::Bounded : PhotoPass::Regular);
 
   drawInfiniteGrid(viewProjection);
   if (diagnosticFrame) mRenderDiagnostics->stage(QStringLiteral("after-grid"));
@@ -4736,14 +4747,14 @@ void NativeViewport::paintGL() {
       const bool ready = geometryPreparedForPhoto ? prepared.contains(state)
                                                   : prepareSceneGeometry(view, projection);
       if (ready) drawPreparedSceneGeometry(view, projection, PhotoDepthPass::None, raster,
-                                           mOrthographic);
+                                           mOrthographic, state == active ? exterior : 0);
       if (diagnosticFrame)
         mRenderDiagnostics->stage(QStringLiteral("after-model-%1").arg(state->id),
                                   renderDiagnosticMetadata());
     });
   }
   if (photo && !wire && mCalibratedPhotoInFront) {
-    drawCalibratedPhoto(*photo, raster);
+    drawCalibratedPhoto(*photo, raster, exterior ? PhotoPass::Bounded : PhotoPass::Regular);
     if (!photo->wholePhoto.isEmpty() && !mCalibratedPhotoProjectionUnavailable &&
         !(mCameraViewActive && photo->sameOpticalCenter)) {
       const QRect &r = photo->wholePhoto;
@@ -4856,7 +4867,7 @@ bool NativeViewport::prepareSceneGeometry(const QMatrix4x4 &view, const QMatrix4
 }
 
 void NativeViewport::drawPreparedSceneGeometry(const QMatrix4x4 &view, const QMatrix4x4 &projection,
-    const PhotoDepthPass pass, const QSize &raster, const bool orthographic) {
+    const PhotoDepthPass pass, const QSize &raster, const bool orthographic, const GLuint exterior) {
   const auto modelView = view * modelMatrix();
   const auto modelViewProjection = projection * modelView;
   const float pixelRatio = pass == PhotoDepthPass::None ? float(devicePixelRatioF())
@@ -4869,7 +4880,7 @@ void NativeViewport::drawPreparedSceneGeometry(const QMatrix4x4 &view, const QMa
   } else if (mScene->mRenderMode == RenderMode::Gaussians && gaussianRenderingAvailable()) {
     drawGaussianCloud(modelView *
         ((trainingGpuPreviewForScene() && mTrainingGpuPreview.hasFrame()) ? trainingPreviewCoordinateTransform() : QMatrix4x4()),
-        projection, pass, raster, orthographic);
+        projection, pass, raster, orthographic, exterior);
   } else {
     drawPointCloud(modelViewProjection, pass, pixelRatio);
   }
@@ -7366,7 +7377,7 @@ void NativeViewport::releaseLichtFeldTrainingProgram() {
 
 void NativeViewport::drawGaussianCloud(const QMatrix4x4 &view,
     const QMatrix4x4 &projection, const PhotoDepthPass pass, const QSize &raster,
-    const bool orthographic) {
+    const bool orthographic, const GLuint exterior) {
   // File-based live previews use the same validated per-snapshot attributes as
   // saved scenes. Only an actual IPC frame bypasses that file-owned contract.
   const bool ipcPreview = (trainingGpuPreviewForScene() && mTrainingGpuPreview.hasFrame());
@@ -7412,6 +7423,13 @@ void NativeViewport::drawGaussianCloud(const QMatrix4x4 &view,
   program->setUniformValue("photoDepthPass", int(pass));
   program->setUniformValue("photoStrongDepth", 6);
   program->setUniformValue("photoWeakSeed", 7);
+  program->setUniformValue("photoExterior", 0);
+  program->setUniformValue("exteriorPixel", exterior
+      ? QVector2D(1.F / raster.width(), 1.F / raster.height()) : QVector2D());
+  if (exterior) {
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, exterior);
+  }
   program->setUniformValue("indexedAttributes", indexed);
   program->setUniformValue("surfelRendering", !ipcPreview && mScene->mHasSurfelAttributes);
   program->setUniformValue("fullMipFilter",
@@ -7453,6 +7471,7 @@ void NativeViewport::drawGaussianCloud(const QMatrix4x4 &view,
                           static_cast<GLsizei>(drawCount));
     mScene->gaussianGpu.unbindTextures();
   }
+  if (exterior) glBindTexture(GL_TEXTURE_2D, 0);
   program->release();
   glDisable(GL_BLEND);
   glDepthMask(GL_TRUE);
@@ -10661,6 +10680,8 @@ uniform vec4 photoRect;
 uniform bool registeredPhoto;
 uniform bool sceneSheet;
 uniform bool surfaceFit;
+uniform bool exteriorPass;
+uniform bool boundedPhoto;
 uniform mat4 screenToImage;
 uniform float opacity;
 out vec4 color;
@@ -10711,7 +10732,26 @@ void writeContext() {
   }
   discard;
 }
+// The visual footprint is independent of foreground confidence and opacity:
+// model pixels inside it must survive gaps, occlusion and partial blending.
+bool outsideField() {
+  vec3 sensor = contextUv;
+  if (sameEye) {
+    // At the capture centre the ray alone determines the sensor coordinates.
+    vec4 capture = clipToCapture * vec4(uv * 2.0 - 1.0, 0.0, 1.0);
+    sensor = vec3(0.5 * (capture.xy + capture.w), capture.w);
+  }
+  // Unsupported viewing rays are not a licence to hide the entire model.
+  if (!(sensor.z > 0.00001)) return false;
+  return any(lessThan(sensor.xy, vec2(0.0))) || any(greaterThanEqual(sensor.xy, vec2(sensor.z)));
+}
 void main() {
+  if (exteriorPass) {
+    color = vec4(outsideField() ? 1.0 : 0.0, 0.0, 0.0, 1.0);
+    return;
+  }
+  // A stray depth match must not place a new photo island beyond the silhouette.
+  if (boundedPhoto && outsideField()) discard;
   if (photoRect.z > 0.0) {
     vec2 at = (gl_FragCoord.xy - photoRect.xy) / photoRect.zw;
     if (any(lessThan(at, vec2(0))) || any(greaterThanEqual(at, vec2(1)))) discard;
@@ -11006,12 +11046,47 @@ bool NativeViewport::renderCalibratedPhotoDepth(const PhotoProjectionFrame &fram
   return true;
 }
 
-void NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, const QSize &raster) {
+GLuint NativeViewport::photoExteriorMask(const PhotoProjectionFrame &frame, const QSize &raster) {
+  if (!frame.sameOpticalCenter && !(frame.hasDepth && frame.contextDepth > 0.F)) return 0;
+  // Render the same warped sensor boundary as the photo, never the extent of
+  // the Gaussian cloud. Keep depth, other objects and the navigation grid out
+  // of this mask. A missing projection or unavailable target leaves geometry on.
+  auto &target = mPhotoOverlayGpu->exterior;
+  const QSize size = frame.hasDepth ? mPhotoOverlayGpu->viewport.surface->size()
+      : (std::max(raster.width(), raster.height()) > 1536
+          ? raster.scaled(1536, 1536, Qt::KeepAspectRatio).expandedTo(QSize(1,1)) : raster);
+  GLint draw = 0, read = 0;
+  glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &draw);
+  glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &read);
+  const auto restore = qScopeGuard([&] {
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, GLuint(draw));
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, GLuint(read));
+    glViewport(0, 0, raster.width(), raster.height());
+  });
+  if (!target || target->size() != size) {
+    QOpenGLFramebufferObjectFormat format;
+    format.setInternalTextureFormat(GL_R8);
+    target = std::make_unique<QOpenGLFramebufferObject>(size, format);
+    if (!target->isValid()) return 0;
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, target->texture());
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glBindTexture(GL_TEXTURE_2D, 0);
+  }
+  if (!target->isValid() || !target->bind() ||
+      !drawCalibratedPhoto(frame, size, PhotoPass::Exterior)) return 0;
+  return target->texture();
+}
+
+bool NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, const QSize &raster,
+                                         const PhotoPass pass) {
+  const bool exteriorPass = pass == PhotoPass::Exterior;
   auto &gpu = *mPhotoOverlayGpu;
   auto &program = gpu.compositor;
   if (!program.bind()) {
     mCalibratedPhotoProjectionUnavailable = true;
-    return;
+    return false;
   }
   glViewport(0, 0, raster.width(), raster.height());
   glDisable(GL_DEPTH_TEST);
@@ -11022,6 +11097,8 @@ void NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
   glEnable(GL_BLEND);
   glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
   const QRect &photo = frame.wholePhoto;
+  program.setUniformValue("exteriorPass", exteriorPass);
+  program.setUniformValue("boundedPhoto", pass == PhotoPass::Bounded);
   program.setUniformValue("registeredPhoto", !frame.outline.isEmpty());
   program.setUniformValue("sceneSheet", mPhotoMode == PhotoMode::Sheet);
   program.setUniformValue("surfaceFit", frame.fitToSurface);
@@ -11070,7 +11147,7 @@ void NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
   }
   PhotoOverlayGpu::CoverageFrame coverage{clipToCapture, frame.inverseViewProjection, raster, gpu.imageKey,
       mScene->id, {}, frame.sameOpticalCenter, frame.fitToSurface, frame.contextDepth};
-  if (frame.hasDepth) {
+  if (!exteriorPass && frame.hasDepth) {
     for (const auto &state : displayedSceneStates()) {
       coverage.layers.append(PhotoOverlayGpu::CoverageLayer{
           state->id, state->mSceneGeneration, state->mRenderMode, sceneDisplayTransform(*state, *mScene),
@@ -11079,7 +11156,7 @@ void NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
           state->mUploadedFullResolutionMeshTriangleCount, state->mEditModel.deletedCount(), state->processingGpuSuspended});
     }
   }
-  if (gpu.queryingCoverage) {
+  if (!exteriorPass && gpu.queryingCoverage) {
     GLuint ready = GL_FALSE;
     glGetQueryObjectuiv(gpu.coverageQuery, GL_QUERY_RESULT_AVAILABLE, &ready);
     if (ready) {
@@ -11090,10 +11167,13 @@ void NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
       gpu.queryingCoverage.reset();
     }
   }
-  if (!photo.isEmpty() || !frame.outline.isEmpty()) mCalibratedPhotoHasCoverage = true;
-  else if (gpu.measuredCoverage == coverage) mCalibratedPhotoHasCoverage = gpu.covered;
-  if (!gpu.coverageQuery) glGenQueries(1, &gpu.coverageQuery);
-  const bool measure = gpu.coverageQuery && !mCalibratedPhotoHasCoverage.has_value() && !gpu.queryingCoverage;
+  if (!exteriorPass) {
+    if (!photo.isEmpty() || !frame.outline.isEmpty()) mCalibratedPhotoHasCoverage = true;
+    else if (gpu.measuredCoverage == coverage) mCalibratedPhotoHasCoverage = gpu.covered;
+    if (!gpu.coverageQuery) glGenQueries(1, &gpu.coverageQuery);
+  }
+  const bool measure = !exteriorPass && gpu.coverageQuery &&
+      !mCalibratedPhotoHasCoverage.has_value() && !gpu.queryingCoverage;
   if (measure) {
     // The query wraps the real photo fragments, including shader discards.
     // Never wait for its result while submitting the viewport.
@@ -11106,7 +11186,7 @@ void NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
     glDrawArrays(GL_TRIANGLES, 0, grid ? 6 * grid * grid : 3);
   }
   if (measure) glEndQuery(GL_ANY_SAMPLES_PASSED);
-  if (gpu.queryingCoverage && !gpu.coveragePollScheduled && gpu.remainingCoveragePolls > 0) {
+  if (!exteriorPass && gpu.queryingCoverage && !gpu.coveragePollScheduled && gpu.remainingCoveragePolls > 0) {
     gpu.coveragePollScheduled = true;
     --gpu.remainingCoveragePolls;
     QTimer::singleShot(16, this, [this] {
@@ -11124,6 +11204,7 @@ void NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
   glDisable(GL_BLEND);
   glDepthMask(GL_TRUE);
   glEnable(GL_DEPTH_TEST);
+  return true;
 }
 
 void NativeViewport::releaseCalibratedPhotoGl() {
