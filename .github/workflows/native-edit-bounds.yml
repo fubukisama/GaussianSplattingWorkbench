@@ -1,0 +1,143 @@
+name: Native Edited Model Bounds
+
+# Short, owner-dispatched pre-publication check. The old and fixed builds
+# must exercise the same regression source on genuine Windows framebuffers.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [witness, candidate]
+        required: true
+      source:
+        description: Immutable proposed commit directly on top of main
+        type: string
+        required: true
+      tree:
+        description: Exact tree of the proposed commit
+        type: string
+        required: true
+      driver:
+        description: Git blob of the common edit-navigation smoke test
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  viewport:
+    if: github.repository_id == '1286130219' && github.ref == 'refs/heads/main' && github.actor_id == github.repository_owner_id
+    runs-on: windows-2022
+    timeout-minutes: 35
+    env:
+      MODE: ${{ inputs.mode }}
+      SOURCE: ${{ inputs.source }}
+      TREE: ${{ inputs.tree }}
+      DRIVER: ${{ inputs.driver }}
+      QT_FORCE_STDERR_LOGGING: '1'
+      QT_LOGGING_TO_CONSOLE: '1'
+      CUDA_VISIBLE_DEVICES: '-1'
+      PYTHONUTF8: '1'
+    steps:
+      - name: Verify direct parent and source before checkout
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ($env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or $env:MODE -cnotin @('witness','candidate') -or
+              $env:SOURCE -cnotmatch '^[0-9a-f]{40}$' -or $env:TREE -cnotmatch '^[0-9a-f]{40}$' -or
+              $env:DRIVER -cnotmatch '^[0-9a-f]{40}$') { throw 'Invalid hosted source identity' }
+          $c = gh api "repos/$env:GITHUB_REPOSITORY/git/commits/$env:SOURCE" | ConvertFrom-Json
+          if ($LASTEXITCODE -or $c.sha -cne $env:SOURCE -or $c.tree.sha -cne $env:TREE -or
+              @($c.parents).Count -ne 1 -or $c.parents[0].sha -cne $env:GITHUB_SHA) { throw 'Wrong source ancestry' }
+      - uses: actions/checkout@v7
+        with: {ref: '${{ inputs.source }}', fetch-depth: 2, persist-credentials: false}
+      - name: Verify immutable checkout and constrain the proposed change
+        shell: pwsh
+        run: |
+          $driver = 'native/src/EditNavigationSmokeTest.cpp'
+          $allowed = @($driver)
+          if ($env:MODE -ceq 'candidate') {
+            $allowed += @('native/src/NativeViewport.cpp','native/src/NativeViewport.h','CHANGELOG.md','CHANGELOG.zh-CN.md','CHANGELOG.ja.md',
+              'native/src/PlyPointCloudLoader.cpp','native/src/PlyPointCloudLoader.h','native/src/SceneEditModel.cpp',
+              'native/src/SceneEditModel.h','native/src/ModelInteraction.cpp','native/src/ModelInteraction.h',
+              'native/src/PointCloudCache.cpp','native/src/PointCloudCache.h')
+          }
+          $delta = @(git diff-tree --no-commit-id --name-only -r --no-renames HEAD)
+          if ($LASTEXITCODE -or (git rev-parse HEAD).Trim() -cne $env:SOURCE -or
+              (git rev-parse 'HEAD^{tree}').Trim() -cne $env:TREE -or (git rev-parse 'HEAD^').Trim() -cne $env:GITHUB_SHA -or
+              (git rev-parse "HEAD:$driver").Trim() -cne $env:DRIVER -or $driver -cnotin $delta -or
+              ($env:MODE -ceq 'candidate' -and 'native/src/NativeViewport.cpp' -cnotin $delta) -or
+              @($delta | Where-Object { $_ -cnotin $allowed }).Count -or @(git status --porcelain).Count) { throw 'Unexpected edit scope' }
+          foreach ($path in $delta) {
+            if ((git ls-tree HEAD -- $path) -cnotmatch '^100644 blob [a-f0-9]{40}\s') { throw 'Non-regular candidate file' }
+          }
+          $root = Join-Path $env:GITHUB_WORKSPACE 'edit-bounds-qa'
+          New-Item -ItemType Directory -Path "$root/evidence" | Out-Null
+          "GSW_BOUNDS_QA=$root" >> $env:GITHUB_ENV
+          "GSW_EDIT_BOUNDS_EVIDENCE=$root/evidence" >> $env:GITHUB_ENV
+          @{source=$env:SOURCE;tree=$env:TREE;base=$env:GITHUB_SHA;driver=$env:DRIVER;mode=$env:MODE;run=$env:GITHUB_RUN_ID} |
+            ConvertTo-Json | Set-Content "$root/evidence/source.json" -Encoding utf8
+      - uses: jurplel/install-qt-action@v4
+        with: {version: '6.8.3', host: windows, target: desktop, arch: win64_msvc2022_64, cache: true}
+      - uses: actions/setup-python@v6
+        id: python
+        with: {python-version: '3.12', architecture: x64, cache: pip, cache-dependency-path: scripts/requirements-native-checks.txt}
+      - name: Build the real viewport
+        shell: pwsh
+        env:
+          PY: ${{ steps.python.outputs.python-path }}
+        run: |
+          $root = $env:GSW_BOUNDS_QA
+          & $env:PY -m pip install -r scripts/requirements-native-checks.txt
+          if ($LASTEXITCODE) { throw 'QA dependencies failed' }
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows-static-md zstd:x64-windows-static-md libe57format:x64-windows-static-md `
+            "--x-install-root=$root/deps/installed" "--x-buildtrees-root=$root/deps/buildtrees" `
+            "--x-packages-root=$root/deps/packages" "--downloads-root=$root/deps/downloads"
+          if ($LASTEXITCODE) { throw 'Codec dependencies failed' }
+          $date = (Get-Content native/build_manifest.json -Raw | ConvertFrom-Json).releaseDate
+          cmake -S native -B "$root/build" -G 'Visual Studio 17 2022' -A x64 `
+            -DBUILD_TESTING=ON -DGSW_TEST_OPENGL_BACKEND=software "-DGSW_RELEASE_DATE=$date" `
+            '-DCMAKE_CXX_FLAGS=/MP2' "-DPython3_EXECUTABLE=$env:PY" `
+            "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            "-DVCPKG_INSTALLED_DIR=$root/deps/installed" -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
+          if ($LASTEXITCODE) { throw 'Configure failed' }
+          cmake --build "$root/build" --config Release --parallel --target GaussianSceneWorkbench
+          if ($LASTEXITCODE) { throw 'Build failed' }
+          (Get-FileHash -LiteralPath "$root/build/Release/Gaussian Scene Workbench.exe" -Algorithm SHA256).Hash |
+            Set-Content "$root/evidence/executable.sha256" -Encoding ascii
+      - name: Exercise saved deletion, live Delete, undo and redo in the actual viewport
+        shell: pwsh
+        run: |
+          ./scripts/setup_native_ci_display.ps1
+          ./scripts/setup_native_ci_graphics.ps1
+          $root = $env:GSW_BOUNDS_QA
+          $log = "$root/evidence/viewport.log"
+          ctest --test-dir "$root/build" -C Release --no-tests=error --output-on-failure --verbose `
+            --output-log $log --output-junit "$root/evidence/viewport.xml" -R '^native_edit_navigation_zh_CN$'
+          $rc = $LASTEXITCODE
+          $text = Get-Content -LiteralPath $log -Raw -Encoding utf8
+          if ($env:MODE -ceq 'witness') {
+            if ($rc -eq 0 -or $text -match 'Edit navigation FAIL:|\*\*\*Timeout|\*\*\*Exception' -or
+                ([regex]::Matches($text, 'EDIT_BOUNDS_FAIL')).Count -ne 3) { throw 'Unexpected baseline result' }
+          } elseif ($rc -ne 0 -or $text -match 'EDIT_BOUNDS_FAIL' -or !$text.Contains('0 tests failed out of 1')) {
+            throw 'Edited bounds regression failed'
+          }
+          foreach ($kind in @('points','3dgs','2dgs')) {
+            $marker = if ($env:MODE -ceq 'witness') { "EDIT_BOUNDS_FAIL $kind stale-retained-center" } else { "EDIT_BOUNDS_PASS $kind" }
+            if (!$text.Contains($marker)) { throw "Expected actual behavior not observed: $marker" }
+            $stages = if ($env:MODE -ceq 'witness') { @('restored') } else { @('restored','light','dark') }
+            foreach ($stage in $stages) {
+              if (!(Test-Path -LiteralPath "$root/evidence/zh_CN-$kind-$stage.png" -PathType Leaf)) { throw 'No real capture' }
+            }
+          }
+          "Verified $env:MODE for all three source kinds" | Write-Host
+          exit 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: edited-bounds-${{ inputs.mode }}-${{ github.run_id }}
+          path: edit-bounds-qa/evidence/
+          if-no-files-found: error
+          retention-days: 14
