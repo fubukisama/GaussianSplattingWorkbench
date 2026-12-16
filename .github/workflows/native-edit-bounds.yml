@@ -118,15 +118,25 @@ jobs:
             --output-log $log --output-junit "$root/evidence/viewport.xml" -R '^native_edit_navigation_zh_CN$'
           $rc = $LASTEXITCODE
           $text = Get-Content -LiteralPath $log -Raw -Encoding utf8
+          # --verbose plus --output-on-failure can print a failed test twice.
+          # Count the actual CTest case output once, never deduplicate failures.
+          [xml]$junit = Get-Content -LiteralPath "$root/evidence/viewport.xml" -Raw -Encoding utf8
+          $tests = $junit.SelectNodes('/testsuite/testcase')
+          if ($tests.Count -ne 1 -or $tests[0].GetAttribute('name') -cne 'native_edit_navigation_zh_CN') {
+            throw 'Expected exactly the configured real-window case'
+          }
+          $observed = $tests[0].SelectSingleNode('system-out').InnerText
           if ($env:MODE -ceq 'witness') {
-            if ($rc -eq 0 -or $text -match 'Edit navigation FAIL:|\*\*\*Timeout|\*\*\*Exception' -or
-                ([regex]::Matches($text, 'EDIT_BOUNDS_FAIL')).Count -ne 3) { throw 'Unexpected baseline result' }
-          } elseif ($rc -ne 0 -or $text -match 'EDIT_BOUNDS_FAIL' -or !$text.Contains('0 tests failed out of 1')) {
+            if ($rc -eq 0 -or $tests[0].GetAttribute('status') -cne 'fail' -or
+                $text -match 'Edit navigation FAIL:|\*\*\*Timeout|\*\*\*Exception' -or
+                ([regex]::Matches($observed, 'EDIT_BOUNDS_FAIL')).Count -ne 3) { throw 'Unexpected baseline result' }
+          } elseif ($rc -ne 0 -or $tests[0].GetAttribute('status') -cne 'run' -or
+                    $text -match 'EDIT_BOUNDS_FAIL' -or !$text.Contains('0 tests failed out of 1')) {
             throw 'Edited bounds regression failed'
           }
           foreach ($kind in @('points','3dgs','2dgs')) {
             $marker = if ($env:MODE -ceq 'witness') { "EDIT_BOUNDS_FAIL $kind stale-retained-center" } else { "EDIT_BOUNDS_PASS $kind" }
-            if (!$text.Contains($marker)) { throw "Expected actual behavior not observed: $marker" }
+            if (!$observed.Contains($marker)) { throw "Expected actual behavior not observed: $marker" }
             $stages = if ($env:MODE -ceq 'witness') { @('restored') } else { @('restored','light','dark') }
             foreach ($stage in $stages) {
               if (!(Test-Path -LiteralPath "$root/evidence/zh_CN-$kind-$stage.png" -PathType Leaf)) { throw 'No real capture' }
