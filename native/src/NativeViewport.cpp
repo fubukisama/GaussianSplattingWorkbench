@@ -1453,8 +1453,10 @@ void NativeViewport::setSceneObjects(const QList<SceneObject> &objects,
         } else setScene(object.path, object.vertexCount);
       } else if (savedCropChanged && collectionSourceReady(*state) &&
                  state->mEditModel.pointCount() > 0) {
-        if (state->mEditModel.restoreProjectDeletion(object.savedDeletion))
+        if (state->mEditModel.restoreProjectDeletion(object.savedDeletion)) {
+          state->refreshRetainedBounds();
           rebuildRenderedVertices();
+        }
       } else if(savedCropChanged && !state->mHasMesh && !state->mHasGaussianAttributes && !state->mHasSurfelAttributes &&
                 (state->resourceLoading||state->mPointCache.isValid()||state->pointEditPreviewUnavailable)) {
         // Never retain pages from the previous edit mask for this source.
@@ -2293,6 +2295,7 @@ void NativeViewport::setScene(const QString &scenePath,
   resetModelTransformHistory();
   mScene->mSceneRadius = 4.0F;
   mScene->mEditModel.reset(0);
+  mScene->retainedBounds.reset();
   mScene->mPointUploadPending = true;
   mScene->mMeshUploadPending = true;
   notifyEditState();
@@ -3397,8 +3400,10 @@ void NativeViewport::deleteSelection() {
   if (!hasEditableScene() || mScene->mSelectionBusy || mScene->mEditModel.deleteSelection() == 0) {
     return;
   }
+  mScene->refreshRetainedBounds();
   rebuildRenderedVertices();
   notifyEditState();
+  notifyModelInteractionState();
   update();
 }
 
@@ -3422,8 +3427,10 @@ void NativeViewport::undoEdit() {
   if (mScene->mEditModel.undo() == 0) {
     return;
   }
+  mScene->refreshRetainedBounds();
   rebuildRenderedVertices();
   notifyEditState();
+  notifyModelInteractionState();
   update();
 }
 
@@ -3446,8 +3453,10 @@ void NativeViewport::redoEdit() {
   if (mScene->mEditModel.redo() == 0) {
     return;
   }
+  mScene->refreshRetainedBounds();
   rebuildRenderedVertices();
   notifyEditState();
+  notifyModelInteractionState();
   update();
 }
 
@@ -3545,8 +3554,10 @@ bool NativeViewport::hasUnsavedSceneEdits() const {
 void NativeViewport::discardSceneEdits() {
   if (mScene->mSelectionBusy) return;
   mScene->mEditModel.discardProjectChanges();
+  mScene->refreshRetainedBounds();
   rebuildRenderedVertices();
   notifyEditState();
+  notifyModelInteractionState();
   update();
 }
 
@@ -3559,7 +3570,8 @@ bool NativeViewport::hasEditableScene() const {
 
 bool NativeViewport::selectableModelAvailable() const {
   return !mProcessingActive && mScene != mProcessingScene &&
-      !mScene->previewLoadBusy && !mScene->previewLoadFailed && visibleModelAvailable();
+      !mScene->previewLoadBusy && !mScene->previewLoadFailed &&
+      !mScene->emptyAfterTrim() && visibleModelAvailable();
 }
 
 bool NativeViewport::exportableModelAvailable() const {
@@ -5287,6 +5299,7 @@ void NativeViewport::startSceneLoad(const QString &scenePath, const bool continu
             mScene->mEditModel.reset(
                 mScene->mHasMesh || mScene->mPreviewOnlyScene ? 0 : mScene->mSourcePositions.size());
             if (!savedCrop.isEmpty()) (void)mScene->mEditModel.restoreProjectDeletion(savedCrop);
+            mScene->refreshRetainedBounds();
             const bool wasAvailable = gaussianRenderingAvailable();
             // The out-of-core cache intentionally stores only exact XYZ/RGB
             // centers. Do not expose Gaussian mode until scale, rotation, and
@@ -5952,11 +5965,8 @@ void NativeViewport::applySceneTransforms(const QList<SceneObject> &objects, con
 QVector<QVector3D> NativeViewport::selectionBoundsCorners() const {
   QVector<QVector3D> result;
   for (const auto &state : mSceneStates) {
-    if (!state->visible || !mSelectedSceneIds.contains(state->id)) continue;
-    const QVector3D low = state->mSceneCoordinates.valid ? state->mSceneCoordinates.localMinimum() :
-        state->mSceneCenter - QVector3D(state->mSceneRadius, state->mSceneRadius, state->mSceneRadius);
-    const QVector3D high = state->mSceneCoordinates.valid ? state->mSceneCoordinates.localMaximum() :
-        state->mSceneCenter + QVector3D(state->mSceneRadius, state->mSceneRadius, state->mSceneRadius);
+    if (!state->visible || !mSelectedSceneIds.contains(state->id) || state->emptyAfterTrim()) continue;
+    const auto [low, high] = state->localBounds();
     const QMatrix4x4 matrix = sceneDisplayTransform(*state, *mScene) *
         ModelTransform{state->mModelTranslation, state->mModelRotation, state->mModelScale}.matrix(state->mSceneCenter);
     for (int i = 0; i < 8; ++i) result.append(matrix.map(QVector3D(
@@ -7630,8 +7640,7 @@ void NativeViewport::mousePressEvent(QMouseEvent *event) {
       return;
     }
     if (event->button() == Qt::MiddleButton && !mTrackballRotation) {
-      const QVector3D pivot =
-          mScene->mSceneCenter + mModelDragStartTransform.translation;
+      const QVector3D pivot = mGroupPivot;
       const auto center = projectPoint(pivot, viewProjectionMatrix());
       int closestAxis = -1;
       qreal closestDistance = std::numeric_limits<qreal>::max();
@@ -7640,7 +7649,7 @@ void NativeViewport::mousePressEvent(QMouseEvent *event) {
           QVector3D axis;
           axis[axisIndex] = 1.0F;
           const auto endpoint = projectPoint(
-              pivot + axis * std::max(mScene->mSceneRadius, 1.0F),
+              pivot + axis * std::max(mScene->editRadius(), 1.0F),
               viewProjectionMatrix());
           if (!endpoint.has_value()) {
             continue;
@@ -8276,7 +8285,9 @@ bool NativeViewport::setReconstructionReviewData(const QJsonObject &report) {
   mScene->mPreviewPointCount = mScene->mSourceVertexCount = positions.size();
   mScene->mSceneCenter = coordinates.localCenter();
   mScene->mSceneRadius = float(std::max(coordinates.globalDiagonal()*.5, .01));
-  mScene->mEditModel.reset(positions.size()); setEditToolsLocked(true); setShowCameras(true);
+  mScene->mEditModel.reset(positions.size());
+  mScene->retainedBounds.reset();
+  setEditToolsLocked(true); setShowCameras(true);
   rebuildCameraGeometry(); rebuildRenderedVertices(); resetCamera(); update();
   return true;
 }
@@ -8695,24 +8706,55 @@ QMatrix4x4 NativeViewport::modelMatrix() const {
       .matrix(mScene->mSceneCenter);
 }
 
-QVector3D NativeViewport::modelBoundsMinimum() const {
-  if (mScene->mSceneCoordinates.valid) {
-    return mScene->mSceneCoordinates.localMinimum();
+void NativeViewport::SceneState::refreshRetainedBounds() {
+  retainedBounds.reset();
+  // Cache changes only at deletion/reload boundaries. Camera motion, ordinary
+  // selection highlighting and render-mode changes never rescan the source.
+  if (mPreviewOnlyScene && !mHasMesh && !savedProjectDeletion.isEmpty() &&
+      projectDeletionSource == mScenePath && mPointCache.isValid()) {
+    // A source-order deletion is applied before cache insertion. The root
+    // covers every retained record, not just the current LOD or loaded pages.
+    const auto &node = mPointCache.nodes.at(mPointCache.rootNode);
+    if (node.sourcePointCount > 0)
+      retainedBounds = Bounds{node.boundsMinimum, node.boundsMaximum};
+    return;
   }
-  return mScene->mSceneCenter - QVector3D(mScene->mSceneRadius, mScene->mSceneRadius, mScene->mSceneRadius);
+  if (!mEditModel.deletedCount()) return;
+  const auto &deleted = mEditModel.deletedBits();
+  if (deleted.size() != mSourcePositions.size()) return;
+  for (qsizetype i = 0; i < deleted.size(); ++i) {
+    if (deleted.testBit(i)) continue;
+    const auto &point = mSourcePositions.at(i);
+    if (!std::isfinite(point.x) || !std::isfinite(point.y) || !std::isfinite(point.z)) continue;
+    const QVector3D p = point.toVector3D();
+    if (!retainedBounds) {
+      retainedBounds = Bounds{p, p};
+      continue;
+    }
+    for (int axis = 0; axis < 3; ++axis) {
+      auto &bounds = *retainedBounds;
+      bounds.minimum[axis] = std::min(bounds.minimum[axis], p[axis]);
+      bounds.maximum[axis] = std::max(bounds.maximum[axis], p[axis]);
+    }
+  }
 }
 
-QVector3D NativeViewport::modelBoundsMaximum() const {
-  if (mScene->mSceneCoordinates.valid) {
-    return mScene->mSceneCoordinates.localMaximum();
-  }
-  return mScene->mSceneCenter + QVector3D(mScene->mSceneRadius, mScene->mSceneRadius, mScene->mSceneRadius);
+NativeViewport::SceneState::Bounds NativeViewport::SceneState::localBounds() const {
+  if (retainedBounds) return *retainedBounds;
+  if (mSceneCoordinates.valid)
+    return {mSceneCoordinates.localMinimum(), mSceneCoordinates.localMaximum()};
+  const QVector3D radius(mSceneRadius, mSceneRadius, mSceneRadius);
+  return {mSceneCenter - radius, mSceneCenter + radius};
+}
+
+float NativeViewport::SceneState::editRadius() const {
+  if (!retainedBounds) return mSceneRadius;
+  return std::max(0.001F, (retainedBounds->maximum - retainedBounds->minimum).length() * 0.5F);
 }
 
 std::array<QVector3D, 8>
 NativeViewport::transformedModelBoundsCorners() const {
-  const QVector3D minimum = modelBoundsMinimum();
-  const QVector3D maximum = modelBoundsMaximum();
+  const auto [minimum, maximum] = mScene->localBounds();
   const QMatrix4x4 transform = modelMatrix();
   std::array<QVector3D, 8> corners;
   for (int corner = 0; corner < 8; ++corner) {
@@ -8727,10 +8769,8 @@ NativeViewport::transformedModelBoundsCorners() const {
 QVector<QVector3D> NativeViewport::displayedBoundsCorners() const {
   QVector<QVector3D> corners;
   for (const auto &state : displayedSceneStates()) {
-    const QVector3D low = state->mSceneCoordinates.valid ? state->mSceneCoordinates.localMinimum() :
-        state->mSceneCenter - QVector3D(state->mSceneRadius, state->mSceneRadius, state->mSceneRadius);
-    const QVector3D high = state->mSceneCoordinates.valid ? state->mSceneCoordinates.localMaximum() :
-        state->mSceneCenter + QVector3D(state->mSceneRadius, state->mSceneRadius, state->mSceneRadius);
+    if (state->emptyAfterTrim()) continue;
+    const auto [low, high] = state->localBounds();
     const QMatrix4x4 transform = sceneDisplayTransform(*state, *mScene) *
         ModelTransform{state->mModelTranslation, state->mModelRotation, state->mModelScale}.matrix(state->mSceneCenter);
     for (int corner = 0; corner < 8; ++corner) corners.append(transform.map(QVector3D(
@@ -8753,6 +8793,8 @@ QVector3D NativeViewport::transformedSceneCenter() const {
     }
     return (low + high) * 0.5F;
   }
+  if (mScene->retainedBounds)
+    return modelMatrix().map(mScene->retainedBounds->center());
   return mScene->mSceneCenter + mScene->mModelTranslation;
 }
 
@@ -8784,10 +8826,11 @@ bool NativeViewport::modelHitAt(const QPointF &position) {
   if (!localRay.has_value()) {
     return false;
   }
-  const float padding = std::max(mScene->mSceneRadius * 0.015F, 1.0e-4F);
+  const auto [minimum, maximum] = mScene->localBounds();
+  const float padding = std::max(mScene->editRadius() * 0.015F, 1.0e-4F);
   const QVector3D paddingVector(padding, padding, padding);
-  if (!rayAabbDistance(*localRay, modelBoundsMinimum() - paddingVector,
-                       modelBoundsMaximum() + paddingVector)
+  if (!rayAabbDistance(*localRay, minimum - paddingVector,
+                       maximum + paddingVector)
            .has_value()) {
     return false;
   }
@@ -9167,7 +9210,7 @@ QPointF NativeViewport::currentPointerPosition() const {
 }
 
 float NativeViewport::modelGizmoWorldRadius() const {
-  // Source bounds provide a stable unit reference. Neither camera zoom nor
+  // Retained local bounds provide a stable unit reference. Neither camera zoom nor
   // the transform being edited may resize the handles in world space.
   if (mSelectedSceneIds.size() > 1) {
     if (mModelDragActive) return mGroupGizmoRadius;
@@ -9177,7 +9220,7 @@ float NativeViewport::modelGizmoWorldRadius() const {
     return std::max(1.0e-4F, radius) *
         (mTransformGizmoMode == TransformGizmoMode::Transform ? 0.5F : 0.3F);
   }
-  return mScene->mSceneRadius *
+  return mScene->editRadius() *
          (mTransformGizmoMode == TransformGizmoMode::Transform ? 0.5F : 0.3F);
 }
 
@@ -9454,9 +9497,7 @@ void NativeViewport::beginModelTransform(const InteractionMode mode,
   } else {
     mModelDragPlaneNormal.normalize();
   }
-  const QVector3D pivot =
-      mTransformDragBefore.size() > 1 ? mGroupPivot :
-      mScene->mSceneCenter + mModelDragStartTransform.translation;
+  const QVector3D pivot = mGroupPivot;
   const auto center = projectPoint(pivot, viewProjectionMatrix());
   mModelTransformScreenCenter =
       center.value_or(QPointF(width() * 0.5, height() * 0.5));
@@ -9521,9 +9562,7 @@ void NativeViewport::updateModelTransform(
   }
   mModelTransformCurrentPosition = position;
   mTransformModifiers = modifiers;
-  const QVector3D pivot =
-      mTransformDragBefore.size() > 1 ? mGroupPivot :
-      mScene->mSceneCenter + mModelDragStartTransform.translation;
+  const QVector3D pivot = mGroupPivot;
   const auto startRay = screenRay(mModelTransformStartPosition, size(),
                                   viewProjectionMatrix());
   const auto currentRay =
@@ -9747,6 +9786,16 @@ void NativeViewport::updateModelTransform(
     mScene->mModelScale = normalizedModelScale(scaled);
     if (mTransformDragBefore.size() > 1) applyGroupTransform({}, {}, factor);
   }
+  if (mTransformDragBefore.size() <= 1 && mScene->retainedBounds &&
+      (mMode == InteractionMode::Rotate || mMode == InteractionMode::Scale)) {
+    // Persisted TRS is still evaluated about the imported center. Compensate
+    // for that offset from the drag-start pose so the visible pivot stays
+    // fixed, including mirrored/nonuniform scale and repeated numeric edits.
+    const QVector3D arm = mScene->retainedBounds->center() - mScene->mSceneCenter;
+    const auto oldArm = mModelDragStartTransform.rotation.rotatedVector(arm * mModelDragStartTransform.scale);
+    const auto newArm = mScene->mModelRotation.rotatedVector(arm * mScene->mModelScale);
+    mScene->mModelTranslation = mModelDragStartTransform.translation + (oldArm - newArm);
+  }
   notifyModelInteractionState();
   update();
 }
@@ -9870,137 +9919,152 @@ NativeViewport::projectPoint(const QVector3D &point,
                  (1.0 - (qreal(normalized.y()) * 0.5 + 0.5)) * height());
 }
 
-void NativeViewport::drawDepthAwareLines(
-    const QVector<DepthOverlayVertex> &vertices,
-    const QMatrix4x4 &viewProjection, const float logicalLineWidth,
-    const GLenum primitiveMode, const bool writeDepth) {
-  if (vertices.isEmpty() || !mDepthOverlayShaderReady ||
-      mDepthOverlayProgram == nullptr ||
-      !mDepthOverlayProgram->isLinked() ||
-      !mDepthOverlayBuffer.isCreated() ||
-      !mDepthOverlayVertexArray.isCreated()) {
+namespace {
+// All widths below are logical pixels. A clipped endpoint is not a real box
+// corner: do not paint a handle where a side happens to leave the viewport.
+struct ProjectedBoundEdge {
+  QVector3D first, last; // NDC including scene depth
+  bool firstCorner, lastCorner;
+};
+
+std::optional<ProjectedBoundEdge> clipBoundEdge(const QVector4D &a, const QVector4D &b) {
+  double enter = 0.0, leave = 1.0;
+  for (int axis = 0; axis < 3; ++axis) {
+    for (const double sign : {-1.0, 1.0}) {
+      const double start = a.w() + sign * a[axis];
+      const double end = b.w() + sign * b[axis];
+      if (!std::isfinite(start) || !std::isfinite(end) || (start < 0 && end < 0))
+        return std::nullopt;
+      if ((start < 0) == (end < 0)) continue;
+      const double crossing = start / (start - end);
+      if (start < 0) enter = std::max(enter, crossing);
+      else leave = std::min(leave, crossing);
+    }
+  }
+  if (enter >= leave) return std::nullopt;
+  const auto first = a + (b - a) * float(enter);
+  const auto last = b + (a - b) * float(1.0 - leave);
+  if (first.w() <= 1.0e-7F || last.w() <= 1.0e-7F) return std::nullopt;
+  return ProjectedBoundEdge{first.toVector3DAffine(), last.toVector3DAffine(),
+                            enter == 0.0, leave == 1.0};
+}
+
+// Render feathered ribbons instead of implementation-dependent wide GL lines.
+// Width and corner accents remain legible on a dense grid and at high DPI.
+void appendBoundEdge(QVector<ReferenceAxisVertex> &vertices, const ProjectedBoundEdge &edge,
+                     const QSize &viewport, bool front, bool light, bool dragging) {
+  const QVector3D delta = edge.last - edge.first;
+  const float dx = delta.x() * viewport.width() * 0.5F;
+  const float dy = delta.y() * viewport.height() * 0.5F;
+  const float length = std::hypot(dx, dy);
+  if (!std::isfinite(length) || length <= 0.5F) return;
+  const QVector3D side(-2.0F * (dy / length) / viewport.width(),
+                         2.0F * (dx / length) / viewport.height(), 0);
+  const QVector3D accent = light ? QVector3D(0.86F, 0.39F, 0.035F) : QVector3D(1.0F, 0.72F, 0.28F);
+  const QVector3D ink = light ? QVector3D(0.66F, 0.32F, 0.055F) : QVector3D(1.0F, 0.63F, 0.2F);
+  const QVector3D rim = light ? QVector3D(1, 1, 1) : QVector3D(0.05F, 0.07F, 0.10F);
+  const auto stroke = [&](float from, float to, const QVector3D &color, float alpha, float width) {
+    const QVector3D a = edge.first + delta * (from / length);
+    const QVector3D b = edge.first + delta * (to / length);
+    const auto vertex = [&](const QVector3D &point, float offset, float opacity) {
+      const QVector3D p = point + side * offset;
+      return ReferenceAxisVertex{p.x(), p.y(), p.z(), color.x(), color.y(), color.z(), opacity};
+    };
+    const float inner = std::max(0.0F, (width - 0.8F) * 0.5F);
+    const float outer = inner + 0.8F;
+    const auto band = [&](float l, float r, float al, float ar) {
+      const auto p = vertex(a, l, al), q = vertex(a, r, ar);
+      const auto s = vertex(b, l, al), t = vertex(b, r, ar);
+      vertices.append(p); vertices.append(q); vertices.append(s);
+      vertices.append(s); vertices.append(q); vertices.append(t);
+    };
+    band(-outer, -inner, 0, alpha);
+    if (inner > 0) band(-inner, inner, alpha, alpha);
+    band(inner, outer, alpha, 0);
+  };
+  if (!front) {
+    // Recess the three back-facing edges. Dashes are uniform after projection.
+    const float pitch = std::max(9.0F, length / 160.0F);
+    for (float at = 0; at < length; at += pitch)
+      stroke(at, std::min(at + pitch * 0.54F, length), ink, dragging ? 0.52F : 0.37F, 1.0F);
     return;
   }
+  const float cap = std::min(12.0F, length * 0.18F);
+  const float width = dragging ? 1.6F : 1.15F;
+  stroke(0, length, rim, 0.48F, width + 1.6F);
+  stroke(0, length, ink, dragging ? 0.9F : 0.68F, width);
+  if (length > 7.0F) {
+    if (edge.firstCorner) stroke(0, cap, accent, 0.98F, width + 1.15F);
+    if (edge.lastCorner) stroke(length - cap, length, accent, 0.98F, width + 1.15F);
+  }
+}
+} // namespace
 
+void NativeViewport::drawDepthAwareModelBounds(const QMatrix4x4 &modelViewProjection) {
+  if (mEditToolsLocked || !mModelSelected || !selectableModelAvailable() || size().isEmpty() ||
+      !mDepthOverlayShaderReady || !mDepthOverlayProgram || !mDepthOverlayProgram->isLinked() ||
+      !mDepthOverlayBuffer.isCreated() || !mDepthOverlayVertexArray.isCreated()) return;
+
+  const auto [low, high] = mScene->localBounds();
+  bool invertible = false;
+  const auto inverse = modelMatrix().inverted(&invertible);
+  if (!invertible) return;
+  const auto eye = inverse.map(cameraPosition());
+  const auto towardEye = inverse.mapVector(orbitFrame(viewOrbitAngles()).cameraOffsetDirection);
+  int collapsed = 0, nearLow = 0, nearHigh = 0;
+  for (int axis = 0; axis < 3; ++axis) {
+    const int bit = 1 << axis;
+    if (low[axis] == high[axis]) collapsed |= bit;
+    if (mOrthographic ? towardEye[axis] < 0 : eye[axis] < low[axis]) nearLow |= bit;
+    if (mOrthographic ? towardEye[axis] > 0 : eye[axis] > high[axis]) nearHigh |= bit;
+  }
+  std::array<QVector4D, 8> clips;
+  for (int i = 0; i < 8; ++i)
+    clips[i] = modelViewProjection * QVector4D(i & 1 ? high.x() : low.x(),
+                                              i & 2 ? high.y() : low.y(),
+                                              i & 4 ? high.z() : low.z(), 1);
+
+  QVector<DepthOverlayVertex> vertices;
+  vertices.reserve(2048);
+  const bool light = lightViewport();
+  for (const bool front : {false, true}) {
+    for (int corner = 0; corner < 8; ++corner) {
+      if (corner & collapsed) continue; // Flat scans have only four distinct sides.
+      for (const int bit : {1, 2, 4}) {
+        if (bit & (corner | collapsed)) continue;
+        const int adjacent = 7 ^ bit;
+        const bool facing = collapsed != 0 ||
+            (((~corner & nearLow) | (corner & nearHigh)) & adjacent) != 0;
+        if (facing != front) continue;
+        const auto edge = clipBoundEdge(clips[corner], clips[corner | bit]);
+        if (edge) appendBoundEdge(vertices, *edge, size(), front, light, mModelDragActive);
+      }
+    }
+  }
+  if (vertices.isEmpty()) return;
+
+  // Test the original interpolated scene depth. Selection never writes depth
+  // or creates a physical hit surface over a mesh, splat or peer layer.
   glEnable(GL_DEPTH_TEST);
-  // Physical markers own scene depth. Read-only selection annotations run
-  // afterwards and may be coplanar with a mesh without suppressing its pixels.
-  glDepthFunc(primitiveMode == GL_TRIANGLES ? GL_ALWAYS : writeDepth ? GL_LESS : GL_LEQUAL);
-  glDepthMask(writeDepth ? GL_TRUE : GL_FALSE);
+  glDepthFunc(GL_LEQUAL);
+  glDepthMask(GL_FALSE);
   glDisable(GL_CULL_FACE);
   glEnable(GL_BLEND);
   glEnable(GL_MULTISAMPLE);
-  glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA,
-                      GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-  glLineWidth(std::max(
-      1.0F, logicalLineWidth * static_cast<float>(devicePixelRatioF())));
-
+  glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
   mDepthOverlayProgram->bind();
-  mDepthOverlayProgram->setUniformValue("viewProjection", viewProjection);
+  mDepthOverlayProgram->setUniformValue("viewProjection", QMatrix4x4());
   {
-    QOpenGLVertexArrayObject::Binder vertexArrayBinder(
-        &mDepthOverlayVertexArray);
+    QOpenGLVertexArrayObject::Binder binder(&mDepthOverlayVertexArray);
     mDepthOverlayBuffer.bind();
-    const qsizetype vertexBytes =
-        vertices.size() * static_cast<qsizetype>(sizeof(DepthOverlayVertex));
-    mDepthOverlayBuffer.allocate(vertices.constData(),
-                                 static_cast<int>(vertexBytes));
-    glDrawArrays(primitiveMode, 0, static_cast<GLsizei>(vertices.size()));
+    mDepthOverlayBuffer.allocate(vertices.constData(), int(vertices.size() * sizeof(DepthOverlayVertex)));
+    glDrawArrays(GL_TRIANGLES, 0, GLsizei(vertices.size()));
     mDepthOverlayBuffer.release();
   }
   mDepthOverlayProgram->release();
   glDepthMask(GL_TRUE);
   glDepthFunc(GL_LESS);
-  glLineWidth(1.0F);
   glDisable(GL_BLEND);
-}
-
-void NativeViewport::drawDepthAwareModelBounds(
-    const QMatrix4x4 &modelViewProjection) {
-  if (mEditToolsLocked || !mModelSelected || !selectableModelAvailable()) {
-    return;
-  }
-
-  const QVector3D minimum = modelBoundsMinimum();
-  const QVector3D maximum = modelBoundsMaximum();
-  std::array<QVector3D, 8> corners;
-  std::array<std::optional<QPointF>, 8> projected;
-  for (int corner = 0; corner < 8; ++corner) {
-    corners[static_cast<std::size_t>(corner)] = QVector3D(
-        (corner & 1) != 0 ? maximum.x() : minimum.x(),
-        (corner & 2) != 0 ? maximum.y() : minimum.y(),
-        (corner & 4) != 0 ? maximum.z() : minimum.z());
-    projected[static_cast<std::size_t>(corner)] = projectPoint(
-        corners[static_cast<std::size_t>(corner)], modelViewProjection);
-  }
-  constexpr std::array<std::array<int, 2>, 12> edges = {
-      std::array<int, 2>{0, 1}, {0, 2}, {0, 4}, {1, 3}, {1, 5}, {2, 3},
-      {2, 6},              {3, 7}, {4, 5}, {4, 6}, {5, 7}, {6, 7}};
-  constexpr qreal dashPixels = 8.0;
-  constexpr qreal gapPixels = 5.0;
-  constexpr int maximumDashesPerEdge = 256;
-  const QVector3D color = lightViewport()
-                            ? QVector3D(0.65F, 0.38F, 0.07F)
-                            : QVector3D(1.0F, 166.0F / 255.0F, 64.0F / 255.0F);
-
-  QVector<DepthOverlayVertex> vertices;
-  vertices.reserve(384);
-  const float alpha = mModelDragActive ? 0.9F : 0.68F;
-  const auto appendLine = [&vertices, &color, alpha](
-                              const QVector3D &start,
-                              const QVector3D &end) {
-    vertices.append({start.x(), start.y(), start.z(), color.x(), color.y(),
-                     color.z(), alpha});
-    vertices.append({end.x(), end.y(), end.z(), color.x(), color.y(),
-                     color.z(), alpha});
-  };
-  for (const auto &edge : edges) {
-    const QVector3D &start = corners[static_cast<std::size_t>(edge[0])];
-    const QVector3D &end = corners[static_cast<std::size_t>(edge[1])];
-    const auto &screenStart = projected[static_cast<std::size_t>(edge[0])];
-    const auto &screenEnd = projected[static_cast<std::size_t>(edge[1])];
-    if (!screenStart.has_value() || !screenEnd.has_value()) {
-      continue;
-    }
-    const qreal screenLength = QLineF(*screenStart, *screenEnd).length();
-    if (!std::isfinite(screenLength) || screenLength <= 0.5) {
-      continue;
-    }
-    const QVector3D delta = end - start;
-    if (!mModelDragActive) {
-      // Preserve the truthful full-data bounds, but show only compact corner
-      // brackets while idle.  A large scan can have a very loose AABB; full
-      // edge lines then dominate the scene even though the box itself is no
-      // longer a click target.
-      constexpr qreal cornerPixels = 26.0;
-      constexpr qreal maximumCornerFraction = 0.2;
-      constexpr qreal minimumMiddleGapPixels = 10.0;
-      const qreal bracketPixels =
-          std::min(cornerPixels, screenLength * maximumCornerFraction);
-      if (screenLength <= bracketPixels * 2.0 + minimumMiddleGapPixels) {
-        appendLine(start, end);
-      } else {
-        const float bracketRatio =
-            static_cast<float>(bracketPixels / screenLength);
-        appendLine(start, start + delta * bracketRatio);
-        appendLine(end - delta * bracketRatio, end);
-      }
-      continue;
-    }
-    const qreal basePattern = dashPixels + gapPixels;
-    const qreal pattern =
-        std::max(basePattern,
-                 screenLength / static_cast<qreal>(maximumDashesPerEdge));
-    const qreal dash = pattern * (dashPixels / basePattern);
-    for (qreal offset = 0.0; offset < screenLength; offset += pattern) {
-      const qreal dashEnd = std::min(offset + dash, screenLength);
-      const float startRatio = static_cast<float>(offset / screenLength);
-      const float endRatio = static_cast<float>(dashEnd / screenLength);
-      appendLine(start + delta * startRatio, start + delta * endRatio);
-    }
-  }
-  drawDepthAwareLines(vertices, modelViewProjection,
-                      mModelDragActive ? 1.8F : 1.35F, GL_LINES, false);
 }
 
 namespace {
@@ -11489,11 +11553,9 @@ void NativeViewport::drawModelSelection(
     }
     if (mModelDragActive &&
         mTransformConstraint.kind != TransformConstraintKind::None) {
-      const QVector3D pivot =
-          mTransformDragBefore.size() > 1 ? mGroupPivot :
-          mScene->mSceneCenter + mModelDragStartTransform.translation;
+      const QVector3D pivot = mGroupPivot;
       const QVector3D axis = transformConstraintAxis();
-      const float extent = std::max(mScene->mSceneRadius * 3.0F, 1.0F);
+      const float extent = std::max(mScene->editRadius() * 3.0F, 1.0F);
       const auto start =
           projectPoint(pivot - axis * extent, viewProjectionMatrix());
       const auto end =

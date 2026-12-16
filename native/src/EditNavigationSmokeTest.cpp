@@ -1,6 +1,7 @@
 #include "EditNavigationSmokeTest.h"
 
 #include "AppLanguage.h"
+#include "AppTheme.h"
 #include "NativeViewport.h"
 
 #include <QApplication>
@@ -11,6 +12,7 @@
 #include <QFile>
 #include <QFontMetricsF>
 #include <QImage>
+#include <QKeyEvent>
 #include <QLineF>
 #include <QMouseEvent>
 #include <QTemporaryDir>
@@ -75,6 +77,131 @@ bool writeFixture(const QString &path) {
       "property float y\nproperty float z\nproperty uchar red\nproperty uchar green\n"
       "property uchar blue\nelement face 12\nproperty list uchar int vertex_indices\nend_header\n";
   return file.write(header + body) == header.size() + body.size();
+}
+
+// Observe the public view framing and the real framebuffer, not an internal
+// bounds getter. The two extreme points are the same saved deletion that a
+// reopened project supplies, and undo selects them for a live Delete again.
+bool editedBounds(NativeViewport &view, const QString &root, const QString &kind) {
+  const bool gaussian = kind != "points";
+  const bool surfel = kind == "2dgs";
+  const auto fail = [&](const char *why) {
+    qCritical().noquote() << "EDIT_BOUNDS_FAIL" << kind << why;
+    return false;
+  };
+  QByteArray bytes = "ply\nformat ascii 1.0\nelement vertex 10\n"
+                     "property float x\nproperty float y\nproperty float z\n";
+  if (gaussian) {
+    for (const auto *name : {"f_dc_0", "f_dc_1", "f_dc_2", "opacity", "scale_0", "scale_1"})
+      bytes += QByteArray("property float ") + name + '\n';
+    if (!surfel) bytes += "property float scale_2\n";
+    bytes += "property float rot_0\nproperty float rot_1\nproperty float rot_2\nproperty float rot_3\n";
+  } else {
+    bytes += "property uchar red\nproperty uchar green\nproperty uchar blue\n";
+  }
+  bytes += "end_header\n";
+  const auto vertex = [&](int x, int y, int z) {
+    bytes += QByteArray::number(x) + ' ' + QByteArray::number(y) + ' ' + QByteArray::number(z);
+    if (!gaussian) bytes += " 80 128 165\n";
+    else if (surfel) bytes += " -0.8 0 1 3 -3 -3 1 0 0 0\n";
+    else bytes += " -0.8 0 1 3 -3 -3 -3 1 0 0 0\n";
+  };
+  for (int i = 0; i < 8; ++i)
+    vertex(i & 1 ? 4 : 2, i & 2 ? 3 : 1, i & 4 ? 2 : 0);
+  vertex(-10, -10, -10);
+  vertex(10, 10, 10);
+  SceneObject object;
+  object.id = kind;
+  object.path = QDir(root).filePath(kind + ".ply");
+  object.vertexCount = 10;
+  object.savedDeletion.resize(10);
+  object.savedDeletion.setBit(8);
+  object.savedDeletion.setBit(9);
+  QFile file(object.path);
+  if (!file.open(QIODevice::WriteOnly | QIODevice::NewOnly) || file.write(bytes) != bytes.size())
+    return fail("fixture-write");
+  file.close();
+  view.setEditToolsLocked(false);
+  view.setSceneObjects({object}, object.id);
+  QElapsedTimer load;
+  load.start();
+  while ((!view.hasEditableScene() || view.scenePath() != object.path) && load.elapsed() < 10000)
+    processFor(10);
+  if (!view.hasEditableScene() || view.scenePath() != object.path || view.renderedPointCount() != 8 ||
+      view.sourceHasGaussianAttributes() != gaussian || view.sourceHasSurfelAttributes() != surfel)
+    return fail("saved-mask-precondition");
+  view.setModelGizmoMode(TransformGizmoMode::Move);
+  view.resetCamera();
+  const auto original = view.modelExportOptions();
+  const auto center = view.sceneCoordinates().localFromGlobal({3, 2, 1});
+  const auto isCropped = [&] {
+    return view.focusModel() && (view.viewTarget() - center).length() < 0.001F;
+  };
+  const QString evidence = qEnvironmentVariable("GSW_EDIT_BOUNDS_EVIDENCE");
+  const auto frame = [&](const QString &stage) {
+    const QImage image = view.grabFramebuffer();
+    return !image.isNull() && (evidence.isEmpty() ||
+        (QDir().mkpath(evidence) && image.save(QDir(evidence).filePath(
+          AppLanguage::current() + "-" + kind + "-" + stage + ".png"))));
+  };
+  const bool restored = isCropped();
+  const auto croppedDistance = view.viewDistance();
+  if (!frame("restored")) return fail("framebuffer");
+  view.undoEdit();
+  if (view.renderedPointCount() != 10) return fail("undo-saved-mask");
+  view.deleteSelection();
+  if (view.renderedPointCount() != 8) return fail("delete-precondition");
+  const bool deleted = isCropped();
+  qInfo() << "EDIT_BOUNDS_FRAME" << kind << "target" << view.viewTarget()
+          << "expected" << center << "saved" << restored << "live" << deleted;
+  if (!restored || !deleted) return fail("stale-retained-center");
+  view.undoEdit();
+  if (view.renderedPointCount() != 10 || !view.focusModel() ||
+      view.viewTarget().length() > 0.001F || view.viewDistance() < croppedDistance * 5)
+    return fail("undo-frame");
+  view.redoEdit();
+  if (view.renderedPointCount() != 8 || !isCropped() ||
+      std::abs(view.viewDistance() - croppedDistance) > 0.001F) return fail("redo-frame");
+  // Moving the visual pivot must not redefine the coordinate origin used by
+  // export. Scale and rotation about that pivot must keep its world position.
+  const auto key = [&](int code, const QString &text = {}) {
+    QKeyEvent press(QEvent::KeyPress, code, Qt::NoModifier, text);
+    QApplication::sendEvent(&view, &press);
+    QKeyEvent release(QEvent::KeyRelease, code, Qt::NoModifier, text);
+    QApplication::sendEvent(&view, &release);
+  };
+  view.selectModelForScale();
+  key(Qt::Key_2, "2");
+  key(Qt::Key_Return);
+  if ((view.modelScale() - QVector3D(2,2,2)).length() > 0.001F || !isCropped())
+    return fail("scale-about-retained-center");
+  view.selectModelForRotate();
+  key(Qt::Key_Z, "z");
+  key(Qt::Key_9, "9");
+  key(Qt::Key_0, "0");
+  key(Qt::Key_Return);
+  if (view.modelRotation().isIdentity() || !isCropped()) return fail("rotate-about-retained-center");
+  const auto exported = view.modelExportOptions();
+  if (exported.pivot.x != original.pivot.x || exported.pivot.y != original.pivot.y ||
+      exported.pivot.z != original.pivot.z || exported.deletedVertices != object.savedDeletion ||
+      !file.open(QIODevice::ReadOnly) || file.readAll() != bytes) return fail("source-changed");
+  view.clearSelection();
+  view.invertSelection();
+  view.deleteSelection();
+  if (view.renderedPointCount() != 0 || view.focusModel() || !view.selectionHintBounds().isEmpty())
+    return fail("empty-source-shows-original-box");
+  view.undoEdit();
+  if (!isCropped()) return fail("recover-from-empty");
+  if (!evidence.isEmpty()) {
+    const auto previous = AppTheme::currentTheme();
+    for (const auto theme : {UiTheme::Light, UiTheme::Dark}) {
+      AppTheme::applyTheme(*qApp, theme, false);
+      if (!frame(theme == UiTheme::Light ? "light" : "dark")) return fail("theme-capture");
+    }
+    AppTheme::applyTheme(*qApp, previous, false);
+  }
+  qInfo().noquote() << "EDIT_BOUNDS_PASS" << kind;
+  return true;
 }
 }
 
@@ -271,6 +398,8 @@ static bool runEditNavigationSmokeTestImpl(NativeViewport &viewport) {
   check(viewport.modelTranslation() == translation && viewport.modelRotation() == rotation &&
         viewport.modelScale() == scale && !viewport.modelTransformActive() && !viewport.hasUnsavedSceneEdits(),
         "camera navigation never edits the model");
+  for (const auto &kind : {QStringLiteral("points"), QStringLiteral("3dgs"), QStringLiteral("2dgs")})
+    passed = editedBounds(viewport, temporary.path(), kind) && passed;
   qInfo() << "Edit navigation smoke:" << (passed ? "PASS" : "FAIL");
   return passed;
 }

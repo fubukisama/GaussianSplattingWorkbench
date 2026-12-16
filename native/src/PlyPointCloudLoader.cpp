@@ -884,7 +884,10 @@ bool appendVertex(const ElementDefinition &element, const QVector<double> &value
   const double z = values.at(zIndex);
   QVector3D position;
   if (!coordinateTracker.observeAndMap(x, y, z, position)) {
-    result.sourcePositions.append(PointPosition{});
+    // Keep the source index without inventing a selectable point at the
+    // origin. Both selection and retained bounds skip non-finite records.
+    constexpr float invalid = std::numeric_limits<float>::quiet_NaN();
+    result.sourcePositions.append({invalid, invalid, invalid});
     return false;
   }
   result.sourcePositions.append({position.x(), position.y(), position.z()});

@@ -472,6 +472,20 @@ private:
   };
 
   struct SceneState final {
+    struct Bounds {
+      QVector3D minimum;
+      QVector3D maximum;
+      [[nodiscard]] QVector3D center() const { return (minimum + maximum) * 0.5F; }
+    };
+    // Display/edit bounds only. mSceneCenter and mSceneCoordinates remain
+    // the original transform, registration, grid and export reference.
+    std::optional<Bounds> retainedBounds;
+    void refreshRetainedBounds();
+    [[nodiscard]] bool emptyAfterTrim() const {
+      return mEditModel.deletedCount() > 0 && !retainedBounds;
+    }
+    [[nodiscard]] Bounds localBounds() const;
+    [[nodiscard]] float editRadius() const;
     QString id;
     bool visible = true;
     bool e57IntensityView = false;
@@ -646,8 +660,6 @@ private:
   [[nodiscard]] QMatrix4x4 modelMatrix() const;
   [[nodiscard]] QJsonObject renderDiagnosticMetadata() const;
   void noteRenderDiagnosticDraw(const char *name, qint64 count);
-  [[nodiscard]] QVector3D modelBoundsMinimum() const;
-  [[nodiscard]] QVector3D modelBoundsMaximum() const;
   [[nodiscard]] std::array<QVector3D, 8>
   transformedModelBoundsCorners() const;
   [[nodiscard]] QVector3D transformedSceneCenter() const;
@@ -711,11 +723,6 @@ private:
   void releaseLichtFeldTrainingProgram();
   void drawInfiniteGrid(const QMatrix4x4 &viewProjection);
   void drawDepthAwareModelBounds(const QMatrix4x4 &modelViewProjection);
-  void drawDepthAwareLines(const QVector<DepthOverlayVertex> &vertices,
-                           const QMatrix4x4 &viewProjection,
-                           float logicalLineWidth,
-                           GLenum primitiveMode = GL_LINES,
-                           bool writeDepth = true);
   struct ProjectedCameraCard final {
     qsizetype index;
     QPolygonF plane;
