@@ -515,6 +515,7 @@ struct NativeViewport::PhotoOverlayGpu {
   DepthLayers capture;
   DepthLayers viewport;
   std::unique_ptr<QOpenGLFramebufferObject> exterior;
+  std::unique_ptr<QOpenGLFramebufferObject> displayDepth;
   std::weak_ptr<SceneState> cachedScene;
   QMatrix4x4 cachedCaptureTransform;
   std::optional<QMatrix4x4> cachedViewportTransform;
@@ -750,6 +751,8 @@ void NativeViewport::updateManagedResourceUsage() {
            layerBytes(mPhotoOverlayGpu->viewport);
     if (const auto &mask = mPhotoOverlayGpu->exterior)
       gpu += qint64(mask->width()) * mask->height(); // R8, no depth or multisampling.
+    if (const auto &depth = mPhotoOverlayGpu->displayDepth)
+      gpu += qint64(depth->width()) * depth->height() * 8; // RG32F, display only.
   }
   auto states = mSceneStates;
   if (!states.contains(mScene)) states.append(mScene);
@@ -2512,16 +2515,21 @@ void NativeViewport::setPhotoMode(PhotoMode mode) {
   update(); // Only presentation changes. Keep the verified source, interaction and model.
 }
 
-bool NativeViewport::uprightPhotoOrbit() const {
+bool NativeViewport::hasPhotoOrbitRig() const {
   // A protected task can release its photo index when overlays are off.
   // Pose-only navigation must not depend on access to any image bytes.
   return !mReconstructionReviewOnly && mScene->visible &&
          camerasAvailable() && calibratedPhotoTransformSupported();
 }
 
+bool NativeViewport::uprightPhotoOrbit() const {
+  return (mPhotoNavigation == PhotoNavigation::Upright && hasPhotoOrbitRig()) ||
+         registeredNavigationActive();
+}
+
 bool NativeViewport::registeredNavigationActive() const {
-  return mPhotoNavigation != PhotoNavigation::Viewport &&
-         mShowCalibratedPhoto && scenePhotoActive() && uprightPhotoOrbit();
+  return (mPhotoNavigation == PhotoNavigation::Object || mPhotoNavigation == PhotoNavigation::Terrain) &&
+         mShowCalibratedPhoto && scenePhotoActive() && hasPhotoOrbitRig();
 }
 
 void NativeViewport::setPhotoNavigation(PhotoNavigation mode) {
@@ -2978,6 +2986,10 @@ void NativeViewport::updateObservationNavigationToolTip() {
           : QCoreApplication::translate("Workbench", "物体环绕：左键环绕，右键水平拖动使画面滚转，中键或 Ctrl+左键平移，滚轮缩放。"));
       return;
     }
+    if (mPhotoNavigation == PhotoNavigation::Viewport && hasPhotoOrbitRig()) {
+      setToolTip(QCoreApplication::translate("Workbench", "自由环绕：左键拖动可上下左右连续旋转 360°，越过顶部和底部不停顿。Alt+左键拖动彩色弧线可按轴旋转。"));
+      return;
+    }
     if (uprightPhotoOrbit()) {
       setToolTip(QCoreApplication::translate("Workbench", "左键拖动保持竖直环绕，Alt+左键拖动彩色弧线按轴旋转；Ctrl+左键或中/右键平移，Shift+左键或滚轮缩放；双击模型表面设置旋转中心。竖直方向由场景相机决定，不受照片开关或加载进度影响。"));
       return;
@@ -3086,7 +3098,12 @@ void NativeViewport::drawObservationTrackball(QPainter &painter) {
                                  QColor(128, 132, 138, hover ? 56 : 36)));
   glass.setColorAt(1.0, themeInk(QColor(89, 103, 117, hover ? 46 : 26),
                                 QColor(62, 68, 74, hover ? 80 : 58)));
-  painter.setBrush(glass);
+  // Layer order only affects the scene. Keep the same untinted axis guide
+  // over both sides so switching layers does not recolour the photo.
+  const bool clearGuide = mPhotoNavigation == PhotoNavigation::Viewport &&
+      mPhotoMode == PhotoMode::Registered && calibratedPhotoReady();
+  if (clearGuide) painter.setBrush(Qt::NoBrush);
+  else painter.setBrush(glass);
   painter.setPen(QPen(themeInk(QColor(207, 218, 228, hover ? 130 : 75),
                                QColor(78, 86, 97, hover ? 180 : 135)), 1.0));
   painter.drawEllipse(center, radius, radius);
@@ -7769,7 +7786,9 @@ void NativeViewport::mousePressEvent(QMouseEvent *event) {
   mLastMousePosition = event->position().toPoint();
   if (mEditToolsLocked && mMode == InteractionMode::Inspect &&
       event->button() == Qt::LeftButton && event->modifiers() == Qt::NoModifier) {
-    beginObservationRotation(event->position(), !uprightPhotoOrbit());
+    // In a calibrated scene the arcs are guides; only Alt deliberately
+    // constrains a drag. Free orbit uses the same screen axes at both poles.
+    beginObservationRotation(event->position(), !hasPhotoOrbitRig());
   } else if (mEditToolsLocked && mMode == InteractionMode::Inspect &&
              event->button() == Qt::LeftButton && event->modifiers() == Qt::AltModifier) {
     beginObservationRotation(event->position(), true);
@@ -7806,7 +7825,7 @@ void NativeViewport::mouseMoveEvent(QMouseEvent *event) {
     mPressedButtons = event->buttons();
     mLastMousePosition = mCameraCardPressPosition.toPoint();
     if (mEditToolsLocked && event->buttons() == Qt::LeftButton && event->modifiers() == Qt::NoModifier)
-      beginObservationRotation(mCameraCardPressPosition, !uprightPhotoOrbit());
+      beginObservationRotation(mCameraCardPressPosition, !hasPhotoOrbitRig());
   }
   if (mModelDragActive) {
     updateModelTransform(event->position(), event->modifiers());
@@ -10682,6 +10701,10 @@ uniform bool sceneSheet;
 uniform bool surfaceFit;
 uniform bool exteriorPass;
 uniform bool boundedPhoto;
+uniform bool photoPriority;
+uniform bool prepareDisplayDepth;
+uniform sampler2D displayDepth;
+uniform vec4 viewportLens;
 uniform mat4 screenToImage;
 uniform float opacity;
 out vec4 color;
@@ -10692,6 +10715,75 @@ float supportedDepth(sampler2D primary, sampler2D seed, sampler2D support, bool 
   if (mark == -1.0 && hasWeak && texture(support, at).r >= 0.22314355)
     return texture(seed, at).r;
   return mark;
+}
+float viewDistance(float z, vec4 lens) {
+  float ndc = 2.0 * z - 1.0;
+  return (lens.y - ndc * lens.w) / (lens.x - ndc * lens.z);
+}
+// Estimate just the display surface. For a local plane, two samples on
+// opposite sides predict the centre in window depth even on a slope.
+// Fit the near consensus, not the depth of a single transparent Gaussian.
+// Missing data, opposite surfel sides and other models cannot vote.
+float displaySurfaceDepth(sampler2D depths, vec2 at, float z, float side, vec4 lens) {
+  const vec2 directions[4] = vec2[4](vec2(1,0),vec2(0,1),vec2(1,1),vec2(1,-1));
+  const float radii[4] = float[4](4.0,10.0,17.0,26.0);
+  vec2 pixel = 1.0 / vec2(textureSize(depths, 0));
+  float center = viewDistance(z,lens);
+  vec4 nearZ = vec4(1.0);
+  float fifth = 1.0;
+  int pairs = 0;
+  for (int i=0; i<4; ++i) {
+    for (int j=0; j<4; ++j) {
+      vec2 d = directions[i] * pixel * radii[j];
+      if (any(lessThan(at,abs(d))) || any(greaterThanEqual(at+abs(d),vec2(1)))) break;
+      float a = textureLod(depths,at-d,0.0).r - side;
+      float b = textureLod(depths,at+d,0.0).r - side;
+      if (!(a >= 0.0 && a < 1.0 && b >= 0.0 && b < 1.0)) break;
+      float da=viewDistance(a,lens), db=viewDistance(b,lens);
+      if (abs(da-db)>0.085*center) break;
+      float t=0.5*(a+b);
+      if (abs(viewDistance(t,lens)-center)>0.08*center) continue;
+      ++pairs;
+      // Bounded insertion into the closest five predictions.
+      vec4 candidates = vec4(t, max(nearZ.xyz,vec3(t)));
+      fifth=min(fifth,max(nearZ.w,t));
+      nearZ=min(nearZ,candidates);
+    }
+  }
+  if (pairs < 8 || viewDistance(fifth,lens)-viewDistance(nearZ.y,lens)>0.012*center)
+    return z;
+  // Trim the closest possible outlier. Never move a nearer occluder back
+  // to reveal a more distant layer. This does not modify either depth map.
+  float clipped = nearZ.y + 0.25*((nearZ.z-nearZ.y)+(nearZ.w-nearZ.y)+(fifth-nearZ.y));
+  return viewDistance(clipped,lens)>1.008*center ? z : clipped;
+}
+float proxySample(sampler2D depths, vec4 lens) {
+  float mark = texture(depths,uv).r;
+  float side = mark >= 2.0 ? 2.0 : 0.0;
+  float z = mark - side;
+  if (!(z >= 0.0 && z < 1.0)) return mark;
+  return side + displaySurfaceDepth(depths, uv, z, side, lens);
+}
+// Only interpolate a continuous patch. Always test the actual centre first:
+// an invalid ray, opposite side or occluder cannot be filled by interpolation.
+float photoDepth(vec2 at, float z, float side, vec4 lens, int channel) {
+  ivec2 size = textureSize(displayDepth,0);
+  vec2 p = at*vec2(size) - 0.5;
+  ivec2 i = ivec2(floor(p));
+  if (any(lessThan(i,ivec2(0))) || any(greaterThanEqual(i+1,size))) return z;
+  vec4 depths = vec4(texelFetch(displayDepth,i,0)[channel],
+                     texelFetch(displayDepth,i+ivec2(1,0),0)[channel],
+                     texelFetch(displayDepth,i+ivec2(0,1),0)[channel],
+                     texelFetch(displayDepth,i+ivec2(1),0)[channel]) - side;
+  float lo=min(min(depths.x,depths.y),min(depths.z,depths.w));
+  float hi=max(max(depths.x,depths.y),max(depths.z,depths.w));
+  if (lo<0.0 || hi>=1.0) return z;
+  float center=viewDistance(z,lens);
+  if (viewDistance(hi,lens)-viewDistance(lo,lens)>0.025*center) return z;
+  vec2 w=fract(p);
+  float estimate=mix(mix(depths.x,depths.y,w.x),mix(depths.z,depths.w,w.x),w.y);
+  float difference=viewDistance(estimate,lens)-center;
+  return difference>0.008*center || difference< -0.08*center ? z : estimate;
 }
 void writePhoto(vec2 at) {
   vec4 p = texture(picture, vec2(at.x, 1.0 - at.y));
@@ -10746,6 +10838,11 @@ bool outsideField() {
   return any(lessThan(sensor.xy, vec2(0.0))) || any(greaterThanEqual(sensor.xy, vec2(sensor.z)));
 }
 void main() {
+  if (prepareDisplayDepth) {
+    color = vec4(proxySample(viewportDepth, viewportLens),
+                 proxySample(captureDepth, vec4(captureDepthFactors,-1.0,0.0)),0.0,1.0);
+    return;
+  }
   if (exteriorPass) {
     color = vec4(outsideField() ? 1.0 : 0.0, 0.0, 0.0, 1.0);
     return;
@@ -10791,6 +10888,8 @@ void main() {
   float depthSide = mark >= 2.0 ? 2.0 : 0.0;
   float visibleDepth = mark - depthSide;
   if (visibleDepth < 0.0 || visibleDepth >= 1.0) discard;
+  if (photoPriority)
+    visibleDepth = photoDepth(uv,visibleDepth,depthSide,viewportLens,0);
   vec4 viewportClip = vec4(uv * 2.0 - 1.0, 2.0 * visibleDepth - 1.0, 1.0);
   vec4 captureClip = clipToCapture * viewportClip;
   float worldW = dot(clipToWorldW, viewportClip);
@@ -10804,6 +10903,8 @@ void main() {
     if (capturedSide != depthSide) discard;
     float z = capturedMark - capturedSide;
     if (z < 0.0 || z >= 1.0) discard;
+    if (photoPriority)
+      z = photoDepth(at,z,capturedSide,vec4(captureDepthFactors,-1.0,0.0),1);
     float reference = captureDepthFactors.y / (2.0 * z - 1.0 + captureDepthFactors.x);
     float wanted = captureClip.w / worldW;
     if (!(reference > 0.0) || !(wanted > 0.0) || isinf(reference)) discard;
@@ -10811,7 +10912,9 @@ void main() {
     // but never carry the source color through to a separate depth layer.
     float tolerance = reference * clamp(2.5 / captureFocalPixels, 0.016, 0.035);
     if (abs(wanted - reference) > tolerance) discard;
-    if (surfaceFit) {
+    // The foreground priority mode uses the selected photo opacity at a
+    // verified match, not a second opacity derived from neighbouring splats.
+    if (surfaceFit && !photoPriority) {
       // Keep the original model at depth discontinuities. Neighbours
       // provide confidence only: never fill a missing centre, average
       // across layers or move the source pixel to the nearest match.
@@ -11102,6 +11205,15 @@ bool NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
   program.setUniformValue("registeredPhoto", !frame.outline.isEmpty());
   program.setUniformValue("sceneSheet", mPhotoMode == PhotoMode::Sheet);
   program.setUniformValue("surfaceFit", frame.fitToSurface);
+  const bool priority = !exteriorPass && mCalibratedPhotoInFront && frame.fitToSurface &&
+      frame.hasDepth && mPhotoMode == PhotoMode::Registered &&
+      mScene->mRenderMode == RenderMode::Gaussians && gaussianRenderingAvailable();
+  program.setUniformValue("displayDepth", 7);
+  program.setUniformValue("prepareDisplayDepth", false);
+  if (priority) {
+    const auto lens = projectionMatrix();
+    program.setUniformValue("viewportLens", QVector4D(lens(2,2),lens(2,3),lens(3,2),lens(3,3)));
+  }
   const int grid = frame.hasDepth && frame.contextDepth > 0.F ? 40 : 0;
   program.setUniformValue("contextGrid", grid);
   if (grid) {
@@ -11145,6 +11257,40 @@ bool NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
     glActiveTexture(GL_TEXTURE0 + GLenum(i));
     glBindTexture(GL_TEXTURE_2D, textures[i]);
   }
+  bool prepared = false;
+  if (priority) {
+    // A bounded quarter-resolution lattice amortizes the symmetric probes.
+    // R = current view, G = source camera. No CPU readback or depth writes.
+    auto &proxy = gpu.displayDepth;
+    const QSize size = (gpu.viewport.surface->size().expandedTo(pixels) / 4).expandedTo(QSize(1,1));
+    GLint draw=0, read=0;
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING,&draw);
+    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING,&read);
+    glActiveTexture(GL_TEXTURE7);
+    if (!proxy || proxy->size() != size) {
+      QOpenGLFramebufferObjectFormat format;
+      format.setInternalTextureFormat(GL_RG32F);
+      proxy = std::make_unique<QOpenGLFramebufferObject>(size,format);
+    }
+    glBindTexture(GL_TEXTURE_2D,0);
+    if (proxy->isValid() && proxy->bind()) {
+      glViewport(0,0,size.width(),size.height());
+      glDisable(GL_BLEND);
+      program.setUniformValue("prepareDisplayDepth",true);
+      program.setUniformValue("contextGrid",0);
+      QOpenGLVertexArrayObject::Binder bind(&gpu.vertices);
+      glDrawArrays(GL_TRIANGLES,0,3);
+      program.setUniformValue("prepareDisplayDepth",false);
+      program.setUniformValue("contextGrid",grid);
+      glEnable(GL_BLEND);
+      prepared = true;
+    }
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER,GLuint(draw));
+    glBindFramebuffer(GL_READ_FRAMEBUFFER,GLuint(read));
+    glViewport(0,0,raster.width(),raster.height());
+    if (prepared) glBindTexture(GL_TEXTURE_2D,proxy->texture());
+  }
+  program.setUniformValue("photoPriority", prepared);
   PhotoOverlayGpu::CoverageFrame coverage{clipToCapture, frame.inverseViewProjection, raster, gpu.imageKey,
       mScene->id, {}, frame.sameOpticalCenter, frame.fitToSurface, frame.contextDepth};
   if (!exteriorPass && frame.hasDepth) {
@@ -11194,6 +11340,10 @@ bool NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
       mPhotoOverlayGpu->coveragePollScheduled = false;
       if (mShowCalibratedPhoto && isVisible() && !window()->isMinimized()) update();
     });
+  }
+  if (prepared) {
+    glActiveTexture(GL_TEXTURE7);
+    glBindTexture(GL_TEXTURE_2D,0);
   }
   for (size_t i = 0; i < textures.size(); ++i) {
     glActiveTexture(GL_TEXTURE0 + GLenum(i));

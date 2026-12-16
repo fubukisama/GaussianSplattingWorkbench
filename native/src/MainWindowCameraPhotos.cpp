@@ -118,7 +118,7 @@ void MainWindow::addCalibratedPhotoMenu(QMenu *cameraMenu) {
   auto *surface = add("calibratedPhotoSurfaceAction", AppLanguage::source("照片空间配准"));
   auto *whole = add("calibratedPhotoWholeReferenceAction", AppLanguage::source("整张场景参考照片"));
   auto *strict = add("calibratedPhotoStrictSurfaceAction", AppLanguage::source("严格表面投影"));
-  AppLanguage::bind(registered, "toolTip", AppLanguage::source("照片贴合可见表面，背景随视角变形。照片边界外的当前模型高斯仅暂时隐藏，关闭叠加后恢复。延展区域不用于测量。定位相机可查看完整标定照片。"));
+  AppLanguage::bind(registered, "toolTip", AppLanguage::source("优先显示标定照片，背景随视角变形。边界外的高斯暂时隐藏，关闭叠加后恢复。深度不可靠时保留模型。仅供查看，不用于测量。"));
   AppLanguage::bind(depthOnly, "toolTip", AppLanguage::source("自由观察时，照片贴合可见表面，没有可靠深度的地方保留模型。定位相机后显示对应的完整标定照片。仅供查看，不用于测量。"));
   AppLanguage::bind(sheet, "toolTip", AppLanguage::source("在模型附近显示完整照片，随视角倾斜，不按模型深度裁切。仅供查看，不用于测量。"));
   AppLanguage::bind(surface, "toolTip", AppLanguage::source("自由旋转模型，照片随视角投影。切换照片不改变视角或缩放；只有“定位相机”才进入拍摄视角。无法投影时在一旁预览。"));
@@ -142,6 +142,8 @@ void MainWindow::addCalibratedPhotoMenu(QMenu *cameraMenu) {
   });
   auto *navigation = AppLanguage::text(menu->addMenu(QString()), AppLanguage::source("配准视图导航"), "title");
   navigation->setObjectName(QStringLiteral("photoNavigationMenu"));
+  auto *freeOrbit = AppLanguage::text(navigation->addAction(QString()), AppLanguage::source("自由环绕"));
+  freeOrbit->setObjectName(QStringLiteral("photoFreeOrbitNavigationAction"));
   auto *standard = AppLanguage::text(navigation->addAction(QString()), AppLanguage::source("竖直环绕"));
   standard->setObjectName(QStringLiteral("photoViewportNavigationAction"));
   auto *object = AppLanguage::text(navigation->addAction(QString()), AppLanguage::source("物体环绕"));
@@ -149,20 +151,22 @@ void MainWindow::addCalibratedPhotoMenu(QMenu *cameraMenu) {
   object->setObjectName(QStringLiteral("photoObjectNavigationAction"));
   terrain->setObjectName(QStringLiteral("photoTerrainNavigationAction"));
   auto *navigationModes = new QActionGroup(navigation);
-  for (auto *choice : {standard,object,terrain}) {
+  for (auto *choice : {freeOrbit,standard,object,terrain}) {
     choice->setCheckable(true);
     navigationModes->addAction(choice);
   }
-  standard->setChecked(true);
+  freeOrbit->setChecked(true);
+  AppLanguage::bind(freeOrbit, "toolTip", AppLanguage::source("自由环绕：左键拖动可上下左右连续旋转 360°，越过顶部和底部不停顿。Alt+左键拖动彩色弧线可按轴旋转。"));
   AppLanguage::bind(standard, "toolTip", AppLanguage::source("左键拖动保持竖直环绕，Alt+左键拖动彩色弧线按轴旋转；Ctrl+左键或中/右键平移，Shift+左键或滚轮缩放；双击模型表面设置旋转中心。竖直方向由场景相机决定，不受照片开关或加载进度影响。"));
   AppLanguage::bind(object, "toolTip", AppLanguage::source("物体环绕：左键环绕，右键水平拖动使画面滚转，中键或 Ctrl+左键平移，滚轮缩放。"));
   AppLanguage::bind(terrain, "toolTip", AppLanguage::source("地形导航：左键环绕，右键水平转向，中键或 Ctrl+左键平移，滚轮缩放。"));
   connect(modes, &QActionGroup::triggered, navigation, [navigation,registered,depthOnly,sheet,surface](QAction *mode) {
     navigation->setEnabled(mode == registered || mode == depthOnly || mode == sheet || mode == surface);
   });
-  connect(navigationModes,&QActionGroup::triggered,menu,[this,terrain,object](QAction *choice) {
+  connect(navigationModes,&QActionGroup::triggered,menu,[this,terrain,object,standard](QAction *choice) {
     using Navigation = NativeViewport::PhotoNavigation;
     mViewport->setPhotoNavigation(choice == terrain ? Navigation::Terrain :
+                                  choice == standard ? Navigation::Upright :
                                   choice == object ? Navigation::Object : Navigation::Viewport);
   });
   menu->addSeparator();

@@ -19,6 +19,11 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-16
 
+- **照片优先与自由环绕（候选）：** 默认左键可上下左右连续旋转 360°，越过
+  顶底不停顿。需要保持竖直时可选择“竖直环绕”。3DGS、2DGS 的前置叠加
+  在可见表面优先显示标定照片，轨迹球不再给照片蒙上底色。深度估算仅供显示，
+  不改变严格投影、定位相机或原文件。[上一版照片轮廓](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/817afaf1905a92cd226f0406187a290facc8c0db)
+
 - **照片轮廓（候选）：** 使用“照片贴合与背景延展”时，暂时隐藏当前 3DGS
   或 2DGS 模型在照片投影边界外的高斯。关闭叠加后完整恢复。仅影响显示，
   不删点、不移动相机，也不改变其他照片模式。[上一版叠加](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/aadd14251391681683c9ad45ee2935223e5e4fca)

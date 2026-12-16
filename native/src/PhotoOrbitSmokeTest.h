@@ -205,6 +205,10 @@ inline bool runOrbitCase(const QDir &out,bool volume,bool exterior=false) {
   std::fprintf(stderr,"ORBIT_QA %s REGISTERED default=%d\n",qPrintable(backend),int(registeredDefault));
   if(!check(front->isChecked() && (registered ? registeredDefault : whole->isChecked()),
             "initial photo mode is in front"))return false;
+  auto *freeOrbit=action("photoFreeOrbitNavigationAction");
+  auto *standard=action("photoViewportNavigationAction");
+  if(!check(freeOrbit && standard && freeOrbit->isChecked() && !standard->isChecked(),
+            "free orbit is the default before loading any photo"))return false;
   if(exterior) {
     if(!registeredDefault || !choose(12))return false;
     locate->click();
@@ -233,6 +237,22 @@ inline bool runOrbitCase(const QDir &out,bool volume,bool exterior=false) {
     show->setChecked(true);
     QImage photo;
     if(!until([&]{photo=v->grabFramebuffer();return hasPatch(photo) && dockReady(12);}))return false;
+    // These colours occur only in the source photo. Check the two depths
+    // in the default free view, not a separate whole-photo comparison.
+    const auto inkPixels=[](const QImage &im,QColor ink) {
+      int count=0;
+      for(int y=85;y<im.height()-65;++y)for(int x=im.width()/4;x<3*im.width()/4;++x) {
+        const QRgb rgb=im.pixel(x,y);
+        if(std::max({std::abs(qRed(rgb)-ink.red()),std::abs(qGreen(rgb)-ink.green()),
+                    std::abs(qBlue(rgb)-ink.blue())})<=2)++count;
+      }
+      return count;
+    };
+    const int topInk=inkPixels(photo,markerInk()),rimInk=inkPixels(photo,plateInk(12));
+    std::fprintf(stderr,"ORBIT_QA %s PRIORITY top=%d rim=%d\n",qPrintable(backend),topInk,rimInk);
+    if(!check(opaque->isChecked() && topInk>=12 && rimInk>=12 &&
+              inkPixels(before,markerInk())==0 && inkPixels(before,plateInk(12))==0,
+              "free foreground uses verified photo colours at both depths"))return false;
     rear->trigger();
     const auto behind=v->grabFramebuffer();
     front->trigger();
@@ -248,6 +268,66 @@ inline bool runOrbitCase(const QDir &out,bool volume,bool exterior=false) {
                  exposedBackground(photo)>=0 && exposedBackground(photo)<=20,
                  "only the projected photo bounds hide exterior splats; off restores both");
   }
+  // Test physical camera vectors. Euler yaw and roll can wrap at a pole.
+  // Each 45 degree stroke starts a fresh drag, including across both poles.
+  if(!choose(12))return false;
+  for(int k=0;k<4;++k) {
+    QList<OrbitFrame> baseline;
+    for(bool photos:{false,true}) {
+      show->setChecked(false);
+      locate->click();
+      if(photos) {
+        show->setChecked(true);
+        if(!until([&]{return hasPatch(v->grabFramebuffer()) && dockReady(12);}))return false;
+        lock->setChecked(true);
+      }
+      const auto initial=snapshot();
+      const auto first=orbitFrame(v->viewOrbitAngles());
+      auto last=first;
+      const bool vertical=k>=2;
+      const double step=(k%2 ? -7.5 : 7.5)/(vertical ? .28 : .32);
+      const auto delta=vertical ? QPointF(0,step) : QPointF(step,0);
+      const auto axis=vertical ? QVector3D::crossProduct(-first.cameraOffsetDirection,first.upDirection)
+                               : first.upDirection;
+      int n=0;
+      bool continuous=true;
+      for(int i=0;i<6;++i) {
+        send(QEvent::MouseButtonPress,center);
+        for(int j=1;j<=8;++j) {
+          send(QEvent::MouseMove,center+delta*j);
+          const auto now=orbitFrame(v->viewOrbitAngles());
+          const auto cross=QVector3D::crossProduct(last.cameraOffsetDirection,now.cameraOffsetDirection);
+          const auto turn=QVector3D::dotProduct(axis,cross)*(k%2 ? 1.F : -1.F);
+          continuous=continuous && turn>.128F && turn<.133F &&
+              (now.upDirection-last.upDirection).length()<.134F &&
+              v->viewTarget()==std::get<0>(initial) && v->viewDistance()==std::get<2>(initial) &&
+              v->orthographicProjection()==std::get<3>(initial);
+          if(!photos)baseline.append(now);
+          else continuous=continuous &&
+              (now.cameraOffsetDirection-baseline[n].cameraOffsetDirection).length()<.0001F &&
+              (now.upDirection-baseline[n].upDirection).length()<.0001F;
+          last=now;
+          ++n;
+        }
+        const auto held=snapshot();
+        send(QEvent::MouseButtonRelease,center+delta*8);
+        continuous=continuous && held==snapshot();
+      }
+      std::fprintf(stderr,"ORBIT_QA %s FREE axis=%d photos=%d samples=%d\n",
+                   qPrintable(backend),k,int(photos),n);
+      if(!check(continuous && n==48 &&
+                (last.cameraOffsetDirection-first.cameraOffsetDirection).length()<.002F &&
+                (last.upDirection-first.upDirection).length()<.002F,
+                "continuous signed 360 degree orbit and release"))return false;
+      lock->setChecked(false);
+    }
+  }
+  show->setChecked(false);
+  // The existing non-inversion contract belongs to explicit Upright Orbit.
+  const auto poseBeforeMode=snapshot();
+  standard->trigger();
+  if(!check(standard->isChecked() && !freeOrbit->isChecked() && snapshot()==poseBeforeMode,
+            "switching to upright orbit preserves the current pose"))return false;
   whole->trigger();
   if(!check(whole->isChecked(),"independent whole photo remains selectable"))return false;
   std::fprintf(stderr,"ORBIT_QA %s DEFAULT opaque=%d\n",qPrintable(backend),int(opaque->isChecked()));
@@ -525,9 +605,8 @@ inline bool runOrbitCase(const QDir &out,bool volume,bool exterior=false) {
   // The measured 3D landmark belongs to the surface mode, not the display plane.
   auto *surface=action("calibratedPhotoSurfaceAction");
   auto *object=action("photoObjectNavigationAction");
-  auto *standard=action("photoViewportNavigationAction");
   if(!check(surface && object && standard && standard->isChecked(),
-            "default viewport navigation and explicit surface registration"))return false;
+            "upright navigation and explicit surface registration"))return false;
   surface->trigger();
   object->trigger();
   if(!check(surface->isChecked() && save("reg-outline",v->grabFramebuffer()) &&

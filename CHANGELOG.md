@@ -22,6 +22,14 @@ separate claims.
 
 ## 2026-12-16
 
+- **Photo detail and free orbit (candidate):** Left-drag now orbits
+  continuously through 360° in both directions, even across the poles.
+  Choose Upright Orbit to keep the scene vertical. Front overlays on
+  3DGS and 2DGS prefer the calibrated photo over a consistent visible
+  surface, without tint from the trackball. Depth estimates are for
+  display only. Strict projection, Go to camera and files are unchanged.
+  [Previous photo boundary](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/817afaf1905a92cd226f0406187a290facc8c0db)
+
 - **Photo outline (candidate):** In Fit Photo with Surroundings, the
   active 3DGS or 2DGS model is temporarily clipped to the projected photo
   boundary. Turning the overlay off restores the full model. This only

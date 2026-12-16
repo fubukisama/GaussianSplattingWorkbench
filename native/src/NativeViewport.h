@@ -153,7 +153,7 @@ public:
   // and Strict sample reconstruction depth; Whole is the fixed 2D viewer.
   enum class PhotoMode { Registered, Whole, Strict, Surface, Sheet, DepthOnly };
   void setPhotoMode(PhotoMode mode);
-  enum class PhotoNavigation { Viewport, Object, Terrain };
+  enum class PhotoNavigation { Viewport, Object, Terrain, Upright };
   void setPhotoNavigation(PhotoNavigation mode);
   void setCalibratedPhotoInFront(bool enabled);
   void setCalibratedPhotoLocked(bool locked);
@@ -785,6 +785,7 @@ private:
   [[nodiscard]] bool photoUsesPlane() const {
     return mPhotoMode == PhotoMode::Sheet || mPhotoMode == PhotoMode::Surface;
   }
+  [[nodiscard]] bool hasPhotoOrbitRig() const;
   [[nodiscard]] bool uprightPhotoOrbit() const;
   [[nodiscard]] bool registeredNavigationActive() const;
   void orbitRegisteredPhoto(QPointF delta);
