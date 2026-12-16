@@ -118,14 +118,15 @@ jobs:
             --output-log $log --output-junit "$root/evidence/viewport.xml" -R '^native_edit_navigation_zh_CN$'
           $rc = $LASTEXITCODE
           $text = Get-Content -LiteralPath $log -Raw -Encoding utf8
-          # --verbose plus --output-on-failure can print a failed test twice.
-          # Count the actual CTest case output once, never deduplicate failures.
+          # JUnit truncates system-out on successful tests. Keep its case and
+          # status checks, but count only the numbered live CTest records in
+          # the full log, not the unnumbered --output-on-failure echo.
           [xml]$junit = Get-Content -LiteralPath "$root/evidence/viewport.xml" -Raw -Encoding utf8
           $tests = $junit.SelectNodes('/testsuite/testcase')
           if ($tests.Count -ne 1 -or $tests[0].GetAttribute('name') -cne 'native_edit_navigation_zh_CN') {
             throw 'Expected exactly the configured real-window case'
           }
-          $observed = $tests[0].SelectSingleNode('system-out').InnerText
+          $observed = [regex]::Matches($text, '(?m)^\d+: EDIT_BOUNDS_(?:PASS|FAIL) [^\r\n]+').Value -join "`n"
           if ($env:MODE -ceq 'witness') {
             if ($rc -eq 0 -or $tests[0].GetAttribute('status') -cne 'fail' -or
                 $text -match 'Edit navigation FAIL:|\*\*\*Timeout|\*\*\*Exception' -or
