@@ -91,7 +91,7 @@ constexpr ColorDefinition kColors[] = {
     {UiColorRole::Warning, "#d9ad5b", "#805409"},
     {UiColorRole::Danger, "#ef8585", "#ac2828"},
     {UiColorRole::ToolTipSurface, "#282e35", "#f8fafc"},
-    {UiColorRole::ToolTipText, "#f2f5f8", "#1d2734"},
+    {UiColorRole::ToolTipText, "#ffffff", "#171717"},
     {UiColorRole::ToolTipLine, "#505b67", "#c0cad6"},
     {UiColorRole::ScrollHandle, "#484d51", "#858585"},
     {UiColorRole::PaletteLight, "#5a6268", "#ffffff"},

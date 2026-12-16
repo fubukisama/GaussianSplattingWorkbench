@@ -729,6 +729,13 @@ bool runWindowUiAppearanceSmokeTest(QMainWindow &workbench) {
     };
     const auto original = lock->toolTip();
     auto shown = hover(control, control->rect().center());
+    // Native tooltip windows use the inactive palette even when the
+    // workbench is active. Verify the applied colors after each theme change.
+    const auto tipPalette = QToolTip::palette();
+    const auto expectedInk = AppTheme::currentTheme() == UiTheme::Dark
+                                 ? QColor("#ffffff") : QColor("#171717");
+    check(tipPalette.color(QPalette::Inactive, QPalette::ToolTipText) == expectedInk,
+          "compact tooltips retain the theme text color in the running application");
     check(QToolTip::isVisible() && shown.contains(QLatin1Char('\n')) &&
           shown.remove(QLatin1Char('\n')) == original && lock->toolTip() == original,
           "real localized toolbar help wraps without dropping text or rewriting its shortcut");
