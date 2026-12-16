@@ -3,13 +3,19 @@
 #include <QApplication>
 #include <QColor>
 #include <QFont>
+#include <QFontMetricsF>
 #include <QGuiApplication>
 #include <QScreen>
 #include <QSettings>
 #include <QSize>
 #include <QString>
 #include <QStringList>
+#include <QTextDocument>
+#include <QTextDocumentFragment>
+#include <QTextLayout>
+#include <QToolTip>
 #include <QVariant>
+#include <QWidget>
 #include <QtMath>
 
 #include <algorithm>
@@ -84,9 +90,9 @@ constexpr ColorDefinition kColors[] = {
     {UiColorRole::Success, "#66c1a8", "#176b37"},
     {UiColorRole::Warning, "#d9ad5b", "#805409"},
     {UiColorRole::Danger, "#ef8585", "#ac2828"},
-    {UiColorRole::ToolTipSurface, "#2c3033", "#fffff5"},
-    {UiColorRole::ToolTipText, "#ffffff", "#171717"},
-    {UiColorRole::ToolTipLine, "#555b60", "#8a8a8a"},
+    {UiColorRole::ToolTipSurface, "#282e35", "#f8fafc"},
+    {UiColorRole::ToolTipText, "#f2f5f8", "#1d2734"},
+    {UiColorRole::ToolTipLine, "#505b67", "#c0cad6"},
     {UiColorRole::ScrollHandle, "#484d51", "#858585"},
     {UiColorRole::PaletteLight, "#5a6268", "#ffffff"},
     {UiColorRole::PaletteMidlight, "#41464b", "#e0e0e0"},
@@ -395,7 +401,67 @@ int AppTheme::scaled(const int value, const int scalePercent) {
   return std::max(1, qRound(static_cast<double>(value) * clampScale(scalePercent) / 100.0));
 }
 
+void AppTheme::showToolTip(QWidget *owner, const QPoint &globalPosition,
+                           const QString &text, const QRect &area) {
+  if (!owner || text.isEmpty()) return;
+  const auto *screen = QGuiApplication::screenAt(globalPosition);
+  if (!screen) screen = owner->screen();
+  if (!screen) return;
+  const auto available = screen->availableGeometry().size();
+  const auto font = QToolTip::font();
+  const QFontMetricsF metrics(font);
+  const int scale = qApp->property("gswUiScalePercent").toInt();
+  const int lineWidth = std::max(64, std::min(scaled(300, scale), available.width() / 3));
+  const int maxLines = std::clamp(qFloor(available.height() / (3 * metrics.lineSpacing())), 4, 10);
+
+  // The training monitor escapes names with Qt::convertFromPlainText.
+  // Measure visible characters, not the escaped markup. Keep other data literal.
+  QString plain = text;
+  if (text.startsWith(QLatin1String("<p>")) && text.endsWith(QLatin1String("</p>"))) {
+    const QString decoded = QTextDocumentFragment::fromHtml(text).toPlainText();
+    if (Qt::convertFromPlainText(decoded) == text) plain = decoded;
+  }
+  // Indented JSON and process diagnostics often end with a newline. Keep
+  // the last meaningful line, and don't lay out an entire log on the UI thread.
+  while (!plain.isEmpty() && plain.back().isSpace()) plain.chop(1);
+  if (plain.isEmpty()) return;
+  if (plain.size() > 8192)
+    plain = plain.left(4096) + QStringLiteral("\n…\n") + plain.right(4096);
+  plain.replace(QLatin1String("\r\n"), QLatin1String("\n"));
+  plain.replace(QLatin1Char('\r'), QLatin1Char('\n'));
+  QStringList rows;
+  QTextOption option;
+  option.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
+  for (const auto &paragraph : plain.split(QLatin1Char('\n'))) {
+    if (paragraph.isEmpty()) {
+      rows.append(QString());
+      continue;
+    }
+    QTextLayout layout(paragraph, font);
+    layout.setTextOption(option);
+    layout.beginLayout();
+    for (auto line = layout.createLine(); line.isValid(); line = layout.createLine()) {
+      line.setLineWidth(lineWidth);
+      rows.append(paragraph.mid(line.textStart(), line.textLength()));
+    }
+    layout.endLayout();
+  }
+  // A tooltip isn't a log viewer. Preserve the beginning and the end (often a
+  // filename or an error code) instead of covering the screen with a long dump.
+  if (rows.size() > maxLines) {
+    const auto tail = rows.last();
+    rows.resize(maxLines - 2);
+    rows << QString(QChar(0x2026)) << tail;
+  }
+  auto display = rows.join(QLatin1Char('\n'));
+  if (Qt::mightBeRichText(display)) display = Qt::convertFromPlainText(display);
+  QToolTip::showText(globalPosition, display, owner, area, owner->toolTipDuration());
+}
+
 void AppTheme::apply(QApplication &application, const int scalePercent, const bool persist) {
+  // Language changes also re-apply the theme. Don't leave a stale popup
+  // with text or line breaks measured for the previous language or scale.
+  if (QToolTip::isVisible()) QToolTip::hideText();
   const int scale = clampScale(scalePercent);
   const UiTheme theme = currentTheme();
   // Qt can deliver font, palette and style events synchronously. Publish
@@ -410,6 +476,8 @@ void AppTheme::apply(QApplication &application, const int scalePercent, const bo
   font.setPointSizeF(10.0 * scale / 100.0);
   font.setStyleStrategy(QFont::PreferAntialias);
   application.setFont(font);
+  QToolTip::setFont(font);
+  QToolTip::setPalette(application.palette());
   application.setStyleSheet(styleSheet(scale, theme));
 
   if (persist) {
@@ -696,7 +764,13 @@ QProgressBar {
   text-align: center;
 }
 QProgressBar::chunk { background: @PROGRESS@; border-radius: 2px; }
-QToolTip { background: @TOOLTIP@; color: @TOOLTIP_TEXT@; border: 1px solid @TOOLTIP_BORDER@; padding: 4px; }
+QToolTip {
+  background: @TOOLTIP@;
+  color: @TOOLTIP_TEXT@;
+  border: 1px solid @TOOLTIP_BORDER@;
+  border-radius: @TIP_RADIUS@px;
+  padding: @TIP_Y@px @TIP_X@px;
+}
 )CSS");
 
   // Both modes share the widget/font and continuous-surface rules, retaining
@@ -769,6 +843,9 @@ QToolTip { background: @TOOLTIP@; color: @TOOLTIP_TEXT@; border: 1px solid @TOOL
     css.replace(token, QString::number(AppTheme::scaled(baseValue, scalePercent)));
   };
   replace(QStringLiteral("@MENU_PAD@"), 2);
+  replace(QStringLiteral("@TIP_RADIUS@"), 4);
+  replace(QStringLiteral("@TIP_X@"), 7);
+  replace(QStringLiteral("@TIP_Y@"), 4);
   replace(QStringLiteral("@MENU_ITEM_V@"), 5);
   replace(QStringLiteral("@MENU_ITEM_H@"), 9);
   replace(QStringLiteral("@MENU_ROW_V@"), 6);

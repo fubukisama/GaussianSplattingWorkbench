@@ -1,6 +1,7 @@
 #include "ObservationNavigationSmokeTest.h"
 #include "AppLanguage.h"
 #include "NativeViewport.h"
+#include <QAction>
 #include <QApplication>
 #include <QDebug>
 #include <QDir>
@@ -167,16 +168,47 @@ bool runObservationNavigationSmokeTest(NativeViewport &viewport, const QString &
     check(qAbs(after.cameraOffsetDirection[axis] - before.cameraOffsetDirection[axis]) < 1.0e-4F &&
           qAbs(after.upDirection[axis] - before.upDirection[axis]) < 1.0e-4F, "colored arc retains world-axis constraint");
   }
-  send(QEvent::MouseMove, start, Qt::NoButton, Qt::NoButton);
+  // Normal model hover is deliberately quiet. Shortcuts belong to the
+  // existing trackball control, not to every pixel of the viewport.
+  const auto hover = [&](QPointF point) {
+    send(QEvent::MouseMove, point, Qt::NoButton, Qt::NoButton);
+  };
+  auto *trackball = viewport.window()->findChild<QAction *>(QStringLiteral("observationTrackballAction"));
+  if (!trackball) return false;
+  hover(center);
+  check(viewport.toolTip().isEmpty(), "no navigation banner over the model");
   const auto locale = AppLanguage::current();
   QStringList tooltips;
   for (const auto &language : AppLanguage::supported()) {
     AppLanguage::apply(language, false);
-    tooltips.append(viewport.toolTip());
-    check(viewport.toolTip().contains("Ctrl+") && viewport.toolTip().contains("Shift+"), "live navigation tooltip preserves shortcuts");
+    check(viewport.toolTip().isEmpty(), "changing language does not reintroduce a canvas tooltip");
+    const auto help = trackball->toolTip();
+    tooltips.append(help);
+    check(help.contains("Ctrl+") && help.contains("Shift+"), "trackball help preserves navigation shortcuts");
+    const auto lines = help.split('\n');
+    check(lines.size() >= 2 && lines.size() <= 4 &&
+          std::all_of(lines.cbegin(), lines.cend(), [](const auto &line) {
+            return !line.isEmpty() && line.size() <= 48;
+          }), "trackball help fits in short lines in each language");
   }
-  check(tooltips.size() == 3 && tooltips[0] != tooltips[1] && tooltips[1] != tooltips[2] && tooltips[0] != tooltips[2], "navigation tooltip changes language without mouse movement");
+  check(tooltips.size() == 3 && tooltips[0] != tooltips[1] && tooltips[1] != tooltips[2] && tooltips[0] != tooltips[2],
+        "trackball help changes language without mouse movement");
   AppLanguage::apply(locale, false);
+  const auto controls = navigationGizmoLayout(QMatrix4x4(), viewport.size(), QFontMetricsF(viewport.font()).height());
+  hover(controls.panButton.center());
+  check(viewport.toolTip() == QCoreApplication::translate("Workbench", "拖动平移视图"),
+        "targeted navigation hints remain available");
+  hover(start);
+  check(viewport.toolTip().isEmpty(), "leaving the navigation control removes its hint");
+  for (const auto mode : {NativeViewport::PhotoNavigation::Upright, NativeViewport::PhotoNavigation::Object,
+                          NativeViewport::PhotoNavigation::Terrain, NativeViewport::PhotoNavigation::Viewport}) {
+    viewport.setPhotoNavigation(mode);
+    viewport.setShowCalibratedPhoto(true);
+    hover(center);
+    check(viewport.toolTip().isEmpty(), "no model-area tooltip after switching photo navigation");
+    viewport.setShowCalibratedPhoto(false);
+    check(viewport.toolTip().isEmpty(), "hiding photographs does not restore canvas help");
+  }
   check(viewport.modelTranslation() == modelPosition && viewport.modelRotation() == modelRotation &&
         viewport.modelScale() == modelScale && viewport.selectedSceneIds() == selected, "observation retains model transforms and selection");
   check(!viewport.hasUnsavedSceneEdits() && !viewport.modelTransformActive(), "observation never edits model");

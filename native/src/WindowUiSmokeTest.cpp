@@ -14,6 +14,7 @@
 #include <QFileDialog>
 #include <QFile>
 #include <QHeaderView>
+#include <QHelpEvent>
 #include <QItemSelectionModel>
 #include <QInputDialog>
 #include <QImage>
@@ -21,12 +22,14 @@
 #include <QLineEdit>
 #include <QLabel>
 #include <QListView>
+#include <QListWidget>
 #include <QMainWindow>
 #include <QMenu>
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QProgressDialog>
 #include <QScreen>
+#include <QScopeGuard>
 #include <QScrollBar>
 #include <QSizeGrip>
 #include <QStandardPaths>
@@ -35,6 +38,7 @@
 #include <QTimer>
 #include <QToolButton>
 #include <QToolBar>
+#include <QToolTip>
 #include <QTreeView>
 #include <QVBoxLayout>
 
@@ -704,6 +708,58 @@ bool runWindowUiAppearanceSmokeTest(QMainWindow &workbench) {
   auto *toolbar = workbench.findChild<QToolBar *>(QStringLiteral("selectionToolbar"));
   auto *radius = toolbar ? toolbar->findChild<QLabel *>(QStringLiteral("mutedLabel")) : nullptr;
   check(toolbar && radius, "real selection toolbar exposes its brush-radius label");
+  const auto checkHints = [&](const QString &suffix, int scale) {
+    auto *lock = workbench.findChild<QAction *>(QStringLiteral("lockEditToolsAction"));
+    auto *control = toolbar && lock ? toolbar->widgetForAction(lock) : nullptr;
+    check(control != nullptr, "editing control is available for the tooltip check");
+    if (!control) return;
+    const bool fade = QApplication::isEffectEnabled(Qt::UI_FadeTooltip);
+    const bool animate = QApplication::isEffectEnabled(Qt::UI_AnimateTooltip);
+    QApplication::setEffectEnabled(Qt::UI_FadeTooltip, false);
+    QApplication::setEffectEnabled(Qt::UI_AnimateTooltip, false);
+    const auto restore = qScopeGuard([&] {
+      QToolTip::hideText();
+      QApplication::setEffectEnabled(Qt::UI_AnimateTooltip, animate);
+      QApplication::setEffectEnabled(Qt::UI_FadeTooltip, fade);
+    });
+    const auto hover = [](QWidget *owner, const QPoint &position) {
+      QHelpEvent help(QEvent::ToolTip, position, owner->mapToGlobal(position));
+      QApplication::sendEvent(owner, &help);
+      return QToolTip::text();
+    };
+    const auto original = lock->toolTip();
+    auto shown = hover(control, control->rect().center());
+    check(QToolTip::isVisible() && shown.contains(QLatin1Char('\n')) &&
+          shown.remove(QLatin1Char('\n')) == original && lock->toolTip() == original,
+          "real localized toolbar help wraps without dropping text or rewriting its shortcut");
+    for (auto *popup : QApplication::topLevelWidgets()) {
+      if (popup->windowType() != Qt::ToolTip || !popup->isVisible()) continue;
+      check(popup->width() <= 3 * scale + 48, "the native tooltip is not a screen-wide strip");
+      if (!shots.isEmpty())
+        check(popup->grab().save(QDir(shots).filePath(suffix + QStringLiteral("-hint.png"))),
+              "retain the compact tooltip in the requested theme and scale");
+    }
+
+    QListWidget rows(&workbench);
+    rows.resize(300, 100);
+    auto *item = new QListWidgetItem(QStringLiteral("scene.ply"), &rows);
+    const QString path = QStringLiteral("D:/models/") + QString(72, QLatin1Char('W')) + QStringLiteral("/scene.ply");
+    item->setToolTip(path);
+    rows.show();
+    rows.doItemsLayout();
+    auto pathHint = hover(rows.viewport(), rows.visualItemRect(item).center());
+    check(pathHint.contains(QLatin1Char('\n')) && pathHint.remove(QLatin1Char('\n')) == path &&
+          item->toolTip() == path, "a long unbroken path in a list wraps without changing the source");
+    const auto report = QStringLiteral("start\n") + QStringLiteral("parameter\n").repeated(24) + QStringLiteral("end\r\n");
+    item->setToolTip(report);
+    const auto preview = hover(rows.viewport(), rows.visualItemRect(item).center());
+    check(preview.startsWith(QStringLiteral("start\n")) && preview.endsWith(QStringLiteral("\nend")) &&
+          preview.contains(QChar(0x2026)) && preview.count('\n') < 10 && item->toolTip() == report,
+          "an oversized diagnostic preview is bounded and leaves its complete data intact");
+    item->setToolTip(QStringLiteral("PLY"));
+    check(hover(rows.viewport(), rows.visualItemRect(item).center()) == QStringLiteral("PLY"),
+          "a short hint stays a single line after the popup is reused");
+  };
   const auto checkToolbar = [&](const QString &suffix) {
     if (toolbar && radius) {
       toolbar->show();
@@ -820,6 +876,7 @@ bool runWindowUiAppearanceSmokeTest(QMainWindow &workbench) {
       checkImportDialog(suffix, scale);
       checkToolbar(suffix);
       checkStatusBar(suffix);
+      checkHints(suffix, scale);
     }
   }
   qInfo().noquote() << "Window appearance smoke:" << locale << (passed ? "PASS" : "FAIL");

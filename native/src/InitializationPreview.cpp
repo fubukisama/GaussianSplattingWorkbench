@@ -31,7 +31,9 @@ public:
 InitializationPreview::InitializationPreview(QWidget *parent):QWidget(parent),m(std::make_unique<State>()) {
   setObjectName(QStringLiteral("initializationRelationshipPreview")); setMinimumSize(260,220);
   setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Expanding);
-  AppLanguage::bind(this,"toolTip",AppLanguage::source("初始化关系示意：拖动旋转，滚轮缩放。仅绘制实际点的显示子集；视锥绘制长度不是物体深度，可见性统计由后台完整点集计算。"));
+  const auto help = AppLanguage::source("初始化关系示意：拖动旋转，滚轮缩放。仅绘制实际点的显示子集；视锥绘制长度不是物体深度，可见性统计由后台完整点集计算。");
+  AppLanguage::bind(this, "whatsThis", help);
+  AppLanguage::bind(this, "accessibleDescription", help);
   AppLanguage::onChanged(this,[this]{update();});
 }
 InitializationPreview::~InitializationPreview()=default;

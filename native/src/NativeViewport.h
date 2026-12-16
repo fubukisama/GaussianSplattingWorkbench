@@ -818,7 +818,6 @@ private:
   void drawOverlay(QPainter &painter);
   void drawAxisGizmo(QPainter &painter);
   void drawObservationTrackball(QPainter &painter);
-  void updateObservationNavigationToolTip();
   [[nodiscard]] float observationTrackballRadius() const;
   [[nodiscard]] int observationTrackballAxisAt(const QPointF &position, QPointF *tangent = nullptr) const;
   void beginObservationRotation(const QPointF &position, bool pickAxis);

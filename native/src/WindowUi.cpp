@@ -5,15 +5,18 @@
 #include "WorkbenchIcons.h"
 
 #include <QAction>
+#include <QAbstractItemView>
 #include <QApplication>
 #include <QComboBox>
 #include <QDialog>
 #include <QDockWidget>
 #include <QFileDialog>
 #include <QHeaderView>
+#include <QHelpEvent>
 #include <QKeyEvent>
 #include <QLayout>
 #include <QMainWindow>
+#include <QMenu>
 #include <QListView>
 #include <QMessageBox>
 #include <QPointer>
@@ -21,6 +24,7 @@
 #include <QStandardPaths>
 #include <QScopedValueRollback>
 #include <QScreen>
+#include <QTabBar>
 #include <QTimer>
 #include <QToolButton>
 #include <QTreeView>
@@ -348,12 +352,50 @@ WindowController *controller(QWidget *w) {
   return existing ? static_cast<WindowController *>(existing) : new WindowController(w);
 }
 
+// Resolve only tooltip sources already offered by the native controls. Empty
+// hits fall through to the normal Qt delegate / parent help-event handling.
+bool showControlHint(QWidget *widget, QHelpEvent *event) {
+  QString text;
+  QRect area;
+  if (auto *view = qobject_cast<QAbstractItemView *>(widget->parentWidget());
+      view && view->viewport() == widget) {
+    if (auto *header = qobject_cast<QHeaderView *>(view)) {
+      const int section = header->logicalIndexAt(event->pos());
+      if (section >= 0 && header->model())
+        text = header->model()->headerData(section, header->orientation(), Qt::ToolTipRole).toString();
+    } else {
+      const auto index = view->indexAt(event->pos());
+      text = index.data(Qt::ToolTipRole).toString();
+      if (!text.isEmpty()) area = view->visualRect(index);
+    }
+  } else if (auto *menu = qobject_cast<QMenu *>(widget)) {
+    if (!menu->toolTipsVisible()) return false;
+    if (auto *action = menu->actionAt(event->pos()); action && !action->isSeparator()) {
+      text = action->toolTip();
+      area = menu->actionGeometry(action);
+    }
+  } else if (auto *tabs = qobject_cast<QTabBar *>(widget)) {
+    const int index = tabs->tabAt(event->pos());
+    if (index >= 0) {
+      text = tabs->tabToolTip(index);
+      area = tabs->tabRect(index);
+    }
+  }
+  if (text.isEmpty()) text = widget->toolTip();
+  if (text.isEmpty()) return false;
+  AppTheme::showToolTip(widget, event->globalPos(), text, area);
+  event->accept();
+  return true;
+}
+
 class WindowPolicy final : public QObject {
 public:
   explicit WindowPolicy(QObject *parent) : QObject(parent) {}
   bool eventFilter(QObject *watched, QEvent *event) override {
     auto *widget = qobject_cast<QWidget *>(watched);
     if (!widget) return false;
+    if (event->type() == QEvent::ToolTip)
+      return showControlHint(widget, static_cast<QHelpEvent *>(event));
     if ((event->type() == QEvent::Polish || event->type() == QEvent::Show) && eligible(widget))
       WindowUi::prepare(widget);
     if ((event->type() == QEvent::ShortcutOverride || event->type() == QEvent::KeyPress) &&

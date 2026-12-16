@@ -554,7 +554,6 @@ NativeViewport::NativeViewport(QWidget *parent) : QOpenGLWidget(parent) {
   AppLanguage::onChanged(this, [this]() {
     if (mNavigationHover.part != NavigationGizmoPart::None)
       updateNavigationGizmoHover(mPointerPosition);
-    updateObservationNavigationToolTip();
     auto states = mSceneStates;
     if (!states.contains(mScene)) states.append(mScene);
     for (const auto &state : states) {
@@ -2446,7 +2445,6 @@ void NativeViewport::replaceCameraPhotoReferences(QHash<qsizetype, CameraPhotoRe
   mWantedCameraThumbnails.clear();
   mHighlightedCameraPhoto = -1;
   mCameraCardPress = -1;
-  updateObservationNavigationToolTip();
   if (mCameraPhotoFiles && !mCameraPhotoFiles->files().isEmpty())
     mCameraPhotoFiles->removePaths(mCameraPhotoFiles->files());
   emit cameraPhotoContextChanged();
@@ -2478,7 +2476,6 @@ void NativeViewport::setShowCalibratedPhoto(const bool enabled) {
   if (mShowCalibratedPhoto == enabled) return;
   mShowCalibratedPhoto = enabled;
   invalidateCalibratedPhoto();
-  updateObservationNavigationToolTip();
   if (enabled) {
     mCalibratedPhotoRequestedKey = calibratedPhotoKey(mHighlightedCameraPhoto);
     scheduleCalibratedPhoto();
@@ -2506,7 +2503,6 @@ void NativeViewport::beginPhotoReveal() {
 void NativeViewport::setPhotoMode(PhotoMode mode) {
   if (mPhotoMode == mode) return;
   mPhotoMode = mode;
-  updateObservationNavigationToolTip();
   mPhotoFootprint.reset();
   mFrontPhotoBounds = {};
   if (calibratedPhotoReady()) beginPhotoReveal();
@@ -2538,7 +2534,6 @@ void NativeViewport::setPhotoNavigation(PhotoNavigation mode) {
   if (mode == PhotoNavigation::Terrain && registeredNavigationActive()) {
     mRollDegrees = 0.F;
   }
-  updateObservationNavigationToolTip();
   update();
 }
 
@@ -2977,27 +2972,6 @@ int NativeViewport::observationTrackballAxisAt(const QPointF &position, QPointF 
   return result;
 }
 
-void NativeViewport::updateObservationNavigationToolTip() {
-  if (mEditToolsLocked && mMode == InteractionMode::Inspect &&
-      mNavigationHover.part == NavigationGizmoPart::None) {
-    if (registeredNavigationActive()) {
-      setToolTip(mPhotoNavigation == PhotoNavigation::Terrain
-          ? QCoreApplication::translate("Workbench", "地形导航：左键环绕，右键水平转向，中键或 Ctrl+左键平移，滚轮缩放。")
-          : QCoreApplication::translate("Workbench", "物体环绕：左键环绕，右键水平拖动使画面滚转，中键或 Ctrl+左键平移，滚轮缩放。"));
-      return;
-    }
-    if (mPhotoNavigation == PhotoNavigation::Viewport && hasPhotoOrbitRig()) {
-      setToolTip(QCoreApplication::translate("Workbench", "自由环绕：左键拖动可上下左右连续旋转 360°，越过顶部和底部不停顿。Alt+左键拖动彩色弧线可按轴旋转。"));
-      return;
-    }
-    if (uprightPhotoOrbit()) {
-      setToolTip(QCoreApplication::translate("Workbench", "左键拖动保持竖直环绕，Alt+左键拖动彩色弧线按轴旋转；Ctrl+左键或中/右键平移，Shift+左键或滚轮缩放；双击模型表面设置旋转中心。竖直方向由场景相机决定，不受照片开关或加载进度影响。"));
-      return;
-    }
-    setToolTip(QCoreApplication::translate("Workbench", "观察导航：整个视口左键拖动自由旋转，拖动球上彩色弧线按轴旋转；Ctrl+左键或中/右键平移，Shift+左键或滚轮缩放；双击模型表面设置旋转中心。隐藏轨迹球不影响自由导航。"));
-  }
-}
-
 void NativeViewport::beginObservationRotation(const QPointF &position, const bool pickAxis) {
   mViewSnapTimer->stop();
   // Merely pressing or clicking the guide is not a change of viewpoint.
@@ -3069,8 +3043,8 @@ bool NativeViewport::centerObservationAt(const QPointF &position) {
   if (!mEditToolsLocked || mMode != InteractionMode::Inspect) return false;
   const auto point = observationPointAt(position);
   if (!point.has_value()) {
-    QToolTip::showText(mapToGlobal(position.toPoint()),
-        QCoreApplication::translate("Workbench", "未命中模型表面，旋转中心保持不变"), this);
+    AppTheme::showToolTip(this, mapToGlobal(position.toPoint()),
+        QCoreApplication::translate("Workbench", "未命中模型表面，旋转中心保持不变"));
     return false;
   }
   mViewSnapTimer->stop();
@@ -7861,8 +7835,9 @@ void NativeViewport::mouseMoveEvent(QMouseEvent *event) {
         update();
       }
     } else {
+      // Help belongs to the specific control under the pointer. The model
+      // and background deliberately have no viewport-wide hover instructions.
       updateNavigationGizmoHover(event->position());
-      updateObservationNavigationToolTip();
     }
     if (mMode == InteractionMode::Brush) {
       update();
@@ -8066,8 +8041,8 @@ void NativeViewport::updateNavigationGizmoHover(const QPointF &position) {
   switch (hit.part) {
   case NavigationGizmoPart::Rotate:
     tooltip = hit.axis == NavigationAxis::None
-                  ? QCoreApplication::translate("Workbench", "拖动环绕视图；从轴向视图旋转时自动切换到透视")
-                  : QCoreApplication::translate("Workbench", "单击 %1 轴进入正交视图；拖动旋转，离开轴向时恢复透视")
+                  ? QCoreApplication::translate("Workbench", "拖动环绕视图")
+                  : QCoreApplication::translate("Workbench", "单击切到 %1 轴正交视图\n拖动环绕，离轴恢复透视")
                         .arg(navigationAxisLabel(hit.axis));
     navigationCursor(Qt::OpenHandCursor);
     break;
@@ -8075,7 +8050,7 @@ void NativeViewport::updateNavigationGizmoHover(const QPointF &position) {
     {
       const ViewportZoomLimits limits =
           viewportZoomLimits(transformedSceneRadius());
-      tooltip = QCoreApplication::translate("Workbench", "上下拖动缩放视图（%1 – %2）")
+      tooltip = QCoreApplication::translate("Workbench", "上下拖动缩放视图\n%1 – %2")
                     .arg(formatViewportDistance(limits.minimumDistance),
                          formatViewportDistance(limits.maximumDistance));
     }
@@ -8101,6 +8076,7 @@ void NativeViewport::updateNavigationGizmoHover(const QPointF &position) {
     navigationCursor(Qt::PointingHandCursor);
     break;
   case NavigationGizmoPart::None:
+    if (hoverChanged) QToolTip::hideText();
     navigationCursor(defaultInteractionCursor(mMode));
     break;
   }
@@ -9350,8 +9326,7 @@ void NativeViewport::toggleTransformGizmoOrientation() {
                                    : QCoreApplication::translate("Workbench", "已切换到全局坐标系");
   }
   setToolTip(message);
-  QToolTip::showText(mapToGlobal(currentPointerPosition().toPoint()), message,
-                     this);
+  AppTheme::showToolTip(this, mapToGlobal(currentPointerPosition().toPoint()), message);
   update();
 }
 

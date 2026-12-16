@@ -22,6 +22,8 @@ separate claims.
 
 ## 2026-12-16
 
+- **Viewport and tooltips (implemented):** Hovering over a model or the initialization preview no longer covers it with instructions. Hover over View Trackball for shortcuts. Long tips in toolbars, dialogs and lists wrap to suit the screen and UI scale. Only the popup abbreviates exceptionally long content. Both themes are updated; controls, files and training are unchanged.
+
 - **Photo detail and free orbit (candidate):** Left-drag now orbits
   continuously through 360° in both directions, even across the poles.
   Choose Upright Orbit to keep the scene vertical. Front overlays on

@@ -2,6 +2,7 @@
 
 #include <QColor>
 #include <QMargins>
+#include <QRect>
 #include <QSize>
 #include <QString>
 #include <QPalette>
@@ -9,6 +10,7 @@
 
 class QApplication;
 class QScreen;
+class QWidget;
 
 namespace gsw {
 
@@ -130,6 +132,10 @@ public:
   static int dockTitleButtonSize(int scalePercent);
   static void saveScaleMode(UiScaleMode mode);
   static void apply(QApplication &application, int scalePercent, bool persist);
+  // Reflow the displayed copy only. The source widget, action or model keeps
+  // its full localized text, including paths and user-provided names.
+  static void showToolTip(QWidget *owner, const QPoint &globalPosition,
+                          const QString &text, const QRect &area = {});
   static int scaled(int value, int scalePercent);
 
 private:

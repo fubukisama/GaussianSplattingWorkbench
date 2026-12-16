@@ -1,6 +1,6 @@
 {
   "自由环绕": {"zh_CN":"自由环绕","en_US":"Free Orbit","ja_JP":"自由回転"},
-  "自由环绕：左键拖动可上下左右连续旋转 360°，越过顶部和底部不停顿。Alt+左键拖动彩色弧线可按轴旋转。": {"zh_CN":"自由环绕：左键拖动可上下左右连续旋转 360°，越过顶部和底部不停顿。Alt+左键拖动彩色弧线可按轴旋转。","en_US":"Free orbit: left-drag horizontally or vertically through 360°, including over the top and bottom. Alt+left-drag a colored arc to rotate around its axis.","ja_JP":"自由回転：左ドラッグで上下左右に 360° 回転し、真上や真下を越えても止まりません。Alt を押しながら色付きの円弧を左ドラッグすると、その軸を中心に回転します。"},
+  "左键拖动可连续环绕 360°\nAlt+左键拖动弧线按轴旋转": {"zh_CN":"左键拖动可连续环绕 360°\nAlt+左键拖动弧线按轴旋转","en_US":"Left-drag to orbit through 360°\nAlt+left-drag an arc to rotate on its axis","ja_JP":"左ドラッグで 360° 回転\nAlt+左ドラッグで円弧に沿って軸回転"},
   "照片贴合与背景延展": {"zh_CN":"照片贴合与背景延展","en_US":"Fit Photo with Surroundings","ja_JP":"写真と周辺を表面に合わせる"},
   "背景延展 · %1": {"zh_CN":"背景延展 · %1","en_US":"Photo with surroundings · %1","ja_JP":"周辺を含む写真 · %1"},
   "优先显示标定照片，背景随视角变形。边界外的高斯暂时隐藏，关闭叠加后恢复。深度不可靠时保留模型。仅供查看，不用于测量。": {"zh_CN":"优先显示标定照片，背景随视角变形。边界外的高斯暂时隐藏，关闭叠加后恢复。深度不可靠时保留模型。仅供查看，不用于测量。","en_US":"Prioritize the calibrated photo and warp the surrounding image with the view. Gaussians outside the photo are hidden until the overlay is turned off. Uncertain surfaces retain the model. For viewing only, not measurement.","ja_JP":"較正済み写真を優先し、視点に合わせて背景を変形します。写真の外のガウスは重ね合わせをオフにすると再表示されます。深度が不確かな箇所にはモデルを残します。表示専用で、計測には使えません。"},
@@ -8,7 +8,7 @@
   "表面贴合 · %1": {"zh_CN":"表面贴合 · %1","en_US":"Surface fit · %1","ja_JP":"表面に合わせた写真 · %1"},
   "自由观察时，照片贴合可见表面，没有可靠深度的地方保留模型。定位相机后显示对应的完整标定照片。仅供查看，不用于测量。": {"zh_CN":"自由观察时，照片贴合可见表面，没有可靠深度的地方保留模型。定位相机后显示对应的完整标定照片。仅供查看，不用于测量。","en_US":"In free view, the photo follows visible surfaces. Where depth is unreliable, the model stays visible. Go to camera shows the full matching calibrated photo. For viewing only, not for measurement.","ja_JP":"自由視点では写真を見えている表面に合わせ、深度が不確かな部分はモデルのまま表示します。「カメラ位置へ移動」では対応するキャリブレーション済み写真全体を表示します。表示専用で、計測には使用できません。"},
   "竖直环绕": {"zh_CN":"竖直环绕","en_US":"Upright Orbit","ja_JP":"垂直を保って回転"},
-  "左键拖动保持竖直环绕，Alt+左键拖动彩色弧线按轴旋转；Ctrl+左键或中/右键平移，Shift+左键或滚轮缩放；双击模型表面设置旋转中心。竖直方向由场景相机决定，不受照片开关或加载进度影响。": {"zh_CN":"左键拖动保持竖直环绕，Alt+左键拖动彩色弧线按轴旋转；Ctrl+左键或中/右键平移，Shift+左键或滚轮缩放；双击模型表面设置旋转中心。竖直方向由场景相机决定，不受照片开关或加载进度影响。","en_US":"Left-drag to orbit upright. Alt+left-drag a colored arc to rotate about its axis. Ctrl+left-drag or middle/right-drag to pan, Shift+left-drag or scroll to zoom. Double-click a surface to set the pivot. Scene cameras define up, independently of photo visibility and loading.","ja_JP":"左ドラッグで垂直を保って回転、Alt+左ドラッグで色付きの円弧の軸を中心に回転。Ctrl+左ドラッグまたは中・右ドラッグで平行移動、Shift+左ドラッグまたはホイールでズーム。表面をダブルクリックして回転中心を設定します。垂直方向はシーンのカメラから求めるため、写真の表示や読み込み状況に左右されません。"},
+  "左键环绕，保持场景竖直\nAlt+左键拖动弧线按轴旋转": {"zh_CN":"左键环绕，保持场景竖直\nAlt+左键拖动弧线按轴旋转","en_US":"Left-drag to orbit upright\nAlt+left-drag an arc to rotate on its axis","ja_JP":"左ドラッグで垂直を保って回転\nAlt+左ドラッグで円弧に沿って軸回転"},
   "原始点云分块裁剪…": {"zh_CN":"原始点云分块裁剪…","en_US":"Crop and Tile Source Point Cloud…","ja_JP":"元の点群を切り抜き・分割…"},
   "用法：--crop-point-cloud SOURCE NEW_DIRECTORY --bounds xmin,ymin,zmin,xmax,ymax,zmax [--grid nx,ny,nz] [--outside]": {"zh_CN":"用法：--crop-point-cloud SOURCE NEW_DIRECTORY --bounds xmin,ymin,zmin,xmax,ymax,zmax [--grid nx,ny,nz] [--outside]","en_US":"Usage: --crop-point-cloud SOURCE NEW_DIRECTORY --bounds xmin,ymin,zmin,xmax,ymax,zmax [--grid nx,ny,nz] [--outside]","ja_JP":"使用法：--crop-point-cloud SOURCE NEW_DIRECTORY --bounds xmin,ymin,zmin,xmax,ymax,zmax [--grid nx,ny,nz] [--outside]"},
   "从完整原始点云提取裁剪框或网格；不使用视口抽样点。": {"zh_CN":"从完整原始点云提取裁剪框或网格；不使用视口抽样点。","en_US":"Extract a box or grid from the full source point cloud, independently of viewport sampling.","ja_JP":"ビューポートの間引き表示に関係なく、元の全点群から領域または格子を抽出します。"},
@@ -126,8 +126,8 @@
   "配准视图导航": {"zh_CN":"配准视图导航","en_US":"Registered View Navigation","ja_JP":"位置合わせ表示の操作"},
   "物体环绕": {"zh_CN":"物体环绕","en_US":"Object Orbit","ja_JP":"オブジェクトを中心に回転"},
   "地形导航": {"zh_CN":"地形导航","en_US":"Terrain Navigation","ja_JP":"地形ナビゲーション"},
-  "物体环绕：左键环绕，右键水平拖动使画面滚转，中键或 Ctrl+左键平移，滚轮缩放。": {"zh_CN":"物体环绕：左键环绕，右键水平拖动使画面滚转，中键或 Ctrl+左键平移，滚轮缩放。","en_US":"Object orbit: drag left to orbit, drag right horizontally to roll. Middle-drag or Ctrl+left-drag to pan, scroll to zoom.","ja_JP":"オブジェクトを中心に回転：左ドラッグで周回、右ドラッグで画面をロールします。中ボタンまたは Ctrl+左ドラッグでパン、ホイールでズームします。"},
-  "地形导航：左键环绕，右键水平转向，中键或 Ctrl+左键平移，滚轮缩放。": {"zh_CN":"地形导航：左键环绕，右键水平转向，中键或 Ctrl+左键平移，滚轮缩放。","en_US":"Terrain navigation: drag left to orbit, drag right to turn with a level horizon. Middle-drag or Ctrl+left-drag to pan, scroll to zoom.","ja_JP":"地形ナビゲーション：左ドラッグで周回、右ドラッグで水平に旋回します。中ボタンまたは Ctrl+左ドラッグでパン、ホイールでズームします。"},
+  "左键环绕，右键横拖滚转画面": {"zh_CN":"左键环绕，右键横拖滚转画面","en_US":"Left-drag to orbit\nRight-drag sideways to roll","ja_JP":"左ドラッグで回転\n右ドラッグで左右にロール"},
+  "左键环绕，右键横拖水平转向": {"zh_CN":"左键环绕，右键横拖水平转向","en_US":"Left-drag to orbit\nRight-drag sideways to turn","ja_JP":"左ドラッグで回転\n右ドラッグで水平に旋回"},
   "自由旋转模型，照片随视角投影。切换照片不改变视角或缩放；只有“定位相机”才进入拍摄视角。无法投影时在一旁预览。": {"zh_CN":"自由旋转模型，照片随视角投影。切换照片不改变视角或缩放；只有“定位相机”才进入拍摄视角。无法投影时在一旁预览。","en_US":"Orbit freely while the photo is projected into your view. Switching photos preserves the view and zoom. Use Go to camera to enter the capture view. If projection is unavailable, the photo appears in a separate preview.","ja_JP":"自由に視点を回転すると、現在の視点に写真が投影されます。写真を切り替えても視点と倍率は変わりません。撮影時の視点に移動するには「カメラ位置へ移動」を選びます。投影できない場合は別枠でプレビューします。"},
   "按原比例居中显示整张标定照片，独立于模型。要与模型对齐，请选择照片空间配准。": {"zh_CN":"按原比例居中显示整张标定照片，独立于模型。要与模型对齐，请选择照片空间配准。","en_US":"Center the entire calibrated photo at its original aspect ratio, independently of the model. Select Registered Photo Overlay to align them.","ja_JP":"モデルとは別に、較正済みの写真全体を元の縦横比で中央に表示します。モデルと重ねるには「写真の位置合わせ表示」を選びます。"},
   "显示照片": {"zh_CN":"显示照片","en_US":"Show Images","ja_JP":"写真を表示"},
@@ -4727,20 +4727,20 @@
     "en_US": "Ctrl + LMB: orbit view",
     "ja_JP": "Ctrl + 左ドラッグ: ビューを回転"
   },
-  "拖动环绕视图；从轴向视图旋转时自动切换到透视": {
-    "zh_CN": "拖动环绕视图；从轴向视图旋转时自动切换到透视",
-    "en_US": "Drag to orbit; rotating away from an axis view automatically switches to perspective",
-    "ja_JP": "ドラッグでビューを回転。軸方向ビューから回転すると自動的に透視投影へ切り替わります"
+  "拖动环绕视图": {
+    "zh_CN": "拖动环绕视图",
+    "en_US": "Drag to orbit",
+    "ja_JP": "ドラッグでビューを回転"
   },
-  "单击 %1 轴进入正交视图；拖动旋转，离开轴向时恢复透视": {
-    "zh_CN": "单击 %1 轴进入正交视图；拖动旋转，离开轴向时恢复透视",
-    "en_US": "Click %1 for an orthographic axis view; drag to orbit, returning to perspective when leaving an axis view",
-    "ja_JP": "%1 軸をクリックして平行投影へ。ドラッグで回転し、軸方向を離れると透視投影に戻ります"
+  "单击切到 %1 轴正交视图\n拖动环绕，离轴恢复透视": {
+    "zh_CN": "单击切到 %1 轴正交视图\n拖动环绕，离轴恢复透视",
+    "en_US": "Click for %1 orthographic view\nDrag to orbit back into perspective",
+    "ja_JP": "クリックで %1 軸の平行投影\nドラッグで回転し透視投影に戻す"
   },
-  "上下拖动缩放视图（%1 – %2）": {
-    "zh_CN": "上下拖动缩放视图（%1 – %2）",
-    "en_US": "Drag vertically to zoom (%1 – %2)",
-    "ja_JP": "上下ドラッグでズーム（%1 – %2）"
+  "上下拖动缩放视图\n%1 – %2": {
+    "zh_CN": "上下拖动缩放视图\n%1 – %2",
+    "en_US": "Drag vertically to zoom\n%1 – %2",
+    "ja_JP": "上下ドラッグでズーム\n%1 – %2"
   },
   "拖动平移视图": {
     "zh_CN": "拖动平移视图",
@@ -7301,10 +7301,10 @@
     "en_US": "View Trackball",
     "ja_JP": "ビュートラックボール"
   },
-  "观察导航：整个视口左键拖动自由旋转，拖动球上彩色弧线按轴旋转；Ctrl+左键或中/右键平移，Shift+左键或滚轮缩放；双击模型表面设置旋转中心。隐藏轨迹球不影响自由导航。": {
-    "zh_CN": "观察导航：整个视口左键拖动自由旋转，拖动球上彩色弧线按轴旋转；Ctrl+左键或中/右键平移，Shift+左键或滚轮缩放；双击模型表面设置旋转中心。隐藏轨迹球不影响自由导航。",
-    "en_US": "View navigation: left-drag anywhere in the viewport to orbit freely; drag a colored arc to rotate about its axis. Ctrl+left-drag or middle/right-drag pans; Shift+left-drag or the wheel zooms. Double-click a model surface to set the rotation center. Free navigation also works with the trackball hidden.",
-    "ja_JP": "視点操作：ビューポート全体で左ドラッグすると自由回転、色付きの円弧をドラッグすると軸回転します。Ctrl+左ドラッグまたは中/右ドラッグでパン、Shift+左ドラッグまたはホイールでズーム。モデル表面のダブルクリックで回転中心を設定します。トラックボールを非表示にしても自由に操作できます。"
+  "观察导航：显示或隐藏轨迹球\n左键拖动环绕，双击设置旋转中心\nCtrl+左键平移，Shift+左键缩放": {
+    "zh_CN": "观察导航：显示或隐藏轨迹球\n左键拖动环绕，双击设置旋转中心\nCtrl+左键平移，Shift+左键缩放",
+    "en_US": "Show or hide the trackball\nLeft-drag to orbit, double-click to set pivot\nCtrl+drag to pan, Shift+drag to zoom",
+    "ja_JP": "トラックボールの表示切替\n左ドラッグで回転、ダブルクリックで中心を設定\nCtrl+左ドラッグでパン、Shift+左ドラッグでズーム"
   },
   "未命中模型表面，旋转中心保持不变": {
     "zh_CN": "未命中模型表面，旋转中心保持不变",
