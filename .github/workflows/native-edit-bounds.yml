@@ -7,7 +7,7 @@ on:
     inputs:
       mode:
         type: choice
-        options: [witness, candidate]
+        options: [witness, candidate, coverage]
         required: true
       source:
         description: Immutable proposed commit directly on top of main
@@ -30,7 +30,12 @@ jobs:
     if: github.repository_id == '1286130219' && github.ref == 'refs/heads/main' && github.actor_id == github.repository_owner_id
     runs-on: windows-2022
     timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(inputs.mode == 'coverage' && '[1,2,3]' || '[0]') }}
     env:
+      SHARD: ${{ matrix.shard }}
       MODE: ${{ inputs.mode }}
       SOURCE: ${{ inputs.source }}
       TREE: ${{ inputs.tree }}
@@ -45,7 +50,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ($env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or $env:MODE -cnotin @('witness','candidate') -or
+          if ($env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or $env:MODE -cnotin @('witness','candidate','coverage') -or
               $env:SOURCE -cnotmatch '^[0-9a-f]{40}$' -or $env:TREE -cnotmatch '^[0-9a-f]{40}$' -or
               $env:DRIVER -cnotmatch '^[0-9a-f]{40}$') { throw 'Invalid hosted source identity' }
           $c = gh api "repos/$env:GITHUB_REPOSITORY/git/commits/$env:SOURCE" | ConvertFrom-Json
@@ -65,9 +70,16 @@ jobs:
               'native/src/PointCloudCache.cpp','native/src/PointCloudCache.h')
           }
           $delta = @(git diff-tree --no-commit-id --name-only -r --no-renames HEAD)
+          if ($LASTEXITCODE) { throw 'Cannot read proposed change' }
+          if ($env:MODE -ceq 'coverage') {
+            # The regression driver, test list, timeouts and CI code must all
+            # be the versions already checked in on the dispatch parent.
+            $allowed = @('native/src/NativeViewport.cpp','CHANGELOG.md','CHANGELOG.zh-CN.md','CHANGELOG.ja.md')
+            if (Compare-Object -CaseSensitive $allowed $delta) { throw 'Unexpected viewport candidate' }
+          } elseif ($driver -cnotin $delta) { throw 'Missing regression driver change' }
           if ($LASTEXITCODE -or (git rev-parse HEAD).Trim() -cne $env:SOURCE -or
               (git rev-parse 'HEAD^{tree}').Trim() -cne $env:TREE -or (git rev-parse 'HEAD^').Trim() -cne $env:GITHUB_SHA -or
-              (git rev-parse "HEAD:$driver").Trim() -cne $env:DRIVER -or $driver -cnotin $delta -or
+              (git rev-parse "HEAD:$driver").Trim() -cne $env:DRIVER -or
               ($env:MODE -ceq 'candidate' -and 'native/src/NativeViewport.cpp' -cnotin $delta) -or
               @($delta | Where-Object { $_ -cnotin $allowed }).Count -or @(git status --porcelain).Count) { throw 'Unexpected edit scope' }
           foreach ($path in $delta) {
@@ -108,6 +120,7 @@ jobs:
           (Get-FileHash -LiteralPath "$root/build/Release/Gaussian Scene Workbench.exe" -Algorithm SHA256).Hash |
             Set-Content "$root/evidence/executable.sha256" -Encoding ascii
       - name: Exercise saved deletion, live Delete, undo and redo in the actual viewport
+        if: inputs.mode != 'coverage'
         shell: pwsh
         run: |
           ./scripts/setup_native_ci_display.ps1
@@ -146,9 +159,99 @@ jobs:
           "Verified $env:MODE for all three source kinds" | Write-Host
           exit 0
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: always() && inputs.mode != 'coverage'
         with:
           name: edited-bounds-${{ inputs.mode }}-${{ github.run_id }}
           path: edit-bounds-qa/evidence/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Run the unchanged viewport shard on the proposed build
+        if: inputs.mode == 'coverage'
+        shell: pwsh
+        env:
+          PY: ${{ steps.python.outputs.python-path }}
+          GSW_SMOKE_OUTPUT_DIR: ${{ github.workspace }}/native/acceptance-artifact
+          GSW_COORDINATE_SCENE_SCREENSHOT_DIR: ${{ github.workspace }}/native/acceptance-artifact/coordinates
+          GSW_RESOURCE_HUD_CAPTURE_PATH: ${{ github.workspace }}/native/acceptance-artifact/resource-hud.png
+          GSW_LANGUAGE_SCREENSHOT_DIR: ${{ github.workspace }}/native/acceptance-artifact/languages
+          GSW_BLENDER_VIEWPORT_EVIDENCE: ${{ github.workspace }}/native/acceptance-artifact/blender-navigation
+        run: |
+          $root = $env:GSW_BOUNDS_QA
+          cmake --build "$root/build" --config Release --parallel --target gsw_blender_view_navigation_tests gsw_upload_drain_budget_tests gsw_training_telemetry_tests gsw_process_output_fixture gsw_native_tests gsw_geometry_product_tests gsw_initialization_editor_ui_tests gsw_initialization_dialog_ui_tests gsw_mesh_geometry_dialog_ui_tests gsw_native_viewport_locale_tests gsw_training_batch_ui_tests gsw_training_preset_ui_tests gsw_training_request_store_tests gsw_navigation_gizmo_tests gsw_workspace_scene_format_tests
+          if ($LASTEXITCODE) { throw 'Viewport support build failed' }
+          ./scripts/setup_native_ci_display.ps1
+          ./scripts/setup_native_ci_graphics.ps1
+          & $env:PY -I -B scripts/native_viewport_shards.py run --build "$root/build" --shard $env:SHARD `
+            --output "$root/evidence/proof" --log "$root/evidence/viewport.log"
+          if ($LASTEXITCODE) { throw 'Actual viewport shard failed' }
+      - name: Verify large Gaussian and sparse reference selection separately
+        if: inputs.mode == 'coverage' && matrix.shard == 3
+        shell: pwsh
+        env:
+          GSW_SMOKE_OUTPUT_DIR: ${{ github.workspace }}/native/acceptance-artifact
+        run: |
+          $root = $env:GSW_BOUNDS_QA
+          $extra = @('native_gaussian_click_visibility','native_training_isolation')
+          ctest --test-dir "$root/build" -C Release --no-tests=error --output-on-failure `
+            --output-log "$root/evidence/extra.log" --output-junit "$root/evidence/extra.xml" `
+            -R ('^(' + ($extra -join '|') + ')$')
+          if ($LASTEXITCODE) { throw 'Additional selection regression failed' }
+          [xml]$report = Get-Content "$root/evidence/extra.xml" -Raw -Encoding utf8
+          $cases = $report.SelectNodes('/testsuite/testcase')
+          if ($cases.Count -ne 2 -or (Compare-Object -CaseSensitive $extra @($cases | ForEach-Object { $_.GetAttribute('name') })) -or
+              $report.SelectNodes('/testsuite/testcase[@status!="run" or failure or error or skipped]').Count) {
+            throw 'Expected two executed additional selection cases'
+          }
+      - uses: actions/upload-artifact@v7
+        if: always() && inputs.mode == 'coverage'
+        with:
+          name: edit-viewport-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: edit-bounds-qa/evidence/
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v7
+        if: always() && inputs.mode == 'coverage'
+        with:
+          name: edit-frames-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: |
+            edit-bounds-qa/build/Testing/Temporary/LastTest.log
+            native/acceptance-artifact/scene-visibility-*/
+          if-no-files-found: error
+          retention-days: 14
+
+  coverage:
+    if: inputs.mode == 'coverage'
+    needs: viewport
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: edit-viewport-${{ github.run_attempt }}-*
+          path: received
+          digest-mismatch: error
+      - name: Bind all three shards to the candidate and verify the original 65 cases
+        env:
+          SOURCE: ${{ inputs.source }}
+          TREE: ${{ inputs.tree }}
+          DRIVER: ${{ inputs.driver }}
+        run: |
+          set -euo pipefail
+          mkdir shards
+          for i in 1 2 3; do
+            d="received/edit-viewport-$GITHUB_RUN_ATTEMPT-$i"
+            jq -e '.source==env.SOURCE and .tree==env.TREE and .driver==env.DRIVER and .mode=="coverage" and .base==env.GITHUB_SHA and .run==env.GITHUB_RUN_ID' "$d/source.json"
+            cp -r "$d/proof" "shards/native-viewport-shard-$GITHUB_RUN_ATTEMPT-$i"
+          done
+          # Native shard bindings name the dispatch commit. Preserve it alongside
+          # the actual candidate instead of rewriting the workflow identity.
+          python3 -I -B scripts/native_viewport_shards.py verify --evidence shards --output viewport-coverage.json
+          jq -s '{workflow:.[0],candidate:.[1]}' viewport-coverage.json "received/edit-viewport-$GITHUB_RUN_ATTEMPT-1/source.json" > candidate-coverage.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: edit-coverage-${{ github.run_id }}
+          path: candidate-coverage.json
           if-no-files-found: error
           retention-days: 14
