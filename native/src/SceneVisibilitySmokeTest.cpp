@@ -132,13 +132,13 @@ QTreeWidgetItem *sceneItem(QTreeWidget *tree, const QString &id) {
   return nullptr;
 }
 
-bool fixture(const QString &path, int kind) {
+bool fixture(const QString &path, int kind, bool outliers = false) {
   QFile file(path);
   if (!file.open(QIODevice::WriteOnly)) return false;
   const bool gaussian = kind >= 2;
   const bool mesh = kind == 1;
   QByteArray ply = "ply\nformat ascii 1.0\nelement vertex ";
-  ply += mesh ? "4\n" : "2401\n";
+  ply += mesh ? "4\n" : outliers ? "2403\n" : "2401\n";
   ply += "property float x\nproperty float y\nproperty float z\n";
   if (gaussian) {
     ply += "property float f_dc_0\nproperty float f_dc_1\nproperty float f_dc_2\nproperty float opacity\nproperty float scale_0\nproperty float scale_1\n";
@@ -165,6 +165,10 @@ bool fixture(const QString &path, int kind) {
   } else {
     for (int y = -24; y <= 24; ++y)
       for (int x = -24; x <= 24; ++x) ply += vertex(x / 32.0F, y / 32.0F);
+    if (outliers) {
+      ply += vertex(-2.25F, -2.25F);
+      ply += vertex(2.25F, 2.25F);
+    }
   }
   return file.write(ply) == ply.size();
 }
@@ -1891,6 +1895,117 @@ bool runLastVisibleEyeRegression(MainWindow &window) {
 }
 }
 
+// Run on the four-model top view. The models occupy a horizontal strip in
+// the middle; the upper quarter is empty and outside both gizmos.
+static bool blankCanvasSelection(NativeViewport &view, const WorkspaceDocument &document) {
+  const QPoint start(view.width() / 4, view.height() / 4);
+  const QPoint end = start + QPoint(QApplication::startDragDistance() + 24, 12);
+  const auto send = [&](QEvent::Type type, const QPoint &position) {
+    QMouseEvent event(type, position, view.mapToGlobal(position),
+                      type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton,
+                      type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&view, &event);
+  };
+  const auto active = view.activeSceneId();
+  if (view.selectedModelCount() != 4) return false;
+  qsizetype selectedPoints = 0;
+  const auto pointState = QObject::connect(&view, &NativeViewport::editStateChanged, &view,
+      [&](qsizetype count) { selectedPoints = count; });
+  const auto disconnect = qScopeGuard([&] { QObject::disconnect(pointState); });
+  for (bool single : {false, true}) {
+    if (single && !view.setSceneSelection({active}, active)) return false;
+    if (single) {
+      view.invertSelection();
+      if (selectedPoints == 0) return false;
+    }
+    const auto points = selectedPoints;
+    const auto ids = view.selectedSceneIds();
+    const auto scene = document.sceneCollectionJson();
+    const auto angles = view.viewOrbitAngles();
+    send(QEvent::MouseButtonPress, start);
+    const bool held = view.selectedSceneIds() == ids;
+    send(QEvent::MouseMove, end);
+    const bool orbited = view.viewOrbitAngles() != angles && view.selectedSceneIds() == ids;
+    send(QEvent::MouseMove, start);
+    send(QEvent::MouseButtonRelease, start);
+    if (!held || !orbited || selectedPoints != points || view.selectedSceneIds() != ids || view.activeSceneId() != active ||
+        view.modelTransformActive() || document.sceneCollectionJson() != scene) return false;
+  }
+  const auto angles = view.viewOrbitAngles();
+  send(QEvent::MouseButtonPress, start);
+  const QPoint jitter = start + QPoint(QApplication::startDragDistance() / 2, 0);
+  send(QEvent::MouseMove, jitter);
+  send(QEvent::MouseButtonRelease, jitter);
+  return !view.modelSelected() && view.selectedSceneIds().isEmpty() && selectedPoints == 0 &&
+         view.viewOrbitAngles() == angles;
+}
+
+// Top view of a square grid, with two distant samples at three times its
+// half-width. Only the corner marks should move, not the samples or camera.
+static bool tightSelectionFrames(MainWindow &window, NativeViewport &view, const QString &root) {
+  auto *toggle = window.findChild<QAction *>("tightSelectionBoundsAction");
+  if (!toggle || !toggle->isCheckable() || toggle->isChecked()) return false;
+  const auto restore = qScopeGuard([&] { toggle->setChecked(false); });
+  for (const int kind : {0, 2, 3}) {
+    SceneObject layer;
+    layer.id = QStringLiteral("bounds-%1").arg(kind);
+    layer.path = QDir(root).filePath(layer.id + ".ply");
+    if (!fixture(layer.path, kind, true)) return false;
+    const auto hash = sha256(layer.path);
+    layer.vertexCount = 2403;
+    layer.savedDeletion = QBitArray(2403);
+    layer.savedDeletion.setBit(2401);
+    layer.savedDeletion.setBit(2402);
+    view.setSceneObjects({layer}, layer.id);
+    if (!waitUntil([&] {
+          return view.hasEditableScene() && view.scenePath() == layer.path && view.renderedPointCount() == 2401;
+        })) return false;
+    view.undoEdit();
+    view.selectModel();
+    view.setAxisView(NavigationAxis::PositiveZ);
+    waitUntil([] { return false; }, 300);
+    if (view.renderedPointCount() != 2403 || !view.focusModel()) return false;
+    const auto target = view.viewTarget();
+    const auto distance = view.viewDistance();
+    const auto angles = view.viewOrbitAngles();
+    auto exportHash = [&](const QString &suffix) {
+      auto options = view.modelExportOptions();
+      options.destinationPath = QDir(root).filePath(layer.id + suffix + ".ply");
+      return exportModelFile(options).success ? sha256(options.destinationPath) : QByteArray();
+    };
+    const auto fullExport = exportHash("-full");
+    const QImage full = view.grabFramebuffer();
+    toggle->trigger();
+    const QImage tight = view.grabFramebuffer();
+    if (full.isNull() || full.size() != tight.size() || view.viewTarget() != target ||
+        view.viewDistance() != distance || view.viewOrbitAngles() != angles ||
+        view.renderedPointCount() != 2403 || !view.modelSelected() ||
+        fullExport.isEmpty() || exportHash("-tight") != fullExport) return false;
+
+    int outer = 0, inner = 0, sideMiddle = 0;
+    const int span = std::min(full.width(), full.height());
+    for (int y = 0; y < full.height(); ++y) {
+      for (int x = 0; x < full.width(); ++x) {
+        const int dx = std::abs(x - full.width()/2), dy = std::abs(y - full.height()/2);
+        const auto a = full.pixel(x,y), b = tight.pixel(x,y);
+        if (std::max({std::abs(qRed(a)-qRed(b)), std::abs(qGreen(a)-qGreen(b)),
+                      std::abs(qBlue(a)-qBlue(b))}) < 30) continue;
+        if (std::min(dx,dy) > span * .39) ++outer;
+        if (std::min(dx,dy) > span * .10 && std::max(dx,dy) < span * .20) ++inner;
+        if (dx > span * .40 && dx < span * .49 && dy < span * .10) ++sideMiddle;
+      }
+    }
+    qInfo() << "TIGHT_SELECTION_FRAME" << kind << "outer/inner/side" << outer << inner << sideMiddle;
+    if (outer < 20 || inner < 20 || sideMiddle != 0) return false;
+    view.redoEdit();
+    toggle->trigger();
+    if (view.renderedPointCount() != 2401 || view.modelExportOptions().deletedVertices != layer.savedDeletion ||
+        sha256(layer.path) != hash) return false;
+  }
+  view.setSceneObjects({}, {});
+  return true;
+}
+
 bool runSceneVisibilitySmokeTest(MainWindow &window) {
   if (qEnvironmentVariable("GSW_RENDER_DIAGNOSTICS_SMOKE") == QStringLiteral("1")) return runRenderDiagnosticsSmoke(window);
   if (qEnvironmentVariable("GSW_MULTI_GAUSSIAN_ISOLATION") == QStringLiteral("1")) return runMixedGaussianIsolation(window);
@@ -1942,6 +2057,12 @@ bool runSceneVisibilitySmokeTest(MainWindow &window) {
   waitUntil([&] { return false; }, 400);
   viewport->selectAllModels();
   if (!check(viewport->focusModel(), "fit imported models")) return false;
+  if (!check(blankCanvasSelection(*viewport, *document),
+             "blank drag orbits without losing single/multiple selection; blank click clears it")) return false;
+  viewport->setAxisView(NavigationAxis::PositiveZ);
+  waitUntil([&] { return false; }, 400);
+  viewport->selectAllModels();
+  if (!check(viewport->focusModel(), "restore fitted top view after the orbit check")) return false;
   viewport->clearSelection();
   if (!check(document->setSceneObjectVisibility(ids, false), "capture geometry-free selection reference")) return false;
   const QImage emptyFrame = viewport->grabFramebuffer();
@@ -2297,6 +2418,8 @@ bool runSceneVisibilitySmokeTest(MainWindow &window) {
   }
   document->createUntitled(temporary.path(), "Empty", &error);
   if (!sourceUiChecks) return false;
+  if (!check(tightSelectionFrames(window, *viewport, temporary.path()),
+             "point/3DGS/2DGS tight frames only change the overlay, preserving exports and crop history")) return false;
   qInfo() << "SCENE_VISIBILITY PASS: real point/mesh/3DGS/2DGS render suppression, eye picking isolation, batch hide/show/isolate, live trilingual labels, save/reopen, unchanged sources and transforms";
   return true;
 }

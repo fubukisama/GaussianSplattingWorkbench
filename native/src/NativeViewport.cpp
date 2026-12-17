@@ -1608,6 +1608,7 @@ QStringList NativeViewport::selectedSceneIds() const {
 }
 
 void NativeViewport::notifySceneSelection() {
+  mBlankClickPending = false;
   emit sceneSelectionChanged(selectedSceneIds(), mScene->id);
 }
 
@@ -2933,6 +2934,12 @@ void NativeViewport::setShowObservationTrackball(const bool visible) {
   update();
 }
 
+void NativeViewport::setTightSelectionBounds(bool enabled) {
+  if (mTightSelectionBounds == enabled) return;
+  mTightSelectionBounds = enabled;
+  update();
+}
+
 bool NativeViewport::observationTrackballVisible() const {
   const auto displayed = displayedSceneStates();
   const bool collectionAvailable = visibleModelAvailable() ||
@@ -3125,6 +3132,7 @@ void NativeViewport::drawObservationTrackball(QPainter &painter) {
 }
 
 void NativeViewport::setInteractionMode(const InteractionMode mode) {
+  mBlankClickPending = false;
   mObservationDragActive = false;
   if (mEditToolsLocked && mode != InteractionMode::Inspect) return;
   if (isTrimInteractionMode(mode) && mSelectedSceneIds.size() > 1) return;
@@ -4482,6 +4490,10 @@ void NativeViewport::monitorRefreshWindow() {
 }
 
 bool NativeViewport::eventFilter(QObject *watched, QEvent *event) {
+  if (watched == mRefreshPolicyWindow && event->type() == QEvent::WindowDeactivate && mBlankClickPending) {
+    mBlankClickPending = false;
+    mPressedButtons = Qt::NoButton;
+  }
   if (watched == mRefreshPolicyWindow &&
       (event->type() == QEvent::WindowStateChange || event->type() == QEvent::Hide ||
        event->type() == QEvent::Show)) {
@@ -7744,6 +7756,7 @@ void NativeViewport::mouseDoubleClickEvent(QMouseEvent *event) {
 }
 
 void NativeViewport::mousePressEvent(QMouseEvent *event) {
+  mBlankClickPending = false;
   mPointerPosition = event->position();
   if (mModelDragActive) {
     if (event->button() == Qt::LeftButton) {
@@ -7870,7 +7883,11 @@ void NativeViewport::mousePressEvent(QMouseEvent *event) {
       event->accept();
       return;
     }
-    if (!toggle && !extend && mModelSelected) clearSelection();
+    // An empty press can still become an orbit. Do not transiently clear
+    // the model, the tree selection or selected points while deciding.
+    mBlankClickPending = event->modifiers() == Qt::NoModifier &&
+        event->buttons() == Qt::LeftButton &&
+        (mModelSelected || mScene->mEditModel.selectedCount() > 0);
   }
 
   if (mEditToolsLocked && mMode == InteractionMode::Inspect &&
@@ -7916,6 +7933,17 @@ void NativeViewport::mousePressEvent(QMouseEvent *event) {
 
 void NativeViewport::mouseMoveEvent(QMouseEvent *event) {
   mPointerPosition = event->position();
+  if (mBlankClickPending) {
+    // Keep the press position until the threshold is crossed, so the
+    // first orbit delta includes the whole drag, including small moves.
+    if (event->buttons() == Qt::LeftButton && event->modifiers() == Qt::NoModifier &&
+        (event->position().toPoint() - mLastMousePosition).manhattanLength() < std::max(1, QApplication::startDragDistance())) {
+      event->accept();
+      return;
+    }
+    if (event->buttons() == Qt::NoButton) mPressedButtons = Qt::NoButton;
+    mBlankClickPending = false;
+  }
   if (mCameraCardPress >= 0) {
     if (event->buttons() == Qt::LeftButton && event->modifiers() == Qt::NoModifier &&
         (event->position() - mCameraCardPressPosition).manhattanLength() < QApplication::startDragDistance()) {
@@ -8041,6 +8069,13 @@ void NativeViewport::mouseMoveEvent(QMouseEvent *event) {
 }
 
 void NativeViewport::mouseReleaseEvent(QMouseEvent *event) {
+  if (std::exchange(mBlankClickPending, false) && event->button() == Qt::LeftButton &&
+      event->buttons() == Qt::NoButton && event->modifiers() == Qt::NoModifier &&
+      mPressedButtons == Qt::LeftButton && mMode == InteractionMode::Inspect &&
+      !mEditToolsLocked && !mModelDragActive &&
+      (event->position().toPoint() - mLastMousePosition).manhattanLength() < std::max(1, QApplication::startDragDistance())) {
+    clearSelection();
+  }
   if (event->button() == Qt::LeftButton && mCameraCardPress >= 0) {
     const auto index = std::exchange(mCameraCardPress, qsizetype(-1));
     if (mEditToolsLocked && mMode == InteractionMode::Inspect && event->modifiers() == Qt::NoModifier &&
@@ -8108,6 +8143,7 @@ void NativeViewport::mouseReleaseEvent(QMouseEvent *event) {
 }
 
 void NativeViewport::wheelEvent(QWheelEvent *event) {
+  mBlankClickPending = false;
   if (event->modifiers() == Qt::ShiftModifier && mShowCameras && mScene->visible && camerasAvailable()) {
     // Some platforms report a horizontal delta when Shift is held. Accumulate
     // fractional touchpad steps; do not change the orbit, zoom or source view.
@@ -8827,6 +8863,7 @@ QMatrix4x4 NativeViewport::modelMatrix() const {
 
 void NativeViewport::SceneState::refreshRetainedBounds() {
   retainedBounds.reset();
+  tightOutline.reset();
   // Cache changes only at deletion/reload boundaries. Camera motion, ordinary
   // selection highlighting and render-mode changes never rescan the source.
   if (mPreviewOnlyScene && !mHasMesh && !savedProjectDeletion.isEmpty() &&
@@ -8864,6 +8901,63 @@ NativeViewport::SceneState::Bounds NativeViewport::SceneState::localBounds() con
     return {mSceneCoordinates.localMinimum(), mSceneCoordinates.localMaximum()};
   const QVector3D radius(mSceneRadius, mSceneRadius, mSceneRadius);
   return {mSceneCenter - radius, mSceneCenter + radius};
+}
+
+NativeViewport::SceneState::Bounds NativeViewport::SceneState::selectionOutline(bool tight) {
+  // Purely a paint choice. Never use the camera-dependent visible pages or
+  // change the full bounds used for framing, picking, pivots and export.
+  const auto full = localBounds();
+  if (!tight || mPreviewOnlyScene || mSourcePositions.size() < 100) return full;
+  if (tightOutline) return *tightOutline;
+
+  const auto &deleted = mEditModel.deletedBits();
+  const auto &positions = std::as_const(mSourcePositions);
+  const auto removed = mEditModel.deletedCount();
+  const auto count = positions.size() - removed;
+  if (count < 100 || (removed && deleted.size() != positions.size())) return full;
+
+  // Deterministic equal-rank samples of surviving records. With no deletions
+  // the first frame touches at most 64K centers, regardless of model size.
+  const qsizetype samples = std::min<qsizetype>(count, 65536);
+  std::array<QVector<float>, 3> axes;
+  for (auto &axis : axes) axis.reserve(samples);
+  qsizetype cursor = 0, nextRetained = 0;
+  for (qsizetype i = 0; i < samples; ++i) {
+    const auto rank = (2 * i + 1) * count / (2 * samples);
+    if (!removed) {
+      cursor = rank;
+    } else {
+      while (cursor < positions.size()) {
+        if (!deleted.testBit(cursor)) {
+          if (nextRetained == rank) break;
+          ++nextRetained;
+        }
+        ++cursor;
+      }
+      ++nextRetained;
+    }
+    if (cursor >= positions.size()) break;
+    const auto &point = positions.at(cursor++);
+    if (!std::isfinite(point.x) || !std::isfinite(point.y) || !std::isfinite(point.z)) continue;
+    axes[0].append(point.x);
+    axes[1].append(point.y);
+    axes[2].append(point.z);
+  }
+  tightOutline = full;
+  const qsizetype trim = axes[0].size() / 100;
+  if (!trim) return full;
+  Bounds result;
+  for (int axis = 0; axis < 3; ++axis) {
+    auto &values = axes[axis];
+    const auto low = values.begin() + trim;
+    const auto high = values.end() - trim - 1;
+    std::nth_element(values.begin(), low, values.end());
+    std::nth_element(low + 1, high, values.end());
+    result.minimum[axis] = *low;
+    result.maximum[axis] = *high;
+  }
+  if (result.minimum != result.maximum) tightOutline = result;
+  return *tightOutline;
 }
 
 float NativeViewport::SceneState::editRadius() const {
@@ -10120,7 +10214,7 @@ void appendBoundEdge(QVector<ReferenceAxisVertex> &vertices, const ProjectedBoun
     if (inner > 0) band(-inner, inner, alpha, alpha);
     band(inner, outer, alpha, 0);
   };
-  if (!light && !dragging) {
+  if (!dragging) {
     // A continuous ribbon can cover the outermost row of a flat scan or
     // tint the silhouette of a splat. Keep the side open between corners.
     const float cap = std::min(std::lerp(15.0F, 5.0F, compact), length * 0.16F);
@@ -10141,15 +10235,15 @@ void appendBoundEdge(QVector<ReferenceAxisVertex> &vertices, const ProjectedBoun
     // Recess the three back-facing edges. Dashes are uniform after projection.
     const float pitch = std::max(9.0F, length / 160.0F);
     for (float at = 0; at < length; at += pitch)
-      stroke(at, std::min(at + pitch * 0.54F, length), ink, dragging ? 0.52F : 0.37F, 1.0F);
+      stroke(at, std::min(at + pitch * 0.54F, length), ink, 0.52F, 1.0F);
     return;
   }
-  // Give continuous depth cues during a transform and retain the light style.
+  // Both themes use the same continuous depth cues during a transform.
   const float cap = std::min(std::lerp(12.0F, 5.0F, compact), length * 0.18F);
-  const float width = dragging ? std::lerp(1.6F, 1.25F, compact) : 1.15F;
+  const float width = std::lerp(1.6F, 1.25F, compact);
   const float capWidth = width + std::lerp(1.15F, 0.55F, compact);
   stroke(0, length, rim, std::lerp(0.48F, 0.28F, compact), width + 1.6F);
-  stroke(0, length, ink, dragging ? 0.9F : 0.68F, width);
+  stroke(0, length, ink, 0.9F, width);
   if (length > 7.0F) {
     if (edge.firstCorner) stroke(0, cap, accent, 0.98F, capWidth);
     if (edge.lastCorner) stroke(length - cap, length, accent, 0.98F, capWidth);
@@ -10162,7 +10256,7 @@ void NativeViewport::drawDepthAwareModelBounds(const QMatrix4x4 &modelViewProjec
       !mDepthOverlayShaderReady || !mDepthOverlayProgram || !mDepthOverlayProgram->isLinked() ||
       !mDepthOverlayBuffer.isCreated() || !mDepthOverlayVertexArray.isCreated()) return;
 
-  const auto [low, high] = mScene->localBounds();
+  const auto [low, high] = mScene->selectionOutline(mTightSelectionBounds);
   bool invertible = false;
   const auto inverse = modelMatrix().inverted(&invertible);
   if (!invertible) return;
@@ -10184,7 +10278,7 @@ void NativeViewport::drawDepthAwareModelBounds(const QMatrix4x4 &modelViewProjec
   QVector<DepthOverlayVertex> vertices;
   vertices.reserve(2048);
   const bool light = lightViewport();
-  const float compact = light ? 0.0F : compactBoundWeight(clips, size());
+  const float compact = compactBoundWeight(clips, size());
   for (const bool front : {false, true}) {
     for (int corner = 0; corner < 8; ++corner) {
       if (corner & collapsed) continue; // Flat scans have only four distinct sides.

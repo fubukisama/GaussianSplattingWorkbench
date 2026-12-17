@@ -243,6 +243,13 @@ The unframed captions retain translated scene/task information. These changes
 only redraw presentation; they do not rebuild the camera, model or worker.
 Blender's separate 3D cursor is not added as a coordinate-origin marker.
 
+**Tight Selection Bounds / 紧致包围盒 / 選択枠を絞り込む** is an opt-in
+outline preference (`view/tightSelectionBounds`), not a crop. The viewport
+estimates the central 98% of retained point centers per local axis, using at
+most 65,536 source-order samples. With fewer than 100 valid samples or only a
+paged preview, it draws the full box. Neither selection, camera framing,
+transform pivots nor exports use these trimmed display limits.
+
 中文：Blender 风格视口的“透视／正交”、独立投影按钮和轴向导航提示均随语言即时更新，
 不把所有正交视图误称为等轴视图，也不把三维游标当作坐标原点或编辑手柄。
 

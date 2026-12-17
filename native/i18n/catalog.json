@@ -1,4 +1,14 @@
 {
+  "紧致包围盒": {
+    "zh_CN": "紧致包围盒",
+    "en_US": "Tight Selection Bounds",
+    "ja_JP": "選択枠を絞り込む"
+  },
+  "仅缩紧选框，不裁剪模型。按各轴约 1%～99% 的点中心范围显示。\n不足 100 个点或仅有预览时使用完整框。": {
+    "zh_CN": "仅缩紧选框，不裁剪模型。按各轴约 1%～99% 的点中心范围显示。\n不足 100 个点或仅有预览时使用完整框。",
+    "en_US": "Fit the outline to roughly the 1st–99th percentiles of point centers per axis. No cropping.\nUse full bounds for fewer than 100 points or preview-only data.",
+    "ja_JP": "各軸の点の中心位置の約 1%～99% に選択枠を絞ります。モデルは切り抜きません。\n100 点未満またはプレビューのみの場合は全体を囲みます。"
+  },
   "自由环绕": {"zh_CN":"自由环绕","en_US":"Free Orbit","ja_JP":"自由回転"},
   "左键拖动可连续环绕 360°\nAlt+左键拖动弧线按轴旋转": {"zh_CN":"左键拖动可连续环绕 360°\nAlt+左键拖动弧线按轴旋转","en_US":"Left-drag to orbit through 360°\nAlt+left-drag an arc to rotate on its axis","ja_JP":"左ドラッグで 360° 回転\nAlt+左ドラッグで円弧に沿って軸回転"},
   "照片贴合与背景延展": {"zh_CN":"照片贴合与背景延展","en_US":"Fit Photo with Surroundings","ja_JP":"写真と周辺を表面に合わせる"},

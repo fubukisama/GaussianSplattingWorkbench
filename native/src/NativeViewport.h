@@ -171,6 +171,7 @@ public:
   [[nodiscard]] bool editToolsLocked() const { return mEditToolsLocked; }
   void setShowObservationTrackball(bool visible);
   [[nodiscard]] bool observationTrackballVisible() const;
+  void setTightSelectionBounds(bool enabled);
   void setZoomToCursorEnabled(bool enabled) { mZoomToCursorEnabled = enabled; }
   [[nodiscard]] bool zoomToCursorEnabled() const { return mZoomToCursorEnabled; }
   [[nodiscard]] bool centerObservationAt(const QPointF &position);
@@ -498,7 +499,9 @@ private:
     // Display/edit bounds only. mSceneCenter and mSceneCoordinates remain
     // the original transform, registration, grid and export reference.
     std::optional<Bounds> retainedBounds;
+    std::optional<Bounds> tightOutline;
     void refreshRetainedBounds();
+    [[nodiscard]] Bounds selectionOutline(bool tight);
     [[nodiscard]] bool emptyAfterTrim() const {
       return mEditModel.deletedCount() > 0 && !retainedBounds;
     }
@@ -970,6 +973,7 @@ private:
   InteractionMode mMode = InteractionMode::Inspect;
   QPoint mLastMousePosition;
   Qt::MouseButtons mPressedButtons = Qt::NoButton;
+  bool mBlankClickPending = false;
   QPointF mSelectionStart;
   QPointF mSelectionCurrent;
   QPolygonF mSelectionPath;
@@ -977,6 +981,7 @@ private:
   qreal mBrushRadius = 32.0;
   bool mSelectionGestureActive = false;
   bool mModelSelected = false;
+  bool mTightSelectionBounds = false;
   bool mEditToolsLocked = false;
   bool mShowObservationTrackball = true;
   bool mObservationDragActive = false;

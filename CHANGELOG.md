@@ -22,6 +22,13 @@ separate claims.
 
 ## 2026-12-17
 
+- **Selection and orbit (implemented).** In edit mode, drag from empty space to orbit
+  without clearing selected models or points. A plain click on empty space clears the
+  selection. Both themes use open corner marks at rest and full edges during transforms.
+  **View → Tight Selection Bounds** is optional and remembered. It estimates the middle
+  98% of retained point centers per local axis. Small or preview-only data keeps full
+  bounds. The display option never crops data or changes picking, pivots or exports.
+
 - **Edit History:** Undo and redo point deletions, moves, rotations and scales in
   commit order regardless of the current tool. Hover to preview the next step or
   open Edit History under Edit or View to jump to a step. A new edit clears later

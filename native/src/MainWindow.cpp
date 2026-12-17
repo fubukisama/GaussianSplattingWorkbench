@@ -2433,6 +2433,19 @@ void MainWindow::createMenus() {
   viewMenu->addSeparator();
   viewMenu->addAction(mLockEditToolsAction);
   viewMenu->addAction(mObservationTrackballAction);
+  auto *tightBounds = AppLanguage::text(viewMenu->addAction(QString()),
+      AppLanguage::source("紧致包围盒"));
+  tightBounds->setObjectName(QStringLiteral("tightSelectionBoundsAction"));
+  setWorkbenchActionIcon(tightBounds, WorkbenchIconId::FitView, palette());
+  tightBounds->setCheckable(true);
+  tightBounds->setChecked(QSettings().value(QStringLiteral("view/tightSelectionBounds"), false).toBool());
+  AppLanguage::bind(tightBounds, "toolTip", AppLanguage::source(
+      "仅缩紧选框，不裁剪模型。按各轴约 1%～99% 的点中心范围显示。\n不足 100 个点或仅有预览时使用完整框。"));
+  mViewport->setTightSelectionBounds(tightBounds->isChecked());
+  connect(tightBounds, &QAction::toggled, this, [this](bool enabled) {
+    mViewport->setTightSelectionBounds(enabled);
+    QSettings().setValue(QStringLiteral("view/tightSelectionBounds"), enabled);
+  });
   auto *zoomToCursorAction = AppLanguage::text(viewMenu->addAction(QString()),
       AppLanguage::source("缩放到光标"));
   zoomToCursorAction->setObjectName(QStringLiteral("zoomToCursorAction"));
