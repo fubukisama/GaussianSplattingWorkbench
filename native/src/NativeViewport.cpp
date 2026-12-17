@@ -9949,10 +9949,29 @@ std::optional<ProjectedBoundEdge> clipBoundEdge(const QVector4D &a, const QVecto
                             enter == 0.0, leave == 1.0};
 }
 
+// Use one weight for the whole box. Measuring unclipped corners keeps the
+// strokes stable when a large selection pans across the viewport boundary.
+float compactBoundWeight(const std::array<QVector4D, 8> &clips, const QSize &viewport) {
+  float left = std::numeric_limits<float>::max(), bottom = left;
+  float right = -left, top = -bottom;
+  for (const auto &clip : clips) {
+    if (clip.w() <= 1.0e-7F) return 0.0F;
+    const auto p = clip.toVector2DAffine();
+    if (!std::isfinite(p.x()) || !std::isfinite(p.y())) return 0.0F;
+    left = std::min(left, p.x());
+    right = std::max(right, p.x());
+    bottom = std::min(bottom, p.y());
+    top = std::max(top, p.y());
+  }
+  const float span = 0.5F * std::max((right - left) * viewport.width(),
+                                    (top - bottom) * viewport.height());
+  return std::clamp((256.0F - span) / 128.0F, 0.0F, 1.0F);
+}
+
 // Render feathered ribbons instead of implementation-dependent wide GL lines.
 // Width and corner accents remain legible on a dense grid and at high DPI.
 void appendBoundEdge(QVector<ReferenceAxisVertex> &vertices, const ProjectedBoundEdge &edge,
-                     const QSize &viewport, bool front, bool light, bool dragging) {
+                     const QSize &viewport, bool front, bool light, bool dragging, float compact) {
   const QVector3D delta = edge.last - edge.first;
   const float dx = delta.x() * viewport.width() * 0.5F;
   const float dy = delta.y() * viewport.height() * 0.5F;
@@ -9982,6 +10001,23 @@ void appendBoundEdge(QVector<ReferenceAxisVertex> &vertices, const ProjectedBoun
     if (inner > 0) band(-inner, inner, alpha, alpha);
     band(inner, outer, alpha, 0);
   };
+  if (!light && !dragging) {
+    // A continuous ribbon can cover the outermost row of a flat scan or
+    // tint the silhouette of a splat. Keep the side open between corners.
+    const float cap = std::min(std::lerp(15.0F, 5.0F, compact), length * 0.16F);
+    const float width = front ? std::lerp(1.35F, 1.0F, compact) : 0.9F;
+    const auto mark = [&](float from, float to) {
+      if (front) stroke(from, to, rim, 0.34F, width + 1.1F);
+      stroke(from, to, front ? accent : ink, front ? 0.88F : 0.40F, width);
+    };
+    if (edge.firstCorner) mark(0, cap);
+    if (edge.lastCorner) mark(length - cap, length);
+    // Both corners are outside the viewport. Indicate the intersecting
+    // side without inventing a corner at either clipping boundary.
+    if (!edge.firstCorner && !edge.lastCorner)
+      stroke(0, length, ink, front ? 0.35F : 0.2F, 0.9F);
+    return;
+  }
   if (!front) {
     // Recess the three back-facing edges. Dashes are uniform after projection.
     const float pitch = std::max(9.0F, length / 160.0F);
@@ -9989,13 +10025,15 @@ void appendBoundEdge(QVector<ReferenceAxisVertex> &vertices, const ProjectedBoun
       stroke(at, std::min(at + pitch * 0.54F, length), ink, dragging ? 0.52F : 0.37F, 1.0F);
     return;
   }
-  const float cap = std::min(12.0F, length * 0.18F);
-  const float width = dragging ? 1.6F : 1.15F;
-  stroke(0, length, rim, 0.48F, width + 1.6F);
+  // Give continuous depth cues during a transform and retain the light style.
+  const float cap = std::min(std::lerp(12.0F, 5.0F, compact), length * 0.18F);
+  const float width = dragging ? std::lerp(1.6F, 1.25F, compact) : 1.15F;
+  const float capWidth = width + std::lerp(1.15F, 0.55F, compact);
+  stroke(0, length, rim, std::lerp(0.48F, 0.28F, compact), width + 1.6F);
   stroke(0, length, ink, dragging ? 0.9F : 0.68F, width);
   if (length > 7.0F) {
-    if (edge.firstCorner) stroke(0, cap, accent, 0.98F, width + 1.15F);
-    if (edge.lastCorner) stroke(length - cap, length, accent, 0.98F, width + 1.15F);
+    if (edge.firstCorner) stroke(0, cap, accent, 0.98F, capWidth);
+    if (edge.lastCorner) stroke(length - cap, length, accent, 0.98F, capWidth);
   }
 }
 } // namespace
@@ -10027,6 +10065,7 @@ void NativeViewport::drawDepthAwareModelBounds(const QMatrix4x4 &modelViewProjec
   QVector<DepthOverlayVertex> vertices;
   vertices.reserve(2048);
   const bool light = lightViewport();
+  const float compact = light ? 0.0F : compactBoundWeight(clips, size());
   for (const bool front : {false, true}) {
     for (int corner = 0; corner < 8; ++corner) {
       if (corner & collapsed) continue; // Flat scans have only four distinct sides.
@@ -10037,7 +10076,7 @@ void NativeViewport::drawDepthAwareModelBounds(const QMatrix4x4 &modelViewProjec
             (((~corner & nearLow) | (corner & nearHigh)) & adjacent) != 0;
         if (facing != front) continue;
         const auto edge = clipBoundEdge(clips[corner], clips[corner | bit]);
-        if (edge) appendBoundEdge(vertices, *edge, size(), front, light, mModelDragActive);
+        if (edge) appendBoundEdge(vertices, *edge, size(), front, light, mModelDragActive, compact);
       }
     }
   }

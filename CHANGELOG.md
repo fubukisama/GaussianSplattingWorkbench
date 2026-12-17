@@ -20,6 +20,14 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-17
+
+- **Dark viewport:** At rest, the selection box highlights the actual corners
+  and leaves the edges open to keep sparse points and Gaussian silhouettes visible.
+  Dragging shows the full outline, with finer strokes on small selections.
+  Light mode, model geometry, selection and project files are unchanged.
+  [Original edit bounds](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/b4d609b07e93ba645b76a12ba2fae807d03355f9)
+
 ## 2026-12-16
 
 - **The edit box follows the remaining model.** Deleting points, undoing,
