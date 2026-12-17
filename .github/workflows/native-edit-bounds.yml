@@ -7,7 +7,7 @@ on:
     inputs:
       mode:
         type: choice
-        options: [witness, candidate, coverage]
+        options: [witness, candidate, coverage, history-red, history]
         required: true
       source:
         description: Immutable proposed commit directly on top of main
@@ -33,7 +33,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(inputs.mode == 'coverage' && '[1,2,3]' || '[0]') }}
+        shard: ${{ fromJSON((inputs.mode == 'coverage' || inputs.mode == 'history') && '[1,2,3]' || '[0]') }}
     env:
       SHARD: ${{ matrix.shard }}
       MODE: ${{ inputs.mode }}
@@ -50,7 +50,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ($env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or $env:MODE -cnotin @('witness','candidate','coverage') -or
+          if ($env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or $env:MODE -cnotin @('witness','candidate','coverage','history-red','history') -or
               $env:SOURCE -cnotmatch '^[0-9a-f]{40}$' -or $env:TREE -cnotmatch '^[0-9a-f]{40}$' -or
               $env:DRIVER -cnotmatch '^[0-9a-f]{40}$') { throw 'Invalid hosted source identity' }
           $c = gh api "repos/$env:GITHUB_REPOSITORY/git/commits/$env:SOURCE" | ConvertFrom-Json
@@ -71,7 +71,14 @@ jobs:
           }
           $delta = @(git diff-tree --no-commit-id --name-only -r --no-renames HEAD)
           if ($LASTEXITCODE) { throw 'Cannot read proposed change' }
-          if ($env:MODE -ceq 'coverage') {
+          if ($env:MODE -ceq 'history') {
+            $required = @($driver,'native/src/NativeViewport.cpp','native/src/NativeViewport.h',
+              'native/src/MainWindow.cpp','native/i18n/catalog.json','CHANGELOG.md','CHANGELOG.zh-CN.md','CHANGELOG.ja.md')
+            $allowed = $required + @('native/src/MainWindow.h','native/src/SceneEditModel.cpp','native/src/SceneEditModel.h',
+              'native/src/MultiSceneSmokeTest.cpp','native/src/EditHistory.h','docs/LOCALIZATION.md',
+              'docs/MULTI_SCENE_IMPORT.md','docs/PORTABLE_PROJECTS.md')
+            if (@($required | Where-Object { $_ -cnotin $delta }).Count) { throw 'Incomplete history candidate' }
+          } elseif ($env:MODE -ceq 'coverage') {
             # The regression driver, test list, timeouts and CI code must all
             # be the versions already checked in on the dispatch parent.
             $allowed = @('native/src/NativeViewport.cpp','CHANGELOG.md','CHANGELOG.zh-CN.md','CHANGELOG.ja.md')
@@ -120,7 +127,7 @@ jobs:
           (Get-FileHash -LiteralPath "$root/build/Release/Gaussian Scene Workbench.exe" -Algorithm SHA256).Hash |
             Set-Content "$root/evidence/executable.sha256" -Encoding ascii
       - name: Exercise saved deletion, live Delete, undo and redo in the actual viewport
-        if: inputs.mode != 'coverage'
+        if: matrix.shard == 0
         shell: pwsh
         run: |
           ./scripts/setup_native_ci_display.ps1
@@ -140,7 +147,8 @@ jobs:
             throw 'Expected exactly the configured real-window case'
           }
           $observed = [regex]::Matches($text, '(?m)^\d+: EDIT_BOUNDS_(?:PASS|FAIL) [^\r\n]+').Value -join "`n"
-          if ($env:MODE -ceq 'witness') {
+          $red = $env:MODE -cin @('witness', 'history-red')
+          if ($red) {
             if ($rc -eq 0 -or $tests[0].GetAttribute('status') -cne 'fail' -or
                 $text -match 'Edit navigation FAIL:|\*\*\*Timeout|\*\*\*Exception' -or
                 ([regex]::Matches($observed, 'EDIT_BOUNDS_FAIL')).Count -ne 3) { throw 'Unexpected baseline result' }
@@ -149,9 +157,11 @@ jobs:
             throw 'Edited bounds regression failed'
           }
           foreach ($kind in @('points','3dgs','2dgs')) {
-            $marker = if ($env:MODE -ceq 'witness') { "EDIT_BOUNDS_FAIL $kind stale-retained-center" } else { "EDIT_BOUNDS_PASS $kind" }
+            $marker = if ($env:MODE -ceq 'history-red') { "EDIT_BOUNDS_FAIL $kind undo-rotation-before-delete" }
+                      elseif ($env:MODE -ceq 'witness') { "EDIT_BOUNDS_FAIL $kind stale-retained-center" }
+                      else { "EDIT_BOUNDS_PASS $kind" }
             if (!$observed.Contains($marker)) { throw "Expected actual behavior not observed: $marker" }
-            $stages = if ($env:MODE -ceq 'witness') { @('restored') } else { @('restored','light','dark') }
+            $stages = if ($red) { @('restored') } else { @('restored','light','dark') }
             foreach ($stage in $stages) {
               if (!(Test-Path -LiteralPath "$root/evidence/zh_CN-$kind-$stage.png" -PathType Leaf)) { throw 'No real capture' }
             }
@@ -159,14 +169,14 @@ jobs:
           "Verified $env:MODE for all three source kinds" | Write-Host
           exit 0
       - uses: actions/upload-artifact@v7
-        if: always() && inputs.mode != 'coverage'
+        if: always() && matrix.shard == 0
         with:
           name: edited-bounds-${{ inputs.mode }}-${{ github.run_id }}
           path: edit-bounds-qa/evidence/
           if-no-files-found: error
           retention-days: 14
       - name: Run the unchanged viewport shard on the proposed build
-        if: inputs.mode == 'coverage'
+        if: matrix.shard != 0
         shell: pwsh
         env:
           PY: ${{ steps.python.outputs.python-path }}
@@ -185,7 +195,7 @@ jobs:
             --output "$root/evidence/proof" --log "$root/evidence/viewport.log"
           if ($LASTEXITCODE) { throw 'Actual viewport shard failed' }
       - name: Verify large Gaussian and sparse reference selection separately
-        if: inputs.mode == 'coverage' && matrix.shard == 3
+        if: matrix.shard == 3
         shell: pwsh
         env:
           GSW_SMOKE_OUTPUT_DIR: ${{ github.workspace }}/native/acceptance-artifact
@@ -202,15 +212,27 @@ jobs:
               $report.SelectNodes('/testsuite/testcase[@status!="run" or failure or error or skipped]').Count) {
             throw 'Expected two executed additional selection cases'
           }
+      - name: Verify grouped history and switching the active object
+        if: inputs.mode == 'history' && matrix.shard == 1
+        shell: pwsh
+        run: |
+          $root = $env:GSW_BOUNDS_QA
+          ctest --test-dir "$root/build" -C Release --no-tests=error --output-on-failure `
+            --output-log "$root/evidence/group.log" --output-junit "$root/evidence/group.xml" -R '^native_multi_scene_import$'
+          if ($LASTEXITCODE) { throw 'Group history regression failed' }
+          [xml]$group = Get-Content "$root/evidence/group.xml" -Raw -Encoding utf8
+          if ($group.SelectNodes('/testsuite/testcase[@status="run" and @name="native_multi_scene_import"]').Count -ne 1) {
+            throw 'The actual group test must execute'
+          }
       - uses: actions/upload-artifact@v7
-        if: always() && inputs.mode == 'coverage'
+        if: always() && matrix.shard != 0
         with:
           name: edit-viewport-${{ github.run_attempt }}-${{ matrix.shard }}
           path: edit-bounds-qa/evidence/
           if-no-files-found: error
           retention-days: 14
       - uses: actions/upload-artifact@v7
-        if: always() && inputs.mode == 'coverage'
+        if: always() && matrix.shard != 0
         with:
           name: edit-frames-${{ github.run_attempt }}-${{ matrix.shard }}
           path: |
@@ -220,7 +242,7 @@ jobs:
           retention-days: 14
 
   coverage:
-    if: inputs.mode == 'coverage'
+    if: inputs.mode == 'coverage' || inputs.mode == 'history'
     needs: viewport
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -237,12 +259,13 @@ jobs:
           SOURCE: ${{ inputs.source }}
           TREE: ${{ inputs.tree }}
           DRIVER: ${{ inputs.driver }}
+          MODE: ${{ inputs.mode }}
         run: |
           set -euo pipefail
           mkdir shards
           for i in 1 2 3; do
             d="received/edit-viewport-$GITHUB_RUN_ATTEMPT-$i"
-            jq -e '.source==env.SOURCE and .tree==env.TREE and .driver==env.DRIVER and .mode=="coverage" and .base==env.GITHUB_SHA and .run==env.GITHUB_RUN_ID' "$d/source.json"
+            jq -e '.source==env.SOURCE and .tree==env.TREE and .driver==env.DRIVER and .mode==env.MODE and .base==env.GITHUB_SHA and .run==env.GITHUB_RUN_ID' "$d/source.json"
             cp -r "$d/proof" "shards/native-viewport-shard-$GITHUB_RUN_ATTEMPT-$i"
           done
           # Native shard bindings name the dispatch commit. Preserve it alongside
