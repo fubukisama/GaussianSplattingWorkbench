@@ -43,12 +43,13 @@ void SceneEditModel::invertSelection() {
   }
 }
 
-qsizetype SceneEditModel::deleteSelection() {
+qsizetype SceneEditModel::deleteSelection(Deletion *capture) {
+  if (capture) *capture = {};
   if (mSelectedCount == 0) {
     return 0;
   }
 
-  DeleteCommand command;
+  Deletion command;
   command.indices.reserve(mSelectedCount);
   for (qsizetype index = 0; index < mSelected.size(); ++index) {
     if (!mSelected.testBit(index) || mDeleted.testBit(index)) {
@@ -62,67 +63,59 @@ qsizetype SceneEditModel::deleteSelection() {
   if (command.indices.isEmpty()) {
     return 0;
   }
+  const qsizetype deleted = command.mCount = command.indices.size();
+  recordDeletion(std::move(command), capture);
+  ++mRevision;
+  return deleted;
+}
+
+void SceneEditModel::recordDeletion(Deletion command, Deletion *capture) {
+  if (capture) {
+    *capture = std::move(command);
+    return;
+  }
   if (mUndoStack.size() >= MaximumHistoryEntries) {
     mUndoStack.removeFirst();
   }
-  const qsizetype deleted = command.indices.size();
   mUndoStack.append(std::move(command));
   mRedoStack.clear();
+}
+
+void SceneEditModel::replayDeletion(const Deletion &command, const bool deleted) {
+  const auto apply = [&](qsizetype i) {
+    setDeleted(i, deleted);
+    setSelected(i, !deleted);
+  };
+  if (command.fromProject()) {
+    for (qsizetype i = 0; i < mDeleted.size(); ++i) {
+      if (command.restoredProjectMask.testBit(i)) apply(i);
+    }
+  } else {
+    for (const auto index : command.indices) apply(index);
+  }
   ++mRevision;
-  return deleted;
 }
 
 qsizetype SceneEditModel::undo() {
-  if (mUndoStack.isEmpty()) {
-    return 0;
-  }
-  DeleteCommand command = mUndoStack.takeLast();
-  qsizetype restored = command.indices.size();
-  if (!command.restoredProjectMask.isEmpty()) {
-    restored = command.restoredProjectMask.count(true);
-    for (qsizetype i = 0; i < mDeleted.size(); ++i) {
-      if (!command.restoredProjectMask.testBit(i)) continue;
-      setDeleted(i, false);
-      setSelected(i, true);
-    }
-  } else {
-    for (const quint32 sourceIndex : command.indices) {
-      setDeleted(sourceIndex, false);
-      setSelected(sourceIndex, true);
-    }
-  }
+  if (mUndoStack.isEmpty()) return 0;
+  auto command = mUndoStack.takeLast();
+  replayDeletion(command, false);
   mRedoStack.append(std::move(command));
-  ++mRevision;
-  return restored;
+  return mRedoStack.last().count();
 }
 
 qsizetype SceneEditModel::redo() {
-  if (mRedoStack.isEmpty()) {
-    return 0;
-  }
-  DeleteCommand command = mRedoStack.takeLast();
-  qsizetype deleted = command.indices.size();
-  if (!command.restoredProjectMask.isEmpty()) {
-    deleted = command.restoredProjectMask.count(true);
-    for (qsizetype i = 0; i < mDeleted.size(); ++i) {
-      if (!command.restoredProjectMask.testBit(i)) continue;
-      setSelected(i, false);
-      setDeleted(i, true);
-    }
-  } else {
-    for (const quint32 sourceIndex : command.indices) {
-      setSelected(sourceIndex, false);
-      setDeleted(sourceIndex, true);
-    }
-  }
+  if (mRedoStack.isEmpty()) return 0;
+  auto command = mRedoStack.takeLast();
+  replayDeletion(command, true);
   mUndoStack.append(std::move(command));
-  ++mRevision;
-  return deleted;
+  return mUndoStack.last().count();
 }
 
 void SceneEditModel::markExported() { mExportedRevision = mRevision; }
 
-bool SceneEditModel::restoreProjectDeletion(const QBitArray &saved) {
+bool SceneEditModel::restoreProjectDeletion(const QBitArray &saved, Deletion *capture) {
+  if (capture) *capture = {};
   if (!saved.isEmpty() && saved.size() != pointCount()) return false;
   if (saved.isEmpty() ? mDeletedCount == 0 : saved == mDeleted) {
     mProjectDeleted = mDeleted;
@@ -134,15 +127,20 @@ bool SceneEditModel::restoreProjectDeletion(const QBitArray &saved) {
     mDeleted = saved;
     mProjectDeleted = saved;
     mDeletedCount = saved.count(true);
-    if (mDeletedCount) mUndoStack.append(DeleteCommand{{}, saved});
+    if (mDeletedCount) {
+      Deletion command;
+      command.restoredProjectMask = saved;
+      command.mCount = mDeletedCount;
+      recordDeletion(std::move(command), capture);
+    }
   }
   return true;
 }
 
-void SceneEditModel::discardProjectChanges() {
+void SceneEditModel::discardProjectChanges(Deletion *capture) {
   const auto saved = mProjectDeleted;
   reset(pointCount());
-  (void)restoreProjectDeletion(saved);
+  (void)restoreProjectDeletion(saved, capture);
 }
 
 qsizetype SceneEditModel::pointCount() const { return mSelected.size(); }

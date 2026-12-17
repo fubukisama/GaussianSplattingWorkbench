@@ -22,6 +22,12 @@ separate claims.
 
 ## 2026-12-17
 
+- **Edit History:** Undo and redo point deletions, moves, rotations and scales in
+  commit order regardless of the current tool. Hover to preview the next step or
+  open Edit History under Edit or View to jump to a step. A new edit clears later
+  steps. History is session-only; reopening combines saved deletions per editable
+  layer. File formats and sources stay unchanged. [Previous behavior](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/911bc15fe71e4ed4add16f6004f7aa238bb0fa56)
+
 - **Dark viewport:** At rest, the selection box highlights the actual corners
   and leaves the edges open to keep sparse points and Gaussian silhouettes visible.
   Dragging shows the full outline, with finer strokes on small selections.

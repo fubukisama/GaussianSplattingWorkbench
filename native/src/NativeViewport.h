@@ -196,6 +196,18 @@ public:
   void deleteSelection();
   void undoEdit();
   void redoEdit();
+  enum class EditKind { DeletePoints, SavedDeletion, Move, Rotate, Scale };
+  struct EditSummary {
+    EditKind kind = EditKind::Move;
+    QStringList models;
+    qsizetype points = 0;
+    bool available = false;
+    bool operator==(const EditSummary &) const = default;
+  };
+  [[nodiscard]] QList<EditSummary> editHistory() const;
+  [[nodiscard]] qsizetype editHistoryPosition() const { return mEditCursor; }
+  bool goToEdit(qsizetype position);
+  [[nodiscard]] bool hasInactiveSceneEdits() const;
   void setTrainingGpuPreviewDescriptor(
       const TrainingGpuPreviewDescriptor &descriptor);
   void stopTrainingGpuPreview();
@@ -372,6 +384,7 @@ signals:
                         bool canUndo, bool canRedo, bool sceneReady,
                         bool hasUnsavedChanges);
   void selectionBusyChanged(bool busy);
+  void editHistoryNavigated(qsizetype from, qsizetype to);
   void gaussianRenderingAvailabilityChanged(bool available);
   void meshRenderingAvailabilityChanged(bool available);
   void renderModeChanged(gsw::NativeViewport::RenderMode mode);
@@ -427,17 +440,22 @@ private:
   void notifySceneSelection();
   void applyGroupTransform(const QVector3D &translation, const QQuaternion &rotation,
                            float factor);
-  struct TransformCommand {
+  struct SceneState;
+  struct EditCommand {
+    EditSummary summary;
     QList<SceneObject> before;
     QList<SceneObject> after;
+    std::weak_ptr<SceneState> layer;
+    SceneEditModel::Deletion deletion;
   };
   QSet<QString> mSelectedSceneIds;
   QString mCropPreviewSource;
   std::array<double,3> mCropLow{},mCropHigh{};
   std::array<int,3> mCropCells{1,1,1};
   QList<SceneObject> mTransformDragBefore;
-  QList<TransformCommand> mTransformHistory;
-  qsizetype mTransformHistoryIndex = 0;
+  QList<EditCommand> mEditHistory;
+  qsizetype mEditCursor = 0;
+  bool mApplyingHistory = false;
   QVector3D mGroupPivot;
   QVector3D mGroupPreviewPivot;
   float mGroupGizmoRadius = 1.0F;
@@ -861,11 +879,15 @@ private:
   void activateTransformToolAt(int toolIndex);
   [[nodiscard]] QString
   transformGizmoHandleDescription(const TransformGizmoHandle &handle) const;
-  void commitModelTransform();
+  void commitModelTransform(InteractionMode operation);
   void resetModelTransformHistory();
   void notifyModelInteractionState();
-  [[nodiscard]] bool canUndoModelTransform() const;
-  [[nodiscard]] bool canRedoModelTransform() const;
+  [[nodiscard]] bool canReplayEdit(qsizetype index) const;
+  void recordEdit(EditCommand command);
+  void recordDeletion(SceneEditModel::Deletion deletion);
+  void forgetPointEdits(const SceneState *layer);
+  void removeEdit(qsizetype index);
+  [[nodiscard]] QString editObjectLabel(const QString &id, const QString &path) const;
 
   std::shared_ptr<SceneState> mScene = std::make_shared<SceneState>();
   QList<std::shared_ptr<SceneState>> mSceneStates;

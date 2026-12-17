@@ -420,6 +420,17 @@ dimension and mask guidance before clearly labelled original technical logs.
 
 ## Terminology
 
+### Edit History / 编辑历史 / 編集履歴
+
+**Undo / 撤销 / 元に戻す** and **Redo / 重做 / やり直す** name the next committed
+operation, its model(s) and, for a point deletion, the number of affected source
+points. **Edit History / 编辑历史 / 編集履歴** is a session timeline, not project
+snapshots or training experiments. The check marks the state *after* the selected
+step. Jumping does not discard the future until another edit is committed.
+**Saved point deletions (combined) / 已保存的删点（合并） / 保存済みの点の削除（統合）**
+represents a saved layer mask, not the original sequence. Changing languages
+must never translate paths or model names, apply edits, or move the cursor.
+
 ### General training batches
 
 **Workflow → General Training Batch Plans…** edits dataset references, arbitrary

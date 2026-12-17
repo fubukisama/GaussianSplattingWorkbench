@@ -1453,7 +1453,12 @@ void NativeViewport::setSceneObjects(const QList<SceneObject> &objects,
         } else setScene(object.path, object.vertexCount);
       } else if (savedCropChanged && collectionSourceReady(*state) &&
                  state->mEditModel.pointCount() > 0) {
-        if (state->mEditModel.restoreProjectDeletion(object.savedDeletion)) {
+        SceneEditModel::Deletion saved;
+        const bool same = object.savedDeletion.isEmpty() ? state->mEditModel.deletedCount() == 0 :
+            object.savedDeletion == state->mEditModel.deletedBits();
+        if (state->mEditModel.restoreProjectDeletion(object.savedDeletion, &saved)) {
+          if (!same) forgetPointEdits(state.get());
+          recordDeletion(std::move(saved));
           state->refreshRetainedBounds();
           rebuildRenderedVertices();
         }
@@ -1490,6 +1495,9 @@ void NativeViewport::setSceneObjects(const QList<SceneObject> &objects,
         QScopedValueRollback<std::shared_ptr<SceneState>> scope(mScene, removed);
         releaseSceneBuffers();
       }
+    }
+    for (const auto &previous : mSceneStates) {
+      if (!retained.contains(previous)) forgetPointEdits(previous.get());
     }
     mSceneStates = retained;
     mScene = active ? active : !retained.isEmpty() ? retained.first() : std::make_shared<SceneState>();
@@ -1544,6 +1552,9 @@ void NativeViewport::setSceneObjects(const QList<SceneObject> &objects,
     notifyEditState();
     notifyModelInteractionState();
     updateFrameRefreshPolicy();
+  } else {
+    // The collection transaction blocks the notifications sent by its layers.
+    notifyEditState();
   }
   if (!mProcessingScene && mProcessingPreviewPaused) {
     mProcessingPreviewPaused = false;
@@ -2294,6 +2305,7 @@ void NativeViewport::setScene(const QString &scenePath,
   mScene->mModelScale = QVector3D(1.0F, 1.0F, 1.0F);
   resetModelTransformHistory();
   mScene->mSceneRadius = 4.0F;
+  forgetPointEdits(mScene.get());
   mScene->mEditModel.reset(0);
   mScene->retainedBounds.reset();
   mScene->mPointUploadPending = true;
@@ -3396,10 +3408,11 @@ void NativeViewport::invertSelection() {
 }
 
 void NativeViewport::deleteSelection() {
-  if (mEditToolsLocked) return;
-  if (!hasEditableScene() || mScene->mSelectionBusy || mScene->mEditModel.deleteSelection() == 0) {
-    return;
-  }
+  if (mEditToolsLocked || mApplyingHistory || mModelDragActive ||
+      !hasEditableScene() || mScene->mSelectionBusy) return;
+  SceneEditModel::Deletion delta;
+  if (mScene->mEditModel.deleteSelection(&delta) == 0) return;
+  recordDeletion(std::move(delta));
   mScene->refreshRetainedBounds();
   rebuildRenderedVertices();
   notifyEditState();
@@ -3407,57 +3420,54 @@ void NativeViewport::deleteSelection() {
   update();
 }
 
-void NativeViewport::undoEdit() {
-  if (mEditToolsLocked) return;
-  if (!mScene->visible || mScene->mSelectionBusy) {
-    return;
-  }
-  if ((mMode == InteractionMode::Move || mMode == InteractionMode::Rotate ||
-       mMode == InteractionMode::Scale ||
-       !mScene->mEditModel.canUndo()) &&
-      canUndoModelTransform()) {
-    --mTransformHistoryIndex;
-    const auto transforms = mTransformHistory.at(mTransformHistoryIndex).before;
-    applySceneTransforms(transforms, true);
-    notifyEditState();
-    notifyModelInteractionState();
-    update();
-    return;
-  }
-  if (mScene->mEditModel.undo() == 0) {
-    return;
-  }
-  mScene->refreshRetainedBounds();
-  rebuildRenderedVertices();
-  notifyEditState();
-  notifyModelInteractionState();
-  update();
-}
+void NativeViewport::undoEdit() { goToEdit(mEditCursor - 1); }
 
-void NativeViewport::redoEdit() {
-  if (mEditToolsLocked) return;
-  if (!mScene->visible || mScene->mSelectionBusy) {
-    return;
+void NativeViewport::redoEdit() { goToEdit(mEditCursor + 1); }
+
+bool NativeViewport::goToEdit(qsizetype position) {
+  if (position < 0 || position > mEditHistory.size() || position == mEditCursor ||
+      mApplyingHistory || mEditToolsLocked || mModelDragActive || mSelectionGestureActive ||
+      mProcessingActive || mScene == mProcessingScene || mScene->mSelectionBusy) return false;
+
+  // Validate the whole range first: a hidden member must not cause a
+  // partial jump, nor may a step be skipped in favour of a different object.
+  for (auto i = std::min(position, mEditCursor); i < std::max(position, mEditCursor); ++i)
+    if (!canReplayEdit(i)) return false;
+
+  const auto previous = mEditCursor;
+  const bool forward = position > previous;
+  QList<SceneObject> transforms;
+  QList<std::shared_ptr<SceneState>> changed;
+  {
+    QScopedValueRollback<bool> replay(mApplyingHistory, true);
+    while (mEditCursor != position) {
+      const auto &step = mEditHistory.at(forward ? mEditCursor++ : --mEditCursor);
+      if (step.deletion.count()) {
+        auto state = step.layer.lock();
+        state->mEditModel.replayDeletion(step.deletion, forward);
+        if (!changed.contains(state)) changed.append(state);
+        continue;
+      }
+      // Coalesce repeated edits to an object. Publish only its final TRS.
+      for (const auto &item : (forward ? step.after : step.before)) {
+        const auto found = std::find_if(transforms.begin(), transforms.end(),
+            [&](const auto &t) { return t.id == item.id; });
+        if (found == transforms.end()) transforms.append(item);
+        else *found = item;
+      }
+    }
+    if (!transforms.isEmpty()) applySceneTransforms(transforms, true);
+    for (const auto &state : changed) {
+      QScopedValueRollback<std::shared_ptr<SceneState>> scene(mScene, state);
+      state->refreshRetainedBounds();
+      rebuildRenderedVertices();
+    }
   }
-  if ((mMode == InteractionMode::Move || mMode == InteractionMode::Rotate ||
-       mMode == InteractionMode::Scale ||
-       !mScene->mEditModel.canRedo()) &&
-      canRedoModelTransform()) {
-    const auto transforms = mTransformHistory.at(mTransformHistoryIndex++).after;
-    applySceneTransforms(transforms, true);
-    notifyEditState();
-    notifyModelInteractionState();
-    update();
-    return;
-  }
-  if (mScene->mEditModel.redo() == 0) {
-    return;
-  }
-  mScene->refreshRetainedBounds();
-  rebuildRenderedVertices();
   notifyEditState();
   notifyModelInteractionState();
+  emit editHistoryNavigated(previous, mEditCursor);
   update();
+  return true;
 }
 
 ModelExportOptions NativeViewport::modelExportOptions() const {
@@ -3548,14 +3558,27 @@ bool NativeViewport::saveCroppedScene(const QString &filePath,
 }
 
 bool NativeViewport::hasUnsavedSceneEdits() const {
-  return mScene->mEditModel.hasUnsavedChanges();
+  return mScene->mEditModel.hasUnsavedChanges() || hasInactiveSceneEdits();
+}
+
+bool NativeViewport::hasInactiveSceneEdits() const {
+  return std::any_of(mSceneStates.cbegin(), mSceneStates.cend(), [this](const auto &state) {
+    return state != mScene && state != mProcessingScene && state->mEditModel.hasUnsavedChanges();
+  });
 }
 
 void NativeViewport::discardSceneEdits() {
-  if (mScene->mSelectionBusy) return;
-  mScene->mEditModel.discardProjectChanges();
-  mScene->refreshRetainedBounds();
-  rebuildRenderedVertices();
+  if (mApplyingHistory || mScene->mSelectionBusy) return;
+  for (const auto &state : mSceneStates) {
+    if (state == mProcessingScene || !state->mEditModel.hasUnsavedChanges()) continue;
+    QScopedValueRollback<std::shared_ptr<SceneState>> scene(mScene, state);
+    forgetPointEdits(state.get());
+    SceneEditModel::Deletion saved;
+    state->mEditModel.discardProjectChanges(&saved);
+    recordDeletion(std::move(saved));
+    state->refreshRetainedBounds();
+    rebuildRenderedVertices();
+  }
   notifyEditState();
   notifyModelInteractionState();
   update();
@@ -5127,6 +5150,7 @@ void NativeViewport::startSceneLoad(const QString &scenePath, const bool continu
               // Report only collection metadata after restoring the active
               // state. sceneCoordinatesChanged also reapplies saved TRS, so
               // emitting it here could interrupt an in-progress user edit.
+              notifyEditState();
               emit sceneCoordinateRelationshipChanged();
               update();
             });
@@ -5296,9 +5320,14 @@ void NativeViewport::startSceneLoad(const QString &scenePath, const bool continu
             mScene->mPendingMeshIndices = std::move(data.meshIndices);
             mScene->mMeshUploadPending = true;
             mScene->mHasMesh = loadedHasMesh;
+            forgetPointEdits(mScene.get());
             mScene->mEditModel.reset(
                 mScene->mHasMesh || mScene->mPreviewOnlyScene ? 0 : mScene->mSourcePositions.size());
-            if (!savedCrop.isEmpty()) (void)mScene->mEditModel.restoreProjectDeletion(savedCrop);
+            if (!savedCrop.isEmpty()) {
+              SceneEditModel::Deletion saved;
+              if (mScene->mEditModel.restoreProjectDeletion(savedCrop, &saved))
+                recordDeletion(std::move(saved));
+            }
             mScene->refreshRetainedBounds();
             const bool wasAvailable = gaussianRenderingAvailable();
             // The out-of-core cache intentionally stores only exact XYZ/RGB
@@ -5885,34 +5914,119 @@ void NativeViewport::updateFrameRefreshPolicy() {
 
 void NativeViewport::notifyEditState() {
   emit editStateChanged(mScene->mEditModel.selectedCount(), mScene->mEditModel.deletedCount(),
-                        mScene->visible && (mScene->mEditModel.canUndo() || canUndoModelTransform()),
-                        mScene->visible && (mScene->mEditModel.canRedo() || canRedoModelTransform()),
-                        hasEditableScene(), mScene->mEditModel.hasUnsavedChanges());
+                        canReplayEdit(mEditCursor - 1), canReplayEdit(mEditCursor),
+                        hasEditableScene(), hasUnsavedSceneEdits());
 }
 
-bool NativeViewport::canUndoModelTransform() const {
-  if (mTransformHistoryIndex <= 0 || mTransformHistoryIndex > mTransformHistory.size()) return false;
-  const auto &objects = mTransformHistory.at(mTransformHistoryIndex - 1).before;
-  return std::all_of(objects.cbegin(), objects.cend(), [&](const auto &object) {
-    return sceneObjectVisible(object.id);
-  });
+bool NativeViewport::canReplayEdit(qsizetype index) const {
+  if (index < 0 || index >= mEditHistory.size() || mProcessingActive ||
+      mScene == mProcessingScene || mApplyingHistory || mScene->mSelectionBusy) return false;
+  const auto &command = mEditHistory.at(index);
+  const auto ready = [](const auto &state) {
+    return state && state->visible && !state->mSelectionBusy && !state->resourceLoading &&
+           !state->previewLoadBusy && !state->previewLoadFailed &&
+           state->mScenePath == state->mRequestedScenePath;
+  };
+  if (command.deletion.count()) {
+    const auto state = command.layer.lock();
+    return ready(state) && mSceneStates.contains(state) && state->mEditModel.pointCount() > 0;
+  }
+  return !command.before.isEmpty() &&
+      std::all_of(command.before.cbegin(), command.before.cend(), [&](const auto &object) {
+        return std::any_of(mSceneStates.cbegin(), mSceneStates.cend(), [&](const auto &state) {
+          return state->id == object.id && state->mScenePath == object.path && ready(state);
+        });
+      });
 }
 
-bool NativeViewport::canRedoModelTransform() const {
-  if (mTransformHistoryIndex >= mTransformHistory.size()) return false;
-  const auto &objects = mTransformHistory.at(mTransformHistoryIndex).after;
-  return std::all_of(objects.cbegin(), objects.cend(), [&](const auto &object) {
-    return sceneObjectVisible(object.id);
-  });
+QList<NativeViewport::EditSummary> NativeViewport::editHistory() const {
+  QList<EditSummary> result;
+  result.reserve(mEditHistory.size());
+  for (const auto &command : mEditHistory) {
+    const bool available = canReplayEdit(result.size());
+    result.append(command.summary);
+    result.last().available = available;
+  }
+  return result;
+}
+
+QString NativeViewport::editObjectLabel(const QString &id, const QString &path) const {
+  const auto name = QFileInfo(path).fileName();
+  for (const auto &other : mSceneStates) {
+    if (other->id != id && QFileInfo(other->mScenePath).fileName() == name)
+      return name + QStringLiteral(" [") + id.left(8) + QLatin1Char(']');
+  }
+  return name;
+}
+
+void NativeViewport::removeEdit(qsizetype index) {
+  mEditHistory.removeAt(index);
+  if (index < mEditCursor) --mEditCursor;
+}
+
+void NativeViewport::forgetPointEdits(const SceneState *layer) {
+  for (auto i = mEditHistory.size(); i > 0; --i) {
+    const auto &command = mEditHistory.at(i - 1);
+    if (command.deletion.count() && command.layer.lock().get() == layer)
+      removeEdit(i - 1);
+  }
 }
 
 void NativeViewport::resetModelTransformHistory() {
-  mTransformHistory.clear();
-  mTransformHistoryIndex = 0;
+  // Replacing a collection or applying external TRS invalidates transform
+  // snapshots, but retained objects still own their previous point deltas.
+  for (auto i = mEditHistory.size(); i > 0; --i)
+    if (!mEditHistory.at(i - 1).deletion.count()) removeEdit(i - 1);
 }
 
-void NativeViewport::commitModelTransform() {
+void NativeViewport::recordEdit(EditCommand command) {
+  constexpr qsizetype capacity = 64;
+  if (command.deletion.fromProject()) {
+    // Async loads can finish after an edit in another layer. Restored masks
+    // belong before live operations and must not cut off an existing redo.
+    if (mEditHistory.size() >= capacity) return;
+    const auto layerIndex = mSceneStates.indexOf(command.layer.lock());
+    qsizetype at = 0;
+    while (at < mEditCursor && mEditHistory.at(at).deletion.fromProject() &&
+           mSceneStates.indexOf(mEditHistory.at(at).layer.lock()) < layerIndex)
+      ++at;
+    mEditHistory.insert(at, std::move(command));
+    ++mEditCursor;
+    return;
+  }
+  mEditHistory.resize(mEditCursor);
+  if (command.deletion.count()) {
+    // Keep the original per-layer point-edit limit. Retire a prefix, never
+    // a hole in the middle of the timeline that a later jump could cross.
+    const auto layer = command.layer.lock();
+    qsizetype retained = 1;
+    for (auto i = mEditCursor; i > 0; --i) {
+      const auto &previous = mEditHistory.at(i - 1);
+      if (previous.deletion.count() && previous.layer.lock() == layer &&
+          ++retained > SceneEditModel::MaximumHistoryEntries) {
+        mEditHistory.remove(0, i);
+        break;
+      }
+    }
+  }
+  mEditHistory.append(std::move(command));
+  if (mEditHistory.size() > capacity) mEditHistory.removeFirst();
+  mEditCursor = mEditHistory.size();
+}
+
+void NativeViewport::recordDeletion(SceneEditModel::Deletion deletion) {
+  if (!deletion.count() || mScene == mProcessingScene) return;
+  EditCommand command;
+  command.summary = {deletion.fromProject() ? EditKind::SavedDeletion : EditKind::DeletePoints,
+                     {editObjectLabel(mScene->id, mScene->mScenePath)}, deletion.count()};
+  command.layer = mScene;
+  command.deletion = std::move(deletion);
+  recordEdit(std::move(command));
+}
+
+void NativeViewport::commitModelTransform(InteractionMode operation) {
   const auto after = selectedTransforms();
+  if (mApplyingHistory || after.isEmpty() || after.size() != mTransformDragBefore.size()) return;
   bool changed = false;
   for (qsizetype i = 0; i < std::min(after.size(), mTransformDragBefore.size()); ++i) {
     const auto &before = mTransformDragBefore[i];
@@ -5920,10 +6034,14 @@ void NativeViewport::commitModelTransform() {
         !rotationsEquivalent(after[i].rotation, before.rotation) || !scalesEquivalent(after[i].scale, before.scale);
   }
   if (!changed) return;
-  mTransformHistory.resize(mTransformHistoryIndex);
-  mTransformHistory.append({mTransformDragBefore, after});
-  if (mTransformHistory.size() > 64) mTransformHistory.removeFirst();
-  mTransformHistoryIndex = mTransformHistory.size();
+  EditCommand command;
+  command.summary.kind = operation == InteractionMode::Move ? EditKind::Move :
+                         operation == InteractionMode::Rotate ? EditKind::Rotate : EditKind::Scale;
+  for (const auto &object : after)
+    command.summary.models.append(editObjectLabel(object.id, object.path));
+  command.before = mTransformDragBefore;
+  command.after = after;
+  recordEdit(std::move(command));
   applySceneTransforms(after, true);
   notifyEditState();
   notifyModelInteractionState();
@@ -6032,8 +6150,8 @@ void NativeViewport::applyGroupTransform(const QVector3D &translation,
 
 void NativeViewport::notifyModelInteractionState() {
   emit modelInteractionStateChanged(
-      selectableModelAvailable(), mModelSelected, canUndoModelTransform(),
-      canRedoModelTransform(), mScene->mModelTranslation, mScene->mModelRotation, mScene->mModelScale);
+      selectableModelAvailable(), mModelSelected, canReplayEdit(mEditCursor - 1),
+      canReplayEdit(mEditCursor), mScene->mModelTranslation, mScene->mModelRotation, mScene->mModelScale);
 }
 
 void NativeViewport::uploadPendingPointCloud() {
@@ -8285,6 +8403,7 @@ bool NativeViewport::setReconstructionReviewData(const QJsonObject &report) {
   mScene->mPreviewPointCount = mScene->mSourceVertexCount = positions.size();
   mScene->mSceneCenter = coordinates.localCenter();
   mScene->mSceneRadius = float(std::max(coordinates.globalDiagonal()*.5, .01));
+  forgetPointEdits(mScene.get());
   mScene->mEditModel.reset(positions.size());
   mScene->retainedBounds.reset();
   setEditToolsLocked(true); setShowCameras(true);
@@ -9821,7 +9940,7 @@ void NativeViewport::finishModelTransform(const bool commit) {
     emit interactionModeChanged(mMode);
   }
   if (commit) {
-    commitModelTransform();
+    commitModelTransform(previousMode);
   }
   mTransformDragBefore.clear();
   notifyModelInteractionState();

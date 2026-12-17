@@ -1,4 +1,5 @@
 #include "MultiSceneSmokeTest.h"
+#include "AppLanguage.h"
 #include "MainWindow.h"
 #include "NativeViewport.h"
 #include "WorkspaceDocument.h"
@@ -8,14 +9,18 @@
 #include <QApplication>
 #include <QDebug>
 #include <QDir>
+#include <QDockWidget>
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
+#include <QFileInfo>
 #include <QImage>
 #include <QKeyEvent>
+#include <QListWidget>
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QSettings>
+#include <QStatusBar>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QTreeWidget>
@@ -434,6 +439,13 @@ bool runMultiSceneSmokeTest(MainWindow &window) {
              close(document->sceneObjects()[1].translation, {2,0,0}) &&
              close(document->sceneObjects()[2].translation, {}), "unselected third object stays unchanged")) return false;
   viewport->activateSceneObject(third);
+  auto *undo = window.findChild<QAction *>("undoEditAction");
+  auto *redo = window.findChild<QAction *>("redoEditAction");
+  if (!check(undo && redo && undo->isEnabled() &&
+             undo->toolTip().contains(QFileInfo(files[0]).fileName()) &&
+             undo->toolTip().contains(QFileInfo(files[1]).fileName()) &&
+             !undo->toolTip().contains(QFileInfo(files[2]).fileName()),
+             "undo names the original group after activating a different object")) return false;
   viewport->undoEdit();
   if (!check(close(document->sceneObjects()[0].translation, {}) &&
              close(document->sceneObjects()[1].translation, {}) && close(viewport->modelTranslation(), {}),
@@ -515,6 +527,89 @@ bool runMultiSceneSmokeTest(MainWindow &window) {
                "point/Gaussian double-click considers inactive layers without selecting or editing")) return false;
   }
   lockTools->setChecked(false);
+  // The same actions drive the toolbar and menu. Verify both directions
+  // of branch invalidation, then jump in the actual dock across layers.
+  auto *history = window.findChild<QDockWidget *>("editHistoryDock");
+  auto *steps = window.findChild<QListWidget *>("editHistoryList");
+  if (!check(history && steps && !undo->isEnabled() && !redo->isEnabled(),
+             "different sources do not inherit old commands")) return false;
+  if (!history->isVisible()) history->toggleViewAction()->trigger();
+  if (!check(waitUntil([&] { return steps->isVisible(); }) && steps->count() == 1,
+             "open edit history at its initial state")) return false;
+  const auto jump = [&](int row) {
+    if (row < 0 || row >= steps->count()) return false;
+    steps->scrollToItem(steps->item(row));
+    const auto pos = steps->visualItemRect(steps->item(row)).center();
+    if (steps->itemAt(pos) != steps->item(row)) return false;
+    QMouseEvent down(QEvent::MouseButtonPress, pos, steps->viewport()->mapToGlobal(pos),
+                     Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    QMouseEvent up(QEvent::MouseButtonRelease, pos, steps->viewport()->mapToGlobal(pos),
+                   Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(steps->viewport(), &down);
+    QApplication::sendEvent(steps->viewport(), &up);
+    return steps->currentRow() == row;
+  };
+  const auto moveX = [&] {
+    viewport->selectModelForMove();
+    key(Qt::Key_X); key(Qt::Key_2, "2"); key(Qt::Key_Return);
+  };
+  if (!check(viewport->activateSceneObject(mixed[0].id), "activate edited points")) return false;
+  moveX();
+  const auto moved = viewport->modelTranslation();
+  if (!check(!close(moved, {}) && undo->isEnabled(), "commit move")) return false;
+  undo->trigger();
+  if (!check(close(viewport->modelTranslation(), {}) && redo->isEnabled(), "undo move via action")) return false;
+  viewport->clearSelection();
+  viewport->invertSelection();
+  const auto count = viewport->renderedPointCount();
+  viewport->deleteSelection();
+  if (!check(count > 0 && !viewport->renderedPointCount() && !redo->isEnabled() &&
+             steps->count() == 2 && steps->currentRow() == 1 &&
+             undo->toolTip().contains(QFileInfo(mixed[0].path).fileName()),
+             "delete after undo discards transform redo and describes the affected model")) return false;
+  undo->trigger();
+  if (!check(viewport->renderedPointCount() == count && redo->isEnabled(), "undo full deletion")) return false;
+  viewport->clearSelection();
+  moveX();
+  if (!check(!redo->isEnabled() && steps->count() == 2 && close(viewport->modelTranslation(), moved),
+             "move after undo discards deletion redo")) return false;
+  if (!check(viewport->activateSceneObject(mixed[1].id), "activate Gaussian layer for history")) return false;
+  viewport->selectModelForScale();
+  key(Qt::Key_2, "2"); key(Qt::Key_Return);
+  if (!check(close(viewport->modelScale(), {2,2,2}) && steps->count() == 3 &&
+             jump(0) && close(viewport->modelScale(), {1,1,1}) && redo->isEnabled() &&
+             viewport->activateSceneObject(mixed[0].id) && close(viewport->modelTranslation(), {}),
+             "jump back across both original models")) return false;
+  if (!check(jump(2) && close(viewport->modelTranslation(), moved) &&
+             viewport->activateSceneObject(mixed[1].id) && close(viewport->modelScale(), {2,2,2}),
+             "jump forward across both original models")) return false;
+  const auto languageBefore = AppLanguage::current();
+  const auto out = qEnvironmentVariable("GSW_EDIT_BOUNDS_EVIDENCE");
+  QSet<QString> titles;
+  for (const auto &language : AppLanguage::supported()) {
+    AppLanguage::apply(language, false);
+    titles.insert(history->windowTitle());
+    if (!check(steps->currentRow() == 2 && close(viewport->modelScale(), {2,2,2}) &&
+               undo->toolTip().contains(QFileInfo(mixed[1].path).fileName()) &&
+               !redo->isEnabled(), "language changes preserve history position and target")) return false;
+    if (!check(window.statusBar()->currentMessage() ==
+                   QCoreApplication::translate("Workbench", "已回到第 %1 步，共 %2 步").arg(2).arg(2),
+               "the visible jump confirmation follows the active language")) return false;
+    if (!out.isEmpty() && !window.grab().save(QDir(out).filePath("history-" + language + ".png")))
+      return false;
+  }
+  AppLanguage::apply(languageBefore, false);
+  if (!check(titles.size() == 3, "history has three distinct localized titles")) return false;
+  lockTools->setChecked(true);
+  if (!check(!steps->isEnabled() && !undo->isEnabled() && !redo->isEnabled(),
+             "editing lock protects history navigation")) return false;
+  lockTools->setChecked(false);
+  if (!check(jump(1) && close(viewport->modelScale(), {1,1,1}), "jump after unlock")) return false;
+  redo->trigger();
+  if (!check(steps->currentRow() == 2 && close(viewport->modelScale(), {2,2,2}),
+             "redo after history navigation")) return false;
+  history->toggleViewAction()->trigger();
+  qInfo() << "EDIT_HISTORY_UI PASS: actions, original targets, branch cuts, jumps, languages, lock";
   viewport->setSceneObjects({}, {});
   qInfo() << "MULTI_SCENE PASS: append, same-frame rendering, Ctrl/Shift multiselection, shared-pivot group transforms, atomic cancel/undo/redo, unselected isolation, save/reopen, async replacement, mixed point/Gaussian layers with large XYZ";
   return true;

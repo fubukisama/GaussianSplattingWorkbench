@@ -181,6 +181,28 @@ bool editedBounds(NativeViewport &view, const QString &root, const QString &kind
   key(Qt::Key_0, "0");
   key(Qt::Key_Return);
   if (view.modelRotation().isIdentity() || !isCropped()) return fail("rotate-about-retained-center");
+  // Returning to Inspect after a transform must not give older point
+  // deletions priority. Check actual geometry at every step in both directions.
+  const auto rotated = view.modelRotation();
+  const auto sameEdit = [&](const QQuaternion &rotation, float scale, bool trimmed) {
+    const auto mask = view.modelExportOptions().deletedVertices;
+    return std::abs(QQuaternion::dotProduct(view.modelRotation(), rotation)) > 0.99999F &&
+           (view.modelScale() - QVector3D(scale, scale, scale)).length() < 0.001F &&
+           view.renderedPointCount() == (trimmed ? 8 : 10) &&
+           (trimmed ? mask == object.savedDeletion : mask.count(true) == 0);
+  };
+  view.undoEdit();
+  if (!sameEdit(QQuaternion(), 2.0F, true)) return fail("undo-rotation-before-delete");
+  view.undoEdit();
+  if (!sameEdit(QQuaternion(), 1.0F, true)) return fail("undo-scale-before-delete");
+  view.undoEdit();
+  if (!sameEdit(QQuaternion(), 1.0F, false)) return fail("undo-delete-after-transforms");
+  view.redoEdit();
+  if (!sameEdit(QQuaternion(), 1.0F, true)) return fail("redo-delete-before-transforms");
+  view.redoEdit();
+  if (!sameEdit(QQuaternion(), 2.0F, true)) return fail("redo-scale-after-delete");
+  view.redoEdit();
+  if (!sameEdit(rotated, 2.0F, true) || !isCropped()) return fail("redo-rotation-after-scale");
   const auto exported = view.modelExportOptions();
   if (exported.pivot.x != original.pivot.x || exported.pivot.y != original.pivot.y ||
       exported.pivot.z != original.pivot.z || exported.deletedVertices != object.savedDeletion ||

@@ -88,6 +88,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QListWidget>
+#include <QLocale>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMenu>
@@ -115,6 +116,7 @@
 #include <QSpinBox>
 #include <QWidgetAction>
 #include <QStatusBar>
+#include <QSignalBlocker>
 #include <QStyledItemDelegate>
 #include <QStorageInfo>
 #include <QTabWidget>
@@ -1198,6 +1200,7 @@ MainWindow::MainWindow(QWidget *parent, PhotoLocationOpener photoLocationOpener)
   createInspectorDock();
   createCameraPhotoDock();
   createTaskDock();
+  createEditHistoryDock();
   createMenus();
   createToolBars();
   createStatusBar();
@@ -2193,6 +2196,7 @@ void MainWindow::createActions() {
 
   mUndoEditAction = AppLanguage::text(new QAction(workbenchIcon(WorkbenchIconId::Undo, palette()),
                                 QCoreApplication::translate("Workbench", "撤销编辑"), this), AppLanguage::source("撤销编辑"));
+  mUndoEditAction->setObjectName(QStringLiteral("undoEditAction"));
   mUndoEditAction->setShortcut(QKeySequence::Undo);
   AppLanguage::bind(mUndoEditAction, "toolTip", AppLanguage::source("撤销上一次编辑 (Ctrl+Z)"));
   connect(mUndoEditAction, &QAction::triggered, mViewport,
@@ -2200,6 +2204,7 @@ void MainWindow::createActions() {
 
   mRedoEditAction = AppLanguage::text(new QAction(workbenchIcon(WorkbenchIconId::Redo, palette()),
                                 QCoreApplication::translate("Workbench", "重做编辑"), this), AppLanguage::source("重做编辑"));
+  mRedoEditAction->setObjectName(QStringLiteral("redoEditAction"));
   mRedoEditAction->setShortcut(QKeySequence::Redo);
   AppLanguage::bind(mRedoEditAction, "toolTip", AppLanguage::source("重做上一次编辑 (Ctrl+Y)"));
   connect(mRedoEditAction, &QAction::triggered, mViewport,
@@ -2348,6 +2353,7 @@ void MainWindow::createMenus() {
   QMenu *editMenu = AppLanguage::text(menuBar()->addMenu(QCoreApplication::translate("Workbench", "编辑")), AppLanguage::source("编辑"), "title");
   editMenu->addAction(mUndoEditAction);
   editMenu->addAction(mRedoEditAction);
+  editMenu->addAction(mEditHistoryDock->toggleViewAction());
   editMenu->addSeparator();
   editMenu->addAction(mClearSelectionAction);
   editMenu->addAction(mInvertSelectionAction);
@@ -2616,6 +2622,7 @@ void MainWindow::createMenus() {
   viewMenu->addAction(mProjectDock->toggleViewAction());
   viewMenu->addAction(mInspectorDock->toggleViewAction());
   viewMenu->addAction(mTaskDock->toggleViewAction());
+  viewMenu->addAction(mEditHistoryDock->toggleViewAction());
   viewMenu->addSeparator();
   viewMenu->addAction(actions().at(6));
 
@@ -2809,11 +2816,181 @@ void MainWindow::createToolBars() {
   mEditToolbar->addSeparator();
   mEditToolbar->addAction(mUndoEditAction);
   mEditToolbar->addAction(mRedoEditAction);
+  mEditToolbar->addAction(mEditHistoryDock->toggleViewAction());
   mEditToolbar->addAction(mExportCropAction);
 
   mRenderToolbar->hide();
   mSelectionToolbar->hide();
   mEditToolbar->hide();
+}
+
+namespace {
+QString editDescription(const NativeViewport::EditSummary &edit) {
+  using Kind = NativeViewport::EditKind;
+  QString action;
+  switch (edit.kind) {
+  case Kind::DeletePoints:
+    action = QCoreApplication::translate("Workbench", "删除 %1 个点")
+                 .arg(QLocale(AppLanguage::current()).toString(qlonglong(edit.points)));
+    break;
+  case Kind::SavedDeletion:
+    action = QCoreApplication::translate("Workbench", "已保存的删点（合并）：%1 个点")
+                 .arg(QLocale(AppLanguage::current()).toString(qlonglong(edit.points)));
+    break;
+  case Kind::Move: action = QCoreApplication::translate("Workbench", "移动模型"); break;
+  case Kind::Rotate: action = QCoreApplication::translate("Workbench", "旋转模型"); break;
+  case Kind::Scale: action = QCoreApplication::translate("Workbench", "缩放模型"); break;
+  }
+  if (edit.models.size() > 1)
+    action = QCoreApplication::translate("Workbench", "%1（%2 个模型）").arg(action).arg(edit.models.size());
+  return action + QStringLiteral(" · ") + edit.models.join(QStringLiteral(", "));
+}
+
+WorkbenchIconId editIcon(NativeViewport::EditKind kind) {
+  using Kind = NativeViewport::EditKind;
+  switch (kind) {
+  case Kind::DeletePoints:
+  case Kind::SavedDeletion: return WorkbenchIconId::Delete;
+  case Kind::Move: return WorkbenchIconId::Move;
+  case Kind::Rotate: return WorkbenchIconId::Rotate;
+  case Kind::Scale: return WorkbenchIconId::Scale;
+  }
+  return WorkbenchIconId::Logs;
+}
+} // namespace
+
+void MainWindow::createEditHistoryDock() {
+  mEditHistoryDock = AppLanguage::text(new QDockWidget(this), AppLanguage::source("编辑历史"), "windowTitle");
+  mEditHistoryDock->setObjectName(QStringLiteral("editHistoryDock"));
+  installDockTitleBar(mEditHistoryDock, mUiScalePercent);
+  auto *toggle = mEditHistoryDock->toggleViewAction();
+  toggle->setObjectName(QStringLiteral("editHistoryAction"));
+  setWorkbenchActionIcon(toggle, WorkbenchIconId::Logs, palette());
+  AppLanguage::bind(toggle, "toolTip", AppLanguage::source("显示或隐藏编辑历史"));
+  auto *body = new QWidget(mEditHistoryDock);
+  auto *layout = new QVBoxLayout(body);
+  layout->setContentsMargins(6, 5, 6, 6);
+  layout->setSpacing(4);
+  mEditHistoryPosition = new QLabel(body);
+  mEditHistoryPosition->setTextFormat(Qt::PlainText);
+  mEditHistoryPosition->setWordWrap(true);
+  mEditHistoryList = new QListWidget(body);
+  mEditHistoryList->setObjectName(QStringLiteral("editHistoryList"));
+  AppLanguage::bind(mEditHistoryList, "accessibleName", AppLanguage::source("编辑历史"));
+  mEditHistoryList->setSelectionMode(QAbstractItemView::SingleSelection);
+  mEditHistoryList->setUniformItemSizes(true);
+  mEditHistoryList->setTextElideMode(Qt::ElideMiddle);
+  mEditHistoryList->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  layout->addWidget(mEditHistoryPosition);
+  layout->addWidget(mEditHistoryList, 1);
+  auto *help = AppLanguage::text(new QLabel(body),
+      AppLanguage::source("选择一步回到当时的状态。新编辑会清除之后的记录。"));
+  help->setWordWrap(true);
+  layout->addWidget(help);
+  mEditHistoryDock->setWidget(body);
+  addDockWidget(Qt::LeftDockWidgetArea, mEditHistoryDock);
+  mEditHistoryDock->hide();
+  connect(mEditHistoryList, &QListWidget::currentRowChanged, this, [this](int row) {
+    if (row < 0 || row == mViewport->editHistoryPosition()) return;
+    if (!mEditHistoryList->isEnabled() || !mViewport->goToEdit(row)) updateEditActions();
+  });
+  connect(mViewport, &NativeViewport::editHistoryNavigated,
+          this, &MainWindow::showEditHistoryFeedback);
+}
+
+void MainWindow::showEditHistoryFeedback(qsizetype from, qsizetype to) {
+  const auto entries = mViewport->editHistory();
+  mEditFeedbackOrigin = from;
+  if (from == to + 1 && to < entries.size())
+    mEditHistoryFeedback = QCoreApplication::translate("Workbench", "已撤销：%1").arg(editDescription(entries.at(to)));
+  else if (to == from + 1 && from < entries.size())
+    mEditHistoryFeedback = QCoreApplication::translate("Workbench", "已重做：%1").arg(editDescription(entries.at(from)));
+  else
+    mEditHistoryFeedback = QCoreApplication::translate("Workbench", "已回到第 %1 步，共 %2 步").arg(to).arg(entries.size());
+  statusBar()->showMessage(mEditHistoryFeedback, 3000);
+}
+
+void MainWindow::updateEditHistory(bool interactive) {
+  if (!mEditHistoryList) return;
+  const auto entries = mViewport->editHistory();
+  const auto cursor = mViewport->editHistoryPosition();
+  const bool mayJump = interactive && !mViewport->modelTransformActive();
+  mUndoEditAction->setEnabled(mayJump && cursor > 0 && entries.at(cursor - 1).available);
+  mRedoEditAction->setEnabled(mayJump && cursor < entries.size() && entries.at(cursor).available);
+  mEditHistoryList->setEnabled(mayJump && !entries.isEmpty());
+  if (mShownHistoryPosition == cursor && mEditHistoryList->currentRow() == cursor &&
+      mShownHistoryLanguage == AppLanguage::current() && mShownHistory == entries) return;
+  // Only refresh our own live confirmation; never replace a task message
+  // or revive a notification that already expired.
+  if (!mEditHistoryFeedback.isEmpty() && statusBar()->currentMessage() == mEditHistoryFeedback) {
+    if (mShownHistory != entries || mEditHistoryList->currentRow() != cursor) {
+      statusBar()->clearMessage();
+    } else if (mShownHistoryLanguage != AppLanguage::current()) {
+      showEditHistoryFeedback(mEditFeedbackOrigin, cursor);
+    }
+  }
+  mShownHistory = entries;
+  mShownHistoryPosition = cursor;
+  mShownHistoryLanguage = AppLanguage::current();
+  const auto describe = [&](QAction *action, bool undo, qsizetype index) {
+    const bool exists = index >= 0 && index < entries.size();
+    const bool available = exists && entries.at(index).available;
+    if (!exists) {
+      action->setText(undo ? QCoreApplication::translate("Workbench", "撤销编辑")
+                           : QCoreApplication::translate("Workbench", "重做编辑"));
+      action->setToolTip(undo ? QCoreApplication::translate("Workbench", "撤销上一次编辑 (Ctrl+Z)")
+                              : QCoreApplication::translate("Workbench", "重做上一次编辑 (Ctrl+Y)"));
+      action->setStatusTip({});
+      return;
+    }
+    const auto description = editDescription(entries.at(index));
+    const auto shortText = fontMetrics().elidedText(description, Qt::ElideMiddle,
+                                                    AppTheme::scaled(330, mUiScalePercent));
+    auto menuText = undo ? QCoreApplication::translate("Workbench", "撤销：%1").arg(shortText)
+                         : QCoreApplication::translate("Workbench", "重做：%1").arg(shortText);
+    action->setText(menuText.replace(QLatin1Char('&'), QStringLiteral("&&")));
+    auto tip = undo ? QCoreApplication::translate("Workbench", "撤销：%1 (Ctrl+Z)").arg(description)
+                    : QCoreApplication::translate("Workbench", "重做：%1 (Ctrl+Y)").arg(description);
+    if (!available) tip += QLatin1Char('\n') +
+        QCoreApplication::translate("Workbench", "操作涉及隐藏或暂不可用的模型。");
+    action->setToolTip(tip);
+    action->setStatusTip(tip);
+  };
+  describe(mUndoEditAction, true, cursor - 1);
+  describe(mRedoEditAction, false, cursor);
+
+  // A disabled entry is a barrier, not permission to bypass it with a jump.
+  auto first = cursor, last = cursor;
+  while (first > 0 && entries.at(first - 1).available) --first;
+  while (last < entries.size() && entries.at(last).available) ++last;
+  const QSignalBlocker blocker(mEditHistoryList);
+  mEditHistoryPosition->setText(entries.isEmpty()
+      ? QCoreApplication::translate("Workbench", "暂无编辑记录")
+      : QCoreApplication::translate("Workbench", "当前步骤：%1 / %2").arg(cursor).arg(entries.size()));
+  while (mEditHistoryList->count() > entries.size() + 1)
+    delete mEditHistoryList->takeItem(mEditHistoryList->count() - 1);
+  for (int row = 0; row <= entries.size(); ++row) {
+    auto *item = mEditHistoryList->item(row);
+    if (!item) item = new QListWidgetItem(mEditHistoryList);
+    const auto label = row == 0 ? QCoreApplication::translate("Workbench", "最早可用状态")
+                                : editDescription(entries.at(row - 1));
+    const auto text = QString::number(row) + QStringLiteral("  ·  ") + label;
+    const bool reachable = first <= row && row <= last;
+    item->setText(text);
+    item->setToolTip(reachable ? text : QCoreApplication::translate("Workbench", "操作涉及隐藏或暂不可用的模型。"));
+    const auto icon = row == cursor ? WorkbenchIconId::Check :
+                     row > cursor ? WorkbenchIconId::Redo :
+                     row == 0 ? WorkbenchIconId::Home : editIcon(entries.at(row - 1).kind);
+    item->setIcon(workbenchIcon(icon, palette()));
+    item->setFlags(reachable ? Qt::ItemIsEnabled | Qt::ItemIsSelectable : Qt::NoItemFlags);
+    auto font = mEditHistoryList->font();
+    font.setBold(row == cursor);
+    item->setFont(font);
+  }
+  if (mEditHistoryList->currentRow() != cursor) {
+    mEditHistoryList->setCurrentRow(static_cast<int>(cursor));
+    mEditHistoryList->scrollToItem(mEditHistoryList->currentItem());
+  }
 }
 
 void MainWindow::createProjectDock() {
@@ -4379,12 +4556,10 @@ void MainWindow::connectServices() {
       });
   connect(mViewport, &NativeViewport::editStateChanged, this,
           [this](const qsizetype selectedCount, const qsizetype deletedCount,
-                 const bool canUndo, const bool canRedo, const bool sceneReady,
+                 const bool, const bool, const bool sceneReady,
                  const bool) {
             mSelectedPointCount = selectedCount;
             mDeletedPointCount = deletedCount;
-            mCanUndoEdit = canUndo;
-            mCanRedoEdit = canRedo;
             mSceneReady = sceneReady;
             updateEditActions();
           });
@@ -4562,6 +4737,9 @@ void MainWindow::saveWindowState() {
 }
 
 void MainWindow::resetDockLayout() {
+  mEditHistoryDock->hide();
+  mEditHistoryDock->setFloating(false);
+  addDockWidget(Qt::LeftDockWidgetArea, mEditHistoryDock);
   for (auto *dock : {mProjectDock, mInspectorDock, mTaskDock}) {
     if (dock->isFullScreen()) WindowUi::toggleFullScreen(dock);
     if (dock->isMaximized()) dock->showNormal();
@@ -4636,6 +4814,7 @@ void MainWindow::updateDockMetrics() {
   updateDockTitleBarScale(mProjectDock, mUiScalePercent);
   updateDockTitleBarScale(mInspectorDock, mUiScalePercent);
   updateDockTitleBarScale(mTaskDock, mUiScalePercent);
+  updateDockTitleBarScale(mEditHistoryDock, mUiScalePercent);
   if (mProjectDock != nullptr) {
     mProjectDock->setMinimumWidth(0);
   }
@@ -4744,7 +4923,8 @@ void MainWindow::refreshThemePresentation() {
       {mExportLogsAction, WorkbenchIconId::ExportModel},
       {mProjectDock->toggleViewAction(), WorkbenchIconId::Folder},
       {mInspectorDock->toggleViewAction(), WorkbenchIconId::Details},
-      {mTaskDock->toggleViewAction(), WorkbenchIconId::Tasks}};
+      {mTaskDock->toggleViewAction(), WorkbenchIconId::Tasks},
+      {mEditHistoryDock->toggleViewAction(), WorkbenchIconId::Logs}};
   for (const auto &[action, icon] : icons)
     if (action) action->setProperty("gswWorkbenchIconId", static_cast<int>(icon));
   // Menu and dialog actions with a semantic mapping are refreshed in place.
@@ -4767,6 +4947,10 @@ void MainWindow::refreshThemePresentation() {
   mTaskTabs->setTabIcon(mTaskTabs->indexOf(mTrainingMonitor), workbenchIcon(WorkbenchIconId::Train, palette()));
   mTaskTabs->setTabIcon(mTaskTabs->indexOf(mLogPage), workbenchIcon(WorkbenchIconId::Logs, palette()));
   updateDockMetrics();
+  const auto iconSize = AppTheme::scaled(20, mUiScalePercent);
+  mEditHistoryList->setIconSize(QSize(iconSize, iconSize));
+  mShownHistoryPosition = -1;
+  updateEditActions();
   updateTaskLabels();
   mViewport->update();
 }
@@ -4969,8 +5153,7 @@ void MainWindow::updateEditActions() {
   mInvertSelectionAction->setEnabled(pointInteractive);
   mDeleteSelectionAction->setEnabled(pointInteractive &&
                                      mSelectedPointCount > 0);
-  mUndoEditAction->setEnabled(baseInteractive && mCanUndoEdit);
-  mRedoEditAction->setEnabled(baseInteractive && mCanRedoEdit);
+  updateEditHistory(baseInteractive);
   mExportCropAction->setEnabled(pointInteractive && mDeletedPointCount > 0);
   mSourceCloudCropAction->setEnabled(canCropSourceCloud());
   updateEditStatus();
@@ -5046,6 +5229,17 @@ bool MainWindow::confirmExit() {
 bool MainWindow::confirmDiscardSceneEdits(const bool exiting) {
   if (!mViewport->hasUnsavedSceneEdits()) {
     return true;
+  }
+  if (mViewport->hasInactiveSceneEdits()) {
+    // A history jump can restore points on another layer. Exporting just
+    // the current layer would silently leave the other edits behind.
+    const auto answer = QMessageBox::warning(
+        this, QCoreApplication::translate("Workbench", "裁剪尚未保存"),
+        QCoreApplication::translate("Workbench", "其他模型有未保存的删点修改。保存工程以保留所有图层的修改，或放弃所有图层未保存的删点修改。"),
+        QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
+    if (answer == QMessageBox::Save) return saveProject(false) && !mViewport->hasUnsavedSceneEdits();
+    if (answer == QMessageBox::Discard) mViewport->discardSceneEdits();
+    return answer == QMessageBox::Discard && !mViewport->hasUnsavedSceneEdits();
   }
   const QMessageBox::StandardButton answer = QMessageBox::warning(
       this,
@@ -8582,7 +8776,8 @@ void MainWindow::retranslateUi() {
   mProjectTree->horizontalScrollBar()->setValue(horizontalScroll);
   updateInspector();
   updateTaskLabels();
-  updateEditStatus();
+  mShownHistoryPosition = -1;
+  updateEditActions();
   refreshRendererStatus();
   updateScaleStatus();
   const QString name = mWorkspace.hasProject() ? mWorkspace.projectName()

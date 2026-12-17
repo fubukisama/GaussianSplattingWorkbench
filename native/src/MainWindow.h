@@ -160,6 +160,9 @@ private:
   void revealCameraPhotoLocation();
   void refreshCameraPhotoCaption();
   void createTaskDock();
+  void createEditHistoryDock();
+  void updateEditHistory(bool interactive);
+  void showEditHistoryFeedback(qsizetype from, qsizetype to);
   void createStatusBar();
   void connectServices();
   void restoreWindowState();
@@ -302,6 +305,14 @@ private:
   QDockWidget *mProjectDock = nullptr;
   QDockWidget *mInspectorDock = nullptr;
   QDockWidget *mTaskDock = nullptr;
+  QDockWidget *mEditHistoryDock = nullptr;
+  QListWidget *mEditHistoryList = nullptr;
+  QLabel *mEditHistoryPosition = nullptr;
+  QList<NativeViewport::EditSummary> mShownHistory;
+  qsizetype mShownHistoryPosition = -1;
+  QString mShownHistoryLanguage;
+  QString mEditHistoryFeedback;
+  qsizetype mEditFeedbackOrigin = 0;
   // Last extent requested by the default layout. A missing dock is user-sized.
   QHash<QDockWidget *, int> mAdaptiveDockExtents;
   bool mDockAdaptationPending = false;
@@ -487,8 +498,6 @@ private:
   bool mPreserveProjectTree = false;
   bool mPreserveSceneTreeSelection = false;
   bool mSelectionBusy = false;
-  bool mCanUndoEdit = false;
-  bool mCanRedoEdit = false;
   bool mClosePending = false;
   bool mExitConfirmed = false;
   bool mRecoveryBlocked = false;
