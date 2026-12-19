@@ -1,7 +1,15 @@
-# Paired UI performance: one-shot host admission
+# Paired UI performance: one Windows Server 2025 allocation
 
-Before `run_native_ui_performance.ps1`, build both arms and the standalone
-probe, run its controls, then let this one Windows allocation settle for 30 s.
+Dispatch `native-ui-performance.yml` once. In a single job, build the
+probe, check its controls and qualify the display **before** building the
+applications. Only then build A and B with one resolved Visual Studio
+generator. Recheck the display with the identical probe before sampling.
+Each check has its own fixed 30 s settling period. The raw receipts are
+`before-build/host-preflight.json` and `host-preflight.json`. Require a
+fresh second trace, matching run, job, attempt, runner, source, probe
+digest, toolchain, OS build, processor count, nominal period and clock
+frequency. Neither result can substitute for the other.
+
 Do not sample the product during admission. The probe has no access to A/B
 timings. It observes eight consecutive one-second windows, not a rolling
 search for a quiet interval. Every window matters.
@@ -14,9 +22,8 @@ search for a quiet interval. Every window matters.
   [continuous moves](https://github.com/fubukisama/GaussianSplattingWorkbench/actions/runs/50526381851))
   each reported just one DWM counter increment per window. Do not score
   that counter, timer ticks or requests as frames.
-* Dispatch `native-ui-clock.yml` first. Verify the raw clock trace before
-  dispatching `native-ui-performance.yml` on the same commit. The latter
-  repeats admission on the actual benchmark allocation. No automatic fallback.
+* `native-ui-clock.yml` remains available for diagnostics only. Another
+  workflow's result cannot qualify the benchmark VM. No automatic fallback.
   A 24 px non-activating window alternates colors on a WARP swap chain.
   In [the first timing run](https://github.com/fubukisama/GaussianSplattingWorkbench/actions/runs/50528411232),
   a synchronous DwmFlush after every present took up to 46.895 ms between

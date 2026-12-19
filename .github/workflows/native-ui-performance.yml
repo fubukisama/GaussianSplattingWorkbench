@@ -16,7 +16,7 @@ permissions:
 jobs:
   paired-ui:
     if: github.ref == 'refs/heads/main'
-    runs-on: windows-2022
+    runs-on: windows-2025
     timeout-minutes: 45
     env:
       QT_FORCE_STDERR_LOGGING: '1'
@@ -33,6 +33,18 @@ jobs:
           python-version: '3.12'
           cache: pip
           cache-dependency-path: scripts/requirements-native-checks.txt
+      - name: Prepare Windows Server 2025 and verify clock admission controls
+        shell: pwsh
+        run: |
+          & ./.github/qa/ui-performance/prepare.ps1 -Python '${{ steps.qa.outputs.python-path }}' -EvidenceName gsw-ui-performance
+      - name: Qualify the display on this allocation before application builds
+        id: initial
+        shell: pwsh
+        timeout-minutes: 2
+        run: |
+          $before=Join-Path $env:GSW_UI_PERF_ROOT 'before-build'
+          New-Item -ItemType Directory -Path $before | Out-Null
+          & ./.github/qa/ui-performance/qualify.ps1 -EvidenceRoot $before -Python '${{ steps.qa.outputs.python-path }}'
       - name: Validate static contracts and the performance evaluator
         shell: pwsh
         run: |
@@ -70,9 +82,7 @@ jobs:
           $a=Join-Path $root 'ui-performance-a'
           git worktree add --detach $a $env:GSW_UI_PERF_BASELINE
           if ($LASTEXITCODE -ne 0) { throw 'Detached baseline source unavailable.' }
-          $evidence=Join-Path $env:RUNNER_TEMP 'gsw-ui-performance'
-          New-Item -ItemType Directory -Path $evidence | Out-Null
-          "GSW_UI_PERF_ROOT=$evidence" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
+          $evidence=$env:GSW_UI_PERF_ROOT
           git -C $a diff --quiet HEAD
           if($LASTEXITCODE -ne 0){throw 'Baseline checkout was not pristine before the declared QA overlay.'}
           git diff --quiet HEAD
@@ -171,7 +181,7 @@ jobs:
           foreach($arm in @(@{name='A';source=$a;commit=$env:GSW_UI_PERF_BASELINE},@{name='B';source=$PWD.Path;commit=$env:GITHUB_SHA})) {
             $build=Join-Path $root ('ui-perf-build-'+$arm.name)
             $date=(Get-Content (Join-Path $arm.source 'native/build_manifest.json') -Raw|ConvertFrom-Json).releaseDate
-            cmake -S (Join-Path $arm.source 'native') -B $build -G 'Visual Studio 17 2022' -A x64 -DBUILD_TESTING=OFF `
+            cmake -S (Join-Path $arm.source 'native') -B $build -G $env:GSW_UI_GENERATOR -A x64 -DBUILD_TESTING=OFF `
               '-DCMAKE_CXX_FLAGS=/MP2' "-DGSW_RELEASE_DATE=$date" '-DPython3_EXECUTABLE=${{ steps.qa.outputs.python-path }}' `
               "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
               "-DVCPKG_INSTALLED_DIR=$root/installed" -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
@@ -211,27 +221,15 @@ jobs:
             planSha256=(Get-FileHash docs/ui_upgrade_20261028/PERFORMANCE_PLAN.md).Hash.ToLowerInvariant()}|ConvertTo-Json -Depth 6|
             Set-Content -LiteralPath $sourcesPath -Encoding utf8
           "GSW_UI_PERF_SOURCES_JSON=$sourcesPath" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
-      - name: Prepare isolated real Windows OpenGL display
+      - name: Prepare the isolated Windows OpenGL driver
         shell: pwsh
-        run: |
-          ./scripts/setup_native_ci_display.ps1
-          ./scripts/setup_native_ci_graphics.ps1
-      - name: Check host admission rules before taking either arm's samples
-        shell: pwsh
-        run: |
-          $build=Join-Path $env:RUNNER_TEMP 'ui-host-check'
-          cmake -S .github/qa/ui-performance -B $build -G 'Visual Studio 17 2022' -A x64
-          if ($LASTEXITCODE -ne 0) { throw 'Preflight configuration failed.' }
-          cmake --build $build --config Release
-          if ($LASTEXITCODE -ne 0) { throw 'Preflight build failed.' }
-          ctest --test-dir $build -C Release --no-tests=error --output-on-failure
-          if ($LASTEXITCODE -ne 0) { throw 'Host admission controls failed.' }
-      - name: Settle and qualify the Windows host once without observing A or B
+        run: ./scripts/setup_native_ci_graphics.ps1
+      - name: Recheck this display and the original probe after both builds
         id: host
         shell: pwsh
         timeout-minutes: 2
         run: |
-          & ./.github/qa/ui-performance/qualify.ps1 -EvidenceRoot $env:GSW_UI_PERF_ROOT
+          & ./.github/qa/ui-performance/qualify.ps1 -EvidenceRoot $env:GSW_UI_PERF_ROOT -AfterBuild -Python '${{ steps.qa.outputs.python-path }}'
       - name: Record three fresh-process pairs without screenshots or readback
         shell: pwsh
         run: |
