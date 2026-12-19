@@ -1275,6 +1275,7 @@ if(BUILD_TESTING)
     ENVIRONMENT "QT_OPENGL=${GSW_TEST_OPENGL_BACKEND};QT_PLUGIN_PATH=$<TARGET_FILE_DIR:Qt6::Core>/../plugins;QT_QPA_PLATFORM=windows;QT_QPA_PLATFORM_PLUGIN_PATH=;GSW_PREFLIGHT_TEST_PYTHON=${Python3_EXECUTABLE};GSW_SMOKE_OUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/reconstruction-review-evidence;GSW_RECONSTRUCTION_REVIEW_ROOT=${CMAKE_CURRENT_BINARY_DIR}/reconstruction-review-fixtures"
     ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
   add_test(NAME native_reconstruction_review_contracts COMMAND "${Python3_EXECUTABLE}" -B -m unittest
+    native.worker.test_reconstruction_diagnostics
     native.worker.test_reconstruction_review
     native.worker.test_reconstruction_quality.ReconstructionQualityTests.test_read_only_review_does_not_change_the_existing_two_view_admission_gate)
   set_tests_properties(native_reconstruction_review_contracts PROPERTIES TIMEOUT 120

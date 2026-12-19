@@ -136,7 +136,7 @@ class Inspection:
         return json.loads(actual.read_text(encoding="utf-8-sig")) if actual else None
 
 
-def _read_model(inspection, model, *, include_points=True):
+def _read_model(inspection, model, *, include_points=True, measures=None):
     """Parse recorded calibration/poses; reuse existing format/pose validators.
 
     Sparse stored ERROR is a group statistic, not a per-image reprojection error.
@@ -178,7 +178,10 @@ def _read_model(inspection, model, *, include_points=True):
                 observations, = _read(stream, "<Q")
                 if stream.tell() + observations * 24 > (model / "images.bin").stat().st_size:
                     raise ValueError("invalid_model")
-                stream.seek(observations * 24, 1)
+                if measures is not None and measures.reserve(observations):
+                    measures.observe(value[0], stream.read(observations * 24))
+                else:
+                    stream.seek(observations * 24, 1)
                 records.append((value[0], value[1:5], value[5:8], value[-1], name.decode("utf-8")))
             if stream.read(1):
                 raise ValueError("invalid_model")
@@ -192,7 +195,10 @@ def _read_model(inspection, model, *, include_points=True):
                     p = _read(stream, "<QdddBBBdQ")
                     if stream.tell() + p[-1] * 8 > (model / "points3D.bin").stat().st_size:
                         raise ValueError("invalid_model")
-                    stream.seek(p[-1] * 8, 1)
+                    if measures is not None and measures.accepts_point(p[-1]):
+                        measures.track(p[0], p[1:4], struct.iter_unpack("<ii", stream.read(p[-1]*8)))
+                    else:
+                        stream.seek(p[-1] * 8, 1)
                     if index % max(1, math.ceil(count / MAX_POINTS)) == 0 and all(math.isfinite(x) for x in p[1:4]):
                         points.append(list(p[1:4]))
                 if stream.read(1):
@@ -214,8 +220,11 @@ def _read_model(inspection, model, *, include_points=True):
                 if not line.strip() or line.lstrip().startswith("#"):
                     continue
                 f = line.strip().split(maxsplit=9)
-                if len(f) != 10 or len(records) >= MAX_FILES or next(stream, None) is None:
+                observations = next(stream, None)
+                if len(f) != 10 or len(records) >= MAX_FILES or observations is None:
                     raise ValueError("invalid_model")
+                if measures is not None:
+                    measures.observe_text(int(f[0]), observations)
                 records.append((int(f[0]), [float(x) for x in f[1:5]], [float(x) for x in f[5:8]], int(f[8]), f[9]))
         if include_points and (model / "points3D.txt").is_file():
             with (model / "points3D.txt").open(encoding="utf-8-sig") as stream:
@@ -225,6 +234,8 @@ def _read_model(inspection, model, *, include_points=True):
                         continue
                     f = line.split()
                     xyz = [float(x) for x in f[1:4]]
+                    if measures is not None and measures.accepts_point((len(f)-8)//2):
+                        measures.track_text(f, xyz)
                     if len(points) < MAX_POINTS and len(xyz) == 3 and all(math.isfinite(x) for x in xyz):
                         points.append(xyz)
     rows, ids = [], set()
@@ -235,6 +246,8 @@ def _read_model(inspection, model, *, include_points=True):
         pose = _quaternion_pose(q, t)
         row = dict(name=name, imageId=str(identifier), cameraId=str(cid), pose=None, poseReason="unsupported_projection")
         model_name, width, height, params = cameras[cid]
+        if measures is not None:
+            measures.calibrate(identifier, pose, cameras[cid])
         if width <= 0 or height <= 0 or not all(math.isfinite(x) for x in params):
             raise ValueError("invalid_model")
         if model_name in ("PINHOLE", "SIMPLE_PINHOLE"):
@@ -398,7 +411,7 @@ def review_training_originals(dataset, expected_identity=None, cancelled=None, *
     return _finish_review(report, inspection)
 
 
-def review_dataset(dataset, group=None, camera_dataset=None, expected_identity=None, cancelled=None):
+def review_dataset(dataset, group=None, camera_dataset=None, expected_identity=None, cancelled=None, *, diagnostics=False):
     if not str(dataset).strip():
         raise ValueError("dataset_unavailable")
     root = Path(dataset).absolute()
@@ -408,6 +421,10 @@ def review_dataset(dataset, group=None, camera_dataset=None, expected_identity=N
     root = _review_root(root)
     inspection = Inspection(root, cancelled)
     inspection.check()
+    measures = None
+    if diagnostics:
+        from native.backend.reconstruction_diagnostics import Measurements
+        measures = Measurements(inspection)
     report = dict(schema="gsw.reconstruction_review/1", version=1, ready=True, dataset=str(root),
                   originalSource="input", originalAvailable=False, trainingStatus="not_prepared",
                   originalCount=None, registeredCount=None, unregisteredCount=None, trainingCount=None,
@@ -501,7 +518,8 @@ def review_dataset(dataset, group=None, camera_dataset=None, expected_identity=N
             item = dict(id=gid, registeredImages=None, sparsePoints=None, meanReprojectionError=None, usable=False,
                         reasons=["invalid_model"], cameraCount=None)
             try:
-                rows, points, count, extension = _read_model(inspection, model)
+                rows, points, count, extension = _read_model(inspection, model,
+                    measures=measures if gid == selected else None)
                 admission = quality.assess_model(model, max(len(originals), expected))
                 item.update(registeredImages=len(rows), sparsePoints=admission["sparsePoints"],
                             meanReprojectionError=admission["meanReprojectionError"] if admission["validPoints"] else None,
@@ -563,10 +581,14 @@ def review_dataset(dataset, group=None, camera_dataset=None, expected_identity=N
         report["registeredCount"] = len(current) if current is not None else None
         if report["originalAvailable"] and current is not None:
             report["unregisteredCount"] = sum(r["original"] and r["registered"] is False for r in report["rows"])
+    if measures is not None:
+        measures.attach(report)
+        from native.backend.reconstruction_diagnostics import advise
+        advise(report)
     return _finish_review(report, inspection)
 
 
-def review_model(model_directory, group=None, camera_dataset=None, cancelled=None):
+def review_model(model_directory, group=None, camera_dataset=None, cancelled=None, *, diagnostics=False, iteration=None):
     """Review the selected mesh input's declared source, never the active project
     by coincidence. Reuse the mesh reader's literal-only cfg_args contract.
     """
@@ -595,7 +617,7 @@ def review_model(model_directory, group=None, camera_dataset=None, cancelled=Non
         source = str(Path(camera_dataset).absolute().parent)
     elif camera_dataset:
         raise ValueError("model_camera_binding_unverifiable")
-    report = review_dataset(source, group, camera_dataset, expected, cancelled)
+    report = review_dataset(source, group, camera_dataset, expected, cancelled, diagnostics=diagnostics)
     # A legacy model may have an evaluation split or a non-default image root.
     # Without an execution-bound training manifest, do not label every registered
     # view as a sampled training view or guess a backend's held-out policy.
@@ -604,9 +626,15 @@ def review_model(model_directory, group=None, camera_dataset=None, cancelled=Non
         report.update(trainingStatus="unverifiable_training_policy", trainingCount=None)
         for row in report["rows"]:
             row.update(training=None, split=None)
+    if iteration is not None:
+        from native.backend.reconstruction_diagnostics import review_surface
+        review_surface(report, inspection, iteration, contract, camera_dataset)
+    if diagnostics:
+        from native.backend.reconstruction_diagnostics import advise
+        advise(report)
     before = {name: dict(item) for name, item in inspection.files.items()}
     for name in before:
-        inspection.capture(safe_path(root, name))
+        inspection.capture(safe_path(root, name), MAX_HASH_BYTES)
     if inspection.files != before:
         raise ValueError("source_changed")
     report["modelSource"] = dict(root=str(root), files=list(inspection.files.values()))

@@ -8330,6 +8330,8 @@ void MainWindow::startMeshGeneration() {
   }
   MeshGenerationDialog dialog(source, this);
   dialog.setCameraDatasetPath(mWorkspace.cameraDatasetPath());
+  const auto probeEnvironment = pythonProcessEnvironment(python);
+  if (probeEnvironment.ready()) dialog.setReconstructionProbe(python,root,probeEnvironment.environment);
   connect(&dialog, &MeshGenerationDialog::reconstructionReviewRequested, this, [this, &dialog, python, root] {
     const auto environment = pythonProcessEnvironment(python);
     if (!environment.ready()) {
@@ -8339,7 +8341,8 @@ void MainWindow::startMeshGeneration() {
     const auto config=dialog.configuration();
     ReconstructionReviewDialog review({}, python, root, environment.environment,
         config.value(QStringLiteral("cameraDatasetPath")).toString(), {}, &dialog);
-    review.setModelDirectory(config.value(QStringLiteral("modelDirectory")).toString());
+    review.setModelDirectory(config.value(QStringLiteral("modelDirectory")).toString(),
+                             config.value(QStringLiteral("iteration")).toInt());
     review.exec();
   });
   if (dialog.exec() != QDialog::Accepted) return;

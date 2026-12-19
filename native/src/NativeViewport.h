@@ -266,6 +266,7 @@ public:
   }
   [[nodiscard]] bool setSourceCameraView(qsizetype index);
   [[nodiscard]] bool setReconstructionReviewData(const QJsonObject &report);
+  bool focusReviewRegion(const QJsonObject &region);
   [[nodiscard]] bool setReviewCameraView(const QString &rowId);
   void beginReviewNavigation();
   void restoreSourceCameraView();
@@ -1005,6 +1006,7 @@ private:
   bool mCameraViewActive = false;
   QString mLocatedPhotoKey;
   bool mReconstructionReviewOnly = false;
+  bool mReviewSupportColors = false;
   bool mReviewCameraAuthorized = false;
   bool mShowCameras = false;
   bool mShowCameraFrustums = false;

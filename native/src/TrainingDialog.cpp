@@ -1,6 +1,7 @@
 #include "AppLanguage.h"
 #include <QCoreApplication>
 #include "TrainingDialog.h"
+#include "DiagnosticSummary.h"
 #include "ManagedName.h"
 #include "WrappingCheckBox.h"
 #include "CameraDatasetInfo.h"
@@ -513,7 +514,7 @@ TrainingDialog::TrainingDialog(const QString &datasetPath, const QString &projec
   mReconstructionSummaryLabel->setObjectName(QStringLiteral("trainingReconstructionSummaryLabel"));
   auto *review = AppLanguage::text(new QPushButton(this), AppLanguage::source("查看重建质检"));
   review->setObjectName(QStringLiteral("trainingReconstructionReview"));
-  form->addRow(review);
+  mQualityRisk = new diagnostic::Preflight(this);
   connect(review, &QPushButton::clicked, this, [this] {
     emit reconstructionReviewRequested(mDatasetPath, mCameraDatasetPath, mCameraDatasetIdentity);
   });
@@ -629,6 +630,10 @@ TrainingDialog::TrainingDialog(const QString &datasetPath, const QString &projec
       label->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
   }
 
+  auto *inspection = new QHBoxLayout;
+  inspection->addWidget(mQualityRisk,1);
+  inspection->addWidget(review);
+  rootLayout->addLayout(inspection);
   auto *buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, this);
   AppLanguage::text(buttons->button(QDialogButtonBox::Cancel), AppLanguage::source("取消"));
   mStartButton = AppLanguage::text(buttons->addButton(QCoreApplication::translate("Workbench", "开始训练"), QDialogButtonBox::AcceptRole), AppLanguage::source("开始训练"));
@@ -1283,6 +1288,7 @@ void TrainingDialog::setReconstructionProbe(const QString &python, const QString
   mProbePython = python;
   mProbeBackendRoot = backendRoot;
   mProbeEnvironment = environment;
+  mQualityRisk->configure(python,backendRoot,environment);
   mReconstructionProbeConfigured = true;
   scanReconstructionSummary();
 }
@@ -1309,6 +1315,7 @@ TrainingReconstructionSummary TrainingDialog::reconstructionSummary() const {
 
 void TrainingDialog::scanReconstructionSummary() {
   if (!mReconstructionProbeConfigured || mUpdatingPolicy) return;
+  mQualityRisk->inspect(mDatasetPath,mCameraDatasetPath,mExpectedCameraDatasetIdentity);
   mReconstructionSummaryPending = true;
   refreshReconstructionSummary();
   mReconstructionScanner->request(mDatasetPath, mRunColmap->isChecked(),

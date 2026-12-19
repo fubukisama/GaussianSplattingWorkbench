@@ -20,6 +20,7 @@
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
+#include <QFileDialog>
 #include <QFileInfo>
 #include <QImage>
 #include <QJsonArray>
@@ -1570,7 +1571,10 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
                "reopened checkpoint photo review leaves its source images and model bytes unchanged");
 }
 }
+#include "DiagnosticReviewSmoke.h"
 bool runReconstructionReviewSmokeTest(const QString &python,const QString &backend) {
+  const auto diagnosticFrames=qEnvironmentVariable("GSW_DIAGNOSTICS_EVIDENCE");
+  if (!diagnosticFrames.isEmpty()) return diagnosticReviewSmoke(python,backend,diagnosticFrames);
   const auto fixtureRoot=qEnvironmentVariable("GSW_RECONSTRUCTION_REVIEW_ROOT",QDir(backend).filePath(QStringLiteral(".tmp/reconstruction-review-fixtures")));
   if(!QDir().mkpath(fixtureRoot))return false;
   if(!cameraCardScaleWitness(fixtureRoot))return false;

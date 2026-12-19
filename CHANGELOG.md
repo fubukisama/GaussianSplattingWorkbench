@@ -20,6 +20,16 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-20
+
+- **Reconstruction diagnostics:** 3DGS, 2DGS and the mesh/depth dialogs now show a
+  read-only risk summary. Inspect per-image matches, RMS and P95 pixel errors,
+  detail and flags, locate areas with fewer than three views, and export all
+  results to JSON. Tie point support is distinct from estimated visibility at
+  a selected Gaussian iteration. Missing tracks stay unknown. This does not
+  change training inputs, camera poses or admission thresholds.
+  [Method and limits](docs/RECONSTRUCTION_DIAGNOSTICS.md) · [Previous review](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/181382ddec18edda2dc1fd41483cec0bd6dbb4d0)
+
 ## 2026-12-17
 
 - **Selection and orbit (implemented).** In edit mode, drag from empty space to orbit

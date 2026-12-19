@@ -1,4 +1,5 @@
 #include "MeshGenerationDialog.h"
+#include "DiagnosticSummary.h"
 #include "AppLanguage.h"
 #include "WorkspaceDocument.h"
 #include "WrappingCheckBox.h"
@@ -70,7 +71,7 @@ MeshGenerationDialog::MeshGenerationDialog(const QString &modelDirectory, QWidge
   form->addRow(mSourceSummary);
   auto *review = AppLanguage::text(new QPushButton(this), AppLanguage::source("查看重建质检"));
   review->setObjectName(QStringLiteral("meshReconstructionReview"));
-  form->addRow(review);
+  mQualityRisk = new diagnostic::Preflight(this);
   connect(review, &QPushButton::clicked, this, &MeshGenerationDialog::reconstructionReviewRequested);
   mMode = new QComboBox(this);
   mMode->setObjectName(QStringLiteral("meshMethodCombo"));
@@ -161,6 +162,10 @@ MeshGenerationDialog::MeshGenerationDialog(const QString &modelDirectory, QWidge
     if (label->wordWrap())
       label->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
   }
+  auto *inspection = new QHBoxLayout;
+  inspection->addWidget(mQualityRisk,1);
+  inspection->addWidget(review);
+  layout->addLayout(inspection);
   auto *buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, this);
   AppLanguage::text(buttons->button(QDialogButtonBox::Cancel), AppLanguage::source("取消"));
   buttons->addButton(AppLanguage::text(new QPushButton(this), AppLanguage::source("开始生成")), QDialogButtonBox::AcceptRole);
@@ -171,12 +176,26 @@ MeshGenerationDialog::MeshGenerationDialog(const QString &modelDirectory, QWidge
     if (!path.isEmpty()) mSource->setText(QDir::toNativeSeparators(path));
   });
   connect(mSource, &QLineEdit::textChanged, this, &MeshGenerationDialog::refreshSource);
+  connect(mDataset, &QLineEdit::textChanged, this, &MeshGenerationDialog::scanDiagnostics);
+  connect(mMode, &QComboBox::currentIndexChanged, this, &MeshGenerationDialog::scanDiagnostics);
   connect(mMode, &QComboBox::currentIndexChanged, this, &MeshGenerationDialog::refreshOptions);
   connect(mTexture, &QCheckBox::toggled, this, &MeshGenerationDialog::refreshOptions);
   connect(buttons, &QDialogButtonBox::accepted, this, &MeshGenerationDialog::accept);
   connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
   AppLanguage::onChanged(this, [this]() { refreshOptions(); });
   refreshSource();
+}
+
+void MeshGenerationDialog::setReconstructionProbe(const QString &python,const QString &backend,
+                                                  const QProcessEnvironment &environment) {
+  mQualityRisk->configure(python,backend,environment);
+  scanDiagnostics();
+}
+
+void MeshGenerationDialog::scanDiagnostics() {
+  const auto config=configuration();
+  mQualityRisk->inspect({},config["cameraDatasetPath"].toString(),{},
+      config["modelDirectory"].toString(),mIteration);
 }
 
 void MeshGenerationDialog::refreshSource() {
@@ -211,6 +230,7 @@ void MeshGenerationDialog::refreshSource() {
     if (mBackend == QStringLiteral("3dgs") && tsdf) mMode->setCurrentIndex(2);
   }
   refreshOptions();
+  scanDiagnostics();
 }
 
 void MeshGenerationDialog::refreshOptions() {

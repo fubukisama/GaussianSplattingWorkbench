@@ -60,6 +60,7 @@ BACKEND_FILES = (
     "native/backend/compute.py",
     "native/backend/reconstruction_quality.py",
     "native/backend/reconstruction_review.py",
+    "native/backend/reconstruction_diagnostics.py",
     "native/worker/reconstruction_review.py",
     "native/backend/video_extract.py",
     "scripts/postprocess_2dgs_mesh.py",

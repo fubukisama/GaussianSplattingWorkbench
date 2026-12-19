@@ -15,6 +15,7 @@ class QDoubleSpinBox;
 class QPushButton;
 
 namespace gsw {
+namespace diagnostic { class Preflight; }
 
 struct TrainingConfiguration {
   QString backend;
@@ -138,6 +139,7 @@ private:
   TrainingInputSummary mInputSummary;
   bool mInputSummaryPending = false;
   QLabel *mReconstructionSummaryLabel = nullptr;
+  diagnostic::Preflight *mQualityRisk = nullptr;
   QLabel *mReconstructionDecisionLabel = nullptr;
   QPushButton *mStartButton = nullptr;
   TrainingReconstructionSummaryScanner *mReconstructionScanner = nullptr;

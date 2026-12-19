@@ -7208,7 +7208,7 @@ void NativeViewport::drawPointCloud(const QMatrix4x4 &viewProjection, const Phot
   mPointProgram->setUniformValue("selected", mModelSelected ? 1.0F : 0.0F);
   mPointProgram->setUniformValue(
       "pointSize",
-      pointPreviewDiameterPixels(pixelRatio));
+      mReviewSupportColors ? 6.0F * float(pixelRatio) : pointPreviewDiameterPixels(pixelRatio));
   {
     QOpenGLVertexArrayObject::Binder vertexArrayBinder(&mScene->mPointVertexArray);
     if (mScene->mRenderedPointCount > 0) {
@@ -8397,6 +8397,9 @@ bool NativeViewport::setReconstructionReviewData(const QJsonObject &report) {
   if (!mReconstructionReviewOnly && (!mScene->mScenePath.isEmpty() || !mSceneStates.isEmpty())) return false;
   const auto points = report.value(QStringLiteral("points")).toArray();
   if (points.size() > 12000) return false;
+  const auto support = report.value(QStringLiteral("reviewSupport")).toArray();
+  if (!support.isEmpty() && (support.size()!=points.size() ||
+      std::any_of(support.cbegin(),support.cend(),[](const QJsonValue &v){return v.toInt(-1)<0;})))return false;
   auto cameras = CameraTrajectory::fromReconstructionReview(report);
   if (!cameras.metadataVerified() || cameras.invalidCameraCount() != 0) return false;
   QVector<SceneCoordinate3D> positions;
@@ -8410,6 +8413,7 @@ bool NativeViewport::setReconstructionReviewData(const QJsonObject &report) {
   mScene->mRequestedScenePath = QStringLiteral("review-reset");
   setScene({}, 0);
   mReconstructionReviewOnly = true;
+  mReviewSupportColors = !support.isEmpty();
   mReviewOriginalView.reset();
   mProjectLabel = report.value(QStringLiteral("selectedGroup")).toString();
   mScene->mCameraTrajectory = std::move(cameras);
@@ -8418,7 +8422,8 @@ bool NativeViewport::setReconstructionReviewData(const QJsonObject &report) {
   SceneCoordinateInfo coordinates; coordinates.valid = true;
   QList<SceneCoordinate3D> bounds;
   for (const auto &p : positions) bounds.append(p);
-  for (const auto &camera : mScene->mCameraTrajectory.cameras()) bounds.append(camera.globalPosition);
+  if (!mReviewSupportColors)
+    for (const auto &camera : mScene->mCameraTrajectory.cameras()) bounds.append(camera.globalPosition);
   if (!bounds.isEmpty()) {
     coordinates.globalMinimum = coordinates.globalMaximum = bounds.first();
     for (const auto &p : bounds) {
@@ -8434,7 +8439,14 @@ bool NativeViewport::setReconstructionReviewData(const QJsonObject &report) {
   for (const auto &p : positions) {
     const auto local=coordinates.localFromGlobal(p); PointCloudVertex vertex;
     vertex.x=local.x();vertex.y=local.y();vertex.z=local.z();
-    vertex.sourceIndex=quint32(mScene->mPreviewVertices.size());mScene->mPreviewVertices.append(vertex);
+    vertex.sourceIndex=quint32(mScene->mPreviewVertices.size());
+    if (mReviewSupportColors) {
+      const int views=support.at(vertex.sourceIndex).toInt();
+      const QColor color=views==0 ? QColor(196,51,114) : views<3 ? QColor(230,116,16) :
+                         views<5 ? QColor(25,147,123) : QColor(40,107,210);
+      vertex.red=color.redF(); vertex.green=color.greenF(); vertex.blue=color.blueF();
+    }
+    mScene->mPreviewVertices.append(vertex);
   }
   mScene->mPreviewPointCount = mScene->mSourceVertexCount = positions.size();
   mScene->mSceneCenter = coordinates.localCenter();
@@ -8444,6 +8456,24 @@ bool NativeViewport::setReconstructionReviewData(const QJsonObject &report) {
   mScene->retainedBounds.reset();
   setEditToolsLocked(true); setShowCameras(true);
   rebuildCameraGeometry(); rebuildRenderedVertices(); resetCamera(); update();
+  return true;
+}
+
+bool NativeViewport::focusReviewRegion(const QJsonObject &region) {
+  if (!mReconstructionReviewOnly || !mReviewSupportColors) return false;
+  const auto center=region["center"].toArray();
+  const double radius=region["radius"].toDouble(-1.);
+  if (center.size()!=3 || !std::isfinite(radius) || radius<0. ||
+      !std::all_of(center.cbegin(),center.cend(),[](const QJsonValue &v){return v.isDouble();})) return false;
+  const auto local=mScene->mSceneCoordinates.localFromGlobal(
+      {center[0].toDouble(),center[1].toDouble(),center[2].toDouble()});
+  if (!std::isfinite(local.lengthSquared())) return false;
+  restoreSourceCameraView();
+  mViewSnapTimer->stop();
+  mTarget=local;
+  const float size=float(radius*mScene->mSceneCoordinates.displayScale);
+  mDistance=clampViewportDistance(std::max(.55F*mScene->mSceneRadius, 4.2F*size),mScene->mSceneRadius);
+  update();
   return true;
 }
 

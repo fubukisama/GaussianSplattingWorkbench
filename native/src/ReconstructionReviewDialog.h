@@ -14,7 +14,7 @@ public:
   [[nodiscard]] QJsonObject report() const;
   [[nodiscard]] bool busy() const;
   void inspect(const QString &group = {});
-  void setModelDirectory(const QString &directory);
+  void setModelDirectory(const QString &directory, int iteration = 0);
 signals:
   void inspectionFinished();
 protected:
@@ -26,6 +26,11 @@ private:
   void request(const QString &group, const QString &action = {}, const QString &rowId = {});
   void refreshLanguage();
   void refreshReport();
+  void showCoverage();
+  void refreshCoverageLabels();
+  void focusRegion();
+  void chooseReport();
+  void exportReport();
   void selectCurrent(bool refreshImage = true);
   void loadImage(bool fullSize);
   void locate();
