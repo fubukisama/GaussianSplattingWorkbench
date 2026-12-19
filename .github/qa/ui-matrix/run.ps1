@@ -60,7 +60,7 @@ function Check-Slice([string]$case,[string]$locale,[string]$theme,[string]$facto
                      'gizmo-0','gizmo-1','gizmo-2','gizmo-3' }
       'history'    { 'snapshots','backups','restore-selection','restore-progress','restore-result' }
       'recovery-layout' { 'settled-zh_CN','settled-en_US','settled-ja_JP' }
-      'narrow'     { 'narrow-loaded' }
+      'narrow'     { 'narrow-loaded','lock-target','lock-return','visible-target','visible-return','overflow-target','overflow-return' }
       'recovery'   { 'recovery','cancel-batch','confirm-batch','remove-progress' }
       'exchange'   { 'export-progress','import-progress' }
       'launcher'   { 'launcher-error' }

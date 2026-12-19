@@ -101,39 +101,84 @@ inline void narrowTools(Evidence &e,MainWindow &w,QToolBar *bar,QAction *lock) {
   QTest::qWait(360);
   const auto capture=[&](QAction *a, const QString &key) {
     auto *button=qobject_cast<QToolButton *>(bar->widgetForAction(a));
-    if(!e.check(button && a->isEnabled() && !a->text().isEmpty() &&
+    if(!e.check(button && a->isEnabled() && a->isCheckable() && !a->text().isEmpty() &&
                 !a->toolTip().isEmpty() && button->toolTip()==a->toolTip(),key+"/full tooltip"))return;
     const bool originalState=a->isChecked();
-    if(button->isVisible()){
-      QTest::mouseClick(button,Qt::LeftButton);
-    }else{
-      auto *more=bar->findChild<QToolButton *>("qt_toolbar_ext_button");
-      if(!e.check(more && more->isVisible(),key+"/overflow available"))return;
-      QTimer action;
-      QObject::connect(&action,&QTimer::timeout,&action,[&]{
-        auto *menu=qobject_cast<QMenu *>(QApplication::activePopupWidget());
-        if(!menu)return;
-        action.stop();
-        if(menu->actions().contains(a)){
-          e.picture(menu,key+"-overflow");
-          QTest::mouseClick(menu,Qt::LeftButton,Qt::NoModifier,menu->actionGeometry(a).center());
-        } else {e.check(false,key+"/overflow contains action");menu->close();}
-      });
-      action.start(120); QTest::mouseClick(more,Qt::LeftButton);
-      if(button->isVisible() && a->isChecked()==originalState)QTest::mouseClick(button,Qt::LeftButton);
-    }
-    e.check(a->isChecked()!=originalState,key+"/state toggled");
-    if(a->isChecked()!=originalState)a->trigger();
+    const auto press=[&](const QString &step) {
+      const bool before=a->isChecked();
+      const auto exposed=[&] {
+        return button->isVisible() && button->isEnabled() && bar->rect().contains(button->geometry()) &&
+               button->visibleRegion().contains(button->rect().center());
+      };
+      QString route;
+      if (exposed()) {
+        route="direct";
+        e.picture(bar,step,false);
+        QTest::mouseClick(button,Qt::LeftButton);
+      } else {
+        auto *more=bar->findChild<QToolButton *>("qt_toolbar_ext_button");
+        if(!e.check(more && more->isVisible() && more->isEnabled(),step+"/overflow available"))return false;
+        // The extension can open a modal popup or animate a second toolbar row.
+        // Poll in both event loops and click only the exposed, intended action.
+        QElapsedTimer elapsed;
+        QTimer probe;
+        QObject::connect(&probe,&QTimer::timeout,&probe,[&]{
+          QPointer<QMenu> menu=more->menu();
+          if (elapsed.elapsed()>2000) {
+            probe.stop();
+            if (menu && menu->isVisible()) menu->close();
+          } else if(menu && menu->isVisible()) {
+            const QRect item=menu->actionGeometry(a);
+            if(item.isEmpty() || menu->actionAt(item.center())!=a) return;
+            probe.stop();
+            route="menu";
+            e.picture(menu,step,false);
+            QTest::mouseClick(menu,Qt::LeftButton,Qt::NoModifier,item.center());
+            if (menu && menu->isVisible()) menu->close();
+          } else if (exposed()) {
+            probe.stop();
+            route="expanded";
+            e.picture(bar,step,false);
+            QTest::mouseClick(button,Qt::LeftButton);
+          }
+        });
+        elapsed.start();
+        probe.start(25);
+        QTest::mouseClick(more,Qt::LeftButton);
+        until([&]{return !probe.isActive();},2500);
+        probe.stop();
+        if(more->isChecked() && !more->menu()) QTest::mouseClick(more,Qt::LeftButton);
+      }
+      const bool toggled=!route.isEmpty() && until([&]{return a->isChecked()!=before;},1000);
+      qInfo() << "NARROW_CONTROL" << step << "route" << route << "before" << before << "after" << a->isChecked();
+      return toggled && (a!=lock || vp->editToolsLocked()==a->isChecked());
+    };
+    if (!e.check(press(key+"-target"),key+"/state toggled")) return;
+    if (!e.check(press(key+"-return"),key+"/second click toggled back")) return;
     e.check(a->isChecked()==originalState && doc->sceneCollectionJson()==original,
             key+"/restored without changing scene");
   };
+  e.check(w.size()==QSize(1050,730),"original narrow window size");
   e.picture(&w,"narrow-loaded");
   capture(lock,"lock");
   e.check(!vp->editToolsLocked(),"editor restored");
   const auto label=QCoreApplication::translate("Workbench","仅选择可见点");
   QAction *visible=nullptr;
   for(auto *a:bar->actions())if(a->text()==label)visible=a;
-  if(e.check(visible!=nullptr,"visible selection text"))capture(visible,"visible");
+  if(!e.check(visible!=nullptr,"visible selection text"))return;
+  capture(visible,"visible");
+  // Even if the adaptive toolbar now fits this command at 1050, exercise
+  // the actual overflow route as well on the same test-owned window.
+  auto *render=w.findChild<QToolBar *>("renderToolbar");
+  auto *edit=w.findChild<QToolBar *>("editToolbar");
+  if (!e.check(render && edit,"toolbar row available"))return;
+  const auto width=render->minimumSizeHint().width()+bar->minimumSizeHint().width()+
+                   edit->minimumSizeHint().width()+24;
+  w.setFixedWidth(width);
+  if (!e.check(until([&]{return !bar->widgetForAction(visible)->isVisible();},1500),
+               "visible-only action initially in overflow"))return;
+  capture(visible,"overflow");
+  e.check(!vp->editToolsLocked() && doc->sceneCollectionJson()==original,"narrow controls preserve editor and scene");
 }
 
 inline void gestures(Evidence &e,MainWindow &w,QTemporaryDir &temp,bool narrowOnly=false) {

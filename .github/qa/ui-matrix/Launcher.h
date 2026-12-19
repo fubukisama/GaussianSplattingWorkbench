@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "Evidence.h"
+#include <iterator>
 #include <qt_windows.h>
 
 namespace matrix {
@@ -36,8 +37,8 @@ inline void launcher(Evidence &e,QTemporaryDir &temp) {
   QTest::qWait(130);
   wchar_t title[256]{};
   GetWindowTextW(h,title,256);
-  e.check(QString::fromWCharArray(title)==QCoreApplication::translate("Workbench","无法启动软件"),
-          "localized launcher title");
+  if (!e.check(QString::fromWCharArray(title)==QCoreApplication::translate("Workbench","无法启动软件"),
+               "localized launcher title")) return;
   RECT rect{}; GetClientRect(h,&rect);
   DWORD pid=0; GetWindowThreadProcessId(h,&pid);
   if(e.check(pid==process.processId() && rect.right>50 && rect.bottom>30 &&
@@ -66,15 +67,43 @@ inline void launcher(Evidence &e,QTemporaryDir &temp) {
     }
     if(bitmap)DeleteObject(bitmap);
     if(dc)DeleteDC(dc);
-    // WM_COMMAND with lParam=0 is a menu notification, not a button
-    // click. Address the real button and keep pumping the Qt event loop.
-    const auto ok=GetDlgItem(h,IDOK);
-    DWORD buttonPid=0;
-    if(ok)GetWindowThreadProcessId(ok,&buttonPid);
-    const bool ownButton=ok && buttonPid==pid && IsChild(h,ok) && IsWindowEnabled(ok);
-    e.check(ownButton && PostMessageW(ok,BM_CLICK,0,0),"click actual owned OK button");
+    // A visible message box need not have a ready button yet. Only address
+    // its single visible push button, never a command on the parent window.
+    HWND ok=nullptr;
+    const auto ready=[&] {
+      DWORD owner=0;
+      GetWindowThreadProcessId(h,&owner);
+      if (!owner || owner!=pid || owner!=process.processId() || !IsWindowVisible(h)) return false;
+      HWND child=nullptr;
+      ok=nullptr;
+      while ((child=FindWindowExW(h,child,L"Button",nullptr))) {
+        if (!IsWindowVisible(child)) continue;
+        if (ok) return false;
+        ok=child;
+      }
+      DWORD childPid=0;
+      if (!ok || !GetWindowThreadProcessId(ok,&childPid) || childPid!=owner ||
+          GetParent(ok)!=h || !IsChild(h,ok) || !IsWindowEnabled(ok)) return false;
+      // The host's native caption is independent of the Workbench locale.
+      wchar_t caption[64]{};
+      DWORD_PTR length=0;
+      if (!SendMessageTimeoutW(ok,WM_GETTEXT,std::size(caption),reinterpret_cast<LPARAM>(caption),
+                               SMTO_ABORTIFHUNG|SMTO_BLOCK,500,&length) || !length) return false;
+      const auto label=QString::fromWCharArray(caption).remove('&').trimmed();
+      return GetDlgCtrlID(ok)==IDOK || label.compare("OK",Qt::CaseInsensitive)==0;
+    };
+    const bool foundButton=until(ready);
+    qInfo() << "LAUNCHER_BUTTON ready" << foundButton << "id" << (ok?GetDlgCtrlID(ok):0)
+            << "enabled" << bool(ok && IsWindowEnabled(ok));
+    if (!e.check(foundButton,"unique enabled OK in the owned launcher dialog")) return;
+    DWORD_PTR response=0;
+    const bool delivered=SendMessageTimeoutW(ok,BM_CLICK,0,0,SMTO_ABORTIFHUNG|SMTO_BLOCK,
+                                             2000,&response)!=0;
+    e.check(delivered,"click actual owned OK button");
   }
   const bool finished=until([&]{return process.state()==QProcess::NotRunning;},10000);
+  qInfo() << "LAUNCHER_EXIT dismissed" << !IsWindow(h) << "finished" << finished
+          << "code" << (finished?process.exitCode():-1);
   e.check(finished && !IsWindow(h),"launcher error dialog dismissed and process finished");
   e.check(finished && process.exitStatus()==QProcess::NormalExit && process.exitCode()==2,
           "invalid installation returns explicit failure");
