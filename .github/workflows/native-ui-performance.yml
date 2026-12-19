@@ -216,12 +216,40 @@ jobs:
         run: |
           ./scripts/setup_native_ci_display.ps1
           ./scripts/setup_native_ci_graphics.ps1
+      - name: Check host admission rules before taking either arm's samples
+        shell: pwsh
+        run: |
+          $build=Join-Path $env:RUNNER_TEMP 'ui-host-check'
+          cmake -S .github/qa/ui-performance -B $build -G 'Visual Studio 17 2022' -A x64
+          if ($LASTEXITCODE -ne 0) { throw 'Preflight configuration failed.' }
+          cmake --build $build --config Release
+          if ($LASTEXITCODE -ne 0) { throw 'Preflight build failed.' }
+          ctest --test-dir $build -C Release --no-tests=error --output-on-failure
+          if ($LASTEXITCODE -ne 0) { throw 'Host admission controls failed.' }
+      - name: Settle and qualify the Windows host once without observing A or B
+        id: host
+        shell: pwsh
+        timeout-minutes: 2
+        run: |
+          $probe=Join-Path $env:RUNNER_TEMP 'ui-host-check/Release/HostProbe.exe'
+          $raw=& $probe
+          $exitCode=$LASTEXITCODE
+          $trace=$raw | ConvertFrom-Json
+          $qualified=($exitCode -eq 0 -and $trace.reason -ceq '' -and $trace.windows.Count -eq 8)
+          [ordered]@{schema='gsw.ui_performance_host/1';sourceCommit=$env:GITHUB_SHA;runId=$env:GITHUB_RUN_ID;
+            attempt=$env:GITHUB_RUN_ATTEMPT;runner=$env:RUNNER_NAME;logicalProcessors=[Environment]::ProcessorCount;
+            probeSha256=(Get-FileHash -LiteralPath $probe).Hash.ToLowerInvariant();exitCode=$exitCode;
+            qualified=$qualified;trace=$trace} | ConvertTo-Json -Depth 6 |
+            Set-Content -LiteralPath "$env:GSW_UI_PERF_ROOT/host-preflight.json" -Encoding utf8
+          Write-Host $raw
+          if ($exitCode -eq 3) { throw "INCONCLUSIVE host: $($trace.reason). No paired samples taken." }
+          if (-not $qualified) { throw 'Preflight did not produce a valid decision.' }
       - name: Record three fresh-process pairs without screenshots or readback
         shell: pwsh
         run: |
           ./scripts/run_native_ui_performance.ps1 -EvidenceRoot $env:GSW_UI_PERF_ROOT
       - name: Apply the frozen budgets without discarding noisy results
-        if: always()
+        if: always() && steps.host.outcome == 'success'
         shell: pwsh
         run: |
           if (-not (Test-Path -LiteralPath "$env:GSW_UI_PERF_ROOT/manifest.json")) { throw 'Recording did not produce a complete manifest; retain build/process logs.' }
