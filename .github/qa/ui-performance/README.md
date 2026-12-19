@@ -18,12 +18,18 @@ search for a quiet interval. Every window matters.
   dispatching `native-ui-performance.yml` on the same commit. The latter
   repeats admission on the actual benchmark allocation. No automatic fallback.
   A 24 px non-activating window alternates colors on a WARP swap chain.
-  [Present](https://learn.microsoft.com/windows/win32/api/dxgi/nf-dxgi-idxgiswapchain-present)
-  queues the marker; [DwmFlush](https://learn.microsoft.com/windows/win32/api/dwmapi/nf-dwmapi-dwmflush)
-  provides a compositor barrier. This is not a physical scan-out timestamp.
-  Each completed barrier records [DXGI call number, QPC ticks, unbiased
-  interrupt time in 100 ns units, uptime in ms]. The first anchors the
-  contiguous windows. The sequence validates continuity, not presentation.
+  In [the first timing run](https://github.com/fubukisama/GaussianSplattingWorkbench/actions/runs/50528411232),
+  a synchronous DwmFlush after every present took up to 46.895 ms between
+  completions. Keep that rejection. Time the output signal instead: resolve
+  the window's attached monitor (not the WARP adapter) and call
+  [WaitForVBlank](https://learn.microsoft.com/windows/win32/api/dxgi/nf-dxgi-idxgioutput-waitforvblank)
+  once after each successful marker present. No alternate screen or
+  synthesized ticks when unavailable. This is the virtual output cadence,
+  not proof of which pixels were scanned out or their physical latency.
+  Each entry records [DXGI call number, QPC ticks, unbiased interrupt time
+  in 100 ns units, uptime in ms, QPC before waiting]. The first anchors
+  the contiguous windows. The sequence checks continuity, not presentation.
+  A measured wait under 0.05 ms is unreliable even if drawing was slow.
   Reject missing sequences, nonmonotonic high-resolution clocks, disagreement
   above 2 ms (32 ms for coarse uptime), intervals shorter than 1/20 period
   and stalls exceeding 3 periods. No sleeps, polling or time interpolation

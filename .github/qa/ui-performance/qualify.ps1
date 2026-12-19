@@ -10,7 +10,7 @@ $code=$LASTEXITCODE
 $trace=$raw | ConvertFrom-Json
 $count=($trace.windows | Measure-Object -Property refreshes -Sum).Sum
 $qualified=($code -eq 0 -and $trace.reason -ceq '' -and $trace.windows.Count -eq 8 -and
-    $trace.clock -ceq 'warp-present-dwm-flush/1' -and $trace.qpcHz -gt 0 -and
+    $trace.clock -ceq 'dxgi-marker-vblank/1' -and $trace.qpcHz -gt 0 -and
     $trace.completions.Count -eq (1 + $count))
 [ordered]@{schema='gsw.ui_performance_host/2';sourceCommit=$env:GITHUB_SHA;runId=$env:GITHUB_RUN_ID;
     attempt=$env:GITHUB_RUN_ATTEMPT;runner=$env:RUNNER_NAME;logicalProcessors=[Environment]::ProcessorCount;

@@ -4,12 +4,17 @@
 #include <cstdint>
 #include <string_view>
 
-// One entry after a successful Present AND compositor barrier, never per request.
+// One entry after a successful Present AND output wait, never per request.
 struct Stamp {
     std::uint64_t sequence;
     std::int64_t qpc;
     std::uint64_t unbiased, uptime;
+    std::int64_t waitStarted = 0;
 };
+
+inline bool validOutputWait(std::int64_t begin, const Stamp& end, std::int64_t frequency) {
+    return frequency > 0 && begin < end.qpc && (end.qpc - begin) * 1000.0 / frequency >= 0.05;
+}
 
 inline std::string_view rejectInterval(const Stamp& a, const Stamp& b,
                                        std::int64_t frequency, double periodMs) {

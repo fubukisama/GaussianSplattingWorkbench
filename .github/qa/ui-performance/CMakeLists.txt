@@ -4,7 +4,7 @@ project(UiPerformancePreflight LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 add_executable(HostProbe HostProbe.cpp)
-target_link_libraries(HostProbe PRIVATE d3d11 dwmapi mincore user32)
+target_link_libraries(HostProbe PRIVATE d3d11 dxgi dwmapi mincore user32)
 
 enable_testing()
 add_executable(HostCheckTests HostCheckTests.cpp)

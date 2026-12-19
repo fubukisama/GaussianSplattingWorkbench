@@ -49,5 +49,11 @@ int main() {
     bad = second;
     bad.unbiased = first.unbiased;
     if (rejectInterval(first, bad, 10000000, 15.625) != "clock_disagreement") return 16;
+    // The first live probe reported 46.895 ms at the 64 Hz boundary.
+    bad = {2, 10468950, 50468952, 5047};
+    if (rejectInterval(first, bad, 10000000, 15.625) != "stalled_completion") return 17;
+    // A slow producer must not make an immediately returning wait look reliable.
+    if (validOutputWait(10156150, second, 10000000)) return 18;
+    if (!validOutputWait(10010000, second, 10000000)) return 19;
     return 0;
 }
