@@ -28,5 +28,11 @@ int main() {
     if (!rejectHost(trace).empty()) return 8;
     trace[5].busyPercent = -1.0;
     if (rejectHost(trace) != "invalid_cpu_clock") return 9;
+    // A quiet desktop with only one observed composition per second is
+    // insufficient evidence even when the nominal period is exactly 64 Hz.
+    trace.fill({0.0, 1045.5568, 15.625, 1});
+    if (rejectHost(trace) != "display_cadence") return 10;
+    trace.fill({1.0, 1045.5568, 15.625, 67});
+    if (!rejectHost(trace).empty()) return 11;
     return 0;
 }

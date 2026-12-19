@@ -5,7 +5,9 @@
 
 #include "HostCheck.h"
 
+#include <chrono>
 #include <iomanip>
+#include <memory>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -19,16 +21,17 @@ std::int64_t ticks(FILETIME value) {
     return (std::int64_t(value.dwHighDateTime) << 32) | value.dwLowDateTime;
 }
 
-Snapshot capture(HWND marker, int offset) {
-    // A tiny owned, non-activating surface keeps an idle desktop from reporting
-    // a stale refresh counter. Both the surface and this process exit before A/B.
-    if (!SetWindowPos(marker, nullptr, 8 + offset, 8, 0, 0,
+void pulse(HWND marker, int offset) {
+    if (!SetWindowPos(marker, nullptr, 8 + offset % 64, 8, 0, 0,
                       SWP_NOACTIVATE | SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW))
         throw std::runtime_error("marker_move_failed");
     MSG message{};
     while (PeekMessageW(&message, marker, 0, 0, PM_REMOVE))
         DispatchMessageW(&message);
     UpdateWindow(marker);
+}
+
+Snapshot capture() {
     if (FAILED(DwmFlush())) throw std::runtime_error("composition_unavailable");
     DWM_TIMING_INFO info{};
     info.cbSize = sizeof(info);
@@ -43,16 +46,35 @@ Snapshot capture(HWND marker, int offset) {
             std::int64_t(info.qpcRefreshPeriod), std::int64_t(info.cRefresh)};
 }
 
-void collect(HWND marker, HostTrace& trace, std::size_t& count) {
+using RequestCounts = std::array<int, HostTrace{}.size()>;
+
+void collect(HWND marker, HostTrace& trace, RequestCounts& requests, std::size_t& count) {
     LARGE_INTEGER frequency;
     if (!QueryPerformanceFrequency(&frequency) || frequency.QuadPart <= 0)
         throw std::runtime_error("host_frequency_unavailable");
     const double toMs = 1000.0 / frequency.QuadPart;
-    auto prev = capture(marker, 0);
+    // Only moving at the endpoints can give exactly one composition per
+    // window on an otherwise idle desktop. Drive an independent 24 px
+    // marker throughout. Never substitute request counts for DWM refreshes.
+    std::unique_ptr<void, decltype(&CloseHandle)> timer(
+        CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
+                               TIMER_MODIFY_STATE | SYNCHRONIZE), CloseHandle);
+    LARGE_INTEGER due{};
+    due.QuadPart = -40000; // relative 4 ms, in units of 100 ns
+    if (!timer || !SetWaitableTimer(timer.get(), &due, 4, nullptr, nullptr, FALSE))
+        throw std::runtime_error("marker_clock_unavailable");
     int offset = 0;
+    pulse(marker, offset);
+    auto prev = capture();
     for (auto& w : trace) {
-        Sleep(1000);
-        const auto next = capture(marker, ++offset);
+        const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(1);
+        do {
+            if (WaitForSingleObject(timer.get(), 250) != WAIT_OBJECT_0)
+                throw std::runtime_error("marker_clock_stalled");
+            pulse(marker, ++offset);
+            ++requests[count];
+        } while (std::chrono::steady_clock::now() < until);
+        const auto next = capture();
         const auto total = next.total - prev.total;
         const auto idle = next.idle - prev.idle;
         if (total <= 0 || idle < 0 || idle > total)
@@ -77,11 +99,12 @@ int main() {
                                   WS_POPUP | SS_BLACKRECT, 8, 8, 24, 24,
                                   nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
     HostTrace trace{};
+    RequestCounts requests{};
     std::string reason;
     std::size_t count = 0;
     try {
         if (!marker) throw std::runtime_error("marker_unavailable");
-        collect(marker, trace, count);
+        collect(marker, trace, requests, count);
         reason = rejectHost(trace);
     } catch (const std::runtime_error& e) {
         reason = e.what();
@@ -93,7 +116,8 @@ int main() {
         const auto& w = trace[i];
         if (i) std::cout << ',';
         std::cout << "{\"busyPercent\":" << w.busyPercent << ",\"elapsedMs\":" << w.elapsedMs
-                  << ",\"periodMs\":" << w.periodMs << ",\"refreshes\":" << w.refreshes << '}';
+                  << ",\"periodMs\":" << w.periodMs << ",\"refreshes\":" << w.refreshes
+                  << ",\"requests\":" << requests[i] << '}';
     }
     std::cout << "]}" << std::endl;
     return reason.empty() ? 0 : 3;
