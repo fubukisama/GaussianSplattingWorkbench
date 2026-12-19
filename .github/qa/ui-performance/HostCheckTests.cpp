@@ -1,4 +1,5 @@
 #include "HostCheck.h"
+#include "PresentationClock.h"
 
 #include <iostream>
 
@@ -34,5 +35,19 @@ int main() {
     if (rejectHost(trace) != "display_cadence") return 10;
     trace.fill({1.0, 1045.5568, 15.625, 67});
     if (!rejectHost(trace).empty()) return 11;
+    // A completed marker every 15.625 ms on a 10 MHz reference clock.
+    const Stamp first{1, 10000000, 50000000, 5000};
+    const Stamp second{2, 10156250, 50156250, 5015};
+    if (!rejectInterval(first, second, 10000000, 15.625).empty()) return 12;
+    auto bad = second;
+    bad.sequence = 3;
+    if (rejectInterval(first, bad, 10000000, 15.625) != "missing_completion") return 13;
+    bad = {2, 10000100, 50000100, 5000};
+    if (rejectInterval(first, bad, 10000000, 15.625) != "instant_completion") return 14;
+    bad = {2, 11000000, 51000000, 5100};
+    if (rejectInterval(first, bad, 10000000, 15.625) != "stalled_completion") return 15;
+    bad = second;
+    bad.unbiased = first.unbiased;
+    if (rejectInterval(first, bad, 10000000, 15.625) != "clock_disagreement") return 16;
     return 0;
 }

@@ -1,93 +1,138 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
+#include <d3d11.h>
 #include <dwmapi.h>
+#include <wrl/client.h>
 
 #include "HostCheck.h"
+#include "PresentationClock.h"
 
-#include <chrono>
 #include <iomanip>
-#include <memory>
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace {
+using Microsoft::WRL::ComPtr;
+
 struct Snapshot {
-    std::int64_t idle, total, clock, period, refresh;
+    std::int64_t idle, total, period;
 };
 
 std::int64_t ticks(FILETIME value) {
     return (std::int64_t(value.dwHighDateTime) << 32) | value.dwLowDateTime;
 }
 
-void pulse(HWND marker, int offset) {
-    if (!SetWindowPos(marker, nullptr, 8 + offset % 64, 8, 0, 0,
-                      SWP_NOACTIVATE | SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW))
-        throw std::runtime_error("marker_move_failed");
-    MSG message{};
-    while (PeekMessageW(&message, marker, 0, 0, PM_REMOVE))
-        DispatchMessageW(&message);
-    UpdateWindow(marker);
-}
-
-Snapshot capture() {
-    if (FAILED(DwmFlush())) throw std::runtime_error("composition_unavailable");
+Snapshot snapshot() {
     DWM_TIMING_INFO info{};
     info.cbSize = sizeof(info);
     if (FAILED(DwmGetCompositionTimingInfo(nullptr, &info)) || info.qpcRefreshPeriod == 0)
         throw std::runtime_error("display_clock_unavailable");
-    LARGE_INTEGER now;
     FILETIME idle, kernel, user;
-    if (!QueryPerformanceCounter(&now) || !GetSystemTimes(&idle, &kernel, &user))
+    if (!GetSystemTimes(&idle, &kernel, &user))
         throw std::runtime_error("host_clock_unavailable");
-    // GetSystemTimes includes idle in the kernel counter.
-    return {ticks(idle), ticks(kernel) + ticks(user), now.QuadPart,
-            std::int64_t(info.qpcRefreshPeriod), std::int64_t(info.cRefresh)};
+    // Kernel includes idle. Only the reference period comes from DWM timing;
+    // cRefresh does not continuously advance on the hosted desktop.
+    return {ticks(idle), ticks(kernel) + ticks(user), std::int64_t(info.qpcRefreshPeriod)};
 }
 
-using RequestCounts = std::array<int, HostTrace{}.size()>;
+class Marker {
+    HWND window;
+    ComPtr<IDXGISwapChain> swap;
+    ComPtr<ID3D11DeviceContext> context;
+    ComPtr<ID3D11RenderTargetView> view;
 
-void collect(HWND marker, HostTrace& trace, RequestCounts& requests, std::size_t& count) {
-    LARGE_INTEGER frequency;
-    if (!QueryPerformanceFrequency(&frequency) || frequency.QuadPart <= 0)
+public:
+    explicit Marker(HWND hwnd) : window(hwnd) {
+        DXGI_SWAP_CHAIN_DESC desc{};
+        desc.BufferDesc.Width = desc.BufferDesc.Height = 24;
+        desc.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+        desc.SampleDesc.Count = 1;
+        desc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+        desc.BufferCount = 1;
+        desc.OutputWindow = window;
+        desc.Windowed = TRUE;
+        desc.SwapEffect = DXGI_SWAP_EFFECT_DISCARD;
+        ComPtr<ID3D11Device> device;
+        ComPtr<ID3D11Texture2D> buffer;
+        if (FAILED(D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_WARP, nullptr, 0,
+                   nullptr, 0, D3D11_SDK_VERSION, &desc, &swap, &device, nullptr, &context)) ||
+            FAILED(swap->GetBuffer(0, IID_PPV_ARGS(&buffer))) ||
+            FAILED(device->CreateRenderTargetView(buffer.Get(), nullptr, &view)))
+            throw std::runtime_error("marker_surface_unavailable");
+    }
+
+    Stamp present() {
+        MSG message{};
+        while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
+            TranslateMessage(&message);
+            DispatchMessageW(&message);
+        }
+        if (!IsWindowVisible(window) || IsIconic(window))
+            throw std::runtime_error("marker_unexposed");
+        static constexpr float colors[][4] = {{0.1f, 0.3f, 0.9f, 1}, {0.9f, 0.6f, 0.1f, 1}};
+        context->ClearRenderTargetView(view.Get(), colors[submitted++ % 2]);
+        // Do not pace the loop with a timer. A queued request is not a completion.
+        if (swap->Present(0, 0) != S_OK || DwmFlush() != S_OK)
+            throw std::runtime_error("composition_unavailable");
+        LARGE_INTEGER now{};
+        ULONGLONG active{};
+        if (!QueryPerformanceCounter(&now)) throw std::runtime_error("counter_unavailable");
+        QueryUnbiasedInterruptTimePrecise(&active);
+        const auto uptime = GetTickCount64();
+        UINT serial{};
+        if (swap->GetLastPresentCount(&serial) != S_OK)
+            throw std::runtime_error("present_sequence_unavailable");
+        return {serial, now.QuadPart, active, uptime};
+    }
+
+private:
+    unsigned submitted = 0;
+};
+
+struct Record {
+    HostTrace trace{};
+    std::vector<Stamp> stamps;
+    std::size_t count = 0;
+    LARGE_INTEGER frequency{};
+};
+
+void collect(HWND window, Record& data) {
+    if (!QueryPerformanceFrequency(&data.frequency) || data.frequency.QuadPart <= 0)
         throw std::runtime_error("host_frequency_unavailable");
-    const double toMs = 1000.0 / frequency.QuadPart;
-    // Only moving at the endpoints can give exactly one composition per
-    // window on an otherwise idle desktop. Drive an independent 24 px
-    // marker throughout. Never substitute request counts for DWM refreshes.
-    std::unique_ptr<void, decltype(&CloseHandle)> timer(
-        CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
-                               TIMER_MODIFY_STATE | SYNCHRONIZE), CloseHandle);
-    LARGE_INTEGER due{};
-    due.QuadPart = -40000; // relative 4 ms, in units of 100 ns
-    if (!timer || !SetWaitableTimer(timer.get(), &due, 4, nullptr, nullptr, FALSE))
-        throw std::runtime_error("marker_clock_unavailable");
-    int offset = 0;
-    pulse(marker, offset);
-    auto prev = capture();
-    for (auto& w : trace) {
-        const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(1);
+    const auto hz = data.frequency.QuadPart;
+    const double toMs = 1000.0 / hz;
+    Marker marker(window);
+    auto& stamps = data.stamps;
+    stamps.reserve(4097);
+    stamps.push_back(marker.present()); // first completion anchors the first interval
+    auto prev = snapshot();
+    for (auto& w : data.trace) {
+        const auto begin = stamps.size() - 1;
         do {
-            if (WaitForSingleObject(timer.get(), 250) != WAIT_OBJECT_0)
-                throw std::runtime_error("marker_clock_stalled");
-            pulse(marker, ++offset);
-            ++requests[count];
-        } while (std::chrono::steady_clock::now() < until);
-        const auto next = capture();
+            if (stamps.size() >= 4097) throw std::runtime_error("clock_trace_overflow");
+            stamps.push_back(marker.present());
+            const auto error = rejectInterval(stamps[stamps.size() - 2], stamps.back(),
+                                              hz, prev.period * toMs);
+            if (!error.empty()) throw std::runtime_error(std::string(error));
+        } while (stamps.back().qpc - stamps[begin].qpc < hz);
+        const auto next = snapshot();
         const auto total = next.total - prev.total;
         const auto idle = next.idle - prev.idle;
         if (total <= 0 || idle < 0 || idle > total)
             throw std::runtime_error("invalid_cpu_clock");
-        w = {100.0 * (total - idle) / total, (next.clock - prev.clock) * toMs,
-             next.period * toMs, next.refresh - prev.refresh};
-        ++count;
+        w = {100.0 * (total - idle) / total, (stamps.back().qpc - stamps[begin].qpc) * toMs,
+             next.period * toMs, std::int64_t(stamps.size() - begin - 1)};
+        ++data.count;
         if (std::abs(next.period - prev.period) * toMs > 0.001)
             throw std::runtime_error("display_mode_changed");
         prev = next;
     }
 }
 } // namespace
+
 
 int main() {
     char actions[5]{};
@@ -96,28 +141,32 @@ int main() {
     constexpr int cooldown = 30;
     Sleep(cooldown * 1000);
     HWND marker = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, L"STATIC", L"",
-                                  WS_POPUP | SS_BLACKRECT, 8, 8, 24, 24,
+                                  WS_POPUP | WS_VISIBLE | SS_BLACKRECT, 8, 8, 24, 24,
                                   nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
-    HostTrace trace{};
-    RequestCounts requests{};
+    Record data;
     std::string reason;
-    std::size_t count = 0;
     try {
         if (!marker) throw std::runtime_error("marker_unavailable");
-        collect(marker, trace, requests, count);
-        reason = rejectHost(trace);
+        collect(marker, data);
+        reason = rejectHost(data.trace);
     } catch (const std::runtime_error& e) {
         reason = e.what();
     }
     if (marker) DestroyWindow(marker);
     std::cout << std::setprecision(15) << "{\"cooldownSeconds\":" << cooldown
+              << ",\"clock\":\"warp-present-dwm-flush/1\",\"qpcHz\":" << data.frequency.QuadPart
               << ",\"reason\":\"" << reason << "\",\"windows\":[";
-    for (std::size_t i = 0; i < count; ++i) {
-        const auto& w = trace[i];
+    for (std::size_t i = 0; i < data.count; ++i) {
+        const auto& w = data.trace[i];
         if (i) std::cout << ',';
         std::cout << "{\"busyPercent\":" << w.busyPercent << ",\"elapsedMs\":" << w.elapsedMs
-                  << ",\"periodMs\":" << w.periodMs << ",\"refreshes\":" << w.refreshes
-                  << ",\"requests\":" << requests[i] << '}';
+                  << ",\"periodMs\":" << w.periodMs << ",\"refreshes\":" << w.refreshes << '}';
+    }
+    std::cout << "],\"completions\":[";
+    for (const auto& stamp : data.stamps) {
+        if (&stamp != &data.stamps.front()) std::cout << ',';
+        std::cout << '[' << stamp.sequence << ',' << stamp.qpc << ','
+                  << stamp.unbiased << ',' << stamp.uptime << ']';
     }
     std::cout << "]}" << std::endl;
     return reason.empty() ? 0 : 3;

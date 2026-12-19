@@ -1,0 +1,48 @@
+name: Native UI Presentation Clock
+
+# Isolate clock qualification from the product build and A/B measurements.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  clock:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Prepare the same isolated Windows display without building the application
+        shell: pwsh
+        run: |
+          $root=Join-Path $env:RUNNER_TEMP 'gsw-ui-clock'
+          New-Item -ItemType Directory -Path $root | Out-Null
+          "GSW_UI_PERF_ROOT=$root" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
+          ./scripts/setup_native_ci_display.ps1
+      - name: Check host admission rules before taking either arm's samples
+        shell: pwsh
+        run: |
+          $build=Join-Path $env:RUNNER_TEMP 'ui-host-check'
+          cmake -S .github/qa/ui-performance -B $build -G 'Visual Studio 17 2022' -A x64
+          if ($LASTEXITCODE -ne 0) { throw 'Preflight configuration failed.' }
+          cmake --build $build --config Release
+          if ($LASTEXITCODE -ne 0) { throw 'Preflight build failed.' }
+          ctest --test-dir $build -C Release --no-tests=error --output-on-failure
+          if ($LASTEXITCODE -ne 0) { throw 'Host admission controls failed.' }
+      - name: Settle and qualify the Windows host once without observing A or B
+        id: host
+        shell: pwsh
+        timeout-minutes: 2
+        run: |
+          & ./.github/qa/ui-performance/qualify.ps1 -EvidenceRoot $env:GSW_UI_PERF_ROOT
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: native-ui-clock-${{ github.run_id }}
+          path: ${{ runner.temp }}/gsw-ui-clock
+          if-no-files-found: error
+          retention-days: 14

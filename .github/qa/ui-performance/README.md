@@ -8,18 +8,26 @@ search for a quiet interval. Every window matters.
 
 * Use [system CPU counters](https://learn.microsoft.com/windows/win32/api/processthreadsapi/nf-processthreadsapi-getsystemtimes)
   for a quiet host: mean busy at most 15%, no window above 30%.
-* Require 950–1250 ms elapsed per requested second. Use a non-activating
-  24 px marker and [desktop timing counters](https://learn.microsoft.com/windows/win32/api/dwmapi/nf-dwmapi-dwmgetcompositiontiminginfo)
-  to make sure the compositor advances. The probe requests marker moves
-  throughout each window (a private 4 ms timer), not just at the endpoints:
-  on an idle desktop, one move per second yielded just one composition
-  per window in [the first probe](https://github.com/fubukisama/GaussianSplattingWorkbench/actions/runs/50523885491).
-  The recorded request count never substitutes for the actual refresh
-  count. This timer does not run alongside the A/B benchmark.
-  Require a constant refresh period
-  (within 1 microsecond) and measured refresh count within 3 of the expected
-  count over each elapsed interval. This checks the desktop clock, not Qt
-  presentation latency or physical scan-out.
+* Require 950–1250 ms per window, nominal period stable within 1 microsecond
+  and actual completion count within 3 of elapsed time / period. The two
+  failed hosts ([one move](https://github.com/fubukisama/GaussianSplattingWorkbench/actions/runs/50523885491),
+  [continuous moves](https://github.com/fubukisama/GaussianSplattingWorkbench/actions/runs/50526381851))
+  each reported just one DWM counter increment per window. Do not score
+  that counter, timer ticks or requests as frames.
+* Dispatch `native-ui-clock.yml` first. Verify the raw clock trace before
+  dispatching `native-ui-performance.yml` on the same commit. The latter
+  repeats admission on the actual benchmark allocation. No automatic fallback.
+  A 24 px non-activating window alternates colors on a WARP swap chain.
+  [Present](https://learn.microsoft.com/windows/win32/api/dxgi/nf-dxgi-idxgiswapchain-present)
+  queues the marker; [DwmFlush](https://learn.microsoft.com/windows/win32/api/dwmapi/nf-dwmapi-dwmflush)
+  provides a compositor barrier. This is not a physical scan-out timestamp.
+  Each completed barrier records [DXGI call number, QPC ticks, unbiased
+  interrupt time in 100 ns units, uptime in ms]. The first anchors the
+  contiguous windows. The sequence validates continuity, not presentation.
+  Reject missing sequences, nonmonotonic high-resolution clocks, disagreement
+  above 2 ms (32 ms for coarse uptime), intervals shorter than 1/20 period
+  and stalls exceeding 3 periods. No sleeps, polling or time interpolation
+  manufacture frames. Raw samples are serialized only after the probe.
 * A missing signal, out-of-bounds trace or failed control prevents collection.
   Retain the reason and available windows in `host-preflight.json` for a probe
   decision. Do not retry a busy host, discard a round, or merge runs.
