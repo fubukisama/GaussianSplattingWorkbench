@@ -9,6 +9,18 @@ import numpy as np
 from PIL import Image
 
 
+def side_banding(image, stage):
+    # The newly revealed side has no high-contrast fine bars in this fixture.
+    # Count horizontal jumps and single-pixel reversals, not palette leakage:
+    # the latter is already checked independently against two actual models.
+    box = np.s_[205:334, 333:385] if stage == "orbit" else np.s_[156:386, 236:306]
+    delta = np.diff(image[box][:, :, 0], axis=1)
+    edge = np.abs(delta) >= 32
+    opposite = np.sign(delta[:, 1:]) != np.sign(delta[:, :-1])
+    return dict(p95Jumps=float(np.percentile(edge.sum(axis=1), 95)),
+                reversals=int((edge[:, 1:] & edge[:, :-1] & opposite).sum()))
+
+
 def capture(directory, backend, verify_detail):
     def image(palette, view):
         with Image.open(directory / f"{backend}-{palette}-{view}.png") as im:
@@ -36,6 +48,8 @@ def capture(directory, backend, verify_detail):
             detail.append(int(np.ptp(frame[:, :, 0])))
         results[view] = dict(samples=int(different.size), leak=int(different.sum()),
                              nonPhoto=errors, redRange=detail)
+        if view in ("orbit", "zoom"):
+            results[view]["banding"] = [side_banding(im, view) for im in (red, green)]
     if verify_detail:
         for view in ("zoom", "returned"):
             results[view]["detail"] = zoom_detail(directory, backend, source, view)
@@ -101,6 +115,9 @@ def main(exe, out, mode):
                 result = views[label]
                 if result["leak"] or max(result["nonPhoto"]):
                     raise ValueError(f"{key}: model or hole in {label}")
+                for band in result.get("banding", []):
+                    if band["p95Jumps"] > 5 or band["reversals"] > 20:
+                        raise ValueError(f"{key}: repeated stripes at the occlusion edge in {label}")
                 if label in ("zoom", "returned"):
                     if any(v["wideRange"] < 45 or v["meanError"] > 1 or v["withinTwo"] < .95
                            for v in result["detail"]):
