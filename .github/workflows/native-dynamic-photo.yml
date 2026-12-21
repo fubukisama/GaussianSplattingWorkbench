@@ -14,7 +14,7 @@ on:
         description: Unchanged renderer with the control witness, or corrected product
         required: true
         type: choice
-        options: [witness, candidate]
+        options: [witness, candidate, cover-witness, cover]
 permissions:
   contents: read
 jobs:
@@ -36,7 +36,7 @@ jobs:
         shell: pwsh
         run: |
           if ($env:SOURCE_ID -cnotmatch '^[0-9a-f]{40}$' -or $env:SOURCE_TREE -cnotmatch '^[0-9a-f]{40}$' -or
-              $env:CASE -cnotin @('witness','candidate') -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted') {throw 'Unbound proposal'}
+              $env:CASE -cnotin @('witness','candidate','cover-witness','cover') -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted') {throw 'Unbound proposal'}
           $c=gh api "repos/$env:GITHUB_REPOSITORY/git/commits/$env:SOURCE_ID" | ConvertFrom-Json
           if ($LASTEXITCODE -or $c.sha -cne $env:SOURCE_ID -or $c.tree.sha -cne $env:SOURCE_TREE -or
               @($c.parents).Count -ne 1 -or $c.parents[0].sha -cne $env:GITHUB_SHA) {throw 'Invalid parent or tree'}
@@ -48,8 +48,15 @@ jobs:
           if ((git rev-parse HEAD).Trim() -cne $env:SOURCE_ID -or (git rev-parse 'HEAD^{tree}').Trim() -cne $env:SOURCE_TREE -or
               (git rev-parse 'HEAD^').Trim() -cne $env:GITHUB_SHA -or @(git status --porcelain).Count) {throw 'Wrong checkout'}
           $qa=@('native/src/PhotoOrbitSmokeTest.h')
+          if ($env:CASE -clike 'cover*') {
+            $qa+='native/src/PhotoOrbitWitness.h'
+            if ((git rev-parse 'HEAD:native/src/PhotoOrbitSmokeTest.h').Trim() -cne 'e04fef32ab0bdd268ed9d9c2fe43359bc367a3c3' -or
+                (git rev-parse 'HEAD:native/src/PhotoOrbitWitness.h').Trim() -cne '52a386a68f1e500907875f843cea2a216d8beba2') {
+              throw 'The cover control must be identical on both arms'
+            }
+          }
           $allowed=$qa
-          if ($env:CASE -ceq 'candidate') {
+          if ($env:CASE -cin @('candidate','cover')) {
             $allowed+=@('native/src/NativeViewport.cpp','native/src/NativeViewport.h','native/src/MainWindowCameraPhotos.cpp','native/i18n/catalog.json',
               'CHANGELOG.md','CHANGELOG.zh-CN.md','CHANGELOG.ja.md')
           }
@@ -115,9 +122,16 @@ jobs:
           $env:QT_QPA_PLATFORM='windows'
           $env:QT_PLUGIN_PATH=Join-Path (Split-Path (Split-Path (Get-Command qmake.exe).Source)) 'plugins'
           $env:QT_QPA_PLATFORM_PLUGIN_PATH=''
-          & $env:QA_PYTHON -B .github/qa/dynamic-photo/observe.py "$build/Release/Gaussian Scene Workbench.exe" $out $env:CASE
+          $mode=$env:CASE
+          if ($mode -clike 'cover*') {
+            & $env:QA_PYTHON -B .github/qa/dynamic-photo/cover.py "$build/Release/Gaussian Scene Workbench.exe" $out $mode
+            if ($LASTEXITCODE){throw 'Photo coverage control failed'}
+            if ($mode -ceq 'cover-witness') { exit 0 }
+            $mode='candidate'
+          }
+          & $env:QA_PYTHON -B .github/qa/dynamic-photo/observe.py "$build/Release/Gaussian Scene Workbench.exe" $out $mode
           if ($LASTEXITCODE){throw 'Dynamic overlay contract failed'}
-          if ($env:CASE -ceq 'candidate') {
+          if ($mode -ceq 'candidate') {
             ctest --test-dir "$build" -C Release --no-tests=error --verbose --output-log "$out/controls.log" `
               -R '^(native_reconstruction_review|native_reconstruction_review_contracts|native_processing_completion)$'
             if($LASTEXITCODE){throw 'Existing photo, depth, multi-backend or completion regression'}
