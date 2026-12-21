@@ -60,6 +60,14 @@ jobs:
             $allowed+=@('native/src/NativeViewport.cpp','native/src/NativeViewport.h','native/src/MainWindowCameraPhotos.cpp','native/i18n/catalog.json',
               'CHANGELOG.md','CHANGELOG.zh-CN.md','CHANGELOG.ja.md')
           }
+          if ($env:CASE -ceq 'cover') {
+            # Only the audited frame reuse / single-poll change. CMake and
+            # all timeout settings are outside the permitted candidate files.
+            $allowed+='native/src/ReconstructionReviewSmokeTest.cpp'
+            if ((git rev-parse 'HEAD:native/src/ReconstructionReviewSmokeTest.cpp').Trim() -cne '26b4a43ee76dec6aa0c5fd307264e421e13cac27') {
+              throw 'Unexpected review controls'
+            }
+          }
           $changed=@(git diff --no-renames --name-only 'HEAD^' HEAD)
           if ($LASTEXITCODE -or (Compare-Object $changed $allowed -CaseSensitive)) {throw 'Candidate outside the agreed scope'}
           foreach($path in $changed) {
