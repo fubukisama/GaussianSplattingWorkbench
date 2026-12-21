@@ -9,7 +9,7 @@ import numpy as np
 from PIL import Image
 
 
-def capture(directory, backend):
+def capture(directory, backend, verify_detail):
     def image(palette, view):
         with Image.open(directory / f"{backend}-{palette}-{view}.png") as im:
             if im.format != "PNG" or im.width > 4096 or im.height > 4096:
@@ -36,7 +36,41 @@ def capture(directory, backend):
             detail.append(int(np.ptp(frame[:, :, 0])))
         results[view] = dict(samples=int(different.size), leak=int(different.sum()),
                              nonPhoto=errors, redRange=detail)
+    if verify_detail:
+        for view in ("zoom", "returned"):
+            results[view]["detail"] = zoom_detail(directory, backend, source, view)
     return results
+
+
+def zoom_detail(directory, backend, source, view):
+    # In a close-up only the cube occupies the zero-leak ROI. Compare
+    # co-located supported texels with the strict frame at that same pose.
+    # Keep the absolute contrast gate on a larger field including the disk.
+    def read(palette, stage):
+        with Image.open(directory / f"{backend}-{palette}-{stage}.png") as im:
+            return np.asarray(im.convert("RGB"), dtype=np.int16)
+
+    rows = []
+    for palette in ("red", "green"):
+        frame = read(palette, view)
+        strict = read(palette, "strict")[185:385, 330:570]
+        valid = (strict[:, :, 1:] == [97, 167]).all(axis=-1)
+        target = strict[:, :, 0][valid]
+        actual = frame[185:385, 330:570, 0][valid]
+        wide = frame[98:-66, 87:-124]
+        photo = (wide[:, :, 1:] == [97, 167]).all(axis=-1)
+        if len(target) < 40000 or not photo.any():
+            raise ValueError(f"{backend}: not enough strict correspondences")
+        error = np.abs(target - actual)
+        # Three independent, repeated ink tones of the source checkerboard.
+        for tone in (81, 90, 113):
+            patch = target == tone
+            if (np.count_nonzero(source[:, :, 0] == tone) < 100 or patch.sum() < 500
+                    or (error[patch] <= 2).mean() < .95):
+                raise ValueError(f"{backend}: shifted or missing checkerboard tone {tone}")
+        rows.append(dict(correspondences=len(target), meanError=float(error.mean()),
+                         withinTwo=float((error <= 2).mean()), wideRange=int(np.ptp(wide[:, :, 0][photo]))))
+    return rows
 
 
 def main(exe, out, mode):
@@ -50,7 +84,7 @@ def main(exe, out, mode):
     (out / "cover.log").write_bytes(proc.stdout)
     if proc.returncode:
         raise RuntimeError("Photo control failed: inspect cover.log")
-    samples = {key: capture(folder, key) for key in ("3dgs", "2dgs")}
+    samples = {key: capture(folder, key, mode == "cover") for key in ("3dgs", "2dgs")}
     (out / "cover.json").write_text(json.dumps(samples, indent=2), encoding="utf8")
     print(json.dumps(samples), flush=True)
     for key, views in samples.items():
@@ -65,8 +99,14 @@ def main(exe, out, mode):
         else:
             for label in ("located", "held", "orbit", "zoom", "returned"):
                 result = views[label]
-                if result["leak"] or max(result["nonPhoto"]) or min(result["redRange"]) < 45:
-                    raise ValueError(f"{key}: model, holes or missing detail in {label}")
+                if result["leak"] or max(result["nonPhoto"]):
+                    raise ValueError(f"{key}: model or hole in {label}")
+                if label in ("zoom", "returned"):
+                    if any(v["wideRange"] < 45 or v["meanError"] > 1 or v["withinTwo"] < .95
+                           for v in result["detail"]):
+                        raise ValueError(f"{key}: zoom lost contrast or registered detail")
+                elif min(result["redRange"]) < 45:
+                    raise ValueError(f"{key}: lost detail in {label}")
     print("PHOTO_COVER_WITNESS" if mode == "cover-witness" else "PHOTO_COVER_VERIFIED")
 
 
