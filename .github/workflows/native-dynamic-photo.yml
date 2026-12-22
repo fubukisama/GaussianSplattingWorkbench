@@ -14,7 +14,7 @@ on:
         description: Unchanged renderer with the control witness, or corrected product
         required: true
         type: choice
-        options: [witness, candidate, cover-witness, cover]
+        options: [witness, candidate, cover-witness, cover, cover-review]
 permissions:
   contents: read
 jobs:
@@ -36,7 +36,7 @@ jobs:
         shell: pwsh
         run: |
           if ($env:SOURCE_ID -cnotmatch '^[0-9a-f]{40}$' -or $env:SOURCE_TREE -cnotmatch '^[0-9a-f]{40}$' -or
-              $env:CASE -cnotin @('witness','candidate','cover-witness','cover') -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted') {throw 'Unbound proposal'}
+              $env:CASE -cnotin @('witness','candidate','cover-witness','cover','cover-review') -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted') {throw 'Unbound proposal'}
           $c=gh api "repos/$env:GITHUB_REPOSITORY/git/commits/$env:SOURCE_ID" | ConvertFrom-Json
           if ($LASTEXITCODE -or $c.sha -cne $env:SOURCE_ID -or $c.tree.sha -cne $env:SOURCE_TREE -or
               @($c.parents).Count -ne 1 -or $c.parents[0].sha -cne $env:GITHUB_SHA) {throw 'Invalid parent or tree'}
@@ -60,7 +60,14 @@ jobs:
             $allowed+=@('native/src/NativeViewport.cpp','native/src/NativeViewport.h','native/src/MainWindowCameraPhotos.cpp','native/i18n/catalog.json',
               'CHANGELOG.md','CHANGELOG.zh-CN.md','CHANGELOG.ja.md')
           }
-          if ($env:CASE -ceq 'cover') {
+          if ($env:CASE -ceq 'cover-review') {
+            # Both photo witnesses above are already on main. Only the reviewed
+            # timing driver may change, not the application or CTest limits.
+            $allowed=@('native/src/ReconstructionReviewSmokeTest.cpp')
+            if ((git rev-parse 'HEAD:native/src/ReconstructionReviewSmokeTest.cpp').Trim() -cne '4315bf4a35f8e9539315037bda9fa409086c498a') {
+              throw 'Unexpected review timing driver'
+            }
+          } elseif ($env:CASE -ceq 'cover') {
             # Only the audited frame reuse / single-poll change. CMake and
             # all timeout settings are outside the permitted candidate files.
             $allowed+='native/src/ReconstructionReviewSmokeTest.cpp'
@@ -131,6 +138,7 @@ jobs:
           $env:QT_PLUGIN_PATH=Join-Path (Split-Path (Split-Path (Get-Command qmake.exe).Source)) 'plugins'
           $env:QT_QPA_PLATFORM_PLUGIN_PATH=''
           $mode=$env:CASE
+          if ($mode -ceq 'cover-review') { $mode='cover' }
           if ($mode -clike 'cover*') {
             & $env:QA_PYTHON -B .github/qa/dynamic-photo/cover.py "$build/Release/Gaussian Scene Workbench.exe" $out $mode
             if ($LASTEXITCODE){throw 'Photo coverage control failed'}
@@ -143,6 +151,16 @@ jobs:
             ctest --test-dir "$build" -C Release --no-tests=error --verbose --output-log "$out/controls.log" `
               -R '^(native_reconstruction_review|native_reconstruction_review_contracts|native_processing_completion)$'
             if($LASTEXITCODE){throw 'Existing photo, depth, multi-backend or completion regression'}
+            if ($env:CASE -ceq 'cover-review') {
+              $log=Get-Content -LiteralPath "$out/controls.log" -Raw
+              $stages=@('camera-cards','dense-overview','review-dialogs','3dgs-whole','2dgs-whole','gallery',
+                        '3dgs-original','2dgs-original','3dgs-depth','2dgs-depth','3dgs-no-overlap','2dgs-no-overlap')
+              foreach ($stage in $stages) {
+                if ($log -cnotmatch "REVIEW_STAGE end=$stage elapsed_ms=[0-9]+ pass=1") {
+                  throw "Missing completed review stage: $stage"
+                }
+              }
+            }
           }
       - uses: actions/upload-artifact@v7
         if: always() && env.GSW_ORBIT != ''
