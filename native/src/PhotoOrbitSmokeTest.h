@@ -92,7 +92,7 @@ inline bool addExteriorSplats(Board &board, bool volume) {
   return true;
 }
 
-inline bool runOrbitCase(const QDir &out,bool volume,bool exterior=false) {
+inline bool runOrbitCase(const QDir &out,bool volume,bool exterior=false,QColor underlay={}) {
   const auto backend=volume?QStringLiteral("3dgs"):QStringLiteral("2dgs");
   const auto check=[&](bool good,const char *step) {
     std::fprintf(stderr,"ORBIT_QA %s %s %s\n",qPrintable(backend),good?"PASS":"FAIL",step);
@@ -106,7 +106,7 @@ inline bool runOrbitCase(const QDir &out,bool volume,bool exterior=false) {
   const auto dataset=root.filePath(QStringLiteral("data/ring"));
   const auto output=root.filePath(QStringLiteral("output/orbit"));
   const auto model=QDir(output).filePath(QStringLiteral("result.ply"));
-  auto board=makeBoard(volume);
+  auto board=makeBoard(volume,underlay);
   if(exterior && !addExteriorSplats(board,volume))return false;
   // A second landmark on the turntable, 1.04 units below the cube marker.
   // Only the ink changes between cameras. Its position comes from the
@@ -120,6 +120,18 @@ inline bool runOrbitCase(const QDir &out,bool volume,bool exterior=false) {
     for(auto p:{QPointF(.22,-1.14),QPointF(.38,-1.14),QPointF(.38,-.98),QPointF(.22,-.98)})
       patch << project(id,{float(p.x()),float(p.y()),-halfSide});
     paint.drawPolygon(patch);
+  }
+  if (underlay.isValid()) {
+    // Reserve two channels for a photo-only signature. Keep the original ID
+    // badge and encode the checkerboard/occlusion detail in the red channel.
+    auto &image=board.photos[12];
+    image=image.convertToFormat(QImage::Format_ARGB32);
+    for (int y=0;y<image.height();++y) for (int x=0;x<image.width();++x) {
+      if (x<32 && y<32) continue;
+      const int red=24+qGray(image.pixel(x,y))*4/5;
+      const bool hole=x>=245 && x<259 && y>=249 && y<265;
+      image.setPixel(x,y,hole ? qRgba(0,0,0,0) : qRgb(red,97,167));
+    }
   }
   if(!check(board.writeDataset(dataset) && QDir().mkpath(output) && writeNew(model,board.ply) &&
             writeNew(QDir(output).filePath(QStringLiteral("cameras.json")),QJsonDocument(board.cameras).toJson()),
@@ -209,6 +221,47 @@ inline bool runOrbitCase(const QDir &out,bool volume,bool exterior=false) {
   auto *standard=action("photoViewportNavigationAction");
   if(!check(freeOrbit && standard && freeOrbit->isChecked() && !standard->isChecked(),
             "free orbit is the default before loading any photo"))return false;
+  if (underlay.isValid()) {
+    auto *half=action("calibratedPhotoOpacity50Action");
+    if (!registeredDefault || !half || !opaque->isChecked() || !choose(12)) return false;
+    const auto tag=underlay.red()>128 ? QStringLiteral("red-") : QStringLiteral("green-");
+    locate->click();
+    const auto start=snapshot();
+    show->setChecked(true);
+    const auto seen=[&] {
+      const auto picture=v->grabFramebuffer();
+      const auto ink=picture.pixelColor(picture.width()/2+40,picture.height()/2);
+      return std::abs(ink.green()-97)<=1 && std::abs(ink.blue()-167)<=1 && dockReady(12);
+    };
+    if (!check(until(seen),"opaque cover source reached the viewport")) return false;
+    lock->setChecked(true);
+    if (!save(tag+"source",board.photos[12]) || !save(tag+"located",v->grabFramebuffer())) return false;
+    send(QEvent::MouseButtonPress,center);
+    send(QEvent::MouseMove,center+QPointF(56,11));
+    if (!save(tag+"held",v->grabFramebuffer())) return false;
+    send(QEvent::MouseButtonRelease,center+QPointF(56,11));
+    const auto moved=snapshot();
+    if (!check(moved!=start && save(tag+"orbit",v->grabFramebuffer()),"cover orbit")) return false;
+    QWheelEvent zoom(center,v->mapToGlobal(center.toPoint()),{},QPoint(0,480),Qt::NoButton,
+                     Qt::NoModifier,Qt::NoScrollPhase,false);
+    QApplication::sendEvent(v,&zoom);
+    const auto closer=snapshot();
+    if (!check(std::get<2>(closer)<std::get<2>(moved) && save(tag+"zoom",v->grabFramebuffer()),
+               "cover zoom")) return false;
+    half->trigger();
+    if (!save(tag+"half",v->grabFramebuffer())) return false;
+    opaque->trigger();
+    rear->trigger();
+    if (!save(tag+"rear",v->grabFramebuffer())) return false;
+    front->trigger();
+    strict->trigger();
+    if (!save(tag+"strict",v->grabFramebuffer())) return false;
+    registered->trigger();
+    if (!save(tag+"returned",v->grabFramebuffer())) return false;
+    show->setChecked(false);
+    return check(closer==snapshot() && save(tag+"off",v->grabFramebuffer()),
+                 "cover controls preserve pose");
+  }
   if(exterior) {
     if(!registeredDefault || !choose(12))return false;
     locate->click();
@@ -956,6 +1009,12 @@ inline bool runPhotoOrbitSmoke() {
   if(!QDir::isAbsolutePath(folder) || !QDir().mkpath(folder) ||
      !QDir(folder).isEmpty(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot))
     return false;
+  if (qEnvironmentVariableIsSet("GSW_PHOTO_COVER_QA")) {
+    bool ready=true;
+    for (bool volume : {true,false}) for (QColor ink : {QColor(255,0,0),QColor(0,255,0)})
+      ready=runOrbitCase(QDir(folder),volume,false,ink) && ready;
+    return ready;
+  }
   const bool a=runOrbitCase(QDir(folder),true);
   const bool b=runOrbitCase(QDir(folder),false);
   const bool fringe3d=runOrbitCase(QDir(folder),true,true);

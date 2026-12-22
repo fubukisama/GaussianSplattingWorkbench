@@ -61,7 +61,19 @@ Q_GUI_EXPORT void qt_handleKeyEvent(QWindow *, QEvent::Type, int, Qt::KeyboardMo
 QT_END_NAMESPACE
 namespace gsw {
 namespace {
-bool wait(const std::function<bool()> &f){QElapsedTimer timer;timer.start();while(!f()&&timer.elapsed()<20000){QEventLoop loop;QTimer::singleShot(10,&loop,&QEventLoop::quit);loop.exec();}return f();}
+// A successful poll can itself capture a real framebuffer. Do not redraw
+// it a second time without an intervening event or change to the camera.
+bool wait(const std::function<bool()> &ready) {
+  QElapsedTimer timer;
+  timer.start();
+  while (!ready()) {
+    if (timer.elapsed() >= 20000) return false;
+    QEventLoop loop;
+    QTimer::singleShot(10, &loop, &QEventLoop::quit);
+    loop.exec();
+  }
+  return true;
+}
 bool check(bool ok,const char *s){std::fprintf(stderr,"Reconstruction review %s: %s\n",ok?"PASS":"FAIL",s);std::fflush(stderr);return ok;}
 bool write(const QString &p,const QByteArray &data){QFile f(p);return f.open(QIODevice::WriteOnly)&&f.write(data)==data.size();}
 
@@ -484,8 +496,10 @@ bool mainCameraPhotos(const QString &fixtureRoot,const QString &python,const QSt
     const QPoint p(int((image.width()-imageWidth)/2+imageWidth*u/64.),int(image.height()*v/48.));
     return image.valid(p)?image.pixelColor(p):QColor();
   };
+  QImage comparisonFrame;
   const auto paints=[&](const QColor &expected) {
-    const auto image=viewport->grabFramebuffer();
+    comparisonFrame=viewport->grabFramebuffer();
+    const auto &image=comparisonFrame;
     int hits=0, total=0;
     // An opaque flat fixture should occupy most of its calibrated rectangle.
     // Do not infer which photo is displayed from one pixel: the real viewport
@@ -581,7 +595,7 @@ bool mainCameraPhotos(const QString &fixtureRoot,const QString &python,const QSt
     if(!evidence.isEmpty()) (void)viewport->grabFramebuffer().save(evidenceFile(QStringLiteral("manual-first-witness.png")));
     return false;
   }
-  if(!evidence.isEmpty()&&!viewport->grabFramebuffer().save(evidenceFile(QStringLiteral("calibrated-auto-follow.png"))))return false;
+  if(!evidence.isEmpty()&&!comparisonFrame.save(evidenceFile(QStringLiteral("calibrated-auto-follow.png"))))return false;
   const auto beforePhotoChange=navigationState(*viewport);
   list->setCurrentRow(0);
   list->setCurrentRow(1);
@@ -872,9 +886,13 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
     auto requests = std::make_shared<PhotoLocationRequests>();
     auto holder = cameraPhotoWindow<MainWindow>(requests);
     auto &window = *holder;
-    window.resize(1050,730);
-    window.show();
     auto *viewport = window.findChild<NativeViewport *>();
+    const bool fixedCanvas = depthWitness || noOverlapWitness || referenceWitness;
+    // Prepare the exact comparison size before the first show. Opening the
+    // project and its dock must not allocate a second, unused backing size.
+    window.resize(fixedCanvas ? 1360 : 1050, 730);
+    if (fixedCanvas && viewport) viewport->setFixedSize(880, 494);
+    window.show();
     auto *gallery = window.findChild<QAction *>(QStringLiteral("cameraPhotoListAction"));
     auto *list = window.findChild<QListWidget *>(QStringLiteral("cameraPhotosList"));
     auto *pixels = window.findChild<QLabel *>(QStringLiteral("cameraPhotoPixels"));
@@ -914,10 +932,6 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
     if (depthWitness || noOverlapWitness || referenceWitness) {
       auto *front = window.findChild<QAction *>(QStringLiteral("calibratedPhotoFrontAction"));
       if (!check(front && wait(originalPixels), "depth witness has an actual linked photo")) return false;
-      window.resize(1360, 730);
-      // Dock/layout negotiation may otherwise resize the backing framebuffer
-      // between the two captures, invalidating raw pixel comparisons.
-      viewport->setFixedSize(880, 494);
       if (!check(wait([&]{return viewport->size() == QSize(880,494);}),
                  "photo registration witness owns a fixed comparison canvas")) return false;
       viewport->setShowCameras(false);
@@ -1089,7 +1103,10 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
                              Qt::NoButton,Qt::NoModifier,Qt::NoScrollPhase,false);
         QApplication::sendEvent(viewport,&onlyZoom);
         QRect fullAfter;
-        const bool reduced=wait([&]{fullAfter=photoInkBounds(viewport->grabFramebuffer(),registeredInk);
+        QImage zoomFront;
+        const bool reduced=wait([&]{
+              zoomFront=viewport->grabFramebuffer();
+              fullAfter=photoInkBounds(zoomFront,registeredInk);
               return fullAfter.width()>40&&fullAfter.width()+4<fullBefore.width();});
         std::fprintf(stderr,"WHOLE_REFERENCE_ZOOM %s before=%d after=%d\n",qPrintable(backend),fullBefore.width(),fullAfter.width());
         if(!check(reduced&&navigationState(*viewport)!=beforeOnlyZoom&&whole->isChecked(),
@@ -1098,7 +1115,6 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
         // Two isolated specks can have the same bounding box as a complete
         // photograph. Save and measure the *actual* zoomed fields on both
         // sides of the model, against an independently drawn model-only frame.
-        const auto zoomFront=viewport->grabFramebuffer();
         behind->trigger();
         const auto zoomRear=viewport->grabFramebuffer();
         const auto rearBounds=photoInkBounds(zoomRear,registeredInk);
@@ -1374,8 +1390,10 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
       return near(colorAt(.12,.12), archiveInk) && near(colorAt(.88,.12), archiveInk) &&
              near(colorAt(.12,.88), archiveInk) && near(colorAt(.88,.88), archiveCorner);
     };
+    QImage checkedOverlay;
     const auto overlayPixels = [&] {
-      const auto frame = viewport->grabFramebuffer();
+      checkedOverlay = viewport->grabFramebuffer();
+      const auto &frame = checkedOverlay;
       if (frame.isNull()) return false;
       const double imageWidth = frame.height() * 64. / 48.;
       int count=0, total=0;
@@ -1450,7 +1468,7 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
                "completed checkpoint overlays the distinct registered picture after reopen")) return false;
     if (!check(navigationState(*viewport)==recordedView,
                "projecting a photo does not change the explicitly located camera")) return false;
-    if (!evidence.isEmpty() && !viewport->grabFramebuffer().save(QDir(evidence).filePath(
+    if (!evidence.isEmpty() && !checkedOverlay.save(QDir(evidence).filePath(
             QStringLiteral("completed-checkpoint-%1-overlay.png").arg(backend)))) return false;
     behind->trigger();
     lock->trigger();
@@ -1482,8 +1500,8 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
       return bounds;
     };
     const auto visiblePhotoAndModel=[&]{
-      const auto frame=viewport->grabFramebuffer();
-      return projectedBlue(frame).width()>12 && renderedSplat(frame);
+      checkedOverlay=viewport->grabFramebuffer();
+      return projectedBlue(checkedOverlay).width()>12 && renderedSplat(checkedOverlay);
     };
     const auto drag = [&](const QPointF &delta, Qt::KeyboardModifiers modifiers) {
       const QPointF start=viewport->rect().center();
@@ -1506,7 +1524,7 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
     if(!check(wait(visiblePhotoAndModel),"behind overlay exposes the geometry of this reopened Gaussian backend"))
       return false;
     const auto beforeZoom=navigationState(*viewport);
-    const auto wide=projectedBlue(viewport->grabFramebuffer());
+    const auto wide=projectedBlue(checkedOverlay);
     const QPoint point=viewport->rect().center();
     QWheelEvent wheel(point,viewport->mapToGlobal(point),{},QPoint(0,-120),Qt::NoButton,
                       Qt::NoModifier,Qt::NoScrollPhase,false);
@@ -1527,7 +1545,7 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
     const auto afterOrbit=navigationState(*viewport);
     if(!check(orbiting&&afterOrbit!=afterPan&&remains(afterOrbit),
               "orbit does not snap the camera or drop the projected photo and Gaussian model")) return false;
-    if (!evidence.isEmpty() && !viewport->grabFramebuffer().save(QDir(evidence).filePath(
+    if (!evidence.isEmpty() && !checkedOverlay.save(QDir(evidence).filePath(
             QStringLiteral("completed-checkpoint-%1-overlay-orbit.png").arg(backend)))) return false;
     lock->trigger();
     const auto beforeUnlinked=navigationState(*viewport);

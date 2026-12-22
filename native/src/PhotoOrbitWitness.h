@@ -117,7 +117,7 @@ struct Board {
   }
 };
 
-inline Board makeBoard(bool volume) {
+inline Board makeBoard(bool volume, QColor underlay = {}) {
   Board board;
   const QColor disk(182,187,192);
   const auto plate=[](double r,double angle) {
@@ -167,6 +167,12 @@ inline Board makeBoard(bool volume) {
   QByteArray rows;
   int n=0;
   const auto point=[&](QVector3D p,QVector3D normal,QColor color,float sigma) {
+    if (underlay.isValid()) {
+      // Same deep notch in both palettes. The photograph still has the full face.
+      if (normal.z() > .9F && p.z() > 0 && std::abs(p.x()) < .14F && std::abs(p.y()) < .22F)
+        return;
+      color = underlay;
+    }
     const auto q=QQuaternion::rotationTo({0,0,1},normal);
     const auto field=[&](float value){rows+=QByteArray::number(value,'g',8);rows+=' ';};
     for (float v:{p.x(),p.y(),p.z(),(float(color.redF())-.5F)/.2820948F,

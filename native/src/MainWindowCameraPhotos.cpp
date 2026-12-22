@@ -118,7 +118,7 @@ void MainWindow::addCalibratedPhotoMenu(QMenu *cameraMenu) {
   auto *surface = add("calibratedPhotoSurfaceAction", AppLanguage::source("照片空间配准"));
   auto *whole = add("calibratedPhotoWholeReferenceAction", AppLanguage::source("整张场景参考照片"));
   auto *strict = add("calibratedPhotoStrictSurfaceAction", AppLanguage::source("严格表面投影"));
-  AppLanguage::bind(registered, "toolTip", AppLanguage::source("优先显示标定照片，背景随视角变形。边界外的高斯暂时隐藏，关闭叠加后恢复。深度不可靠时保留模型。仅供查看，不用于测量。"));
+  AppLanguage::bind(registered, "toolTip", AppLanguage::source("前置且不透明度为 100% 时，照片范围内不显示底层高斯。深度不足或透明的区域用同张照片补齐，仅供查看。核验遮挡请用严格表面投影。"));
   AppLanguage::bind(depthOnly, "toolTip", AppLanguage::source("自由观察时，照片贴合可见表面，没有可靠深度的地方保留模型。定位相机后显示对应的完整标定照片。仅供查看，不用于测量。"));
   AppLanguage::bind(sheet, "toolTip", AppLanguage::source("在模型附近显示完整照片，随视角倾斜，不按模型深度裁切。仅供查看，不用于测量。"));
   AppLanguage::bind(surface, "toolTip", AppLanguage::source("自由旋转模型，照片随视角投影。切换照片不改变视角或缩放；只有“定位相机”才进入拍摄视角。无法投影时在一旁预览。"));

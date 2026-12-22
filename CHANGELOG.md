@@ -20,6 +20,21 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-23
+
+- **Fitted photo coverage.** In 3DGS and 2DGS, Fit Photo with Surroundings
+  in front at 100% opacity covers the active photo field without showing
+  Gaussians through depth gaps or transparent texels. Depth maps now allow
+  a 2048 px long edge and the local depth estimates use half rather than
+  quarter resolution in this mode. When switching cameras, newly exposed
+  areas prefer nearby colours visible on the same depth layer in the photo
+  to reduce foreground ghosts. Filling gaps reuses verified colours from
+  the current frame instead of reprojecting every neighbour. The photo
+  stays visible on the first frame of a drag or viewport resize.
+  Fill is for viewing, not measurement. Strict Surface Projection,
+  translucent and rear layers, source images and models are unchanged.
+  [Previous behavior](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/ed7bb0f6ea7ece0ca172daa78101c7228ad115b8)
+
 ## 2026-12-20
 
 - **Reconstruction diagnostics:** 3DGS, 2DGS and the mesh/depth dialogs now show a

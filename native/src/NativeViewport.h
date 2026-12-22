@@ -793,11 +793,14 @@ private:
     QSize captureRaster;
     bool sameOpticalCenter = false;
     bool fitToSurface = false;
+    // Only the explicit opaque foreground has a photo-only display fallback.
+    bool opaqueCover = false;
     // Optional display-only field. Never a source of depth for picking,
     // calibration, geometry extraction or measurements.
     float contextDepth = 0.F;
     QMatrix4x4 rayOrigin, rayDirection;
   };
+  struct PhotoCompositor;
   struct PhotoOverlayGpu;
   [[nodiscard]] std::optional<PhotoProjectionFrame> calibratedPhotoFrame(
       qsizetype index, const QMatrix4x4 &view, const QMatrix4x4 &projection, const QSize &raster) const;
@@ -818,7 +821,7 @@ private:
   [[nodiscard]] bool uprightPhotoOrbit() const;
   [[nodiscard]] bool registeredNavigationActive() const;
   void orbitRegisteredPhoto(QPointF delta);
-  bool prepareCalibratedPhotoTexture();
+  bool prepareCalibratedPhotoTexture(bool opaqueCover);
   bool renderCalibratedPhotoDepth(const PhotoProjectionFrame &frame,
       const QMatrix4x4 &view, const QMatrix4x4 &projection,
       const QList<std::shared_ptr<SceneState>> &prepared, const QSize &raster);
@@ -826,6 +829,7 @@ private:
   [[nodiscard]] GLuint photoExteriorMask(const PhotoProjectionFrame &frame, const QSize &raster);
   bool drawCalibratedPhoto(const PhotoProjectionFrame &frame, const QSize &raster,
                            PhotoPass pass);
+  void releaseCalibratedPhotoLayers();
   void releaseCalibratedPhotoGl();
   [[nodiscard]] QString calibratedPhotoStatusText() const;
   void queueCameraThumbnails(const QList<ProjectedCameraCard> &cards);
@@ -1037,6 +1041,7 @@ private:
   std::optional<QMatrix4x4> mCalibratedPhotoSelectionView;
   QHash<qsizetype, CalibratedPhoto> mCalibratedPhotos;
   CameraPhotoRead mCalibratedPhotoRead;
+  std::unique_ptr<PhotoCompositor> mPhotoCompositor;
   std::unique_ptr<PhotoOverlayGpu> mPhotoOverlayGpu;
   QMetaObject::Connection mPhotoContextDestruction;
   bool mCalibratedPhotoProjectionUnavailable = false;

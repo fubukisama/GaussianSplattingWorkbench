@@ -474,6 +474,20 @@ QString formatCount(const qint64 count) {
 
 } // namespace
 
+// The shader and VAO belong to the GL context, not to an individual photo.
+// Toggling images must release the scene-dependent resources, not compile
+// the identical program again.
+struct NativeViewport::PhotoCompositor {
+  QOpenGLShaderProgram compositor;
+  QOpenGLShaderProgram estimateDepth;
+  QOpenGLShaderProgram exteriorMask;
+  QOpenGLShaderProgram resolve;
+  QOpenGLVertexArrayObject vertices;
+  bool linked = false;
+  bool prepareResolve();
+  bool resolveAttempted = false;
+};
+
 struct NativeViewport::PhotoOverlayGpu {
   struct DepthLayers {
     std::unique_ptr<QOpenGLFramebufferObject> surface;
@@ -503,19 +517,20 @@ struct NativeViewport::PhotoOverlayGpu {
     QList<CoverageLayer> layers;
     bool sameOpticalCenter;
     bool surfaceFit;
+    bool opaqueCover;
     float contextDepth;
     bool operator==(const CoverageFrame &) const = default;
   };
-  QOpenGLShaderProgram compositor;
-  QOpenGLVertexArrayObject vertices;
-  bool linked = false;
   GLuint photo = 0;
+  bool filledAlpha = false;
   qint64 imageKey = 0;
   qint64 imageBytes = 0;
   DepthLayers capture;
   DepthLayers viewport;
   std::unique_ptr<QOpenGLFramebufferObject> exterior;
   std::unique_ptr<QOpenGLFramebufferObject> displayDepth;
+  // Reuse the allocation only. Visibility and photo colours are frame-local.
+  std::unique_ptr<QOpenGLFramebufferObject> matches;
   std::weak_ptr<SceneState> cachedScene;
   QMatrix4x4 cachedCaptureTransform;
   std::optional<QMatrix4x4> cachedViewportTransform;
@@ -752,6 +767,8 @@ void NativeViewport::updateManagedResourceUsage() {
       gpu += qint64(mask->width()) * mask->height(); // R8, no depth or multisampling.
     if (const auto &depth = mPhotoOverlayGpu->displayDepth)
       gpu += qint64(depth->width()) * depth->height() * 8; // RG32F, display only.
+    if (const auto &matches = mPhotoOverlayGpu->matches)
+      gpu += qint64(matches->width()) * matches->height() * 4; // RGBA8, no depth.
   }
   auto states = mSceneStates;
   if (!states.contains(mScene)) states.append(mScene);
@@ -4692,7 +4709,7 @@ void NativeViewport::paintGL() {
   }
   const auto dpr = devicePixelRatioF();
   const QSize raster(qRound(width() * dpr), qRound(height() * dpr));
-  if (!mShowCalibratedPhoto && mPhotoOverlayGpu) releaseCalibratedPhotoGl();
+  if (!mShowCalibratedPhoto && mPhotoOverlayGpu) releaseCalibratedPhotoLayers();
   // A decoder may still hold the previous image. Its pixels must never
   // land in a newly selected camera's frame, even during continuous input.
   // On automatic follow, keep the *pair* of old verified pixels and old
@@ -4705,7 +4722,7 @@ void NativeViewport::paintGL() {
   const auto index = pending ? mRequestedPhotoIndex : mCalibratedPhotoIndex;
   auto photo = photoRequested ? calibratedPhotoFrame(index, navigationView(), navigationProjection(), raster)
                               : std::nullopt;
-  if (photo && !pending && !prepareCalibratedPhotoTexture()) photo.reset();
+  if (photo && !pending && !prepareCalibratedPhotoTexture(photo->opaqueCover)) photo.reset();
   if (photo && !photo->outline.isEmpty()) {
     const double zoom = 100. * dpr * QLineF(photo->outline[0],photo->outline[1]).length()
                         / photo->captureRaster.width();
@@ -10873,6 +10890,9 @@ std::optional<NativeViewport::PhotoProjectionFrame> NativeViewport::calibratedPh
   const bool comparingCapture = mCameraViewActive && frame.sameOpticalCenter &&
       !mLocatedPhotoKey.isEmpty() && mLocatedPhotoKey == calibratedPhotoKey(index);
   frame.fitToSurface = fittedPhotoMode() && !comparingCapture;
+  frame.opaqueCover = mPhotoMode == PhotoMode::Registered && mCalibratedPhotoInFront &&
+      mCalibratedPhotoOpacity == 100 && mScene->mRenderMode == RenderMode::Gaussians &&
+      gaussianRenderingAvailable();
   if (mPhotoMode == PhotoMode::Registered && frame.fitToSurface && !frame.sameOpticalCenter) {
     // A ray in the viewing camera is mapped to the sensor of the *decoded*
     // capture. Only the surrounding image uses this display approximation.
@@ -10929,12 +10949,114 @@ std::optional<NativeViewport::PhotoProjectionFrame> NativeViewport::calibratedPh
   return frame;
 }
 
-bool NativeViewport::prepareCalibratedPhotoTexture() {
-  if (!mPhotoOverlayGpu) {
-    mPhotoOverlayGpu = std::make_unique<PhotoOverlayGpu>();
-    auto &gpu = *mPhotoOverlayGpu;
-    gpu.linked = gpu.vertices.create() && gpu.compositor.addShaderFromSourceCode(
-        QOpenGLShader::Vertex, R"GLSL(#version 330 core
+// Complete transparent source holes once, on the display upload copy only.
+// Extend the nearer valid end of each span. Entirely empty scanlines then
+// borrow the closest completed row. Never add a matte or sample the scene.
+static bool fillPhotoAlphaHoles(QImage &rgba) {
+  const int width = rgba.width();
+  int previous = -1;
+  for (int y = 0; y < rgba.height(); ++y) {
+    auto *row = rgba.scanLine(y);
+    int x = 0;
+    while (x < width) {
+      if (row[4*x+3]) { ++x; continue; }
+      const int begin = x;
+      while (x < width && !row[4*x+3]) ++x;
+      if (begin == 0 && x == width) break;
+      for (int i = begin; i < x; ++i) {
+        const int src = begin > 0 && (x == width || i - begin + 1 <= x - i) ? begin - 1 : x;
+        std::copy_n(row + 4*src, 4, row + 4*i);
+      }
+    }
+    if (!row[3]) continue;
+    for (int j = previous + 1; j < y; ++j) {
+      const int src = previous >= 0 && j - previous <= y - j ? previous : y;
+      std::copy_n(rgba.constScanLine(src), 4 * width, rgba.scanLine(j));
+    }
+    previous = y;
+  }
+  if (previous < 0) return false; // No photo color exists anywhere in this source.
+  for (int j = previous + 1; j < rgba.height(); ++j)
+    std::copy_n(rgba.constScanLine(previous), 4 * width, rgba.scanLine(j));
+  return true;
+}
+
+// Project once, then repair only the disoccluded pixels. This program never
+// samples the scene colour, reprojects a neighbour or feeds its own output back.
+bool NativeViewport::PhotoCompositor::prepareResolve() {
+  if (resolveAttempted) return resolve.isLinked();
+  resolveAttempted = true;
+  const bool ready = resolve.addShaderFromSourceCode(QOpenGLShader::Vertex, R"GLSL(#version 330 core
+void main() {
+  vec2 corner = vec2(float((gl_VertexID & 1) * 2), float((gl_VertexID >> 1) * 2));
+  gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
+}
+)GLSL") && resolve.addShaderFromSourceCode(QOpenGLShader::Fragment, R"GLSL(#version 330 core
+uniform sampler2D matches;
+uniform sampler2D viewportDepth;
+uniform vec4 viewportLens;
+out vec4 color;
+float distanceAt(float z) {
+  float ndc = 2.0*z - 1.0;
+  return (viewportLens.y - ndc*viewportLens.w) / (viewportLens.x - ndc*viewportLens.z);
+}
+void main() {
+  ivec2 pos = ivec2(gl_FragCoord.xy);
+  vec4 center = texelFetch(matches, pos, 0);
+  // RGBA8 classes: 0 outside, 1/2 unresolved, 3/4 context, 1 verified.
+  if (center.a == 0.0) discard; // Outside the calibrated footprint.
+  color = vec4(center.rgb, 1.0);
+  if (center.a > 0.6) return; // Direct match, exterior or already bridged.
+
+  ivec2 size = textureSize(matches, 0);
+  vec2 pixel = 1.0 / vec2(size);
+  float mark = textureLod(viewportDepth, gl_FragCoord.xy * pixel, 0.0).r;
+  float side = mark >= 2.0 ? 2.0 : 0.0;
+  float z = mark - side;
+  if (!(z >= 0.0 && z < 1.0)) return;
+  float depth = distanceAt(z);
+  if (!(depth > 0.0)) return;
+  // Gather from the visible layer only. Smooth depth and spatial weights
+  // prevent a lone, distant sample switching a whole strip to another colour.
+  const ivec2 dir[8] = ivec2[8](ivec2(1,0),ivec2(-1,0),ivec2(0,1),ivec2(0,-1),
+                               ivec2(1,1),ivec2(-1,1),ivec2(1,-1),ivec2(-1,-1));
+  vec4 sum = vec4(0.0);
+  vec4 context = vec4(center.rgb, 1.0);
+  int reach = min(96,max(size.x,size.y)/8);
+  for (int radius=2; radius<=reach; radius=radius*2+1) {
+    float w = inversesqrt(float(radius));
+    for (int i=0; i<8; ++i) {
+      ivec2 q = pos + dir[i]*radius;
+      if (any(lessThan(q,ivec2(0))) || any(greaterThanEqual(q,size))) continue;
+      vec4 donor = texelFetch(matches,q,0);
+      bool verified = donor.a > 0.99;
+      bool nearbyBackground = radius <= 5 && abs(donor.a - 0.5) < 0.1;
+      if (!verified && !nearbyBackground) continue;
+      float nz = textureLod(viewportDepth,(vec2(q)+0.5)*pixel,0.0).r - side;
+      if (!(nz >= 0.0 && nz < 1.0)) continue;
+      float gap = abs(distanceAt(nz) - depth) / depth;
+      float weight = (i < 4 ? w : 0.7071*w) * (1.0 - smoothstep(0.008,0.025,gap));
+      if (verified) sum += vec4(donor.rgb,1.0) * weight;
+      else context += vec4(donor.rgb,1.0) * weight;
+    }
+    if (sum.a >= 2.0) break;
+  }
+  // Where support fades, smooth only the local photographic background.
+  // No repaired pixel is ever sampled as a surface correspondence.
+  color.rgb = context.rgb / context.a;
+  if (sum.a > 0.0)
+    color.rgb = mix(color.rgb, sum.rgb / sum.a, smoothstep(0.0,1.0,sum.a));
+}
+)GLSL") && resolve.link();
+  if (!ready) qWarning() << "Photo colour resolve:" << resolve.log().left(1500);
+  return ready;
+}
+
+bool NativeViewport::prepareCalibratedPhotoTexture(bool opaqueCover) {
+  if (!mPhotoCompositor) {
+    mPhotoCompositor = std::make_unique<PhotoCompositor>();
+    auto &gpu = *mPhotoCompositor;
+    static constexpr char vertex[] = R"GLSL(#version 330 core
 out vec2 uv;
 out vec3 contextUv;
 uniform int contextGrid;
@@ -10945,6 +11067,7 @@ uniform sampler2D captureDepth;
 uniform sampler2D captureWeakSeed;
 uniform sampler2D captureWeakSupport;
 uniform bool captureHasWeak;
+uniform bool opaqueCover;
 uniform vec2 captureDepthFactors;
 
 // A smooth inverse-depth field from the actual source depth image. Samples
@@ -10970,7 +11093,9 @@ float contextRatio(vec2 sensor) {
       mass += weight * weight;
     }
   }
-  if (!(mass > 0.0)) return 0.0; // No support: do not invent a free-standing image.
+  // A sparse view may miss every probe. Use the subject plane only as
+  // the display field of the solid cover, never as a measured correspondence.
+  if (!(mass > 0.0)) return opaqueCover ? 1.0 : 0.0;
   return 1.0 + clamp(sum / (mass + 48.0), -0.24, 0.24);
 }
 void main() {
@@ -10997,7 +11122,8 @@ void main() {
   }
   gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);
 }
-)GLSL") && gpu.compositor.addShaderFromSourceCode(QOpenGLShader::Fragment, R"GLSL(#version 330 core
+)GLSL";
+    static constexpr char fragment[] = R"GLSL(
 in vec2 uv;
 in vec3 contextUv;
 uniform int contextGrid;
@@ -11020,10 +11146,10 @@ uniform vec4 photoRect;
 uniform bool registeredPhoto;
 uniform bool sceneSheet;
 uniform bool surfaceFit;
-uniform bool exteriorPass;
 uniform bool boundedPhoto;
 uniform bool photoPriority;
-uniform bool prepareDisplayDepth;
+uniform bool opaqueCover;
+uniform bool collectMatches;
 uniform sampler2D displayDepth;
 uniform vec4 viewportLens;
 uniform mat4 screenToImage;
@@ -11108,7 +11234,7 @@ float photoDepth(vec2 at, float z, float side, vec4 lens, int channel) {
 }
 void writePhoto(vec2 at) {
   vec4 p = texture(picture, vec2(at.x, 1.0 - at.y));
-  float a = p.a * opacity;
+  float a = opaqueCover ? 1.0 : p.a * opacity;
   if (!(a > 0.0)) discard;
   color = vec4(p.rgb * a, a);
 }
@@ -11128,7 +11254,11 @@ void writeContext() {
     return;
   }
   vec2 outward = at - vec2(0.5);
-  if (dot(outward,outward) < 0.000001) discard;
+  if (dot(outward,outward) < 0.000001) {
+    if (!opaqueCover) discard;
+    writePhoto(at);
+    return;
+  }
   outward = normalize(outward);
   vec2 texel = 1.0 / vec2(textureSize(captureDepth,0));
   vec2 side = vec2(-outward.y,outward.x);
@@ -11143,33 +11273,117 @@ void writeContext() {
       }
     }
   }
-  discard;
+  // The centre of a large opening may have no sampled exterior nearby.
+  // A solid field can still show this photo, not the model or a clear pixel.
+  if (!opaqueCover) discard;
+  writePhoto(at);
 }
-// The visual footprint is independent of foreground confidence and opacity:
-// model pixels inside it must survive gaps, occlusion and partial blending.
-bool outsideField() {
-  vec3 sensor = contextUv;
-  if (sameEye) {
-    // At the capture centre the ray alone determines the sensor coordinates.
-    vec4 capture = clipToCapture * vec4(uv * 2.0 - 1.0, 0.0, 1.0);
-    sensor = vec3(0.5 * (capture.xy + capture.w), capture.w);
+// The exterior mask and the photo use exactly the same sensor footprint.
+// Only positive, in-field rays may receive the display-only fill.
+vec3 fieldCoordinate() {
+  if (!sameEye) return contextUv;
+  vec4 capture = clipToCapture * vec4(uv * 2.0 - 1.0, 0.0, 1.0);
+  return vec3(0.5 * (capture.xy + capture.w), capture.w);
+}
+// Resolve visibility without deciding whether the final photograph has a
+// hole. Only a verified, same-side surface can contribute a measured UV.
+bool surfaceUV(vec2 screen, float mark, out vec2 at, out float confidence) {
+  // Negative means no matchable coverage. The +2 tag keeps a two-sided mesh or
+  // surfel seen from its opposite side from inheriting the source photograph.
+  float depthSide = mark >= 2.0 ? 2.0 : 0.0;
+  float visibleDepth = mark - depthSide;
+  if (visibleDepth < 0.0 || visibleDepth >= 1.0) return false;
+  if (photoPriority)
+    visibleDepth = photoDepth(screen,visibleDepth,depthSide,viewportLens,0);
+  vec4 viewportClip = vec4(screen * 2.0 - 1.0, 2.0 * visibleDepth - 1.0, 1.0);
+  vec4 captureClip = clipToCapture * viewportClip;
+  float worldW = dot(clipToWorldW, viewportClip);
+  if (captureClip.w <= 0.0 || worldW <= 0.0) return false;
+  at = captureClip.xy / captureClip.w * 0.5 + 0.5;
+  if (any(lessThan(at, vec2(0))) || any(greaterThanEqual(at, vec2(1)))) return false;
+  confidence = 1.0;
+  if (!sameEye || surfaceFit) {
+    float capturedMark = supportedDepth(captureDepth, captureWeakSeed, captureWeakSupport, captureHasWeak, at);
+    float capturedSide = capturedMark >= 2.0 ? 2.0 : 0.0;
+    if (capturedSide != depthSide) return false;
+    float z = capturedMark - capturedSide;
+    if (z < 0.0 || z >= 1.0) return false;
+    if (photoPriority)
+      z = photoDepth(at,z,capturedSide,vec4(captureDepthFactors,-1.0,0.0),1);
+    float reference = captureDepthFactors.y / (2.0 * z - 1.0 + captureDepthFactors.x);
+    float wanted = captureClip.w / worldW;
+    if (!(reference > 0.0) || !(wanted > 0.0) || isinf(reference)) return false;
+    // Allow raster discretization and the finite thickness of splat support,
+    // but never carry the source color through to a separate depth layer.
+    float tolerance = reference * clamp(2.5 / captureFocalPixels, 0.016, 0.035);
+    if (abs(wanted - reference) > tolerance) return false;
+    // The foreground priority mode uses the selected photo opacity at a
+    // verified match, not a second opacity derived from neighbouring splats.
+    if (surfaceFit && !photoPriority && !opaqueCover) {
+      // Keep the original model at depth discontinuities. Neighbours
+      // provide confidence only: never fill a missing centre, average
+      // across layers or move the source pixel to the nearest match.
+      vec2 stepUV = 1.0 / vec2(textureSize(captureDepth, 0));
+      const vec2 taps[4] = vec2[4](vec2(-1,0),vec2(1,0),vec2(0,-1),vec2(0,1));
+      float weight = 0.0;
+      for (int i = 0; i < 4; ++i) {
+        vec2 q = at + taps[i] * stepUV;
+        if (any(lessThan(q, vec2(0))) || any(greaterThanEqual(q, vec2(1)))) continue;
+        float v = supportedDepth(captureDepth, captureWeakSeed, captureWeakSupport, captureHasWeak, q)
+                  - depthSide;
+        if (v < 0.0 || v >= 1.0) continue;
+        float depth = captureDepthFactors.y / (2.0 * v - 1.0 + captureDepthFactors.x);
+        if (abs(depth - reference) <= tolerance) weight += 0.25;
+      }
+      confidence = weight * (1.0 - smoothstep(0.5, 1.0, abs(wanted - reference) / tolerance));
+      if (!(confidence > 0.0)) return false;
+    }
   }
-  // Unsupported viewing rays are not a licence to hide the entire model.
-  if (!(sensor.z > 0.00001)) return false;
-  return any(lessThan(sensor.xy, vec2(0.0))) || any(greaterThanEqual(sensor.xy, vec2(sensor.z)));
+  return true;
 }
+
+// Close thin cracks from opposing samples on one continuous depth layer.
+// The interpolated centre must still pass the capture's side/depth tests.
+// For genuinely disoccluded regions fall back to the warped photo field.
+bool bridgeSurface(out vec2 at) {
+  vec2 texel = 1.0 / vec2(textureSize(viewportDepth,0));
+  const vec2 offsets[4] = vec2[4](vec2(1,0),vec2(0,1),vec2(3,0),vec2(0,3));
+  for (int i=0; i<4; ++i) {
+    vec2 d = offsets[i]*texel;
+    if (any(lessThan(uv,d)) || any(greaterThanEqual(uv+d,vec2(1)))) continue;
+    float a = textureLod(viewportDepth,uv-d,0.0).r;
+    float b = textureLod(viewportDepth,uv+d,0.0).r;
+    float side = a >= 2.0 ? 2.0 : 0.0;
+    a -= side;
+    b -= side;
+    if (!(a >= 0.0 && b >= 0.0 && a < 1.0 && b < 1.0)) continue;
+    float da = viewDistance(a,viewportLens), db = viewDistance(b,viewportLens);
+    if (abs(da-db) > 0.012 * min(da,db)) continue;
+    float confidence;
+    if (surfaceUV(uv,side+0.5*(a+b),at,confidence)) return true;
+  }
+  return false;
+}
+
 void main() {
-  if (prepareDisplayDepth) {
-    color = vec4(proxySample(viewportDepth, viewportLens),
-                 proxySample(captureDepth, vec4(captureDepthFactors,-1.0,0.0)),0.0,1.0);
-    return;
-  }
-  if (exteriorPass) {
-    color = vec4(outsideField() ? 1.0 : 0.0, 0.0, 0.0, 1.0);
-    return;
-  }
+#if defined(PHOTO_DEPTH)
+  color = vec4(proxySample(viewportDepth, viewportLens),
+               proxySample(captureDepth, vec4(captureDepthFactors,-1.0,0.0)),0.0,1.0);
+#else
+  vec3 sensor = fieldCoordinate();
+  bool inFront = sensor.z > 0.00001;
+  bool outside = inFront && (any(lessThan(sensor.xy,vec2(0))) ||
+                             any(greaterThanEqual(sensor.xy,vec2(sensor.z))));
+#if defined(PHOTO_EXTERIOR)
+  color = vec4(outside ? 1.0 : 0.0, 0.0, 0.0, 1.0);
+#else
   // A stray depth match must not place a new photo island beyond the silhouette.
-  if (boundedPhoto && outsideField()) discard;
+  if ((boundedPhoto || opaqueCover) && outside) discard;
+  bool solidField = opaqueCover && inFront;
+  if (solidField && sameEye) {
+    writePhoto(sensor.xy / sensor.z);
+    return;
+  }
   if (photoRect.z > 0.0) {
     vec2 at = (gl_FragCoord.xy - photoRect.xy) / photoRect.zw;
     if (any(lessThan(at, vec2(0))) || any(greaterThanEqual(at, vec2(1)))) discard;
@@ -11180,9 +11394,9 @@ void main() {
   float mark = sameEye ? 0.99 : -1.0;
   if (hasDepth)
     mark = supportedDepth(viewportDepth, viewportWeakSeed, viewportWeakSupport, viewportHasWeak, uv);
-  // An occluder (-2), a back-facing surface or a mismatched layer can
-  // never be repainted as background. Only truly empty pixels qualify.
-  if (contextGrid > 0 && mark == -1.0) {
+  // Only the opaque foreground can substitute a display UV for missing
+  // geometry. All other modes retain their existing visibility rules.
+  if (!solidField && contextGrid > 0 && mark == -1.0) {
     writeContext();
     return;
   }
@@ -11204,69 +11418,59 @@ void main() {
       return;
     }
   }
-  // Negative means no matchable coverage. The +2 tag keeps a two-sided mesh or
-  // surfel seen from its opposite side from inheriting the source photograph.
-  float depthSide = mark >= 2.0 ? 2.0 : 0.0;
-  float visibleDepth = mark - depthSide;
-  if (visibleDepth < 0.0 || visibleDepth >= 1.0) discard;
-  if (photoPriority)
-    visibleDepth = photoDepth(uv,visibleDepth,depthSide,viewportLens,0);
-  vec4 viewportClip = vec4(uv * 2.0 - 1.0, 2.0 * visibleDepth - 1.0, 1.0);
-  vec4 captureClip = clipToCapture * viewportClip;
-  float worldW = dot(clipToWorldW, viewportClip);
-  if (captureClip.w <= 0.0 || worldW <= 0.0) discard;
-  vec2 at = captureClip.xy / captureClip.w * 0.5 + 0.5;
-  if (any(lessThan(at, vec2(0))) || any(greaterThanEqual(at, vec2(1)))) discard;
-  float confidence = 1.0;
-  if (!sameEye || surfaceFit) {
-    float capturedMark = supportedDepth(captureDepth, captureWeakSeed, captureWeakSupport, captureHasWeak, at);
-    float capturedSide = capturedMark >= 2.0 ? 2.0 : 0.0;
-    if (capturedSide != depthSide) discard;
-    float z = capturedMark - capturedSide;
-    if (z < 0.0 || z >= 1.0) discard;
-    if (photoPriority)
-      z = photoDepth(at,z,capturedSide,vec4(captureDepthFactors,-1.0,0.0),1);
-    float reference = captureDepthFactors.y / (2.0 * z - 1.0 + captureDepthFactors.x);
-    float wanted = captureClip.w / worldW;
-    if (!(reference > 0.0) || !(wanted > 0.0) || isinf(reference)) discard;
-    // Allow raster discretization and the finite thickness of splat support,
-    // but never carry the source color through to a separate depth layer.
-    float tolerance = reference * clamp(2.5 / captureFocalPixels, 0.016, 0.035);
-    if (abs(wanted - reference) > tolerance) discard;
-    // The foreground priority mode uses the selected photo opacity at a
-    // verified match, not a second opacity derived from neighbouring splats.
-    if (surfaceFit && !photoPriority) {
-      // Keep the original model at depth discontinuities. Neighbours
-      // provide confidence only: never fill a missing centre, average
-      // across layers or move the source pixel to the nearest match.
-      vec2 stepUV = 1.0 / vec2(textureSize(captureDepth, 0));
-      const vec2 taps[4] = vec2[4](vec2(-1,0),vec2(1,0),vec2(0,-1),vec2(0,1));
-      float weight = 0.0;
-      for (int i = 0; i < 4; ++i) {
-        vec2 q = at + taps[i] * stepUV;
-        if (any(lessThan(q, vec2(0))) || any(greaterThanEqual(q, vec2(1)))) continue;
-        float v = supportedDepth(captureDepth, captureWeakSeed, captureWeakSupport, captureHasWeak, q)
-                  - depthSide;
-        if (v < 0.0 || v >= 1.0) continue;
-        float depth = captureDepthFactors.y / (2.0 * v - 1.0 + captureDepthFactors.x);
-        if (abs(depth - reference) <= tolerance) weight += 0.25;
-      }
-      confidence = weight * (1.0 - smoothstep(0.5, 1.0, abs(wanted - reference) / tolerance));
-      if (!(confidence > 0.0)) discard;
-    }
+  vec2 at;
+  float confidence;
+  if (surfaceUV(uv, mark, at, confidence)) {
+    writePhoto(at);
+    color *= confidence;
+    return;
   }
-  writePhoto(at);
-  color *= confidence;
+  if (!solidField) discard;
+  vec2 field = sensor.xy / sensor.z;
+  // Empty space already mapped to actual source background needs no repair.
+  if (mark == -1.0 && sourceBackground(field)) {
+    writePhoto(field);
+    if (collectMatches) color.a = 0.75;
+    return;
+  }
+  vec2 repair;
+  // Only an empty depth texel can be a crack. A rejected surface already
+  // has a depth: do not reproject this same ray against four other layers.
+  if (mark == -1.0 && bridgeSurface(repair)) {
+    writePhoto(repair);
+    if (collectMatches) color.a = 0.75;
+    return;
+  }
+  // At the silhouette the warped background can hit the photographed
+  // foreground again. Continue the source exterior there, not a second rim.
+  writeContext();
+  // Intermediate alpha is a class, not opacity. Never expose a rejected UV
+  // to the resolve stage, or let an inferred colour become a donor.
+  if (collectMatches) color.a = mark >= 0.0 ? 0.5 : 0.75;
+#endif
+#endif
 }
-)GLSL") && gpu.compositor.link();
-    if (!gpu.linked) qWarning() << "Calibrated photo compositor:" << gpu.compositor.log().left(1500);
+)GLSL";
+    // Give each render target a small, fixed entry point. In particular
+    // neither the R8 mask nor the RG32F depth pass needs the repair path.
+    const auto link = [](QOpenGLShaderProgram &program, const char *pass) {
+      const auto code = QByteArray("#version 330 core\n#define ") + pass + " 1\n" + fragment;
+      const bool ok = program.addShaderFromSourceCode(QOpenGLShader::Vertex,vertex) &&
+                      program.addShaderFromSourceCode(QOpenGLShader::Fragment,code) && program.link();
+      if (!ok) qWarning() << "Calibrated photo compositor:" << pass << program.log().left(1500);
+      return ok;
+    };
+    gpu.linked = gpu.vertices.create() && link(gpu.compositor,"PHOTO_COLOUR") &&
+                 link(gpu.exteriorMask,"PHOTO_EXTERIOR") && link(gpu.estimateDepth,"PHOTO_DEPTH");
   }
+  if (!mPhotoCompositor->linked) return false;
+  if (!mPhotoOverlayGpu) mPhotoOverlayGpu = std::make_unique<PhotoOverlayGpu>();
   auto &gpu = *mPhotoOverlayGpu;
-  if (!gpu.linked) return false;
   const auto &image = mCalibratedPhotoRead.pixels;
-  if (gpu.photo != 0 && gpu.imageKey == image.cacheKey()) return true;
-  const auto rgba = image.convertToFormat(QImage::Format_RGBA8888);
-  if (rgba.isNull()) return false;
+  const bool fill = opaqueCover && image.hasAlphaChannel();
+  if (gpu.photo != 0 && gpu.imageKey == image.cacheKey() && gpu.filledAlpha == fill) return true;
+  auto rgba = image.convertToFormat(QImage::Format_RGBA8888);
+  if (rgba.isNull() || (fill && !fillPhotoAlphaHoles(rgba))) return false;
   GLint maximum = 0;
   glGetIntegerv(GL_MAX_TEXTURE_SIZE, &maximum);
   if (rgba.width() > maximum || rgba.height() > maximum) return false;
@@ -11296,6 +11500,7 @@ void main() {
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
   glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, rgba.width(), rgba.height(), 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.constBits());
   gpu.imageKey = image.cacheKey();
+  gpu.filledAlpha = fill;
   gpu.imageBytes = qint64(rgba.width()) * rgba.height() * 4;
   return true;
 }
@@ -11306,8 +11511,7 @@ bool NativeViewport::renderCalibratedPhotoDepth(const PhotoProjectionFrame &fram
   auto &gpu = *mPhotoOverlayGpu;
   const auto activeScene = mScene;
   const bool supportsWeak = mScene->mRenderMode == RenderMode::Gaussians && gaussianRenderingAvailable();
-  const auto bounded = [](const QSize &input) {
-    constexpr int maxSide = 1536;
+  const auto bounded = [maxSide = frame.opaqueCover ? 2048 : 1536](const QSize &input) {
     if (input.width() <= maxSide && input.height() <= maxSide) return input;
     return input.scaled(maxSide, maxSide, Qt::KeepAspectRatio).expandedTo(QSize(1,1));
   };
@@ -11507,7 +11711,7 @@ bool NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
                                          const PhotoPass pass) {
   const bool exteriorPass = pass == PhotoPass::Exterior;
   auto &gpu = *mPhotoOverlayGpu;
-  auto &program = gpu.compositor;
+  auto &program = exteriorPass ? mPhotoCompositor->exteriorMask : mPhotoCompositor->compositor;
   if (!program.bind()) {
     mCalibratedPhotoProjectionUnavailable = true;
     return false;
@@ -11521,8 +11725,8 @@ bool NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
   glEnable(GL_BLEND);
   glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
   const QRect &photo = frame.wholePhoto;
-  program.setUniformValue("exteriorPass", exteriorPass);
   program.setUniformValue("boundedPhoto", pass == PhotoPass::Bounded);
+  program.setUniformValue("opaqueCover", frame.opaqueCover);
   program.setUniformValue("registeredPhoto", !frame.outline.isEmpty());
   program.setUniformValue("sceneSheet", mPhotoMode == PhotoMode::Sheet);
   program.setUniformValue("surfaceFit", frame.fitToSurface);
@@ -11530,12 +11734,33 @@ bool NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
       frame.hasDepth && mPhotoMode == PhotoMode::Registered &&
       mScene->mRenderMode == RenderMode::Gaussians && gaussianRenderingAvailable();
   program.setUniformValue("displayDepth", 7);
-  program.setUniformValue("prepareDisplayDepth", false);
+  QVector4D viewportLens;
   if (priority) {
     const auto lens = projectionMatrix();
-    program.setUniformValue("viewportLens", QVector4D(lens(2,2),lens(2,3),lens(3,2),lens(3,3)));
+    viewportLens = QVector4D(lens(2,2),lens(2,3),lens(3,2),lens(3,3));
+    program.setUniformValue("viewportLens", viewportLens);
   }
   const int grid = frame.hasDepth && frame.contextDepth > 0.F ? 40 : 0;
+  auto &matches = gpu.matches;
+  const bool resolveCover = priority && frame.opaqueCover && grid > 0 && !frame.sameOpticalCenter &&
+                            mPhotoCompositor->prepareResolve();
+  if (resolveCover && (!matches || matches->size() != raster)) {
+    // Qt binds the new FBO during construction. If the next pass saves that
+    // binding, the first drag/resize resolves back into its own input texture.
+    GLint draw = 0, read = 0;
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &draw);
+    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &read);
+    const auto restoreTargets = qScopeGuard([&] {
+      glBindFramebuffer(GL_DRAW_FRAMEBUFFER, GLuint(draw));
+      glBindFramebuffer(GL_READ_FRAMEBUFFER, GLuint(read));
+    });
+    glActiveTexture(GL_TEXTURE0);
+    QOpenGLFramebufferObjectFormat format;
+    format.setInternalTextureFormat(GL_RGBA8);
+    matches = std::make_unique<QOpenGLFramebufferObject>(raster, format);
+    if (!matches->isValid()) matches.reset();
+  }
+  program.setUniformValue("collectMatches",false);
   program.setUniformValue("contextGrid", grid);
   if (grid) {
     program.setUniformValue("contextDepth", frame.contextDepth);
@@ -11561,7 +11786,8 @@ bool NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
   const auto clipToCapture = frame.captureProjection * frame.captureView * frame.inverseViewProjection;
   program.setUniformValue("clipToCapture", clipToCapture);
   program.setUniformValue("clipToWorldW", frame.inverseViewProjection.row(3));
-  program.setUniformValue("captureDepthFactors", QVector2D(frame.captureProjection(2,2), frame.captureProjection(2,3)));
+  const QVector2D captureFactors(frame.captureProjection(2,2), frame.captureProjection(2,3));
+  program.setUniformValue("captureDepthFactors", captureFactors);
   const auto pixels = gpu.capture.surface ? gpu.capture.surface->size() : frame.captureRaster;
   const float focal = 0.5F * std::min(frame.captureProjection(0,0) * pixels.width(),
                                       frame.captureProjection(1,1) * pixels.height());
@@ -11580,10 +11806,11 @@ bool NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
   }
   bool prepared = false;
   if (priority) {
-    // A bounded quarter-resolution lattice amortizes the symmetric probes.
-    // R = current view, G = source camera. No CPU readback or depth writes.
+    // The solid photo samples the depth estimate twice as densely in each
+    // dimension. R = view, G = capture. Other modes keep their old budget.
     auto &proxy = gpu.displayDepth;
-    const QSize size = (gpu.viewport.surface->size().expandedTo(pixels) / 4).expandedTo(QSize(1,1));
+    const int divisor = frame.opaqueCover ? 2 : 4;
+    const QSize size = (gpu.viewport.surface->size().expandedTo(pixels) / divisor).expandedTo(QSize(1,1));
     GLint draw=0, read=0;
     glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING,&draw);
     glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING,&read);
@@ -11594,15 +11821,18 @@ bool NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
       proxy = std::make_unique<QOpenGLFramebufferObject>(size,format);
     }
     glBindTexture(GL_TEXTURE_2D,0);
-    if (proxy->isValid() && proxy->bind()) {
+    auto &estimator = mPhotoCompositor->estimateDepth;
+    if (proxy->isValid() && proxy->bind() && estimator.bind()) {
       glViewport(0,0,size.width(),size.height());
       glDisable(GL_BLEND);
-      program.setUniformValue("prepareDisplayDepth",true);
-      program.setUniformValue("contextGrid",0);
-      QOpenGLVertexArrayObject::Binder bind(&gpu.vertices);
+      estimator.setUniformValue("contextGrid",0);
+      estimator.setUniformValue("viewportDepth",2);
+      estimator.setUniformValue("captureDepth",1);
+      estimator.setUniformValue("viewportLens",viewportLens);
+      estimator.setUniformValue("captureDepthFactors",captureFactors);
+      QOpenGLVertexArrayObject::Binder bind(&mPhotoCompositor->vertices);
       glDrawArrays(GL_TRIANGLES,0,3);
-      program.setUniformValue("prepareDisplayDepth",false);
-      program.setUniformValue("contextGrid",grid);
+      program.bind();
       glEnable(GL_BLEND);
       prepared = true;
     }
@@ -11613,7 +11843,7 @@ bool NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
   }
   program.setUniformValue("photoPriority", prepared);
   PhotoOverlayGpu::CoverageFrame coverage{clipToCapture, frame.inverseViewProjection, raster, gpu.imageKey,
-      mScene->id, {}, frame.sameOpticalCenter, frame.fitToSurface, frame.contextDepth};
+      mScene->id, {}, frame.sameOpticalCenter, frame.fitToSurface, frame.opaqueCover, frame.contextDepth};
   if (!exteriorPass && frame.hasDepth) {
     for (const auto &state : displayedSceneStates()) {
       coverage.layers.append(PhotoOverlayGpu::CoverageLayer{
@@ -11639,6 +11869,38 @@ bool NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
     else if (gpu.measuredCoverage == coverage) mCalibratedPhotoHasCoverage = gpu.covered;
     if (!gpu.coverageQuery) glGenQueries(1, &gpu.coverageQuery);
   }
+  // Keep the intermediate pass out of the real coverage query. A failed
+  // allocation or bind leaves the normal opaque photo/context path intact.
+  bool resolving = false;
+  if (resolveCover && matches) {
+    GLint draw=0, read=0;
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING,&draw);
+    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING,&read);
+    if (matches->bind()) {
+      glDisable(GL_BLEND);
+      constexpr GLfloat empty[4]{};
+      glClearBufferfv(GL_COLOR,0,empty);
+      program.setUniformValue("collectMatches",true);
+      QOpenGLVertexArrayObject::Binder bind(&mPhotoCompositor->vertices);
+      glDrawArrays(GL_TRIANGLES,0,6 * grid * grid);
+      program.setUniformValue("collectMatches",false);
+      glEnable(GL_BLEND);
+      resolving = true;
+    }
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER,GLuint(draw));
+    glBindFramebuffer(GL_READ_FRAMEBUFFER,GLuint(read));
+    if (resolving) {
+      auto &resolve = mPhotoCompositor->resolve;
+      resolving = resolve.bind();
+      if (resolving) {
+        resolve.setUniformValue("matches",0);
+        resolve.setUniformValue("viewportDepth",2);
+        resolve.setUniformValue("viewportLens",viewportLens);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D,matches->texture());
+      }
+    }
+  }
   const bool measure = !exteriorPass && gpu.coverageQuery &&
       !mCalibratedPhotoHasCoverage.has_value() && !gpu.queryingCoverage;
   if (measure) {
@@ -11649,8 +11911,8 @@ bool NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
     gpu.remainingCoveragePolls = 8;
   }
   {
-    QOpenGLVertexArrayObject::Binder bind(&gpu.vertices);
-    glDrawArrays(GL_TRIANGLES, 0, grid ? 6 * grid * grid : 3);
+    QOpenGLVertexArrayObject::Binder bind(&mPhotoCompositor->vertices);
+    glDrawArrays(GL_TRIANGLES, 0, grid && !resolving ? 6 * grid * grid : 3);
   }
   if (measure) glEndQuery(GL_ANY_SAMPLES_PASSED);
   if (!exteriorPass && gpu.queryingCoverage && !gpu.coveragePollScheduled && gpu.remainingCoveragePolls > 0) {
@@ -11671,24 +11933,31 @@ bool NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
     glBindTexture(GL_TEXTURE_2D, 0);
   }
   glActiveTexture(GL_TEXTURE0);
-  program.release();
+  if (resolving) mPhotoCompositor->resolve.release();
+  else program.release();
   glDisable(GL_BLEND);
   glDepthMask(GL_TRUE);
   glEnable(GL_DEPTH_TEST);
   return true;
 }
 
-void NativeViewport::releaseCalibratedPhotoGl() {
+void NativeViewport::releaseCalibratedPhotoLayers() {
   if (!mPhotoOverlayGpu) return;
-  auto *const previous = QOpenGLContext::currentContext();
-  auto *const previousSurface = previous ? previous->surface() : nullptr;
-  auto *const owner = context();
-  if (owner && owner->isValid() && previous != owner) makeCurrent();
-  if (owner && QOpenGLContext::currentContext() == owner) {
+  if (context() && QOpenGLContext::currentContext() == context()) {
     if (const auto photo = mPhotoOverlayGpu->photo) glDeleteTextures(1, &photo);
     if (const auto query = mPhotoOverlayGpu->coverageQuery) glDeleteQueries(1, &query);
   }
   mPhotoOverlayGpu.reset();
+}
+
+void NativeViewport::releaseCalibratedPhotoGl() {
+  if (!mPhotoCompositor && !mPhotoOverlayGpu) return;
+  auto *const previous = QOpenGLContext::currentContext();
+  auto *const previousSurface = previous ? previous->surface() : nullptr;
+  auto *const owner = context();
+  if (owner && owner->isValid() && previous != owner) makeCurrent();
+  releaseCalibratedPhotoLayers();
+  mPhotoCompositor.reset();
   if (owner && previous != owner && QOpenGLContext::currentContext() == owner) {
     doneCurrent();
     if (previous && previous->isValid() && previousSurface) previous->makeCurrent(previousSurface);
