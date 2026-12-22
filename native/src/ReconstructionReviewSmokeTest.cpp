@@ -10,6 +10,7 @@
 #include "ViewportCamera.h"
 #include <QAction>
 #include <QApplication>
+#include <QBuffer>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCryptographicHash>
@@ -61,6 +62,21 @@ Q_GUI_EXPORT void qt_handleKeyEvent(QWindow *, QEvent::Type, int, Qt::KeyboardMo
 QT_END_NAMESPACE
 namespace gsw {
 namespace {
+// Keep a flushed boundary even when CTest kills the process at 120 seconds.
+// Measure the actual GUI path, including fixture creation and destruction.
+template<class Run>
+bool timedReview(const char *stage, Run run) {
+  QElapsedTimer timer;
+  timer.start();
+  std::fprintf(stderr, "REVIEW_STAGE begin=%s\n", stage);
+  std::fflush(stderr);
+  const bool passed = run();
+  std::fprintf(stderr, "REVIEW_STAGE end=%s elapsed_ms=%lld pass=%d\n", stage,
+               static_cast<long long>(timer.elapsed()), int(passed));
+  std::fflush(stderr);
+  return passed;
+}
+
 // A successful poll can itself capture a real framebuffer. Do not redraw
 // it a second time without an intervening event or change to the camera.
 bool wait(const std::function<bool()> &ready) {
@@ -134,6 +150,7 @@ bool cameraCardScaleWitness(const QString &root) {
   }
   if (!write(data.filePath(QStringLiteral("cameras.json")),QJsonDocument(poses).toJson())) return false;
   NativeViewport view;
+  view.setShowFrameRate(false);
   view.resize(800,600); view.setScene(ply,4); view.setEditToolsLocked(true);
   view.setShowObservationTrackball(false); view.setZoomToCursorEnabled(false); view.setShowCameras(true);
   view.show();
@@ -250,6 +267,7 @@ bool denseCameraOverviewWitness(const QString &root) {
   pose({0,-7.0F,4.25F},800,600); // an independently placed observing camera
   if(!write(data.filePath(QStringLiteral("cameras.json")),QJsonDocument(poses).toJson())) return false;
   NativeViewport view; view.resize(800,600); view.setEditToolsLocked(true);
+  view.setShowFrameRate(false);
   view.setShowObservationTrackball(false); view.setScene(ply,count); view.show();
   if(!wait([&]{return view.cameraCount()==poses.size() && view.renderedPointCount()==count;}) ||
      !view.setSourceCameraView(poses.size()-1)) return false;
@@ -393,9 +411,10 @@ bool mainCameraPhotos(const QString &fixtureRoot,const QString &python,const QSt
   const auto restore=qScopeGuard([prior]{if(prior.isNull())qunsetenv("GAUSSIAN_SPLATTING_CONDA_PREFIX");else qputenv("GAUSSIAN_SPLATTING_CONDA_PREFIX",prior);});
   qputenv("GAUSSIAN_SPLATTING_CONDA_PREFIX",QFileInfo(python).absolutePath().toLocal8Bit());
   MainWindow window;
+  auto *viewport=window.findChild<NativeViewport*>();
+  if (viewport) viewport->setShowFrameRate(false);
   window.resize(1050,730);window.show();
   if(!check(window.openProjectFile(file),"open the disposable camera project through the main window"))return false;
-  auto *viewport=window.findChild<NativeViewport*>();
   auto *show=window.findChild<QAction*>(QStringLiteral("showCamerasAction"));
   auto *thumbs=window.findChild<QAction*>(QStringLiteral("showCameraPhotosAction"));
   auto *frusta=window.findChild<QAction*>(QStringLiteral("showCameraFrustumsAction"));
@@ -440,7 +459,6 @@ bool mainCameraPhotos(const QString &fixtureRoot,const QString &python,const QSt
             wait([&]{return viewport->isValid()&&viewport->meshRenderingAvailable();}),
             "real main viewport admits a calibrated photo comparison over visible geometry"))return false;
   viewport->setRenderMode(NativeViewport::RenderMode::Mesh);
-  viewport->setShowFrameRate(false);
   viewport->setAxisView(NavigationAxis::PositiveZ);
   if(!check(wait([&]{return viewport->orthographicProjection()&&
            std::abs(viewport->viewOrbitAngles().pitchDegrees-90.F)<.01F;}),
@@ -714,6 +732,22 @@ ReferenceBoard syntheticReferenceBoard(bool volume) {
   return board;
 }
 
+// Encode the identical large source once, never share an on-disk archive.
+// Every project still hashes, decodes and (for the mutation checks) replaces
+// its own files. No application caches or scene state cross case boundaries.
+QByteArray checkpointOriginalPng() {
+  QImage image(1800, 1350, QImage::Format_RGB32);
+  if (image.isNull()) return {};
+  image.fill(QColor(207, 43, 141));
+  {
+    QPainter painter(&image);
+    painter.fillRect(1350, 1012, 450, 338, QColor(33, 182, 88));
+  }
+  QBuffer encoded;
+  if (!encoded.open(QIODevice::WriteOnly) || !image.save(&encoded, "PNG")) return {};
+  return encoded.data();
+}
+
 bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
                                const QString &evidence, const QString &backend,
                                bool depthWitness = false, bool noOverlapWitness = false,
@@ -759,12 +793,8 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
   };
   // The archived camera image is deliberately much larger than the dock and
   // its separately calibrated raster. Its far corner must stay in view.
-  QImage archivePhoto(1800, 1350, QImage::Format_RGB32);
-  archivePhoto.fill(archiveInk);
-  {
-    QPainter painter(&archivePhoto);
-    painter.fillRect(1350, 1012, 450, 338, archiveCorner);
-  }
+  static const QByteArray archivePng = checkpointOriginalPng();
+  if (archivePng.isEmpty()) return false;
   const auto archiveFile = images.filePath(archive);
   QByteArray splats = "ply\nformat ascii 1.0\nelement vertex " +
       QByteArray::number(depthWitness ? 7 + weakSurfaceSplatCount : noOverlapWitness ? 2 : 4) + "\n"
@@ -828,7 +858,7 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
   }
   const auto outputCameras = QDir(output).filePath(QStringLiteral("cameras.json"));
   if (!check(fixture(dataset) && QDir().mkpath(outputStep) && QDir().mkpath(checkpoint.absolutePath()) &&
-             QDir().mkpath(QFileInfo(archiveFile).absolutePath()) && archivePhoto.save(archiveFile) &&
+             QDir().mkpath(QFileInfo(archiveFile).absolutePath()) && write(archiveFile, archivePng) &&
              savePhoto(images.filePath(registered), registeredInk) &&
              savePhoto(images.filePath(QStringLiteral("input/") + name), Qt::yellow) &&
              savePhoto(QDir(unrelated).filePath(archive), Qt::cyan) && write(internal, splats) &&
@@ -843,7 +873,7 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
     const auto otherArchive=QStringLiteral("source/originals/other-archive.png");
     if(!write(images.filePath(QStringLiteral("sparse/0/cameras.txt")),"91 PINHOLE 640 480 500 550 320 240\n") ||
        !board.photos[1].save(images.filePath(registered)) || !board.photos[0].save(images.filePath(otherPath)) ||
-       !archivePhoto.save(images.filePath(otherArchive))) return false;
+       !write(images.filePath(otherArchive), archivePng)) return false;
     records.append(QJsonObject{{"kind","image"},{"relativePath",otherName},{"archivePath",otherArchive},
         {"trainingPath",otherPath},{"byteSize",QFileInfo(images.filePath(otherArchive)).size()}});
     if(!evidence.isEmpty() && !board.photos[1].save(QDir(evidence).filePath(
@@ -887,6 +917,10 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
     auto holder = cameraPhotoWindow<MainWindow>(requests);
     auto &window = *holder;
     auto *viewport = window.findChild<NativeViewport *>();
+    // The FPS display schedules another render on each swap. These temporary
+    // views are driven by real input, upload completion and explicit grabs;
+    // idle redraws only contend with those captures on software OpenGL.
+    if (viewport) viewport->setShowFrameRate(false);
     const bool fixedCanvas = depthWitness || noOverlapWitness || referenceWitness;
     // Prepare the exact comparison size before the first show. Opening the
     // project and its dock must not allocate a second, unused backing size.
@@ -1588,15 +1622,12 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
   return check(!before.isEmpty() && snapshot(dataset)==before && snapshot(checkpoint.absolutePath())==savedModel,
                "reopened checkpoint photo review leaves its source images and model bytes unchanged");
 }
-}
-#include "DiagnosticReviewSmoke.h"
-bool runReconstructionReviewSmokeTest(const QString &python,const QString &backend) {
-  const auto diagnosticFrames=qEnvironmentVariable("GSW_DIAGNOSTICS_EVIDENCE");
-  if (!diagnosticFrames.isEmpty()) return diagnosticReviewSmoke(python,backend,diagnosticFrames);
-  const auto fixtureRoot=qEnvironmentVariable("GSW_RECONSTRUCTION_REVIEW_ROOT",QDir(backend).filePath(QStringLiteral(".tmp/reconstruction-review-fixtures")));
-  if(!QDir().mkpath(fixtureRoot))return false;
-  if(!cameraCardScaleWitness(fixtureRoot))return false;
-  if(!denseCameraOverviewWitness(fixtureRoot))return false;
+
+// close() hides a widget; it does not detach its live translation listeners.
+// Retain the old dialogs through the cross-project cancellation check, then
+// destroy them and their viewports before opening the checkpoint windows.
+bool reviewDialogs(const QString &fixtureRoot, const QString &python, const QString &backend,
+                   const QString &layoutEvidence, const QString &output) {
   QTemporaryDir temp(QDir(fixtureRoot).filePath(QStringLiteral("source-XXXXXX")));if(!temp.isValid()||!fixture(temp.path()))return false;
   const auto before=snapshot(temp.path());
   ReconstructionReviewDialog dialog(temp.path(),python,backend,QProcessEnvironment::systemEnvironment());dialog.show();
@@ -1713,14 +1744,13 @@ bool runReconstructionReviewSmokeTest(const QString &python,const QString &backe
   std::fprintf(stderr,"Reconstruction review pose evidence: centerError=%.9g forwardError=%.9g upError=%.9g actualUp=(%.9g,%.9g,%.9g) expectedUp=(-1,0,0) tolerance=0.0001\n",double(centerError),double(forwardError),double(upError),double(frame.upDirection.x()),double(frame.upDirection.y()),double(frame.upDirection.z()));
   if(!check(centerError<.0001F&&forwardError<.0001F&&upError<.0001F,"native camera center, forward and roll match independently computed COLMAP source pose"))return false;
   restore->click();if(!check((viewport->viewTarget()-target).length()<.0001F&&std::abs(viewport->viewDistance()-distance)<.0001F&&viewport->viewOrbitAngles()==angles&&viewport->orthographicProjection()==orthographic,"restore returns projection, target, orbit and distance"))return false;
-  const auto layoutEvidence = qEnvironmentVariable("GSW_REVIEW_LAYOUT_EVIDENCE");
   if (!layoutEvidence.isEmpty())
     return reviewsmoke::exercise(dialog, *table, *viewport, *filter, *groups, layoutEvidence) &&
            snapshot(temp.path()) == before;
   const QString originalLanguage=AppLanguage::current();const auto originalTheme=AppTheme::currentTheme();
   const int originalScale=QCoreApplication::instance()->property("gswUiScalePercent").toInt();
   const auto stableId=table->model()->index(0,0).data(Qt::UserRole).toJsonObject().value(QStringLiteral("id"));
-  const QString output=qEnvironmentVariable("GSW_SMOKE_OUTPUT_DIR");if(!output.isEmpty())QDir().mkpath(output);
+  if(!output.isEmpty())QDir().mkpath(output);
   for(const auto theme:{UiTheme::Light,UiTheme::Dark}){AppTheme::applyTheme(*qobject_cast<QApplication*>(QCoreApplication::instance()),theme,false);
     for(const auto &language:AppLanguage::supported()){AppLanguage::apply(language,false);QApplication::processEvents();
       if(!check(table->model()->rowCount()==2&&filter->currentData()==QStringLiteral("registered")&&table->model()->index(0,0).data(Qt::UserRole).toJsonObject().value(QStringLiteral("id"))==stableId&&viewport->viewTarget()==target&&dialog.report()==report,"live language/theme changes preserve selection, filter, data and view"))return false;
@@ -1763,17 +1793,52 @@ bool runReconstructionReviewSmokeTest(const QString &python,const QString &backe
   for(const auto &id:{QStringLiteral("3dgs"),QStringLiteral("2dgs")}){TrainingDialog training(temp.path(),QStringLiteral("owned"),temp.path(),true,true);auto *backendCombo=training.findChild<QComboBox*>(QStringLiteral("trainingBackendCombo"));auto *button=training.findChild<QPushButton*>(QStringLiteral("trainingReconstructionReview"));if(!backendCombo||!button)return false;backendCombo->setCurrentIndex(backendCombo->findData(id));const auto config=training.configurationDocument();int requests=0;QObject::connect(&training,&TrainingDialog::reconstructionReviewRequested,&training,[&](const QString &path,const QString &,const QString &){if(path==temp.path())++requests;});button->click();if(!check(requests==1&&training.configurationDocument()==config,"3DGS/2DGS shared review entry never changes training settings or starts a worker"))return false;}
   MeshGenerationDialog mesh(temp.path());auto *button=mesh.findChild<QPushButton*>(QStringLiteral("meshReconstructionReview"));auto *method=mesh.findChild<QComboBox*>(QStringLiteral("meshMethodCombo"));if(!button||!method)return false;int requests=0;QObject::connect(&mesh,&MeshGenerationDialog::reconstructionReviewRequested,&mesh,[&]{++requests;});for(int i=0;i<method->count();++i){method->setCurrentIndex(i);const auto config=mesh.configuration();button->click();if(!check(mesh.configuration()==config,"all mesh/depth/texture methods retain their existing configuration and compatibility gate"))return false;}
   if (!check(requests==method->count()&&snapshot(temp.path())==before,"shared entry emits observation requests only; no task or source write"))return false;
+  return true;
+}
+}
+#include "DiagnosticReviewSmoke.h"
+bool runReconstructionReviewSmokeTest(const QString &python,const QString &backend) {
+  const auto diagnosticFrames=qEnvironmentVariable("GSW_DIAGNOSTICS_EVIDENCE");
+  if (!diagnosticFrames.isEmpty()) return diagnosticReviewSmoke(python,backend,diagnosticFrames);
+  const auto fixtureRoot=qEnvironmentVariable("GSW_RECONSTRUCTION_REVIEW_ROOT",QDir(backend).filePath(QStringLiteral(".tmp/reconstruction-review-fixtures")));
+  if(!QDir().mkpath(fixtureRoot))return false;
+  if (!timedReview("camera-cards", [&] { return cameraCardScaleWitness(fixtureRoot); })) return false;
+  if (!timedReview("dense-overview", [&] { return denseCameraOverviewWitness(fixtureRoot); })) return false;
+  const auto layoutEvidence = qEnvironmentVariable("GSW_REVIEW_LAYOUT_EVIDENCE");
+  const auto output = qEnvironmentVariable("GSW_SMOKE_OUTPUT_DIR");
+  if (!timedReview("review-dialogs", [&] {
+        return reviewDialogs(fixtureRoot, python, backend, layoutEvidence, output);
+      })) return false;
+  if (!layoutEvidence.isEmpty()) return true;
   // Each independent window owns its project. Preserve all failures while
   // allowing the other backend and mode to retain their visual evidence.
-  const bool volumeWhole=completedCheckpointPhotos(fixtureRoot,python,output,QStringLiteral("3dgs"),false,false,true);
-  const bool surfelWhole=completedCheckpointPhotos(fixtureRoot,python,output,QStringLiteral("2dgs"),false,false,true);
-  const bool gallery=mainCameraPhotos(fixtureRoot,python,output);
-  const bool volumeOriginal=completedCheckpointPhotos(fixtureRoot,python,output,QStringLiteral("3dgs"));
-  const bool surfelOriginal=completedCheckpointPhotos(fixtureRoot,python,output,QStringLiteral("2dgs"));
-  const bool volumeDepth=completedCheckpointPhotos(fixtureRoot,python,output,QStringLiteral("3dgs"),true);
-  const bool surfelDepth=completedCheckpointPhotos(fixtureRoot,python,output,QStringLiteral("2dgs"),true);
-  const bool volumeNoOverlap=completedCheckpointPhotos(fixtureRoot,python,output,QStringLiteral("3dgs"),false,true);
-  const bool surfelNoOverlap=completedCheckpointPhotos(fixtureRoot,python,output,QStringLiteral("2dgs"),false,true);
+  const bool volumeWhole = timedReview("3dgs-whole", [&] {
+    return completedCheckpointPhotos(fixtureRoot, python, output, QStringLiteral("3dgs"), false, false, true);
+  });
+  const bool surfelWhole = timedReview("2dgs-whole", [&] {
+    return completedCheckpointPhotos(fixtureRoot, python, output, QStringLiteral("2dgs"), false, false, true);
+  });
+  const bool gallery = timedReview("gallery", [&] {
+    return mainCameraPhotos(fixtureRoot, python, output);
+  });
+  const bool volumeOriginal = timedReview("3dgs-original", [&] {
+    return completedCheckpointPhotos(fixtureRoot, python, output, QStringLiteral("3dgs"));
+  });
+  const bool surfelOriginal = timedReview("2dgs-original", [&] {
+    return completedCheckpointPhotos(fixtureRoot, python, output, QStringLiteral("2dgs"));
+  });
+  const bool volumeDepth = timedReview("3dgs-depth", [&] {
+    return completedCheckpointPhotos(fixtureRoot, python, output, QStringLiteral("3dgs"), true);
+  });
+  const bool surfelDepth = timedReview("2dgs-depth", [&] {
+    return completedCheckpointPhotos(fixtureRoot, python, output, QStringLiteral("2dgs"), true);
+  });
+  const bool volumeNoOverlap = timedReview("3dgs-no-overlap", [&] {
+    return completedCheckpointPhotos(fixtureRoot, python, output, QStringLiteral("3dgs"), false, true);
+  });
+  const bool surfelNoOverlap = timedReview("2dgs-no-overlap", [&] {
+    return completedCheckpointPhotos(fixtureRoot, python, output, QStringLiteral("2dgs"), false, true);
+  });
   return volumeWhole && surfelWhole && gallery && volumeOriginal && surfelOriginal &&
       volumeDepth && surfelDepth && volumeNoOverlap && surfelNoOverlap;
 }
