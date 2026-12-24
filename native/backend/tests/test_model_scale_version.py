@@ -231,6 +231,26 @@ class ModelScaleVersionTests(unittest.TestCase):
         np.testing.assert_allclose(output["x"], [3_000_000.003, 3_000_000.006, 3_000_000.009], rtol=0., atol=5e-10)
         self.assertEqual(self.model.read_bytes(), before)
 
+    def test_baked_model_uses_archived_source_even_if_live_file_changes_and_reverts(self):
+        from native.backend import model_scale_version as versions
+        model = self.root / "source.ply"
+        original = (b"ply\nformat ascii 1.0\nelement vertex 1\nproperty double x\nproperty double y\n"
+                    b"property double z\nend_header\n2 3 4\n")
+        model.write_bytes(original)
+        identity = versions.inspect_model_scale_input(model)["data_identity"]
+        def progress(event):
+            if event["stage"] == "copy_model_asset":
+                model.write_bytes(original.replace(b"2 3 4", b"8 3 4"))
+            elif event["stage"] == "transform_model":
+                model.write_bytes(original)
+        destination = self.root / "snapshot"
+        result = versions.create_scaled_model_version(model, self.alignment_request(identity), destination,
+                                                      identity, progress=progress)
+        vertex = PlyData.read(result["modelPath"])["vertex"].data[0]
+        np.testing.assert_allclose([vertex[k] for k in ("x", "y", "z")], [4., 24., 38.], atol=1e-10, rtol=0.)
+        self.assertEqual((destination / "source/original.ply").read_bytes(), original)
+        self.assertEqual(model.read_bytes(), original)
+
     def test_cancel_during_actual_transform_removes_only_owned_staging(self):
         from native.backend import model_scale_version as model_versions
         envelope = model_versions.inspect_model_scale_input(self.model)

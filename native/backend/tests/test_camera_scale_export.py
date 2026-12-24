@@ -518,6 +518,23 @@ class CameraScaleExportTests(unittest.TestCase):
         self.assertEqual(sidecar["export_operations"][-1]["deleted_vertices"], 1)
         self.assertEqual(sidecar["ply_sha256"], hashlib.sha256(destination.read_bytes()).hexdigest())
 
+    def test_preserve_large_source_origin_keeps_v2_gaussian_bundle_readable(self):
+        for backend in ("3dgs", "2dgs"):
+            with self.subTest(backend=backend):
+                source, _, contract = self.fixture(backend)
+                c, s = 0.7986355100472928, 0.6018150231520483
+                contract["scale"].update(source_unit="mm", meters_per_unit=.001)
+                contract["transforms"]["source_to_canonical"].update(
+                    s=.001, R=[[c, -s, 0.], [s, c, 0.], [0., 0., 1.]], t=[650000.125, -4500000.25, -101.5])
+                source.with_suffix(".camera-scale.json").write_text(json.dumps(contract), encoding="utf-8")
+                first = self.root / (backend + "-source.ply")
+                second = self.root / (backend + "-same.ply")
+                camera_scale_export.export_camera_scale_ply(source, first, mode="source")
+                report = camera_scale_export.export_camera_scale_ply(first, second, mode="preserve")
+                self.assertEqual(report["export_version"], 2)
+                np.testing.assert_array_equal(PlyData.read(first)["vertex"].data, PlyData.read(second)["vertex"].data)
+                self.assertEqual(camera_scale_export.inspect_coordinate_metadata(second)["current_unit"], "mm")
+
     def test_restored_coordinate_copy_never_applies_inverse_chain_twice(self):
         source, _, _ = self.fixture()
         metric = self.root / "first-metric.ply"

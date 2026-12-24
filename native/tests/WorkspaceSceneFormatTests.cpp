@@ -39,6 +39,12 @@ void WorkspaceSceneFormatTests::acceptsBigEndianPlySceneMetadata() {
             "element face 1\n"
             "property list uchar int vertex_indices\n"
             "end_header\n");
+  QVERIFY(ply.flush());
+  // Metadata-only inspection must also work before vertices arrive.
+  QVERIFY(gsw::WorkspaceDocument::inspectPly(plyPath).valid);
+  // Scene import additionally needs a complete binary vertex and face.
+  QCOMPARE(ply.write(QByteArray(12, char(0))), qint64(12));
+  QCOMPARE(ply.write(QByteArray(1, char(3)) + QByteArray(12, char(0))), qint64(13));
   ply.close();
 
   gsw::WorkspaceDocument document;

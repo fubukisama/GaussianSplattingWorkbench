@@ -83,6 +83,20 @@ class ImportPreflightTests(unittest.TestCase):
         self.assertEqual(report["videoBackend"], "opencv-current-python")
         self.assertEqual(report["server"], str((self.root / "native" / "backend" / "compute.py").resolve()))
 
+    def test_unicode_install_path_survives_legacy_stdio_encoding(self):
+        self.prepare_sibling_dependency_fixture()
+        installation = self.root / "模型 ひらがな"
+        installation.mkdir()
+        for name in ("native", "numpy.py", "plyfile.py"):
+            (self.root / name).rename(installation / name)
+        completed = subprocess.run(
+            [sys.executable, "-B", "-S", str(MODULE_PATH.resolve()), "--backend-root", str(installation)],
+            cwd=str(installation), env=dict(os.environ, PYTHONIOENCODING="ascii", PYTHONPATH=""),
+            stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", errors="replace", timeout=10)
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertEqual(json.loads(completed.stdout)["server"],
+                         str((installation / "native/backend/compute.py").resolve()))
+
     def test_training_loader_resolves_siblings_from_selected_staged_backend(self):
         working_directory = self.prepare_sibling_dependency_fixture()
         code = "\n".join((
@@ -125,6 +139,43 @@ class ImportPreflightTests(unittest.TestCase):
         self.assertTrue(report["ready"])
         self.assertEqual(report["videoBackend"], "ffmpeg")
         self.assertEqual(run_mock.call_args[0][0], [str(ffmpeg), "-version"])
+
+    def test_wrong_video_tool_falls_back_only_to_available_backends(self):
+        ffmpeg = self.root / "動画 工具.exe"
+        ffmpeg.touch()
+        conda = self.root / "conda.exe"
+        conda.touch()
+        server = mock.MagicMock()
+        server.ffmpeg_executable.return_value = ffmpeg
+        server.conda_executable.return_value = conda
+        for text in ("", "ffprobe version 7.1", "ffmpeg version"):
+            for opencv in (False, True):
+                completed = subprocess.CompletedProcess([], 0, text, "")
+                modules = {"numpy": mock.MagicMock(), "plyfile": mock.MagicMock(),
+                           "cv2": mock.MagicMock() if opencv else None}
+                with self.subTest(text=text, opencv=opencv), mock.patch.dict(sys.modules, modules), \
+                        mock.patch.object(self.preflight, "load_compute_module", return_value=server), \
+                        mock.patch.object(subprocess, "run", return_value=completed):
+                    result = self.preflight.probe_import_environment(self.root, require_video=True)
+                    self.assertEqual(result["ready"], opencv, result)
+                    self.assertEqual(result["videoBackend"], "opencv-current-python" if opencv else None)
+                    if not opencv:
+                        self.assertEqual(result["errorCode"], "video_backend_unavailable")
+                        self.assertIn("ffmpeg_version_invalid", result["error"])
+                        self.assertIn("conda_video_probe_invalid", result["error"])
+
+    def test_conda_probe_rejects_zero_exit_without_opencv_output(self):
+        conda = self.root / "conda.exe"
+        conda.touch()
+        server = mock.MagicMock()
+        server.ffmpeg_executable.return_value = None
+        server.conda_executable.return_value = conda
+        with mock.patch.dict(sys.modules, {"numpy": mock.MagicMock(), "plyfile": mock.MagicMock(), "cv2": None}), \
+                mock.patch.object(self.preflight, "load_compute_module", return_value=server), \
+                mock.patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "", "")):
+            result = self.preflight.probe_import_environment(self.root, require_video=True)
+        self.assertFalse(result["ready"])
+        self.assertIn("conda_video_probe_invalid", result["error"])
 
     def test_video_import_rejects_broken_ffmpeg_file_without_other_backend(self):
         ffmpeg = self.root / "ffmpeg.exe"
@@ -170,7 +221,7 @@ class ImportPreflightTests(unittest.TestCase):
         server = mock.MagicMock()
         server.ffmpeg_executable.return_value = None
         server.conda_executable.return_value = conda
-        completed = mock.Mock(returncode=0, stdout="ok", stderr="")
+        completed = mock.Mock(returncode=0, stdout="gsw.cv2_probe/1 4.8.1", stderr="")
 
         def import_without_cv2(name):
             if name == "cv2":

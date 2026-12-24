@@ -45,6 +45,7 @@ private slots:
   void picksActualPointCentresWithoutAcceptingEmptyBounds();
   void keepsSquarePhysicalPixelToleranceAndCircularFootprints();
   void rejectsInvalidPointPickInputsAndClippedCentres();
+  void picksNearCameraCentresInsideTheClipVolume();
   void picksNearestPointDepthAndDeletedSourceIndices();
   void picksTransformedThreeAndTwoDimensionalGaussianCentres();
   void visitsEveryPointWithoutSamplingOrMutatingInputs();
@@ -121,6 +122,19 @@ void ModelInteractionTests::rejectsInvalidPointPickInputsAndClippedCentres() {
   QMatrix4x4 nonfinite;
   nonfinite(0, 0) = nan;
   QVERIFY(!pointModelPickDepth(centre, {}, nonfinite, *mapping, 3.0));
+}
+
+void ModelInteractionTests::picksNearCameraCentresInsideTheClipVolume() {
+  const auto mapping = modelPickViewport({64, 64}, {128, 128}, 1.0);
+  QVERIFY(mapping);
+  QMatrix4x4 projection;
+  projection.perspective(50, 1, 0.00001F, 1);
+  const std::array centre{pickVertex(0, 0, -0.00005F)};
+  const auto depth = pointModelPickDepth(centre, {}, projection, *mapping, 3.0);
+  const auto scaled = pointModelPickDepth(centre, {}, projection * 1024, *mapping, 3.0);
+  QVERIFY(scaled);
+  QVERIFY(depth);
+  QCOMPARE(*depth, *scaled);
 }
 
 void ModelInteractionTests::picksNearestPointDepthAndDeletedSourceIndices() {

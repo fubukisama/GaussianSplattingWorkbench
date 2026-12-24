@@ -13,6 +13,15 @@
 - 此设置管理桌面端网格加载及显示缓存，不更改 3DGS、2DGS 或其他训练进程的参数，也不取消已有的 SPZ 转换、SH 或点云编辑保护。其他进程对实际余量的影响会反映在新的资源检测中。
 - 手动网格上限不是整个程序的资源硬配额。高斯打包属性、深度排序及 SH 等独立 GPU 缓冲区不计入该网格账本，其资源压力只能通过新的实际检测反映。
 
+### 读懂高斯图层估算
+
+“加载中”统计正在加载的各类模型。高斯分项统计已加载的 3DGS 和 2DGS 图层，包括隐藏和保留的预览。源点、采样预览、裁剪后预览和 CPU 端 SH 记录可各不相同。分页的 XYZ/RGB 点不带高斯属性。点数不代表屏幕上实际可见的片元。
+
+- 共享账本已统计源坐标、预览顶点、待传顶点、SH 系数与源索引的 CPU 数组容量，以及实际记录的点缓冲显存。高斯分项中的这些数值请勿再加。工作线程预留与这部分也可能重叠。
+- 账本外内存按顶点、SH 和排序数组保留的容量计，跳过共享副本。单次打包临时量取排队图层中的最大值。隐藏不等于释放，清理请求要等下一次上传才执行。
+- 对保留的每个预览点，点缓冲为 60 B。纹理缓冲支持时另打包 64 B，索引路径再用 4 B。兼容路径仍可能打包，旧缓冲可保留。SH 以完整的已采样记录计，每条需要 12 × (阶数 + 1)² B，另有仅在 CPU 的 4 B 源索引。调低显示阶数不会缩小缓冲。
+- 显存估算依据各缓冲最近一次请求及排队的替换，可能包含失败的请求。请同时看 SH 就绪数。只计已经准备的操作，未初始化的后端、读取中的数据、编辑历史、分配器和驱动开销、训练与 CUDA 互操作不在估算内。各项刷新时间可能不同。此处不判断能否加载、耗时或帧率。
+
 ## English
 
 Use **View → Resource Budget**. Automatic mode is aggressive: it retains 10% of currently available headroom, with minimum reserves of 512 MiB RAM and 256 MiB GPU memory. Manual mesh ceilings apply immediately and persist; they do not preallocate memory.
@@ -25,6 +34,15 @@ DXGI reports this process's budget headroom on the identified OpenGL adapter; NV
 
 The manual mesh ceiling is not a hard whole-application quota. Independent packed-Gaussian, depth-order and SH GPU buffers are not included in this mesh ledger; their resource pressure is reflected only through fresh real resource probes.
 
+### Reading the Gaussian estimate
+
+Loading covers all model types. Gaussian figures cover loaded 3DGS and 2DGS layers including hidden layers and retained previews. Source, sampled, post-crop and CPU SH counts can differ. XYZ/RGB pages carry no splat attributes. Counts do not predict visible fragments.
+
+- The ledger already covers CPU capacities of source positions, preview and queued vertices, SH floats and source indices, plus reported point buffer storage. Do not add that subset again. Worker reservations can overlap it.
+- Additional RAM counts retained vertex, SH and sorter capacities once per backing array. Temporary packing uses the largest queued layer. Hiding keeps storage. A deferred clear takes effect on upload.
+- Each retained preview point uses 60 B in the point buffer. Texture-buffer support adds 64 B of packed data and the indexed path adds 4 B. Compatibility can still pack attributes and keep old stores. SH uses 12 × (degree + 1)² B per sampled record plus a CPU-only 4 B source index. A lower display degree does not resize storage.
+- Recent requests and queued replacements can include unsuccessful requests. Check SH readiness too. Only prepared work is projected. Exclusions include uninitialized backends, active file reads, edit history, allocator and driver overhead, training and CUDA interop. Counters can refresh at different times. These estimates cannot predict admission, timing or frame rate.
+
 ## 日本語
 
 「ビュー → リソース予算」で自動または手動モードを選択します。変更は即時に反映され、保存されます。自動モードは現在の空き容量を積極的に利用し、余量の 10%、かつ RAM は最低 512 MiB、GPU メモリは最低 256 MiB を残します。予算を事前に全量確保するわけではありません。
@@ -36,6 +54,15 @@ CPU 最大使用量には幾何処理用の一時配列、UV シーム、ソー�
 DXGI は対象 OpenGL デバイス上の本プロセスの予算余量、NVX は空き GPU メモリの概算です。検出できない自動モードは 512 MiB の代替予算を使用します。検出できない手動上限は測定値ではなく、安全余量を保証できません。学習プロセスの設定と既存 SPZ・SH・点群編集の保護は変更しません。
 
 手動のメッシュ上限はアプリケーション全体の強制的なリソース上限ではありません。ガウシアンのパック済み属性、深度順、SH などの独立した GPU バッファはこのメッシュ台帳に含めず、新しい実リソース測定を通じてのみ、その影響が反映されます。
+
+### ガウシアンの推定値の見方
+
+読み込み中の件数は全種類のモデルが対象です。ガウシアンの集計には読み込み済みの 3DGS と 2DGS の非表示レイヤーや保持されたプレビューも含みます。元の点数、サンプリング後、切り取り後、CPU の SH レコード数は異なる場合があります。XYZ/RGB ページにはガウシアン属性がなく、点数は画面上の表示量を表しません。
+
+- 元の座標、プレビューと転送待ちの頂点、SH 係数と元のインデックスの CPU 配列容量、および点バッファの記録容量は共有台帳に含まれます。二重に加算しないでください。処理中の予約と重なる場合もあります。
+- 台帳外の RAM は頂点、SH、ソート用配列の保持容量から共有分を除いて集計します。一時領域はパック待ちの最大レイヤー分です。非表示でも保持し、解放要求は次の転送時に反映されます。
+- 切り取り後のプレビュー 1 点につき点バッファは 60 B です。テクスチャバッファを利用できればパック済み属性に 64 B、インデックス描画ではさらに 4 B を使います。互換描画でもパックや既存バッファの保持があり得ます。SH はサンプリング後の各レコードにつき 12 × (次数 + 1)² B と CPU 専用の元のインデックス 4 B です。表示次数を下げても容量は変わりません。
+- 直近の要求量と置き換え予定には失敗した要求も含まれ得ます。SH の準備状況も確認してください。準備済みの操作のみを見積もり、初期化前のバックエンド、読み込み中のデータ、編集履歴、アロケーターやドライバーの追加分、学習と CUDA 連携は対象外です。更新時刻は項目により異なります。読み込みの可否、所要時間、フレームレートは予測できません。
 
 ## Configuration references and boundaries
 

@@ -70,6 +70,44 @@ class CameraImportTests(unittest.TestCase):
         process.stderr.close()
         return process.returncode, stdout + stderr
 
+    def test_metadata_collision_does_not_publish_over_verified_image_or_old_dataset(self):
+        # Blender explicitly references an image decoded by content. The file
+        # must not be replaced by the managed summary after image validation.
+        image = self.source / "camera_dataset_info.json"
+        original = (self.source / "train/same.png").read_bytes()
+        image.write_bytes(original)
+        manifest = self.source / "transforms_train.json"
+        doc = json.loads(manifest.read_text(encoding="utf-8"))
+        doc["frames"][0]["file_path"] = image.name
+        manifest.write_text(json.dumps(doc), encoding="utf-8")
+        self.final.mkdir(parents=True)
+        marker = self.final / "old-project-data.txt"
+        marker.write_bytes(b"keep")
+        code, log = self.worker(self.config(overwrite=True))
+        self.assertEqual(code, 1, log)
+        self.assertIn("camera_invalid_output_path", log)
+        self.assertEqual(marker.read_bytes(), b"keep")
+        self.assertEqual(image.read_bytes(), original)
+        self.assertFalse((self.final / "camera_dataset.json").exists())
+
+    def test_managed_names_are_compared_per_directory_without_renaming(self):
+        from native.backend.camera_dataset import CameraDatasetError
+        from native.worker.camera_import import _claim_output
+        paths = {}
+
+        def claim(name):
+            _claim_output(paths, name, "camera_invalid_output_path")
+
+        for name in ("照片/同名.png", "旅の写真/同名.png", "Album/A.png", "café.png",
+                     "source/metadata_manifest.json", "sub/metadata_manifest.json",
+                     "Straße.png", "STRASSE.png", "COM10.png", "子/CONCERT.png"):
+            claim(name)
+        for name in ("Album/a.png", "album/B.png", "cafe\u0301.png", "source/METADATA_MANIFEST.JSON",
+                     "source/metadata_manifest.json/photo.png", "Album", "A./b.png", "A /b.png",
+                     "NUL.png", "aux/one.png", "COM¹.txt", "lpt9", "x?.png", "a:b", "../x"):
+            with self.subTest(name=name), self.assertRaises(CameraDatasetError):
+                claim(name)
+
     def test_locked_import_copies_nested_holdouts_independently_and_preserves_source_bytes(self):
         source_hashes = {path.relative_to(self.source).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
                          for path in self.source.rglob("*") if path.is_file()}
@@ -92,6 +130,23 @@ class CameraImportTests(unittest.TestCase):
         self.assertEqual(source_hashes, {path.relative_to(self.source).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
                                        for path in self.source.rglob("*") if path.is_file()})
         self.assertFalse((self.final / "sparse").exists())
+
+    def test_selected_generic_manifest_is_archived_byte_for_byte(self):
+        source = self.source / "selected.json"
+        document = {"schema": "gsw.camera_dataset/1", "views": [{
+            "image_path": "train/same.png", "K": [[14., 0., 6.], [0., 15., 4.], [0., 0., 1.]],
+            "c2w_opencv": [[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.], [0., 0., 0., 1.]],
+        }]}
+        raw = json.dumps(document).encode() + b" " * (1024 * 1024)
+        source.write_bytes(raw)
+        code, log = self.worker(self.config(cameraInput={
+            "adapter": "generic_json", "posePolicy": "locked", "sourcePath": str(source)}))
+        self.assertEqual(code, 0, log)
+        archived = self.final / "source/camera_input/selected.json"
+        self.assertEqual(archived.read_bytes(), raw)
+        self.assertFalse(os.path.samefile(source, archived))
+        metadata = json.loads((self.final / "source/metadata_manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(metadata["cameraSources"][0]["sha256"], hashlib.sha256(raw).hexdigest())
 
     def test_managed_copy_can_move_roots_without_changing_camera_identity(self):
         code, log = self.worker(self.config())

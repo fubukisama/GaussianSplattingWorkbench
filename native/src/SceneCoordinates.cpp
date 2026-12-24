@@ -7,6 +7,7 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QLocale>
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QStringConverter>
@@ -19,6 +20,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <filesystem>
 #include <limits>
 
 namespace gsw {
@@ -445,7 +447,8 @@ void readCameraScaleSidecar(const QString &sourcePath,
     fail("camera_scale_invalid_sidecar"); return;
   }
   QJsonParseError parseError;
-  const auto document = QJsonDocument::fromJson(sidecar.readAll(), &parseError);
+  const auto sidecarBytes = sidecar.readAll();
+  const auto document = QJsonDocument::fromJson(sidecarBytes, &parseError);
   if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
     fail("camera_scale_invalid_sidecar"); return;
   }
@@ -463,7 +466,17 @@ void readCameraScaleSidecar(const QString &sourcePath,
       !digest.addData(&ply) || QString::fromLatin1(digest.result().toHex()) != expected) {
     fail("camera_scale_ply_hash_mismatch"); return;
   }
-  if (modelScaled) { readModelScaleRecord(root, path, metadata); return; }
+  // Bind a loaded unit to both source files, even if a sidecar is
+  // subsequently replaced beside an otherwise identical model.
+  const auto stamp = [&] {
+    metadata.provenance.insert(QStringLiteral("native_sidecar_sha256"),
+        QString::fromLatin1(QCryptographicHash::hash(sidecarBytes, QCryptographicHash::Sha256).toHex()));
+  };
+  if (modelScaled) {
+    readModelScaleRecord(root, path, metadata);
+    if (metadata.validationError.isEmpty()) stamp();
+    return;
+  }
   auto contract = root;
   for(int depth=0;contract.value(QStringLiteral("schema"))==QStringLiteral("gsw.coordinate_export/1")&&depth<8;++depth)
     contract=contract.value(QStringLiteral("training_contract")).toObject();
@@ -578,6 +591,7 @@ void readCameraScaleSidecar(const QString &sourcePath,
       {QStringLiteral("coordinate_frame"), frame}, {QStringLiteral("scale"), scale},
       {QStringLiteral("transforms"), transforms}, {QStringLiteral("input_data_identity"), metadata.dataIdentity}};
   metadata.provenance.insert(QStringLiteral("training_contract"),contract);
+  stamp();
   metadata.provenance.insert(QStringLiteral("native_hash_verified"),true);
   metadata.provenance.insert(QStringLiteral("coordinate_unit"),training?QStringLiteral("training"):root.value(QStringLiteral("output_unit")));
   if (exported) {
@@ -593,9 +607,18 @@ void readCameraScaleSidecar(const QString &sourcePath,
   }
 }
 
-QString conciseNumber(const double value, const int significantDigits = 12) {
+// Coordinate text and numeric CSV cells must round-trip the original double.
+// A fixed number of significant digits can collapse distinct survey positions
+// after a large display shift. Length labels specify their own shorter format.
+QString conciseNumber(const double value,
+                      const int significantDigits = QLocale::FloatingPointShortest) {
   if (!std::isfinite(value)) {
     return QStringLiteral("-");
+  }
+  // Keep the familiar decimal notation when it already preserves the value.
+  if (significantDigits == QLocale::FloatingPointShortest) {
+    const auto compact = QString::number(value, 'g', 12);
+    if (compact.toDouble() == value) return compact;
   }
   return QString::number(value, 'g', significantDigits);
 }
@@ -658,7 +681,12 @@ std::optional<RecordedFrameTransforms> recordedExportFrameTransforms(const QJson
       record.value(QStringLiteral("scale_evidence_scope"))!=QStringLiteral("immutable_training_contract")||
       record.value(QStringLiteral("scene_edit_independent_validation"))!=false||record.value(QStringLiteral("full_optimizer_state_transformed"))!=false)return fail("camera_scale_invalid_scene_history");
   const auto applied=record.value(QStringLiteral("applied_transform")).toObject();
-  const auto expected=composeSimilarity(inverseSimilarity(after),composeSimilarity(newScene,composeSimilarity(inverseSimilarity(oldScene),before)));
+  // A passive copy writes identity. Avoid subtracting two rounded large
+  // origins, but still check the recorded transform and all scene history.
+  const bool passiveCopy=beforeFrame==afterFrame && beforeUnit==afterUnit && oldJson==newJson &&
+      !record.contains(QStringLiteral("scene_transform"));
+  const auto expected=passiveCopy ? DisplaySimilarity{} :
+      composeSimilarity(inverseSimilarity(after),composeSimilarity(newScene,composeSimilarity(inverseSimilarity(oldScene),before)));
   if(!validSimilarity(applied)||applied.value(QStringLiteral("applied"))!=true||applied.value(QStringLiteral("input_frame"))!=beforeFrame||
       applied.value(QStringLiteral("output_frame"))!=afterFrame||!similaritiesClose(displaySimilarity(applied),expected))return fail("camera_scale_applied_chain_mismatch");
   RecordedFrameTransforms result;
@@ -850,6 +878,9 @@ SceneCoordinateMetadata parsePlyCoordinateMetadata(
     }
   }
 
+  // A worker-verified header can be queried without consulting unrelated
+  // .prj or .camera-scale.json files in the current working directory.
+  if (sourcePath.isEmpty()) return result;
   const QFileInfo source(sourcePath);
   const QString prjPath = source.dir().filePath(source.completeBaseName() +
                                                 QStringLiteral(".prj"));
@@ -1129,6 +1160,16 @@ bool writeSceneCoordinateReport(
   QString error;
   if (!coordinates.valid) {
     error = QCoreApplication::translate("Workbench", "当前场景没有可导出的坐标范围。");
+  }
+  // QSaveFile can follow a destination symlink when committing. Compare
+  // file identities before opening it, including hard links and case aliases.
+  const QFileInfo source(sourcePath), destination(destinationPath);
+  if (error.isEmpty() && source.exists() && destination.exists()) {
+    std::error_code ec;
+    if (std::filesystem::equivalent(source.filesystemFilePath(),
+                                    destination.filesystemFilePath(), ec) || ec) {
+      error = QCoreApplication::translate("Workbench", "请另选文件名，不能覆盖工程文件或已加载的模型源文件。");
+    }
   }
   QSaveFile file(destinationPath);
   if (error.isEmpty() && !file.open(QIODevice::WriteOnly | QIODevice::Text)) {

@@ -47,6 +47,7 @@ class TrainingTelemetryTests final : public QObject {
   Q_OBJECT
 
 private slots:
+  void exactFitClearsPreviousFiniteSample();
   void publicPerformanceUsesCompleteWallTimeNotLegacyCudaEvent();
   void publicDecoderValidatesOptionalMetadataIndependently();
   void bothBackendsRetainIndependentObserverContracts_data();
@@ -57,6 +58,29 @@ private slots:
   void rendererResumeFailureIsRecognizedWithoutWeakeningIssueValidation();
   void capsHistoryAndReplacesDuplicateIteration();
 };
+
+void TrainingTelemetryTests::exactFitClearsPreviousFiniteSample() {
+  QJsonObject event{{"version", 1}, {"type", "status"}, {"state", "running"},
+                    {"stage", "train"}, {"iteration", 1}, {"loss", .5}, {"psnr", 27.5}};
+  TrainingTelemetry telemetry;
+  const auto ingest = [&]() {
+    const auto status = ProcessSupervisor::decodeStatusEvent(QJsonDocument(event).toJson());
+    return status && telemetry.ingest(*status);
+  };
+  QVERIFY(ingest());
+  QCOMPARE(telemetry.psnr().value(), 27.5);
+  event.remove("psnr");
+  event["psnrReason"] = "zero_mse";
+  event["loss"] = 0.;
+  QVERIFY(ingest());
+  QVERIFY(!telemetry.psnr().has_value());
+  QVERIFY(!telemetry.samples().back().psnr.has_value());
+  event["iteration"] = 2;
+  event.remove("psnrReason");
+  event["psnr"] = 0.;
+  QVERIFY(ingest());
+  QCOMPARE(telemetry.psnr().value(), 0.);
+}
 
 void TrainingTelemetryTests::rendererResumeFailureIsRecognizedWithoutWeakeningIssueValidation() {
   QJsonObject event{{"version", 1}, {"type", "status"}, {"state", "failed"},

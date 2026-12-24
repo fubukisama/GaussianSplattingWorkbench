@@ -461,6 +461,10 @@ float linearColor(float v) {
 } // namespace
 
 ModelExportResult exportModelFile(const ModelExportOptions &o) {
+  return exportModelFile(o, {});
+}
+
+ModelExportResult exportModelFile(const ModelExportOptions &o, const std::function<bool()> &beginCommit) {
   ModelExportResult result;
   auto fail = [&](const QString &error) { result.error = error; return result; };
   if (sameFile(o.sourcePath, o.destinationPath))
@@ -492,11 +496,11 @@ ModelExportResult exportModelFile(const ModelExportOptions &o) {
       return fail(QCoreApplication::translate("Workbench", "绝对尺度未知，不能将任意单位静默导出为米制 GLB。请先提供可追溯的尺度依据。"));
     bool gaussian = false;
     PlyGeometryVisitor header;
-    header.strictDeclaredTexture=o.collectionTextures;
+    header.strictDeclaredTexture=true;
     header.begin = [&](const PlySourceGeometry &info) { gaussian = info.gaussian || info.hasSplatFields; return true; };
     if (!PlyPointCloudLoader::visitSourceGeometry(o.sourcePath, header, result.error)) return result;
     if (gaussian || o.recordedRepresentation == QLatin1String("gaussian"))
-      return exportGaussianGlb(o, *metricRatio);
+      return exportGaussianGlb(o, *metricRatio, beginCommit);
   }
   if (o.format == ModelExportFormat::Ply) {
     auto ply = o;
@@ -505,7 +509,7 @@ ModelExportResult exportModelFile(const ModelExportOptions &o) {
     if (o.sceneUnitScale == 1.0 && sameUnit &&
         o.transform.translation.isNull() && o.transform.rotation.vector().isNull() &&
         o.transform.scale == QVector3D(1, 1, 1)) ply.applyTransform = false;
-    return PlyPointCloudLoader::exportSourcePly(ply);
+    return PlyPointCloudLoader::exportSourcePly(ply, beginCommit);
   }
   const QFileInfo sourceBefore(o.sourcePath);
   const qint64 sourceSize = sourceBefore.size();
@@ -542,7 +546,7 @@ ModelExportResult exportModelFile(const ModelExportOptions &o) {
     return true;
   };
   PlyGeometryVisitor visitor;
-  visitor.strictDeclaredTexture=o.collectionTextures;
+  visitor.strictDeclaredTexture=true;
   visitor.cancelled = [&](int p) { return cancelled(p * 55 / 100); };
   visitor.begin = [&](const PlySourceGeometry &source) {
     info = source;
@@ -591,10 +595,13 @@ ModelExportResult exportModelFile(const ModelExportOptions &o) {
     if (keep && (textPoints || obj)) {
       const char sep = o.format == ModelExportFormat::Csv ? ',' : ' ';
       QByteArray line = (obj ? QByteArray("v ") : QByteArray()) + triple(v.xyz, sep);
-      for (float c : v.color) {
-        c = std::isfinite(c) ? std::clamp(c, 0.0F, 1.0F) : 0.0F;
-        line += sep;
-        line += obj ? number(c) : QByteArray::number(static_cast<int>(std::lround(c * 255)));
+      // A preview fallback is not source RGB. Plain OBJ vertices are XYZ.
+      if (!obj || info.colors) {
+        for (float c : v.color) {
+          c = std::isfinite(c) ? std::clamp(c, 0.0F, 1.0F) : 0.0F;
+          line += sep;
+          line += obj ? number(c) : QByteArray::number(static_cast<int>(std::lround(c * 255)));
+        }
       }
       line += '\n';
       if (obj && info.normals) line += "vn " + number(n.x()) + ' ' + number(n.y()) + ' ' + number(n.z()) + '\n';
@@ -642,6 +649,11 @@ ModelExportResult exportModelFile(const ModelExportOptions &o) {
   const double metres = metricRatio.value_or(1.0);
   const auto anchor = exportPosition(o.pivot, o);
   std::array<double, 3> minimum{INFINITY, INFINITY, INFINITY}, maximum{-INFINITY, -INFINITY, -INFINITY};
+  // glTF multiplies baseColorTexture by COLOR_0 in linear space. Never
+  // tint an uncolored mesh with the viewport fallback. Keep point layout.
+  const bool glbColors = !info.faceCount || info.colors;
+  const int uvOffset = glbColors ? 40 : 24;
+  const int vertexStride = uvOffset + 8;
   QByteArray binaryBuffer;
   const auto glbVertex = [&](const DiskVertex &v, QVector3D normal, const DiskCorner &corner) {
     const std::array<double, 3> offset{anchor.x, anchor.y, anchor.z};
@@ -654,8 +666,10 @@ ModelExportResult exportModelFile(const ModelExportOptions &o) {
     }
     if (normal.lengthSquared() < 1e-20F) normal = {0, 0, 1};
     appendFloat(binaryBuffer, normal.x()); appendFloat(binaryBuffer, normal.y()); appendFloat(binaryBuffer, normal.z());
-    for (float c : v.color) appendFloat(binaryBuffer, linearColor(c));
-    appendFloat(binaryBuffer, 1.0F);
+    if (glbColors) {
+      for (float c : v.color) appendFloat(binaryBuffer, linearColor(c));
+      appendFloat(binaryBuffer, 1.0F);
+    }
     appendFloat(binaryBuffer, corner.u); appendFloat(binaryBuffer, 1.0F - corner.v);
     return binaryBuffer.size() < bufferLimit || flush(bin, binaryBuffer);
   };
@@ -666,7 +680,7 @@ ModelExportResult exportModelFile(const ModelExportOptions &o) {
     if (!write(output, header)) return result;
   }
   const qint64 glbVertexCount = info.faceCount ? triangleCount * 3 : retained;
-  if (glb && (static_cast<quint64>(glbVertexCount) > (std::numeric_limits<quint32>::max() - 65536ULL) / 48))
+  if (glb && (static_cast<quint64>(glbVertexCount) > (std::numeric_limits<quint32>::max() - 65536ULL) / vertexStride))
     return fail(QCoreApplication::translate("Workbench", "The model exceeds the selected format's size limit. Use PLY or OBJ instead."));
   if (!textPoints && info.faceCount) {
     for (qint64 triangle = 0; triangle < triangleCount; ++triangle) {
@@ -722,7 +736,7 @@ ModelExportResult exportModelFile(const ModelExportOptions &o) {
   if (glb) {
     if (!flush(bin, binaryBuffer)) return result;
     const qint64 geometryBytes = bin.pos();
-    QJsonArray views{QJsonObject{{"buffer", 0}, {"byteOffset", 0}, {"byteLength", geometryBytes}, {"byteStride", 48}, {"target", 34962}}};
+    QJsonArray views{QJsonObject{{"buffer", 0}, {"byteOffset", 0}, {"byteLength", geometryBytes}, {"byteStride", vertexStride}, {"target", 34962}}};
     QJsonArray accessors;
     const auto accessor = [&](int offset, const char *type) {
       QJsonObject value{{"bufferView", 0}, {"byteOffset", offset}, {"componentType", 5126}, {"count", glbVertexCount}, {"type", QString::fromLatin1(type)}};
@@ -733,9 +747,10 @@ ModelExportResult exportModelFile(const ModelExportOptions &o) {
       accessors.append(value);
       return accessors.size() - 1;
     };
-    QJsonObject attributes{{"POSITION", accessor(0, "VEC3")}, {"COLOR_0", accessor(24, "VEC4")}};
+    QJsonObject attributes{{"POSITION", accessor(0, "VEC3")}};
+    if (glbColors) attributes["COLOR_0"] = accessor(24, "VEC4");
     if (info.faceCount) attributes["NORMAL"] = accessor(12, "VEC3");
-    if (info.textureCoordinates) attributes["TEXCOORD_0"] = accessor(40, "VEC2");
+    if (info.textureCoordinates) attributes["TEXCOORD_0"] = accessor(uvOffset, "VEC2");
     QJsonObject pbr{{"baseColorFactor", QJsonArray{1, 1, 1, 1}}, {"metallicFactor", 0}, {"roughnessFactor", 1}};
     QJsonObject root{{"asset", QJsonObject{{"version", "2.0"}, {"generator", "Gaussian Splatting Workbench"}}}};
     if (info.textureCoordinates) {
@@ -781,6 +796,11 @@ ModelExportResult exportModelFile(const ModelExportOptions &o) {
     }
   }
   if (cancelled(99)) return result;
+  if ((o.format == ModelExportFormat::Glb || (obj && !textureName.isEmpty())) &&
+      beginCommit && !beginCommit()) {
+    result.cancelled = true;
+    return result;
+  }
   const QFileInfo sourceAfter(o.sourcePath);
   if (sourceSize != sourceAfter.size() || sourceModified != sourceAfter.lastModified())
     return fail(QCoreApplication::translate("Workbench", "The source model changed during export. Please try again after processing finishes."));

@@ -22,9 +22,38 @@ namespace {
 QString memorySize(qint64 bytes) {
   constexpr qint64 MiB = 1024LL * 1024LL;
   constexpr qint64 GiB = MiB * 1024LL;
+  if (bytes > 0 && bytes < MiB)
+    return QStringLiteral("%1 B").arg(QLocale().toString(bytes));
   if (bytes < GiB)
     return QStringLiteral("%1 MiB").arg(QLocale().toString(std::max(qint64(0), bytes) / double(MiB), 'f', 1));
   return QStringLiteral("%1 GiB").arg(QLocale().toString(bytes / double(GiB), 'f', 2));
+}
+
+QString gaussianSummary(const GaussianMemory &u) {
+  if (u.overflow)
+    return QCoreApplication::translate("Workbench", "数值超出可表示范围，无法估算。");
+  if (!u.layers3D && !u.layers2D && !u.requestedGpu && !u.targetGpu && !u.vertexRam && !u.sortRam)
+    return QCoreApplication::translate("Workbench", "暂无高斯缓冲。以 100 万个未裁剪的索引渲染点为例，点缓冲占 60 MB，另需打包属性 64 MB、排序索引 4 MB。若上传完整的 3 阶 SH，再需 192 MB。");
+  const QLocale locale;
+  const QStringList lines{
+      QCoreApplication::translate("Workbench", "3DGS %1 · 2DGS %2 · 其中隐藏 %3")
+          .arg(u.layers3D).arg(u.layers2D).arg(u.hidden),
+      QCoreApplication::translate("Workbench", "已初始化图层 · 索引渲染 %1 · 兼容渲染 %2 · SH 缓冲就绪 %3")
+          .arg(u.indexed).arg(u.compatible).arg(u.shReady),
+      QCoreApplication::translate("Workbench", "源点 %1 · 预览 %2 · 裁剪后 %3 · CPU 端 SH 记录 %4")
+          .arg(locale.toString(u.source), locale.toString(u.preview),
+               locale.toString(u.retained), locale.toString(u.shRecords)),
+      QCoreApplication::translate("Workbench", "已计入共享账本的内存 %1 · 点缓冲显存 %2")
+          .arg(memorySize(u.ledgerRam), memorySize(u.ledgerPointGpu)),
+      QCoreApplication::translate("Workbench", "账本外内存 %1（顶点与 SH %2，排序 %3）")
+          .arg(memorySize(u.extraRam), memorySize(u.vertexRam), memorySize(u.sortRam)),
+      QCoreApplication::translate("Workbench", "独立显存请求 · 各缓冲最近一次合计 %1 · 上传或清理后预计 %2")
+          .arg(memorySize(u.requestedGpu), memorySize(u.targetGpu)),
+      QCoreApplication::translate("Workbench", "预计构成 · 打包属性 %1 · 排序索引 %2 · SH %3")
+          .arg(memorySize(u.target.attributes), memorySize(u.target.order), memorySize(u.target.sh)),
+      QCoreApplication::translate("Workbench", "待上传 · 点缓冲 %1 · 独立缓冲 %2 · 单次打包临时内存最大 %3")
+          .arg(memorySize(u.pendingPointGpu), memorySize(u.pendingGpu), memorySize(u.largestPacking))};
+  return lines.join(QLatin1Char('\n'));
 }
 
 QLabel *valueLabel(QWidget *parent, const char *name) {
@@ -134,11 +163,17 @@ ResourceBudgetDialog::ResourceBudgetDialog(NativeViewport *viewport, QWidget *pa
   mProbeDescription = valueLabel(body, "resourceProbeDescription");
   statusForm->addRow(captionLabel(body, AppLanguage::source("当前可用内存")), mRamAvailable);
   statusForm->addRow(mGpuAvailableTitle, mGpuAvailable);
-  statusForm->addRow(captionLabel(body, AppLanguage::source("程序管理的模型占用（估算）")), mManagedUsage);
+  statusForm->addRow(captionLabel(body, AppLanguage::source("共享账本（估算）")), mManagedUsage);
   statusForm->addRow(captionLabel(body, AppLanguage::source("加载预留")), mReservedUsage);
   statusForm->addRow(captionLabel(body, AppLanguage::source("当前生效预算")), mEffectiveBudget);
-  statusForm->addRow(captionLabel(body, AppLanguage::source("网格状态")), mMeshCounts);
+  statusForm->addRow(captionLabel(body, AppLanguage::source("模型状态")), mMeshCounts);
   bodyLayout->addWidget(mProbeDescription);
+  bodyLayout->addWidget(captionLabel(body, AppLanguage::source("高斯图层（估算）")));
+  auto *gaussian = valueLabel(body, "resourceGaussianUsage");
+  bodyLayout->addWidget(gaussian);
+  auto *note = valueLabel(body, "resourceGaussianNote");
+  AppLanguage::bind(note, "text", AppLanguage::source("按已加载图层的数组容量和上传请求估算。待上传数据会替换原缓冲，请勿重复相加。分页点不含高斯属性。未计入读取中的数据和训练显存。请求量不代表实际显存占用，也不能保证加载成功。"));
+  bodyLayout->addWidget(note);
   bodyLayout->addStretch(1);
   auto *buttons = new QDialogButtonBox(this);
   auto *close = AppLanguage::text(buttons->addButton(QString(), QDialogButtonBox::RejectRole),
@@ -149,18 +184,22 @@ ResourceBudgetDialog::ResourceBudgetDialog(NativeViewport *viewport, QWidget *pa
   connect(mMode, &QComboBox::currentIndexChanged, this, [this] { applyControls(); });
   connect(mRamLimit, &QDoubleSpinBox::valueChanged, this, [this] { applyControls(); });
   connect(mGpuLimit, &QDoubleSpinBox::valueChanged, this, [this] { applyControls(); });
+  const auto refreshPanel = [this, gaussian] {
+    refreshStatus();
+    if (mViewport) gaussian->setText(gaussianSummary(mViewport->gaussianMemory()));
+  };
   if (mViewport)
-    connect(mViewport, &NativeViewport::resourceBudgetStatusChanged, this, [this] { refreshStatus(); });
+    connect(mViewport, &NativeViewport::resourceBudgetStatusChanged, this, refreshPanel);
   auto *refresh = new QTimer(this);
   refresh->setInterval(1000);
-  connect(refresh, &QTimer::timeout, this, [this] { refreshStatus(); });
+  connect(refresh, &QTimer::timeout, this, refreshPanel);
   refresh->start();
-  AppLanguage::onChanged(this, [this] {
+  AppLanguage::onChanged(this, [this, refreshPanel] {
     mRamLimit->setLocale(QLocale());
     mGpuLimit->setLocale(QLocale());
-    refreshStatus();
+    refreshPanel();
   });
-  refreshStatus();
+  refreshPanel();
 }
 
 void ResourceBudgetDialog::applyControls() {
@@ -186,11 +225,13 @@ void ResourceBudgetDialog::refreshStatus() {
   const auto status = mViewport->resourceBudgetStatus();
   const auto &snapshot = status.snapshot;
   const bool manual = mViewport->resourceBudgetPolicy().mode == ResourceBudgetPolicy::Mode::Manual;
-  const auto unknown = QCoreApplication::translate("Workbench", "无法检测，使用安全回退");
+  const auto fallback = [](qint64 bytes) {
+    return QCoreApplication::translate("Workbench", "未知，回退预算 %1").arg(memorySize(bytes));
+  };
   mRamAvailable->setText(snapshot.systemMemoryKnown
       ? QCoreApplication::translate("Workbench", "物理可用 %1 · 可提交 %2")
             .arg(memorySize(snapshot.physicalAvailableBytes), memorySize(snapshot.commitAvailableBytes))
-      : unknown);
+      : fallback(status.effectiveRamBudgetBytes));
   switch (snapshot.gpuSource) {
   case GpuProbeSource::DxgiProcessBudget:
     AppLanguage::bind(mGpuAvailableTitle, "text", AppLanguage::source("本进程显存预算余量"));
@@ -206,10 +247,10 @@ void ResourceBudgetDialog::refreshStatus() {
   case GpuProbeSource::Unavailable:
     AppLanguage::bind(mGpuAvailableTitle, "text", AppLanguage::source("显存检测不可用"));
     mGpuAvailable->setText(manual
-        ? QCoreApplication::translate("Workbench", "无法检测（手动上限不是可用量）") : unknown);
+        ? QCoreApplication::translate("Workbench", "无法检测（手动上限不是可用量）") : fallback(status.effectiveGpuBudgetBytes));
     mProbeDescription->setText(manual
         ? QCoreApplication::translate("Workbench", "未检测到显存余量。手动上限不是测量值，无法保证保留安全余量。")
-        : QCoreApplication::translate("Workbench", "未获得可靠的显存余量，使用安全回退预算。"));
+        : QCoreApplication::translate("Workbench", "未检测到显存余量。回退预算不代表实际可用显存。"));
     break;
   }
   const auto pair = [](qint64 ram, qint64 gpu) {
@@ -218,7 +259,7 @@ void ResourceBudgetDialog::refreshStatus() {
   mManagedUsage->setText(pair(status.managedRamBytes, status.managedGpuBytes));
   mReservedUsage->setText(pair(status.reservedRamBytes, status.reservedGpuBytes));
   mEffectiveBudget->setText(pair(status.effectiveRamBudgetBytes, status.effectiveGpuBudgetBytes));
-  mMeshCounts->setText(QCoreApplication::translate("Workbench", "常驻 %1 · 分页 %2 · 加载中 %3")
+  mMeshCounts->setText(QCoreApplication::translate("Workbench", "常驻网格 %1 · 分页网格 %2 · 加载中（所有类型）%3")
                           .arg(status.residentMeshCount).arg(status.pagedMeshCount).arg(status.loadingMeshCount));
 }
 } // namespace gsw

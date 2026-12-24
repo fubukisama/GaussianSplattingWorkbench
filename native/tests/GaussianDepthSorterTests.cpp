@@ -11,6 +11,37 @@ using namespace gsw;
 class GaussianDepthSorterTests : public QObject {
   Q_OBJECT
 private slots:
+  void reportsSharedAndCopiedStorage() {
+    QVector<PointCloudVertex> points(25);
+    GaussianDepthSorter sorter;
+    QVector<quint32> upload = sorter.sortIndices(points, {0, 0, 1});
+    GaussianMemory base, shared, copied;
+    sorter.accountStorage(base);
+    sorter.accountStorage(shared, &upload);
+    QCOMPARE(shared.sortRam, base.sortRam);
+    QVERIFY(base.sortRam >= 25 * (2 * 8 + 4));
+    upload.detach();
+    sorter.accountStorage(copied, &upload);
+    QCOMPARE(copied.sortRam, base.sortRam + upload.capacity() * 4);
+    QVERIFY(!copied.overflow);
+  }
+
+  void wideEstimatesDoNotWrap() {
+    constexpr auto limit = std::numeric_limits<qint64>::max();
+    GaussianMemory usage;
+    usage.add(usage.targetGpu, qint64(1) << 31, 64);
+    QCOMPARE(usage.targetGpu, qint64(1) << 37);
+    usage.add(usage.targetGpu, limit - usage.targetGpu);
+    QVERIFY(!usage.overflow);
+    usage.add(usage.targetGpu, 1);
+    QVERIFY(usage.overflow);
+    QCOMPARE(usage.targetGpu, limit);
+    usage = {};
+    usage.add(usage.targetGpu, limit / 192 + 1, 192);
+    QVERIFY(usage.overflow);
+    QCOMPARE(usage.targetGpu, limit);
+  }
+
   void matchesComparisonSort() {
     std::mt19937 random(42);
     std::uniform_real_distribution<float> coordinate(-500.0F, 500.0F);

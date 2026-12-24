@@ -379,6 +379,20 @@ bool runMultiSceneSmokeTest(MainWindow &window) {
              close(document->sceneObjects()[0].scale, {2,2,2}) && close(document->sceneObjects()[1].scale, {2,2,2}),
              "S scales the group around its shared pivot")) return false;
   viewport->undoEdit();
+  const auto oldSteps = viewport->editHistory();
+  const auto oldPosition = viewport->editHistoryPosition();
+  auto *scaleTool = window.findChild<QAction *>("scaleModelAction");
+  key(Qt::Key_G); key(Qt::Key_X); key(Qt::Key_2, "2");
+  if (!check(scaleTool && scaleTool->isEnabled() && !close(viewport->modelTranslation(), {}),
+             "preview a group move before switching tools")) return false;
+  scaleTool->trigger();
+  key(Qt::Key_Escape);
+  const auto layersAfterCancel = viewport->modelCollectionLayers();
+  if (!check(layersAfterCancel.size() == 2 &&
+             close(layersAfterCancel[0].model.transform.translation, {}) &&
+             close(layersAfterCancel[1].model.transform.translation, {}) &&
+             viewport->editHistoryPosition() == oldPosition && viewport->editHistory() == oldSteps,
+             "switching tools cancels both previews and preserves redo")) return false;
   key(Qt::Key_G); key(Qt::Key_X); key(Qt::Key_8, "8"); key(Qt::Key_Escape);
   if (!check(close(viewport->modelTranslation(), {}) && close(document->sceneObjects()[0].translation, {}) &&
              close(document->sceneObjects()[1].translation, {}), "Esc cancels entire group without persisting")) return false;
@@ -458,6 +472,10 @@ bool runMultiSceneSmokeTest(MainWindow &window) {
              close(document->sceneObjects()[0].translation, {2,0,0}) &&
              close(document->sceneObjects()[1].translation, {2,0,0}) &&
              close(document->sceneObjects()[2].translation, {}), "group transforms survive save/reopen")) return false;
+  viewport->resetProjectSession();
+  if (!check(viewport->editHistory().isEmpty() && viewport->editHistoryPosition() == 0 &&
+             viewport->selectedModelCount() <= 1 && viewport->activeSceneId() == third,
+             "an explicit project transition drops the old session for identical sources")) return false;
   // Cleanup test project before deleting its temporary fixture directory.
   document->createUntitled(temporary.path(), "Empty", &error);
   if (!check(viewport->sceneObjectCount() == 0, "clearing project releases every layer")) return false;

@@ -278,12 +278,15 @@ def training_identity(dataset, opt, pipe):
 
 def capture_state(torch, numpy, gaussians, iteration, total, identity,
                   camera_names, pending_indices, elapsed, ema_loss, ema_depth, backend="3dgs"):
+    # NumPy accepts a sequence of uint32 keys on restore. Keep the cached
+    # normal and cursor intact without requiring ndarray pickle globals.
+    algorithm, keys, position, has_gauss, cached = numpy.random.get_state()
     state = {
         "version": 1, "backend": backend, "iteration": iteration, "total": total, "identity": identity,
         # Reuse the vendored Graphdeco implementation, including Adam moments
         # and densification accumulators; exposure is not included upstream.
         "model": gaussians.capture(),
-        "random": random.getstate(), "numpy": numpy.random.get_state(),
+        "random": random.getstate(), "numpy": (algorithm, keys.tolist(), position, has_gauss, cached),
         "torch": torch.get_rng_state(),
         "cuda": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else [],
         "camera_names": camera_names, "pending_indices": list(pending_indices),

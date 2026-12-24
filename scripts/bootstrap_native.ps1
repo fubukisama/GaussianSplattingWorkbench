@@ -486,7 +486,9 @@ Write-Step "Gaussian Splatting Workbench setup started."
 Write-Step "Root: $Root"
 $script:RuntimeRoot = Resolve-RuntimeRoot
 $script:MiniforgeRoot = Join-Path $script:RuntimeRoot "miniforge3"
-New-Item -ItemType Directory -Force -Path $script:RuntimeRoot | Out-Null
+if (-not $CheckOnly) {
+  New-Item -ItemType Directory -Force -Path $script:RuntimeRoot | Out-Null
+}
 Write-Step "Runtime install root: $script:RuntimeRoot"
 
 $MiniforgeConda = Find-CondaBat
@@ -501,7 +503,7 @@ if (-not (Test-PathReport $MiniforgeConda "Miniforge conda")) {
   $installedConda = Install-Miniforge
   if ($installedConda) {
     $MiniforgeConda = $installedConda
-  } else {
+  } elseif (-not $CheckOnly) {
     Invoke-WingetInstall "CondaForge.Miniforge3" "Miniforge3"
   }
 }

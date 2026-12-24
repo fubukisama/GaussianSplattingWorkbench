@@ -80,6 +80,37 @@ def issuer_summary(prep):
     return counts
 
 
+def bootstrap_disk_snapshot(target: Path):
+    """Setup-lab observations only. Never traverse a stage or report its name."""
+    state = {"target": "unknown", "stagingCount": None}
+    try:
+        info = target.lstat()
+        if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            state["target"] = "link"
+        else:
+            state["target"] = "directory" if stat.S_ISDIR(info.st_mode) else "other"
+    except FileNotFoundError:
+        state["target"] = "absent"
+    except OSError as error:
+        state["targetError"] = getattr(error, "winerror", None) or error.errno
+    try:
+        with os.scandir(target.parent) as entries:
+            state["stagingCount"] = sum(e.name.casefold().startswith(".gsw-first-install-") for e in entries)
+    except OSError as error:
+        state["stagingError"] = getattr(error, "winerror", None) or error.errno
+    return state
+
+
+def run_observed_harness(command, target: Path, evidence: Path):
+    before = bootstrap_disk_snapshot(target)
+    try:
+        return subprocess.run(command, capture_output=True, timeout=210, creationflags=subprocess.CREATE_NO_WINDOW)
+    finally:
+        # Record the disk independently even on a timeout or a rejected child.
+        write_json(evidence, {"schema": "gsw.bootstrap_lab_disk/1", "testOnly": True, "production": False,
+                              "before": before, "after": bootstrap_disk_snapshot(target)})
+
+
 def prepare_bundle(argv):
     parser = argparse.ArgumentParser()
     parser.add_argument("--prepare-bundle", type=Path, required=True)
@@ -151,7 +182,7 @@ def main() -> int:
                             "--expected-probe-sha256", digest(args.loader_probe)])
         prior_requests = issuer_summary(prep)
         try:
-            result = subprocess.run(command, capture_output=True, timeout=210, creationflags=subprocess.CREATE_NO_WINDOW)
+            result = run_observed_harness(command, target, args.evidence / (label + "-disk.json"))
         finally:
             write_json(args.evidence / (label + "-issuer.json"), {"schema": "gsw.fixture_issuer_counts/1",
                 "testOnly": True, "before": prior_requests, "after": issuer_summary(prep)})

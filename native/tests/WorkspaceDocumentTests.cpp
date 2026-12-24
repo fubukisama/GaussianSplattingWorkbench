@@ -28,6 +28,7 @@
 #include <QTest>
 #include <bit>
 #include <cmath>
+#include <limits>
 #ifdef Q_OS_WIN
 #include <qt_windows.h>
 #endif
@@ -59,6 +60,9 @@ private slots:
   void loadsConfiguredRealMeshFixture();
   void loadsConfiguredRealCoordinateFixture();
   void loadsBinaryGaussianSphericalHarmonicColors();
+  void rejectsTruncatedBinarySplatsWithoutRetainingPreviewBuffers();
+  void shortBinaryPlyKeepsActiveSceneAndTransform();
+  void truncatedLastCropTileKeepsEntireScene();
   void retainsFullSphericalHarmonics();
   void activatesGaussianScaleRotationAndOpacity();
   void loadsTwoScaleSurfelsWithoutChangingSource();
@@ -70,6 +74,9 @@ private slots:
   void portableTrainingResumeRecordAndManifest();
   void detectsCompleteAndIncompleteColmapModels();
   void selectsBrushStrokeAndHonorsVisibility();
+  void brushUsesTheDisplayedRadiusAndOpenStroke();
+  void visibleSelectionSeparatesPerspectiveLayers();
+  void selectionClipsBeforeDividingByW();
   void tracksSelectionDeletionUndoAndRedo();
   void exportsFilteredAsciiPlyWithOriginalFields();
   void exportsFilteredBinaryPlyWithoutReencoding();
@@ -78,6 +85,7 @@ private slots:
   void publishesGeneratedSceneWithoutReplacingReferences();
   void rejectsInvalidGeneratedSceneWithoutChangingTheCollection();
   void commitsObjectTransformsAtomically();
+  void retainsFineTransformEditsAcrossSave();
   void serializesCurrentUnsavedStateForRecovery();
   void savesRecoverableManifestWithoutMovingActiveWorkspace();
   void finalizesPendingMigrationWithDataWrittenAfterManifestSave();
@@ -107,6 +115,153 @@ private slots:
   void reloadsCameraSidecarAfterRepair();
   void decimatesLargeCameraVisualization();
 };
+
+void WorkspaceDocumentTests::truncatedLastCropTileKeepsEntireScene() {
+  QTemporaryDir root;
+  QVERIFY(root.isValid());
+  const QByteArray ply = QByteArray("ply\nformat binary_little_endian 1.0\n"
+      "element vertex 1\nproperty float x\nproperty float y\nproperty float z\nend_header\n")
+      + QByteArray(12, char(0));
+  gsw::WorkspaceDocument doc;
+  QString error;
+  QVERIFY(doc.createUntitled(root.path(), "Tiles", &error));
+  QList<gsw::SceneObject> tiles;
+  for (const auto &name : {"parent.ply", "first.ply", "last.ply"}) {
+    QFile f(root.filePath(QString::fromLatin1(name)));
+    QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::NewOnly));
+    QCOMPARE(f.write(ply), ply.size());
+    f.close();
+    gsw::SceneObject layer;
+    layer.path = f.fileName();
+    layer.vertexCount = 1;
+    tiles.append(layer);
+  }
+  QVERIFY(doc.addScenePath(tiles.takeFirst().path, &error));
+  QVERIFY(doc.setSceneTranslation({1, 2, 3}, &error));
+  const auto id = doc.activeSceneId();
+  const auto initial = doc.sceneCollectionJson();
+  const auto modified = doc.isModified();
+  QSignalSpy changed(&doc, &gsw::WorkspaceDocument::changed);
+  QFile last(tiles.last().path);
+  QVERIFY(last.resize(ply.size() - 1));
+  for (const bool activate : {true, false}) {
+    error.clear();
+    QVERIFY(!doc.appendSourceCrop(id, tiles, activate, &error));
+    QVERIFY(!error.isEmpty());
+    QCOMPARE(doc.activeSceneId(), id);
+    QCOMPARE(doc.sceneCollectionJson(), initial);
+    QCOMPARE(doc.isModified(), modified);
+    QCOMPARE(changed.count(), 0);
+  }
+  QVERIFY(last.open(QIODevice::Append));
+  QCOMPARE(last.write(ply.right(1)), qint64(1));
+  last.close();
+  error.clear();
+  QVERIFY2(doc.appendSourceCrop(id, tiles, true, &error), qPrintable(error));
+  QCOMPARE(doc.sceneObjects().size(), 3);
+  QCOMPARE(changed.count(), 1);
+  QCOMPARE(doc.sceneTranslation(), QVector3D(1, 2, 3));
+}
+
+void WorkspaceDocumentTests::shortBinaryPlyKeepsActiveSceneAndTransform() {
+  QTemporaryDir tmp;
+  QVERIFY(tmp.isValid());
+  for (const bool big : {false, true}) {
+    QTemporaryDir root(tmp.filePath("case-XXXXXX"));
+    QVERIFY(root.isValid());
+    const QByteArray header = QByteArray("ply\nformat binary_") +
+        (big ? "big_endian" : "little_endian") +
+        " 1.0\nelement vertex 2\nproperty uchar tag\nproperty float64 x\n"
+        "property float32 y\nproperty float z\nproperty ushort red\nend_header\n";
+    const QByteArray valid = header + QByteArray(2 * 19, char(0));
+    QFile good(root.filePath("initial.ply"));
+    QVERIFY(good.open(QIODevice::WriteOnly));
+    QCOMPARE(good.write(valid), valid.size());
+    good.close();
+    gsw::WorkspaceDocument doc;
+    QString error;
+    QVERIFY(doc.createUntitled(root.path(), "Owned", &error));
+    QVERIFY2(doc.addScenePath(good.fileName(), &error), qPrintable(error));
+    QVERIFY(doc.setSceneTransform({1, 2, 3}, QQuaternion::fromAxisAndAngle(0, 0, 1, 30),
+                                  {2, 2, 2}, &error));
+    const auto objects = doc.sceneCollectionJson();
+    const auto id = doc.activeSceneId();
+    const auto modified = doc.isModified();
+    QSignalSpy changed(&doc, &gsw::WorkspaceDocument::changed);
+    auto huge = header;
+    huge.replace("vertex 2\n", "vertex 9223372036854775807\n");
+    for (const auto &bytes : {valid.chopped(1), huge}) {
+      QFile bad(root.filePath("truncated.ply"));
+      QVERIFY(bad.open(QIODevice::WriteOnly | QIODevice::Truncate));
+      QCOMPARE(bad.write(bytes), bytes.size());
+      bad.close();
+      QVERIFY(gsw::WorkspaceDocument::inspectPly(bad.fileName()).valid);
+      QVERIFY(!gsw::WorkspaceDocument::inspectPlyForImport(bad.fileName()).valid);
+      for (bool append : {false, true}) {
+        error.clear();
+        QVERIFY(!(append ? doc.addScenePath(bad.fileName(), &error)
+                         : doc.setScenePath(bad.fileName(), &error)));
+        QVERIFY(!error.isEmpty());
+        QCOMPARE(doc.activeSceneId(), id);
+        QCOMPARE(doc.sceneCollectionJson(), objects);
+        QCOMPARE(doc.isModified(), modified);
+        QCOMPARE(changed.size(), 0);
+      }
+    }
+  }
+}
+
+void WorkspaceDocumentTests::rejectsTruncatedBinarySplatsWithoutRetainingPreviewBuffers() {
+  QTemporaryDir temporary;
+  QVERIFY(temporary.isValid());
+  for (const bool big : {false, true}) {
+    for (const bool surfel : {false, true}) {
+      QByteArray bytes = big ? "ply\nformat binary_big_endian 1.0\n"
+                             : "ply\nformat binary_little_endian 1.0\n";
+      bytes += "element vertex 3\nproperty uchar tag\nproperty double x\n";
+      for (const char *name : {"y", "z", "f_dc_0", "f_dc_1", "f_dc_2", "opacity",
+                               "scale_0", "scale_1", "rot_0", "rot_1", "rot_2", "rot_3"})
+        bytes += QByteArray("property float ") + name + '\n';
+      if (!surfel) bytes += "property float scale_2\n";
+      // Exercise both the single-element layout and a trailing variable-width element.
+      if (big) bytes += "element audit 1\nproperty list uchar int ids\n";
+      bytes += "end_header\n";
+      QDataStream stream(&bytes, QIODevice::Append);
+      stream.setByteOrder(big ? QDataStream::BigEndian : QDataStream::LittleEndian);
+      stream.setFloatingPointPrecision(QDataStream::SinglePrecision);
+      for (int i = 0; i < 3; ++i) {
+        stream << quint8(7) << std::bit_cast<quint64>(456789.125 + i * .125);
+        for (float f : {2.f, -3.f, float(i), .25f, -.75f, 0.f, -1.f, -2.f, 1.f, 0.f, 0.f, 0.f})
+          stream << f;
+        if (!surfel) stream << -3.f;
+      }
+      if (big) stream << quint8(1) << qint32(7);
+      QCOMPARE(stream.status(), QDataStream::Ok);
+      QFile file(temporary.filePath(QStringLiteral("binary.ply")));
+      QVERIFY(file.open(QIODevice::WriteOnly));
+      QCOMPARE(file.write(bytes), bytes.size());
+      file.close();
+      const auto model = gsw::PlyPointCloudLoader::load(file.fileName(), 2);
+      QVERIFY2(model.isValid(), qPrintable(model.error));
+      QCOMPARE(model.hasSurfelAttributes, surfel);
+      QCOMPARE(model.sourcePositions.size(), 3);
+      QCOMPARE(model.coordinates.globalMaximum.x, 456789.375);
+      QCOMPARE(model.sphericalHarmonics.sourceIndices, QVector<quint32>({0, 1}));
+      QCOMPARE(model.sphericalHarmonics.coefficients, QVector<float>({0.f, .25f, -.75f, 1.f, .25f, -.75f}));
+      QVERIFY(file.resize(bytes.size() - 1));
+      const auto failed = gsw::PlyPointCloudLoader::load(file.fileName(), 2);
+      QVERIFY(!failed.isValid());
+      QVERIFY(!failed.error.isEmpty());
+      QCOMPARE(failed.sourceVertexCount, 3);
+      QCOMPARE(failed.sphericalHarmonics.degree, -1);
+      QCOMPARE(failed.sphericalHarmonics.coefficients.capacity(), 0);
+      QCOMPARE(failed.sphericalHarmonics.sourceIndices.capacity(), 0);
+      QCOMPARE(failed.sourcePositions.capacity(), 0);
+      QCOMPARE(failed.vertices.capacity(), 0);
+      QCOMPARE(model.vertices.size(), 2);
+    }
+  }
+}
 
 void WorkspaceDocumentTests::retainsFullSphericalHarmonics() {
   QTemporaryDir temporary;
@@ -356,6 +511,45 @@ void WorkspaceDocumentTests::rejectsInvalidGeneratedSceneWithoutChangingTheColle
   QCOMPARE(document.sceneCollectionJson(), before);
 }
 
+void WorkspaceDocumentTests::retainsFineTransformEditsAcrossSave() {
+  QTemporaryDir root;
+  QVERIFY(root.isValid());
+  const auto working = root.filePath("working");
+  QVERIFY(QDir().mkpath(working));
+  gsw::WorkspaceDocument document;
+  QString error;
+  QVERIFY(document.createUntitled(working, "Fine edits", &error));
+  QFile file(root.filePath("axis.ply"));
+  QVERIFY(file.open(QIODevice::WriteOnly));
+  file.write("ply\nformat ascii 1.0\nelement vertex 1\nproperty float x\n"
+             "property float y\nproperty float z\nend_header\n1 2 3\n");
+  file.close();
+  QVERIFY(document.setScenePath(file.fileName(), &error));
+  QVector3D translation(1000000, 0, 0), scale(10000, 1, 1);
+  QVERIFY(document.setSceneTransform(translation, {}, scale, &error));
+  QSignalSpy changed(&document, &gsw::WorkspaceDocument::changed);
+  translation.setY(0.25F);
+  QVERIFY(document.setSceneTranslation(translation, &error));
+  QCOMPARE(document.sceneTranslation().y(), 0.25F);
+  scale.setY(1.002F);
+  QVERIFY(document.setSceneTransform(translation, {}, scale, &error));
+  QCOMPARE(document.sceneScale().y(), scale.y());
+  const auto q = QQuaternion::fromAxisAndAngle(0, 0, 1, 0.1F);
+  QVERIFY(document.setSceneTransform(translation, q, scale, &error));
+  QVERIFY(std::abs(document.sceneRotation().z() - q.z()) < 1e-7F);
+  QCOMPARE(changed.count(), 3);
+  QVERIFY(document.setSceneTransform(translation, -q, scale, &error));
+  QVERIFY(!document.setSceneTranslation({0, std::numeric_limits<float>::infinity(), 0}, &error));
+  QCOMPARE(changed.count(), 3);
+  const auto saved = root.filePath("fine.gsw.json");
+  QVERIFY2(document.saveManifest(saved, &error), qPrintable(error));
+  gsw::WorkspaceDocument reopened;
+  QVERIFY2(reopened.load(saved, &error), qPrintable(error));
+  QCOMPARE(reopened.sceneTranslation().y(), 0.25F);
+  QCOMPARE(reopened.sceneScale().y(), scale.y());
+  QVERIFY(std::abs(reopened.sceneRotation().z() - q.z()) < 1e-7F);
+}
+
 void WorkspaceDocumentTests::commitsObjectTransformsAtomically() {
   QTemporaryDir temporary;
   QVERIFY(temporary.isValid());
@@ -396,8 +590,22 @@ void WorkspaceDocumentTests::commitsObjectTransformsAtomically() {
     QCOMPARE(document.sceneCollectionJson(), committed);
     QCOMPARE(changed.count(), 1);
   }
+  // The active slot keeps its ID when the user replaces its source.
+  const auto oldBatch = changes;
+  QVERIFY(document.setScenePath(originals.first().path, &error));
+  QCOMPARE(document.activeSceneId(), oldBatch.last().id);
+  const auto replacement = document.sceneCollectionJson();
+  auto stale = oldBatch;
+  stale.first().translation = {99, 99, 99};
+  const auto signalsBefore = changed.count();
+  QVERIFY(!document.setSceneObjectTransforms(stale, &error));
+  QCOMPARE(changed.count(), signalsBefore);
+  QCOMPARE(document.sceneCollectionJson(), replacement);
+  QVERIFY(document.setScenePath(oldBatch.last().path, &error));
+  QVERIFY(document.setSceneObjectTransforms(oldBatch, &error));
+  const auto signalsAfter = changed.count();
   QVERIFY(document.setSceneObjectTransforms({}, &error));
-  QCOMPARE(changed.count(), 1);
+  QCOMPARE(changed.count(), signalsAfter);
   const QString saved = QDir(temporary.path()).filePath("group.gsw.json");
   QVERIFY2(document.saveManifest(saved, &error), qPrintable(error));
   gsw::WorkspaceDocument reopened;
@@ -1799,6 +2007,81 @@ void WorkspaceDocumentTests::selectsBrushStrokeAndHonorsVisibility() {
   QCOMPARE(gsw::selectSourcePoints(positions, deleted, identity,
                                    QSize(200, 200), request),
            QVector<quint32>({0U, 2U, 4U}));
+}
+
+void WorkspaceDocumentTests::brushUsesTheDisplayedRadiusAndOpenStroke() {
+  gsw::ScreenSelectionRequest request;
+  request.shape = gsw::ScreenSelectionShape::Brush;
+  request.visibleOnly = false;
+  request.brushRadius = 8;
+  const auto pixel = [](float x, float y) {
+    return gsw::PointPosition{(x - 128) / 128, (128 - y) / 128, 0};
+  };
+  const auto selected = [&](const QVector<gsw::PointPosition> &points) {
+    return gsw::selectSourcePoints(points, {}, {}, {256, 256}, request);
+  };
+  request.path = {{128, 128}};
+  const QVector<gsw::PointPosition> row{pixel(128, 128), pixel(136, 128),
+                                        pixel(136.25F, 128), pixel(116, 128)};
+  QCOMPARE(selected(row), QVector<quint32>({0, 1}));
+  request.path.append(QPointF(128, 128));
+  QCOMPARE(selected(row), QVector<quint32>({0, 1}));
+  request.path = {{48, 48}, {208, 48}, {208, 208}};
+  const QVector<gsw::PointPosition> corner{
+      pixel(128, 48), pixel(208, 128), pixel(160, 96),
+      pixel(128, 40), pixel(128, 56), pixel(128, 39.75F), pixel(128, 56.25F)};
+  QCOMPARE(selected(corner), QVector<quint32>({0, 1, 3, 4}));
+  request.shape = gsw::ScreenSelectionShape::Lasso;
+  QCOMPARE(selected({corner.at(2)}), QVector<quint32>({0}));
+
+  request.shape = gsw::ScreenSelectionShape::Brush;
+  request.path.clear();
+  for (int x = 32; x <= 224; x += 4) request.path.append(QPointF(x, 64));
+  QCOMPARE(selected({pixel(24, 64), pixel(128, 56), pixel(232, 64),
+                     pixel(232.25F, 64), pixel(128, 72.25F)}),
+           QVector<quint32>({0, 1, 2}));
+  request.brushRadius = std::numeric_limits<qreal>::infinity();
+  QVERIFY(selected(row).isEmpty());
+  request.brushRadius = 8;
+  request.path.append(QPointF(128, std::numeric_limits<qreal>::quiet_NaN()));
+  QVERIFY(selected({pixel(128, 64)}).isEmpty());
+}
+
+void WorkspaceDocumentTests::visibleSelectionSeparatesPerspectiveLayers() {
+  gsw::ScreenSelectionRequest request;
+  request.rectangle = {120, 120, 16, 16};
+  QMatrix4x4 vp;
+  vp.perspective(50, 1, 0.001F, 100);
+  const QVector<gsw::PointPosition> points{
+      {0, 0, -20}, {0, 0, -2}, {0, 0, 2}, {0, 0, -2}};
+  QBitArray deleted(points.size());
+  const auto selected = [&] {
+    return gsw::selectSourcePoints(points, deleted, vp, {256, 256}, request);
+  };
+  QCOMPARE(selected(), QVector<quint32>({1, 3}));
+  request.visibleOnly = false;
+  QCOMPARE(selected(), QVector<quint32>({0, 1, 3}));
+  request.visibleOnly = true;
+  deleted.setBit(1);
+  deleted.setBit(3);
+  QCOMPARE(selected(), QVector<quint32>({0}));
+}
+
+void WorkspaceDocumentTests::selectionClipsBeforeDividingByW() {
+  gsw::ScreenSelectionRequest request;
+  request.rectangle = {120, 120, 16, 16};
+  QMatrix4x4 vp;
+  vp.perspective(50, 1, 0.00001F, 1);
+  const QVector<gsw::PointPosition> points{
+      {0, 0, -0.00005F}, {0, 0, -0.000001F}, {0, 0, 0}, {0, 0, 1}};
+  for (const bool visible : {false, true}) {
+    request.visibleOnly = visible;
+    QCOMPARE(gsw::selectSourcePoints(points, {}, vp, {256, 256}, request),
+             QVector<quint32>({0}));
+    auto invalid = vp;
+    invalid(2, 3) = std::numeric_limits<float>::quiet_NaN();
+    QVERIFY(gsw::selectSourcePoints(points, {}, invalid, {256, 256}, request).isEmpty());
+  }
 }
 
 void WorkspaceDocumentTests::tracksSelectionDeletionUndoAndRedo() {

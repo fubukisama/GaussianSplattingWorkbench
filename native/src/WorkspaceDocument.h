@@ -19,6 +19,7 @@
 
 namespace gsw {
 struct E57Layer;
+namespace ptx { struct Layer; }
 
 struct PlyMetadata {
   bool valid = false;
@@ -107,6 +108,8 @@ public:
                     bool activateNew = true);
   bool adoptE57Stations(const QList<E57Layer> &layers, bool append, bool activateNew,
                         QString *errorMessage = nullptr);
+  bool adoptPtxStations(const QList<ptx::Layer> &layers, bool append, bool activateNew,
+                        QString *errorMessage = nullptr);
   bool adoptTextPointCloud(const QString &path, const QJsonObject &attributes, bool append,
                           bool activateNew, QString *errorMessage=nullptr);
   bool adoptLasPointCloud(const QString &path,const QJsonObject &attributes,bool append,bool activateNew,QString *errorMessage=nullptr);
@@ -158,6 +161,9 @@ public:
 
   static PlyMetadata inspectPly(const QString &filePath,
                                 QString *errorMessage = nullptr);
+  // Reject provably incomplete binary vertices before modifying a scene.
+  static PlyMetadata inspectPlyForImport(const QString &filePath,
+                                         QString *errorMessage = nullptr);
   static qint64 countDatasetImages(const QString &directoryPath);
   static QString projectDataRootForFile(const QString &projectFilePath);
 

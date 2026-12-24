@@ -1,4 +1,5 @@
 #include "PortableProject.h"
+#include "MeshTexturePath.h"
 #include "ScenePointEdits.h"
 #include "miniz.h"
 #include <QCoreApplication>
@@ -116,7 +117,7 @@ QJsonObject jsonObject(const QByteArray &b,const QString &where) {
 QString group(const QString &source) {
   return QString::fromLatin1(QCryptographicHash::hash(absolute(source).toUtf8(),QCryptographicHash::Sha256).toHex().left(24));
 }
-struct Entry {QString source; bool dir=false; qint64 size=0; QDateTime modified; QByteArray replacement;};
+struct Entry {QString source; bool dir=false; qint64 size=0; QDateTime modified; QByteArray replacement; QByteArray sha256;};
 struct Plan {
   QMap<QString,Entry> entries;
   QHash<QString,QString> names;
@@ -133,7 +134,7 @@ struct Plan {
       return;
     }
     if(entries.size()>=maxEntries-2||(!dir&&(f.size()<0||f.size()>std::numeric_limits<qint64>::max()-total)))resource(name);
-    entries.insert(name,{absolute(src),dir,dir?0:f.size(),f.lastModified(),{}});
+    entries.insert(name,{absolute(src),dir,dir?0:f.size(),f.lastModified(),{},{}});
     names.insert(folded,name);
     if(!dir)total+=f.size();
     if((entries.size()&255)==0)tick(progress,0,0);
@@ -173,15 +174,27 @@ struct Plan {
       if(QDir::isAbsolutePath(name)||name.split('/').contains(".."))resource(name);
       name=QDir::cleanPath(name);if(!safeRelative(name))resource(name);
       file(parent.filePath(name),prefix+name);
+      return prefix+name;
+    };
+    auto takeRecorded=[&](const QJsonObject &record){
+      const auto name=take(record.value("path").toString());
+      auto &entry=entries[name];
+      if(record.contains("bytes")&&record.value("bytes").toInteger(-1)!=entry.size)resource(name);
+      if(record.contains("sha256"))expectHash(entry,record.value("sha256").toString().toLatin1());
     };
     const QString stem=f.completeBaseName(), scale=stem+".camera-scale.json", cameras=stem+".cameras.json";
     for(const auto &n:{scale,cameras,stem+".prj"}) if(QFileInfo::exists(parent.filePath(n)))take(n);
     if(QFileInfo::exists(parent.filePath(cameras))&&!QFileInfo::exists(parent.filePath(scale)))resource(parent.filePath(scale));
+    const bool isPly=f.suffix().compare("ply",Qt::CaseInsensitive)==0;
+    QJsonValue qualityRef;
     if(QFileInfo::exists(parent.filePath(scale))){
-      const auto m=jsonObject(smallFile(parent.filePath(scale),64*1024*1024),scale);
+      const auto m=checkedJson(prefix+scale,64*1024*1024);
+      if(isPly&&m.contains("ply_sha256"))
+        expectHash(entries[dest],m.value("ply_sha256").toString().toLower().toLatin1());
       const auto cam=m.value("camera_reference").toObject();
-      if(!cam.isEmpty())take(cam.value("path").toString());
-      for(const auto &a:m.value("assets").toArray())take(a.toObject().value("path").toString());
+      if(!cam.isEmpty())takeRecorded(cam);
+      for(const auto &a:m.value("assets").toArray())takeRecorded(a.toObject());
+      qualityRef=m.value("quality_reference");
     } else if(!QFileInfo::exists(parent.filePath(cameras))) {
       QDir d=parent;
       for(int i=0;i<=8;++i){
@@ -195,19 +208,69 @@ struct Plan {
         if(!d.cdUp())break;
       }
     }
-    if(f.suffix().compare("ply",Qt::CaseInsensitive)!=0)return;
+    if(!isPly)return;
+    // Older Full Mip models may have only a sidecar. Keep its exact bytes
+    // and declared widths, never chase training paths or copy a sibling tree.
+    const auto quality=stem+".quality.json";
+    const QFileInfo sidecar(parent.filePath(quality));
+    const bool hasQuality=sidecar.exists();
+    if(linkAt(sidecar))resource(quality);
+    if(hasQuality||(!qualityRef.isUndefined()&&!qualityRef.isNull())){
+      const auto name=take(quality);
+      if(!qualityRef.isUndefined()&&!qualityRef.isNull()){
+        const auto ref=qualityRef.toObject();
+        if(ref.value("path")!=quality||ref.value("schema")!="gsw.quality_model/1")resource(quality);
+        expectHash(entries[name],ref.value("sha256").toString().toLatin1());
+      }
+      const auto meta=checkedJson(name,1024*1024);
+      const auto representation=meta.value("representation");
+      if(meta.value("schema")!="gsw.quality_model/1"||meta.value("filter")!="full_mip"||
+         (representation!="fused"&&representation!="raw"))resource(quality);
+      const bool fused=representation=="fused";
+      if(fused&&meta.contains("fused_file")&&meta.value("fused_file")!=f.fileName())resource(quality);
+      expectHash(entries[dest],meta.value(fused?"fused_sha256":"raw_source_sha256").toString().toLatin1());
+      if(meta.contains("filter_widths")){
+        const auto widths=meta.value("filter_widths").toObject();
+        const auto rel=widths.value("path").toString();
+        if(!widths.contains("sha256")||rel.contains('\\')||
+           (widths.contains("frame")&&widths.value("frame")!="training"))resource(quality);
+        takeRecorded(widths);
+      }
+    }
     QFile model(path);if(!model.open(QIODevice::ReadOnly))resource(path);
     if(model.readLine(64).trimmed()!="ply")resource(path);
+    bool face=false, indices=false, uv=false, texturedMesh=false, declared=false;
     qint64 n=0;
     while(!model.atEnd()&&n<16*1024*1024){
       const auto b=model.readLine(65537);n+=b.size();if(b.isEmpty()||b.size()>65536)resource(path);
       const QString l=QString::fromUtf8(b).trimmed();
-      if(l=="end_header")return;
+      if(l=="end_header"){
+        if(texturedMesh && !declared){
+          const auto image=meshTexture::implicitPath(f);
+          if(!image.isEmpty())take(QFileInfo(image).fileName());
+        }
+        return;
+      }
+      // Limit implicit assets to indexed, non-empty faces with a UV list.
+      // A same-stem image alongside points or bare geometry is unrelated.
+      if(l.startsWith("element ") || (face && l.startsWith("property "))){
+        const auto fields=l.split(' ',Qt::SkipEmptyParts);
+        if(fields.first()=="element"){
+          face=fields.size()>=3 && fields[1]=="face" && fields[2].toLongLong()>0;
+          indices=uv=false;
+        } else if(fields.size()>=5 && fields[1]=="list"){
+          const auto &name=fields[4];
+          indices|=name.compare("vertex_indices",Qt::CaseInsensitive)==0 || name.compare("vertex_index",Qt::CaseInsensitive)==0;
+          uv|=meshTexture::faceUvNames().contains(name,Qt::CaseInsensitive);
+          texturedMesh|=indices && uv;
+        }
+      }
+      if(!hasQuality&&l.startsWith("comment GSW_QUALITY_REQUIRES_SIDECAR "))resource(quality);
       if((l=="comment gsw_coordinate_frame source"||l=="comment gsw_coordinate_frame canonical")&&
          !QFileInfo::exists(parent.filePath(scale)))resource(parent.filePath(scale));
       static const QRegularExpression tex(QStringLiteral("^comment\\s+TextureFile\\s+(.+)$"),QRegularExpression::CaseInsensitiveOption);
       const auto match=tex.match(l);
-      if(match.hasMatch()){auto s=match.captured(1).trimmed();if(s.size()>1&&((s.front()=='"'&&s.back()=='"')||(s.front()==QChar(39)&&s.back()==QChar(39))))s=s.mid(1,s.size()-2);take(s);}
+      if(match.hasMatch()){declared=true;auto s=match.captured(1).trimmed();if(s.size()>1&&((s.front()=='"'&&s.back()=='"')||(s.front()==QChar(39)&&s.back()==QChar(39))))s=s.mid(1,s.size()-2);take(s);}
     }
     resource(path);
   }
@@ -217,6 +280,103 @@ struct Plan {
     const auto name=mapped(src,"linked-models/"+group(src)+'/'+QFileInfo(src).fileName());
     file(src,name);modelAssets(src,name);return name;
   }
+  void expectHash(Entry &entry,const QByteArray &hash) {
+    if(hash.size()!=64||(!entry.sha256.isEmpty()&&entry.sha256!=hash))resource(entry.source);
+    entry.sha256=hash;
+  }
+  QJsonObject checkedJson(const QString &name,qint64 limit=128*1024*1024) {
+    auto entry=entries.find(name);
+    if(entry==entries.end()||entry->dir||!cleanAncestors(entry->source))resource(name);
+    const auto bytes=smallFile(entry->source,limit);
+    // Pin the exact list checked here until that same list is archived.
+    expectHash(*entry,QCryptographicHash::hash(bytes,QCryptographicHash::Sha256).toHex());
+    return jsonObject(bytes,entry->source);
+  }
+  // Dataset references can only constrain already enumerated files.
+  // Never reopen an original PC's sourcePath.
+  void requireDatasetFile(const QString &relative,const QJsonObject &record) {
+    if(!safeRelative(relative))resource(relative);
+    const auto name=dsDest+'/'+relative;
+    auto entry=entries.find(name);
+    if(entry==entries.end()||entry->dir||entry->size<=0||
+       !entry->replacement.isNull()||
+       (record.contains("byteSize")&&record.value("byteSize").toInteger(-1)!=entry->size))
+      resource(QDir(dsSource).filePath(relative));
+    if(record.contains("sha256"))expectHash(*entry,record.value("sha256").toString().toLatin1());
+  }
+  void checkCameraFiles(const QString &source,const QString &identity) {
+    const auto manifest=checkedJson(source);
+    if(manifest.value("schema")!="gsw.camera_dataset/1"){
+      if(!identity.isEmpty())resource(source);
+      return;
+    }
+    if(!identity.isEmpty()&&manifest.contains("data_identity")&&manifest.value("data_identity")!=identity)
+      resource(source);
+    const auto views=manifest.value("views").toArray();
+    if(manifest.contains("views")&&views.isEmpty())resource(source);
+    for(const auto &row:views){
+      const auto view=row.toObject();
+      requireDatasetFile(view.value("image_path").toString(),view);
+    }
+    checkVersionFiles(manifest);
+  }
+  void checkVersionFiles(QJsonObject state) {
+    // Follow the backend's single replay chain. The flat archives list is
+    // redundant. Do not branch on it or reopen arbitrary filesystem paths.
+    // Bound archived input and report bytes. Full replay and its separate
+    // accounting for embedded requests remain with the backend.
+    constexpr int maxDepth=8;
+    qint64 remaining=16*1024*1024;
+    for(int depth=0;;++depth){
+      const auto init=state.value("initialization").toObject();
+      if(init.value("kind").toString("random")!="random")
+        requireDatasetFile(init.value("path").toString(),init);
+      if(init.contains("materialization")&&!init.value("materialization").isNull()){
+        const auto material=init.value("materialization").toObject();
+        requireDatasetFile(material.value("path").toString(),material);
+      }
+      const auto edited=state.value("initialization_derivation");
+      const bool initialized=!edited.isUndefined()&&!edited.isNull();
+      const auto step=initialized?edited:state.value("scale").toObject().value("derivation");
+      if(step.isUndefined()||step.isNull())return;
+      const auto derivation=step.toObject();
+      const auto schema=initialized?"gsw.initialization_derivation/1":"gsw.scale_derivation/1";
+      if(depth>=maxDepth||derivation.value("schema")!=schema)resource(dsSource);
+      const QString base=initialized?"source/initialization/":"source/scale_constraints/";
+      auto bind=[&](const QString &key,const QString &folder){
+        const auto record=derivation.value(key).toObject();
+        const auto rel=record.value("path").toString();
+        if(!rel.startsWith(base+folder)||!rel.endsWith(".json")||!record.contains("sha256"))resource(rel);
+        requireDatasetFile(rel,record);
+        const auto name=dsDest+'/'+rel;
+        const auto size=entries[name].size;
+        if(size>remaining)resource(name);
+        remaining-=size;
+        return name;
+      };
+      if(initialized)bind("report_manifest","reports/");
+      const auto name=bind("input_manifest","inputs/");
+      state=checkedJson(name,entries[name].size);
+      if(state.value("schema")!="gsw.camera_dataset/1")resource(name);
+    }
+  }
+  void checkImportedOriginals() {
+    const auto name=dsDest+"/source/metadata_manifest.json";
+    if(!entries.contains(name))return;
+    const auto doc=checkedJson(name);
+    const bool fixed=doc.value("version")==2&&doc.value("kind")=="fixed_camera_dataset";
+    if(!fixed&&doc.value("version")!=1)return;
+    // COLMAP may replace images/ with a registered subset. Only archivePath
+    // identifies the retained original, not trainingPath or relativePath.
+    const auto records=doc.value(fixed?"cameraSources":"files").toArray();
+    for(const auto &row:records){
+      const auto record=row.toObject();
+      if(!fixed&&record.value("kind")!="image"&&record.value("kind")!="video")continue;
+      if(fixed||record.contains("archivePath"))
+        requireDatasetFile(record.value("archivePath").toString(),record);
+    }
+  }
+
   QJsonObject collect(QJsonObject m,const QString &rev) {
     const QDir d(root);
     if(!d.exists()||!cleanAncestors(root)||!cleanAncestors(target)||QFileInfo(target).isDir())resource(root);
@@ -235,19 +395,26 @@ struct Plan {
       if(!entries.contains(dsDest))tree(dsSource,dsDest);
       else if(entries[dsDest].source!=dsSource||!entries[dsDest].dir)resource(dsSource);
       m["datasetPath"]=dsDest;
+      checkImportedOriginals();
       auto camera=m.value("cameraDataset").toObject();
       if(!camera.isEmpty()){
         const QString source=resolve(camera.value("metadataPath").toString());
         if(!inside(dsSource,source,&rel)||!safeRelative(rel))resource(source);
         file(source,dsDest+'/'+rel);camera["metadataPath"]=dsDest+'/'+rel;m["cameraDataset"]=camera;
+        const auto identity=camera.value("dataIdentity").toString();
+        checkCameraFiles(dsDest+'/'+rel,identity);
         const QString cache=dsDest+"/camera_dataset_info.json";
+        if(!identity.isEmpty()&&!entries.contains(cache))resource(cache);
         if(entries.contains(cache)){
-          auto &entry=entries[cache]; auto info=jsonObject(smallFile(entry.source,maxJson),cache);
-          if(QDir::isAbsolutePath(info.value("metadataPath").toString())){
-            if(absolute(info.value("metadataPath").toString())!=source)resource(entry.source);
+          auto &entry=entries[cache]; auto info=checkedJson(cache,maxJson);
+          if(!identity.isEmpty()&&info.value("dataIdentity")!=identity)resource(entry.source);
+          const auto cachedPath=QDir::fromNativeSeparators(info.value("metadataPath").toString());
+          if(QDir::isAbsolutePath(cachedPath)){
+            if(absolute(cachedPath)!=source)resource(entry.source);
             info["metadataPath"]=rel;entry.replacement=QJsonDocument(info).toJson(QJsonDocument::Compact);
             total+=entry.replacement.size()-entry.size;
-          }
+          }else if(!identity.isEmpty()&&(cachedPath.split('/').contains("..")||QDir::cleanPath(cachedPath)!=rel))
+            resource(entry.source);
         }
       }
     }
@@ -323,12 +490,14 @@ size_t writeBytes(void *context,mz_uint64 offset,const void *src,size_t count){
   if(offset>mz_uint64(std::numeric_limits<qint64>::max())||(f.pos()!=qint64(offset)&&!f.seek(qint64(offset))))return 0;
   const auto n=f.write(static_cast<const char*>(src),qint64(count));return n<0?0:size_t(n);
 }
-struct Streaming {QFileDevice *file;const Progress &progress;qint64 base,total;bool cancelled=false;qint64 transferred=0;};
+struct Streaming {QFileDevice *file;const Progress &progress;qint64 base,total;bool cancelled=false;qint64 transferred=0;QCryptographicHash *digest=nullptr;};
 // No exception may escape through miniz's C callbacks.
 size_t readStream(void *c,mz_uint64 ofs,void *buf,size_t len){
   auto &s=*static_cast<Streaming*>(c);if(s.progress&&!s.progress(s.base+qint64(ofs),s.total)){s.cancelled=true;return 0;}
   if(ofs!=mz_uint64(s.transferred))return 0;
-  const auto n=readBytes(s.file,ofs,buf,len);s.transferred+=qint64(n);return n;
+  const auto n=readBytes(s.file,ofs,buf,len);
+  if(s.digest&&n)s.digest->addData(QByteArrayView(static_cast<const char*>(buf),qsizetype(n)));
+  s.transferred+=qint64(n);return n;
 }
 size_t writeStream(void *c,mz_uint64 ofs,const void *buf,size_t len){
   auto &s=*static_cast<Streaming*>(c);if(s.progress&&!s.progress(s.base+qint64(ofs),s.total)){s.cancelled=true;return 0;}
@@ -499,6 +668,7 @@ bool save(const QString &target,const QString &sourceRoot,const QString &oldMani
     if(!mz_zip_writer_add_mem(&a.z,"project.json",manifest.constData(),size_t(manifest.size()),0))io(target);
     if(!freshRoot.isEmpty()&&plan.total>std::numeric_limits<qint64>::max()/2)resource(target);
     const qint64 workTotal=plan.total*(freshRoot.isEmpty()?1:2);
+    QCryptographicHash digest(QCryptographicHash::Sha256);
     PathTypes types;QByteArray times;times.reserve(plan.entries.size()*8);
     qint64 done=0;
     for(auto it=plan.entries.cbegin();it!=plan.entries.cend();++it){
@@ -529,8 +699,11 @@ bool save(const QString &target,const QString &sourceRoot,const QString &oldMani
         done+=e.replacement.size();
       }else{
         Streaming s{&input,progress,done,workTotal};
+        // Hash the bytes passed to miniz, including when reading a staged copy.
+        if(!e.sha256.isEmpty()){digest.reset();s.digest=&digest;}
         if(!mz_zip_writer_add_read_buf_callback(&a.z,name.constData(),readStream,&s,mz_uint64(e.size),
                       nullptr,nullptr,0,0,nullptr,0,nullptr,0)||s.transferred!=e.size||s.cancelled){if(s.cancelled)cancelled();io(n);}
+        if(s.digest&&digest.result().toHex()!=e.sha256)resource(e.source);
         done+=e.size;
       }
       const QFileInfo now(e.source);if(now.size()!=e.size||now.lastModified()!=e.modified)resource(e.source);

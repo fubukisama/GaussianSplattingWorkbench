@@ -14,6 +14,7 @@
 #include <QTemporaryDir>
 #include <QtEndian>
 #include <QtTest>
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cmath>
@@ -75,6 +76,7 @@ std::array<double, 25> cartesianSh(const std::array<double, 3> &direction) {
 class ModelExportTests final : public QObject {
   Q_OBJECT
 private slots:
+  void exportsEditedStationMeasurements();
   void preservesPlyAndCroppedGaussianAttributes();
   void bakesCroppedAscii3dGaussianTransformAndPreservesAttributes();
   void bakesBinary2dGaussianNonUniformTransformWithoutInventingThickness();
@@ -95,6 +97,7 @@ private slots:
   void scenePlyDoesNotPublishSourceCrs();
   void protectsExistingProjectionSidecars();
   void exportsCompleteMeshAndEmbeddedGlb();
+  void uncoloredUvMeshKeepsItsMaterial();
   void collectionUsesSharedSourcePrecisionAndUnits();
   void collectionDoesNotPublishPartialOrReplaceExisting();
   void collectionPreservesAllDeclaredTextureBindings();
@@ -103,10 +106,17 @@ private slots:
   void ordinaryGlbKeepsCustomScaleAndRotationMetadataOutOfSplatRouting();
   void gaussianGlbRetainsEachSupportedBandAndPhysicalUnits();
   void gaussianGlbDoesNotReplaceFilesOrDropUnsupportedAppearance();
+  void gaussianGlbChecksLocalBoundsBeforeCommit();
+  void gaussianGlbChecksSharedStrideAndTypes();
+  void collectionRechecksSourcesAfterLastProgress();
   void keepsExistingFilesOnCancellationAndFailure();
   void transformsBinaryEndianPly();
   void usesFullSourceAcrossDiskPages();
   void rejectsSourceChangesBeforeCommit();
+  void spzImportRejectsImpossibleRotations();
+  void spzImportGuardsReservedBytesAndSourceChanges();
+  void spzDegreeFourMatchesCartesianBasis();
+  void spzNeverPublishesUnreadableRepetitiveModel();
   void spzRoundTripAndDegreeOptions();
   void spzRejectsInvalidAndCancelledWithoutPublishing();
   void spzCodecRejectsInvalidHeaderMetadata();
@@ -390,6 +400,57 @@ void ModelExportTests::recordedPointSceneEditUsesPivotOnceAndRetainsFrameHistory
     auto rejected=options;rejected.destinationPath=directory.filePath("invalid.ply");rejected.transform.scale=invalid;
     const auto failed=exportModelFile(rejected);QVERIFY(!failed.success);QVERIFY(!QFileInfo::exists(rejected.destinationPath));QVERIFY(!QFileInfo::exists(cameraScaleMetadataPath(rejected.destinationPath)));
   }
+}
+
+void ModelExportTests::exportsEditedStationMeasurements() {
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  ModelExportOptions o;
+  o.sourcePath = dir.filePath("station.ply");
+  o.destinationPath = dir.filePath("result.ply");
+  QJsonObject station{{"schema","gsw.e57_station/1"},{"name","測站"},{"guid","station-A"},
+      {"sourcePointCount",105},{"pointCount",101},{"hasIntensity",true},{"validIntensityCount",2},
+      {"pointFrame","file"},{"translationMetres",QJsonArray{650000.125,4500000.25,101.5}},
+      {"rotationWxyz",QJsonArray{0.,0.,0.,1.}},{"intensityRange",QJsonArray{0.,25.}}};
+  const QByteArray marker = "comment gsw_e57_station ";
+  const QByteArray header = "ply\nformat binary_little_endian 1.0\ncomment unit m\n" + marker +
+      QJsonDocument(station).toJson(QJsonDocument::Compact).toBase64() +
+      "\nelement vertex 101\nproperty double x\nproperty double y\nproperty double z\nproperty double intensity\n"
+      "property uchar e57_intensity_valid\nproperty uchar gsw_e57_intensity_code\nend_header\n";
+  QByteArray rows;
+  QDataStream stream(&rows,QIODevice::WriteOnly);
+  stream.setByteOrder(QDataStream::LittleEndian);
+  for (int i = 0; i < 101; ++i)
+    stream << (650000.125+i*.001) << 4500000.25 << 101.5 << (i==0 ? 0. : i==50 ? 25. : 999.)
+           << quint8(i==0 || i==50) << quint8(i==0 ? 1 : i==50 ? 255 : 0);
+  QVERIFY(save(o.sourcePath,header+rows));
+  auto metadata = [&](const QByteArray &bytes) {
+    for (const auto &line : bytes.split('\n')) if (line.startsWith(marker))
+      return QJsonDocument::fromJson(QByteArray::fromBase64(line.mid(marker.size()))).object();
+    return QJsonObject{};
+  };
+  o.deletedVertices = QBitArray(101);
+  o.deletedVertices.setBit(50);
+  station["pointCount"] = 100;
+  station["validIntensityCount"] = 1;
+  auto result = exportModelFile(o);
+  QVERIFY2(result.success,qPrintable(result.error));
+  const auto visible = read(o.destinationPath);
+  QCOMPARE(metadata(visible),station);
+  QVERIFY(visible.endsWith("end_header\n"+rows.left(50*34)+rows.mid(51*34)));
+  QString error;
+  o.deletedVertices.setBit(0);
+  QVERIFY2(PlyPointCloudLoader::writeFiltered(o.sourcePath,o.destinationPath,o.deletedVertices,&error),qPrintable(error));
+  station["pointCount"] = 99;
+  station["validIntensityCount"] = 0;
+  QCOMPARE(metadata(read(o.destinationPath)),station);
+  o.applyTransform = true;
+  o.transform.translation = {1,2,3};
+  result = exportModelFile(o);
+  QVERIFY2(result.success,qPrintable(result.error));
+  station["pointFrame"] = "scene";
+  QCOMPARE(metadata(read(o.destinationPath)),station);
+  QCOMPARE(read(o.sourcePath),header+rows);
 }
 
 void ModelExportTests::preservesPlyAndCroppedGaussianAttributes() {
@@ -1311,6 +1372,60 @@ void ModelExportTests::protectsExistingProjectionSidecars() {
   QCOMPARE(read(sourcePrj), oversizedHeaderProjection);
 }
 
+void ModelExportTests::uncoloredUvMeshKeepsItsMaterial() {
+  QTemporaryDir dir; QVERIFY(dir.isValid());
+  const QByteArray source =
+      "ply\nformat ascii 1.0\ncomment units cm\nelement vertex 3\n"
+      "property double x\nproperty double y\nproperty double z\nelement face 1\n"
+      "property list uchar int vertex_indices\nproperty list uchar float texcoord\n"
+      "end_header\n0 0 0\n10 0 0\n0 10 0\n3 0 1 2 6 0 0 1 0 0 1\n";
+  ModelExportOptions o;
+  o.sourcePath = dir.filePath("wall.ply");
+  o.coordinates.unit = SceneLengthUnit::Centimetres; o.coordinates.unitDeclared = true;
+  QImage texture(2, 2, QImage::Format_RGB32); texture.fill(Qt::red);
+  QVERIFY(texture.save(dir.filePath("wall.png"))); QVERIFY(save(o.sourcePath, source));
+  for (auto format : {ModelExportFormat::Ply, ModelExportFormat::Obj, ModelExportFormat::Glb}) {
+    o.format = format;
+    o.destinationPath = dir.filePath("renamed." + modelExportSuffix(format));
+    const auto result = exportModelFile(o);
+    QVERIFY2(result.success, qPrintable(result.error));
+    const auto data = read(o.destinationPath);
+    if (format == ModelExportFormat::Ply) {
+      QVERIFY(data.contains("comment TextureFile gsw-assets-"));
+      QVERIFY(data.indexOf("comment TextureFile ") < data.indexOf("element vertex "));
+      const auto model = PlyPointCloudLoader::load(o.destinationPath);
+      QVERIFY(model.isValid()); QCOMPARE(model.meshTextureImage.pixelColor(0, 0), QColor(Qt::red));
+    } else if (format == ModelExportFormat::Obj) {
+      QVERIFY(data.contains("\nv 0 0 0\nv 10 0 0\nv 0 10 0\n"));
+      QVERIFY(data.contains("mtllib ") && data.contains("f 1/1 2/2 3/3"));
+    } else {
+      const auto json = QJsonDocument::fromJson(data.mid(20, uintAt(data, 12))).object();
+      const auto attributes = json["meshes"].toArray()[0].toObject()["primitives"].toArray()[0]
+          .toObject()["attributes"].toObject();
+      QVERIFY(attributes.contains("TEXCOORD_0")); QVERIFY(!attributes.contains("COLOR_0"));
+      QCOMPARE(json["bufferViews"].toArray()[0].toObject()["byteStride"].toInt(), 32);
+      QCOMPARE(floatAt(data, 28 + uintAt(data, 12) + 28), 1.0F);
+    }
+    if (format == ModelExportFormat::Obj || format == ModelExportFormat::Ply) {
+      const auto entries = QDir(dir.path()).entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot);
+      int calls = 0;
+      const auto stopped = exportModelFile(o, [&] { ++calls; return false; });
+      QCOMPARE(calls, 1);
+      QVERIFY(stopped.cancelled && !stopped.success);
+      QCOMPARE(read(o.destinationPath), data);
+      QCOMPARE(QDir(dir.path()).entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot), entries);
+    }
+    // A named but absent image must never be replaced by the sibling.
+    auto missing = source;
+    missing.replace("end_header", "comment TextureFile absent.png\nend_header");
+    QVERIFY(save(o.sourcePath, missing));
+    QVERIFY(!exportModelFile(o).success);
+    QCOMPARE(read(o.destinationPath), data);
+    QVERIFY(PlyPointCloudLoader::load(o.sourcePath).meshTexturePath.isEmpty());
+    QVERIFY(save(o.sourcePath, source));
+  }
+}
+
 void ModelExportTests::exportsCompleteMeshAndEmbeddedGlb() {
   QTemporaryDir temporary;
   const QString fixtureDir = qEnvironmentVariable("GSW_MODEL_EXPORT_FIXTURE_DIR");
@@ -1436,6 +1551,144 @@ void ModelExportTests::gaussianGlbRetainsEachSupportedBandAndPhysicalUnits() {
     QString error;QVERIFY2(PlyPointCloudLoader::visitSourceGaussians(working,visitor,error),qPrintable(error));
     QVERIFY(visited);QCOMPARE(seen,2);
   }
+}
+
+namespace {
+// Mutate only the description. Keep the writer's padding, BIN bytes and chunk sizes.
+QByteArray withGlbJson(QByteArray file, const QJsonObject &root) {
+  const auto size = uintAt(file, 12);
+  const auto json = QJsonDocument(root).toJson(QJsonDocument::Compact);
+  if (json.size() > size) return {};
+  return file.replace(20, size, json.leftJustified(size, ' '));
+}
+}
+
+void ModelExportTests::gaussianGlbChecksLocalBoundsBeforeCommit() {
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  ModelExportOptions o;
+  o.sourcePath = dir.filePath("source.ply");
+  o.destinationPath = dir.filePath("original.glb");
+  o.format = ModelExportFormat::Glb;
+  o.coordinates.unitDeclared = true;
+  o.coordinates.unit = SceneLengthUnit::Metres;
+  const auto input = dir.filePath("edited.glb"), working = dir.filePath("back.ply");
+  for (const bool disc : {false, true}) {
+    auto ply = gaussianPly(3, 1000000.125);
+    if (disc) {
+      ply.replace("property double scale_2\n", "");
+      ply.replace(" -2 -3 -4 ", " -2 -3 ");
+    }
+    QVERIFY(save(o.sourcePath, ply));
+    QVERIFY(exportModelFile(o).success);
+    const auto file = read(o.destinationPath);
+    auto root = QJsonDocument::fromJson(file.mid(20, uintAt(file, 12))).object();
+    const auto original = root["accessors"].toArray();
+    const auto pos = original.first().toObject();
+    const auto run = [&](const QJsonObject &changed, bool accept) {
+      auto array = original;
+      array[0] = changed;
+      root["accessors"] = array;
+      const auto bytes = withGlbJson(file, root);
+      QVERIFY(!bytes.isEmpty() && save(input, bytes) && save(working, "previous"));
+      const auto decoded = importGaussianGlbToPly(input, working);
+      QCOMPARE(decoded.success, accept);
+      QCOMPARE(read(input), bytes);
+      if (!accept) {
+        QVERIFY(!decoded.cancelled && !decoded.error.isEmpty());
+        QCOMPARE(read(working), QByteArray("previous"));
+      }
+    };
+    auto changed = pos;
+    // X belongs to the double node translation. The local maximum is exactly 2 on Y.
+    changed["max"] = QJsonArray{0, 2.00000001, 0};
+    run(changed, true);
+    changed["max"] = QJsonArray{0, 2.01, 0};
+    run(changed, false);
+    changed = pos;
+    changed.remove("min");
+    run(changed, false);
+    changed = pos;
+    changed["byteOffset"] = 28; // In bounds but now reads scales as POSITION.
+    run(changed, false);
+    QCOMPARE(read(o.sourcePath), ply);
+  }
+}
+
+void ModelExportTests::gaussianGlbChecksSharedStrideAndTypes() {
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  ModelExportOptions o;
+  o.sourcePath = dir.filePath("source.ply");
+  o.destinationPath = dir.filePath("original.glb");
+  o.format = ModelExportFormat::Glb;
+  o.coordinates.unitDeclared = true;
+  o.coordinates.unit = SceneLengthUnit::Metres;
+  o.deletedVertices = QBitArray(3, true);
+  o.deletedVertices.clearBit(1);
+  QVERIFY(save(o.sourcePath, gaussianPly(0)));
+  QVERIFY(exportModelFile(o).success);
+  const auto file = read(o.destinationPath);
+  const auto root = QJsonDocument::fromJson(file.mid(20, uintAt(file, 12))).object();
+  const auto input = dir.filePath("broken.glb"), working = dir.filePath("back.ply");
+  const auto reject = [&](const QJsonObject &modified) {
+    const auto bytes = withGlbJson(file, modified);
+    QVERIFY(!bytes.isEmpty() && save(input, bytes) && save(working, "previous"));
+    const auto r = importGaussianGlbToPly(input, working);
+    QVERIFY(!r.success && !r.cancelled && !r.error.isEmpty());
+    QCOMPARE(read(working), QByteArray("previous"));
+  };
+  for (int stride : {0, 252}) {
+    auto changed = root;
+    auto view = root["bufferViews"].toArray().first().toObject();
+    if (stride) view["byteStride"] = stride;
+    else view.remove("byteStride");
+    changed["bufferViews"] = QJsonArray{view};
+    reject(changed);
+  }
+  auto changed = root;
+  changed["scene"] = "0";
+  reject(changed);
+  auto accessors = root["accessors"].toArray();
+  auto opacity = accessors.at(3).toObject();
+  opacity["normalized"] = "false";
+  accessors[3] = opacity;
+  changed = root;
+  changed["accessors"] = accessors;
+  reject(changed);
+}
+
+void ModelExportTests::collectionRechecksSourcesAfterLastProgress() {
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  const auto a = dir.filePath("first.ply"), b = dir.filePath("second.ply");
+  auto disc = gaussianPly(1);
+  disc.replace("property double scale_2\n", "");
+  disc.replace(" -2 -3 -4 ", " -2 -3 ");
+  QVERIFY(save(a, gaussianPly(1)) && save(b, disc));
+  ModelCollectionRequest r;
+  r.format = ModelExportFormat::Glb;
+  r.scope = "selected";
+  r.referenceId = "a";
+  r.directory = dir.filePath("collection");
+  r.layers = {collectionLayer("a", a, SceneLengthUnit::Metres),
+              collectionLayer("b", b, SceneLengthUnit::Metres)};
+  for (auto &layer : r.layers) layer.model.recordedRepresentation = "gaussian";
+  r.reference = r.layers[0].model.coordinates;
+  bool changed = false;
+  r.progress = [&](int percent) {
+    if (percent == 99 && !changed) changed = save(b, disc + "\n");
+    return false;
+  };
+  const auto result = exportModelCollection(r);
+  QVERIFY(changed);
+  QVERIFY(!result.success && !result.cancelled && result.error.contains("second.ply"));
+  QVERIFY(!QFileInfo::exists(r.directory));
+  QCOMPARE(read(a), gaussianPly(1));
+  QCOMPARE(read(b), disc + "\n");
+  QVERIFY(QDir(dir.path()).entryList({".gsw-collection-*"}, QDir::Dirs | QDir::Hidden).isEmpty());
+  r.progress = {};
+  QVERIFY(exportModelCollection(r).success);
 }
 
 void ModelExportTests::gaussianGlbDoesNotReplaceFilesOrDropUnsupportedAppearance() {
@@ -1668,6 +1921,103 @@ void ModelExportTests::spzCodecRejectsConstructedFractionalBits() {
     QVERIFY_THROWS_EXCEPTION(std::out_of_range, packed.at(0));
     QVERIFY_THROWS_EXCEPTION(std::out_of_range, packed.unpack(0, converter));
     QVERIFY_THROWS_EXCEPTION(std::out_of_range, spz::PackedGaussian{}.unpack(false, true, bits, converter));
+  }
+}
+
+void ModelExportTests::spzImportRejectsImpossibleRotations() {
+  QTemporaryDir dir;
+  const auto source = dir.filePath("one.spz"), target = dir.filePath("old.ply");
+  // One point near identity. Only change the rotation, then recompute gzip/CRC.
+  for (int v : {3, 2, 1}) {
+    QByteArray raw(16 + (v == 1 ? 16 : v == 2 ? 19 : 20), 0);
+    qToLittleEndian<quint32>(spz::NGSP_MAGIC, raw.data());
+    qToLittleEndian<quint32>(v, raw.data() + 4);
+    qToLittleEndian<quint32>(1, raw.data() + 8);
+    const auto writeSample = [&] {
+      std::vector<uint8_t> bytes;
+      return spz::compressGzipped(reinterpret_cast<const uint8_t *>(raw.constData()), raw.size(), &bytes)
+          && save(source, QByteArray(reinterpret_cast<const char *>(bytes.data()), bytes.size()));
+    };
+    if (v == 3) qToLittleEndian<quint32>(3u << 30, raw.end() - 4);
+    else std::fill(raw.end() - 3, raw.end(), char(128));
+    QVERIFY(writeSample());
+    QVERIFY(importSpzToPly(source, target).success);
+    std::fill(raw.end() - (v == 3 ? 4 : 3), raw.end(), char(255));
+    QVERIFY(writeSample());
+    QVERIFY(save(target, "old"));
+    const auto r = importSpzToPly(source, target);
+    QVERIFY(!r.success && !r.cancelled && !r.error.isEmpty());
+    QCOMPARE(read(target), QByteArray("old"));
+  }
+}
+
+void ModelExportTests::spzImportGuardsReservedBytesAndSourceChanges() {
+  QTemporaryDir dir;
+  ModelExportOptions o;
+  o.sourcePath = dir.filePath("source.ply");
+  o.destinationPath = dir.filePath("model.spz");
+  o.format = ModelExportFormat::Spz;
+  const auto target = dir.filePath("old.ply");
+  QVERIFY(save(o.sourcePath, gaussianPly()));
+  QVERIFY(save(target, "old"));
+  for (int v : {3, 4}) {
+    o.spzVersion = v;
+    QVERIFY(exportModelFile(o).success);
+    const auto valid = read(o.destinationPath);
+    bool changed = false;
+    const auto r = importSpzToPly(o.destinationPath, target, [&](int stage) {
+      if (stage == 99) changed = save(o.destinationPath, valid + 'x');
+      return false;
+    });
+    QVERIFY(changed);
+    QVERIFY(!r.success && !r.cancelled && !r.error.isEmpty());
+    QCOMPARE(read(target), QByteArray("old"));
+    if (v == 4) for (int i : {20, 31}) {
+      auto invalid = valid;
+      invalid[i] = 1;
+      QVERIFY(save(o.destinationPath, invalid));
+      QVERIFY(!importSpzToPly(o.destinationPath, target).success);
+      QCOMPARE(read(target), QByteArray("old"));
+    }
+  }
+}
+
+void ModelExportTests::spzDegreeFourMatchesCartesianBasis() {
+  // Check one-way direction changes. Two identical wrong signs cancel in a round trip.
+  const auto rdf = cartesianSh({0.36, 0.48, 0.8});
+  const auto rub = cartesianSh({0.36, -0.48, -0.8});
+  const auto c = spz::coordinateConverter(spz::CoordinateSystem::RDF, spz::CoordinateSystem::RUB, 4);
+  for (int k = 0; k < 24; ++k) {
+    QVERIFY(std::abs(rub[k+1]) > 1e-6);
+    QVERIFY2(std::abs(rub[k+1] * c.flipSh[k] - rdf[k+1]) < 1e-12, qPrintable(QString::number(k)));
+  }
+}
+
+void ModelExportTests::spzNeverPublishesUnreadableRepetitiveModel() {
+  QTemporaryDir dir;
+  ModelExportOptions o;
+  o.format = ModelExportFormat::Spz;
+  o.sourcePath = dir.filePath("same.ply");
+  o.destinationPath = dir.filePath("same.spz");
+  auto source = gaussianPly(0);
+  source.truncate(source.indexOf("end_header\n") + qsizetype(sizeof("end_header\n") - 1));
+  source.replace("vertex 3\n", "vertex 32768\n");
+  source += QByteArray("1 2 3 0 0 0 1 -3 -3 -3 1 0 0 0\n").repeated(32768);
+  QVERIFY(save(o.sourcePath, source));
+  for (int version : {3, 4}) {
+    o.spzVersion = version;
+    QVERIFY(save(o.destinationPath, "old"));
+    const auto result = exportModelFile(o);
+    // Exact compressed length can differ by codec build. v3 must always round-trip.
+    if (!result.success) {
+      QCOMPARE(version, 4);
+      QVERIFY(!result.cancelled && result.error.contains("v3"));
+      QCOMPARE(read(o.destinationPath), QByteArray("old"));
+      continue;
+    }
+    const auto decoded = dir.filePath("decoded.ply");
+    QVERIFY(importSpzToPly(o.destinationPath, decoded).success);
+    QVERIFY(read(decoded).contains("element vertex 32768\n"));
   }
 }
 

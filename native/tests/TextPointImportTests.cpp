@@ -54,5 +54,23 @@ int main(int argc,char **argv){
   if(!ok(!invalid.stage&&invalid.error.contains("1102")&&dirs()==before,"late malformed coordinate reports original line, no partial work"))return 2;
   if(!put(p,"X,Y,Z\n1,inf,3\n"))return 2;v=inspect(p);
   if(!ok(!mappingError(v,v.suggested).isEmpty(),"nonfinite required coordinate not converted to zero"))return 2;
+  const auto working=[&](const QByteArray &heading,int remap=-1){
+    if(!put(p,heading+"\n3000,1000,2000,42\n"))return QByteArray{};
+    const auto preview=inspect(p);auto mapping=preview.suggested;
+    if(remap>=0)mapping.col[0]=remap;
+    const auto converted=convert(preview,mapping,root.path());
+    QFile file(converted.path);
+    return converted.stage&&file.open(QIODevice::ReadOnly)?file.readAll():QByteArray{};
+  };
+  const auto millimetres=working("Z[mm],X (mm),Y[mm],id");
+  if(!ok(millimetres.contains("\ncomment unit mm\n")&&
+      value(millimetres.right(24),0)==1000.&&value(millimetres.right(24),16)==3000.,
+      "explicit units on mapped axes survive without rescaling source numbers"))return 2;
+  if(!ok(working("Height(cm),Easting[cm],Northing[cm],id").contains("\ncomment unit cm\n")&&
+         working("Z[m],X[m],Y[m],id").contains("\ncomment unit m\n"),"metre and centimetre declarations"))return 2;
+  for(const auto &bytes:{working("Z[m],X[mm],Y[m],id"),working("Z[mm],X[mm],Y,id"),
+          working("Z[mm],X[mm],Y[mm],id",3),working("Z,X,Y,id"),working("Z[ft],X[ft],Y[ft],id"),
+          working("Z[mm],X[m][mm],Y[mm],id"),working("# Z[mm],X[mm],Y[mm],id")})
+    if(!ok(!bytes.isEmpty()&&!bytes.contains("comment unit "),"ambiguous or unlabelled columns stay uncalibrated"))return 2;
   std::puts("TEXT_POINT_FIELDS_PASS");return 0;
 }

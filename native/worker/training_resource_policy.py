@@ -154,7 +154,7 @@ def _estimate(model, backend, clone_count, split_count):
             any(len(groups[name]["params"]) != 1 for name in _GROUP_NAMES)):
         raise ValueError("Unknown Gaussian optimizer layout")
     xyz_shape, _, _ = _tensor_metadata(groups["xyz"]["params"][0])
-    if len(xyz_shape) != 2 or xyz_shape[1] != 3:
+    if len(xyz_shape) != 2 or xyz_shape[0] <= 0 or xyz_shape[1] != 3:
         raise ValueError("Invalid Gaussian positions")
     points = xyz_shape[0]
     if clone_count is None and split_count is None:
@@ -185,7 +185,11 @@ def _estimate(model, backend, clone_count, split_count):
             state = optimizer.state.get(parameter, {})
         except TypeError:  # Portable, name-indexed NumPy snapshots.
             state = optimizer.state.get(name, {})
-        if "exp_avg" in state and "exp_avg_sq" in state:
+        if "exp_avg" in state or "exp_avg_sq" in state:
+            # Only a wholly uninitialized pair can take the lazy Adam path.
+            for field in ("exp_avg", "exp_avg_sq"):
+                if field not in state or tuple(state[field].shape) != shape:
+                    raise ValueError("Adam moment shape disagrees with its parameter")
             for value in state.values():
                 if hasattr(value, "shape"):
                     state_shape, state_size, state_itemsize = _tensor_metadata(value)
@@ -202,6 +206,9 @@ def _estimate(model, backend, clone_count, split_count):
             shape, size, itemsize = _tensor_metadata(tensor)
             if not shape or shape[0] != points:
                 raise ValueError("Density statistic row counts disagree")
+            # (N, 1) / (N,) would allocate N*N values before candidate checks.
+            if name in ("xyz_gradient_accum", "denom") and shape != (points, 1):
+                raise ValueError("Density ratios require one column per point")
             statistic_bytes += size
             largest_element = max(largest_element, itemsize)
     # Opt-in quality adapters expose their real per-row buffers. Old models

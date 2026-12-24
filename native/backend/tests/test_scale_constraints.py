@@ -222,6 +222,14 @@ class ScaleConstraintsTests(unittest.TestCase):
             with self.subTest(row=row), self.assertRaises(solver.ScaleConstraintError):
                 solver.solve_scale_constraints(data, request(data, [row]))
 
+    def test_metric_conversion_refuses_nonzero_distances_and_coordinates_rounded_to_zero(self):
+        data = dataset()
+        for row in (distance(reference_distance=5e-324, reference_unit="mm"),
+                    control("tiny", [0, 0, 0], [5e-324, 0, 0], reference_unit="mm")):
+            with self.assertRaises(solver.ScaleConstraintError) as raised:
+                solver.canonical_request(request(data, [row]))
+            self.assertEqual(raised.exception.code, "scale_constraints_numeric_range")
+
     def test_cancellation_during_a_control_pair_solve_leaves_inputs_unchanged(self):
         data = dataset()
         rows = [control("p" + str(index), [float(index), float(index % 3), 1.],
@@ -282,6 +290,44 @@ class ScaleConstraintsTests(unittest.TestCase):
         with self.assertRaises(solver.ScaleConstraintError) as raised:
             solver.solve_scale_constraints(data, request(data, [complete]))
         self.assertEqual(raised.exception.code, "scale_constraints_no_fit_constraints")
+
+    def test_partial_check_set_cannot_hide_failed_independent_pair_or_invent_failure(self):
+        data = dataset()
+        def held(identifier, x, reference):
+            return control(identifier, [x, 1., 0.], [reference, 0., 0.], role="check",
+                independent_of_fit=True, tolerance_m=0.,
+                provenance={"source": "synthetic-check", "measurement_id": identifier})
+        rows = [distance(), held("a", 0., 0.), held("b", 4., 2.), held("c", 8., 8.)]
+        rows[-1].pop("provenance")
+        before = solver.solve_scale_constraints(data, request(data, rows[:-1]))
+        result = solver.solve_scale_constraints(data, request(data, rows))
+        self.assertEqual(result["source_to_metric"], before["source_to_metric"])
+        self.assertEqual(result["fit"], before["fit"])
+        self.assertEqual(result["independent_checks"]["status"], "fail")
+        self.assertEqual([r["status"] for r in result["independent_checks"]["per_constraint"]],
+                         ["fail", "fail", "unverified"])
+        rows[2]["reference_xyz"][0] = 1.
+        self.assertEqual(solver.solve_scale_constraints(data, request(data, rows))
+                         ["independent_checks"]["status"], "unverified")
+
+    def test_exact_scale_only_geometry_and_provenance_in_numeric_replay(self):
+        data = dataset()
+        row = distance("check", source_b=[0., 4., 0.], role="check", independent_of_fit=True, tolerance_m=0.,
+                       provenance={"source": "synthetic", "measurement_id": "B", "residual_m": 1.})
+        value = request(data, [distance(), row])
+        for path, replacement in ((("fit", "fit_tolerance_m"), False), (("fit", "fit_tolerance_m"), 10 ** 1000),
+                (("source_to_metric", "t", 0), 1.), (("source_to_metric", "inverse", "R", 0, 1), 1e-16),
+                (("independent_checks", "per_constraint", 0, "provenance", "residual_m"), 1. + 1e-15)):
+            with self.subTest(path=path):
+                result = solver.solve_scale_constraints(data, value)
+                parent = result
+                for part in path[:-1]:
+                    parent = parent[part]
+                parent[path[-1]] = replacement
+                result["solution_sha256"] = solver.solution_sha256(result)
+                with self.assertRaises(solver.ScaleConstraintError) as raised:
+                    solver.validate_scale_solution(data, value, result)
+                self.assertEqual(raised.exception.code, "scale_constraints_solution_mismatch")
 
     def test_solution_json_roundtrip_and_provenance_are_replayable_not_uncertainty_estimates(self):
         data = dataset()

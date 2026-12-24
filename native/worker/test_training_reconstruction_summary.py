@@ -132,6 +132,89 @@ class ReconstructionSummaryTests(unittest.TestCase):
             self.assertTrue(invalid["blocked"])
             self.assertEqual(invalid["decision"], "invalid_source")
 
+    def test_legacy_seed_compares_every_xyz_rgb_and_preserves_the_existing_ply(self):
+        import hashlib
+        import numpy as np
+        from plyfile import PlyData, PlyElement
+        from native.worker.training_reconstruction_summary import summarize_reconstruction
+        with tempfile.TemporaryDirectory() as tmp:
+            dataset = Path(tmp)
+            (dataset / "images").mkdir()
+            for i in range(3):
+                (dataset / "images" / ("frame%d.png" % i)).write_bytes(b"header")
+            model = dataset / "sparse/0"
+            binary_model(model)
+            ply = model / "points3D.ply"
+            v = np.zeros(100, dtype=[(k, "f4") for k in ("x", "y", "z", "nx", "ny", "nz")] +
+                         [(k, "u1") for k in ("red", "green", "blue")])
+            v["x"] = np.arange(100) * .01
+            v["z"], v["red"], v["green"], v["blue"] = 1, 100, 120, 140
+            for field in (None, "x", "green"):
+                with self.subTest(field=field):
+                    candidate = v.copy()
+                    if field:
+                        candidate[field][-1] += 1
+                    PlyData([PlyElement.describe(candidate, "vertex")]).write(str(ply))
+                    before = ply.read_bytes()
+                    report = summarize_reconstruction(dataset)
+                    self.assertEqual(report["blocked"], bool(field))
+                    self.assertEqual(report["decision"], "legacy_seed_conflict" if field else "reuse")
+                    self.assertEqual(report["legacySeed"]["sha256"][ply.name], hashlib.sha256(before).hexdigest())
+                    self.assertEqual(ply.read_bytes(), before)
+                    self.assertFalse(report["effectiveRunColmap"])
+
+    def test_legacy_seed_does_not_mix_standalone_binary_points_with_text_cameras(self):
+        from native.worker.training_reconstruction_summary import summarize_reconstruction
+        with tempfile.TemporaryDirectory() as tmp:
+            dataset = Path(tmp)
+            (dataset / "images").mkdir()
+            for i in range(3):
+                (dataset / "images" / ("frame%d.png" % i)).write_bytes(b"header")
+            model = dataset / "sparse/0"
+            binary_model(model)
+            (model / "cameras.bin").unlink()
+            (model / "images.bin").unlink()
+            (model / "cameras.txt").write_text("1 PINHOLE 24 16 20 20 12 8\n")
+            (model / "images.txt").write_text("".join(
+                "%d 1 0 0 0 %d 0 0 1 frame%d.png\n\n" % (i + 1, -2*i, i) for i in range(3)))
+            (model / "points3D.txt").write_text("".join(
+                "%d %f 0 2 100 120 140 .5 1 %d 2 %d\n" % (i + 1, i * .02, i, i) for i in range(100)))
+            self.assertEqual(summarize_reconstruction(dataset)["decision"], "legacy_seed_conflict")
+            self.assertFalse((model / "points3D.ply").exists())
+            (model / "points3D.bin").unlink()
+            self.assertEqual(summarize_reconstruction(dataset)["decision"], "reuse")
+
+    def test_legacy_seed_blocks_before_repair_and_output_replacement_for_both_trainers(self):
+        from native.backend import compute
+        from unittest import mock
+        for backend in ("3dgs", "2dgs"):
+            with self.subTest(backend=backend), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                dataset = root / "dataset"
+                (dataset / "images").mkdir(parents=True)
+                for i in range(3):
+                    (dataset / "images" / ("frame%d.png" % i)).write_bytes(b"header")
+                model = dataset / "sparse/0"
+                binary_model(model)
+                ply = model / "points3D.ply"
+                ply.write_bytes(b"unverified")
+                out = root / "output/scene"
+                out.mkdir(parents=True)
+                (out / "training_backend.json").write_text(json.dumps({"backend": backend}))
+                (out / "old").write_bytes(b"preserve")
+                job = dict(id="probe", backend=backend, scene="scene", output_scene="scene",
+                           dataset_path=str(dataset), log=[])
+                with mock.patch.multiple(compute, OUTPUT_DIR=out.parent, persist_train_job=lambda *_: None,
+                        ensure_training_environment=lambda *_: dict(python="test", two_dgs_dir="test", colmap="test")), \
+                        mock.patch.object(compute, "run_colmap_convert") as convert, \
+                        mock.patch.object(compute, "run_logged") as train:
+                    compute.run_training_job(job, False, "quick", True)
+                self.assertIn("legacy_seed_conflict", job.get("error", ""))
+                convert.assert_not_called()
+                train.assert_not_called()
+                self.assertEqual((out / "old").read_bytes(), b"preserve")
+                self.assertEqual(ply.read_bytes(), b"unverified")
+
     def test_ply_only_sparse_points_do_not_fake_an_assessable_model_or_wrong_source_files(self):
         from native.worker.training_reconstruction_summary import summarize_reconstruction
         with tempfile.TemporaryDirectory() as temporary:
@@ -149,7 +232,9 @@ class ReconstructionSummaryTests(unittest.TestCase):
             self.assertTrue(report["pointFile"].endswith("points3D.ply"))
             self.assertEqual(report["registeredImages"], 3)
             self.assertFalse(report["usable"])
-            self.assertEqual(report["decision"], "repair_required")
+            self.assertEqual(report["decision"], "legacy_seed_conflict")
+            self.assertTrue(report["blocked"])
+            self.assertFalse(report["effectiveRunColmap"])
 
     def test_text_models_and_user_requested_rerun_report_the_selected_camera_source(self):
         from native.worker.training_reconstruction_summary import summarize_reconstruction

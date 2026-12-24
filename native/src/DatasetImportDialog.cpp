@@ -292,6 +292,8 @@ DatasetImportDialog::DatasetImportDialog(const QString &initialDirectory,
       {QStringLiteral("colmap"), AppLanguage::source("COLMAP text / bin 相机")},
       {QStringLiteral("generic_json"), AppLanguage::source("GSW 通用相机 JSON")},
       {QStringLiteral("research_json"), AppLanguage::source("研究 JSON 适配器")},
+      {QStringLiteral("metashape_xml"), AppLanguage::source("Metashape XML · 内部坐标（试验）")},
+      {QStringLiteral("metashape_xml_local"), AppLanguage::source("Metashape XML · 局部坐标（试验）")},
       {QStringLiteral("trajectory_dataset"), AppLanguage::source("轨迹与相机清单（TUM / CSV / JSON）")}};
   for (const auto &adapter : adapters) {
     mCameraAdapter->addItem(QString(), adapter.first);
@@ -312,6 +314,10 @@ DatasetImportDialog::DatasetImportDialog(const QString &initialDirectory,
   cameraRow(AppLanguage::source("相机数据来源"), sourceRow);
   connect(sourceFile, &QPushButton::clicked, this, [this] { chooseCameraSource(false); });
   connect(sourceDirectory, &QPushButton::clicked, this, [this] { chooseCameraSource(true); });
+  connect(mCameraAdapter, &QComboBox::currentIndexChanged, this, [this, sourceDirectory] {
+    sourceDirectory->setEnabled(!mCameraAdapter->currentData().toString().startsWith(QStringLiteral("metashape_xml")));
+    refreshSummary();
+  });
 
   mCameraUnit = new QComboBox(mCameraPanel);
   mCameraUnit->setObjectName(QStringLiteral("datasetImportSourceUnit"));
@@ -555,7 +561,9 @@ void DatasetImportDialog::chooseCameraSource(bool directory) {
   const QString path = directory
       ? QFileDialog::getExistingDirectory(this, QCoreApplication::translate("Workbench", "选择相机数据目录"), mInitialDirectory)
       : QFileDialog::getOpenFileName(this, QCoreApplication::translate("Workbench", "选择相机数据文件"), mInitialDirectory,
-                                    QCoreApplication::translate("Workbench", "相机 JSON (*.json);;所有文件 (*)"));
+                                    mCameraAdapter->currentData().toString().startsWith(QStringLiteral("metashape_xml"))
+                                        ? QCoreApplication::translate("Workbench", "Metashape 相机 XML (*.xml *.XML)")
+                                        : QCoreApplication::translate("Workbench", "相机 JSON (*.json);;所有文件 (*)"));
   if (path.isEmpty()) return;
   mCameraSource->setText(QDir::toNativeSeparators(path));
   mInitialDirectory = directory ? path : QFileInfo(path).absolutePath();
@@ -690,7 +698,13 @@ void DatasetImportDialog::appendSourcePaths(const QStringList &paths) {
 
 void DatasetImportDialog::refreshSummary() {
   if (mInputMode && mInputMode->currentData().toString() == QStringLiteral("locked")) {
-    mSummary->setText(QCoreApplication::translate("Workbench", "将由共享相机适配器验证并托管图像、相机、划分和尺度记录；锁定模式不运行 COLMAP，测试图不会加入训练。"));
+    const auto adapter = mCameraAdapter->currentData().toString();
+    if (adapter == QStringLiteral("metashape_xml"))
+      mSummary->setText(QCoreApplication::translate("Workbench", "仅限 XML 2.0.0 和明确零畸变的针孔相机。请在 images/ 下按标签放置已去畸变的图像。保留块内部坐标，未指定划分时全部用于训练，尺度未知。"));
+    else if (adapter == QStringLiteral("metashape_xml_local"))
+      mSummary->setText(QCoreApplication::translate("Workbench", "仅限 XML 2.0.0 和明确零畸变的针孔相机。请在 images/ 下按标签放置已去畸变的图像。应用一次块变换，未指定划分时全部用于训练，尺度未知。"));
+    else
+      mSummary->setText(QCoreApplication::translate("Workbench", "将由共享相机适配器验证并托管图像、相机、划分和尺度记录；锁定模式不运行 COLMAP，测试图不会加入训练。"));
     mImportButton->setEnabled(!mCameraSource->text().trimmed().isEmpty() && !mSceneName->text().trimmed().isEmpty());
     return;
   }

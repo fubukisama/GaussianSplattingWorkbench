@@ -35,6 +35,68 @@ def model_fixture(backend="3dgs", count=10, dtype=np.float32,
 
 
 class GrowthAdmissionTests(unittest.TestCase):
+    def test_inconsistent_allocator_counters_cannot_fund_growth(self):
+        from native.worker.training_runtime import observed_memory
+        # The device itself reports exactly the 512 MiB reserve. Nothing fits
+        # unless conflicting allocator statistics are credited as spare bytes.
+        for backend in ("3dgs", "2dgs"):
+            for reserved, allocated in ((300 * MIB, 250 * MIB), (2 * GIB, 0), (600 * MIB, 0),
+                                        (300 * MIB, -1), (300 * MIB, True)):
+                with self.subTest(backend=backend, reserved=reserved, allocated=allocated):
+                    cuda = SimpleNamespace(mem_get_info=lambda: (512 * MIB, GIB), memory_stats=lambda: {
+                        "allocated_bytes.all.current": allocated, "reserved_bytes.all.current": reserved,
+                        "active_bytes.all.current": 100 * MIB, "inactive_split_bytes.all.current": 0})
+                    observation = observed_memory(SimpleNamespace(cuda=cuda))
+                    result = GrowthAdmission(lambda: observation).evaluate(model_fixture(backend), backend)
+                    self.assertFalse(result.allowed)
+                    self.assertEqual(result.allocator_observation_status, "invalid")
+                    self.assertEqual(result.cache_credit_bytes, 0)
+                    self.assertEqual(result.reason, "vram_pressure")
+                    self.assertTrue(result.observation_valid)
+
+    def test_empty_or_malformed_layout_never_claims_an_estimate(self):
+        for backend in ("3dgs", "2dgs"):
+            malformed = {}
+            malformed["no_rows"] = model_fixture(backend, 0)
+            for key in ("exp_avg", "exp_avg_sq"):
+                model = model_fixture(backend)
+                model.optimizer.state["f_rest"][key] = np.zeros((1,), np.float32)
+                malformed["short_" + key] = model
+            model = model_fixture(backend)
+            del model.optimizer.state["xyz"]["exp_avg"]
+            malformed["partial_moments"] = model
+            for label, model in malformed.items():
+                with self.subTest(backend=backend, case=label):
+                    decision = GrowthAdmission(lambda: (GIB, 2 * GIB)).evaluate(model, backend)
+                    self.assertEqual(decision.reason, "estimate_unavailable")
+                    self.assertFalse(decision.allowed)
+                    self.assertTrue(decision.observation_valid)
+
+    def test_statistic_layout_is_checked_before_broadcasting(self):
+        from contextlib import nullcontext
+        from native.worker.training_resource_policy import admit_densification, normalize_growth
+        for backend in ("3dgs", "2dgs"):
+            with self.subTest(backend=backend):
+                operations = []
+
+                class RatioSpy(np.ndarray):
+                    def __truediv__(self, other):
+                        operations.append(np.broadcast_shapes(self.shape, other.shape))
+                        raise AssertionError("refuse a quadratic intermediate")
+
+                model = model_fixture(backend)
+                model.percent_dense = .01
+                model.xyz_gradient_accum = model.xyz_gradient_accum.view(RatioSpy)
+                model.denom = np.ones(10, np.float32)
+                events = []
+                allowed = admit_densification(SimpleNamespace(no_grad=nullcontext), model, backend,
+                    .1, 1., GrowthAdmission(lambda: (GIB, 2 * GIB)), lambda _, item: events.append(item), 1)
+                self.assertFalse(allowed)
+                self.assertEqual(operations, [])
+                event = normalize_growth(events[0])
+                self.assertEqual(event["reason"], "estimate_unavailable")
+                self.assertFalse(event["candidate_counts_known"])
+
     def test_cuda_oom_is_not_relabelled_as_probe_or_estimate_failure(self):
         external_oom = type('OutOfMemoryError', (RuntimeError,), {'__module__': 'torch.cuda'})
         for error in (external_oom('controlled external CUDA OOM; no allocation'),

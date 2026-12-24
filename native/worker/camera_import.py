@@ -10,9 +10,14 @@ import hashlib
 import json
 import os
 from pathlib import Path, PurePosixPath
+import re
 import stat
 import sys
 import threading
+import unicodedata
+
+
+_XML_ADAPTERS = ("metashape_xml", "metashape_xml_local")
 
 
 class _InputCancellation:
@@ -103,6 +108,40 @@ def _reference(root, relative):
     return target
 
 
+_DEVICE = re.compile(r"(?:CON|PRN|AUX|NUL|CLOCK\$|CONIN\$|CONOUT\$|COM[1-9¹²³]|LPT[1-9¹²³])(?:\.|$)", re.I)
+_SPECIAL = re.compile(r'[<>:"|?*\\\x00-\x1f]')
+
+
+def _portable_key(part):
+    # Match PortableProject's NFC + simple case folding. Full case folding
+    # would also collapse otherwise distinct names such as Straße and STRASSE.
+    part = unicodedata.normalize("NFC", part)
+    folded = part.casefold()
+    if len(folded) == len(part):
+        return folded
+    return "".join(c.casefold() if len(c.casefold()) == 1 else
+                   c.lower() if len(c.lower()) == 1 else c for c in part)
+
+
+def _claim_output(directory, relative, error_code):
+    """Reserve one managed file, comparing sibling names without rewriting them."""
+    from native.backend.camera_dataset import CameraDatasetError
+    parts = relative.split("/")
+    for index, part in enumerate(parts):
+        if (not part or part.endswith((" ", ".")) or _SPECIAL.search(part) or _DEVICE.match(part)):
+            raise CameraDatasetError(error_code, relative)
+        key = _portable_key(part)
+        leaf = index == len(parts) - 1
+        if key in directory:
+            spelling, children = directory[key]
+            if leaf or children is None or spelling != part:
+                raise CameraDatasetError(error_code, relative)
+        else:
+            children = None if leaf else {}
+            directory[key] = (part, children)
+        directory = children
+
+
 def _output(root, relative):
     path = _reference(root, relative)
     current = root
@@ -140,11 +179,23 @@ def validate_camera_input(config):
         raise ValueError("cameraInput must be a nonempty object")
     if value.get("posePolicy", "locked") != "locked":
         raise ValueError("Fixed-camera import requires posePolicy=locked; no SfM fallback is available")
-    if value.get("adapter", "auto") not in ("auto", "blender_transforms", "colmap", "generic_json", "research_json", "trajectory_dataset"):
+    adapter = value.get("adapter", "auto")
+    if adapter not in ("auto", "blender_transforms", "colmap", "generic_json", "research_json", "trajectory_dataset") + _XML_ADAPTERS:
         raise ValueError("Unsupported fixed-camera input adapter")
     source = Path(str(value.get("sourcePath") or ""))
     if not source.is_absolute() or not source.exists() or not (source.is_file() or source.is_dir()):
         raise ValueError("Fixed-camera sourcePath must be an existing absolute file or directory")
+    if adapter in _XML_ADAPTERS:
+        if not source.is_file() or source.suffix.lower() != ".xml":
+            raise ValueError("camera_metashape_xml_file_required")
+        if set(value) - {"adapter", "sourcePath", "posePolicy", "normalization", "initialization",
+                         "scale", "splitByPath"}:
+            raise ValueError("camera_metashape_unsupported: cameraInput")
+    if "splitByPath" in value:
+        splits = value["splitByPath"]
+        if (adapter not in ("colmap",) + _XML_ADAPTERS or not isinstance(splits, dict) or not splits
+                or any(split not in ("train", "val", "test") for split in splits.values())):
+            raise ValueError("camera_invalid_split")
     final = (Path(config["datasetRoot"]) / config["scene"]).resolve()
     try:
         source.resolve().relative_to(final)
@@ -195,13 +246,28 @@ class CameraImportService:
                               "image_count": 0, "error": ""}
         try:
             selected = self.camera_input
-            source = Path(selected["sourcePath"]).resolve()
+            # Preserve the selected path until the trajectory reader has
+            # checked the manifest and its root for reparse points.
+            source = Path(selected["sourcePath"])
             adapter = selected.get("adapter", "auto")
             options = {name: copy.deepcopy(selected[name]) for name in ("scale", "normalization", "initialization")
                        if name in selected}
             options["pose_policy"] = "locked"
-            dataset = camera_dataset.load_camera_dataset(source, adapter=adapter, options=options,
-                                                         cancelled=self._cancel)
+            if "splitByPath" in selected:
+                options["split_by_path"] = selected["splitByPath"]
+            # Import-only dispatch. The canonical reader and training source
+            # fingerprints remain identical for existing jobs.
+            if adapter in _XML_ADAPTERS:
+                from native.worker.metashape_xml import load_export
+                dataset = load_export(source, adapter, options, self._cancel)
+            else:
+                dataset = camera_dataset.load_camera_dataset(source, adapter=adapter, options=options,
+                                                             cancelled=self._cancel)
+            if "splitByPath" in selected:
+                actual = {view["image_path"]: view["split"] for view in dataset["views"]}
+                if actual != selected["splitByPath"]:
+                    raise camera_dataset.CameraDatasetError("camera_split_membership_mismatch")
+            source = source.resolve()
             source_root = camera_dataset.camera_dataset_root(source, adapter=adapter)
             destination = self.DATASETS_DIR / request["scene"]
             if destination.exists() or _reparse(destination):
@@ -209,12 +275,28 @@ class CameraImportService:
             if destination.parent.resolve() != self.DATASETS_DIR.resolve():
                 raise ValueError("Fixed-camera import staging leaves the managed dataset root")
             destination.mkdir()
+            metadata = (camera_dataset.MANIFEST_NAME, "camera_dataset_info.json",
+                        "source/metadata_manifest.json", ".gsw-name.json")
+            path_error = ("trajectory_invalid_path" if dataset["source"].get("adapter") == "trajectory_dataset"
+                          else "camera_invalid_output_path")
+            paths = {}
+            for name in metadata:
+                _claim_output(paths, name, path_error)
+
+            def output(relative):
+                _claim_output(paths, relative, path_error)
+                return _output(destination, relative)
+
             records, copied = [], set()
+            final = (self.DATASETS_DIR / self.config["scene"]).resolve()
             self._update(stage="copying_images", total_files=len(dataset["views"]))
             for view in dataset["views"]:
                 relative = view["image_path"]
                 source_image = _reference(source_root, relative)
-                target = _output(destination, relative)
+                # The source can be an XML above a dataset root named images.
+                if adapter in _XML_ADAPTERS and final in source_image.resolve().parents:
+                    raise camera_dataset.CameraDatasetError("camera_invalid_output_path")
+                target = output(relative)
                 byte_size = _copy_verified(source_image, target, view["sha256"], self._cancel)
                 copied.add(relative)
                 records.append({"kind": "image", "viewId": view["view_id"], "split": view["split"],
@@ -228,7 +310,7 @@ class CameraImportService:
                 relative = initialization["path"]
                 if relative in copied:
                     raise ValueError("Initialization path conflicts with an image path")
-                _copy_verified(_reference(source_root, relative), _output(destination, relative),
+                _copy_verified(_reference(source_root, relative), output(relative),
                                initialization["sha256"], self._cancel)
                 copied.add(relative)
             # Reimporting a fitted version requires its replayable ancestry,
@@ -237,7 +319,7 @@ class CameraImportService:
                 relative = record["path"]
                 if relative in copied:
                     raise ValueError("Scale ancestry path conflicts with an image or initialization")
-                _copy_verified(_reference(source_root, relative), _output(destination, relative),
+                _copy_verified(_reference(source_root, relative), output(relative),
                                record["sha256"], self._cancel)
                 copied.add(relative)
             from native.backend.initialization import initialization_reference_records
@@ -247,7 +329,7 @@ class CameraImportService:
                     if camera_dataset._hash(_output(destination, relative), self._cancel) != record["sha256"]:
                         raise ValueError("Conflicting initialization reference")
                     continue
-                _copy_verified(_reference(source_root, relative), _output(destination, relative),
+                _copy_verified(_reference(source_root, relative), output(relative),
                                record["sha256"], self._cancel)
                 copied.add(relative)
             # Archive calibration bytes separately from the canonical manifest.
@@ -256,17 +338,34 @@ class CameraImportService:
             selected_relative = source.relative_to(source_root).as_posix() if source.is_file() else None
             if source.is_file() and not any(record.get("path") == selected_relative for record in source_files):
                 source_files.append({"path": selected_relative,
-                                     "sha256": hashlib.sha256(source.read_bytes()).hexdigest()})
+                                     "sha256": camera_dataset._hash(source, self._cancel)})
             calibration_records = []
+            # A managed copy keeps the original relative paths in its identity,
+            # but the actual calibration bytes live under source/camera_input.
+            # Prefer a present input (even if stale: a mismatch must fail).
+            managed_exchange = (dataset["source"].get("adapter") in ("colmap",) + _XML_ADAPTERS
+                                and adapter in ("auto", "generic_json")
+                                and (source.is_dir() or source.name == camera_dataset.MANIFEST_NAME)
+                                and (source_root / camera_dataset.MANIFEST_NAME).is_file())
             for record in source_files:
                 relative = record["path"]
                 source_file = _reference(source_root, relative)
                 archived = "source/camera_input/" + relative
-                _copy_verified(source_file, _output(destination, archived), record["sha256"], self._cancel)
+                if managed_exchange:
+                    try:
+                        source_file.lstat()
+                    except FileNotFoundError:
+                        source_file = _reference(source_root, archived)
+                _copy_verified(source_file, output(archived), record["sha256"], self._cancel)
                 calibration_records.append(dict(record, archivePath=archived))
             # Re-read the copied images/point cloud using the same protocol and
             # verify exact semantic identity before publishing the transaction.
             verified = camera_dataset.validate_camera_dataset(dataset, destination, cancelled=self._cancel)
+            # Also catch aliases resolved only by the host filesystem before
+            # publishing any metadata (including the worker's display name).
+            for name in metadata:
+                if (destination / name).exists():
+                    raise camera_dataset.CameraDatasetError(path_error, name)
             camera_dataset.write_camera_dataset(verified, destination / camera_dataset.MANIFEST_NAME)
             info = camera_dataset_info(verified)
             camera_dataset.write_camera_dataset(info, destination / "camera_dataset_info.json")

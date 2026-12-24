@@ -1,10 +1,13 @@
 #include "WorkspaceDocument.h"
 #include "ExternalBackupStore.h"
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QJsonDocument>
 #include <QTemporaryDir>
-#include <QtTest>
+#include <QTest>
+#include <QCoreApplication>
+#include <QDateTime>
 using gsw::WorkspaceDocument;
 namespace {
 bool put(const QString &path,const QByteArray &bytes) {
@@ -12,11 +15,189 @@ bool put(const QString &path,const QByteArray &bytes) {
   QFile f(path); return f.open(QIODevice::WriteOnly) && f.write(bytes)==bytes.size();
 }
 QByteArray bytes(const QString &path) {QFile f(path);return f.open(QIODevice::ReadOnly)?f.readAll():QByteArray();}
+QString hash(const QByteArray &b) {
+  return QString::fromLatin1(QCryptographicHash::hash(b,QCryptographicHash::Sha256).toHex());
+}
 const QByteArray ply="ply\nformat ascii 1.0\ncomment TextureFile detail.png\nelement vertex 1\nproperty float x\nproperty float y\nproperty float z\nend_header\n1 2 3\n";
 }
 class PackageObservation : public QObject {
   Q_OBJECT
 private slots:
+  void implicitMeshTextureMovesOnlyWithIndexedUVs() {
+    QTemporaryDir t; QVERIFY(t.isValid()); QDir d(t.path());
+    QVERIFY(d.mkpath("cache")); QVERIFY(d.mkpath("work")); QVERIFY(d.mkpath("external"));
+    qputenv("GSW_UNTITLED_ROOT",d.filePath("cache").toUtf8());
+    const auto pkg=d.filePath("mesh.gsw");
+    const auto path=d.filePath("external/wall.v2.ply");
+    const QByteArray base="ply\nformat ascii 1.0\nelement vertex 3\nproperty float x\nproperty float y\n"
+        "property float z\nelement face 1\nproperty list uchar int vertex_index\n";
+    const QByteArray body="end_header\n0 0 0\n1 0 0\n0 1 0\n3 0 1 2";
+    const QByteArray ppm="P3\n1 1\n255\n0 255 0\n";
+    QVERIFY(put(d.filePath("external/wall.v2.ppm"),ppm));
+    QVERIFY(put(d.filePath("external/other.ppm"),ppm));
+    WorkspaceDocument doc; QString error;
+    QVERIFY(put(path,base+body+"\n"));
+    QVERIFY(doc.createUntitled(d.filePath("work"),"model",&error)); QVERIFY(doc.addScenePath(path,&error));
+    QVERIFY2(doc.save(d.filePath("bare.gsw"),&error),qPrintable(error));
+    QVERIFY(!QFileInfo::exists(QFileInfo(doc.scenePath()).dir().filePath("wall.v2.ppm")));
+    const auto model=base+"property list uchar float texture_uv\n"+body+" 6 0 0 1 0 0 1\n";
+    QVERIFY(put(path,model));
+    WorkspaceDocument textured; QVERIFY(textured.createUntitled(d.filePath("work"),"uv",&error));
+    QVERIFY(textured.addScenePath(path,&error));
+    QVERIFY2(textured.save(pkg,&error),qPrintable(error)); QVERIFY(d.rename("external","offline"));
+    WorkspaceDocument opened; QVERIFY2(opened.load(pkg,&error),qPrintable(error));
+    const auto folder=QFileInfo(opened.scenePath()).dir();
+    QCOMPARE(bytes(opened.scenePath()),model);
+    QCOMPARE(bytes(folder.filePath("wall.v2.ppm")),ppm);
+    QVERIFY(!QFileInfo::exists(folder.filePath("other.ppm")));
+  }
+  void damagedDatasetKeepsLastSave_data() {
+    QTest::addColumn<QString>("damage");
+    QTest::newRow("missing-view") << QStringLiteral("missing");
+    QTest::newRow("same-size-view") << QStringLiteral("changed");
+    QTest::newRow("missing-original") << QStringLiteral("original");
+  }
+  void damagedDatasetKeepsLastSave() {
+    QFETCH(QString,damage);
+    QTemporaryDir t; QVERIFY(t.isValid()); QDir d(t.path());
+    QVERIFY(d.mkpath("cache")); QVERIFY(d.mkpath("work"));
+    qputenv("GSW_UNTITLED_ROOT",d.filePath("cache").toUtf8());
+    const auto dataset=d.filePath(QStringLiteral("外部/撮影"));
+    const auto pkg=d.filePath(QStringLiteral("移動.gsw"));
+    const QString id(64,QLatin1Char('a'));
+    const auto digest=QString::fromLatin1(QCryptographicHash::hash("test",QCryptographicHash::Sha256).toHex());
+    const QJsonObject manifest{{"schema","gsw.camera_dataset/1"},{"pose_policy","locked"},{"data_identity",id},
+        {"views",QJsonArray{QJsonObject{{"image_path","train/a.png"}},QJsonObject{{"image_path","test/a.png"},{"sha256",digest}}}}};
+    const QJsonObject info{{"version",1},{"schema","gsw.camera_dataset/1"},{"metadataPath","camera_dataset.json"},
+                           {"posePolicy","locked"},{"dataIdentity",id},{"blocked",false}};
+    const bool raw=damage=="original";
+    if(raw){
+      const QJsonObject record{{"kind","image"},{"archivePath","source/originals/a.png"},{"byteSize",4}};
+      const QJsonObject media{{"version",1},{"files",QJsonArray{record}}};
+      QVERIFY(put(dataset+"/source/metadata_manifest.json",QJsonDocument(media).toJson()));
+      QVERIFY(put(dataset+"/source/originals/a.png","test"));
+    }else{
+      QVERIFY(put(dataset+"/camera_dataset.json",QJsonDocument(manifest).toJson()));
+      QVERIFY(put(dataset+"/camera_dataset_info.json",QJsonDocument(info).toJson()));
+    }
+    QVERIFY(put(dataset+"/train/a.png","train")); QVERIFY(put(dataset+"/test/a.png","test"));
+    WorkspaceDocument owner; QString error;
+    QVERIFY(owner.createUntitled(d.filePath("work"),"capture",&error));
+    QVERIFY(owner.setDatasetPath(dataset,&error));
+    QVERIFY2(owner.save(pkg,&error),qPrintable(error));
+    const auto before=bytes(pkg), checkpoint=bytes(owner.workingManifestPath());
+    const auto relative=raw?QStringLiteral("/source/originals/a.png"):QStringLiteral("/test/a.png");
+    const auto photo=owner.datasetPath()+relative, offline=d.filePath("offline.png");
+    QVERIFY(QFile::rename(photo,offline));
+    if(damage=="changed")QVERIFY(put(photo,"TEST"));
+    const bool saved=owner.save({},&error);
+    QVERIFY2(!saved,qPrintable(QString("published damaged dataset, replaced previous bytes=%1, views=%2")
+                                .arg(bytes(pkg)!=before).arg(owner.imageCount())));
+    QVERIFY(!error.isEmpty()); QCOMPARE(bytes(pkg),before);
+    QCOMPARE(bytes(owner.workingManifestPath()),checkpoint);
+    WorkspaceDocument copy; QVERIFY2(copy.load(pkg,&error),qPrintable(error));
+    if(!raw){QCOMPARE(copy.imageCount(),2); QCOMPARE(copy.cameraDatasetIdentity(),id);}
+    QCOMPARE(bytes(copy.datasetPath()+relative),QByteArray("test"));
+    if(damage=="changed")QVERIFY(QFile::rename(photo,d.filePath("changed.png")));
+    QVERIFY(QFile::rename(offline,photo));
+    QVERIFY2(owner.save({},&error),qPrintable(error));
+  }
+
+  void linkedFullMipKeepsSidecarAndChecksWidths() {
+    QTemporaryDir t;QVERIFY(t.isValid());QDir d(t.path());
+    QVERIFY(d.mkpath("cache"));QVERIFY(d.mkpath("work"));
+    qputenv("GSW_UNTITLED_ROOT",d.filePath("cache").toUtf8());
+    const auto path=d.filePath("external/scene.v1.ply"), pkg=d.filePath("scene.gsw");
+    const QByteArray model="ply\nformat ascii 1.0\ncomment GSW_QUALITY_REQUIRES_SIDECAR full_mip_fused_v1\n"
+        "element vertex 1\nproperty float x\nproperty float y\nproperty float z\nproperty float opacity\n"
+        "property float scale_0\nproperty float scale_1\nproperty float scale_2\nproperty float rot_0\n"
+        "property float rot_1\nproperty float rot_2\nproperty float rot_3\nproperty float f_dc_0\n"
+        "property float f_dc_1\nproperty float f_dc_2\nend_header\n1 2 3 0 -1 -1 -1 1 0 0 0 0 0 0\n";
+    const QJsonObject widths{{"path","filter/f.npy"},{"sha256",hash("abcd")},{"frame","training"}};
+    const QJsonObject meta{{"schema","gsw.quality_model/1"},{"representation","fused"},{"filter","full_mip"},
+        {"fused_file","scene.v1.ply"},{"fused_sha256",hash(model)},{"filter_widths",widths},
+        {"filter_3d_applied",true},{"raw_source_sha256",hash("raw")},{"plan_hash",hash("plan")},
+        {"filter_2d",QJsonObject{{"variance",.3},{"opacity_compensation",true}}}};
+    const auto quality=QJsonDocument(meta).toJson();
+    QVERIFY(put(path,model));QVERIFY(put(d.filePath("external/scene.v1.quality.json"),quality));
+    QVERIFY(put(d.filePath("external/filter/f.npy"),"abcd"));QVERIFY(put(d.filePath("external/filter/other"),"private"));
+    WorkspaceDocument doc;QString error;
+    QVERIFY(doc.createUntitled(d.filePath("work"),"model",&error));QVERIFY(doc.addScenePath(path,&error));
+    QVERIFY2(doc.save(pkg,&error),qPrintable(error));QVERIFY(d.rename("external","offline"));
+    WorkspaceDocument opened;QVERIFY2(opened.load(pkg,&error),qPrintable(error));
+    const auto folder=QFileInfo(opened.scenePath()).dir();
+    QCOMPARE(bytes(folder.filePath("scene.v1.quality.json")),quality);
+    const auto linked=folder.filePath("filter/f.npy");
+    QCOMPARE(bytes(linked),QByteArray("abcd"));QVERIFY(!QFileInfo::exists(folder.filePath("filter/other")));
+    const auto good=bytes(pkg),checkpoint=bytes(opened.workingManifestPath());
+    QVERIFY(put(linked,"abce"));QVERIFY(!opened.save({},&error));QVERIFY(!error.isEmpty());
+    QCOMPARE(bytes(pkg),good);QCOMPARE(bytes(opened.workingManifestPath()),checkpoint);
+    QVERIFY(put(linked,"abcd"));QVERIFY2(opened.save({},&error),qPrintable(error));
+  }
+
+  void recordedModelDependencies_data() {
+    QTest::addColumn<QString>("file");
+    QTest::newRow("ply") << QStringLiteral("m.ply");
+    QTest::newRow("cameras") << QStringLiteral("m.cameras.json");
+    QTest::newRow("texture") << QStringLiteral("detail.png");
+  }
+  void recordedModelDependencies() {
+    QFETCH(QString,file);
+    QTemporaryDir t;QVERIFY(t.isValid());QDir d(t.path());
+    QVERIFY(d.mkpath("cache"));QVERIFY(d.mkpath("work"));
+    qputenv("GSW_UNTITLED_ROOT",d.filePath("cache").toUtf8());
+    const auto model=d.filePath("model/m.ply"), pkg=d.filePath("model.gsw");
+    const QJsonObject cameras{{"schema","gsw.model_cameras/1"},{"path","m.cameras.json"},{"sha256",hash("{}")}};
+    const QJsonObject texture{{"path","detail.png"},{"sha256",hash("tex")},{"bytes",3}};
+    const QJsonObject scale{{"schema","gsw.coordinate_export/1"},{"ply_sha256",hash(ply)},
+        {"camera_reference",cameras},{"assets",QJsonArray{texture}}};
+    QVERIFY(put(model,ply));QVERIFY(put(d.filePath("model/m.cameras.json"),"{}"));
+    QVERIFY(put(d.filePath("model/m.camera-scale.json"),QJsonDocument(scale).toJson()));
+    QVERIFY(put(d.filePath("model/detail.png"),"tex"));
+    WorkspaceDocument doc;QString error;
+    QVERIFY(doc.createUntitled(d.filePath("work"),"model",&error));QVERIFY(doc.addScenePath(model,&error));
+    QVERIFY2(doc.save(pkg,&error),qPrintable(error));
+    const auto good=bytes(pkg),checkpoint=bytes(doc.workingManifestPath());
+    const auto member=QFileInfo(doc.scenePath()).dir().filePath(file);
+    auto edited=bytes(member);QVERIFY(!edited.isEmpty());
+    const auto original=edited;edited[edited.size()-1]=' ';
+    QVERIFY(put(member,edited));QVERIFY(!doc.save({},&error));QVERIFY(!error.isEmpty());
+    QCOMPARE(bytes(pkg),good);QCOMPARE(bytes(doc.workingManifestPath()),checkpoint);
+    QVERIFY(put(member,original));QVERIFY2(doc.save({},&error),qPrintable(error));
+  }
+
+  void replayRequiresArchivedInitializationReport() {
+    QTemporaryDir t;QVERIFY(t.isValid());QDir d(t.path());
+    QVERIFY(d.mkpath("cache"));QVERIFY(d.mkpath("work"));
+    qputenv("GSW_UNTITLED_ROOT",d.filePath("cache").toUtf8());
+    const auto ds=d.filePath("ds"), pkg=d.filePath("data.gsw");
+    const QString first="source/initialization/inputs/a.json", second="source/scale_constraints/inputs/b.json";
+    const QString report="source/initialization/reports/a.json";
+    QJsonObject manifest{{"schema","gsw.camera_dataset/1"},{"views",QJsonArray{QJsonObject{{"image_path","v.png"}}}}};
+    const auto original=QJsonDocument(manifest).toJson();
+    manifest["initialization_derivation"]=QJsonObject{{"schema","gsw.initialization_derivation/1"},
+        {"input_manifest",QJsonObject{{"path",first},{"sha256",hash(original)}}},
+        {"report_manifest",QJsonObject{{"path",report},{"sha256",hash("{}")}}}};
+    const auto archived=QJsonDocument(manifest).toJson();
+    manifest.remove("initialization_derivation");
+    manifest["scale"]=QJsonObject{{"derivation",QJsonObject{{"schema","gsw.scale_derivation/1"},
+        {"input_manifest",QJsonObject{{"path",second},{"sha256",hash(archived)}}}}}};
+    const QJsonObject info{{"version",1},{"schema","gsw.camera_dataset/1"},{"metadataPath","camera_dataset.json"},
+        {"posePolicy","locked"},{"dataIdentity",hash("dataset")},{"blocked",false}};
+    QVERIFY(put(ds+"/camera_dataset.json",QJsonDocument(manifest).toJson()));
+    QVERIFY(put(ds+"/camera_dataset_info.json",QJsonDocument(info).toJson()));
+    QVERIFY(put(ds+"/v.png","image"));QVERIFY(put(ds+'/'+first,original));
+    QVERIFY(put(ds+'/'+second,archived));QVERIFY(put(ds+'/'+report,"{}"));
+    WorkspaceDocument doc;QString error;
+    QVERIFY(doc.createUntitled(d.filePath("work"),"data",&error));QVERIFY(doc.setDatasetPath(ds,&error));
+    QVERIFY2(doc.save(pkg,&error),qPrintable(error));
+    const auto good=bytes(pkg),checkpoint=bytes(doc.workingManifestPath());
+    const auto path=doc.datasetPath()+'/'+report, offline=d.filePath("held");
+    QVERIFY(QFile::rename(path,offline));QVERIFY(!doc.save({},&error));QVERIFY(!error.isEmpty());
+    QCOMPARE(bytes(pkg),good);QCOMPARE(bytes(doc.workingManifestPath()),checkpoint);
+    QVERIFY(QFile::rename(offline,path));QVERIFY2(doc.save({},&error),qPrintable(error));
+  }
+
   void moveAndReopenWithoutSources() {
     QTemporaryDir t; QVERIFY(t.isValid()); QDir base(t.path());
     for(const QString &p:{"working","desktop","moved","external/dataset/input","external/A","external/B","legacy"}) QVERIFY(base.mkpath(p));

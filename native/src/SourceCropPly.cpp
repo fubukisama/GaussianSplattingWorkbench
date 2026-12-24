@@ -97,9 +97,17 @@ template<class Value> void route(const Layout &h,Partition &b,qint64 i,QByteArra
   m.colorValid=h.rgb&&(h.cvalid<0||v(h.cvalid)==1);
   b.append(i,{v(h.ix),v(h.iy),v(h.iz)},raw,m);
 }
-void copy(QFile &f,QFile &to,const Progress &progress,int pc){
-  require(f.open(QIODevice::ReadOnly),io());QByteArray buf(Block,Qt::Uninitialized);
-  while(!f.atEnd()){poll(progress,pc);auto n=f.read(buf.data(),buf.size());require(n>0&&to.write(buf.constData(),n)==n,io());}
+void copy(QFile &f,QFile &to,qint64 expected,const Progress &progress,int pc){
+  // Row lengths vary in ASCII. EOF alone is not proof of a complete spool.
+  require(f.open(QIODevice::ReadOnly)&&f.size()==expected,io());
+  QByteArray buf(std::min<qint64>(Block,expected),Qt::Uninitialized);
+  while(expected>0){
+    poll(progress,pc);
+    const auto n=f.read(buf.data(),std::min<qint64>(expected,buf.size()));
+    require(n>0&&to.write(buf.constData(),n)==n,io());
+    expected-=n;
+  }
+  require(f.atEnd()&&f.error()==QFileDevice::NoError,io());
 }
 }
 void cropPly(const Request &r,const QDir &out,Partition &b,const Progress &progress){
@@ -141,7 +149,9 @@ void cropPly(const Request &r,const QDir &out,Partition &b,const Progress &progr
         line="comment gsw_e57_station "+QJsonDocument(m).toJson(QJsonDocument::Compact).toBase64()+'\n';}
       require(tile.write(line)==line.size(),io());
     }
-    QFile spool(b.spool(it.key()));copy(spool,tile,progress,pc);require(tile.flush(),io());tile.close();done+=it->count;
+    QFile spool(b.spool(it.key()));copy(spool,tile,it->payloadBytes,progress,pc);
+    require(tile.flush(),io());tile.close();done+=it->count;
+    spool.close();require(spool.remove(),io());
     if(hasPrj){QFile side(out.filePath(stem+".prj"));require(side.open(QIODevice::WriteOnly|QIODevice::NewOnly)&&side.write(prj)==prj.size()&&side.flush(),io());}
   }
   // Re-read the authoritative input, not the cache, before publishing any output.

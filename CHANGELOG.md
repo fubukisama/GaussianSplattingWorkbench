@@ -20,7 +20,127 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-24
+
+- **Gaussian GLB provenance (independent candidate on RC15 `3d961d5b`)** Newly imported layers identify the PLY working copy, layer ID, original filename and available SHA-256. Keep the GLB separately. Older projects retain unknown origins. Saving in RC15 drops the annotations from the current scene. Verified with synthetic data on Linux offscreen Qt only. Unreleased and uninstalled.
+
+- **Find Layer (private candidate on RC15 3d961d5b)** Use View → Find Layer… or Ctrl+F in the project tree to look up model layers by name, full ID or recorded model path. Confirm a result to reveal its row while preserving the selection, viewport and hidden state. F and photo search are unchanged. No project format changes. Tested on synthetic data with Qt offscreen on Linux. Windows and GPU checks are pending. Unreleased and not installed.
+
+- Direct textured OBJ and PLY exports now honor cancellation before finalization. The final write disables cancellation and reports the actual result. The OBJ and PLY progress window also stays closed when an export error appears. Collection exports are unchanged.
+
+- **GLB and triangle mesh export (private RC14 candidate, fa2c0467)** Cancelling a single GLB before finalization keeps the existing file. Finalization disables cancellation and reports the result. OBJ and GLB omit placeholder colors on uncolored meshes. Renamed PLYs and portable projects retain matching UV textures. Restore missing declared images before export. Linux CPU checks only. Unreleased and uninstalled.
+
+- **Camera Photos (private candidate on RC13 `ede3309e`)** In 3DGS and 2DGS projects, find a photo by its full view ID or a relative path fragment. Enter cycles through matches without reordering cameras or changing the viewpoint. The panel shows the model file frame and recorded split when available. A missing, changed or unreadable photo no longer displays a verification claim. Linux offscreen Qt with synthetic data only. Unreleased and uninstalled.
+
+- **Gaussian memory (private delta on 8ef45bb5, RC12 tree 24fca709)** View → Resource Budget shows the shared ledger, extra 3DGS and 2DGS arrays, recent GPU requests and queued replacements separately. The loading count covers all model types. No new limits, settings, project changes or training changes. Linux offscreen Qt and simulated uploads only. Windows and real GPUs remain unverified. Unreleased and uninstalled.
+
+- **Depth cloud comparison (opt-in prototype based on 13401fd3)** Preview two XYZ products from one training contract. Create a new project with one copy converted to the reference frame or restore the original pair. Requires declared metric units. Desktop defaults are unchanged. Linux CPU checks only. Unreleased and uninstalled.
+
+- **Compare depth point clouds (candidate based on c3e44aa7)** The Workflow menu previews two original XYZ depth products from the same training contract. Explicit confirmation creates a separate project, preserving the originals and current project. Gaussian models are unsupported. Linux Qt offscreen checks only. Unreleased and uninstalled.
+
+- **Training monitor (standalone private candidate on RC10 tree 13401fd3)** 3DGS and 2DGS hide the remaining training time on pause, cancellation, failure, or completion and during delivery after training. Late events no longer change the confirmed status or progress bar. Active timing and log handling stay unchanged. Checked on Linux with CPU fixtures and offscreen Qt. Unreleased and uninstalled.
+
+- **Known cameras from Metashape exports (private candidate on RC11-build `caec9eb2`, upstream `8ef45bb5`)** Two opt-in [XML 2.0.0 modes](docs/METASHAPE_CAMERAS.md) keep internal coordinates or apply one local chunk transform. Requires explicit zero distortion and matching undistorted photos. Scale stays unknown. The CLI can bind every XML or COLMAP image to a split. Without a map all views train. Managed reimport checks archived calibration bytes when the primary file is absent. Linux CPU and offscreen Qt checks on synthetic data only. Native projects and real exports remain unverified. Unreleased and uninstalled.
+
+- **Desktop geometry evaluation (private delta on 8ef45bb5, tree 01b781bb)** Open **Workflow → Compare Quality… → Evaluate Geometry…** with an existing request. Exact CPU BVH search is optional and resets to off on reopening. Each successful run saves new files. Viewing a saved summary leaves the project and quality comparison unchanged. Tested with synthetic data in Linux offscreen Qt only. Unreleased and uninstalled.
+
+- **Cyclone PTX import (private delta from 55812a7d)** Import Model and drag-and-drop accept confirmed metre-based Cyclone ASCII scans. Each scan keeps its own source measurements and scanner pose. Missing colors are marked, and CRS stays unknown. Synthetic Linux checks only. Other exporters and Windows remain unverified. Unreleased and uninstalled.
+
+- **Independent geometry evaluation (private delta on 8ef45bb5, tree a5934b0f)** The CLI can use `--mesh-search bvh` for bounded CPU point-to-triangle search. Reports identify indexed directions. The default NumPy scan, sampling and coverage rule are unchanged. Dense overlap can exhaust the index budget. Linux synthetic checks only. Unreleased and uninstalled.
+
+- **Known-camera preparation (private delta on 8ef45bb5, RC12 tree 24fca709)** The [offline CLI](docs/CAMERA_UNDISTORT.md) exports explicitly calibrated OpenCV Brown4 views to a fresh directory with validity masks, unchanged poses and splits. Only fully covered sets produce a locked import manifest. Default import and training behavior are unchanged. Synthetic Linux CPU checks only. Unreleased and uninstalled.
+
+- **Brown4 desktop preparation (private delta on bc815230)** Open [Prepare undistorted photos…](docs/CAMERA_UNDISTORT.md) in Workflow to check original photos, K, splits and mask coverage before confirming. Cancel or open a verified result without editing the project. Only fully valid exports support separate locked import. Synthetic Linux Qt tests only. Unreleased and uninstalled.
+
+- **E57 station export (private RC10 candidate, a5934b0)** PLY export after point deletion now records the retained point and valid intensity counts. Baked scene coordinates are marked separately from the original pose. Sensor values and the file-wide intensity range stay intact. Linux CPU checks only. Unreleased and uninstalled.
+
+- **Text point cloud units (private RC10 candidate, a5934b0)** New XYZ and CSV imports keep a matching explicit m, cm or mm unit on all three mapped axis headers. Raw numbers stay unchanged. Incomplete or conflicting labels leave the unit unknown. Linux CPU checks only. Unreleased and uninstalled.
+
+- **Paged meshes (private RC10 candidate, a5934b0)** If a replacement fails during a page read, the original mesh can request that page again. A late result leaves a newer read of the same page intact. Linux CPU checks only. Unreleased and uninstalled.
+
+- **LAS/LAZ survey clouds (private RC10 candidate, a5934b0)** New imports of custom projected GeoTIFF grids no longer label the point axes with the base geographic EPSG code. Existing work copies keep their saved label. Import reuses its point buffer and isolated export avoids an intermediate file copy. Source measurements, projection records and final save checks are retained. Tested with synthetic data on Linux CPU. Unreleased and uninstalled.
+
+- **Viewport memory (private RC10 candidate, a5934b0)** The viewer releases CPU staging after upload and discards sorting buffers when closing or suspending a scene. For indexed 3DGS and 2DGS, setting `GSW_SHARE_GAUSSIAN_ORDER=1` before launch lets the uploader reuse the exact sorted indices. Off by default. Linux CPU checks only. Unreleased and uninstalled.
+
+- **UI fix (private RC10 candidate, a5934b0)** Linking and recovering datasets, naming media import tasks and suggesting training experiments now preserve literal %1 and %2 in names. Linux Qt Core checks only. Unreleased.
+
+- **Coordinate reports (private RC9 paths increment, 8ef45bb5)** JSON and CSV exports now reject destinations that refer to the loaded model, including file links. Separate reports can still be replaced. Tested on Linux with synthetic data only. Unreleased.
+
+- **Fixed-camera import (private RC9 increment, 8ef45bb5)** Import now stops before replacing a dataset when a managed file would collide with metadata or another path, or has a Windows-incompatible name. Files with the same name in distinct folders remain valid. Linux synthetic checks only. Unreleased and uninstalled.
+
+- **Scale observations (private RC13 increment, `ede3309e`)** Model and camera scale dialogs export one CSV row per original constraint in input order, with separate input units, reference units and check results. Saving and reusing constraints preserves unedited structured provenance. Keep the JSON files for replay. Solver, training and version creation rules are unchanged. Unreleased and uninstalled.
+
 ## 2026-12-23
+
+- **Legacy COLMAP initialization (private RC7 delta, 8ef45bb5)** Native 3DGS and 2DGS check existing `points3D.ply` coordinates and colors against the camera model’s sparse points. Ambiguous input or a training rerun that would replace this file stops before launch. Use a separate copy for realignment. Declared external and random initialization are unchanged. Keep prior batches on their matching runtime. Linux CPU checks only. Unpublished and uninstalled.
+
+- **Multi-object editing (private RC4 follow-up, 8ef45bb5)** Switching transform tools cancels the previous preview for the entire selection. Group transforms wait for every source. A stale batch for a replaced source is rejected. Opening a project clears the previous session’s history and selection even when object IDs and paths match. Saved point cuts remain undoable. Linux Qt CPU checks only. No file format change, release or installation.
+
+- **Scale and alignment (RC4 increment, 8ef45bb5)** An incomplete control no longer masks a failed independent pair. Baking uses verified copies. The dialog preserves report bytes and checks the estimate and receipts before adopting a new version. The CLI can pin an estimate with `--expected-solution-sha256`. Resume existing batches in their original runtime. Cloud candidate, unreleased.
+
+- **Locked COLMAP import (private RC5 follow-up, 8ef45bb5)** Selecting a cameras, images or points3D file pins its folder and format. An incomplete camera pair or conflicting format is rejected. Folder auto-detection still prefers binary within a model. Optional sparse points use the selected format only. Existing imports are unchanged. Keep the original runtime for source-pinned resumes. Linux CPU checks only. Unreleased and uninstalled.
+
+- **Training metrics and memory checks (RC3 candidate, 8ef45bb5)** Both trainers sample up to five distinct training views and pool squared channel errors for PSNR. Exact fits clear stale display values. Image measurement rejects incomplete PNG chunks and bad checksums. Paired images remain unverified. Growth checks reject malformed tensor layouts and give inconsistent allocator counters no cache credit. Keep the original runtime for source-pinned batches and quality-plan resumes. Linux CPU checks only. Unreleased.
+
+- **RC4 batch resume** When the training sources differ from the saved queue or cannot be verified, resume is disabled and the prior coordinator receipt is preserved. Use the version that created the queue to resume. Unreleased Linux cloud candidate.
+
+- **SPZ exchange (private RC3 candidate)** Reject impossible rotations, nonzero v4 reserved bytes and source changes detected during import. Check size and memory limits before replacing an export. For exceptionally repetitive v4 data, choose v3 or PLY. Correct the last degree-four SH sign on Y-axis flips. Older files lack a writer identifier, so that coefficient may differ. Prefer the original PLY for re-export. Linux CPU checks only. No Windows, release or installation acceptance.
+
+- **RC3 crop import** If a binary tile is too short for its declared vertex scalars, the entire group is rejected before any layer is added. The previous scene stays active.
+
+- **Survey crop (RC2 candidate)** Corrected rounding at shared grid faces and rejected incomplete LAZ chunk tables and short PLY staging files before publication. Completed tiles release their temporary rows early to reduce peak storage for multi-tile jobs. Single-tile crops still need temporary space. Linux headless checks only. Windows acceptance, release and installation remain pending.
+
+- **Gaussian GLB import and collection export (RC2 candidate)** Both 3DGS and 2DGS now check the local position bounds and attribute layout before committing a working copy. A changed source detected after the final progress callback stops publication of the collection. Existing projects and source assets keep their formats. Linux CPU checks only. Windows and rendering checks pending. Unreleased.
+
+- **Runtime checks (8ef45bb5 + RC3)** Import and 3DGS/2DGS preflight reject incompatible reports and incomplete probes. Video checks distinguish FFmpeg from ffprobe and retain the OpenCV fallback. Training probes keep the selected virtual environment. The source setup script skips Miniforge installation and runtime directory creation in check-only mode. Use the original version for batches pinned to its source. Linux CPU checks and static PowerShell review only. Windows and CUDA acceptance pending. Unreleased.
+
+- **RC2 scene protection** A binary PLY that cannot contain its declared vertex scalars is rejected before appending or replacing a model. The current scene and transforms are preserved. The check runs before any prompt to discard unsaved point edits. It does not scan variable-length lists.
+
+- **Point selection and precise edits (candidate)** For point clouds, 3DGS and 2DGS, a brush click uses the displayed
+  radius and open strokes leave the interior untouched. Visible-only selection in perspective also limits depth
+  to 0.6% beyond the nearest point in each cell. Close-up picking respects the near plane. Fine rotations and
+  small changes on a different axis survive undo and save. Overflowing numeric edits are discarded. Coordinate labels
+  and CSV keep distinct double values. Source models and the project format stay unchanged.
+  Cloud CPU and Qt offscreen checks on [8ef45bb5](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/8ef45bb5b224fb339f3739cac0c34e308ebe1166) + RC1. Windows and GPU checks pending. Unreleased.
+
+- **Depth and mesh generation (RC2 candidate)** 3DGS and 2DGS jobs check the admitted model, coordinate frame, units and output files before reporting success. Renderer shutdown failures and late cancellation retain depth evidence without publishing a completed point cloud. All four mesh methods reject truncated binary training data, incompatible scale layouts, output inside the model directory and non-integral face indices. TSDF checks renderer and Open3D imports. GS2Mesh checks frame numbers, sampled visibility masks and the model digest. Older cache manifests may require regeneration. Defaults and depth definitions are unchanged. Linux CPU checks on 8ef45bb5 + RC2 only. Windows and GPU validation, release and installation remain pending.
+
+- **Training recovery and coordinate export (candidate)** New 3DGS and 2DGS checkpoints store NumPy random keys
+  as integers for restricted loading. Existing checkpoints are unchanged. Keep the original runtime for paused
+  jobs with an explicit quality plan. Recovery rejects empty project roots and linked or oversized records and
+  reports POSIX path lookup errors. PLY export removes conflicting unit declarations and reduces rounding on
+  repeated exports in the same frame. Based on [8ef45bb](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/8ef45bb5b224fb339f3739cac0c34e308ebe1166), unreleased.
+
+- **Training queue and process recovery (candidate on RC1)** Reopened queues show verified live progress and
+  completed and failed counts. A stale control window cannot stop a replacement worker. Explicit recovery checks
+  the previous writer and the interrupted run before dispatch. Damaged messages stay in the log. A failure or
+  cancellation reported by a worker is no longer shown as success on exit code zero. Linux CPU fixtures and
+  offscreen Qt only. Windows and CUDA remain unverified. Unreleased and not installed.
+
+- **Safer media imports and lower peak memory.** Managed imports now stop if a selected
+  file disappears, has an unsupported archive name, is empty, or fails a size check.
+  The previous scene stays available for retry. Both 3DGS and 2DGS use bounded reads
+  for COLMAP text observations and solve-image verification. File formats and training
+  defaults are unchanged. Tested on synthetic CPU fixtures in a cloud checkout based on
+  [8ef45bb](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/8ef45bb5b224fb339f3739cac0c34e308ebe1166).
+  Windows desktop validation, release and installation are pending.
+
+- **Project dependencies (private RC5 follow-up, 8ef45bb5)** Single-file saves retain linked Full Mip metadata and declared filter widths. Missing scale or initialization history and mismatched recorded model, camera or texture hashes stop the save. Restore the matching files before retrying. Existing package format. Linux CPU checks only. Unreleased and uninstalled.
+
+- **Portable project saves (candidate)** Save and Save As now check the active dataset's
+  declared photos, camera files, initialization assets and archived originals before replacing a
+  `.gsw`. Restore missing or changed files at their recorded paths and retry. Project formats and
+  training identities are unchanged. Tested with synthetic Linux CPU projects on [8ef45bb5](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/8ef45bb5b224fb339f3739cac0c34e308ebe1166) + RC1.
+  Windows testing, publication and installation are pending.
+
+- **Locked trajectory import (private RC6 increment, 8ef45bb5)** TUM, GSW CSV and JSON imports check source hashes against the bytes parsed. Calibration cannot override a pose or pixel convention. Invalid IDs, numbers with underscores, repeated file references, unreadable frames and managed path conflicts stop import. Both quaternion tolerance limits are inclusive. 3DGS and 2DGS retain their matching rules and saved format. Resume existing batches in their original runtime. Linux CPU checks only. Unreleased and uninstalled.
+
+- **Calibrated photos (RC2 candidate)** 3DGS and 2DGS can display a verified original after a recorded training resize.
+  The source lens must agree with the effective training lens and the photo binding. Conflicting calibration or
+  declared distortion disables that overlay while the original remains available for inspection. In free orbit,
+  the opaque fitted photo respects a nearer model. Explicit selection reuses a verified camera row.
+  Based on [8ef45bb5](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/8ef45bb5b224fb339f3739cac0c34e308ebe1166)
+  and RC2. Cloud Qt and software GL checks only. Windows and hardware validation pending. Unreleased.
 
 - **Fitted photo coverage.** In 3DGS and 2DGS, Fit Photo with Surroundings
   in front at 100% opacity covers the active photo field without showing
@@ -34,6 +154,14 @@ separate claims.
   Fill is for viewing, not measurement. Strict Surface Projection,
   translucent and rear layers, source images and models are unchanged.
   [Previous behavior](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/ed7bb0f6ea7ece0ca172daa78101c7228ad115b8)
+
+- **Loading binary PLY files.** Resident 3DGS, 2DGS and point previews read fixed-width
+  vertices up to 64 KiB in one call per row. Truncated vertex data can fail before
+  preview allocation, and failed reads release incomplete point and SH arrays.
+  Fields, coordinates, sampling and project formats stay unchanged. Cloud CPU tests
+  used synthetic data on [8ef45bb](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/8ef45bb5b224fb339f3739cac0c34e308ebe1166). Windows verification, release and installation are pending.
+
+- **Video import (RC4 private patch, 8ef45bb5)** Videos now have independent archive copies. Photos and videos with conflicting frame names keep their separate images. Import checks the 0.2–10 FPS range and decodes each extracted JPEG with Pillow. A partial decode or a mismatch during reconstruction input recovery stops the operation. Both 3DGS and 2DGS benefit. Keep the original runtime for existing queues. Linux CPU tests only. Unreleased and not installed.
 
 ## 2026-12-20
 

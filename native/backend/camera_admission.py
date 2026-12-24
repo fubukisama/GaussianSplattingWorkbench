@@ -195,7 +195,7 @@ def validate_solve_dataset_version(dataset_path, output_root, expected_identity)
     return validate_solve_dataset_content(candidate, expected_identity)
 
 
-def validate_solve_dataset_content(dataset_path, expected_identity):
+def validate_solve_dataset_content(dataset_path, expected_identity, cancelled=None):
     """Validate portable solve bytes without relaxing resume's owned-root gate."""
     candidate = Path(dataset_path)
     if not candidate.is_absolute() or not candidate.is_dir():
@@ -228,7 +228,7 @@ def validate_solve_dataset_content(dataset_path, expected_identity):
         path = candidate / relative
         if _is_reparse(path) or not path.is_file():
             raise CameraDatasetError('camera_solve_resume_image_hash_mismatch')
-        actual = hashlib.sha256(path.read_bytes()).hexdigest()
+        actual = _hash_solve_file(path, cancelled)
         if actual != record.get('sha256'):
             raise CameraDatasetError('camera_solve_resume_image_hash_mismatch')
     return provenance
@@ -370,7 +370,7 @@ def publish_solve_training_output(source, output, expected_identity, training_so
     """
     plan = plan_solve_training_output(source, output)
     source, output = Path(plan['sourcePath']), Path(plan['outputPath'])
-    validate_solve_dataset_content(source, expected_identity)
+    validate_solve_dataset_content(source, expected_identity, cancelled)
     if (training_source.get('posePolicy') != 'solve'
             or training_source.get('datasetPath') != '.gsw/solve-dataset'
             or training_source.get('cameraDatasetIdentity') != expected_identity):
@@ -411,7 +411,7 @@ def publish_solve_training_output(source, output, expected_identity, training_so
             if nonempty and allow_existing and not overwrite:
                 _copy_solve_tree(output, stage, cancelled, destination_owned=True)
             copied = _copy_solve_tree(source, stage / '.gsw/solve-dataset', cancelled)
-            validate_solve_dataset_content(stage / '.gsw/solve-dataset', expected_identity)
+            validate_solve_dataset_content(stage / '.gsw/solve-dataset', expected_identity, cancelled)
             write_camera_dataset(training_source, stage / 'training-source.json')
             journal.update(state='prepared', sourceTreeSha256=hashlib.sha256(json.dumps(
                 copied, sort_keys=True, separators=(',', ':')).encode('utf-8')).hexdigest(), updatedAt=time.time())

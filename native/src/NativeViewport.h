@@ -111,6 +111,7 @@ public:
   [[nodiscard]] ResourceBudgetPolicy resourceBudgetPolicy() const;
   void setResourceBudgetPolicy(const ResourceBudgetPolicy &policy);
   [[nodiscard]] ResourceBudgetStatus resourceBudgetStatus() const;
+  [[nodiscard]] GaussianMemory gaussianMemory() const;
 
   void setProjectLabel(const QString &label);
   void setScene(const QString &scenePath, qint64 gaussianCount);
@@ -119,6 +120,8 @@ public:
                           int progress = -1);
   void finishProcessingPreview(bool succeeded, bool cancelled, bool paused = false);
   void clearProcessingPreview();
+  // After a successful new/open/recovery transition and document sync only.
+  void resetProjectSession();
   void setPreviewScene(const QString &path, qint64 count, const ObservationFileIntegrity &integrity = {});
   void setProcessingPreviewVisible(bool visible);
   void setProcessingPreviewPaused(bool paused);
@@ -598,7 +601,8 @@ private:
     QString mPointCacheError;
     MeshCacheIndex mMeshCache;
     QSet<int> mDesiredMeshCacheNodes;
-    QSet<int> mMeshCacheReadsInFlight;
+    // A retired read may finish after the same node ID has been requested again.
+    QHash<int, std::weak_ptr<ResourceReservation>> mMeshCacheReadsInFlight;
     QSet<int> mMeshCacheFailedNodes;
     QVector<MeshCachePage> mPendingMeshCachePages;
     QVector<FullResolutionMeshGpuChunk> mFullResolutionMeshGpuChunks;
@@ -645,6 +649,7 @@ private:
     QOpenGLVertexArrayObject mPointVertexArray;
     QOpenGLVertexArrayObject mMeshVertexArray;
     QOpenGLVertexArrayObject mGaussianVertexArray;
+    GaussianBufferBytes gaussianRequests;
   };
 
   using DepthOverlayVertex = ReferenceAxisVertex;

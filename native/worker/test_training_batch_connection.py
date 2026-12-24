@@ -77,7 +77,8 @@ sys.exit(run_persistent_batch(sys.argv[1],process_factory=factory))
 ''', encoding='utf-8')
         log = (fixture.root / 'coordinator.log').open('w', encoding='utf-8')
         self.addCleanup(log.close)
-        environment = dict(os.environ, PYTHONPATH=str(fixture.repository), PYTHONUTF8='1')
+        paths = (str(fixture.repository), os.getenv("PYTHONPATH"))
+        environment = dict(os.environ, PYTHONPATH=os.pathsep.join(filter(None, paths)), PYTHONUTF8='1')
         process = subprocess.Popen([sys.executable, '-B', str(script), str(plan),
             str(fixture.root / 'owned-child.py'), str(marker)], cwd=fixture.root, env=environment,
             stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
@@ -103,6 +104,10 @@ sys.exit(run_persistent_batch(sys.argv[1],process_factory=factory))
         self.wait_for(lambda: inspect_batch(plan).get('coordinator', {}).get('rejectedCommands'))
         time.sleep(.2)
         self.assertIsNone(process.poll(), 'a damaged observer command must not kill the active child/coordinator')
+        live = self.wait_for(lambda: inspect_batch(plan) if
+            inspect_batch(plan).get('activeProgressPercent') is not None else None)
+        self.assertEqual(live['activeProgressPercent'], 10)
+        self.assertEqual((live['completedRuns'], live['failedRuns'], live['totalRuns']), (0, 0, 2))
         # An inspection helper is disposable; observing and exiting must not
         # own, relaunch or stop the independent coordinator/child.
         observed = subprocess.run([sys.executable, '-B', '-m', 'native.worker.training_batch_connection',
@@ -124,6 +129,7 @@ sys.exit(run_persistent_batch(sys.argv[1],process_factory=factory))
         self.assertEqual(paused['coordinatorOutcome'], 'paused')
         self.assertEqual(paused['queueState'], 'paused')
         self.assertEqual(paused['liveness'], 'ended')
+        self.assertIsNone(paused['activeProgressPercent'])
         self.assertEqual(len(paused['pendingRunIds']), 1)
         self.assertTrue(paused['checkpointPreserved'])
 
@@ -146,7 +152,8 @@ sys.exit(run_persistent_batch(sys.argv[1],process_factory=factory))
 ''', encoding='utf-8')
         log = (fixture.root / 'cancel-coordinator.log').open('w', encoding='utf-8')
         self.addCleanup(log.close)
-        environment = dict(os.environ, PYTHONPATH=str(fixture.repository), PYTHONUTF8='1')
+        paths = (str(fixture.repository), os.getenv("PYTHONPATH"))
+        environment = dict(os.environ, PYTHONPATH=os.pathsep.join(filter(None, paths)), PYTHONUTF8='1')
         process = subprocess.Popen([sys.executable, '-B', str(script), str(plan),
             str(fixture.root / 'owned-child.py'), str(marker)], cwd=fixture.root, env=environment,
             stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,

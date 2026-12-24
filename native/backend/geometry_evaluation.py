@@ -19,6 +19,16 @@ SCHEMA = "gsw.geometry_evaluation_request/1"
 _UNITS = {"m": 1., "cm": .01, "mm": .001}
 
 
+# The default remains the v1 exhaustive search. The opt-in mesh index limits
+# actual work separately for each direction (including diagnostic passes).
+_BVH_MAX_FACES = 1_000_000
+_BVH_MAX_PAIRS = 32_000_000
+_BVH_MAX_BOXES = 64_000_000
+_BVH_MAX_BATCHES = 100_000
+_BVH_LEAF = 8
+_BVH_BATCH = 1024
+
+
 class GeometryEvaluationError(ValueError):
     def __init__(self, code, detail=""):
         self.code, self.detail = code, str(detail)
@@ -103,7 +113,7 @@ def _transform(record, evaluation):
         "authority": "explicit_user_recorded_known_transform_not_automatically_fitted"}
 
 
-def _load(record, evaluation, base, cancelled):
+def _load(record, evaluation, base, cancelled, mesh_search="numpy"):
     _poll(cancelled)
     if not isinstance(record, dict):
         _fail("geometry_invalid_input_descriptor")
@@ -210,6 +220,8 @@ def _load(record, evaluation, base, cancelled):
         _fail("geometry_transform_numeric_range")
     faces = np.empty((0, 3), dtype=np.int64)
     if "face" in ply and len(ply["face"].data):
+        if mesh_search == "bvh" and len(ply["face"].data) > _BVH_MAX_FACES:
+            _fail("geometry_distance_resource_limit", "mesh_bvh_faces")
         fields = ply["face"].data.dtype.names
         key = "vertex_indices" if "vertex_indices" in fields else "vertex_index"
         try:
@@ -274,7 +286,169 @@ def _sample(geometry, count, rng, grid_shape=None):
     return points[rng.choice(len(points), count, replace=False)]
 
 
-def _distances(query, geometry, cancelled):
+def _triangle_squared(p, block):
+    """Same float64 kernel for a common face block or a block per query."""
+    a, b, c = block[..., 0, :], block[..., 1, :], block[..., 2, :]
+    ab, ac = b - a, c - a
+    normal = np.cross(ab, ac)
+    normal_length = np.linalg.norm(normal, axis=-1)
+    unit_normal = normal / normal_length[..., None]
+    pa = p - a
+    height = (pa * unit_normal).sum(axis=-1)
+    projected = pa - height[..., None] * unit_normal
+    # Oriented edge half-spaces avoid catastrophic cancellation in
+    # (ab.ab)*(ac.ac)-(ab.ac)^2 on legitimate skinny triangles.
+    inside = np.ones(height.shape, dtype=bool)
+    for left, right in ((a, b), (b, c), (c, a)):
+        oriented = np.cross(right - left, projected - (left - a))
+        inside &= (oriented * unit_normal).sum(axis=-1) >= 0.
+    square = np.where(inside, height ** 2, np.inf)
+    for left, right in ((a, b), (b, c), (c, a)):
+        edge = right - left
+        t = np.clip(((p - left) * edge).sum(axis=-1) / (edge * edge).sum(axis=-1), 0., 1.)
+        edge_square = ((p - left - t[..., None] * edge) ** 2).sum(axis=-1)
+        square = np.minimum(square, edge_square)
+    return square
+
+
+def _build_mesh_bvh(points, faces, cancelled):
+    """Linear-size hierarchy of full triangle bounds, leaves first."""
+    _poll(cancelled)
+    if len(faces) > _BVH_MAX_FACES:
+        _fail("geometry_distance_resource_limit", "mesh_bvh_faces")
+    low = np.empty((len(faces), 3), dtype=np.float64)
+    high = np.empty_like(low)
+    sensitive = np.empty(len(faces), dtype=bool)
+    for start in range(0, len(faces), 32768):
+        _poll(cancelled)
+        part = slice(start, start + 32768)
+        tri = points[faces[part]]
+        low[part] = tri.min(axis=1)
+        high[part] = tri.max(axis=1)
+        area2 = np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1)
+        width = (high[part] - low[part]).max(axis=1)
+        # Never prune poorly conditioned faces. The original oriented-edge
+        # kernel decides even when a projected point is numerically ambiguous.
+        sensitive[part] = (area2 < 1.e-120) | (area2 <= 1.e-3 * width ** 2)
+
+    origin = low.min(axis=0)
+    end = high.max(axis=0)
+    # Split the longest axis of each group of face-box centers at the
+    # median. Centers only order the faces. Bounds use all three vertices.
+    centers = .5 * low + .5 * high
+    # Cluster non-prunable leaves instead of widening unrelated subtrees.
+    centers[sensitive] = end + (end - origin)
+    order = np.arange(len(faces))
+    starts = np.array([0], dtype=np.intp)
+    lengths = np.array([len(faces)], dtype=np.intp)
+    while lengths.max() > _BVH_LEAF:
+        # Balanced groups have at most two distinct widths per level.
+        # Batch partitions of equal width to avoid a Python sort per node.
+        for width in np.unique(lengths):
+            group = starts[lengths == width]
+            step = max(1, 65536 // int(width))
+            for first in range(0, len(group), step):
+                _poll(cancelled)
+                slots = group[first:first + step, None] + np.arange(width)
+                ids = order[slots]
+                axis = np.ptp(centers[ids], axis=1).argmax(axis=1)
+                values = centers[ids, axis[:, None]]
+                split = np.argpartition(values, width // 2, axis=1)
+                order[slots] = np.take_along_axis(ids, split, axis=1)
+        starts = np.column_stack((starts, starts + lengths // 2)).ravel()
+        lengths = np.diff(np.append(starts, len(faces)))
+
+    _poll(cancelled)
+    # Keep finite bounds for the initial walk, even for sensitive faces.
+    # Mark all their ancestors so refinement can never discard one.
+    required = np.logical_or.reduceat(sensitive[order], starts)
+    low = np.minimum.reduceat(low[order], starts, axis=0)
+    high = np.maximum.reduceat(high[order], starts, axis=0)
+    levels = [(low, high, required)]
+    while len(low) > 1:
+        _poll(cancelled)
+        low = np.minimum(low[::2], low[1::2])
+        high = np.maximum(high[::2], high[1::2])
+        required = required[::2] | required[1::2]
+        levels.append((low, high, required))
+    # Pad a short leaf with its last face. Every slot is charged as work.
+    slots = np.minimum(np.arange(lengths.max()), lengths[:, None] - 1)
+    leaves = order[starts[:, None] + slots]
+    return leaves, levels, origin, end
+
+
+def _mesh_bvh_distances(query, points, faces, cancelled):
+    """Seed with one exact leaf per row. Search every remaining viable box."""
+    leaves, levels, origin, end = _build_mesh_bvh(points, faces, cancelled)
+    pairs = boxes = visits = 0
+    result = np.empty(len(query), dtype=np.float64)
+
+    def test_leaves(rows, nodes):
+        nonlocal pairs
+        _poll(cancelled)
+        # Charge all slots, including repeats padding a short last leaf.
+        pairs += len(rows) * leaves.shape[1]
+        if pairs > _BVH_MAX_PAIRS:
+            _fail("geometry_distance_resource_limit", "mesh_bvh_pairs")
+        tri = points[faces[leaves[nodes]]]
+        square = _triangle_squared(batch[rows, None, :], tri)
+        # A row may be present several times with different leaves.
+        np.minimum.at(best, rows, square.min(axis=1))
+
+    def children(level, rows, nodes):
+        nonlocal boxes, visits
+        _poll(cancelled)
+        visits += 1
+        boxes += 2 * len(rows)
+        if visits > _BVH_MAX_BATCHES:
+            _fail("geometry_distance_resource_limit", "mesh_bvh_batches")
+        if boxes > _BVH_MAX_BOXES:
+            _fail("geometry_distance_resource_limit", "mesh_bvh_boxes")
+        lo, hi, _ = levels[level - 1]
+        left = nodes * 2
+        child = np.column_stack((left, left + 1))
+        p = batch[rows, None, :]
+        gap = np.maximum(lo[child] - p, p - hi[child])
+        lower = (np.maximum(gap - pad[rows, None, None], 0.) ** 2).sum(axis=-1)
+        return child, lower
+
+    for start in range(0, len(query), _BVH_BATCH):
+        batch = query[start:start + _BVH_BATCH]
+        best = np.full(len(batch), np.inf)
+        # Loosen only the lower bound. Use separations rather than absolute
+        # world coordinates. Neither kernel values nor thresholds are padded.
+        scale = np.maximum(np.abs(batch - origin), np.abs(batch - end)).max(axis=1)
+        pad = np.maximum(scale, 1.e-60) * 1.e-6
+        rows = np.arange(len(batch))
+        root = np.zeros(len(batch), dtype=np.intp)
+        seed = root
+        for level in range(len(levels) - 1, 0, -1):
+            child, lower = children(level, rows, seed)
+            seed = child[rows, lower.argmin(axis=1)]
+        test_leaves(rows, seed)
+        # Each pop produces at most two chunks. The depth-first stack
+        # stays bounded by the tree depth even for fully overlapping boxes.
+        stack = [(len(levels) - 1, rows, root)] if len(levels) > 1 else []
+        while stack:
+            level, rows, nodes = stack.pop()
+            if level == 0:
+                test_leaves(rows, nodes)
+                continue
+            child, lower = children(level, rows, nodes)
+            required = levels[level - 1][2]
+            # Keep ties and unordered bounds. Skip the exact seed leaf only.
+            keep = required[child] | ~(lower > best[rows, None])
+            if level == 1:
+                keep &= child != seed[rows, None]
+            i, j = np.nonzero(keep)
+            for first in range(0, len(i), _BVH_BATCH):
+                part = slice(first, first + _BVH_BATCH)
+                stack.append((level - 1, rows[i[part]], child[i[part], j[part]]))
+        result[start:start + len(batch)] = np.sqrt(best)
+    return result
+
+
+def _distances(query, geometry, cancelled, mesh_search="numpy"):
     if not len(query):
         return np.empty(0), "no_query_samples"
     if not len(geometry["points"]):
@@ -293,6 +467,13 @@ def _distances(query, geometry, cancelled):
         if cKDTree is not None:
             _poll(cancelled)
             return cKDTree(geometry["points"]).query(query, k=1, eps=0., p=2.)[0], "nearest_point_euclidean_scipy"
+    # Outside the supported numeric envelope keep the original kernel and
+    # its original pair limit. In particular do not use overflowing bounds.
+    if (mesh_search == "bvh" and geometry["kind"] == "mesh" and len(geometry["faces"]) and
+            query.min() >= -1.e70 and query.max() <= 1.e70 and
+            geometry["points"].min() >= -1.e70 and geometry["points"].max() <= 1.e70):
+        values = _mesh_bvh_distances(query, geometry["points"], geometry["faces"], cancelled)
+        return values, "point_to_triangle_surface_unsigned_float64_bvh_v1"
     target = geometry["points"] if geometry["kind"] == "points" else geometry["points"][geometry["faces"]]
     if len(query) * len(target) > 200_000_000:
         _fail("geometry_distance_resource_limit", "explicitly reduce sampling or use an accelerated evaluator")
@@ -307,26 +488,7 @@ def _distances(query, geometry, cancelled):
             if geometry["kind"] == "points":
                 square = ((p - block[None, :, :]) ** 2).sum(axis=2)
             else:
-                a, b, c = block[:, 0], block[:, 1], block[:, 2]
-                ab, ac = b - a, c - a
-                normal = np.cross(ab, ac)
-                normal_length = np.linalg.norm(normal, axis=1)
-                unit_normal = normal / normal_length[:, None]
-                pa = p - a
-                height = (pa * unit_normal).sum(axis=2)
-                projected = pa - height[:, :, None] * unit_normal
-                # Oriented edge half-spaces avoid catastrophic cancellation in
-                # (ab.ab)*(ac.ac)-(ab.ac)^2 on legitimate skinny triangles.
-                inside = np.ones(height.shape, dtype=bool)
-                for left, right in ((a, b), (b, c), (c, a)):
-                    oriented = np.cross(right - left, projected - (left - a))
-                    inside &= (oriented * unit_normal).sum(axis=2) >= 0.
-                square = np.where(inside, height ** 2, np.inf)
-                for left, right in ((a, b), (b, c), (c, a)):
-                    edge = right - left
-                    t = np.clip(((p - left) * edge).sum(axis=2) / (edge * edge).sum(axis=1), 0., 1.)
-                    edge_square = ((p - left - t[:, :, None] * edge) ** 2).sum(axis=2)
-                    square = np.minimum(square, edge_square)
+                square = _triangle_squared(p, block)
             best = np.minimum(best, square.min(axis=1))
         result[first:first + len(p)] = np.sqrt(best)
     return result, "nearest_point_euclidean_numpy" if geometry["kind"] == "points" else "point_to_triangle_surface_unsigned_float64"
@@ -406,7 +568,8 @@ def _dimensions(candidate, reference, definitions, unit):
     return results
 
 
-def _registration_diagnostic(definition, candidate, reference, a, b, evaluation, threshold, quantiles, cancelled):
+def _registration_diagnostic(definition, candidate, reference, a, b, evaluation, threshold, quantiles,
+                             cancelled, mesh_search):
     if (not isinstance(definition, dict) or definition.get("kind") not in ("rigid", "similarity") or
             set(definition) - {"kind", "candidate_indices", "reference_indices", "region"}):
         _fail("geometry_invalid_diagnostic_registration")
@@ -441,8 +604,8 @@ def _registration_diagnostic(definition, candidate, reference, a, b, evaluation,
         fitted["u"], fitted["v"] = rotation @ candidate["u"], rotation @ candidate["v"]
         fitted["range_u"], fitted["range_v"] = candidate["range_u"] * scale, candidate["range_v"] * scale
     transformed_a = scale * a @ rotation.T + translation
-    da, ad = _distances(transformed_a, reference, cancelled)
-    db, bd = _distances(b, fitted, cancelled)
+    da, ad = _distances(transformed_a, reference, cancelled, mesh_search)
+    db, bd = _distances(b, fitted, cancelled, mesh_search)
     covered = np.isfinite(db) & (db <= threshold)
     anchor_error = np.linalg.norm(scale * x @ rotation.T + translation - y, axis=1)
     record = {"kind": definition["kind"], "degrees_of_freedom": 7 if definition["kind"] == "similarity" else 6,
@@ -462,9 +625,12 @@ def _registration_diagnostic(definition, candidate, reference, a, b, evaluation,
                     "diagnostic_candidate_points": transformed_a, "diagnostic_reference_covered": covered}
 
 
-def evaluate_geometry(request, output_directory, base_directory=None, cancelled=None, progress=None):
+def evaluate_geometry(request, output_directory, base_directory=None, cancelled=None, progress=None, *,
+                      mesh_search="numpy"):
     """Publish a fresh independent measurement with full distance samples."""
     _poll(cancelled)
+    if mesh_search not in ("numpy", "bvh"):
+        _fail("geometry_unsupported_mesh_search")
     if not isinstance(request, dict) or request.get("schema") != SCHEMA:
         _fail("geometry_invalid_evaluation_request")
     extra = set(request) - {"schema", "evaluation_frame", "candidate", "reference", "sampling",
@@ -491,8 +657,8 @@ def evaluate_geometry(request, output_directory, base_directory=None, cancelled=
     if not quantiles or any(not 0 <= q <= 1 for q in quantiles) or len(quantiles) != len(set(quantiles)):
         _fail("geometry_invalid_quantiles")
     base = Path(base_directory or os.getcwd()).resolve()
-    candidate = _load(request.get("candidate", {}), evaluation, base, cancelled)
-    reference = _load(reference_record, evaluation, base, cancelled)
+    candidate = _load(request.get("candidate", {}), evaluation, base, cancelled, mesh_search)
+    reference = _load(reference_record, evaluation, base, cancelled, mesh_search)
     if (candidate["input"] and reference["input"] and
             os.path.samefile(candidate["input"][0], reference["input"][0])):
         _fail("geometry_reference_is_candidate", "same file or filesystem alias is not an independent reference")
@@ -506,8 +672,8 @@ def evaluate_geometry(request, output_directory, base_directory=None, cancelled=
     a_mask, b_mask = _in_roi(a, roi), _in_roi(b, roi)
     a_outside, b_outside = int((~a_mask).sum()), int((~b_mask).sum())
     a, b = a[a_mask], b[b_mask]
-    ab, ab_definition = _distances(a, reference, cancelled)
-    ba, ba_definition = _distances(b, candidate, cancelled)
+    ab, ab_definition = _distances(a, reference, cancelled, mesh_search)
+    ba, ba_definition = _distances(b, candidate, cancelled, mesh_search)
     covered = np.isfinite(ba) & (ba <= threshold)
     status = ("no_reconstruction" if not len(candidate["points"]) else
               "no_reference_samples_in_roi" if not len(b) else
@@ -540,7 +706,7 @@ def evaluate_geometry(request, output_directory, base_directory=None, cancelled=
     diagnostic_arrays = {}
     if request.get("diagnostic_registration") is not None:
         diagnostic, diagnostic_arrays = _registration_diagnostic(request["diagnostic_registration"], candidate,
-            reference, a, b, evaluation, threshold, quantiles, cancelled)
+            reference, a, b, evaluation, threshold, quantiles, cancelled, mesh_search)
         diagnostic["before"] = {key: copy.deepcopy(report[key]) for key in
                                   ("candidate_to_reference", "reference_to_candidate", "completeness", "dimensions")}
         report["diagnostic_registration"] = diagnostic

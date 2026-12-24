@@ -121,6 +121,24 @@ s > 0, RᵀR = I, det(R) = +1
 
 资源保护是显式拒绝，不是隐藏抽样：约束窗口最多 4096 行；scale-only 控制点成对报告最多 100000 对；请求和辅助元数据／报告有 16 MiB 上限；派生谱系深度有 8 代保护。Sim3 的线性控制点拟合不受成对展开上限，但仍受整体元数据限制。这些不是模型显示预算或坐标范围限制。
 
+### 把原始尺度观测带到表格中
+
+1. 在工程树选定模型后打开「工作流 → 当前模型定尺度…」。使用已知相机基线时，同一菜单中选择「相机数据集定尺度与对齐…」。窗口会保留打开时的来源，切换活动图层后要换来源，请先关闭并重新打开窗口。
+2. 填写或导入约束，选「保存约束…」保留 JSON。点击「估计并独立检核」，获得有效求解报告后选择「保存定尺度报告…」和「导出尺度观测表 CSV…」。选择新的文件名，已有文件会保留。修改输入后需重新估计。
+3. 移动工程时请另行携带保存的约束与报告。在相同来源上使用「导入约束 JSON…」重放。CSV 只用于查表和核对，编辑 CSV 不会改动工程。工程的坐标与尺寸报告仍按模型汇总，视口临时读数、网格面积和任意拾取历史不在本表内。
+
+| 需要核对的内容 | `gsw.scale_observations/1` 中的字段 |
+| --- | --- |
+| 对应哪个来源 | 用 `input_data_identity` 绑定内容，模型还记录 `layer_id`，相机数据集的图层列留空。`source_name` 方便辨认，名称相同不能证明来源相同。 |
+| 对应哪条记录 | `row_number` 从 1 起，按原请求排序。用 `constraint_id` 区分约束，`reference_id`、`measurement_id`、`reference_source` 和 `uncertainty_notes` 保留参考依据。不同图层可以有相同编号。 |
+| 使用了哪些坐标 | `input_frame=source`。距离用 `source_a_*` 和 `source_b_*`，控制点用 `source_*` 和 `reference_*`，基线用 `view_a` 和 `view_b`。基线请求没有显式端点时相应列留空。不会套用显示平移、图层变换或另行拟合。 |
+| 如何读单位 | `input_unit`、`input_scale_status` 和 `input_meters_per_unit` 描述输入。仅使用与来源身份匹配的相机元数据、已加载且 PLY 和附属文件摘要都匹配的尺度，或无附属文件时独立、相容的 PLY 单位声明。不能确认时为 `unknown` 且倍率留空。`source_units` 表示已知倍率但没有可沿用的标准单位。 |
+| 如何读解与参考值 | `solution_meters_per_source_unit` 是求得的倍率，不能与输入倍率重复相乘。`reference_distance`、参考点坐标与 `reference_sigma` 按本行 `reference_unit` 解释，后缀 `_m` 表示米。缺失不确定度和无法计算的残差都留空。 |
+| 能得出什么结论 | 分别查看 `role`、`row_status` 和 `independent_checks_status`。检核失败仍可导出并保留失败状态，创建版本的限制不变。尺度模式下同一控制点涉及多个相关点对时，`residual_semantics` 说明行残差取其中最大值，派生点对不增加观测行数。参考符合程度不能证明模型或实物精度。 |
+| 如何核对原件 | `request_sha256` 和 `solution_sha256` 来自求解器，`report_sha256` 对应「保存定尺度报告…」导出的完整文件字节。`row_json` 是该条请求的 JSON 值，完整重放仍需约束 JSON 和对应来源。 |
+
+CSV 使用带 BOM 的 UTF-8、固定英文列名、逗号分隔和小数点。数值按可往返的十进制写出，更多小数位不增加测量精度。导入电子表格时把 ID、摘要及需要逐位核对的数值作为文本读取，避免前导零或长数字被改写。可能被当成公式的字符串会加前导单引号，精确原值见 `row_json`。结构化来源在未编辑时保留原 JSON 类型，直接编辑该单元格会改为文本。表格超过 64 MiB 时导出会失败，不会截断记录。
+
 ### 命令行：先检查，再估计，再创建
 
 使用已配置的 GSW 辅助 Python 和实际安装根目录；以下路径只是用户工作目录示例。报告父目录要存在，所有输出名必须是新的，且数据集报告／新版本不能写回输入数据集。
@@ -144,11 +162,17 @@ $Identity = (Get-Content -Raw -LiteralPath "$ReportRoot/input.json" | ConvertFro
 & $Python $Helper --operation solve --dataset $Dataset --expected-identity $Identity `
   --request "$ReportRoot/request.json" --report "$ReportRoot/estimate.json"
 
-# 人工检查结果后，才明确创建一个新目录；不会启动训练。
+if ($LASTEXITCODE -ne 0) { throw '估计未通过' }
+# 核对估计报告后，固定这次解的摘要。创建不会启动训练。
+$Solution = (Get-Content -Raw -LiteralPath "$ReportRoot/estimate.json" | ConvertFrom-Json).solution_sha256
 & $Python $Helper --operation create-version --dataset $Dataset --expected-identity $Identity `
-  --request "$ReportRoot/request.json" --report "$ReportRoot/created.json" `
+  --expected-solution-sha256 $Solution --request "$ReportRoot/request.json" --report "$ReportRoot/created.json" `
   --output-directory 'D:/GSW-Example/Project.files/datasets/scaled-version'
 ```
+
+RC4 定尺度增量中，窗口创建时自动核对刚估计的解。`--expected-solution-sha256` 是命令行创建时可选的同一项检查。请求、输入、计算结果或运行环境变化导致摘要不符时，请重新估计并核对。成功回执的 `reportSha256` 对应报告文件原字节，与解内的 `solution_sha256` 用途不同。保存报告请保留原字节，避免重新格式化数值。报告和新目录须分开，勿占用模型同名的 `.camera-scale.json`。
+
+仅定尺度时，已具备独立来源和阈值的一对检核控制点若超差，补充来源不全的控制点仍会保留失败并阻止创建。来源不全的点本身不判定通过或失败。旧版本在复验中如出现此类冲突，请保留原件并回到原始输入重新核对。
 
 `solve` 与 `create-version` 分别重新准入／重放。报告名不能复用覆盖；失败先看 typed code，不通过改文件名或改标签绕过身份、阈值和反射保护。发布前取消／失败清理本次 staging；已经提交的公开新版本不会因迟到的取消被偷偷删除。Python 接口见 `native/backend/scale_constraints.py` 和 `native/worker/scale_constraints.py`。
 
@@ -174,9 +198,9 @@ $Identity = (Get-Content -Raw -LiteralPath "$ReportRoot/input.json" | ConvertFro
 
 Metashape 的官方导出菜单支持 COLMAP 相机格式；GSW 走已有的 COLMAP text/bin 适配器，检查实际相机模型、图像对应和单位，不直接打开 `.psx/.psz` 工程，也不自动读取其控制点／精度结论。必须提供当前支持的针孔、已去畸变图像及一致内参，不能把导出的畸变模型强标成零畸变。官方说明：[Metashape 2.3 用户手册](https://www.agisoft.com/pdf/metashape-pro_2_3_en.pdf)、[导出接口的 pinhole 选项](https://www.agisoft.com/pdf/metashape_python_api_2_2_3.pdf)。
 
-这证明有文档化的交换格式入口，不代表所有 Metashape 版本／设置组合、原生工程或其他摄影测量软件工程均已验收。
+另有显式选择的 [Metashape 相机 XML 2.0.0 试验子集](METASHAPE_CAMERAS.md)，只按锁定位姿读取一个无地理参考的块及配套去畸变图像。内部坐标保持原样，选局部坐标时须有完整块变换。拒绝不明畸变和缺项，单位与 CRS 维持未知。目前仅完成合成验证，实际导出优先使用上述 COLMAP 路径。
 
-COLMAP 交换文件本身不表达 GSW 的完整 train/val/test 选择规则。需要留出集时，应在规范相机清单中明确 split 并重新准入，不依赖 `test/` 目录名猜测，也不能修改已固定身份的清单后继续保留旧 identity。
+COLMAP 交换文件本身不表达 GSW 的完整 train/val/test 选择规则。已知相机 Worker 在明确选用 `colmap` 或两种 XML 适配器时，可用 `cameraInput.splitByPath` 完整列出每个规范相对路径及划分，省略时全部用于训练。也可在规范相机清单中明确 split 并重新准入。不能靠目录名猜测，不能改动已固定的清单后沿用旧身份。
 
 ### 单相机轨迹
 
@@ -191,6 +215,10 @@ COLMAP 交换文件本身不表达 GSW 的完整 train/val/test 选择规则。�
 清单 schema 为 `gsw.trajectory_dataset/1`。每幅图明确 path、十进制时间字符串和 split；可选稳定 view ID、单 sensor ID 及 calibration ID。一个或多个 calibration 必须提供 K、宽高、像素约定、受支持投影、明确 `undistorted=true` 和零畸变；不能从 fr1/fr2 文件名套焦距，不能在不知道畸变时改一个标签绕过检查。
 
 时间采用 Decimal 精确比较，原拼写留作来源；JSON 中请用字符串或整数，不用已经丢失十进制精度的二进制 float。`association.mode` 是 `exact` 或 `nearest_one_to_one`，`max_difference_s` 与 `missing=reject|drop` 必须显式给出。唯一最近匹配才接受；并列或两图抢同一最近位姿直接拒绝，不贪心改配更远相机。drop 仅针对未匹配图并完整记录，不隐藏缺文件、坏 K、错误尺寸或重复身份。
+
+只在省略 `view_id` 时自动生成稳定 ID，只有一组标定时可省略 `calibration_id`。显式 ID 应为非空字符串，不能填 null、纯空白或控制字符。标定对象不能另设图像身份、传感器、位姿、`source_K` 或 `source_pixel_coordinates`。时间、容差和位姿数值不能含下划线。四元数范数按声明的容差检查，上下界均可取，容差范围仍为 0 到 0.001。
+
+导入会解码图像，包括 `drop` 中未匹配的帧。同一文件的硬链接不能重复绑定，独立副本内容相同时保留原有跨划分警告。请为图像和初始化文件避开托管输出名 `camera_dataset.json`、`camera_dataset_info.json`、`source/metadata_manifest.json`、`.gsw-name.json`。遇到 `trajectory_source_changed` 时，等待轨迹和清单写入完成后重新导入。
 
 轨迹仅单相机／单传感器，当前不支持 rig 外参、多时钟标定、时间偏移、插值、外推、滚动快门、漂移校正或受约束位姿优化。未知单位保持任意单位。TUM 的格式语义和数据许可来自[官方格式说明](https://cvg.cit.tum.de/data/datasets/rgbd-dataset/file_formats)与[官方数据页面](https://cvg.cit.tum.de/data/datasets/rgbd-dataset)。仓库只保留可追溯的三个实际轨迹行作格式夹具，见[来源／CC BY 4.0 记录](../native/backend/tests/fixtures/tum-fr1-xyz-first3/SOURCE.md)；配套测试图和 K 是另行生成的，不冒充 TUM 实际影像投影或几何精度验证。
 
@@ -244,7 +272,7 @@ $Plan = '<明确选择的 planPath>'
 | 约束／变换／检核持久化 | 请求、解、派生谱系、哈希绑定，保存／重开／SaveAs，registry missing/unsafe | Python 事务与原生公开接口已本地验收；完整发行再核对对应源码／安装边界 |
 | 两后端真实训练及完整续训 | 3DGS、2DGS 各实际 1000 步；暂停／完整状态恢复；固定校准、保留派生记录 | 本地 GPU 记录通过；COLMAP 启动为 0，val/test 训练采样排除，改 seed／测试图被拒绝，seed 改变真实采样；不宣称长周期收敛质量或实物精度 |
 | 模型定尺度与高斯感知输出 | 原 PLY 保留、几何／log-scale／协方差、sidecar、纹理、原生测量 | 原生模型读取／拒绝检查与 CPU 版本测试通过；含 SH 的旋转保存未烘焙清单 |
-| 更多摄影测量来源 | Metashape 官方 COLMAP 交换入口进入现有适配器 | 受格式／模型／去畸变条件约束；未实现原生 Metashape 工程解析，未声称所有软件版本实测 |
+| 更多摄影测量来源 | Metashape 官方 COLMAP 交换入口和手选的 XML 2.0.0 子集 | 受标定、图像和坐标语义约束。XML 仅验证合成输入，原生工程不支持 |
 | 轨迹 CSV／JSON 与时间关联 | versioned TUM／GSW CSV／GSW JSON；Decimal exact/nearest、tie/reuse/drop、双 K、源归档、真实 worker 取消 | 本地两个实际训练运行环境通过；实际小 TUM 轨迹仅格式证据，单传感器限定 |
 | 受约束位姿优化／rig 外参 | 当前锁定相机不进入优化器，没有 rig 状态模型 | 未实现：需要分别固定自由度／尺度锚点、保存前后参数、建立后端及独立验收，不能仅加一个开关 |
 | 通用批量条件／seed／初始化／评估 | 版本化请求、可变数据集条件、参数轴、串行任务、显式继续和来源身份 | 本地实际 3DGS＋2DGS 串行批次完成；读取真实 Adam／RNG 检查点、SaveAs 后续训、旧工作区保持暂停及校验成果后跳过均通过；原生窗口执行仍以最终远端记录为准 |

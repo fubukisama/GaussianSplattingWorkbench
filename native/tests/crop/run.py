@@ -10,6 +10,39 @@ from survey_rows import verify as fields, make as make_survey, compare
 from grid_files import edges,memory,sha
 
 def persist(output,data):output.write_text(json.dumps(data,sort_keys=True,indent=2)+"\n",encoding="utf-8")
+def source_boundaries(exe,root):
+    """Catch an off-by-one-ULP plane and a table that borrows bytes from an EVLR."""
+    import math,struct
+    from survey_rows import command
+    src=root/"integer-face.ply"
+    row=struct.Struct("<dddI")
+    header=(b"ply\nformat binary_little_endian 1.0\nelement vertex %d\nproperty double x\n"
+            b"property double y\nproperty double z\nproperty uint source_id\nend_header\n")
+    values=[math.nextafter(7.,-math.inf),7.,7.,math.nextafter(7.,math.inf)]
+    rows=[row.pack(x,0.,0.,i) for i,x in enumerate(values)]
+    src.write_bytes(header%4+b"".join(rows))
+    dst=root/"integer-tiles"
+    p=command(exe,src,dst,"0,-1,-1,100,1,1","100,1,1")
+    assert p.returncode==0,p.stdout[-1024:]
+    assert (dst/"tile_6_0_0.ply").read_bytes()==header%1+rows[0]
+    assert (dst/"tile_7_0_0.ply").read_bytes()==header%3+b"".join(rows[1:])
+
+    # The intact fixture was checked by fields(). Move the EVLR forward
+    # one byte to leave a valid projection immediately after a short index.
+    b=bytearray((root/"originals"/"evlr.laz").read_bytes())
+    end=struct.unpack_from("<Q",b,235)[0]
+    data=struct.unpack_from("<I",b,96)[0]
+    table=struct.unpack_from("<q",b,data)[0]
+    assert data<table<table+8<end<len(b)
+    del b[end-1]
+    struct.pack_into("<Q",b,235,end-1)
+    damaged=root/"short-index.laz"
+    damaged.write_bytes(b)
+    dst=root/"must-not-publish"
+    p=command(exe,damaged,dst,"649999.125,4499000,100,650001.125,4501000,200")
+    assert p.returncode==2 and not dst.exists() and damaged.read_bytes()==b
+    return {"gridCells":[6,7,7,7],"shortIndexRefused":True}
+
 def main(mode,exe):
     assert mode in ("files","window")
     root=make_owned("gsw-source-crop-");owner=root.parent.resolve()
@@ -22,14 +55,15 @@ def main(mode,exe):
         # Controller subprocesses inherit the same owned scratch location.
         os.environ.update({k:env[k] for k in ("TEMP","TMP","TMPDIR")})
         if mode=="files":
-            witnesses=sparse(exe,root/"sparse");grid=edges(exe,root);las=fields(exe,root);rss=memory(exe,root)
+            witnesses=sparse(exe,root/"sparse");grid=edges(exe,root);las=fields(exe,root)
+            integrity=source_boundaries(exe,root);rss=memory(exe,root)
             if retained:
                 shutil.copytree(root/"sparse"/"kept",out/"off-sample")
                 for src in (root/"originals").glob("*"):
                     if src.name.startswith(("evlr.","points-")): (out/"originals").mkdir(exist_ok=True);shutil.copy2(src,out/"originals"/src.name)
                 for k in las:shutil.copytree(root/("outside" if k=="outside" else k.replace(".","-")),out/("outside" if k=="outside" else k.replace(".","-")))
                 for k in grid:shutil.copytree(root/("cut-"+k),out/("cut-"+k))
-            persist(out/"measurements.json",{"sparse":witnesses,"grid":grid,"survey":las,"memory":rss})
+            persist(out/"measurements.json",{"sparse":witnesses,"grid":grid,"survey":las,"memory":rss,"integrity":integrity})
         else:
             inputs=root/"inputs";make_survey(inputs);make_sparse(inputs/"survey.ply")
             station=zlib.decompress(base64.b64decode((base/"native/tests/e57/stations.e57.zlib.b64").read_bytes()))

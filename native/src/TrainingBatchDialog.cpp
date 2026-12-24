@@ -3,6 +3,7 @@
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
@@ -126,13 +127,14 @@ bool duplicateKeys(const QByteArray &bytes) {
   }
   return false;
 }
-bool readJson(const QString &path, QJsonObject *result) {
+bool readJson(const QString &path, QJsonObject *result, QString *digest = nullptr) {
   QFile file(path);
   if (!QFileInfo(file).isFile() || file.size() > MaximumBytes || !file.open(QIODevice::ReadOnly)) return false;
   const auto bytes = file.read(MaximumBytes + 1);
   if (bytes.size() > MaximumBytes || !file.atEnd()) return false;
   QJsonParseError error; const auto document = QJsonDocument::fromJson(bytes, &error);
   if (!document.isObject() || error.error != QJsonParseError::NoError || duplicateKeys(bytes)) return false;
+  if (digest) *digest = QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex());
   *result = document.object(); return true;
 }
 bool freshJson(const QString &path, const QJsonObject &value) {
@@ -143,6 +145,16 @@ bool freshJson(const QString &path, const QJsonObject &value) {
   file.close(); return true;
 }
 bool sha(const QJsonValue &value) { return QRegularExpression(QStringLiteral("^[0-9a-f]{64}$")).match(value.toString()).hasMatch(); }
+bool readBoundPlan(const QString &path, QJsonObject &plan, QJsonObject &state) {
+  const QFileInfo planFile(path);
+  const QFileInfo stateFile(planFile.dir().filePath(QStringLiteral("state.json")));
+  QString digest;
+  return planFile.fileName()==QStringLiteral("plan.json") && !planFile.isSymLink() && !stateFile.isSymLink() &&
+      readJson(path,&plan,&digest) && readJson(stateFile.absoluteFilePath(),&state) &&
+      plan.value("schema")==QStringLiteral("gsw.training_batch/1") && sha(plan.value("plan_sha256")) &&
+      state.value("schema")==QStringLiteral("gsw.training_batch_state/1") &&
+      state.value("plan_sha256")==plan.value("plan_sha256") && state.value("plan_file_sha256")==digest;
+}
 void table(QTableWidget *widget, bool edit) {
   widget->setMinimumHeight(150); widget->setSelectionBehavior(QAbstractItemView::SelectRows);
   widget->setSelectionMode(QAbstractItemView::ExtendedSelection); widget->setWordWrap(false);
@@ -359,10 +371,45 @@ void TrainingBatchDialog::resumeBatch(){if(m->busy||m->plan.isEmpty())return;con
 void TrainingBatchDialog::observeBatch(){if(m->busy||m->plan.isEmpty())return;const QString path=m->plan;if(loadPlan(path))emit observeRequested(path);}
 bool TrainingBatchDialog::loadPlan(const QString&path){
   if(m->busy)return false;const QString workspace=QFileInfo(m->workspace).canonicalFilePath();const QString canonical=QFileInfo(path).canonicalFilePath();QJsonObject plan,state;
-  if(workspace.isEmpty()||!canonical.startsWith(workspace+QStringLiteral("/.gsw/training-batches/"),Qt::CaseInsensitive)||!readJson(canonical,&plan)||plan.value(QStringLiteral("schema"))!=QStringLiteral("gsw.training_batch/1")||!sha(plan.value(QStringLiteral("plan_sha256")))||!readJson(QDir(QFileInfo(canonical).absolutePath()).filePath(QStringLiteral("state.json")),&state)||state.value(QStringLiteral("schema"))!=QStringLiteral("gsw.training_batch_state/1")||state.value(QStringLiteral("plan_sha256"))!=plan.value(QStringLiteral("plan_sha256"))){fail(AppLanguage::source("持久批量计划或状态无效、不属于当前工程，或身份不匹配；未启动训练。"));return false;}
+  if(workspace.isEmpty()||!canonical.startsWith(workspace+QStringLiteral("/.gsw/training-batches/"),Qt::CaseInsensitive)||
+      QFileInfo(path).isSymLink()||!readBoundPlan(canonical,plan,state)||
+      (canonical==m->plan&&!m->report.isEmpty()&&plan!=m->report)){
+    fail(AppLanguage::source("持久批量计划或状态无效、不属于当前工程，或身份不匹配；未启动训练。"));
+    return false;
+  }
   setRequestDocument(plan.value(QStringLiteral("request")).toObject());if(m->failure)return false;m->report=plan;m->persistentState=state;m->plan=canonical;refreshEnabled();refreshPresentation();return true;
 }
-void TrainingBatchDialog::refreshHistory(){if(m->busy)return;m->history->setRowCount(0);const QString root=QDir(m->workspace).filePath(QStringLiteral(".gsw/training-batches"));const auto directories=QDir(root).entryInfoList(QDir::Dirs|QDir::NoDotAndDotDot,QDir::Name);for(const auto&directory:directories){QJsonObject plan,state;const QString path=QDir(directory.absoluteFilePath()).filePath(QStringLiteral("plan.json"));if(directory.isSymLink()||!readJson(path,&plan)||!readJson(QDir(directory.absoluteFilePath()).filePath(QStringLiteral("state.json")),&state))continue;const int row=m->history->rowCount();m->history->insertRow(row);put(m->history,row,0,directory.fileName());m->history->item(row,0)->setData(Qt::UserRole,path);put(m->history,row,1,state.value(QStringLiteral("status")).toString());m->history->item(row,1)->setData(Qt::UserRole,state.value(QStringLiteral("status")));put(m->history,row,2,QString::number(plan.value(QStringLiteral("runs")).toArray().size()));put(m->history,row,3,plan.value(QStringLiteral("plan_sha256")).toString());}refreshPresentation();}
+void TrainingBatchDialog::refreshHistory() {
+  if(m->busy)return;
+  m->history->setRowCount(0);
+  const QString root=QDir(m->workspace).filePath(QStringLiteral(".gsw/training-batches"));
+  const auto directories=QDir(root).entryInfoList(QDir::Dirs|QDir::NoDotAndDotDot,QDir::Name);
+  bool selectedFound=m->plan.isEmpty();
+  for(const auto &directory:directories){
+    QJsonObject plan,state;
+    const QString path=QDir(directory.absoluteFilePath()).filePath(QStringLiteral("plan.json"));
+    if(directory.isSymLink()||directory.isJunction()||!readBoundPlan(path,plan,state))continue;
+    const int row=m->history->rowCount();
+    m->history->insertRow(row);
+    put(m->history,row,0,directory.fileName());
+    m->history->item(row,0)->setData(Qt::UserRole,path);
+    put(m->history,row,1,state.value("status").toString());
+    m->history->item(row,1)->setData(Qt::UserRole,state.value("status"));
+    put(m->history,row,2,QString::number(plan.value("runs").toArray().size()));
+    put(m->history,row,3,plan.value("plan_sha256").toString());
+    if(!m->plan.isEmpty()&&QFileInfo(path).canonicalFilePath()==m->plan&&plan==m->report){
+      selectedFound=true;
+      m->persistentState=state;
+      m->history->setCurrentCell(row,0);
+    }
+  }
+  if(!selectedFound){
+    fail(AppLanguage::source("持久批量计划或状态无效、不属于当前工程，或身份不匹配；未启动训练。"));
+    return;
+  }
+  refreshEnabled();
+  refreshPresentation();
+}
 void TrainingBatchDialog::refreshEnabled(){m->inputs->setEnabled(!m->busy);for(auto*button:{m->load,m->save,m->preview,m->refresh,m->loadPlan})button->setEnabled(!m->busy);m->observe->setEnabled(!m->busy&&!m->plan.isEmpty());m->create->setEnabled(!m->busy&&!m->report.isEmpty()&&m->plan.isEmpty());const QString status=m->persistentState.value(QStringLiteral("status")).toString();m->start->setEnabled(!m->busy&&!m->plan.isEmpty()&&status==QStringLiteral("ready"));m->resume->setEnabled(!m->busy&&!m->plan.isEmpty()&&(status==QStringLiteral("paused")||status==QStringLiteral("interrupted")));}
 void TrainingBatchDialog::refreshPresentation(){
   m->datasets->setHorizontalHeaderLabels({batchText(AppLanguage::source("数据集 ID")),batchText(AppLanguage::source("数据集路径")),batchText(AppLanguage::source("已核验数据身份")),batchText(AppLanguage::source("显示名称"))});

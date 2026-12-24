@@ -14,7 +14,9 @@
 #include <QFutureWatcher>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QJsonArray>
 #include <QKeySequence>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
 #include <QPainter>
@@ -57,6 +59,59 @@ bool openPhotoLocation(const QString &file) {
 #else
   return QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(file).absolutePath()));
 #endif
+}
+
+// Keep the list in trajectory order. Markers, overlays and Locate all share
+// these indices. Search only the current in-memory records, never the disk.
+int nextPhoto(const NativeViewport &view, int current, const QString &query) {
+  const auto count = view.cameraCount();
+  int pathMatch = -1;
+  for (qsizetype offset = 1; offset <= count; ++offset) {
+    const auto row = (current + offset) % count;
+    if (view.cameraPhotoViewId(row) == query) return int(row);
+    if (pathMatch < 0 && (view.cameraPhotoName(row).contains(query, Qt::CaseInsensitive) ||
+        view.cameraPhotoReference(row).relativePath.contains(query, Qt::CaseInsensitive)))
+      pathMatch = int(row);
+  }
+  return pathMatch;
+}
+
+QString modelPhotoDetails(const NativeViewport &view, qsizetype index, const CameraPhotoReference &ref) {
+  const auto id = view.cameraPhotoViewId(index);
+  const auto identity = view.cameraInputDataIdentity();
+  if (id.isEmpty() || !validCameraPhotoDigest(identity)) return {};
+  QString details = QCoreApplication::translate("Workbench", "视图 ID %1").arg(id);
+  const auto &scene = view.sceneCoordinates();
+  const auto &record = scene.provenance;
+  if (scene.dataIdentity != identity || !scene.validationError.isEmpty() ||
+      record.value(QStringLiteral("native_hash_verified")) != QJsonValue(true)) return details;
+
+  const auto frame = record.value(QStringLiteral("coordinate_frame")).toString();
+  const auto unit = record.value(QStringLiteral("coordinate_unit")).toString();
+  if (!frame.isEmpty() && !unit.isEmpty())
+    details += QLatin1Char('\n') + QCoreApplication::translate("Workbench", "模型文件坐标系 %1（%2）").arg(frame, unit);
+
+  // A display row is not evidence of training membership. The existing
+  // binding rejects ambiguous IDs. Match the original contract by ID, path
+  // and digest even if its views and the model's cameras differ in order.
+  if (ref.relativePath.isEmpty()) return details;
+  const auto views = record.value(QStringLiteral("training_contract")).toObject().value(QStringLiteral("views")).toArray();
+  auto photo = index >= 0 && index < views.size() ? views.at(index).toObject() : QJsonObject{};
+  if (photo.value(QStringLiteral("view_id")) != id) {
+    for (const auto &value : views) {
+      if (value.toObject().value(QStringLiteral("view_id")) == id) {
+        photo = value.toObject();
+        break;
+      }
+    }
+  }
+  const auto split = photo.value(QStringLiteral("split")).toString();
+  if (photo.value(QStringLiteral("view_id")) == id &&
+      photo.value(QStringLiteral("image_path")) == ref.relativePath &&
+      photo.value(QStringLiteral("sha256")) == ref.sha256 &&
+      (split == QStringLiteral("train") || split == QStringLiteral("val") || split == QStringLiteral("test")))
+    details += QStringLiteral(" · ") + QCoreApplication::translate("Workbench", "记录划分 %1").arg(split);
+  return details;
 }
 
 struct PhotoLocationResult final {
@@ -216,6 +271,24 @@ void MainWindow::createCameraPhotoDock() {
   mCameraPhotoDock->setFeatures(QDockWidget::DockWidgetClosable | QDockWidget::DockWidgetMovable);
   auto *body = new QWidget(mCameraPhotoDock);
   auto *layout = new QVBoxLayout(body);
+  auto *findRow = new QHBoxLayout;
+  auto *search = new QLineEdit(body);
+  search->setObjectName(QStringLiteral("cameraPhotoSearch"));
+  search->setClearButtonEnabled(true);
+  AppLanguage::bind(search, "placeholderText", AppLanguage::source("路径或视图 ID"));
+  AppLanguage::bind(search, "accessibleName", AppLanguage::source("路径或视图 ID"));
+  AppLanguage::bind(search, "toolTip", AppLanguage::source("输入完整视图 ID 或部分相对路径，按 Enter 查找下一张。同名照片按相机顺序循环。"));
+  auto *next = AppLanguage::text(new QPushButton(body), AppLanguage::source("查找下一张"));
+  next->setObjectName(QStringLiteral("cameraPhotoFindNext"));
+  next->setEnabled(false);
+  findRow->addWidget(search, 1);
+  findRow->addWidget(next);
+  layout->addLayout(findRow);
+  auto *noMatch = AppLanguage::text(new QLabel(body), AppLanguage::source("没有匹配的照片，保留当前选择。"));
+  noMatch->setObjectName(QStringLiteral("cameraPhotoNoMatch"));
+  noMatch->setWordWrap(true);
+  noMatch->hide();
+  layout->addWidget(noMatch);
   mCameraPhotosList = new QListWidget(body);
   mCameraPhotosList->setObjectName(QStringLiteral("cameraPhotosList"));
   mCameraPhotosList->setUniformItemSizes(true);
@@ -223,6 +296,22 @@ void MainWindow::createCameraPhotoDock() {
   AppLanguage::bind(mCameraPhotosList, "toolTip", AppLanguage::source(
       "显示照片时，列表随视角切换到当前叠加的照片。使用“锁定当前照片”可固定照片并自由环绕模型。"));
   layout->addWidget(mCameraPhotosList, 1);
+  connect(search, &QLineEdit::textChanged, mCameraPhotoCallbacks, [next,noMatch](const QString &query) {
+    next->setEnabled(!query.isEmpty());
+    noMatch->hide();
+  });
+  connect(mCameraPhotosList->model(), &QAbstractItemModel::modelReset, noMatch, &QWidget::hide);
+  connect(search, &QLineEdit::returnPressed, next, &QPushButton::click);
+  connect(next, &QPushButton::clicked, mCameraPhotoCallbacks, [this,search,noMatch] {
+    const int row = nextPhoto(*mViewport, mCameraPhotosList->currentRow(), search->text());
+    noMatch->setVisible(row < 0);
+    if (row < 0) return;
+    mCameraPhotosList->setCurrentRow(row);
+    mCameraPhotosList->scrollToItem(mCameraPhotosList->item(row));
+  });
+  connect(mViewport, &NativeViewport::sceneCoordinatesChanged, mCameraPhotoCallbacks, [this] {
+    if (mCameraPhotoDock->isVisible()) refreshCameraPhotoCaption();
+  });
   mCameraPhotoCaption = new QLabel(body);
   mCameraPhotoCaption->setWordWrap(true);
   mCameraPhotoCaption->setTextFormat(Qt::PlainText);
@@ -359,8 +448,9 @@ void MainWindow::refreshCameraPhotoCaption() {
   const auto ref = mViewport->cameraPhotoReference(mCameraPhotoSelected);
   mCameraLocatePose->setEnabled(mCameraPhotoSelected >= 0 && mCameraPhotoSelected < mViewport->cameraCount());
   mCameraViewOriginal->setEnabled(!ref.relativePath.isEmpty() && !mCameraPhotoPending);
-  mCameraPhotoLocation->setEnabled(!ref.relativePath.isEmpty() && !mCameraPhotoPending &&
-      mCameraPhotoStatus == CameraPhotoStatus::Available && !mCameraPhotoImage->pixmap().isNull());
+  const bool verified = !mCameraPhotoInspection && !mCameraPhotoPending && !ref.relativePath.isEmpty() &&
+      mCameraPhotoStatus == CameraPhotoStatus::Available && !mCameraPhotoImage->pixmap().isNull();
+  mCameraPhotoLocation->setEnabled(verified);
   QString caption;
   if (mCameraPhotoInspection || mCameraPhotoPending)
     caption = QCoreApplication::translate("Workbench", "正在核对对应照片…");
@@ -371,16 +461,18 @@ void MainWindow::refreshCameraPhotoCaption() {
     const auto reason = cameraPhotoStatusText(ref.relativePath.isEmpty() ?
         CameraPhotoStatus::Unlinked : mCameraPhotoStatus);
     if (!reason.isEmpty()) caption += (caption.isEmpty() ? QString() : QStringLiteral("\n")) + reason;
-    if (mCameraPhotoTaskOriginals && !ref.relativePath.isEmpty())
+    const auto details = modelPhotoDetails(*mViewport, mCameraPhotoSelected, ref);
+    if (!details.isEmpty()) caption += QLatin1Char('\n') + details;
+    if (verified && mCameraPhotoTaskOriginals)
       caption += QLatin1Char('\n') + QCoreApplication::translate("Workbench",
           "已按此训练任务的数据集核对原图，不使用处理后的训练图。");
-    else if (mCameraPhotoLegacy && !ref.relativePath.isEmpty())
+    else if (verified && mCameraPhotoLegacy)
       caption += QLatin1Char('\n') + QCoreApplication::translate("Workbench",
           "查看当前重建对应的原图；旧模型未保存训练时的图像校验。");
-    else if (!ref.relativePath.isEmpty())
+    else if (verified)
       caption += QLatin1Char('\n') + QCoreApplication::translate("Workbench",
           "按模型记录核对的标定数据集图像；可能不是未处理的相机原片。");
-    if (mCameraPhotoLocationFailed && mCameraPhotoStatus == CameraPhotoStatus::Available)
+    if (verified && mCameraPhotoLocationFailed)
       caption += QLatin1Char('\n') + QCoreApplication::translate("Workbench", "无法打开照片所在位置。");
   }
   mCameraPhotoCaption->setText(caption);
@@ -397,7 +489,7 @@ void MainWindow::inspectCameraPhoto(qsizetype index, const bool original) {
   mCameraPhotoPending = false;
   mCameraPhotoLocationFailed = false;
   const auto ref = mViewport->cameraPhotoReference(index);
-  mCameraPhotoStatus = ref.relativePath.isEmpty() ? CameraPhotoStatus::Unlinked : CameraPhotoStatus::Available;
+  mCameraPhotoStatus = CameraPhotoStatus::Unlinked;
   if (ref.relativePath.isEmpty() || !mCameraPhotoDock->isVisible()) {
     refreshCameraPhotoCaption();
     return;

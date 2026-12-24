@@ -189,6 +189,9 @@ class LiveUpdate(unittest.TestCase):
                      for name in ("bin", "user-data", "versions/fixture-a")}
         bootstrap = (root / "bootstrap.json").read_bytes()
 
+        a_marker = ARGS.evidence / "live-A.json"
+        a_exit = MODULE.fixture_exit_path(a_marker)
+        self.assertFalse(os.path.lexists(a_marker) or os.path.lexists(a_exit), "fixture evidence already exists")
         worker_root = ARGS.evidence / "owned-worker"
         worker_root.mkdir()
         queue_path, stop_path = worker_root / "queue.json", worker_root / "stop"
@@ -200,7 +203,6 @@ class LiveUpdate(unittest.TestCase):
         worker = subprocess.Popen([sys.executable, "-I", "-B", str(Path(__file__).absolute()),
             "--owned-worker", str(queue_path), str(stop_path)], stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE, creationflags=subprocess.CREATE_NO_WINDOW)
-        a_marker = ARGS.evidence / "live-A.json"
         environment = os.environ.copy()
         environment.update(GSW_UPDATE_FIXTURE_MARKER=str(a_marker),
             GSW_UPDATE_FIXTURE_HEALTH_MODE="long-running-no-ack", QT_QPA_PLATFORM="windows")
@@ -299,8 +301,8 @@ class LiveUpdate(unittest.TestCase):
             # increases the product15s health observer or kills the A process.
             self.assertEqual(a_process.kernel.WaitForSingleObject(a_process.handle, 18000), 0)
             self.assertEqual(a_process.snapshot()["exitCode"], 0)
-            final_a = self.wait_json(a_marker, lambda row: row.get("phase") == "normal_exit")
-            self.assertEqual(final_a["exitCode"], 0)
+            final_a = self.wait_json(a_exit, lambda row: row.get("phase") == "normal_exit")
+            self.assertEqual(final_a, {**a_record, "phase": "normal_exit", "exitCode": 0})
             # B really acknowledged readiness and was the later launch. An
             # older A observer completing its unchanged15s window must not
             # overwrite B's newer availability evidence with a stale result.

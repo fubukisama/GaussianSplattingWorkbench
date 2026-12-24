@@ -15,7 +15,9 @@ public:
   void setVertices(const QVector<PointCloudVertex> &vertices,
                    const GaussianShData &sh, const QBitArray &selected);
   void sort(const QVector3D &forward);
-  void upload();
+  void upload(GaussianBufferBytes *requests = nullptr);
+  void accountStorage(GaussianMemory &usage, GaussianBufferBytes requests,
+                      const QVector<PointCloudVertex> &pending, const GaussianShData &sh) const;
   void bind();
   void unbind();
   void bindTextures();
@@ -28,6 +30,7 @@ public:
   QVector<quint32> renderedSourceIndices(bool indexed) const;
 
 private:
+  bool canUploadSh() const;
   GLuint mBuffers[3]{};
   GLuint mTextures[3]{};
   GLuint mVertexArray = 0;

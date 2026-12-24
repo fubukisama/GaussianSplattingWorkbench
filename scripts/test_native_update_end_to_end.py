@@ -36,6 +36,10 @@ def write_json(path: Path, value):
         stream.write("\n")
 
 
+def fixture_exit_path(marker: Path) -> Path:
+    return Path(str(marker) + ".exit.json")
+
+
 def read_fixture_marker(path: Path):
     """Read one owned QSaveFile snapshot without blocking its atomic replacement."""
     import msvcrt
@@ -210,6 +214,9 @@ class EndToEnd(unittest.TestCase):
         build = "fixture-" + label.lower()
         self.assertEqual(planned["version"], build)
         marker = marker_path or self.evidence / ("launch-" + label + "-" + uuid.uuid4().hex + ".json")
+        terminal = fixture_exit_path(marker)
+        for path in (marker, terminal):
+            self.assertFalse(os.path.lexists(path), "fixture evidence already exists")
         environment = os.environ.copy()
         environment["GSW_UPDATE_FIXTURE_MARKER"] = str(marker)
         environment.pop("GSW_UPDATE_FIXTURE_HEALTH_MODE", None)
@@ -235,12 +242,22 @@ class EndToEnd(unittest.TestCase):
                     isinstance(initial_pid, (int, float)) and 0 < initial_pid <= 4294967295):
                 child_diagnostic = ProcessDiagnostic(int(initial_pid))
             while time.monotonic() < deadline:
-                observed = read_fixture_marker(marker)
+                observed = read_fixture_marker(marker) if not record else None
                 if observed is not None:
                     record = observed
-                    if child_diagnostic is None and isinstance(record.get("pid"), (int, float)):
+                    self.assertEqual(record.get("phase"), "shown")
+                    self.assertIs(record.get("viewportPainted"), True)
+                    if (isinstance(record.get("pid"), (int, float)) and
+                            (child_diagnostic is None or child_diagnostic.pid != int(record["pid"]))):
+                        if child_diagnostic:
+                            child_diagnostic.close()
                         child_diagnostic = ProcessDiagnostic(int(record["pid"]))
-                    if record.get("phase") == "normal_exit":
+                if record:
+                    final = read_fixture_marker(terminal)
+                    if final is not None:
+                        self.assertEqual(final, {**record, "phase": "normal_exit", "exitCode": 0},
+                                         "different fixture or invalid exit receipt")
+                        record = final
                         break
                 time.sleep(.05)
             self.assertEqual(record.get("schema"), "gsw.update_application_fixture/1")
@@ -264,12 +281,21 @@ class EndToEnd(unittest.TestCase):
             kernel.OpenProcess.restype = ctypes.c_void_p
             kernel.WaitForSingleObject.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
             kernel.CloseHandle.argtypes = [ctypes.c_void_p]
-            handle = kernel.OpenProcess(0x00100000, False, int(record["pid"]))
+            # The marker precedes Qt teardown. Prefer the handle already held
+            # for its PID so an abnormal process exit cannot look successful.
+            pid = int(record["pid"])
+            held = child_diagnostic.handle if child_diagnostic and child_diagnostic.pid == pid else None
+            handle = held or kernel.OpenProcess(0x00100000, False, pid)
             if handle:
                 try:
                     self.assertEqual(kernel.WaitForSingleObject(handle, 5000), 0)
+                    if held:
+                        exit_code = ctypes.c_ulong()
+                        self.assertTrue(child_diagnostic.kernel.GetExitCodeProcess(held, ctypes.byref(exit_code)))
+                        self.assertEqual(exit_code.value, 0, "fixture process exit")
                 finally:
-                    kernel.CloseHandle(handle)
+                    if not held:
+                        kernel.CloseHandle(handle)
             self.steps.append({"step": "launch-" + label, "buildId": build, "realQtWindow": True,
                                "formalGswAcceptance": False})
             return record

@@ -155,7 +155,76 @@ bool properRotation(const double *r, int stride) {
   return std::abs(determinant - 1.) <= 2e-5;
 }
 
-bool parseBoundCamera(const QJsonObject &object, const QString &frame, const QString &unit, CameraPose *camera) {
+bool samePixelValue(double a, double b) {
+  return std::isfinite(a) && std::isfinite(b) &&
+      std::abs(a - b) <= 1.e-12 * std::max({1., std::abs(a), std::abs(b)});
+}
+
+enum class LensRaster { Original, Effective };
+
+std::optional<CameraPose::PhotoIntrinsics> photoLens(const QJsonObject &view, LensRaster raster) {
+  const int width = view.value(QStringLiteral("width")).toInt();
+  const int height = view.value(QStringLiteral("height")).toInt();
+  const auto pixelValue = view.value(QStringLiteral("pixel_coordinates"));
+  const auto modelValue = view.value(QStringLiteral("projection_model"));
+  const auto pixels = pixelValue.isUndefined() ? QStringLiteral("pixel_border") : pixelValue.toString();
+  const auto model = modelValue.isUndefined() ? QStringLiteral("PINHOLE") : modelValue.toString();
+  if (width < 1 || height < 1 || qint64(width) * height > 64'000'000 ||
+      (model != QStringLiteral("PINHOLE") && model != QStringLiteral("SIMPLE_PINHOLE")) ||
+      (pixels != QStringLiteral("pixel_border") && pixels != QStringLiteral("opencv_integer")) ||
+      (view.contains(QStringLiteral("undistorted")) && !view.value(QStringLiteral("undistorted")).toBool())) return std::nullopt;
+  const auto distortion = view.value(QStringLiteral("distortion"));
+  if (!distortion.isUndefined() && !distortion.isArray()) return std::nullopt;
+  for (const auto &c : distortion.toArray())
+    if (!c.isDouble() || !std::isfinite(c.toDouble()) || std::abs(c.toDouble()) > 1.e-12)
+      return std::nullopt;
+  double k[9];
+  if (!matrix(view.value(QStringLiteral("K")), 3, k) || k[0] <= 0. || k[4] <= 0. ||
+      k[3] != 0. || k[6] != 0. || k[7] != 0. || k[8] != 1.) return std::nullopt;
+  const double offset = pixels == QStringLiteral("opencv_integer") ? .5 : 0.;
+  k[2] += offset;
+  k[5] += offset;
+  // A normalized dataset can retain the incoming K in another pixel convention.
+  if (raster == LensRaster::Original && view.contains(QStringLiteral("source_K"))) {
+    const auto convention = view.contains(QStringLiteral("source_pixel_coordinates"))
+        ? view.value(QStringLiteral("source_pixel_coordinates")).toString() : pixels;
+    double source[9];
+    if ((convention != QStringLiteral("pixel_border") && convention != QStringLiteral("opencv_integer")) ||
+        !matrix(view.value(QStringLiteral("source_K")), 3, source)) return std::nullopt;
+    if (convention == QStringLiteral("opencv_integer")) { source[2] += .5; source[5] += .5; }
+    for (int i = 0; i < 9; ++i)
+      if (!samePixelValue(source[i], k[i])) return std::nullopt;
+  }
+  return CameraPose::PhotoIntrinsics{k[0], k[4], k[2], k[5], k[1], double(width), double(height)};
+}
+
+// Check the exact resize recorded by canonical_training.resized_intrinsics.
+// No matching by aspect ratio, inferred crop, or guessed principal point.
+std::optional<CameraPose::PhotoIntrinsics> boundPhotoLens(
+    const QJsonObject &view, const QJsonObject &contract, const CameraPose &camera) {
+  const auto original = photoLens(view, LensRaster::Original);
+  if (!original || !camera.photoIntrinsics ||
+      view.value(QStringLiteral("pixel_coordinates")).toString(QStringLiteral("pixel_border")) != camera.pixelCoordinates)
+    return std::nullopt;
+  const auto &k = *original;
+  const auto &effective = *camera.photoIntrinsics;
+  const auto trainingK = view.value(QStringLiteral("training_K"));
+  const auto size = view.value(QStringLiteral("training_size"));
+  if (!trainingK.isUndefined() && trainingK != QJsonValue(camera.intrinsics)) return std::nullopt;
+  if (!size.isUndefined() && size != QJsonValue(QJsonArray{camera.width, camera.height}))
+    return std::nullopt;
+  if (k == effective) return original;
+  if (contract.value(QStringLiteral("resolution_policy")) != QStringLiteral("manual_scale") ||
+      camera.pixelCoordinates != QStringLiteral("pixel_border") || trainingK.isUndefined() || size.isUndefined())
+    return std::nullopt;
+  const double sx = effective[5] / k[5], sy = effective[6] / k[6];
+  for (int i = 0; i < 5; ++i)
+    if (!samePixelValue(k[i] * (i == 1 || i == 3 ? sy : sx), effective[i])) return std::nullopt;
+  return original;
+}
+
+bool parseBoundCamera(const QJsonObject &object, const QString &frame, const QString &unit,
+                      CameraPose *camera, LensRaster raster = LensRaster::Effective) {
   const QString id = object.value(QStringLiteral("view_id")).toString();
   const QString split = object.value(QStringLiteral("split")).toString();
   const QString projection = object.value(QStringLiteral("projection_model")).toString(QStringLiteral("PINHOLE"));
@@ -179,6 +248,7 @@ bool parseBoundCamera(const QJsonObject &object, const QString &frame, const QSt
   camera->coordinateFrame = frame; camera->coordinateUnit = unit;
   camera->pixelCoordinates = pixels;
   camera->intrinsics = object.value(QStringLiteral("K")).toArray();
+  camera->photoIntrinsics = photoLens(object, raster);
   camera->cameraToWorld = object.value(QStringLiteral("c2w_opencv")).toArray();
   camera->globalPosition = {pose[3], pose[7], pose[11]};
   camera->position = QVector3D(float(pose[3]), float(pose[7]), float(pose[11]));
@@ -327,6 +397,7 @@ void readLegacyBoundViews(const QJsonObject &root, BoundTrajectory &result) {
     if(!parseBoundCamera(object,result.frame,result.unit,&camera) || seen.contains(camera.viewId)) {
       result.error=QStringLiteral("camera_metadata_view_invalid");break;
     }
+    camera.photoIntrinsics = boundPhotoLens(value.toObject(), contract, camera);
     seen.insert(camera.viewId);result.cameras.append(camera);
   }
   if(!result.error.isEmpty()) { ++result.invalid; result.cameras.clear(); }
@@ -446,16 +517,14 @@ BoundTrajectory readBoundTrajectory(const QString &scenePath) {
   QSet<QString> identifiers;
   // Display-only provenance comes from the verified training contract, not
   // from a filename or a mutable neighboring cameras.json.
-  QHash<QString, QPair<QString, QString>> contractPhotos;
+  QHash<QString, QJsonObject> contractPhotos;
   QSet<QString> ambiguousPhotos;
   for (const auto &viewValue : contract.value(QStringLiteral("views")).toArray()) {
     const auto view = viewValue.toObject();
     const auto id = view.value(QStringLiteral("view_id")).toString();
-    const auto path = view.value(QStringLiteral("image_path")).toString();
-    const auto digest = view.value(QStringLiteral("sha256")).toString();
     if (id.isEmpty()) continue;
     if (contractPhotos.contains(id)) ambiguousPhotos.insert(id);
-    else contractPhotos.insert(id, {path, digest});
+    else contractPhotos.insert(id, view);
   }
   for (const auto &value : bundle.value(QStringLiteral("views")).toArray()) {
     CameraPose camera;
@@ -463,8 +532,11 @@ BoundTrajectory readBoundTrajectory(const QString &scenePath) {
       ++result.invalid; result.cameras.clear(); result.error = QStringLiteral("camera_metadata_view_invalid"); return result;
     }
     const auto photo = contractPhotos.value(camera.viewId);
+    const auto digest = photo.value(QStringLiteral("sha256")).toString();
     camera.imageSha256 = !ambiguousPhotos.contains(camera.viewId) &&
-        photo.first == camera.imageName && validDigest(photo.second) ? photo.second : QString();
+        photo.value(QStringLiteral("image_path")).toString() == camera.imageName && validDigest(digest)
+        ? digest : QString();
+    camera.photoIntrinsics = boundPhotoLens(photo, contract, camera);
     identifiers.insert(camera.viewId); result.cameras.append(camera);
   }
   if(editedFrames) {
@@ -718,7 +790,8 @@ CameraTrajectory CameraTrajectory::fromReconstructionReview(const QJsonObject &r
     pose.insert(QStringLiteral("view_id"), row.value(QStringLiteral("id")));
     if (pose.value(QStringLiteral("split")).toString().isEmpty()) pose.insert(QStringLiteral("split"), QStringLiteral("train"));
     CameraPose camera;
-    if (!parseBoundCamera(pose, frame, QStringLiteral("arbitrary"), &camera) || seen.contains(camera.viewId)) {
+    if (!parseBoundCamera(pose, frame, QStringLiteral("arbitrary"), &camera, LensRaster::Original) ||
+        seen.contains(camera.viewId)) {
       ++result.mInvalidCameraCount; continue;
     }
     seen.insert(camera.viewId); result.mCameras.append(camera);

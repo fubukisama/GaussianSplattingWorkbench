@@ -7,10 +7,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import copy
 
 import numpy as np
 
+from native.backend import geometry_evaluation as evaluation
 from native.backend.geometry_evaluation import GeometryEvaluationError, evaluate_geometry
 
 
@@ -382,6 +384,98 @@ class GeometryEvaluationTests(unittest.TestCase):
             with np.load(result["distancesPath"], allow_pickle=False) as arrays:
                 self.assertEqual(arrays["reference_covered"].sum(), 0)
                 np.testing.assert_allclose(arrays["candidate_distances"], .25, atol=1e-6)
+
+
+class MeshSearchTests(unittest.TestCase):
+    @staticmethod
+    def mesh(triangles):
+        vertices = np.asarray(triangles, dtype=np.float64).reshape(-1, 3)
+        return {"kind": "mesh", "points": vertices, "faces": np.arange(len(vertices)).reshape(-1, 3)}
+
+    def test_exact_interior_edges_vertices_ties_skinny_and_empty(self):
+        triangle = [[0., 0., 0.], [2., 0., 0.], [0., 2., 0.]]
+        # Many nearer box centers/vertices must not displace the real surface.
+        decoys = np.repeat([[[.4, .4, -.05], [.6, .4, -.05], [.4, .6, -.05]]], 31, axis=0)
+        g = self.mesh(np.vstack(([triangle, triangle[::-1]], decoys)))
+        q = np.array([[.5, .5, .125], [1., -3., 4.], [-3., -4., 0.], [0., 2., 0.], [1., 1., .25]])
+        d, method = evaluation._distances(q, g, None, "bvh")
+        self.assertEqual(method, "point_to_triangle_surface_unsigned_float64_bvh_v1")
+        np.testing.assert_array_equal(d, [.125, 5., 5., 0., .25])
+        skinny = self.mesh([[[0., 0., 0.], [1e8, 0., 0.], [1e8, 1., 0.]]] + [triangle] * 19)
+        q = np.array([[7.5e7, .25, 0.], [7.5e7, .25, .125]])
+        np.testing.assert_array_equal(evaluation._distances(q, skinny, None, "bvh")[0], [0., .125])
+        self.assertEqual(evaluation._distances(q[:0], g, None, "bvh")[1], "no_query_samples")
+        d, method = evaluation._distances(q, self.mesh([]), None, "bvh")
+        self.assertEqual(method, "empty_target")
+        self.assertTrue(np.isposinf(d).all())
+
+    def test_random_mesh_parity_with_odd_leaf_sizes_and_large_origin(self):
+        rng = np.random.RandomState(470219)
+        for count, factor, offset in ((9, 1.e-12, 0.), (31, 1., 1.e10), (257, 1.e7, 0.), (67, 1., 0.)):
+            with self.subTest(count=count):
+                tri = rng.normal(size=(count, 1, 3)) + rng.normal(scale=.05, size=(count, 3, 3))
+                tri[[0, -1]] = tri[3]
+                q = np.vstack((rng.normal(size=(177, 3)), tri[::9, 0], tri[3]))
+                q = q * factor + offset
+                g = self.mesh(tri * factor + offset)
+                expected, name = evaluation._distances(q, g, None)
+                self.assertEqual(name, "point_to_triangle_surface_unsigned_float64")
+                actual, _ = evaluation._distances(q, g, None, "bvh")
+                np.testing.assert_array_equal(expected, actual)
+                self.assertEqual(evaluation._statistics(actual, [.95]), evaluation._statistics(expected, [.95]))
+                for threshold in (expected, np.nextafter(expected, 0.), np.nextafter(expected, np.inf)):
+                    np.testing.assert_array_equal(actual <= threshold, expected <= threshold)
+
+    def test_search_budget_and_cancellation_stop_without_partial_distances(self):
+        mesh = self.mesh([[[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]]] * 33)
+        q = np.zeros((17, 3))
+        for key in ("FACES", "BOXES", "BATCHES", "PAIRS"):
+            with self.subTest(key=key), mock.patch.object(evaluation, "_BVH_MAX_" + key, 1):
+                with self.assertRaisesRegex(GeometryEvaluationError, "geometry_distance_resource_limit") as error:
+                    evaluation._distances(q, mesh, None, "bvh")
+                self.assertEqual(error.exception.detail, "mesh_bvh_" + key.lower())
+        calls = []
+
+        def cancel():
+            calls.append(True)
+            return len(calls) == 12
+        with self.assertRaisesRegex(GeometryEvaluationError, "geometry_evaluation_cancelled"):
+            evaluation._distances(q, mesh, cancel, "bvh")
+
+    def test_cli_boundary_roi_and_degenerate_input(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            a, b = root / "candidate.ply", root / "reference.ply"
+            write_ply(a, [[-5., -5., 0.], [10., -5., 0.], [-5., 10., 0.]], [[0, 1, 2]] * 17)
+            heights = [np.nextafter(.125, 0.), .125, np.nextafter(.125, np.inf)]
+            write_ply(b, [[0., 0., float(z)] for z in heights] + [[1., 1., 1.]])
+            request = GeometryEvaluationTests._review_request(a, b)
+            # All mesh vertices and even the mesh plane are outside the ROI.
+            request.update(coverage_threshold=.125, roi={"min": [-.1, -.1, .1], "max": [.1, .1, .2],
+                                                         "frame": "survey", "unit": "m"})
+            config = root / "request.json"
+            config.write_text(json.dumps(request), encoding="utf-8")
+            worker = Path(__file__).resolve().parents[2] / "worker/geometry_evaluation.py"
+            args = [sys.executable, "-B", str(worker), "--config", str(config),
+                    "--mesh-search", "bvh", "--output-directory", str(root / "测量")]
+            result = subprocess.run(args, input=b"", capture_output=True, timeout=20)
+            self.assertEqual(result.returncode, 0, result.stdout)
+            receipt = json.loads(result.stdout)
+            report = json.loads(Path(receipt["reportPath"]).read_text(encoding="utf-8"))
+            self.assertEqual(report["request"], request)
+            self.assertEqual(report["sampling"]["reference_outside_roi"], 1)
+            self.assertEqual(report["completeness"]["reference_sample_count"], 3)
+            self.assertEqual(report["completeness"]["covered_count"], 2)
+            self.assertTrue(report["reference_to_candidate"]["definition"].endswith("_bvh_v1"))
+            with np.load(receipt["distancesPath"], allow_pickle=False) as arrays:
+                np.testing.assert_array_equal(arrays["reference_distances"], heights)
+                np.testing.assert_array_equal(arrays["reference_covered"], [True, True, False])
+            write_ply(a, [[0., 0., 0.], [1., 1., 1.], [2., 2., 2.]], [[0, 1, 2]])
+            args[-1] = str(root / "bad")
+            failed = subprocess.run(args, input=b"", capture_output=True, timeout=20)
+            self.assertEqual(failed.returncode, 2)
+            self.assertEqual(json.loads(failed.stdout)["code"], "geometry_degenerate_triangle")
+            self.assertFalse(Path(args[-1]).exists())
 
 
 if __name__ == "__main__":

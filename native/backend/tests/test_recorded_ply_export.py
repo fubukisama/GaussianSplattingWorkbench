@@ -70,6 +70,30 @@ class RecordedPlyExportTests(unittest.TestCase):
     def hash(path):
         return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
+    def test_preserve_rotated_large_mm_origin_checks_the_actual_identity(self):
+        # Re-evaluating inverse(T) * T can leave a sub-micrometre residue
+        # at this origin. There is no operation on the second export.
+        source, _, contract = self.point_fixture()
+        c, s = 0.7986355100472928, 0.6018150231520483
+        contract["scale"].update(source_unit="mm", meters_per_unit=.001)
+        contract["transforms"]["source_to_canonical"].update(
+            s=.001, R=[[c, -s, 0.], [s, c, 0.], [0., 0., 1.]], t=[650000.125, -4500000.25, -101.5])
+        source.with_suffix(".camera-scale.json").write_text(json.dumps(contract), encoding="utf-8")
+        first, second = self.root / "large.ply", self.root / "copy.ply"
+        camera_scale_export.export_recorded_ply(source, first, mode="source")
+        camera_scale_export.export_recorded_ply(first, second, mode="preserve")
+        np.testing.assert_array_equal(PlyData.read(first)["vertex"].data, PlyData.read(second)["vertex"].data)
+        cameras = lambda path: json.loads(path.with_suffix(".cameras.json").read_text(encoding="utf-8"))["views"]
+        self.assertEqual(cameras(first), cameras(second))
+        self.assertEqual(camera_scale_export.inspect_coordinate_metadata(second)["current_unit"], "mm")
+        sidecar = second.with_suffix(".camera-scale.json")
+        record = json.loads(sidecar.read_text(encoding="utf-8"))
+        record["applied_transform"]["t"][0] = .001
+        sidecar.write_text(json.dumps(record), encoding="utf-8")
+        with self.assertRaises(camera_scale_export.CameraScaleExportError) as rejected:
+            camera_scale_export.inspect_coordinate_metadata(second)
+        self.assertEqual(rejected.exception.code, "camera_scale_export_applied_chain_mismatch")
+
     def test_plain_points_restore_metric_positions_normals_attributes_and_bound_cameras(self):
         source, original, contract = self.point_fixture()
         metadata = source.with_suffix(".camera-scale.json")
@@ -521,6 +545,67 @@ class RecordedPlyExportTests(unittest.TestCase):
         with self.assertRaises(camera_scale_export.CameraScaleExportError) as caught:
             camera_scale_export.export_recorded_ply(source, self.root / "material-not-guessed.ply", mode="metric", representation="mesh")
         self.assertEqual(caught.exception.code, "camera_scale_export_unsupported_material_reference")
+
+    def test_recorded_units_and_frame_do_not_survive_into_a_different_frame(self):
+        # A declared metre in the training PLY is valid here: normalization
+        # only rotates and translates. The native reader takes the first unit.
+        source, _, contract = self.point_fixture()
+        contract["transforms"]["canonical_to_training"]["s"] = 1.
+        for i, (location, marker) in enumerate((
+                ("global", "units: m"), ("global", "Coordinate Unit = metres"),
+                ("global", "unit=m"), ("element", "coordinate_unit meters"),
+                ("obj_info", "UNITS=metre"))):
+            with self.subTest(location=location, marker=marker):
+                data = PlyData.read(source, mmap=False)
+                data.comments = ["owned", "gsw_coordinate_frame training",
+                                 "gsw_scale_status source_declared"] + ([marker] if location == "global" else [])
+                data["vertex"].comments = ["confidence scores"] + ([marker] if location == "element" else [])
+                data.obj_info = ["building 4"] + ([marker] if location == "obj_info" else [])
+                data.write(source)
+                contract["ply_sha256"] = self.hash(source)
+                source.with_suffix(".camera-scale.json").write_text(json.dumps(contract), encoding="utf-8")
+                metric = self.root / ("mm-%d.ply" % i)
+                camera_scale_export.export_recorded_ply(source, metric, mode="metric", output_unit="mm")
+                result = PlyData.read(metric, mmap=False)
+                self.assertEqual(result.comments, ["owned", "units mm", "gsw_coordinate_frame canonical",
+                                                   "gsw_scale_status source_declared"])
+                self.assertEqual(result["vertex"].comments, ["confidence scores"])
+                self.assertEqual(result.obj_info, ["building 4"])
+                np.testing.assert_array_equal([result["vertex"][c][0] for c in "xyz"], [2000, 4000, 6000])
+                again = self.root / ("again-%d.ply" % i)
+                camera_scale_export.export_recorded_ply(metric, again, mode="training")
+                restored = PlyData.read(again, mmap=False)
+                self.assertEqual(restored.comments, ["owned", "gsw_coordinate_frame training",
+                                                     "gsw_scale_status source_declared"])
+                self.assertEqual(self.hash(source), contract["ply_sha256"])
+                self.assertEqual(camera_scale_export.inspect_coordinate_metadata(again)["current_unit"], "training")
+                np.testing.assert_array_equal([restored["vertex"][c][0] for c in "xyz"], [6, -4, 9])
+
+    def test_recorded_crs_only_follows_unchanged_coordinates_and_textures_stay_bound(self):
+        source, _, contract = self.point_fixture()
+        data = PlyData.read(source, mmap=False)
+        data.comments = ["site A", "EPSG:32654", "TextureFile units m.png"]
+        data.obj_info = ["CRS: project grid"]
+        data["vertex"].comments = ["coordinate system = local grid", "unrelated"]
+        data.write(source)
+        pixels = b"synthetic texture payload"
+        (source.parent / "units m.png").write_bytes(pixels)
+        contract["ply_sha256"] = self.hash(source)
+        source.with_suffix(".camera-scale.json").write_text(json.dumps(contract), encoding="utf-8")
+        for mode in ("preserve", "metric"):
+            with self.subTest(mode=mode):
+                output = self.root / ("crs-" + mode + ".ply")
+                report = camera_scale_export.export_recorded_ply(source, output, mode=mode)
+                result = PlyData.read(output, mmap=False)
+                self.assertEqual("EPSG:32654" in result.comments, mode == "preserve")
+                self.assertEqual("CRS: project grid" in result.obj_info, mode == "preserve")
+                self.assertEqual("coordinate system = local grid" in result["vertex"].comments, mode == "preserve")
+                self.assertIn("site A", result.comments)
+                self.assertIn("unrelated", result["vertex"].comments)
+                self.assertIn("TextureFile " + report["assets"][0]["path"], result.comments)
+                self.assertEqual((source.parent / report["assets"][0]["path"]).read_bytes(), pixels)
+                self.assertEqual(camera_scale_export.inspect_coordinate_metadata(output)["model_sha256"],
+                                 self.hash(output))
 
     def test_texture_comments_at_element_header_positions_keep_order_and_are_rewritten_in_place(self):
         source, _, _, _, contract = self.mesh_fixture()

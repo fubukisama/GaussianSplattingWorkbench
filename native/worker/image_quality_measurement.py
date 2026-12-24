@@ -119,6 +119,34 @@ def _validate_manifest(manifest):
     return json.loads(encoded)
 
 
+def _verify_png_snapshot(snapshot, cancelled):
+    """Pixel decoding alone can succeed with a bad IDAT checksum or missing IEND."""
+    import zlib
+    if snapshot.read(8) != b"\x89PNG\r\n\x1a\n":
+        return
+    while True:
+        _check_cancel(cancelled)
+        header = snapshot.read(8)
+        if len(header) != 8:
+            raise ValueError("Incomplete PNG chunk or missing IEND")
+        remaining, kind = int.from_bytes(header[:4], "big"), header[4:]
+        if kind == b"IEND" and remaining != 0:
+            raise ValueError("Invalid PNG end chunk")
+        # Never allocate a buffer the size of an untrusted chunk.
+        checksum = zlib.crc32(kind)
+        while remaining:
+            _check_cancel(cancelled)
+            block = snapshot.read(min(remaining, 1024 * 1024))
+            if not block:
+                raise ValueError("Incomplete PNG chunk data")
+            checksum = zlib.crc32(block, checksum)
+            remaining -= len(block)
+        if snapshot.read(4) != checksum.to_bytes(4, "big"):
+            raise ValueError("Invalid or missing PNG chunk checksum")
+        if kind == b"IEND":
+            return
+
+
 def _checked_image(stack, snapshot, mask=False):
     import warnings
     from PIL import Image
@@ -243,6 +271,8 @@ def _measure_snapshots(reference, rendered, mask, cancelled):
             snapshot = owned.enter_context(tempfile.TemporaryFile(mode="w+b", dir=temporary_directory))
             hashes[path] = _hash(path, cancelled, copy_to=snapshot)
             snapshot.flush()
+            snapshot.seek(0)
+            _verify_png_snapshot(snapshot, cancelled)
             snapshot.seek(0)
             snapshots[path] = snapshot
         measured = _measure_pair(snapshots[reference], snapshots[rendered],

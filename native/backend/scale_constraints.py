@@ -122,11 +122,11 @@ def _canonical_request(request, cancelled=None):
                 for name in ("source_a", "source_b"):
                     if name in row:
                         row[name] = _vector(row[name], name)
-            row["reference_distance_m"] = _number(row.get("reference_distance"), "reference_distance", positive=True) * _UNITS[unit]
+            row["reference_distance_m"] = _metres(_number(row.get("reference_distance"), "reference_distance", positive=True), unit)
         else:
             row["source_xyz"] = _vector(row.get("source_xyz"), "source_xyz")
             row["reference_xyz"] = _vector(row.get("reference_xyz"), "reference_xyz")
-            row["reference_xyz_m"] = [number * _UNITS[unit] for number in row["reference_xyz"]]
+            row["reference_xyz_m"] = [_metres(number, unit) for number in row["reference_xyz"]]
     return result
 
 
@@ -148,6 +148,13 @@ def _number(value, name, positive=False, minimum=None):
     value = float(value)
     if (positive and value <= 0) or (minimum is not None and value < minimum):
         _fail("scale_constraints_invalid_number", name)
+    return value
+
+
+def _metres(number, unit):
+    value = number * _UNITS[unit]
+    if number and not value:
+        _fail("scale_constraints_numeric_range", "reference unit conversion")
     return value
 
 
@@ -327,12 +334,18 @@ def _checks_report(rows, scale, mode, rotation, geometry, cancelled=None):
     controls = [row for row in rows if row["kind"] == "control"]
     pairs = _control_pairs(rows, cancelled) if mode == "scale_only" and len(controls) >= 2 else []
     pair_results = (_fit_report(pairs, scale, 0.)["per_constraint"] if pairs else [])
+
+    def declared_check(row):
+        provenance = row["provenance"]
+        return (row.get("independent_of_fit") is True
+                and isinstance(provenance.get("source"), str) and bool(provenance["source"].strip())
+                and isinstance(provenance.get("measurement_id"), str) and bool(provenance["measurement_id"].strip()))
+
+    eligible = {row["id"] for row in controls if declared_check(row) and "tolerance_m" in row}
     for row in rows:
         _check_cancel(cancelled)
         provenance = row["provenance"]
-        declared = (row.get("independent_of_fit") is True
-                    and isinstance(provenance.get("source"), str) and bool(provenance["source"].strip())
-                    and isinstance(provenance.get("measurement_id"), str) and bool(provenance["measurement_id"].strip()))
+        declared = declared_check(row)
         judged = declared and "tolerance_m" in row
         tolerance = row.get("tolerance_m", 0.)
         if row["kind"] != "control":
@@ -351,11 +364,13 @@ def _checks_report(rows, scale, mode, rotation, geometry, cancelled=None):
                     "numerical_allowance_m": max(item["numerical_allowance_m"] for item in related),
                     "accepted": all(item["residual_m"] <= tolerance + item["numerical_allowance_m"] for item in related),
                     "residual_semantics": "maximum_incident_correlated_pair_distance_residual"}
-            partners = [other for other in controls if other["id"] != row["id"]]
-            judged = judged and all(other.get("independent_of_fit") is True
-                                   and bool(other["provenance"].get("source"))
-                                   and bool(other["provenance"].get("measurement_id"))
-                                   and "tolerance_m" in other for other in partners)
+            if len(eligible) != len(controls):
+                # An incomplete partner cannot certify a pass, create a failure,
+                # or suppress a failed pair of fully independent check points.
+                judged = judged and any(
+                    eligible.issuperset(pair["control_ids"])
+                    and pair["residual_m"] > tolerance + pair["numerical_allowance_m"]
+                    for pair in related)
         else:
             judged = False
             item = {"id": row["id"], "kind": "control", "role": "check", "residual_m": None,
@@ -583,15 +598,21 @@ def _numeric_replay_equal(provided, expected, replay, path=()):
     if isinstance(expected, bool) or expected is None or isinstance(expected, (str, int)):
         return type(provided) is type(expected) and provided == expected
     if not isinstance(expected, float) or isinstance(provided, bool) or not isinstance(provided, (float, int)):
-        return provided == expected
+        return False
+    if isinstance(provided, int) and abs(provided) > float(np.finfo(np.float64).max):
+        return False
     if not math.isfinite(provided) or not math.isfinite(expected):
         return False
     if provided == expected:
         return True
     root = path[0] if path else ""
     field = next((part for part in reversed(path) if isinstance(part, str)), "")
+    if "provenance" in path:
+        return False
     magnitude, floor = abs(expected), 0.
     if root == "source_to_metric" and field in ("s", "R", "t"):
+        if field in ("R", "t") and replay["request"]["mode"] == "scale_only":
+            return False  # Exact identity and zero translation, no SVD drift.
         if field == "R":
             magnitude = 1.
         elif field == "t":

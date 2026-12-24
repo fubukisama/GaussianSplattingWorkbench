@@ -111,6 +111,12 @@ QHash<QString, CameraPhotoReference> cameraPhotoReferences(const QJsonObject &re
     if (calibrated) {
       const auto pose = row.value(QStringLiteral("pose")).toObject();
       const auto image = pose.value(QStringLiteral("image_path")).toString();
+      // A locked task uses the unchanged original for both roles. A COLMAP
+      // row can instead pair an archived original with a distinct rectified
+      // image and a separately assigned COLMAP pose ID.
+      if (locked && (row.value(QStringLiteral("imagePath")) != path ||
+          (pose.contains(QStringLiteral("view_id")) && pose.value(QStringLiteral("view_id")) != id)))
+        continue;
       if (it == hashes.cend() || foldedCounts.value(fold(path)) != 1 ||
           !validCameraPhotoRelativePath(image) ||
           !(locked ? path == image && pose.value(QStringLiteral("sha256")) == *it

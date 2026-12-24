@@ -29,7 +29,6 @@ from scene import Scene, GaussianModel
 from utils.general_utils import safe_state, get_expon_lr_func
 import uuid
 from tqdm import tqdm
-from utils.image_utils import psnr
 from argparse import ArgumentParser, Namespace
 from arguments import ModelParams, PipelineParams, OptimizationParams
 try:
@@ -344,12 +343,11 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
                     "[gsw-training-progress]",
                     "{}/{}".format(iteration, opt.iterations),
                 )
-                training_psnr = psnr(image, gt_image).mean().item()
+                from native.worker.training_runtime import training_fit_metrics
                 telemetry = {
                     "iteration": iteration,
                     "total_iterations": opt.iterations,
-                    "loss": loss.item(),
-                    "psnr": training_psnr,
+                    **training_fit_metrics(torch, image, gt_image, loss),
                     "gaussian_count": gaussians.get_xyz.shape[0],
                     "iteration_milliseconds": iter_start.elapsed_time(iter_end),
                     "elapsed_seconds": time.monotonic() - training_started_at,
@@ -560,20 +558,18 @@ def training_report(tb_writer, iteration, Ll1, loss, l1_loss, elapsed, testing_i
     # Report test and samples of training set
     if iteration in testing_iterations:
         torch.cuda.empty_cache()
-        validation_configs = ({'name': 'val', 'cameras': scene.getValCameras() if hasattr(scene, 'getValCameras') else []},
-                              {'name': 'test', 'cameras' : scene.getTestCameras()},
-                              {'name': 'train', 'cameras' : [scene.getTrainCameras()[idx % len(scene.getTrainCameras())] for idx in range(5, 30, 5)]})
-
-        for config in validation_configs:
+        from native.worker.training_runtime import evaluation_cameras, metric_images
+        for config in evaluation_cameras(scene):
             if config['cameras'] and len(config['cameras']) > 0:
                 l1_test = 0.0
-                psnr_test = 0.0
+                squared_error, samples = 0.0, 0
                 for idx, viewpoint in enumerate(config['cameras']):
                     actual_render_args = renderArgs
                     if (getattr(viewpoint, 'split', None) in ('val', 'test') and train_test_exp):
                         actual_render_args = tuple(renderArgs[:-1]) + (False,)
-                    image = torch.clamp(renderFunc(viewpoint, scene.gaussians, *actual_render_args)["render"], 0.0, 1.0)
-                    gt_image = torch.clamp(viewpoint.original_image.to("cuda"), 0.0, 1.0)
+                    image, gt_image = metric_images(
+                        torch, renderFunc(viewpoint, scene.gaussians, *actual_render_args)["render"],
+                        viewpoint.original_image.to("cuda"), clamp=True)
                     if train_test_exp and not hasattr(viewpoint, 'view_id'):
                         image = image[..., image.shape[-1] // 2:]
                         gt_image = gt_image[..., gt_image.shape[-1] // 2:]
@@ -582,8 +578,9 @@ def training_report(tb_writer, iteration, Ll1, loss, l1_loss, elapsed, testing_i
                         if iteration == testing_iterations[0]:
                             tb_writer.add_images(config['name'] + "_view_{}/ground_truth".format(viewpoint.image_name), gt_image[None], global_step=iteration)
                     l1_test += l1_loss(image, gt_image).mean().double()
-                    psnr_test += psnr(image, gt_image).mean().double()
-                psnr_test /= len(config['cameras'])
+                    squared_error += torch.nn.functional.mse_loss(image, gt_image).double() * image.numel()
+                    samples += image.numel()
+                psnr_test = -10. * torch.log10(squared_error / samples)
                 l1_test /= len(config['cameras'])          
                 print("\n[ITER {}] Evaluating {}: L1 {} PSNR {}".format(iteration, config['name'], l1_test, psnr_test))
                 if tb_writer:

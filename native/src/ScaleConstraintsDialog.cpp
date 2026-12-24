@@ -1,10 +1,12 @@
 #include "ScaleConstraintsDialog.h"
+#include "ScaleObservationCsv.h"
 #include "AppLanguage.h"
 #include "CameraDatasetInfo.h"
 
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
@@ -84,6 +86,15 @@ bool readBounded(const QString &path, QByteArray *bytes) {
   *bytes = file.read(MaximumBytes + 1);
   return bytes->size() <= MaximumBytes && file.atEnd();
 }
+bool matchesReceipt(const QString &path, const QJsonValue &digest) {
+  // Only bounded version metadata is hashed on the UI thread. A text-mode
+  // dataset writer can expand each newline to CRLF on Windows.
+  const QFileInfo info(path);
+  if (!info.isFile() || info.isSymLink() || info.size() > 2 * MaximumBytes) return false;
+  QFile file(path);
+  QCryptographicHash hash(QCryptographicHash::Sha256);
+  return file.open(QIODevice::ReadOnly) && hash.addData(&file) && QString::fromLatin1(hash.result().toHex()) == digest.toString();
+}
 bool duplicateObjectKey(const QByteArray &bytes) {
   // QJsonDocument handles syntax; this second pass only rejects duplicate keys
   // before any original source record can be normalized away by Qt.
@@ -123,7 +134,7 @@ public:
   struct Table { QString kind; QTableWidget *widget = nullptr; QStringList fields; QList<const char *> captions; };
   QString python, backendRoot, workspaceRoot, datasetPath, expectedIdentity, sourceKind, requestedIdentity;
   QProcessEnvironment environment;
-  QJsonObject original, report, resultInfo, runRequest;
+  QJsonObject original, report, resultInfo, runRequest, recordContext;
   QString resultPath, versionPath, operationOutput, reportPath;
   QComboBox *mode = nullptr;
   QLineEdit *fitLimit = nullptr;
@@ -133,11 +144,11 @@ public:
   QLabel *summary = nullptr, *sourceLabel = nullptr, *modelNotice = nullptr;
   QPlainTextEdit *details = nullptr;
   QPushButton *estimate = nullptr, *create = nullptr, *saveRequest = nullptr, *loadRequest = nullptr,
-      *saveResult = nullptr, *cancel = nullptr, *inspect = nullptr;
+      *saveResult = nullptr, *saveObservations = nullptr, *cancel = nullptr, *inspect = nullptr;
   QProcess *process = nullptr;
   QTimer *timeout = nullptr;
   std::unique_ptr<QTemporaryDir> scratch;
-  QByteArray output, errors;
+  QByteArray output, errors, reportBytes;
   const char *failure = nullptr;
   QString failureDetail;
   const char *message = nullptr;
@@ -145,6 +156,22 @@ public:
   bool busy = false, creating = false, loading = false, cancelled = false, closePending = false,
       inspecting = false, inspectionReady = false;
   quint64 run = 0;
+
+  void clearReport() { report = {}; reportBytes.clear(); }
+  bool reservedOutput(const QString &path, bool savingReport) const {
+    const QFileInfo source(datasetPath), target(path);
+    if (datasetPath.isEmpty()) return false;
+    const auto parent = target.dir().canonicalPath();
+    if (sourceKind == QStringLiteral("model")) {
+      const auto name = source.completeBaseName() + QStringLiteral(".camera-scale.json");
+      return QDir(parent) == source.dir() && target.fileName().compare(name, Qt::CaseInsensitive) == 0;
+    }
+    if (!savingReport) return false;
+    const auto root = source.isDir() ? source.canonicalFilePath() : source.dir().canonicalPath();
+    if (root.isEmpty()) return false;
+    const auto relative = QDir(root).relativeFilePath(parent);
+    return !QDir::isAbsolutePath(relative) && relative != QStringLiteral("..") && !relative.startsWith(QStringLiteral("../"));
+  }
 };
 
 ScaleConstraintsDialog::ScaleConstraintsDialog(const QString &python, const QString &backendRoot,
@@ -160,6 +187,7 @@ ScaleConstraintsDialog::ScaleConstraintsDialog(const QString &python, const QStr
   m->python = python; m->backendRoot = backendRoot; m->workspaceRoot = workspaceRoot;
   m->datasetPath = descriptor.value(QStringLiteral("path")).toString();
   m->sourceKind = descriptor.value(QStringLiteral("kind")).toString();
+  m->recordContext = descriptor.value(QStringLiteral("recordContext")).toObject();
   m->requestedIdentity = descriptor.value(QStringLiteral("identity")).toString();
   m->inspectionReady = m->sourceKind == QStringLiteral("dataset");
   m->expectedIdentity = m->inspectionReady ? m->requestedIdentity : QString();
@@ -255,6 +283,15 @@ ScaleConstraintsDialog::ScaleConstraintsDialog(const QString &python, const QStr
   m->summary = new QLabel(body); m->summary->setObjectName(QStringLiteral("scaleConstraintSummary"));
   m->summary->setWordWrap(true); m->summary->setTextFormat(Qt::PlainText); m->summary->setTextInteractionFlags(Qt::TextSelectableByMouse);
   bodyLayout->addWidget(m->summary);
+  auto *observationRow = new QHBoxLayout;
+  m->saveObservations = AppLanguage::text(new QPushButton(body), AppLanguage::source("导出尺度观测表 CSV…"));
+  m->saveObservations->setObjectName(QStringLiteral("scaleSaveObservationsButton"));
+  observationRow->addWidget(m->saveObservations);
+  auto *observationHint = AppLanguage::text(new QLabel(body), AppLanguage::source(
+      "每条原始约束一行，保留顺序、来源和独立检核状态。残差不代表模型几何精度。重新导入请用约束 JSON。"));
+  observationHint->setWordWrap(true);
+  observationRow->addWidget(observationHint, 1);
+  bodyLayout->addLayout(observationRow);
   m->details = new QPlainTextEdit(body); m->details->setObjectName(QStringLiteral("scaleConstraintReport"));
   m->details->setReadOnly(true); m->details->setMinimumHeight(160); bodyLayout->addWidget(m->details);
   scroll->setWidget(body); layout->addWidget(scroll, 1);
@@ -304,6 +341,28 @@ ScaleConstraintsDialog::ScaleConstraintsDialog(const QString &python, const QStr
         scaleText(AppLanguage::source("JSON 文件 (*.json);;所有文件 (*)")), nullptr, QFileDialog::DontConfirmOverwrite);
     if (!path.isEmpty()) saveReport(path);
   });
+  connect(m->saveObservations, &QPushButton::clicked, this, [this] {
+    const auto saved = m->report.value(QStringLiteral("solution_sha256"));
+    QString path = QFileDialog::getSaveFileName(this, scaleText(AppLanguage::source("导出尺度观测表 CSV…")),
+        QDir(m->workspaceRoot).filePath(QStringLiteral("scale-observations.csv")),
+        scaleText(AppLanguage::source("尺度观测表 (*.csv)")), nullptr, QFileDialog::DontConfirmOverwrite);
+    if (path.isEmpty()) return;
+    if (!path.endsWith(QStringLiteral(".csv"), Qt::CaseInsensitive)) path += QStringLiteral(".csv");
+    if (m->busy || m->report.isEmpty() || m->reportBytes.isEmpty() ||
+        saved != m->report.value(QStringLiteral("solution_sha256")) ||
+        m->report.value(QStringLiteral("request")).toObject() != constraintDocument()) return;
+    const auto digest = QString::fromLatin1(QCryptographicHash::hash(m->reportBytes, QCryptographicHash::Sha256).toHex());
+    const auto bytes = scale_observations::csv(m->report, m->sourceKind, m->recordContext, digest);
+    QString error;
+    if (bytes.isEmpty() || m->reservedOutput(path, true) || !writeFresh(path, bytes, &error)) {
+      m->message = AppLanguage::source("无法导出尺度观测表。请核对结果、大小和目标路径，已有文件不会被覆盖。");
+      m->messageDetail.clear();
+    } else {
+      m->message = AppLanguage::source("尺度观测表已导出到 %1。请同时保留约束与报告 JSON。");
+      m->messageDetail = QDir::toNativeSeparators(path);
+    }
+    refreshPresentation();
+  });
   m->process = new QProcess(this);
 #ifdef Q_OS_WIN
   m->process->setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments *args) {
@@ -321,7 +380,16 @@ ScaleConstraintsDialog::ScaleConstraintsDialog(const QString &python, const QStr
   connect(m->timeout, &QTimer::timeout, this, [this] {
     m->failure = AppLanguage::source("定尺度操作超时，正在取消本窗口的辅助进程。原数据未改动。"); cancelOperation();
   });
-  AppLanguage::onChanged(this, [this] { refreshPresentation(); });
+  AppLanguage::onChanged(this, [this] {
+    for (const auto &table : m->tables) {
+      const QSignalBlocker block(table.widget);
+      for (int row = 0; row < table.widget->rowCount(); ++row)
+        for (int column = 6; column <= 8; ++column)
+          if (auto *cell = table.widget->item(row, column); cell && !cell->toolTip().isEmpty())
+            cell->setToolTip(scaleText(AppLanguage::source("结构化来源按原始 JSON 保留。编辑此单元格将改为文本。")));
+    }
+    refreshPresentation();
+  });
   setConstraintDocument({{QStringLiteral("schema"), QStringLiteral("gsw.scale_constraints/1")},
       {QStringLiteral("input_data_identity"), m->expectedIdentity}, {QStringLiteral("input_frame"), QStringLiteral("source")},
       {QStringLiteral("mode"), QStringLiteral("scale_only")}, {QStringLiteral("constraints"), QJsonArray{}}});
@@ -356,14 +424,15 @@ QJsonObject ScaleConstraintsDialog::constraintDocument() const {
     QJsonObject item = table->item(row, 0)->data(Qt::UserRole).toJsonObject();
     const int order = table->item(row, 0)->data(Qt::UserRole + 1).toInt();
     auto provenance = item.value(QStringLiteral("provenance")).toObject();
-    const auto rawProvenance = QJsonDocument::fromJson(table->item(row, 11)->text().toUtf8());
-    if (rawProvenance.isObject()) provenance = rawProvenance.object();
     for (int column = 0; column < table->columnCount(); ++column) {
       if (column == 11) continue;
       const QString field = column < common.size() ? common[column] : entry.fields[column - common.size()];
       const auto *combo = qobject_cast<QComboBox *>(table->cellWidget(row, column));
       const QString value = combo ? combo->currentData().toString() : table->item(row, column)->text();
       if (column >= 6 && column <= 8) {
+        // Column 11 is a read-only rendering. Retain the typed original,
+        // including objects, numbers, null and empty strings, until edited.
+        if (value == table->item(row, column)->data(Qt::UserRole + 2).toString()) continue;
         if (value.isEmpty()) provenance.remove(field); else provenance.insert(field, value);
       } else if (column == 9) {
         if (value.isEmpty()) item.remove(field); else item.insert(field, value == QStringLiteral("true"));
@@ -399,9 +468,8 @@ void ScaleConstraintsDialog::setConstraintDocument(const QJsonObject &document) 
   if (m->sourceKind == QStringLiteral("model")) for (const auto &row : constraints)
     if (row.toObject().value(QStringLiteral("kind")) == QStringLiteral("baseline"))
       return fail(AppLanguage::source("所选模型没有相机来源，不能使用或导入相机基线约束；原约束未改动。"));
-  const QString identity = document.value(QStringLiteral("input_data_identity")).toString();
-  if ((!identity.isEmpty() && identity != m->expectedIdentity) ||
-      document.value(QStringLiteral("input_frame")).toString(QStringLiteral("source")) != QStringLiteral("source") ||
+  if (document.value(QStringLiteral("input_data_identity")) != m->expectedIdentity ||
+      document.value(QStringLiteral("input_frame")) != QStringLiteral("source") ||
       document.value(QStringLiteral("schema")).toString() != QStringLiteral("gsw.scale_constraints/1"))
     return fail(AppLanguage::source("约束数据身份、坐标框架或版本不匹配；未改动当前输入。"));
   m->loading = true; m->original = document;
@@ -416,12 +484,16 @@ void ScaleConstraintsDialog::setConstraintDocument(const QJsonObject &document) 
     auto &entry = *std::find_if(m->tables.begin(), m->tables.end(), [&](const State::Table &table) { return table.kind == item.value(QStringLiteral("kind")); });
     auto *table = entry.widget; const int row = table->rowCount(); table->insertRow(row);
     const auto provenance = item.value(QStringLiteral("provenance")).toObject();
+    const auto sourceCell = [&provenance](const QString &key) {
+      const auto value = provenance.value(key);
+      return value.isString() ? value.toString() : value.isUndefined() ? QString() : compact(value);
+    };
     QStringList cells{item.value(QStringLiteral("id")).toString(), item.value(QStringLiteral("role")).toString(),
         item.value(QStringLiteral("reference_id")).toString(), item.value(QStringLiteral("reference_unit")).toString(),
         item.contains(QStringLiteral("weight")) ? compact(item.value(QStringLiteral("weight"))) : QString(),
         item.contains(QStringLiteral("reference_sigma")) ? compact(item.value(QStringLiteral("reference_sigma"))) : QString(),
-        provenance.value(QStringLiteral("source")).toString(), provenance.value(QStringLiteral("measurement_id")).toString(),
-        provenance.value(QStringLiteral("uncertainty_notes")).toString(),
+        sourceCell(QStringLiteral("source")), sourceCell(QStringLiteral("measurement_id")),
+        sourceCell(QStringLiteral("uncertainty_notes")),
         item.contains(QStringLiteral("independent_of_fit")) ? item.value(QStringLiteral("independent_of_fit")).toBool() ? QStringLiteral("true") : QStringLiteral("false") : QString(),
         item.contains(QStringLiteral("tolerance_m")) ? compact(item.value(QStringLiteral("tolerance_m"))) : QString(),
         QString::fromUtf8(QJsonDocument(provenance).toJson(QJsonDocument::Compact))};
@@ -431,6 +503,13 @@ void ScaleConstraintsDialog::setConstraintDocument(const QJsonObject &document) 
     }
     for (int column = 0; column < cells.size(); ++column) {
       auto *cell = new QTableWidgetItem(cells[column]); table->setItem(row, column, cell);
+      if (column >= 6 && column <= 8) {
+        cell->setData(Qt::UserRole + 2, cells[column]);
+        const auto key = column == 6 ? QStringLiteral("source") :
+                         column == 7 ? QStringLiteral("measurement_id") : QStringLiteral("uncertainty_notes");
+        if (provenance.contains(key) && !provenance.value(key).isString())
+          cell->setToolTip(scaleText(AppLanguage::source("结构化来源按原始 JSON 保留。编辑此单元格将改为文本。")));
+      }
       if (column == 11) cell->setFlags(cell->flags() & ~Qt::ItemIsEditable);
       if (column == 0) { cell->setData(Qt::UserRole, item); cell->setData(Qt::UserRole + 1, sequence++); }
       if (column == 1 || column == 3 || column == 9) {
@@ -483,34 +562,37 @@ bool ScaleConstraintsDialog::loadConstraints(const QString &path) {
 bool ScaleConstraintsDialog::saveConstraints(const QString &path) {
   if (m->busy) return false;
   const auto bytes = QJsonDocument(constraintDocument()).toJson();
-  QString error;
-  if (bytes.size() > MaximumBytes || !writeFresh(path, bytes, &error)) {
+  QString error = path;
+  if (m->reservedOutput(path, false) || bytes.size() > MaximumBytes || !writeFresh(path, bytes, &error)) {
     m->message = AppLanguage::source("无法保存尺度记录：%1；已有文件未覆盖。"); m->messageDetail = error; refreshPresentation(); return false;
   }
   m->message = AppLanguage::source("尺度记录已保存：%1"); m->messageDetail = QDir::toNativeSeparators(path); refreshPresentation(); return true;
 }
 bool ScaleConstraintsDialog::saveReport(const QString &path) {
-  if (m->busy || m->report.isEmpty()) return false;
-  const auto bytes = QJsonDocument(m->report).toJson();
-  QString error;
-  if (bytes.size() > MaximumBytes || !writeFresh(path, bytes, &error)) {
+  if (m->busy || m->report.isEmpty() || m->reportBytes.isEmpty()) return false;
+  // Qt reserializes integral doubles as integers, breaking Python's replay digest.
+  const auto &bytes = m->reportBytes;
+  QString error = path;
+  if (m->reservedOutput(path, true) || bytes.size() > MaximumBytes || !writeFresh(path, bytes, &error)) {
     m->message = AppLanguage::source("无法保存尺度记录：%1；已有文件未覆盖。"); m->messageDetail = error; refreshPresentation(); return false;
   }
   m->message = AppLanguage::source("尺度记录已保存：%1"); m->messageDetail = QDir::toNativeSeparators(path); refreshPresentation(); return true;
 }
 void ScaleConstraintsDialog::invalidate() {
   if (m->loading || m->busy) return;
-  m->report = {}; m->resultInfo = {}; m->resultPath.clear(); m->versionPath.clear(); m->failure = nullptr; m->failureDetail.clear(); m->message = nullptr;
+  m->clearReport(); m->resultInfo = {}; m->resultPath.clear(); m->versionPath.clear(); m->failure = nullptr; m->failureDetail.clear(); m->message = nullptr;
   m->cancelled = false; refreshEnabled(); refreshPresentation();
 }
 void ScaleConstraintsDialog::fail(const char *source, const QString &detail) {
-  m->failure = source; m->failureDetail = detail; m->report = {}; m->resultInfo = {}; m->resultPath.clear(); m->versionPath.clear();
+  m->failure = source; m->failureDetail = detail; m->clearReport(); m->resultInfo = {}; m->resultPath.clear(); m->versionPath.clear();
   refreshEnabled(); refreshPresentation();
 }
 void ScaleConstraintsDialog::startEstimate() { startOperation(false); }
 void ScaleConstraintsDialog::inspectSource() { if (m->sourceKind == QStringLiteral("model")) startOperation(false, true); }
 void ScaleConstraintsDialog::createDatasetVersion() {
-  if (m->report.isEmpty() || m->report.value(QStringLiteral("independent_checks")).toObject().value(QStringLiteral("status")) == QStringLiteral("fail")) return;
+  if (m->busy || !m->versionPath.isEmpty() || m->report.isEmpty() ||
+      m->report.value(QStringLiteral("independent_checks")).toObject().value(QStringLiteral("status")) == QStringLiteral("fail")) return;
+  if (constraintDocument() != m->runRequest) return invalidate();
   startOperation(true);
 }
 void ScaleConstraintsDialog::startOperation(const bool createVersion, const bool inspect) {
@@ -549,9 +631,10 @@ void ScaleConstraintsDialog::startOperation(const bool createVersion, const bool
       QStringLiteral("--report"), m->reportPath};
   if (!inspect) args << QStringLiteral("--request") << m->scratch->filePath(QStringLiteral("request.json"))
       << QStringLiteral("--expected-identity") << m->expectedIdentity;
-  if (createVersion) args << QStringLiteral("--output-directory") << m->operationOutput;
+  if (createVersion) args << QStringLiteral("--output-directory") << m->operationOutput
+      << QStringLiteral("--expected-solution-sha256") << m->report.value(QStringLiteral("solution_sha256")).toString();
   m->failure = nullptr; m->message = nullptr; m->cancelled = false; m->busy = true; m->creating = createVersion; m->inspecting = inspect;
-  if (inspect) { m->inspectionReady = false; m->report = {}; }
+  if (inspect) { m->inspectionReady = false; m->clearReport(); }
   m->runRequest = request;
   m->resultInfo = {}; m->resultPath.clear(); m->versionPath.clear(); m->output.clear(); m->errors.clear(); ++m->run;
   auto environment = m->environment;
@@ -575,25 +658,38 @@ void ScaleConstraintsDialog::readOutput(const bool standardError) {
 void ScaleConstraintsDialog::finishProcess(const int exitCode, const bool normalExit) {
   if (!m->busy) return;
   m->timeout->stop(); readOutput(false); readOutput(true); m->busy = false;
-  if (m->cancelled) { m->report = {}; }
-  else if (!m->failure) {
+  if (m->cancelled || m->failure) { m->clearReport(); }
+  else {
     QJsonObject response;
     const auto lines = m->output.split('\n');
     for (auto it = lines.crbegin(); it != lines.crend(); ++it) {
       const auto parsed = QJsonDocument::fromJson(it->trimmed());
-      if (parsed.isObject() && parsed.object().contains(QStringLiteral("success"))) { response = parsed.object(); break; }
+      if (parsed.isObject() && parsed.object().contains(QStringLiteral("success"))) {
+        if (!duplicateObjectKey(*it)) response = parsed.object();
+        break;
+      }
     }
     QByteArray bytes;
     const auto path = response.value(QStringLiteral("reportPath")).toString();
     const bool sameReport = QFileInfo(path).canonicalFilePath() == QFileInfo(m->reportPath).canonicalFilePath() && !path.isEmpty();
-    const bool readable = sameReport && readBounded(m->reportPath, &bytes);
-    const auto report = readable ? QJsonDocument::fromJson(bytes).object() : QJsonObject{};
+    const bool readable = sameReport && !QFileInfo(m->reportPath).isSymLink() && readBounded(m->reportPath, &bytes) &&
+        response.value(QStringLiteral("reportSha256")).toString() ==
+            QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex());
+    const auto report = readable && !duplicateObjectKey(bytes) ? QJsonDocument::fromJson(bytes).object() : QJsonObject{};
+    const auto summary = response.value(QStringLiteral("summary")).toObject();
+    const auto derivation = summary.value(QStringLiteral("scaleDerivation")).toObject();
+    const auto solution = report.value(QStringLiteral("solution_sha256")).toString();
     const auto status = report.value(QStringLiteral("independent_checks")).toObject().value(QStringLiteral("status")).toString();
     const bool reportValid = report.value(QStringLiteral("schema")) == QStringLiteral("gsw.scale_solution/1") &&
         report.value(QStringLiteral("input_data_identity")) == m->expectedIdentity &&
         report.value(QStringLiteral("model_geometry_accuracy")) == QStringLiteral("not_measured") &&
         report.value(QStringLiteral("scope")) == QStringLiteral("scale_and_reference_constraint_agreement") &&
-        report.value(QStringLiteral("request")).toObject() == m->runRequest &&
+        report.value(QStringLiteral("request")).toObject() == m->runRequest && constraintDocument() == m->runRequest &&
+        QRegularExpression(QStringLiteral("^[0-9a-f]{64}$")).match(solution).hasMatch() &&
+        derivation.value(QStringLiteral("solutionSha256")) == solution &&
+        derivation.value(QStringLiteral("inputDataIdentity")) == m->expectedIdentity &&
+        derivation.value(QStringLiteral("independentChecks")).toObject().value(QStringLiteral("status")) == status &&
+        (!m->creating || solution == m->report.value(QStringLiteral("solution_sha256"))) &&
         report.value(QStringLiteral("fit")).toObject().value(QStringLiteral("accepted")).toBool() &&
         report.value(QStringLiteral("source_to_metric")).isObject() && report.value(QStringLiteral("fit")).isObject() &&
         (status == QStringLiteral("pass") || status == QStringLiteral("fail") || status == QStringLiteral("unverified") || status == QStringLiteral("not_provided"));
@@ -602,32 +698,43 @@ void ScaleConstraintsDialog::finishProcess(const int exitCode, const bool normal
         report.value(QStringLiteral("kind")) == QStringLiteral("model") && report.value(QStringLiteral("views")).isArray() &&
         report.value(QStringLiteral("views")).toArray().isEmpty() && report.value(QStringLiteral("data_identity")) == inspectionIdentity &&
         QRegularExpression(QStringLiteral("^[0-9a-f]{64}$")).match(inspectionIdentity).hasMatch() &&
-        response.value(QStringLiteral("summary")).toObject().value(QStringLiteral("sourceKind")) == QStringLiteral("model");
+        summary.value(QStringLiteral("inputDataIdentity")) == inspectionIdentity &&
+        summary.value(QStringLiteral("sourceKind")) == QStringLiteral("model");
     if (normalExit && exitCode == 0 && response.value(QStringLiteral("success")).toBool() && inspectionValid) {
       const QString pinnedIdentity = m->requestedIdentity.isEmpty() ? m->expectedIdentity : m->requestedIdentity;
       if (!pinnedIdentity.isEmpty() && pinnedIdentity != inspectionIdentity) {
         fail(AppLanguage::source("模型来源身份已改变；旧约束未自动移植，请重新确认来源。"));
       } else {
+        m->recordContext = scale_observations::modelContext(report.value("model").toObject(), m->recordContext);
         m->expectedIdentity = inspectionIdentity; m->original.insert(QStringLiteral("input_data_identity"), inspectionIdentity);
-        m->inspectionReady = true; m->report = {}; m->message = AppLanguage::source("模型来源已在后台核验；这不是尺度估计或模型精度验证。"); m->messageDetail.clear();
+        m->inspectionReady = true; m->clearReport(); m->message = AppLanguage::source("模型来源已在后台核验；这不是尺度估计或模型精度验证。"); m->messageDetail.clear();
       }
     } else if (normalExit && exitCode == 0 && response.value(QStringLiteral("success")).toBool() && reportValid && !m->inspecting) {
-      m->report = report;
+      m->report = report; m->reportBytes = bytes;
       if (m->creating) {
         const auto returnedPath = QFileInfo(response.value(m->sourceKind == QStringLiteral("model")
             ? QStringLiteral("versionPath") : QStringLiteral("datasetPath")).toString()).canonicalFilePath();
-        const auto expectedPath = QFileInfo(m->operationOutput).canonicalFilePath();
-        const auto summary = response.value(QStringLiteral("summary")).toObject();
-        if (status == QStringLiteral("fail") || returnedPath.isEmpty() || returnedPath != expectedPath)
+        const QFileInfo expected(m->operationOutput);
+        if (status == QStringLiteral("fail") || returnedPath.isEmpty() || !expected.isDir() ||
+            expected.isSymLink() || expected.isJunction() || returnedPath != expected.canonicalFilePath())
           fail(AppLanguage::source("新尺度版本未通过身份与锁定策略核验；未切换当前数据集。"));
         else if (m->sourceKind == QStringLiteral("model")) {
           const QString representation = summary.value(QStringLiteral("representation")).toString();
           const QString modelPath = response.value(QStringLiteral("modelPath")).toString();
           const QString canonicalModel = QFileInfo(modelPath).canonicalFilePath();
-          const bool baked = representation == QStringLiteral("baked_model") && !canonicalModel.isEmpty() &&
-              QFileInfo(modelPath).isFile() && canonicalModel.startsWith(returnedPath + QLatin1Char('/'), Qt::CaseInsensitive);
+          const QDir version(returnedPath);
+          const bool baked = representation == QStringLiteral("baked_model") && QFileInfo(modelPath).isFile() &&
+              !QFileInfo(modelPath).isSymLink() && canonicalModel == version.filePath(QStringLiteral("scaled.ply"));
           const bool manifest = representation == QStringLiteral("transform_manifest") && modelPath.isEmpty();
-          if (summary.value(QStringLiteral("sourceKind")) != QStringLiteral("model") || (!baked && !manifest))
+          QByteArray published;
+          const auto saved = version.filePath(QStringLiteral("solution.json"));
+          if (summary.value(QStringLiteral("sourceKind")) != QStringLiteral("model") ||
+              summary.value(QStringLiteral("inputDataIdentity")) != m->expectedIdentity ||
+              summary.value(QStringLiteral("modelPath")) != modelPath || (!baked && !manifest) ||
+              !matchesReceipt(version.filePath(QStringLiteral("model-scale-version.json")), response.value(QStringLiteral("manifestSha256"))) ||
+              !matchesReceipt(version.filePath(QStringLiteral("transform.json")), response.value(QStringLiteral("transformSha256"))) ||
+              (baked && !matchesReceipt(version.filePath(QStringLiteral("scaled.camera-scale.json")), response.value(QStringLiteral("sidecarSha256")))) ||
+              QFileInfo(saved).isSymLink() || !readBounded(saved, &published) || published != bytes)
             fail(AppLanguage::source("新模型版本没有有效的烘焙产物或明确的变换清单；未采用任何模型。"));
           else {
             m->versionPath = returnedPath; m->resultInfo = summary;
@@ -635,11 +742,16 @@ void ScaleConstraintsDialog::finishProcess(const int exitCode, const bool normal
             m->resultInfo.insert(QStringLiteral("inputDataIdentity"), m->expectedIdentity);
             m->resultInfo.insert(QStringLiteral("sourcePath"), m->datasetPath);
           }
-        } else if (summary.value(QStringLiteral("blocked")).toBool(true) || summary.value(QStringLiteral("posePolicy")) != QStringLiteral("locked") ||
-            summary.value(QStringLiteral("dataIdentity")).toString().isEmpty() ||
-            summary.value(QStringLiteral("scaleDerivation")).toObject().value(QStringLiteral("solutionSha256")) != report.value(QStringLiteral("solution_sha256")))
-          fail(AppLanguage::source("新尺度版本未通过身份与锁定策略核验；未切换当前数据集。"));
-        else { m->resultPath = returnedPath; m->versionPath = returnedPath; m->resultInfo = summary; }
+        } else {
+          const auto info = QDir(returnedPath).filePath(QStringLiteral("camera_dataset_info.json"));
+          QByteArray published;
+          if (summary.value(QStringLiteral("blocked")).toBool(true) || summary.value(QStringLiteral("posePolicy")) != QStringLiteral("locked") ||
+              summary.value(QStringLiteral("dataIdentity")).toString().isEmpty() || QFileInfo(info).isSymLink() ||
+              !matchesReceipt(QDir(returnedPath).filePath(QStringLiteral("camera_dataset.json")), response.value(QStringLiteral("manifestSha256"))) ||
+              !readBounded(info, &published) || duplicateObjectKey(published) || QJsonDocument::fromJson(published).object() != summary)
+            fail(AppLanguage::source("新尺度版本未通过身份与锁定策略核验；未切换当前数据集。"));
+          else { m->resultPath = returnedPath; m->versionPath = returnedPath; m->resultInfo = summary; }
+        }
       }
     } else {
       const QString code = response.value(QStringLiteral("code")).toString();
@@ -659,7 +771,7 @@ void ScaleConstraintsDialog::finishProcess(const int exitCode, const bool normal
 }
 void ScaleConstraintsDialog::cancelOperation() {
   if (!m->busy || m->cancelled) return;
-  m->cancelled = true; m->report = {}; m->resultInfo = {}; m->resultPath.clear(); m->versionPath.clear();
+  m->cancelled = true; m->clearReport(); m->resultInfo = {}; m->resultPath.clear(); m->versionPath.clear();
   m->process->write("cancel\n");
   const quint64 run = m->run;
   QTimer::singleShot(5000, this, [this, run] {
@@ -681,6 +793,7 @@ void ScaleConstraintsDialog::closeEvent(QCloseEvent *event) {
 void ScaleConstraintsDialog::refreshEnabled() {
   m->inputs->setEnabled(!m->busy); m->loadRequest->setEnabled(!m->busy && m->inspectionReady); m->saveRequest->setEnabled(!m->busy);
   m->estimate->setEnabled(!m->busy && m->inspectionReady); m->saveResult->setEnabled(!m->busy && !m->report.isEmpty());
+  m->saveObservations->setEnabled(!m->busy && !m->report.isEmpty() && !m->reportBytes.isEmpty());
   m->inspect->setEnabled(!m->busy); m->tabs->setTabEnabled(1, m->sourceKind != QStringLiteral("model"));
   const QString status = m->report.value(QStringLiteral("independent_checks")).toObject().value(QStringLiteral("status")).toString();
   m->create->setEnabled(!m->busy && !m->report.isEmpty() && status != QStringLiteral("fail") && m->versionPath.isEmpty());
@@ -727,7 +840,10 @@ void ScaleConstraintsDialog::refreshPresentation() {
             : AppLanguage::source("仅生成变换清单与原模型副本：%1。方向相关球谐尚未烘焙；不会把原模型当作已对齐产物采用。"))
             .arg(QDir::toNativeSeparators(m->versionPath));
   }
-  if (m->message) summary += QLatin1Char('\n') + scaleText(m->message).arg(m->messageDetail);
+  if (m->message) {
+    const auto message = scaleText(m->message);
+    summary += QLatin1Char('\n') + (message.contains(QStringLiteral("%1")) ? message.arg(m->messageDetail) : message);
+  }
   m->summary->setText(summary);
   const QString details = m->report.isEmpty() ? QString() : QString::fromUtf8(QJsonDocument(m->report).toJson(QJsonDocument::Indented));
   if (m->details->toPlainText() != details) m->details->setPlainText(details);

@@ -22,6 +22,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", required=True)
     parser.add_argument("--output-directory", required=True)
+    parser.add_argument("--mesh-search", default="numpy", metavar="{numpy,bvh}",
+                        help="Mesh search / 网格检索 / メッシュ探索 (default: numpy)")
     args = parser.parse_args(argv)
     cancelled = _InputCancellation()
     try:
@@ -45,7 +47,7 @@ def main(argv=None):
         with path.open(encoding="utf-8-sig") as stream:
             request = json.load(stream, object_pairs_hook=object_pairs, parse_constant=constant)
         result = evaluate_geometry(request, args.output_directory, base_directory=path.parent,
-                                   cancelled=cancelled)
+                                   cancelled=cancelled, mesh_search=args.mesh_search)
         print(json.dumps(result, ensure_ascii=False, allow_nan=False), flush=True)
         return 0
     except Exception as error:

@@ -205,11 +205,16 @@ QString CameraDatasetInfo::importErrorText(const QString &rawError) {
     return QCoreApplication::translate("Workbench", "生成路径超出当前 Windows／外部工具的兼容范围，已在准备写入或清理旧结果前停止。内部工作名已缩短；托管数据可另存到较短的工程目录，关联的外部数据则需先复制到较短目录再重新关联。请保留原始照片。") +
         QLatin1Char('\n') + QCoreApplication::translate("Workbench", "原始技术错误（保持不变）：%1").arg(rawError);
   }
+  if (rawError.contains(QRegularExpression(QStringLiteral("\\bcamera_invalid_output_path\\b")))) {
+    return QCoreApplication::translate("Workbench", "固定相机导入已停止。文件名与工作台元数据或其他路径冲突，或不适用于 Windows。请在独立副本中修改名称和对应引用后重试。") +
+        QLatin1Char('\n') + QCoreApplication::translate("Workbench", "原始技术错误（保持不变）：%1").arg(rawError);
+  }
   const auto match = QRegularExpression(QStringLiteral("\\b(trajectory_[a-z_]+)\\b")).match(rawError);
   if (!match.hasMatch()) return rawError;
   const QString code = match.captured(1);
   const char *guidance = AppLanguage::source("轨迹清单不符合已声明的格式或字段；请检查格式版本、必需字段与数据文件。不会重新求解相机。");
   if (code.contains(QStringLiteral("timestamp"))) guidance = AppLanguage::source("轨迹时间戳必须使用无重复的精确十进制字符串或整数；请核对图像与位姿的时间关联。");
+  else if (code == QStringLiteral("trajectory_source_changed")) guidance = AppLanguage::source("导入期间轨迹文件或清单发生变化。请等待文件写入完成后重新导入。");
   else if (code.contains(QStringLiteral("association")) || code == QStringLiteral("trajectory_unmatched_image") || code == QStringLiteral("trajectory_pose_reused"))
     guidance = AppLanguage::source("图像与位姿不能按所选规则唯一配对；请检查一对一关联、时间容差和缺帧策略。不会插值或复用同一位姿。");
   else if (code.contains(QStringLiteral("calibration")) || code == QStringLiteral("trajectory_image_dimensions_mismatch"))

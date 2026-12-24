@@ -74,6 +74,7 @@
 #include <QImage>
 #include <QLabel>
 #include <QKeyEvent>
+#include <QMenu>
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QOpenGLContext>
@@ -2541,50 +2542,65 @@ int main(int argc, char *argv[]) {
   } else if (smokeTest) {
     QTimer::singleShot(250, &application,
                        [&application, &window, &smokeTestCompleted,
-                        requestedSwapInterval]() {
-      const QStringList requiredEntryActions = {
-          QStringLiteral("newProjectAction"),
-          QStringLiteral("saveProjectAction"),
-          QStringLiteral("saveProjectAsAction"),
-          QStringLiteral("importDatasetAction"),
-          QStringLiteral("importDatasetDirectoryAction"),
-          QStringLiteral("attachDatasetAction"),
-          QStringLiteral("importSceneAction"),
-          QStringLiteral("recoveryCenterAction"),
-          QStringLiteral("configureExternalBackupAction"),
-          QStringLiteral("externalBackupsAction"),
-          QStringLiteral("pointRenderAction"),
+                        requestedSwapInterval, languageOverride]() {
+      // Check the requested language independently of the active translator.
+      // A missing or incorrect catalog entry must fail even if both widgets agree.
+      struct StartupText {
+        const char *language, *name, *root, *save, *photos;
       };
-      smokeTestCompleted =
-          window.isVisible() &&
-          QSurfaceFormat::defaultFormat().swapInterval() ==
-              requestedSwapInterval;
-      for (const QString &objectName : requiredEntryActions) {
-        const QAction *action = window.findChild<QAction *>(objectName);
-        smokeTestCompleted = smokeTestCompleted && action != nullptr && action->isEnabled();
+      static constexpr StartupText texts[] = {
+          {"zh_CN", "未命名工程", "尚未保存（首次保存时选择位置）", "保存工程", "相机照片"},
+          {"en_US", "Untitled Project", "Not saved (choose location on first save)",
+           "Save Project", "Camera Photos"},
+          {"ja_JP", "無題のプロジェクト", "未保存（初回保存時に保存先を選択）",
+           "プロジェクトを保存", "カメラの写真"},
+      };
+      bool passed = true;
+      const auto expect = [&](const char *id, const auto &expected, const auto &actual) {
+        if (actual != expected) {
+          qCritical() << "Startup smoke FAIL" << languageOverride << id
+                      << "expected" << expected << "actual" << actual;
+          passed = false;
+        }
+      };
+      expect("gswUiLanguage", languageOverride, gsw::AppLanguage::current());
+      expect("mainWindow.visible", true, window.isVisible());
+      expect("swapInterval", requestedSwapInterval, QSurfaceFormat::defaultFormat().swapInterval());
+
+      const auto action = [&](const char *id, bool enabled) {
+        auto *item = window.findChild<QAction *>(QString::fromLatin1(id));
+        if (item) expect(id, enabled, item->isEnabled());
+        else expect(id, QStringLiteral("QAction"), QStringLiteral("missing"));
+        return item;
+      };
+      for (const char *id : {"newProjectAction", "saveProjectAsAction", "importDatasetAction",
+                             "importDatasetDirectoryAction", "attachDatasetAction", "importSceneAction",
+                             "recoveryCenterAction", "configureExternalBackupAction", "externalBackupsAction",
+                             "pointRenderAction", "clearTasksAction"})
+        action(id, true);
+      for (const char *id : {"clearDatasetAction", "clearReconstructionAction", "clearSceneAction"})
+        action(id, false);
+      const auto *save = action("saveProjectAction", true);
+      auto *photos = action("cameraPhotoListAction", true);
+      const auto *cameraMenu = window.findChild<QMenu *>(QStringLiteral("cameraDisplayMenu"));
+      expect("cameraDisplayMenu.cameraPhotoListAction", true,
+             cameraMenu && photos && cameraMenu->actions().contains(photos));
+
+      const StartupText *text = nullptr;
+      for (const auto &row : texts)
+        if (languageOverride == QLatin1String(row.language)) text = &row;
+      expect("startup text fixture", true, text != nullptr);
+      if (text) {
+        const auto label = [&](const char *id, const char *expected) {
+          const auto *item = window.findChild<QLabel *>(QString::fromLatin1(id));
+          expect(id, QString::fromUtf8(expected), item ? item->text() : QStringLiteral("<missing QLabel>"));
+        };
+        label("projectNameValue", text->name);
+        label("projectRootValue", text->root);
+        if (save) expect("saveProjectAction", QString::fromUtf8(text->save), save->text());
+        if (photos) expect("cameraPhotoListAction", QString::fromUtf8(text->photos), photos->text());
       }
-      const QLabel *projectName = window.findChild<QLabel *>(
-          QStringLiteral("projectNameValue"));
-      const QLabel *projectRoot = window.findChild<QLabel *>(
-          QStringLiteral("projectRootValue"));
-      const QAction *clearDataset = window.findChild<QAction *>(
-          QStringLiteral("clearDatasetAction"));
-      const QAction *clearReconstruction = window.findChild<QAction *>(
-          QStringLiteral("clearReconstructionAction"));
-      const QAction *clearScene = window.findChild<QAction *>(
-          QStringLiteral("clearSceneAction"));
-      const QAction *clearTasks = window.findChild<QAction *>(
-          QStringLiteral("clearTasksAction"));
-      smokeTestCompleted =
-          smokeTestCompleted && projectName != nullptr &&
-          projectName->text() == QStringLiteral("未命名工程") &&
-          projectRoot != nullptr &&
-          clearDataset != nullptr && !clearDataset->isEnabled() &&
-          clearReconstruction != nullptr &&
-          !clearReconstruction->isEnabled() && clearScene != nullptr &&
-          !clearScene->isEnabled() && clearTasks != nullptr &&
-          clearTasks->isEnabled() &&
-          projectRoot->text().contains(QStringLiteral("首次保存"));
+      smokeTestCompleted = passed;
       application.exit(smokeTestCompleted ? 0 : 2);
     });
   }

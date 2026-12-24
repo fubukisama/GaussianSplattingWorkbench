@@ -1,6 +1,7 @@
 #pragma once
 
 #include "PlyPointCloudLoader.h"
+#include "GaussianMemory.h"
 
 namespace gsw {
 
@@ -9,6 +10,13 @@ namespace gsw {
 class GaussianDepthSorter {
 public:
   const QVector<quint32> &sortIndices(const QVector<PointCloudVertex> &vertices, const QVector3D &forward);
+  void accountStorage(GaussianMemory &usage, const QVector<quint32> *upload = nullptr) const {
+    usage.capacity(usage.sortRam, mOrder);
+    usage.capacity(usage.sortRam, mScratch);
+    usage.capacity(usage.sortRam, mIndices);
+    usage.capacity(usage.sortRam, mGathered);
+    if (upload && !mIndices.isSharedWith(*upload)) usage.capacity(usage.sortRam, *upload);
+  }
   void sort(QVector<PointCloudVertex> &vertices, const QVector3D &forward);
 
 private:

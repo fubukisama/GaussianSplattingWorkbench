@@ -1,4 +1,5 @@
 #include "QualityComparisonDialog.h"
+#include "GeometryEvaluationDialog.h"
 #include "QualityMeasurementDialog.h"
 #include "AppLanguage.h"
 
@@ -120,6 +121,15 @@ QualityComparisonDialog::QualityComparisonDialog(const QString &python, const QS
   addPath(AppLanguage::source("基准实测报告"), QStringLiteral("qualityBaselinePath"), &mBaseline);
   addPath(AppLanguage::source("候选实测报告"), QStringLiteral("qualityCandidatePath"), &mCandidate);
   inputLayout->addLayout(paths);
+  auto *geometry = AppLanguage::text(new QPushButton(mInputs), AppLanguage::source("独立几何评价…"));
+  geometry->setObjectName(QStringLiteral("geometryEvaluationButton"));
+  inputLayout->addWidget(geometry, 0, Qt::AlignLeft);
+  connect(geometry, &QPushButton::clicked, this, [this] {
+    if (mBusy || findChild<QDialog *>(QStringLiteral("geometryEvaluationDialog"))) return;
+    auto *dialog = new GeometryEvaluationDialog(mPython, mBackendRoot, mEnvironment, this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->open();
+  });
   auto *domains = new QHBoxLayout;
   mImageRequired = AppLanguage::text(new QCheckBox(mInputs), AppLanguage::source("要求图像质量证据"));
   mGeometryRequired = AppLanguage::text(new QCheckBox(mInputs), AppLanguage::source("同时要求几何质量证据"));

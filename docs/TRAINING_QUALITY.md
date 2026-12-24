@@ -19,6 +19,33 @@ for unseen views, 2DGS surface accuracy or a mesh. A completed training task is
 therefore not labelled quality-validated merely because its progress is100%.
 The desktop monitor explicitly retains this distinction after completion.
 
+### Training PSNR protocol
+
+Both native trainers record `validation.psnr_protocol=pooled_channel_mse_peak_1`.
+A progress sample uses the current training pair. At evaluation time each split
+pools squared errors across all its evaluated channel samples before converting
+to dB. L1 retains its per-view mean. Earlier channel or view averages in dB can
+differ. The training subset keeps the original stride-five indices when unique
+and fills repeated slots in input order, up to five distinct indices. Validation
+and test keep their own views. Empty splits emit no score.
+
+Spatial sizes must agree before the existing exposure crop. Finite values are
+required before evaluation clamping. Grayscale targets can be shared across RGB.
+For an exact match the sampled event carries `psnr=null` and
+`psnr_reason=zero_mse`. The monitor clears the previous finite value. The
+evaluation log can show positive infinity for a wholly exact split.
+
+The paired-file tool verifies PNG chunk checksums through IEND on its owned
+snapshot. Evidence naming `gsw-image-quality-v1` remains ineligible for an
+independent pass even if its split and verification flag are edited. The tool
+cannot authenticate arbitrary external provenance.
+
+The training resource guard rejects empty Gaussian layouts, malformed Adam
+moment pairs and gradient statistics that could broadcast to a square array.
+Conflicting allocator counters receive zero cache credit. The desktop mesh
+budget is independent. Source-bound batch plans and quality checkpoints may
+require their original trainer version. Keep that version available for resume.
+
 ## Compare supplied measurements
 
 `scripts/compare_training_quality.py` compares real baseline/candidate measurement
@@ -163,6 +190,12 @@ also retains successful fixtures. It does not resume an original experiment.
 
 ## 中文
 
+两个训练后端按通道样本的均方误差计算 PSNR，进度使用当前训练图，分组评估先汇总
+整组误差再转为 dB。训练子集最多取五个不同的索引，空组不报分。新旧 dB 口径可能不同。
+零误差时清除旧数字。损坏分块或校验失败的 PNG 会被拒绝。仅更改配对图的来源标记
+不能取得独立验证通过。训练增密检查异常布局，计数矛盾时取消缓存折抵。桌面网格预算
+独立。固定源码版本的批次和质量计划续训可能需要原来的训练器。
+
 默认质量优先，但允许显式调整速度与质量的取舍。预设、分辨率、迭代数、增密参数和
 后端选择是控制项，不是可保证的“质量百分比”。每个实验保存生效配置与图像尺寸；
 训练完成、训练PSNR上升，都不等于独立验证或网格几何精度已经达标。
@@ -200,6 +233,14 @@ PSNR 来自全部有效通道的池化 MSE；SSIM 使用11×11、sigma1.5的归�
 日志现在自动保留，原工程、照片和优化器检查点不受影响。
 
 ## 日本語
+
+両方式ともチャネル全体の平均二乗誤差から PSNR を計算します。進捗は現在の学習画像を
+用い、分割別の評価では全サンプルの誤差を集計してから dB に変換します。学習側は最大
+5 件の異なるインデックスを選び、空の集合には点数を付けません。従来の dB 値と差が生じる
+場合があります。誤差ゼロで前の数値を消去します。チャンク欠損や検査エラーのある PNG を
+拒否し、ペア画像のフラグ変更だけでは独立検証になりません。高密度化前に形状を確認し、
+不整合なメモリ統計にはキャッシュ分を加算しません。メッシュ予算とは独立しています。
+固定済みバッチや品質プランの再開には元の学習プログラムが必要な場合があります。
 
 既定では品質を優先しますが、速度と品質のトレードオフは明示的に調整できます。
 プリセット、解像度、反復回数、高密度化設定、バックエンドは制御項目であり、

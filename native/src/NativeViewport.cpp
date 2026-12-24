@@ -17,6 +17,7 @@
 #include "TransformOverlayKey.h"
 #include "NavigationGizmo.h"
 #include "ScreenSpaceSelection.h"
+#include "SceneTransformComparison.h"
 #include "ViewportCamera.h"
 #include "ViewportPresentation.h"
 #include "BlenderNavigationPresentation.h"
@@ -751,6 +752,41 @@ ResourceBudgetStatus NativeViewport::resourceBudgetStatus() const {
   return status;
 }
 
+GaussianMemory NativeViewport::gaussianMemory() const {
+  GaussianMemory usage;
+  auto states = mSceneStates;
+  if (!states.contains(mScene)) states.append(mScene);
+  if (mProcessingScene && !states.contains(mProcessingScene)) states.append(mProcessingScene);
+  for (const auto &state : std::as_const(states)) {
+    // Old stores can outlive a clear or a change to a non-Gaussian source.
+    state->gaussianGpu.accountStorage(usage, state->gaussianRequests,
+                                     state->mPendingVertices, state->mSphericalHarmonics);
+    state->depthSorter.accountStorage(usage);
+    if (!state->mHasGaussianAttributes) continue; // XYZ/RGB pages have no splat payload
+    usage.add(state->mHasSurfelAttributes ? usage.layers2D : usage.layers3D, 1);
+    if (!state->visible) usage.add(usage.hidden, 1);
+    if (state->mRenderMode == RenderMode::Gaussians && state->buffersInitialized &&
+        state->mRenderedPointCount > 0)
+      usage.add(state->indexedGaussians ? usage.indexed : usage.compatible, 1);
+    if (state->gaussianGpu.shDegree() >= 0) usage.add(usage.shReady, 1);
+    usage.add(usage.source, state->mSourceVertexCount);
+    usage.add(usage.preview, state->mPreviewVertices.size());
+    usage.add(usage.retained, state->mRenderedPointCount);
+    usage.add(usage.shRecords, state->mSphericalHarmonics.sourceIndices.size());
+    usage.capacity(usage.ledgerRam, state->mSourcePositions);
+    usage.capacity(usage.ledgerRam, state->mPreviewVertices);
+    usage.capacity(usage.ledgerRam, state->mPendingVertices);
+    usage.capacity(usage.ledgerRam, state->mSphericalHarmonics.coefficients);
+    usage.capacity(usage.ledgerRam, state->mSphericalHarmonics.sourceIndices);
+    usage.add(usage.ledgerPointGpu, state->resourcePointGpuBytes);
+    if (state->mPointUploadPending)
+      usage.add(usage.pendingPointGpu, state->mPendingVertices.size(), sizeof(PointCloudVertex));
+  }
+  usage.add(usage.extraRam, usage.vertexRam);
+  usage.add(usage.extraRam, usage.sortRam);
+  return usage;
+}
+
 void NativeViewport::updateManagedResourceUsage() {
   qint64 ram = mProcessingReferenceImage.sizeInBytes() + mCalibratedPhotoRead.pixels.sizeInBytes();
   qint64 gpu = 0;
@@ -1160,6 +1196,8 @@ void NativeViewport::rebalanceResourceResidency() {
 
 void NativeViewport::releaseSceneBuffers() {
   mScene->gaussianGpu.release();
+  mScene->gaussianRequests = {};
+  mScene->depthSorter = GaussianDepthSorter{}; // compatibility path owns separate scratch
   mScene->indexedGaussians = false;
   mScene->sortDirectionValid = false;
   releaseFullResolutionPointCloud();
@@ -1774,6 +1812,36 @@ void NativeViewport::finishProcessingPreview(bool succeeded, bool cancelled, boo
   update();
 }
 
+void NativeViewport::resetProjectSession() {
+  if (mProcessingActive) return;
+  clearProcessingPreview();
+  // Two projects can refer to the same files with the same object IDs.
+  // Keep their resident geometry, but only restore the new document's masks.
+  ++mSelectionRequestEpoch;
+  setInteractionMode(InteractionMode::Inspect);
+  mEditHistory.clear();
+  mEditCursor = 0;
+  mSelectedSceneIds.clear();
+  mModelSelected = mSceneStates.contains(mScene) && mScene->visible;
+  if (mModelSelected) mSelectedSceneIds.insert(mScene->id);
+  for (const auto &state : mSceneStates) {
+    auto &edits = state->mEditModel;
+    if (!edits.pointCount() || state->mScenePath != state->mRequestedScenePath ||
+        (!edits.selectedCount() && !edits.deletedCount() && state->savedProjectDeletion.isEmpty()))
+      continue;
+    QScopedValueRollback<std::shared_ptr<SceneState>> scene(mScene, state);
+    SceneEditModel::Deletion saved;
+    edits.discardProjectChanges(&saved);
+    recordDeletion(std::move(saved));
+    state->refreshRetainedBounds();
+    rebuildRenderedVertices();
+  }
+  notifyEditState();
+  notifyModelInteractionState();
+  notifySceneSelection();
+  update();
+}
+
 void NativeViewport::clearProcessingPreview() {
   // A project-context reset cannot stop an active worker. The caller performs
   // this only after a successful new/open/recovery transition.
@@ -2281,9 +2349,9 @@ void NativeViewport::setScene(const QString &scenePath,
   mScene->mSourcePositions.squeeze();
   mScene->mPreviewVertices.clear();
   mScene->mPreviewVertices.squeeze();
-  mScene->mPendingVertices.clear();
-  mScene->mPendingVertices.squeeze();
+  mScene->mPendingVertices = QVector<PointCloudVertex>{};
   mScene->gaussianGpu.clear();
+  mScene->depthSorter = GaussianDepthSorter{};
   mScene->mSphericalHarmonics = {};
   mScene->indexedGaussians = false;
   mScene->sortDirectionValid = false;
@@ -2435,25 +2503,9 @@ bool NativeViewport::highlightCameraPhoto(const qsizetype index) {
 
 std::optional<NativeViewport::CalibratedPhoto> NativeViewport::calibratedPhoto(
     const CameraPose &pose, const CameraPhotoReference &reference) {
-  if (pose.intrinsics.size() != 3 || pose.width < 1 || pose.height < 1 ||
-      qint64(pose.width) * pose.height > 64'000'000 ||
-      (pose.pixelCoordinates != QStringLiteral("pixel_border") &&
-       pose.pixelCoordinates != QStringLiteral("opencv_integer")) ||
-      !validCameraPhotoDigest(reference.sha256) || !validCameraPhotoRelativePath(reference.relativePath))
-    return std::nullopt;
-  const auto x = pose.intrinsics[0].toArray(), y = pose.intrinsics[1].toArray();
-  const auto z = pose.intrinsics[2].toArray();
-  if (x.size() != 3 || y.size() != 3 || z.size() != 3 ||
-      y[0].toDouble(1.) != 0. || z[0].toDouble(1.) != 0. ||
-      z[1].toDouble(1.) != 0. || z[2].toDouble() != 1.) return std::nullopt;
-  const double offset = pose.pixelCoordinates == QStringLiteral("opencv_integer") ? .5 : 0.;
-  const double invalid = std::numeric_limits<double>::quiet_NaN();
-  const std::array<double, 7> k{x[0].toDouble(invalid), y[1].toDouble(invalid),
-      x[2].toDouble(invalid) + offset, y[2].toDouble(invalid) + offset, x[1].toDouble(invalid),
-      double(pose.width), double(pose.height)};
-  if (k[0] <= 0. || k[1] <= 0. || !std::all_of(k.begin(), k.end(),
-      [](double value) { return std::isfinite(value); })) return std::nullopt;
-  return CalibratedPhoto{reference, k, pose.imageName};
+  if (!pose.photoIntrinsics || !validCameraPhotoDigest(reference.sha256) ||
+      !validCameraPhotoRelativePath(reference.relativePath)) return std::nullopt;
+  return CalibratedPhoto{reference, *pose.photoIntrinsics, pose.imageName};
 }
 
 void NativeViewport::replaceCameraPhotoReferences(QHash<qsizetype, CameraPhotoReference> references,
@@ -2719,7 +2771,16 @@ void NativeViewport::updateCalibratedPhoto() {
   double best = std::numeric_limits<double>::infinity();
   const double viewScale = std::max(radius * radius, double((eye - mTarget).lengthSquared()));
   qsizetype index = -1;
-  for (auto it = mCalibratedPhotos.cbegin(); it != mCalibratedPhotos.cend(); ++it) {
+  // Manual picks already carry the row and its stable ID. Recheck both on
+  // the current trajectory. After reordering, or for legacy names without
+  // a unique view ID, retain the ordinary key search and tie breaking.
+  if (!mCalibratedPhotoRequestedKey.isEmpty() && mRequestedPhotoIndex >= 0 &&
+      mRequestedPhotoIndex < poses.size() && !poses[mRequestedPhotoIndex].viewId.isEmpty() &&
+      mCalibratedPhotos.contains(mRequestedPhotoIndex) &&
+      calibratedPhotoKey(mRequestedPhotoIndex) == mCalibratedPhotoRequestedKey)
+    index = mRequestedPhotoIndex;
+  auto it = index < 0 ? mCalibratedPhotos.cbegin() : mCalibratedPhotos.cend();
+  for (; it != mCalibratedPhotos.cend(); ++it) {
     const auto candidate = it.key();
     if (candidate < 0 || candidate >= poses.size()) continue;
     if (!mCalibratedPhotoRequestedKey.isEmpty() && calibratedPhotoKey(candidate) != mCalibratedPhotoRequestedKey)
@@ -2888,8 +2949,8 @@ void NativeViewport::setCameraPhotoReview(const QJsonObject &report, const QStri
         if (const auto *pose = byId.value(id, nullptr)) {
           if (legacy && samePose(camera, *pose)) addOverlay(index, *pose);
           if (!legacy && mScene->mCameraTrajectory.metadataVerified() &&
-              camera.intrinsics == pose->intrinsics && camera.width == pose->width &&
-              camera.height == pose->height && camera.pixelCoordinates == pose->pixelCoordinates)
+              camera.photoIntrinsics && camera.photoIntrinsics == pose->photoIntrinsics &&
+              camera.pixelCoordinates == pose->pixelCoordinates)
             addOverlay(index, *pose);
         }
       }
@@ -3197,6 +3258,9 @@ void NativeViewport::selectModel() {
   if (mScene->mSelectionBusy || !selectableModelAvailable()) {
     return;
   }
+  // Toolbar actions select first. Cancel the previous preview before
+  // switching modes so the next tool starts from the committed group pose.
+  if (mModelDragActive) finishModelTransform(false);
   if (mScene->mEditModel.selectedCount() > 0) {
     mScene->mEditModel.clearSelection();
     rebuildRenderedVertices();
@@ -3322,14 +3386,11 @@ void NativeViewport::setModelTransform(const QVector3D &translation,
                                        const QVector3D &scale) {
   const QQuaternion normalizedRotation = normalizedModelRotation(rotation);
   const QVector3D normalizedScale = normalizedModelScale(scale);
-  const float comparisonScale =
-      std::max({1.0F, mScene->mModelTranslation.length(), translation.length()});
   if (!std::isfinite(translation.x()) || !std::isfinite(translation.y()) ||
       !std::isfinite(translation.z()) ||
-      ((mScene->mModelTranslation - translation).lengthSquared() <=
-           comparisonScale * comparisonScale * 1.0e-12F &&
-       rotationsEquivalent(mScene->mModelRotation, normalizedRotation) &&
-       scalesEquivalent(mScene->mModelScale, normalizedScale))) {
+      sameSceneTransform(mScene->mModelTranslation, mScene->mModelRotation,
+                         mScene->mModelScale, translation, normalizedRotation,
+                         normalizedScale)) {
     return;
   }
   mScene->mModelTranslation = translation;
@@ -4905,7 +4966,7 @@ bool NativeViewport::prepareSceneGeometry(const QMatrix4x4 &view, const QMatrix4
     }
   }
   if (!frozenPreview) {
-    mScene->gaussianGpu.upload();
+    mScene->gaussianGpu.upload(&mScene->gaussianRequests);
     uploadPendingPointCloud();
     uploadPendingMeshTexture();
     uploadPendingMesh();
@@ -6057,12 +6118,22 @@ void NativeViewport::commitModelTransform(InteractionMode operation) {
   const auto after = selectedTransforms();
   if (mApplyingHistory || after.isEmpty() || after.size() != mTransformDragBefore.size()) return;
   bool changed = false;
-  for (qsizetype i = 0; i < std::min(after.size(), mTransformDragBefore.size()); ++i) {
-    const auto &before = mTransformDragBefore[i];
-    changed |= (after[i].translation - before.translation).lengthSquared() > 1.0e-12F ||
-        !rotationsEquivalent(after[i].rotation, before.rotation) || !scalesEquivalent(after[i].scale, before.scale);
+  for (qsizetype i = 0; i < after.size(); ++i) {
+    const auto &before = mTransformDragBefore.at(i);
+    const auto &next = after.at(i);
+    const ModelTransform transform{next.translation, next.rotation, next.scale};
+    if (!transform.isValid()) {
+      applySceneTransforms(mTransformDragBefore, false);
+      return;
+    }
+    changed |= !sameSceneTransform(before.translation, before.rotation, before.scale,
+                                   next.translation, next.rotation, next.scale);
   }
-  if (!changed) return;
+  if (!changed) {
+    // An ignored preview must not survive in the export snapshot.
+    applySceneTransforms(mTransformDragBefore, false);
+    return;
+  }
   EditCommand command;
   command.summary.kind = operation == InteractionMode::Move ? EditKind::Move :
                          operation == InteractionMode::Rotate ? EditKind::Rotate : EditKind::Scale;
@@ -6206,7 +6277,9 @@ void NativeViewport::uploadPendingPointCloud() {
     mScene->resourceRetryAfterMs = mResourceClock.elapsed();
     mScene->mRenderedPointCount = 0;
   }
-  mScene->mPendingVertices = {};
+  // Indexed Gaussians retain the shared vertices. Assigning {} here can
+  // allocate a second, empty vector with the entire reserved capacity.
+  mScene->mPendingVertices = QVector<PointCloudVertex>{};
   mScene->mPointUploadPending = false;
 }
 
@@ -6889,8 +6962,9 @@ void NativeViewport::requestMissingMeshCachePages() {
   for (const MeshCachePage &page : std::as_const(mScene->mPendingMeshCachePages))
     queuedBytes += page.vertices.size() * qint64(sizeof(MeshVertex)) +
                    page.indices.size() * qint64(sizeof(quint32));
-  for (const int nodeId : std::as_const(mScene->mMeshCacheReadsInFlight))
-    queuedBytes += mScene->mMeshCache.nodes.at(nodeId).byteCount();
+  const auto &inFlight = mScene->mMeshCacheReadsInFlight;
+  for (auto it = inFlight.cbegin(); it != inFlight.cend(); ++it)
+    queuedBytes += mScene->mMeshCache.nodes.at(it.key()).byteCount();
   for (const int nodeId : std::as_const(ordered)) {
     if (mScene->mMeshCacheReadsInFlight.size() >= kMaximumReadsInFlight) {
       break;
@@ -6904,7 +6978,7 @@ void NativeViewport::requestMissingMeshCachePages() {
     auto reservation = mResources->createReservation();
     if (!reservation->tryResize(bytes * 3, 0)) continue;
     queuedBytes += bytes;
-    mScene->mMeshCacheReadsInFlight.insert(nodeId);
+    mScene->mMeshCacheReadsInFlight.insert(nodeId, reservation);
     if (meshPagingQaEnabled())
       logMeshPagingQa(MeshPagingQaEvent::Read, mScene->mMeshCache, mScene->mDesiredMeshCacheNodes,
                       nodeId, bytes, mScene->mMeshCacheResidentBytes, pageBudget);
@@ -6923,10 +6997,15 @@ void NativeViewport::requestMissingMeshCachePages() {
             if (foreground) sceneSignals.unblock();
               MeshCachePage page = watcher->result();
               watcher->deleteLater();
+              // A failed scene replacement keeps the old cache. Retire this
+              // request even then, without erasing a newer read of the same ID.
+              if (mScene->mMeshCacheReadsInFlight.value(nodeId).lock() != reservation) return;
+              mScene->mMeshCacheReadsInFlight.remove(nodeId);
               if (generation != mScene->mSceneGeneration) {
+                updateFrameRefreshPolicy();
+                update();
                 return;
               }
-              mScene->mMeshCacheReadsInFlight.remove(nodeId);
               if (!mScene->visible) { updateFrameRefreshPolicy(); return; }
               if (page.isValid()) {
                 if (meshPagingQaEnabled())
@@ -9737,6 +9816,12 @@ void NativeViewport::beginModelTransform(const InteractionMode mode,
   if (mModelDragActive) {
     finishModelTransform(false);
   }
+  // A selected row can be waiting for its source even when the active
+  // model is ready. Never create a partial or unreplayable group edit.
+  for (const auto &state : mSceneStates) {
+    if (mSelectedSceneIds.contains(state->id) &&
+        (!state->visible || state->resourceLoading || !collectionSourceReady(*state))) return;
+  }
   mGroupPivot = selectionPivot();
   mGroupPreviewPivot = mGroupPivot;
   mGroupGizmoRadius = modelGizmoWorldRadius();
@@ -9828,7 +9913,22 @@ void NativeViewport::updateModelTransform(
   const auto currentRay =
       screenRay(position, size(), viewProjectionMatrix());
   bool numericReady = false;
-  const double numericValue = mTransformNumericInput.toDouble(&numericReady);
+  double numericValue = mTransformNumericInput.toDouble(&numericReady);
+  if (numericReady && mMode == InteractionMode::Move) {
+    // Numeric translation uses the shared scene unit. Convert before checking
+    // representability in the active source's GPU-local coordinates.
+    numericValue = numericValue * mScene->mSceneCoordinates.displayScale /
+                   sourceToSceneUnitScale();
+  }
+  if (!std::isfinite(numericValue) ||
+      std::abs(numericValue) > std::numeric_limits<float>::max()) {
+    // Preserve the edit-start pose while the user corrects the number. An
+    // infinite angle would otherwise normalize to an identity rotation.
+    applySceneTransforms(mTransformDragBefore, false);
+    mGroupPreviewPivot = mGroupPivot;
+    notifyModelInteractionState();
+    return;
+  }
   const bool precision = modifiers.testFlag(Qt::ShiftModifier);
   const bool snap = modifiers.testFlag(Qt::ControlModifier);
 
@@ -9856,7 +9956,7 @@ void NativeViewport::updateModelTransform(
     if (precision) {
       delta *= 0.1F;
     }
-    if (numericReady && std::isfinite(numericValue)) {
+    if (numericReady) {
       QVector3D direction = delta;
       if (mTransformConstraint.kind == TransformConstraintKind::Axis) {
         direction = axis;
@@ -9866,11 +9966,7 @@ void NativeViewport::updateModelTransform(
                                             frame.upDirection);
       }
       if (direction.lengthSquared() > 1.0e-12F) {
-        // Numeric translation uses the shared scene unit, just like the grid.
-        // GPU-local distances still use the active source's precision scale.
-        const double localDistance = numericValue * mScene->mSceneCoordinates.displayScale /
-                                     sourceToSceneUnitScale();
-        delta = direction.normalized() * static_cast<float>(localDistance);
+        delta = direction.normalized() * static_cast<float>(numericValue);
       }
     }
     if (snap) {
@@ -9916,7 +10012,7 @@ void NativeViewport::updateModelTransform(
       QVector3D rotationAxis;
       float angle = 0.0F;
       deltaRotation.getAxisAndAngle(&rotationAxis, &angle);
-      if (numericReady && std::isfinite(numericValue)) {
+      if (numericReady) {
         angle = static_cast<float>(numericValue);
       } else if (precision) {
         angle *= 0.1F;
@@ -9939,7 +10035,7 @@ void NativeViewport::updateModelTransform(
         axis.normalize();
       }
       float angle = 0.0F;
-      if (numericReady && std::isfinite(numericValue)) {
+      if (numericReady) {
         angle = static_cast<float>(numericValue);
       } else if (mTransformConstraint.kind != TransformConstraintKind::None) {
         angle = axisRotationDragDegrees(
@@ -10004,7 +10100,7 @@ void NativeViewport::updateModelTransform(
         }
       }
     }
-    if (numericReady && std::isfinite(numericValue)) {
+    if (numericReady) {
       factor = static_cast<float>(numericValue);
     } else {
       if (precision) {
@@ -11379,6 +11475,13 @@ void main() {
 #else
   // A stray depth match must not place a new photo island beyond the silhouette.
   if ((boundedPhoto || opaqueCover) && outside) discard;
+  // Only the explicitly surface-aligned modes consult scene depth.
+  float mark = sameEye ? 0.99 : -1.0;
+  if (hasDepth)
+    mark = supportedDepth(viewportDepth, viewportWeakSeed, viewportWeakSupport, viewportHasWeak, uv);
+  // -2 belongs to a nearer, different model. Unlike an empty ray (-1),
+  // it cannot receive the opaque same-eye photo or a display-only repair.
+  if (mark == -2.0) discard;
   bool solidField = opaqueCover && inFront;
   if (solidField && sameEye) {
     writePhoto(sensor.xy / sensor.z);
@@ -11390,10 +11493,6 @@ void main() {
     writePhoto(at);
     return;
   }
-  // Only the explicitly surface-aligned modes consult scene depth.
-  float mark = sameEye ? 0.99 : -1.0;
-  if (hasDepth)
-    mark = supportedDepth(viewportDepth, viewportWeakSeed, viewportWeakSupport, viewportHasWeak, uv);
   // Only the opaque foreground can substitute a display UV for missing
   // geometry. All other modes retain their existing visibility rules.
   if (!solidField && contextGrid > 0 && mark == -1.0) {

@@ -22,7 +22,7 @@ struct Measurements {
   double intensity=0; bool intensityValid=false,colorValid=false;
 };
 struct Bucket {
-  qint64 count=0,validIntensity=0,validColor=0;
+  qint64 count=0,validIntensity=0,validColor=0,payloadBytes=0;
   double minIntensity=0,maxIntensity=0;
 };
 class Partition {

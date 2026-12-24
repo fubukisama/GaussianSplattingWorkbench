@@ -105,6 +105,15 @@ class SolveOutputPublicationTests(unittest.TestCase):
         self.assertFalse(Path(journal['stagePath']).exists())
         self.assert_sources_unchanged()
 
+    def test_cancel_during_source_verification_does_not_begin_publication(self):
+        previous = self.previous_output()
+        with self.assertRaises(CameraDatasetError) as raised:
+            self.publish(overwrite=True, cancelled=lambda: True)
+        self.assertEqual(raised.exception.code, 'camera_import_cancelled')
+        self.assertFalse((self.root / '.gsw-transactions').exists())
+        self.assertEqual(tree_hashes(self.output), previous)
+        self.assert_sources_unchanged()
+
     def test_cancelled_copy_leaves_old_model_and_supports_fresh_retry(self):
         previous = self.previous_output()
         real_open, cancel = io.open, threading.Event()

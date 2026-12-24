@@ -7,6 +7,9 @@
 #include <QDir>
 #include <QJsonArray>
 #include <QLineEdit>
+#include <QLabel>
+#include <QJsonDocument>
+#include <QSet>
 #include <QImage>
 #include <QPushButton>
 #include <QTemporaryDir>
@@ -17,6 +20,43 @@ int main(int argc, char **argv) {
   qputenv("QT_QPA_PLATFORM", "offscreen"); QApplication app(argc, argv);
   bool passed = true;
   const auto check = [&](bool ok, const char *text) { std::printf("Initialization editor %s: %s\n", ok ? "PASS" : "FAIL", text); passed &= ok; };
+  // Exercise the same locked entry as MainWindow without launching a window.
+  // Python then submits this exact plan to the real import CLI and reopens it.
+  const auto args = app.arguments();
+  if (args.size() == 6 && args[1] == QStringLiteral("--camera-import-plan")) {
+    gsw::DatasetImportDialog dialog(args[4], QStringLiteral("capture"), {}, args[4], false);
+    dialog.setCameraInput({{"adapter","auto"},{"posePolicy","locked"}});
+    auto *adapter = dialog.findChild<QComboBox *>(QStringLiteral("datasetImportCameraAdapter"));
+    auto *source = dialog.findChild<QLineEdit *>(QStringLiteral("datasetImportCameraSource"));
+    auto *summary = dialog.findChild<QLabel *>(QStringLiteral("datasetImportSummaryLabel"));
+    auto *start = dialog.findChild<QPushButton *>(QStringLiteral("datasetImportStartButton"));
+    if (!adapter || !source || !summary || !start || adapter->currentData() != QStringLiteral("auto")) return 2;
+    source->setText(args[2]);
+    for (const auto &key : {QStringLiteral("metashape_xml"), QStringLiteral("metashape_xml_local")}) {
+      const int index = adapter->findData(key);
+      if (index < 0) return 3;
+      adapter->setCurrentIndex(index);
+      const auto before = dialog.request().cameraInput;
+      QSet<QString> captions, hints;
+      for (const auto &language : gsw::AppLanguage::supported()) {
+        if (!gsw::AppLanguage::apply(language, false)) return 4;
+        if (dialog.request().cameraInput != before || adapter->currentData() != key ||
+            !adapter->currentText().contains(QStringLiteral("Metashape")) ||
+            !summary->text().contains(QStringLiteral("2.0.0")) || !summary->text().contains(QStringLiteral("images/")))
+          return 5;
+        captions.insert(adapter->currentText());
+        hints.insert(summary->text());
+        const QJsonObject row{{"language", language}, {"adapter", key},
+                              {"caption", adapter->currentText()}, {"summary", summary->text()}};
+        std::printf("%s\n", QJsonDocument(row).toJson(QJsonDocument::Compact).constData());
+      }
+      if (captions.size() != 3 || hints.size() != 3) return 6;
+    }
+    start->click();
+    if (dialog.result() != QDialog::Accepted || !dialog.validatedPlan()) return 7;
+    const auto &plan = *dialog.validatedPlan();
+    return plan.writeWorkerConfiguration(args[5], args[3], QDir(args[4]).filePath(QStringLiteral("datasets"))) ? 0 : 8;
+  }
   gsw::InitializationEditor editor(false);
   const QJsonObject declaration{{"kind","random"},{"frame","canonical"},{"count",123},{"seed",qint64(4294967295LL)},
       {"bounds",QJsonArray{QJsonArray{1000000.125,-2.25,3.125},QJsonArray{1000001.125,5.5,7.75}}},

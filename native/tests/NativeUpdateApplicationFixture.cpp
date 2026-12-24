@@ -46,13 +46,18 @@ private:
   bool mPainted = false;
 };
 bool marker(const QString &path, const QJsonObject &record, QJsonObject *diagnostic = nullptr) {
-  QSaveFile file(path);
+  // The driver may still be reading "shown". Keep it at the original path
+  // for live and rejected-launch checks. A pre-window exit has no shown file.
+  const bool separateExit = record.value("phase") == QLatin1String("normal_exit")
+      && record.value("windowShown").toBool();
+  QSaveFile file(separateExit ? path + QStringLiteral(".exit.json") : path);
   file.setDirectWriteFallback(false);
   const auto bytes = QJsonDocument(record).toJson(QJsonDocument::Compact);
   const bool opened = file.open(QIODevice::WriteOnly);
   const qint64 written = opened ? file.write(bytes) : -1;
   const bool committed = written == bytes.size() && file.commit();
   if (diagnostic) {
+    diagnostic->insert(QStringLiteral("separateExit"), separateExit);
     diagnostic->insert(QStringLiteral("opened"), opened);
     diagnostic->insert(QStringLiteral("writtenBytes"), double(written));
     diagnostic->insert(QStringLiteral("committed"), committed);

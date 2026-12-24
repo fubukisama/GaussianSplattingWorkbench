@@ -23,7 +23,7 @@ if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from native.worker.training_job_connection import (OutputSessionGate, process_identity,
-    _identity_liveness, _valid_process_identity, _read_object, _safe_path)
+    _identity_liveness, _valid_process_identity, _read_object, _safe_path, _checkpoint_metadata)
 from native.worker.training_checkpoint import atomic_json
 from native.backend.atomic_file import atomic_sibling
 
@@ -96,15 +96,135 @@ def _plan_binding(plan_path):
     return root, plan, state, digest, identifiers
 
 
+def _child_may_write(connection, state):
+    child = connection.get('activeChild')
+    if (child is None and state.get('status') == 'running' and
+            state.get('active_run_id') is not None and connection.get('closed') is not True):
+        # An interrupted launch with no child identity is not a proved exit.
+        return True
+    return child is not None and (type(child) is not dict or
+        connection.get('host') != socket.gethostname() or _identity_liveness(child.get('identity')) != 'ended')
+
+
+def _legacy_may_write(root):
+    path = _safe_path(root / '.run-lock.json')
+    if not path.exists():
+        return False
+    value = _read_object(path)
+    return value.get('host') != socket.gethostname() or not _legacy_pid_ended(value.get('pid'))
+
+
+def _resume_boundary(root, plan, state):
+    """Cheap, read-only eligibility. Never hash the tensor file or load pickle here."""
+    if state.get('status') not in ('paused', 'interrupted', 'running'):
+        return None
+    policy = plan.get('run_policy')
+    finished = ('completed', 'failed') if (isinstance(policy, dict) and
+        policy.get('on_failure') == 'continue') else ('completed',)
+    remaining = [run for run in plan['runs'] if state['runs'][run['id']].get('status') not in finished]
+    if not remaining:
+        return 'finalize' if state['status'] == 'running' and state.get('active_run_id') is None else None
+    for item in remaining:
+        row = state['runs'][item['id']]
+        if row.get('status') != 'pending':
+            continue
+        # A pending run is started from scratch. Refuse a relabelled attempt
+        # before dispatch, even if a damaged state lost its artifact receipt.
+        if (type(row.get('attempts')) is not int or row['attempts'] != 0 or
+                row.get('artifacts') or row.get('checkpoint') or row.get('active_configuration')):
+            return None
+        try:
+            _safe_path(root / 'outputs' / item['id']).lstat()
+        except FileNotFoundError:
+            continue
+        except (ValueError, OSError):
+            return None
+        return None
+    run = remaining[0]
+    record = state['runs'][run['id']]
+    if any(state['runs'][item['id']].get('status') != 'pending' for item in remaining[1:]):
+        return None
+    active = state.get('active_run_id')
+    if record.get('status') == 'pending':
+        return 'between_runs' if active is None else None
+    paused_before_dispatch = (active is None and state['status'] == 'interrupted' and
+        state.get('reason') == 'pause_between_runs_no_optimizer_checkpoint' and record.get('status') == 'paused')
+    if (active != run['id'] and not paused_before_dispatch) or record.get('status') not in ('running', 'interrupted', 'paused'):
+        return None
+    try:
+        output = root / 'outputs' / run['id']
+        config = run['configuration']
+        ready, manifest, payload = _checkpoint_metadata(output, config['backend'])
+        contract = manifest['camera_contract']
+        if (manifest['total'] != config['trainOptions']['iterations'] or
+                manifest['backend'] != config['backend'] or type(manifest['training_seed']) is not int or
+                manifest['training_seed'] != config['trainingSeed'] or
+                contract['schema'] != 'gsw.training_camera_contract/1' or contract['pose_policy'] != 'locked' or
+                contract['backend'] != config['backend'] or
+                contract['input_data_identity'] != config['cameraDatasetIdentity'] or
+                _read_object(output / 'training-camera-contract.json') != contract):
+            return None
+        checkpoint = record.get('checkpoint')
+        if checkpoint is not None:
+            if checkpoint['manifest'] != manifest or len(checkpoint['artifacts']) != 2:
+                return None
+            expected = {ready.relative_to(root).as_posix(): (ready.stat().st_size, hashlib.sha256(ready.read_bytes()).hexdigest()),
+                        payload.relative_to(root).as_posix(): (payload.stat().st_size, manifest['sha256'])}
+            if {item['path']: (item['byte_size'], item['sha256']) for item in checkpoint['artifacts']} != expected:
+                return None
+        elif record['status'] == 'paused':
+            return None
+        return 'checkpoint'
+    except (OSError, ValueError, TypeError, KeyError, RecursionError):
+        return None
+
+
+def _preflight_interrupted_writer(plan_path):
+    # A rejected resume of a stale "running" row must not become a new failed
+    # attempt. Use the pinned executor's checks before it mutates that row.
+    from native.worker.training_batch import (load_training_batch_plan, _checkpoint,
+        _verify_artifacts, _verify_completed_result)
+    loaded = load_training_batch_plan(plan_path)
+    root = loaded['root']
+    for run in loaded['plan']['runs']:
+        row = loaded['state']['runs'][run['id']]
+        if row['status'] == 'completed':
+            _verify_completed_result(root, run, row['artifacts'])
+        elif row['status'] in ('running', 'interrupted', 'paused'):
+            _checkpoint(root, run)
+            if row.get('checkpoint'):
+                _verify_artifacts(row['checkpoint']['artifacts'], root)
+
+
+def _matching_sources(plan, snapshot):
+    # Only hash the installed, fixed source list. Never read a path from a
+    # saved fingerprint map or import the trainer during observation.
+    if 'installed' not in snapshot:
+        try:
+            from native.backend.training_batch_plan import _source_fingerprints
+            snapshot['installed'] = _source_fingerprints(Path(__file__).resolve().parents[2], None)
+        except (ImportError, OSError, ValueError):
+            snapshot['installed'] = None
+    return (plan.get('source_hash_mode') == 'text-lf-v1' and
+            bool(snapshot['installed']) and plan.get('source_fingerprints') == snapshot['installed'])
+
+
 def inspect_batch(plan_path):
-    """Read bound queue metadata only; legacy/unknown sessions stay read-only."""
+    """Check bound metadata and installed code without loading a trainer or checkpoint."""
+    return _inspect_batch(plan_path, {})
+
+
+def _inspect_batch(plan_path, source_snapshot):
     root, plan, state, digest, identifiers = _plan_binding(plan_path)
     report = {
         'schema': SCHEMA, 'version': 1, 'kind': 'training_batch',
         'batchId': root.name, 'planPath': str(root / 'plan.json'),
         'planSha256': plan['plan_sha256'], 'planFileSha256': digest,
         'queueState': state.get('status', 'unknown'), 'state': state,
-        'activeRunId': state.get('active_run_id'),
+        'activeRunId': state.get('active_run_id'), 'activeProgressPercent': None,
+        'completedRuns': sum(row.get('status') == 'completed' for row in state['runs'].values()),
+        'failedRuns': sum(row.get('status') == 'failed' for row in state['runs'].values()),
+        'totalRuns': len(identifiers),
         'pendingRunIds': [key for key in identifiers if state['runs'][key].get('status') == 'pending'],
         'coordinatorOutcome': None, 'liveness': 'unknown', 'controlAvailable': False,
         'resumeAvailable': False,
@@ -115,7 +235,7 @@ def inspect_batch(plan_path):
         return report
     try:
         connection = _read_object(path, 256 * 1024)
-        valid = (connection.get('schema') == SCHEMA and connection.get('version') == 1 and
+        valid = (connection.get('schema') == SCHEMA and type(connection.get('version')) is int and connection['version'] == 1 and
                  connection.get('batchId') == root.name and connection.get('planSha256') == plan['plan_sha256'] and
                  connection.get('planFileSha256') == digest and connection.get('planPath') == str(root / 'plan.json') and
                  isinstance(connection.get('session'), str) and _ID.fullmatch(connection['session']) and
@@ -133,18 +253,34 @@ def inspect_batch(plan_path):
             controlAvailable=same_host and liveness == 'live' and fresh and not connection['closed'],
             commandPath=str(root / '.coordinators' / (connection['session'] + '-cmd.json')),
             checkpointPreserved=bool(connection.get('checkpointPreserved')))
-        # This is only an observation of retained queue metadata. Explicit
-        # resume still invokes all original source/artifact/full-state checks.
-        between_runs = (state.get('active_run_id') is None and bool(report['pendingRunIds']) and
-            all(row.get('status') in ('pending', 'completed') for row in state['runs'].values()))
-        report['resumeAvailable'] = (same_host and liveness == 'ended' and connection['closed'] and
-            state.get('status') in ('paused', 'interrupted') and (report['checkpointPreserved'] or between_runs))
         report['reason'] = ('batch_connection_foreign_host' if not same_host else
                             'batch_connection_session_ended' if liveness == 'ended' else
                             'batch_connection_owner_unverified' if liveness != 'live' else
                             'batch_connection_session_closed' if connection['closed'] else
                             'batch_connection_heartbeat_stale' if not fresh else 'verified_live_batch_session')
-    except (OSError, ValueError, TypeError, KeyError):
+        child = connection.get('activeChild')
+        if (report['controlAvailable'] and type(child) is dict and
+                report['activeRunId'] in identifiers and child.get('runId') == report['activeRunId'] and
+                _identity_liveness(child.get('identity')) == 'live'):
+            progress = child.get('progressPercent')
+            if type(progress) is int and 0 <= progress <= 100:
+                report['activeProgressPercent'] = progress
+        if same_host and liveness == 'ended':
+            if _child_may_write(connection, state):
+                report['reason'] = 'batch_connection_active_child_unverified_or_live'
+            elif _legacy_may_write(root):
+                report['reason'] = 'batch_connection_legacy_owner_unverified_or_live'
+            else:
+                boundary = _resume_boundary(root, plan, state)
+                if boundary is not None and not _matching_sources(plan, source_snapshot):
+                    report.update(resumeBoundary=None, reason='batch_source_fingerprint_changed')
+                    return report
+                report['resumeBoundary'] = boundary
+                report['resumeAvailable'] = boundary is not None
+                if boundary is None and state.get('status') in ('running', 'paused', 'interrupted'):
+                    report['reason'] = 'batch_connection_resume_evidence_incomplete'
+    except (OSError, ValueError, TypeError, KeyError, OverflowError, RecursionError):
+        report.update(controlAvailable=False, resumeAvailable=False)
         report['reason'] = 'batch_connection_identity_mismatch'
     return report
 
@@ -157,13 +293,24 @@ def list_batches(workspace):
     root = _safe_path(value) / '.gsw' / 'training-batches'
     _safe_path(root)
     batches = []
+    source_snapshot = {}  # One inventory only. A later refresh must check again.
     if root.is_dir():
         entries = list(root.iterdir())
         if len(entries) > 10000:
             raise BatchConnectionError('batch_connection_inventory_limit')
         for entry in sorted(entries):
             if _ID.fullmatch(entry.name):
-                batches.append(inspect_batch(entry / 'plan.json'))
+                try:
+                    row = _inspect_batch(entry / 'plan.json', source_snapshot)
+                    json.dumps(row, ensure_ascii=False, allow_nan=False).encode('utf-8')
+                except (OSError, ValueError, TypeError, KeyError, OverflowError, RecursionError):
+                    # Inventory is not permission to reuse a queue. Keep the
+                    # failed row visible without following unverified paths.
+                    row = {'schema': SCHEMA, 'version': 1, 'kind': 'training_batch',
+                           'batchId': entry.name, 'queueState': 'unknown', 'liveness': 'unknown',
+                           'controlAvailable': False, 'resumeAvailable': False,
+                           'reason': 'batch_connection_record_unavailable'}
+                batches.append(row)
     return {'schema': SCHEMA, 'version': 1, 'kind': 'training_batch_inventory', 'batches': batches}
 
 
@@ -189,6 +336,58 @@ def request_batch_command(plan_path, command, expected_session):
     return receipt
 
 
+class _StatusPipe:
+    """Validate the persistent worker's v1 records before the pinned executor.
+
+    Keep malformed lines in the per-run log as ordinary text. They cannot
+    close stdin, invent progress or escape into owned-child cleanup.
+    """
+    prefix = '[worker-event] '
+
+    def __init__(self, stream, coordinator):
+        self.stream = stream
+        self.coordinator = coordinator
+
+    def readline(self):
+        line = self.stream.readline()
+        if not line.startswith(self.prefix):
+            return line
+        from native.worker.gsw_worker import status_telemetry
+        try:
+            event = json.loads(line[len(self.prefix):])
+            if (type(event) is not dict or type(event.get('version')) is not int or event['version'] != 1 or
+                    event.get('type') != 'status' or
+                    any(not isinstance(event.get(key), str) or not event[key].strip() for key in ('state', 'stage'))):
+                raise ValueError('batch_invalid_status')
+            progress = event.get('progressPercent')
+            if 'progressPercent' in event and (type(progress) is not int or not 0 <= progress <= 100):
+                raise ValueError('batch_invalid_progress')
+            # Reuse the worker decoder, including finite numeric validation.
+            json.dumps(status_telemetry(event), allow_nan=False, ensure_ascii=False).encode('utf-8')
+        except (ValueError, TypeError, KeyError, OverflowError, RecursionError, AttributeError):
+            return '[invalid-worker-event] ' + line
+        if progress is not None:
+            with self.coordinator.lock:
+                child = self.coordinator.record.get('activeChild')
+                if child is not None:
+                    child['progressPercent'] = progress
+        return line
+
+    def close(self):
+        self.stream.close()
+
+
+class _ObservedChild:
+    """Adapt only the two readers. The executor retains the original Popen."""
+    def __init__(self, child, coordinator):
+        self.child = child
+        self.stdout = _StatusPipe(child.stdout, coordinator)
+        self.stderr = _StatusPipe(child.stderr, coordinator)
+
+    def __getattr__(self, name):
+        return getattr(self.child, name)
+
+
 class _Coordinator:
     def __init__(self, plan_path):
         self.root, self.plan, self.state, digest, _ = _plan_binding(plan_path)
@@ -211,10 +410,9 @@ class _Coordinator:
         if not self.record['coordinatorIdentity']:
             raise BatchConnectionError('batch_connection_owner_identity_unavailable')
 
-    def acquire(self):
+    def check_previous(self):
         previous = inspect_batch(self.root / 'plan.json')
-        child = previous.get('coordinator', {}).get('activeChild')
-        if child is not None and (type(child) is not dict or _identity_liveness(child.get('identity')) != 'ended'):
+        if _child_may_write(previous.get('coordinator', {}), previous['state']):
             raise BatchConnectionError('batch_connection_active_child_unverified_or_live')
         if (self.path.exists() and previous.get('liveness') != 'ended' and not
                 (previous.get('liveness') == 'live' and
@@ -223,13 +421,31 @@ class _Coordinator:
             # foreign-host owner has stopped writing. A local, fully verified
             # closed session can only be reused after the OS gate is released.
             raise BatchConnectionError('batch_connection_existing_owner_unverified_or_live')
-        legacy = self.root / '.run-lock.json'
-        if legacy.exists():
-            value = _read_object(legacy)
-            if value.get('host') != socket.gethostname() or not _legacy_pid_ended(value.get('pid')):
-                raise BatchConnectionError('batch_connection_legacy_owner_unverified_or_live')
+        if _legacy_may_write(self.root):
+            raise BatchConnectionError('batch_connection_legacy_owner_unverified_or_live')
+
+    def acquire(self, resume):
+        self.check_previous()
+        # A rejected launch must not overwrite the last coordinator receipt.
+        # Recheck under the gate and retain all executor checks at dispatch.
+        if not _matching_sources(self.plan, {}):
+            raise BatchConnectionError('batch_source_fingerprint_changed')
         self.gate.acquire()
         try:
+            # An intervening owner may have started a child and then died.
+            self.check_previous()
+            root, plan, state, digest, _ = _plan_binding(self.root / 'plan.json')
+            if digest != self.record['planFileSha256']:
+                raise BatchConnectionError('batch_connection_plan_state_mismatch')
+            if not _matching_sources(plan, {}):
+                raise BatchConnectionError('batch_source_fingerprint_changed')
+            if state.get('status') == 'running' and not resume:
+                raise BatchConnectionError('batch_explicit_resume_required')
+            if resume and state.get('status') in ('running', 'paused', 'interrupted'):
+                if not _resume_boundary(root, plan, state):
+                    raise BatchConnectionError('batch_connection_resume_evidence_incomplete')
+                if state['status'] == 'running':
+                    _preflight_interrupted_writer(root / 'plan.json')
             _safe_path(self.history).mkdir(exist_ok=True)
             self.write()
             self.thread = threading.Thread(target=self.heartbeat, daemon=True)
@@ -248,7 +464,7 @@ class _Coordinator:
                 self.record['queueState'] = state.get('status')
                 self.record['checkpointPreserved'] = any(
                     type(row) is dict and bool(row.get('checkpoint')) for row in state.get('runs', {}).values())
-            except (OSError, ValueError, TypeError):
+            except (OSError, ValueError, TypeError, AttributeError, RecursionError):
                 pass
             atomic_json(_safe_path(self.history / (self.session + '.json')), self.record)
             atomic_json(_safe_path(self.path), self.record)
@@ -262,15 +478,17 @@ class _Coordinator:
                 pass
 
     def commands(self):
-        if not self.inbox.exists():
-            return []
-        owned = self.history / (self.session + '-consumed-' + uuid.uuid4().hex + '.json')
+        owned = None
         try:
+            if not self.inbox.exists():
+                return []
             _safe_path(self.inbox)
-            os.rename(str(self.inbox), str(owned))
+            target = self.history / (self.session + '-consumed-' + uuid.uuid4().hex + '.json')
+            os.rename(str(self.inbox), str(target))
+            owned = target
             value = _read_object(owned, 4096)
             stamp = value.get('requestedAt')
-            if (value.get('schema') != SCHEMA or value.get('version') != 1 or
+            if (value.get('schema') != SCHEMA or type(value.get('version')) is not int or value['version'] != 1 or
                     value.get('batchId') != self.record['batchId'] or
                     value.get('planSha256') != self.record['planSha256'] or
                     value.get('planFileSha256') != self.record['planFileSha256'] or
@@ -293,14 +511,14 @@ class _Coordinator:
                     # its safe checkpoint request.
                     self.record['observationError'] = str(error)
             return ['pause']  # Both operations preserve the complete child state.
-        except (OSError, ValueError, TypeError, KeyError) as error:
+        except (OSError, ValueError, TypeError, KeyError, OverflowError, RecursionError) as error:
             with self.lock:
                 self.record['rejectedCommands'] = (self.record['rejectedCommands'] +
                     [{'reason': str(error), 'at': time.time()}])[-32:]
             return []
         finally:
             try:
-                if owned.exists():
+                if owned is not None:
                     owned.unlink()
             except OSError:
                 # Preserve an undeletable, already consumed command as
@@ -313,7 +531,7 @@ class _Coordinator:
         def start(command, **options):
             configuration = Path(command[command.index('--config') + 1])
             value = _read_object(configuration)
-            metadata = {'configurationPath': str(configuration),
+            metadata = {'runId': value['outputScene'], 'configurationPath': str(configuration),
                 'configurationSha256': hashlib.sha256(configuration.read_bytes()).hexdigest(),
                 'backend': value.get('backend'), 'output': str(Path(value['outputRoot']) / value['outputScene'])}
             with self.lock:
@@ -327,12 +545,12 @@ class _Coordinator:
                 with self.lock:
                     self.record['activeChild'] = dict(metadata, identity=process_identity(child.pid), launchState='started')
                     self.write()
-            except (OSError, ValueError, TypeError) as error:
+            except (OSError, ValueError, TypeError, RecursionError, OverflowError) as error:
                 # Launch has succeeded. Never throw before the original
                 # executor receives its Popen and can reap/control that child.
                 with self.lock:
                     self.record['observationError'] = str(error)
-            return child
+            return _ObservedChild(child, self)
         return start
 
     def close(self, outcome, returncode=None):
@@ -357,7 +575,7 @@ class _Coordinator:
 
 def run_persistent_batch(plan_path, resume=False, process_factory=None):
     """Explicit new coordinator session; optional external process adapter."""
-    coordinator = _Coordinator(plan_path).acquire()
+    coordinator = _Coordinator(plan_path).acquire(resume)
     outcome = 'interrupted'
     code = None
     try:
@@ -367,9 +585,16 @@ def run_persistent_batch(plan_path, resume=False, process_factory=None):
         code = run_training_batch(plan_path, resume=resume,
             process_factory=coordinator.factory(process_factory or subprocess.Popen),
             control_reader=coordinator.commands)
-        outcome = ('completed' if code == 0 else 'cancelled' if 'cancel' in coordinator.requested and code in (75, 76)
-                   else 'paused' if code in (75, 76) else 'failed')
+        if code in (75, 76):
+            outcome = 'cancelled' if 'cancel' in coordinator.requested else 'paused'
+        else:
+            outcome = {0: 'completed', 130: 'cancelled'}.get(code, 'failed')
         return 130 if outcome == 'cancelled' else code
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        outcome = 'failed'
+        with coordinator.lock:
+            coordinator.record['failureCode'] = getattr(error, 'code', type(error).__name__)
+        raise
     finally:
         coordinator.close(outcome, code)
 
@@ -388,7 +613,7 @@ def main(argv=None):
                  inspect_batch(args.plan))
         print(json.dumps(value, ensure_ascii=False, allow_nan=False), flush=True)
         return 0
-    except (OSError, ValueError, TypeError) as error:
+    except (OSError, ValueError, TypeError, KeyError, OverflowError, RecursionError) as error:
         print(json.dumps({'schema': SCHEMA, 'success': False, 'error': str(error)}, ensure_ascii=False), flush=True)
         return 2
 

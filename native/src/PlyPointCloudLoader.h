@@ -183,6 +183,8 @@ public:
       const PlyGeometryVisitor &visitor, QString &error);
   [[nodiscard]] static ModelExportResult exportSourcePly(
       const ModelExportOptions &options);
+  [[nodiscard]] static ModelExportResult exportSourcePly(
+      const ModelExportOptions &options, const std::function<bool()> &beginTextureCommit);
   [[nodiscard]] static bool visitSourceGaussians(const QString &sourcePath,
       const PlyGaussianVisitor &visitor, QString &error);
 };

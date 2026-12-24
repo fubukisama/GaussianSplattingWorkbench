@@ -1,5 +1,6 @@
 #include "ScaleConstraintsSmokeTest.h"
 #include "ScaleConstraintsDialog.h"
+#include "ScaleObservationCsv.h"
 #include "AppLanguage.h"
 #include "BackendLocator.h"
 #include "CameraDatasetInfo.h"
@@ -66,8 +67,8 @@ bool runScaleConstraintsSmokeTest() {
           {"role", "fit"}, {"reference_id", "survey-1"}, {"reference_unit", "mm"},
           {"source_a", QJsonArray{1000000.125, -2.25, 3.125}}, {"source_b", QJsonArray{1000001.125, -2.25, 3.125}},
           {"reference_distance", 13.123456789012345}, {"weight", 1.25}, {"reference_sigma", 0.125},
-          {"provenance", QJsonObject{{"source", "independent survey"}, {"measurement_id", "obs-1"},
-              {"uncertainty_notes", "declared, not inferred"}}}, {"extra_source_record", "preserve me"}}}}};
+          {"provenance", QJsonObject{{"source", QJsonObject{{"method", "synthetic"}}}, {"measurement_id", "obs-1"},
+              {"uncertainty_notes", QJsonArray{"declared", 0.125}}}}, {"extra_source_record", "preserve me"}}}}};
   dialog.setConstraintDocument(request);
   auto *distanceTable = dialog.findChild<QTableWidget *>(QStringLiteral("scaleDistanceTable"));
   auto *role = distanceTable && distanceTable->rowCount() > 0
@@ -186,7 +187,19 @@ bool runScaleConstraintsSmokeTest() {
       actual.solutionReport().value("independent_checks").toObject().value("status") == "pass" &&
       actual.solutionReport().value("model_geometry_accuracy") == "not_measured", "real helper estimates scale and independently checks references without claiming model accuracy");
   const auto passingTransform = actual.solutionReport().value("source_to_metric");
+  const auto *exportTable = actual.findChild<QPushButton *>(QStringLiteral("scaleSaveObservationsButton"));
+  const auto table = scale_observations::csv(actual.solutionReport(), "dataset", {}, QString(64, 'a'));
+  check(exportTable && exportTable->isEnabled() && table.startsWith(QByteArray::fromHex("efbbbf") + "schema,row_number,") &&
+      table.count("\r\n") == 3 && table.contains("\"unknown\",\"unknown\",,") &&
+      table.contains("\"fit_accepted\"") && table.contains("\"pass\",\"pass\",\"not_measured\"") &&
+      scale_observations::cell("=2+2") == "\"'=2+2\"" && scale_observations::cell(-1.25) == "-1.25",
+      "CSV keeps both observations, unknown input units and evaluation scope, and escapes formula prefixes only on strings");
+  auto inconsistent = actual.solutionReport();
+  inconsistent.insert("fit", QJsonObject{{"accepted", true}});
+  check(scale_observations::csv(inconsistent, "dataset", {}, QString(64, 'a')).isEmpty(),
+      "a missing observation result cannot produce a partial export");
   checkRow["reference_distance"] = 4.; actualRequest["constraints"] = QJsonArray{fitRow, checkRow}; actual.setConstraintDocument(actualRequest);
+  check(exportTable && !exportTable->isEnabled(), "changed observations invalidate CSV export");
   actual.startEstimate();
   check(waitForScale([&] { return !actual.isRunning(); }) && actual.solutionReport().value("independent_checks").toObject().value("status") == "fail" &&
       actual.solutionReport().value("source_to_metric") == passingTransform &&

@@ -1,5 +1,20 @@
 # Native desktop localization
 
+## Find Layer
+
+| English | 简体中文 | 日本語 |
+| --- | --- | --- |
+| Find Layer… | 查找图层… | レイヤーを検索… |
+| Layer ID | 图层 ID | レイヤー ID |
+| Model path | 模型路径 | モデルのパス |
+| Locate in Tree | 在工程树中定位 | ツリーで位置を表示 |
+
+View → Find Layer… or Ctrl+F in the project tree. An exact, case-sensitive ID takes priority over partial names and paths. Confirm a result to outline its row. Click the tree row to select it normally. A recorded model path may refer to a managed copy. Lookup does not check the file on disk.
+
+中文：在“视图 → 查找图层…”或工程树内按 Ctrl+F。完整 ID 区分大小写，优先于部分名称或路径。确认结果后在树中标记该行，点击树行才按原规则选择。模型路径可能指向工程托管副本。查找不检查磁盘文件。
+
+日本語：「ビュー → レイヤーを検索…」またはプロジェクトツリーで Ctrl+F を使用します。大文字と小文字を区別した完全な ID を名前やパスの部分一致より優先します。検索結果を確定すると該当行を枠で示します。選択操作はツリー上で行います。モデルのパスはプロジェクトが管理するコピーを指す場合があります。ディスク上のファイルは検証しません。
+
 ## Shared catalog build ownership
 
 One `gsw_native_language_resources` object target generates and embeds the
@@ -565,6 +580,7 @@ Scene and training-output names accept arbitrary Unicode text, spaces and symbol
 | 批量计划 / 参数轴 | Batch Plan / Parameter Axis | バッチ計画 / パラメーター軸 |
 | 数据身份固定 / 串行执行 | Dataset Identity Pinning / Serial Execution | データ ID の固定 / 直列実行 |
 | 距离约束 | Distance Constraint | 距離拘束 |
+| 尺度观测表 | Scale observations | スケール観測表 |
 | 相机基线 | Camera Baseline | カメラ基線 |
 | 控制点 | Control Point | 基準点 |
 | 拟合残差 | Fit Residual | 適合残差 |
@@ -611,6 +627,8 @@ Scene and training-output names accept arbitrary Unicode text, spaces and symbol
 | 透视校正 / 混合 | Perspective Correction / Compositing | 透視補正 / 合成 |
 | 定时快照回退 | Periodic Snapshot Fallback | 定期スナップショットにフォールバック |
 | 网格 / 三角网格 | Mesh / Triangle Mesh | メッシュ / 三角形メッシュ |
+| 独立几何评价 | Independent Geometry Evaluation | 形状の独立評価 |
+| 使用精确的 CPU BVH 三角面检索 | Use exact CPU BVH search for triangles | CPU の BVH で三角形を厳密に探索 |
 | 顶点 / 面 / 法线 | Vertex / Face / Normal | 頂点 / 面 / 法線 |
 | 纹理 / UV 坐标 | Texture / UV Coordinates | テクスチャ / UV 座標 |
 | 材质预览 | Material Preview | マテリアルプレビュー |
@@ -819,7 +837,7 @@ SPZ delivery is available for Gaussian models only, with v4 (Zstandard) / v3 (gz
 
 **File → Export Model** (`Ctrl+E`) and the labeled toolbar button are separate from **Save Project**. Export works without cropping and while editing tools are locked. **Current Model** retains the original format choices. **Selected Models** and **All Visible Models** write a new folder of independent, full-source layers. The batch file-format selector defaults to PLY; GLB preserves each layer's scene placement in Y-up metres, with genuine Gaussian appearance for volume/disc models; see [collection export](MULTI_SCENE_IMPORT.md). Model selection, transforms, undo history and the original source remain unchanged. Point deletions are applied to exports. Current processing must finish first; live GPU-only training state is not exported as if it were a complete file.
 
-Formats: PLY preserves source vertex attributes, topology and face UVs; unchanged sources stream in large blocks. XYZ/CSV contain XYZ and 8-bit RGB in the selected export-coordinate units. OBJ contains full triangulated geometry, normals, vertex colors and face UVs plus a companion MTL/texture directory. Binary STL contains triangles only (no colors, texture or unit metadata). GLB 2.0 stores meshes or points, embeds PNG textures and uses Y-up/metres; an unknown absolute scale is rejected rather than assuming one unit equals one metre. GLB writes local float coordinates with a separate translation for large-coordinate models; the format's 32-bit file size bounds are checked. Conversion formats do not carry arbitrary PLY fields or CRS as a standardized coordinate system. GLB includes source-coordinate metadata in application-specific extras.
+Formats: PLY preserves source vertex attributes, topology and face UVs; unchanged sources stream in large blocks. XYZ/CSV contain XYZ and 8-bit RGB in the selected export-coordinate units. OBJ writes triangles and any source normals, face UVs and vertex colors. RGB after XYZ is an optional extension. Deliver the companion MTL/texture directory alongside a textured OBJ and specify the import unit separately. Binary STL contains triangles only (no colors, texture or unit metadata). GLB 2.0 stores meshes or points, embeds PNG textures and uses Y-up/metres; an unknown absolute scale is rejected rather than assuming one unit equals one metre. GLB writes local float coordinates with a separate translation for large-coordinate models; the format's 32-bit file size bounds are checked. Conversion formats do not carry arbitrary PLY fields or CRS as a standardized coordinate system. GLB includes source-coordinate metadata in application-specific extras.
 
 The export explanation distinguishes **Original Coordinates**, which retain source units, from **Scene Coordinates**, which apply object transforms and convert known source/reference units into the shared scene-reference unit. Unknown units keep the raw numeric factor rather than guessing a physical scale. GLB performs its separate format-required metre conversion afterwards. Gaussian PLY without a coordinate provenance record supports both choices; recorded PLY uses its own validated frame-recovery controls and scene-edit checkbox. SPZ remains original-coordinate-only. Coordinate/dimension reports retain source units; their shared reference-plane elevation is converted back to the active source unit. Neither export-unit conversion nor report output performs CRS reprojection or geometric registration. These explanations update immediately with the language without changing export options.
 
@@ -839,7 +857,7 @@ Recorded PLY keeps the existing validated coordinate-recovery route, output-unit
 
 日本語：座標の出所記録付き PLY は、検証済みの座標系復元ルート、出力単位選択、「現在のモデルのシーン変換も適用」チェックボックスを維持します。モデルとカメラは向きを保つ Sim3 チェーンを共有するため、適切な回転と正の均等スケールのみを受け付け、単独のガウシアンで表現できる場合でも鏡映と不均等な編集を拒否します。このルートは方向依存の SH 回転に対応します。無効なものも含め座標記録がある場合、通常のシーン座標ルートで検証を迂回することはできません。記録は明示的に修復または再作成し、黙って破棄しません。元のチェックポイントとソースアセットは変換しません。
 
-Gaussian XYZ/CSV exports are explicitly labeled as center points/base colors. Gaussian GLB instead uses a required 3DGS/2DGS splat extension with full-source appearance and a working-copy reader; see [Gaussian GLB](GAUSSIAN_GLB.md). OBJ/STL require real mesh faces. Mirrored mesh transforms reverse winding in GLB/OBJ/STL; PLY explicitly requires original coordinates for mirrored meshes. Texture export supports the loader's single-texture, face-UV model; missing textures fail rather than silently disappearing. Generated opaque-diffuse triangle materials can first use the native-owned OBJ/MTL/image bridge to a PLY plus full-resolution atlas, preserving original output packages and UV seams. This internal generated-result adapter enables automatic preview and the existing PLY/OBJ/GLB export paths; it is not general OBJ/GLB import or support for arbitrary material shaders. See MESH_GENERATION.md for the 8192 px / 256 MiB limits and explicit failure contract.
+Gaussian XYZ/CSV exports are explicitly labeled as center points/base colors. Gaussian GLB instead uses a required 3DGS/2DGS splat extension with full-source appearance and a working-copy reader; see [Gaussian GLB](GAUSSIAN_GLB.md). OBJ/STL require real mesh faces. Mirrored mesh transforms reverse winding in GLB/OBJ/STL; PLY explicitly requires original coordinates for mirrored meshes. Texture export supports the loader's single-texture, face-UV model. A missing declared image blocks textured PLY/OBJ/GLB export even with a same-stem image nearby. For an indexed UV mesh without a declaration, preview, portable save and export look for the same basename in .jpg, .jpeg, .png, .tif, .tiff, .bmp, .webp, .ppm order. Verify that association before sharing. A renamed PLY binds its copied image explicitly. PLY can also carry UVs alone. For a mesh without source RGB, OBJ writes XYZ and GLB omits COLOR_0. Genuine colors in GLB multiply the texture in linear space per glTF. Use PLY to reopen an ordinary mesh in Workbench. Generated opaque-diffuse triangle materials can first use the native-owned OBJ/MTL/image bridge to a PLY plus full-resolution atlas, preserving original output packages and UV seams. This internal generated-result adapter enables automatic preview and the existing PLY/OBJ/GLB export paths; it is not general OBJ/GLB import or support for arbitrary material shaders. See MESH_GENERATION.md for the 8192 px / 256 MiB limits and explicit failure contract.
 
 Export runs off the UI thread with progress and cancellation. Temporary geometry resides beside the destination on its chosen drive with a bounded 64 MiB vertex-page cache. The final model uses atomic replacement; unique companion asset directories are retained only on success. Failed or cancelled exports keep an existing destination unchanged and remove only their own temporary files. Saving over a loaded source/project is blocked. Export does not mark crop history as saved in the project or turn conversion into an import.
 

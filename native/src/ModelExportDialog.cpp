@@ -332,10 +332,14 @@ void ModelExportDialog::refreshDescription() {
   case ModelExportFormat::Ply:
     description = QCoreApplication::translate("Workbench", "保留 PLY 顶点属性、网格拓扑与 UV；贴图复制到配套资源目录。原始文件不会被修改。"); break;
   case ModelExportFormat::Obj:
-    description = QCoreApplication::translate("Workbench", "导出完整三角网格、颜色、法线与 UV，并生成 MTL 和贴图资源目录；不保存自定义顶点属性。"); break;
+    description = QCoreApplication::translate("Workbench", "OBJ 导出三角面和已有的法线、UV。请连同 MTL 和贴图目录一起交付。部分软件会忽略顶点 RGB 扩展。无单位、CRS 或自定义属性，导入时请核对单位。工作台重开请用 PLY。"); break;
   case ModelExportFormat::Stl:
     description = QCoreApplication::translate("Workbench", "STL 仅保存三角形几何，不包含颜色、贴图或单位信息。"); break;
   case ModelExportFormat::Glb:
+    if (mSource.recordedRepresentation == QStringLiteral("mesh")) {
+      description = QCoreApplication::translate("Workbench", "网格 GLB 使用 Y 向上和米制，绝对尺度未知时拒绝导出。保存法线、已有的顶点色、UV 和贴图。顶点色与贴图同时存在时相乘。无自定义属性或标准 CRS。单文件须小于 4 GiB。工作台重开请用 PLY。");
+      break;
+    }
     description = mGaussian
       ? QCoreApplication::translate("Workbench", "3DGS 使用标准高斯椭球；2DGS 保留真实盘面，可在工作台重新打开，其他查看器需支持 GSW_gaussian_surfels。保留尺度、朝向、不透明度和 0–3 阶球谐；不会退化为中心点。不支持的模型请用 PLY。")
       : QCoreApplication::translate("Workbench", "GLB 保存完整网格或点云，嵌入颜色、法线、UV 与贴图；按可追溯尺度转换为 Y 向上和米制。绝对尺度未知时拒绝导出，不假定 1 单位 = 1 m。单文件须小于 4 GiB。"); break;
@@ -343,6 +347,8 @@ void ModelExportDialog::refreshDescription() {
   case ModelExportFormat::Csv:
     description = QCoreApplication::translate("Workbench", "导出 X、Y、Z 与 RGB（0–255），不包含网格面、贴图或其他顶点属性。"); break;
   }
+  if (mSource.recordedRepresentation == QStringLiteral("mesh") && format == ModelExportFormat::Ply)
+    description += QLatin1Char('\n') + QCoreApplication::translate("Workbench", "UV 网格未声明贴图时会查找同名图片，请核对来源。已声明的贴图缺失时请先找回原图。移动 PLY 时请一并移动资源目录。");
   if (!recordedPly && !spz && !lidar) {
     description += QLatin1Char('\n') + QCoreApplication::translate("Workbench",
         "原始坐标保留源单位；场景坐标应用模型变换，并在源单位与场景参考单位均已声明时换算到场景参考单位。单位未知时保留数值，不猜测物理比例。GLB 随后按格式约定转换为米制。");

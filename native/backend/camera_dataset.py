@@ -112,7 +112,7 @@ def _invert_pose(pose):
             for i in range(3)] + [[0., 0., 0., 1.]]
 
 
-def _read_json(path):
+def _read_json(path, *, text_source=None):
     path = Path(path)
     if path.stat().st_size > 128 * 1024 * 1024:
         _error("camera_manifest_too_large", path.name)
@@ -128,7 +128,7 @@ def _read_json(path):
         _error("camera_nonfinite_number", value)
 
     try:
-        with path.open(encoding="utf-8-sig") as stream:
+        with text_source or path.open(encoding="utf-8-sig") as stream:
             data = json.load(stream, object_pairs_hook=object_pairs, parse_constant=constant)
     except CameraDatasetError:
         raise
@@ -967,24 +967,63 @@ def _colmap_calibration(model, width, height, parameters):
     return width, height, _intrinsics([[fx, 0., cx], [0., fy, cy], [0., 0., 1.]])
 
 
-def _colmap(source, options):
+def _skip_colmap_observations(stream, filename, cancelled):
+    """Check POINTS2D triplet count without retaining a full line or token list."""
+    fields = 0
+    in_field = False
+    started = False
+    while True:
+        if cancelled and cancelled():
+            _error("camera_import_cancelled")
+        block = stream.readline(64 * 1024)
+        if not block:
+            if not started:
+                _error("camera_truncated_colmap", filename)
+            break
+        started = True
+        # str.split() counts a field spanning a chunk boundary twice.
+        fields += len(block.split())
+        if in_field and not block[0].isspace():
+            fields -= 1
+        if block.endswith("\n"):
+            break
+        in_field = not block[-1].isspace()
+    if fields % 3:
+        _error("camera_invalid_colmap_payload", filename)
+
+
+_COLMAP_FILE_FORMATS = {Path(name + "." + ext): ext
+                        for ext in ("bin", "txt") for name in ("cameras", "images", "points3D")}
+
+
+def _colmap(source, options, cancelled=None, *, adapter="colmap"):
     """Independent reader of COLMAP's documented text/little-endian format.
 
     See https://colmap.github.io/format.html. Only undistorted SIMPLE_PINHOLE
     and PINHOLE models enter P0. No reconstruction or model conversion runs.
     """
-    source = source if source.is_dir() else source.parent
-    candidates = [source, source / "sparse" / "0", source / "sparse"]
-    model = next((path for path in candidates if any(
-        all((path / (name + "." + extension)).is_file() for name in ("cameras", "images"))
-        for extension in ("bin", "txt"))), None)
+    requested = {"colmap_text": "txt", "colmap_binary": "bin"}.get(adapter)
+    if source.is_dir():
+        candidates = [source, source / "sparse" / "0", source / "sparse"]
+    else:
+        # A selected file pins both the model directory and the format. An
+        # incomplete pair must not silently select another reconstruction.
+        selected = _COLMAP_FILE_FORMATS.get(Path(source.name))
+        if not selected or not source.is_file() or (requested and selected != requested):
+            _error("camera_missing_colmap_model", source.name)
+        requested = selected
+        source = source.parent
+        candidates = [source]
+    extensions = (requested,) if requested else ("bin", "txt")
+    model, extension = next(((path, ext) for path in candidates for ext in extensions
+                             if all((path / (name + "." + ext)).is_file() for name in ("cameras", "images"))),
+                            (None, None))
     if model is None:
         _error("camera_missing_colmap_model")
     root = next((path for path in [source, model, model.parent, model.parent.parent]
                  if (path / "images").is_dir()), None)
     if root is None:
         _error("camera_missing_images_directory")
-    extension = "bin" if all((model / (name + ".bin")).is_file() for name in ("cameras", "images")) else "txt"
     cameras, records = {}, []
     camera_file, image_file = [model / (name + "." + extension) for name in ("cameras", "images")]
     if extension == "bin":
@@ -1009,6 +1048,8 @@ def _colmap(source, options):
             if count > end // 73:
                 _error("camera_invalid_colmap_count")
             for _ in range(count):
+                if cancelled and cancelled():
+                    _error("camera_import_cancelled")
                 record = _unpack(stream, "<idddddddi")
                 name = bytearray()
                 while True:
@@ -1059,15 +1100,11 @@ def _colmap(source, options):
                                     [float(x) for x in fields[5:8]], int(fields[8]), fields[9]))
                 except ValueError:
                     _error("camera_invalid_colmap_payload", image_file.name)
-                observations = stream.readline()
-                if not observations:
-                    _error("camera_truncated_colmap", image_file.name)
-                if len(observations.split()) % 3:
-                    _error("camera_invalid_colmap_payload", image_file.name)
+                _skip_colmap_observations(stream, image_file.name, cancelled)
     data = {"source": {"kind": "external_sfm", "camera_axes": "opencv",
                        "world_axes": options.get("world_axes", "source-defined right-handed"),
                        "format": "colmap_" + extension,
-                       "files": [{"path": path.relative_to(root).as_posix(), "sha256": _hash(path)}
+                       "files": [{"path": path.relative_to(root).as_posix(), "sha256": _hash(path, cancelled)}
                                  for path in (camera_file, image_file)]}, "views": []}
     identifiers = set()
     split_by_path = options.get("split_by_path", {})
@@ -1088,7 +1125,7 @@ def _colmap(source, options):
     if points.is_file():
         data["initialization"] = {"kind": "sfm_sparse", "path": points.relative_to(root).as_posix(),
                                   "frame": "source", "format": "colmap_" + extension,
-                                  "sha256": _hash(points), "priors": ["sfm_sparse"]}
+                                  "sha256": _hash(points, cancelled), "priors": ["sfm_sparse"]}
     return data, root
 
 
@@ -1225,6 +1262,8 @@ def _load_camera_dataset(source, adapter="auto", options=None, cancelled=None):
             selected = selected_json
             adapter = ("trajectory_dataset" if selected.get("schema") == "gsw.trajectory_dataset/1" else
                        "research_json" if "conventions" in selected and isinstance(selected.get("cameras"), list) else "generic_json")
+        elif not source.is_dir() and Path(source.name) in _COLMAP_FILE_FORMATS:
+            adapter = "colmap"
         elif any((path / ("cameras." + extension)).is_file()
                                      for path in (source if source.is_dir() else source.parent,
                                                   source / "sparse" / "0", source / "sparse")
@@ -1240,11 +1279,13 @@ def _load_camera_dataset(source, adapter="auto", options=None, cancelled=None):
             source = source / "cameras_metric.json"
         return _finish(_research(source), source.parent, adapter, options, cancelled)
     if adapter == "trajectory_dataset":
+        if options.get("pose_policy", "locked") != "locked":
+            _error("camera_pose_policy_mismatch", str(options["pose_policy"]))
         from native.backend.trajectory_dataset import read_trajectory_dataset
         data, root = read_trajectory_dataset(unresolved_source, cancelled)
         return _finish(data, root, adapter, options, cancelled)
     if adapter in ("colmap", "colmap_text", "colmap_binary"):
-        data, root = _colmap(source, options)
+        data, root = _colmap(source, options, cancelled, adapter=adapter)
         return _finish(data, root, "colmap", options, cancelled)
     if adapter != "generic_json":
         _error("camera_unsupported_adapter", adapter)

@@ -157,6 +157,9 @@ struct PlyExtraElement {
   bool isKnown;  // true for elements we explicitly handle (like safe_orbit)
 };
 
+// GSW: share the reader's existing file-size sanity check with the v4 exporter.
+bool fitsNgspPointLimit(uint32_t numPoints, size_t fileBytes);
+
 // Saves Gaussian splat in packed format, returning a vector of bytes.
 bool saveSpz(
   const GaussianCloud &gaussians, const PackOptions &options, std::vector<uint8_t> *output);

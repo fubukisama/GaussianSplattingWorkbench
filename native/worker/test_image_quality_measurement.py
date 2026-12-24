@@ -184,6 +184,22 @@ class ImageQualityMeasurementTests(unittest.TestCase):
         self.assertAlmostEqual(result["metrics"]["psnr"], 48.1308036086791, places=11)
         self.assertAlmostEqual(result["metrics"]["ssim"], .0001 / (.0001 + (1 / 255) ** 2), places=12)
 
+    def test_png_snapshot_requires_complete_chunks_and_valid_checksums(self):
+        from native.worker.image_quality_measurement import measure_image_quality
+        ref = self.image("ref.png", (255, 0, 0))
+        path = self.root / "damaged.png"
+        data = (self.root / ref).read_bytes()
+        start = data.index(b"IDAT")
+        checksum = start + 4 + int.from_bytes(data[start - 4:start], "big")
+        for sample in (data[:-12], data[:-1], data[:-1] + bytes([data[-1] ^ 1]),
+                       data[:checksum] + bytes([data[checksum] ^ 1]) + data[checksum + 1:]):
+            with self.subTest(length=len(sample)):
+                path.write_bytes(sample)
+                with self.assertRaises(ValueError):
+                    measure_image_quality({"version": 1, "views": [
+                        {"id": "bad", "reference": ref, "render": path.name}]}, self.root)
+                self.assertEqual(path.read_bytes(), sample)
+
     def test_true_rgb16_png_and_images_below_ssim_size_are_not_silently_converted(self):
         import struct
         import zlib

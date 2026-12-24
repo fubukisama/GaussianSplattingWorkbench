@@ -1,13 +1,13 @@
 #include "TextPointImport.h"
+#include "TextPointRecord.h"
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
 #include <QFileInfo>
 #include <QJsonArray>
+#include <QRegularExpression>
 #include <QSaveFile>
-#include <QtEndian>
-#include <bit>
 #include <limits>
 
 namespace gsw::textpoints {
@@ -46,6 +46,22 @@ Mapping named(const QStringList &v){
   return m;
 }
 bool allAxes(const Mapping &m){return m.col[X]>=0&&m.col[Y]>=0&&m.col[Z]>=0;}
+// Only a real header with matching, explicitly labelled coordinate columns
+// declares a length unit. Keep the source numbers unchanged in the working PLY.
+QByteArray coordinateUnit(const Preview &p,const Mapping &m){
+  if(p.headerLine<=0||p.names.size()!=p.width)return {};
+  static const QRegularExpression label(QStringLiteral(
+      R"(\A([^()\[\]]+)(?:\[\s*(mm|cm|m)\s*\]|\(\s*(mm|cm|m)\s*\))\z)"));
+  QString unit;
+  for(int axis=0;axis<3;++axis){
+    const auto match=label.match(p.names.at(m.col[axis]));
+    if(!match.hasMatch()||headerRole(match.captured(1))!=axis)return {};
+    const auto symbol=match.captured(2).isEmpty()?match.captured(3):match.captured(2);
+    if(axis&&unit!=symbol)return {};
+    unit=symbol;
+  }
+  return unit.toLatin1();
+}
 bool legacyShape(const QList<QStringList> &rows){
   if(rows.isEmpty())return false;
   for(const auto &r:rows){if(r.size()!=6)return false;
@@ -54,7 +70,7 @@ bool legacyShape(const QList<QStringList> &rows){
         std::any_of(s.begin(),s.end(),[](QChar c){return c<u'0'||c>u'9';})||s.toInt()>255)return false;}
   }return true;
 }
-struct Parsed {std::array<double,3> xyz{},rgb{}; double intensity=std::numeric_limits<double>::quiet_NaN();bool rgbValid=true,iValid=false;};
+using record::Parsed;
 Parsed parse(const QStringList &v,const Mapping &m,qint64 line){
   Parsed p;
   for(int a=0;a<3;++a)if(!number(v[m.col[a]],p.xyz[a]))
@@ -72,14 +88,6 @@ Parsed parse(const QStringList &v,const Mapping &m,qint64 line){
     p.iValid=true;
   }}
   return p;
-}
-void real64(QByteArray &b,double d){const auto le=qToLittleEndian(std::bit_cast<quint64>(d));b.append(reinterpret_cast<const char*>(&le),8);}
-quint8 intensityCode(double v,double lo,double hi){
-  if(lo==hi)return 128;
-  if(v<=lo)return 1;if(v>=hi)return 255;
-  const double span=hi-lo;
-  const double x=std::isfinite(span)?(v-lo)/span:(v*.5-lo*.5)/(hi*.5-lo*.5);
-  return quint8(1+qRound(std::clamp(x,0.,1.)*254.));
 }
 QString sepName(Delimiter d){switch(d){case Delimiter::Tab:return "tab";case Delimiter::Comma:return "comma";case Delimiter::Semicolon:return "semicolon";default:return "space";}}
 }
@@ -170,16 +178,16 @@ Result convert(const Preview &p,const Mapping &m,const QString &root,const std::
     if(!stage->isValid())throw Failure{cannotWrite()};
     const QString path=QDir(stage->path()).filePath(QStringLiteral("points.ply"));QSaveFile out(path);
     if(!out.open(QIODevice::WriteOnly))throw Failure{cannotWrite()};
-    QByteArray header="ply\nformat binary_little_endian 1.0\nelement vertex "+QByteArray::number(count)+"\nproperty double x\nproperty double y\nproperty double z\n";
-    if(rgb)header+="property uchar red\nproperty uchar green\nproperty uchar blue\nproperty double text_red\nproperty double text_green\nproperty double text_blue\nproperty uchar text_color_valid\n";
-    if(hasI)header+="property double intensity\nproperty uchar intensity_valid\nproperty uchar gsw_point_intensity_code\n";
+    QByteArray header="ply\nformat binary_little_endian 1.0\n";
+    const auto unit=coordinateUnit(p,m);
+    if(!unit.isEmpty())header+="comment unit "+unit+'\n';
+    header+="element vertex "+QByteArray::number(count)+"\n";
+    record::properties(header,rgb,hasI);
     header+="end_header\n";if(out.write(header)!=header.size())throw Failure{cannotWrite()};
     QByteArray buffer;buffer.reserve(512*1024);const auto flush=[&]{if(out.write(buffer)!=buffer.size())throw Failure{cannotWrite()};buffer.clear();};
     const double cmax=m.color==ColorScale::Byte?255.:m.color==ColorScale::Word?65535.:1.;
     const auto second=pass(1,[&](const Parsed &r){
-      for(double v:r.xyz)real64(buffer,v);
-      if(rgb){for(double c:r.rgb)buffer.append(char(r.rgbValid?qRound(c/cmax*255.):160));for(double c:r.rgb)real64(buffer,c);buffer.append(char(r.rgbValid));}
-      if(hasI){real64(buffer,r.intensity);buffer.append(char(r.iValid));buffer.append(char(r.iValid?intensityCode(r.intensity,lo,hi):0));}
+      record::append(buffer,r,rgb,hasI,cmax,lo,hi);
       if(buffer.size()>=512*1024)flush();
     });
     if(first!=second)throw Failure{changed()};flush();check(100);if(!out.commit())throw Failure{cannotWrite()};

@@ -175,6 +175,11 @@ private slots:
   void failedLaunchRestoresThePreviousTrainingResumeRecord();
   void acceptedLaunchPrecedesStartedAndBusyRejectionIsNotReported();
   void pauseIsDistinctFromCancellation();
+  void terminalEventAndExitMustAgree_data();
+  void terminalEventAndExitMustAgree();
+  void longLogStreamsWithoutInventingAWorkerEvent();
+  void aChainedTaskStartsWithFreshState();
+  void cancellationIsScopedToOneAttempt();
   void parsesFragmentedWorkerStatusWithoutPollutingLogs();
   void trainingSummaryDoesNotBreakLegacyProgress();
   void stopTerminatesTheEntireProcessTree();
@@ -737,6 +742,100 @@ void ProcessSupervisorTests::trainingSummaryDoesNotBreakLegacyProgress() {
   const auto surfel = qvariant_cast<WorkerStatus>(statusSpy.at(6).at(0)).trainingSummary;
   QCOMPARE(surfel.value(QStringLiteral("backend")).toString(), QStringLiteral("2dgs"));
   QCOMPARE(surfel.value(QStringLiteral("resolution")).toInt(), 16);
+}
+
+void ProcessSupervisorTests::terminalEventAndExitMustAgree_data() {
+  QTest::addColumn<QString>("state");
+  QTest::addColumn<int>("code");
+  QTest::addColumn<bool>("success");
+  QTest::newRow("done") << QStringLiteral("done") << 0 << true;
+  QTest::newRow("late-error") << QStringLiteral("done") << 7 << false;
+  QTest::newRow("failed-zero") << QStringLiteral("failed") << 0 << false;
+  QTest::newRow("cancelled-zero") << QStringLiteral("cancelled") << 0 << false;
+  QTest::newRow("paused-zero") << QStringLiteral("paused") << 0 << false;
+  QTest::newRow("queue-pause") << QStringLiteral("paused") << 76 << false;
+  QTest::newRow("safe-cancel") << QStringLiteral("paused") << 130 << false;
+}
+
+void ProcessSupervisorTests::terminalEventAndExitMustAgree() {
+  QFETCH(QString, state);
+  QFETCH(int, code);
+  QFETCH(bool, success);
+  ProcessSupervisor supervisor;
+  QSignalSpy finished(&supervisor, &ProcessSupervisor::taskFinished);
+  QSignalSpy statuses(&supervisor, &ProcessSupervisor::workerStatusReady);
+  QVERIFY(supervisor.start(QStringLiteral("attempt"), processOutputFixturePath(),
+      {QStringLiteral("terminal-worker"), state, QString::number(code)}));
+  QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 1, 5000);
+  QCOMPARE(statuses.size(), 1);
+  QCOMPARE(qvariant_cast<WorkerStatus>(statuses.first().first()).state, state);
+  QCOMPARE(finished.first().at(1).toInt(), code);
+  QCOMPARE(finished.first().at(2).toBool(), success);
+}
+
+void ProcessSupervisorTests::longLogStreamsWithoutInventingAWorkerEvent() {
+  ProcessSupervisor supervisor;
+  QSignalSpy finished(&supervisor, &ProcessSupervisor::taskFinished);
+  QSignalSpy statuses(&supervisor, &ProcessSupervisor::workerStatusReady);
+  QSignalSpy output(&supervisor, &ProcessSupervisor::outputReady);
+  QVERIFY(supervisor.start(QStringLiteral("worker"), processOutputFixturePath(),
+      {QStringLiteral("long-log-worker")}, {}, {}, true));
+  QTRY_VERIFY_WITH_TIMEOUT(!output.isEmpty(), 3000);
+  QVERIFY(supervisor.requestPause()); // Release this owned fixture after observing streamed bytes.
+  QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 1, 5000);
+  QCOMPARE(statuses.size(), 1);
+  QCOMPARE(qvariant_cast<WorkerStatus>(statuses.first().first()).progressPercent.value_or(-1), 42);
+  QString text;
+  for (const auto &entry : output) text += entry.first().toString();
+  QVERIFY(text.startsWith(QString(2 * 1024 * 1024 - 1, QLatin1Char('x')) + QStringLiteral("模型[worker-event] ")));
+  QVERIFY(text.endsWith(QStringLiteral("\"stage\":\"log\"}\n")));
+}
+
+void ProcessSupervisorTests::cancellationIsScopedToOneAttempt() {
+  ProcessSupervisor supervisor;
+  QSignalSpy started(&supervisor, &ProcessSupervisor::taskStarted);
+  QSignalSpy finished(&supervisor, &ProcessSupervisor::taskFinished);
+  QSignalSpy output(&supervisor, &ProcessSupervisor::outputReady);
+  QVERIFY(supervisor.start(QStringLiteral("first"), processOutputFixturePath(),
+      {QStringLiteral("cancel-worker")}, {}, {}, true));
+  QTRY_COMPARE_WITH_TIMEOUT(started.size(), 1, 5000);
+  supervisor.stop();
+  supervisor.stop();
+  QVERIFY(supervisor.wasStopRequested());
+  QVERIFY(!supervisor.requestPause());
+  QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 1, 5000);
+  QCOMPARE(finished.first().at(1).toInt(), 130);
+  QCOMPARE(output.size(), 1); // Exactly one cancellation request for this attempt.
+  QVERIFY(supervisor.start(QStringLiteral("second"), processOutputFixturePath(),
+      {QStringLiteral("pause-worker")}, {}, {}, true));
+  QVERIFY(!supervisor.wasStopRequested());
+  QVERIFY(supervisor.requestPause());
+  QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 2, 5000);
+  QCOMPARE(finished[1].at(1).toInt(), 75);
+}
+
+void ProcessSupervisorTests::aChainedTaskStartsWithFreshState() {
+  ProcessSupervisor supervisor;
+  QTemporaryDir firstDirectory;
+  QVERIFY(firstDirectory.isValid());
+  QSignalSpy finished(&supervisor, &ProcessSupervisor::taskFinished);
+  QSignalSpy launch(&supervisor, &ProcessSupervisor::taskLaunchRequested);
+  bool staleIdle = false;
+  connect(&supervisor, &ProcessSupervisor::runningChanged, &supervisor, [&](bool running) {
+    if (!running && supervisor.isRunning()) staleIdle = true;
+  });
+  connect(&supervisor, &ProcessSupervisor::taskFinished, &supervisor, [&](const QString &name) {
+    if (name == QStringLiteral("a"))
+      QVERIFY(supervisor.start(QStringLiteral("b"), processOutputFixturePath(), {QStringLiteral("summary-worker")}));
+  });
+  QVERIFY(supervisor.start(QStringLiteral("a"), processOutputFixturePath(),
+      {QStringLiteral("terminal-worker"), QStringLiteral("failed"), QStringLiteral("1")}, firstDirectory.path()));
+  QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 2, 5000);
+  QCOMPARE(finished[1].first().toString(), QStringLiteral("b"));
+  QVERIFY(finished[1].at(2).toBool());
+  QVERIFY(!staleIdle);
+  QCOMPARE(launch.size(), 2);
+  QVERIFY(launch[1].at(1).toString().isEmpty());
 }
 
 void ProcessSupervisorTests::pauseIsDistinctFromCancellation() {

@@ -72,6 +72,7 @@ def _write_exclusive_json(value, path, cancelled=None):
         stream.close()
         _cancelled(cancelled)
         os.link(str(temporary), str(path))
+    return hashlib.sha256(encoded).hexdigest()
 
 
 def _admitted(source, expected_identity=None):
@@ -122,7 +123,8 @@ def _copy_records(root, dataset):
     return records
 
 
-def create_scaled_dataset_version(dataset, request, output_directory, expected_identity=None, cancelled=None):
+def create_scaled_dataset_version(dataset, request, output_directory, expected_identity=None, cancelled=None,
+                                  expected_solution_sha256=None):
     """Create one fresh version transactionally; source poses/bytes stay fixed."""
     _cancelled(cancelled)
     _json_bytes(request)
@@ -134,6 +136,8 @@ def create_scaled_dataset_version(dataset, request, output_directory, expected_i
         raise camera_dataset.CameraDatasetError("camera_scale_output_parent_missing", str(destination.parent))
     solution = solve_scale_constraints(original, request, cancelled=cancelled)
     validate_scale_solution(original, request, solution, cancelled=cancelled)
+    if expected_solution_sha256 is not None and solution["solution_sha256"] != expected_solution_sha256:
+        raise camera_dataset.CameraDatasetError("scale_constraints_solution_mismatch")
     if solution["independent_checks"]["status"] == "fail":
         raise camera_dataset.CameraDatasetError("camera_scale_independent_checks_failed")
     original_bytes = _json_bytes(original)
@@ -165,13 +169,15 @@ def create_scaled_dataset_version(dataset, request, output_directory, expected_i
         summary = camera_dataset_summary(verified)
         camera_dataset.write_camera_dataset(verified, temporary / camera_dataset.MANIFEST_NAME)
         camera_dataset.write_camera_dataset(summary, temporary / "camera_dataset_info.json")
+        manifest_digest = camera_dataset._hash(temporary / camera_dataset.MANIFEST_NAME)
         # Re-read original metadata/images immediately before publication, not
         # only the bytes observed when the transaction began.
         _admitted(dataset, original["data_identity"])
         _cancelled(cancelled)
         _safe_new_path(destination)
         os.rename(str(temporary), str(destination))
-        return {"datasetPath": str(destination), "summary": summary, "solution": solution}
+        return {"datasetPath": str(destination), "summary": summary, "solution": solution,
+                "manifestSha256": manifest_digest}
 
 
 def main(argv=None):
@@ -184,6 +190,7 @@ def main(argv=None):
     parser.add_argument("--report", required=True)
     parser.add_argument("--output-directory")
     parser.add_argument("--expected-identity")
+    parser.add_argument("--expected-solution-sha256")
     arguments = parser.parse_args(argv)
     cancelled = _InputCancellation()
     try:
@@ -192,6 +199,11 @@ def main(argv=None):
         report = _safe_new_path(arguments.report)
         if arguments.dataset:
             _outside_source(report, source_root)
+        elif report == source.resolve().with_suffix(".camera-scale.json"):
+            raise camera_dataset.CameraDatasetError("camera_scale_cannot_overwrite_input")
+        if (arguments.operation == "create-version" and arguments.output_directory
+                and report == Path(arguments.output_directory).resolve()):
+            raise camera_dataset.CameraDatasetError("camera_scale_unsafe_destination")
         if not report.parent.is_dir():
             raise camera_dataset.CameraDatasetError("camera_scale_output_parent_missing", str(report.parent))
         if arguments.operation != "inspect" and not arguments.request:
@@ -206,8 +218,8 @@ def main(argv=None):
             if arguments.operation == "inspect":
                 envelope = model_scale_version.inspect_model_scale_input(source, arguments.expected_identity,
                                                                          cancelled, progress)
-                _write_exclusive_json(envelope, report, cancelled)
-                print(json.dumps({"success": True, "reportPath": str(report),
+                digest = _write_exclusive_json(envelope, report, cancelled)
+                print(json.dumps({"success": True, "reportPath": str(report), "reportSha256": digest,
                     "inputDataIdentity": envelope["data_identity"],
                     "summary": model_scale_version.model_scale_input_summary(envelope)},
                     ensure_ascii=False, allow_nan=False), flush=True)
@@ -216,7 +228,7 @@ def main(argv=None):
                 if not arguments.output_directory:
                     raise camera_dataset.CameraDatasetError("camera_scale_output_directory_required")
                 output = model_scale_version.create_scaled_model_version(source, request, arguments.output_directory,
-                    arguments.expected_identity, cancelled, progress)
+                    arguments.expected_identity, cancelled, progress, expected_solution_sha256=arguments.expected_solution_sha256)
                 solution = output.pop("solution")
             else:
                 estimated = model_scale_version.estimate_model_scale_constraints(source, request,
@@ -228,8 +240,8 @@ def main(argv=None):
                     scaleDerivation=scale_solution_summary(solution))}
         elif arguments.operation == "inspect":
             admission = _admitted(source, arguments.expected_identity)
-            _write_exclusive_json(admission["dataset"], report, cancelled)
-            print(json.dumps({"success": True, "reportPath": str(report),
+            digest = _write_exclusive_json(admission["dataset"], report, cancelled)
+            print(json.dumps({"success": True, "reportPath": str(report), "reportSha256": digest,
                 "inputDataIdentity": admission["dataset"]["data_identity"], "summary": admission["cameraDataset"]},
                 ensure_ascii=False, allow_nan=False), flush=True)
             return 0
@@ -237,7 +249,8 @@ def main(argv=None):
             if not arguments.output_directory:
                 raise camera_dataset.CameraDatasetError("camera_scale_output_directory_required")
             output = create_scaled_dataset_version(source, request, arguments.output_directory,
-                                                     arguments.expected_identity, cancelled)
+                                                     arguments.expected_identity, cancelled,
+                                                     expected_solution_sha256=arguments.expected_solution_sha256)
             solution = output.pop("solution")
         else:
             solution = estimate_scale_constraints(source, request, arguments.expected_identity, cancelled)
@@ -247,8 +260,9 @@ def main(argv=None):
         # truthfully roll that public result back. Finish its immutable report
         # before acknowledging success; cooperative cancel remains effective
         # throughout solving, copying and pre-publication validation.
-        _write_exclusive_json(solution, report, None if arguments.operation == "create-version" else cancelled)
-        print(json.dumps(dict(output, success=True, reportPath=str(report)), ensure_ascii=False, allow_nan=False), flush=True)
+        digest = _write_exclusive_json(solution, report, None if arguments.operation == "create-version" else cancelled)
+        print(json.dumps(dict(output, success=True, reportPath=str(report), reportSha256=digest),
+                         ensure_ascii=False, allow_nan=False), flush=True)
         return 0
     except Exception as error:
         code = getattr(error, "code", "camera_scale_operation_failed")

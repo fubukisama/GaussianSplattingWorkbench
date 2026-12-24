@@ -105,6 +105,8 @@ class ScaleVersionTests(unittest.TestCase):
         code, result, log = self.run_worker("create-version", destination)
         self.assertEqual(code, 0, log)
         self.assertTrue(result["success"])
+        self.assertEqual(result["reportSha256"], hashlib.sha256(Path(result["reportPath"]).read_bytes()).hexdigest())
+        self.assertEqual(result["manifestSha256"], hashlib.sha256((destination / "camera_dataset.json").read_bytes()).hexdigest())
         scaled = load_camera_dataset(destination)
         self.assertEqual(scaled["scale"]["verification_origin"], "gsw_replay_verified")
         self.assertEqual(scaled["scale"]["status"], "independently_checked")
@@ -140,6 +142,20 @@ class ScaleVersionTests(unittest.TestCase):
         with self.assertRaises(CameraDatasetError) as raised:
             load_camera_dataset(destination)
         self.assertEqual(raised.exception.code, "camera_scale_derivation_replay_failed")
+
+    def test_conflicting_report_path_and_stale_estimate_fail_before_publication(self):
+        from native.worker.scale_constraints import create_scaled_dataset_version, estimate_scale_constraints
+        destination = self.root / "new-version"
+        code, result, log = self.run_worker("create-version", destination, report=destination)
+        self.assertEqual(code, 2, log)
+        self.assertFalse(destination.exists())
+        previous = estimate_scale_constraints(self.source, self.request)
+        self.request["fit_tolerance_m"] = 0.01
+        with self.assertRaises(CameraDatasetError) as raised:
+            create_scaled_dataset_version(self.source, self.request, destination,
+                                           expected_solution_sha256=previous["solution_sha256"])
+        self.assertEqual(raised.exception.code, "scale_constraints_solution_mismatch")
+        self.assertFalse(destination.exists())
 
     def test_failed_independent_check_can_be_reported_but_cannot_publish_a_version(self):
         request = copy.deepcopy(self.request)

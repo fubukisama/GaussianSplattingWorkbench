@@ -89,7 +89,7 @@ def _new_directory(path, source):
     if path.exists():
         _fail("model_scale_output_exists", str(path))
     path = path.resolve()
-    if path == source or not path.parent.is_dir():
+    if path in (source, source.with_suffix(".camera-scale.json")) or not path.parent.is_dir():
         _fail("model_scale_unsafe_destination", str(path))
     # Do not create output inside an original model's owned texture directory.
     try:
@@ -298,10 +298,12 @@ def _copy_file(source, destination, digest, cancelled=None, progress=None):
 
 def _write_json(value, destination):
     destination.parent.mkdir(parents=True, exist_ok=True)
+    encoded = _json_bytes(value)
     with destination.open("xb") as stream:
-        stream.write(_json_bytes(value))
+        stream.write(encoded)
         stream.flush()
         os.fsync(stream.fileno())
+    return hashlib.sha256(encoded).hexdigest()
 
 
 class _CancellableIO(io.RawIOBase):
@@ -500,12 +502,15 @@ def _transformed_ply(source, destination, transform, envelope, texture_comments,
     _cancel(cancelled)
 
 
-def create_scaled_model_version(model, request, output_directory, expected_identity=None, cancelled=None, progress=None):
+def create_scaled_model_version(model, request, output_directory, expected_identity=None, cancelled=None, progress=None,
+                                expected_solution_sha256=None):
     """Publish a fresh physical PLY or an explicit unbaked transform manifest."""
     source = _source_file(model)
     destination = _new_directory(output_directory, source)
     estimated = estimate_model_scale_constraints(source, request, expected_identity, cancelled, progress)
     envelope, solution = estimated["envelope"], estimated["solution"]
+    if expected_solution_sha256 is not None and solution["solution_sha256"] != expected_solution_sha256:
+        _fail("scale_constraints_solution_mismatch")
     if solution["independent_checks"]["status"] == "fail":
         _fail("model_scale_independent_checks_failed")
     rotated = not np.allclose(solution["source_to_metric"]["R"], np.eye(3), rtol=0., atol=1e-12)
@@ -531,7 +536,7 @@ def create_scaled_model_version(model, request, output_directory, expected_ident
             _copy_file(source.with_suffix(".camera-scale.json"), temporary / "source/original.camera-scale.json",
                        source_sidecar["sha256"], cancelled, progress)
             from native.backend.camera_dataset import _read_json
-            prior = _read_json(source.with_suffix(".camera-scale.json"))
+            prior = _read_json(original.with_suffix(".camera-scale.json"))
         lineage = copy.deepcopy(prior.get("lineage", [])) if prior and prior.get("schema") == "gsw.model_scale_export/1" else []
         if not isinstance(lineage, list) or len(lineage) >= 8:
             _fail("model_scale_lineage_depth_exceeded")
@@ -556,10 +561,13 @@ def create_scaled_model_version(model, request, output_directory, expected_ident
             "appearance_rotation": "not_baked" if representation == "transform_manifest" else "DC_only" if rotated else "unchanged",
             "reason": "directional_sh_rotation_unsupported" if representation == "transform_manifest" else "supported_positive_similarity",
             "solution_sha256": solution["solution_sha256"], "model_geometry_accuracy": "not_measured"}
-        _write_json(transform_record, temporary / "transform.json")
+        transform_digest = _write_json(transform_record, temporary / "transform.json")
+        sidecar_digest = None
         output = temporary / "scaled.ply"
         if representation == "baked_model":
-            _transformed_ply(source, output, applied, envelope, texture_comments, cancelled, progress)
+            # Bake exactly the verified bytes retained alongside this version.
+            # The live source can change and revert between the two identity checks.
+            _transformed_ply(original, output, applied, envelope, texture_comments, cancelled, progress)
             sidecar = {"schema": "gsw.model_scale_export/1", "ply_sha256": _hash(output, cancelled),
                 "input_declared_crs": _input_declared_crs(envelope),
                 "coordinate_frame": "metric", "input_model": {"sha256": envelope["model"]["sha256"],
@@ -567,13 +575,13 @@ def create_scaled_model_version(model, request, output_directory, expected_ident
                 "scale": scale, "solution_sha256": solution["solution_sha256"], "applied_transform": applied,
                 "model_geometry_accuracy": "not_measured", "lineage": lineage, "textures": owned_assets,
                 "representation": representation, "original_model_retained": True}
-            _write_json(sidecar, output.with_suffix(".camera-scale.json"))
+            sidecar_digest = _write_json(sidecar, output.with_suffix(".camera-scale.json"))
         version = {"schema": "gsw.model_scale_version/1", "representation": representation,
                    "input_data_identity": envelope["data_identity"], "scale": scale,
                    "model_path": "scaled.ply" if representation == "baked_model" else "",
                    "transform_path": "transform.json", "solution_path": "solution.json",
                    "model_geometry_accuracy": "not_measured", "lineage": lineage}
-        _write_json(version, temporary / "model-scale-version.json")
+        manifest_digest = _write_json(version, temporary / "model-scale-version.json")
         inspect_model_scale_input(source, envelope["data_identity"], cancelled, progress)
         _cancel(cancelled)
         _new_directory(destination, source)
@@ -583,4 +591,6 @@ def create_scaled_model_version(model, request, output_directory, expected_ident
                        scale={key: copy.deepcopy(value) for key, value in scale.items() if key != "derivation"},
                        scaleDerivation=scale_solution_summary(solution),
                        modelPath=str(destination / "scaled.ply") if representation == "baked_model" else "")
-        return {"versionPath": str(destination), "modelPath": summary["modelPath"], "summary": summary, "solution": solution}
+        return {"versionPath": str(destination), "modelPath": summary["modelPath"], "summary": summary,
+                "solution": solution, "manifestSha256": manifest_digest,
+                "transformSha256": transform_digest, "sidecarSha256": sidecar_digest}

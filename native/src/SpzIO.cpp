@@ -20,6 +20,9 @@ namespace {
 // The upstream codec buffers attributes in RAM; do not pretend it is paged I/O.
 constexpr quint64 WorkingBudget = 2ULL * 1024 * 1024 * 1024;
 constexpr qint64 FileBudget = 1024LL * 1024 * 1024;
+bool fitsImportBudget(bool gzip, quint64 bytes, quint64 payload, quint64 count) {
+  return bytes <= FileBudget && bytes * (gzip ? 4 : 1) + payload * 3 + count * 64 <= WorkingBudget;
+}
 QString invalidSpz() {
   return QCoreApplication::translate("Workbench", "Invalid, truncated or unsupported SPZ data.");
 }
@@ -43,6 +46,22 @@ bool writeBytes(QIODevice &out, const char *p, qint64 n, QString &error) {
 void appendFloat(QByteArray &out, float v) {
   const auto le = qToLittleEndian(std::bit_cast<quint32>(v));
   out.append(reinterpret_cast<const char *>(&le), 4);
+}
+// Allow the full rounding interval of each stored component. Even at its
+// smallest magnitude the omitted component in v3+ must be at least as large
+// as the other three. Check before sqrt, including legacy xyz near w=0.
+bool possibleRotation(const spz::PackedGaussian &point, bool smallestThree) {
+  const auto word = qFromLittleEndian<quint32>(point.rotation.data());
+  const double scale = smallestThree ? 511.0 * std::sqrt(2.0) : 127.5;
+  double sum = 0, largest = 0;
+  for (int i = 0; i < 3; ++i) {
+    const double code = smallestThree ? double((word >> (10 * i)) & 511U)
+                                      : std::abs(point.rotation[i] - 127.5);
+    const double lower = std::max(0.0, code - 0.5) / scale;
+    sum += lower * lower;
+    largest = std::max(largest, lower);
+  }
+  return sum + (smallestThree ? largest * largest : 0.0) <= 1.0 + 1e-6;
 }
 // Validate before entering upstream allocation/decompression. Legacy gzip is
 // streamed once with a strict exact-size bound, including CRC/end-of-stream.
@@ -85,7 +104,7 @@ bool validateSpz(const QByteArray &bytes, const std::function<bool(int)> &cancel
       count * 3, count * 3, count * (version < 3 ? 3 : 4), count * sh};
   quint64 payload = 0;
   for (auto n : sizes) payload += n;
-  if (quint64(bytes.size()) * (gzip ? 4 : 1) + payload * 3 + count * 64 > WorkingBudget) {
+  if (!fitsImportBudget(gzip, bytes.size(), payload, count)) {
     endInflate(); result.error = memoryError(); return false;
   }
   if (gzip) {
@@ -103,6 +122,8 @@ bool validateSpz(const QByteArray &bytes, const std::function<bool(int)> &cancel
     if (result.cancelled) return false;
     return valid || bad();
   }
+  // The v4 specification reserves bytes 20..31 and requires all zeros.
+  if (std::any_of(header.cbegin() + 20, header.cend(), [](char b) { return b != 0; })) return bad();
   const int streams = static_cast<quint8>(header[15]);
   if (streams != (degree ? 6 : 5) || qFromLittleEndian<quint32>(header.constData() + 16) != 32 ||
       bytes.size() < 32 + streams * 16) return bad();
@@ -196,6 +217,12 @@ ModelExportResult exportSpz(const ModelExportOptions &o) {
     std::vector<uint8_t> encoded;
     if (!spz::saveSpz(cloud, pack, &encoded)) return fail(invalidSpz());
     if (cancel(90)) return result;
+    // A file that we cannot reopen must never replace a previous export.
+    if (o.spzVersion == 4 && !spz::fitsNgspPointLimit(cloud.numPoints, encoded.size()))
+      return fail(QCoreApplication::translate("Workbench", "This model exceeds the SPZ v4 reader's compression ratio limit. Choose SPZ v3 or PLY."));
+    const quint64 count = cloud.numPoints;
+    const quint64 payload = count * (20 + 3 * cloud.shDegree * (cloud.shDegree + 2));
+    if (!fitsImportBudget(o.spzVersion == 3, encoded.size(), payload, count)) return fail(memoryError());
     if (!unchanged(before)) return fail(QCoreApplication::translate("Workbench", "The source model changed during conversion. Please retry."));
     QSaveFile output(o.destinationPath);
     if (!output.open(QIODevice::WriteOnly)) return fail(QCoreApplication::translate("Workbench", "Unable to create export files in the selected directory."));
@@ -224,10 +251,17 @@ ModelExportResult importSpzToPly(const QString &source, const QString &destinati
   if (cancel(0)) return result;
   try {
     QFile input(source);
-    if (!input.open(QIODevice::ReadOnly) || input.size() < 16) { result.error = invalidSpz(); return result; }
-    if (input.size() > FileBudget) { result.error = memoryError(); return result; }
-    const QByteArray bytes = input.readAll();
-    if (bytes.size() != input.size()) { result.error = invalidSpz(); return result; }
+    const QFileInfo before(source);
+    const qint64 size = before.size();
+    const auto modified = before.lastModified(); Q_UNUSED(modified);
+    if (size < 16 || !input.open(QIODevice::ReadOnly)) { result.error = invalidSpz(); return result; }
+    if (size > FileBudget) { result.error = memoryError(); return result; }
+    // Cap the read even if the file grows after the initial size check.
+    const QByteArray bytes = input.read(size);
+    if (bytes.size() != size || input.error() != QFileDevice::NoError || input.size() != size) {
+      result.error = invalidSpz(); return result;
+    }
+    input.close();
     if (!validateSpz(bytes, cancelled, result) || cancel(10)) return result;
     const auto packed = spz::loadSpzPacked(reinterpret_cast<const uint8_t *>(bytes.constData()), bytes.size());
     if (packed.numPoints <= 0 || packed.hadSkippedExtensions) { result.error = invalidSpz(); return result; }
@@ -248,7 +282,9 @@ ModelExportResult importSpzToPly(const QString &source, const QString &destinati
     QByteArray buffer; buffer.reserve(1024 * 1024 + 344);
     for (int i = 0; i < packed.numPoints; ++i) {
       if ((i & 4095) == 0 && cancel(40 + static_cast<int>(59LL * i / packed.numPoints))) return result;
-      const auto g = packed.unpack(i, converter);
+      const auto point = packed.at(i);
+      if (!possibleRotation(point, packed.usesQuaternionSmallestThree)) { result.error = invalidSpz(); return result; }
+      const auto g = point.unpack(packed.usesFloat16(), packed.usesQuaternionSmallestThree, packed.fractionalBits, converter);
       for (float f : g.position) if (!std::isfinite(f)) { result.error = invalidSpz(); return result; }
       for (float f : g.position) appendFloat(buffer, f);
       for (float f : g.color) appendFloat(buffer, f);
@@ -264,6 +300,10 @@ ModelExportResult importSpzToPly(const QString &source, const QString &destinati
       }
     }
     if (!writeBytes(output, buffer.constData(), buffer.size(), result.error) || cancel(99)) return result;
+    if (!unchanged(before)) {
+      result.error = QCoreApplication::translate("Workbench", "The source model changed during conversion. Please retry.");
+      return result;
+    }
     result.success = output.commit();
     if (!result.success) result.error = QCoreApplication::translate("Workbench", "Unable to write model data: %1").arg(output.errorString());
   } catch (const std::bad_alloc &) { result.error = memoryError(); }

@@ -50,6 +50,8 @@ QString formattedDuration(const double seconds) {
 
 QString stageLabel(const QString &stage) {
   if(stage==QStringLiteral("coordinate_export"))return QCoreApplication::translate("Workbench", "恢复坐标与生成交付物");
+  if (stage == QStringLiteral("cancelled")) return QCoreApplication::translate("Workbench", "已取消");
+  if (stage == QStringLiteral("failed")) return QCoreApplication::translate("Workbench", "失败");
   if (stage == QStringLiteral("paused")) return QCoreApplication::translate("Workbench", "已暂停");
   if (stage == QStringLiteral("queued")) {
     return QCoreApplication::translate("Workbench", "排队中");
@@ -498,6 +500,7 @@ void TrainingMonitorWidget::beginTraining(const QString &taskName,
   mTelemetry.reset(expectedIterations);
   mHasTraining = true;
   mFinished = false;
+  mWorkerStopped = false;
   mSparsePreview = false;
   mLastStage.clear();
   mDensityGuardIteration = 0;
@@ -526,7 +529,13 @@ void TrainingMonitorWidget::updateStatus(const WorkerStatus &status) {
       (mTrainingSummary.value(QStringLiteral("phase")).toString() != QStringLiteral("loaded") ||
        status.trainingSummary.value(QStringLiteral("phase")).toString() == QStringLiteral("loaded")))
     mTrainingSummary = status.trainingSummary;
-  mLastStage = status.stage;
+  // Worker status can precede process exit and output validation. Stop
+  // forecasting immediately, but only finishTraining confirms success.
+  const bool done = status.state == QStringLiteral("done");
+  const bool stopped = status.state == QStringLiteral("paused") ||
+      status.state == QStringLiteral("cancelled") || status.state == QStringLiteral("failed");
+  mWorkerStopped = mWorkerStopped || done || stopped || status.stage == QStringLiteral("paused");
+  mLastStage = stopped ? status.state : done ? QStringLiteral("finalizing") : status.stage;
   const bool knownIssue = QStringList{QStringLiteral("reconstruction_quality"),
       QStringLiteral("source_frames_missing"), QStringLiteral("training_renderer_resume")}
       .contains(status.generationIssue);
@@ -538,15 +547,15 @@ void TrainingMonitorWidget::updateStatus(const WorkerStatus &status) {
     mDensityGuardDeferred = *status.densityGuardDeferred;
   }
   mSparsePreview = status.previewKind == QStringLiteral("colmap_sparse") || status.stage == QStringLiteral("colmap");
-  mState->setText(stageLabel(status.stage));
+  if (!mFinished) mState->setText(stageLabel(mLastStage));
   mPrimitiveCountCaption->setText(
       status.previewKind == QStringLiteral("colmap_sparse") ||
               status.stage == QStringLiteral("colmap")
           ? QCoreApplication::translate("Workbench", "稀疏点数")
           : QCoreApplication::translate("Workbench", "高斯数量"));
-  if (status.progressPercent.has_value()) {
+  if (!mFinished && status.progressPercent.has_value()) {
     mProgress->setValue(status.progressPercent.value());
-  } else if (mTelemetry.iteration().has_value() &&
+  } else if (!mFinished && mTelemetry.iteration().has_value() &&
              mTelemetry.expectedIterations() > 0) {
     mProgress->setValue(std::clamp(
         static_cast<int>(std::round(
@@ -678,7 +687,9 @@ void TrainingMonitorWidget::refreshMetrics() {
   if (const auto rate = mTelemetry.iterationsPerSecond()) {
     mSpeed->setText(QStringLiteral("%1 it/s")
                         .arg(locale.toString(*rate, 'f', 1)));
-    const auto remaining = mTelemetry.estimatedRemainingSeconds();
+    const auto remaining = mFinished || mWorkerStopped ||
+        mTrainingDelivery.value(QStringLiteral("training_status")) == QStringLiteral("done")
+        ? std::nullopt : mTelemetry.estimatedRemainingSeconds();
     mRemaining->setText(remaining ? formattedDuration(*remaining) : QStringLiteral("-"));
   } else {
     mSpeed->setText(QStringLiteral("-"));
@@ -687,7 +698,6 @@ void TrainingMonitorWidget::refreshMetrics() {
   mElapsed->setText(mTelemetry.elapsedSeconds().has_value()
                         ? formattedDuration(*mTelemetry.elapsedSeconds())
                         : QStringLiteral("-"));
-  if (mFinished) mRemaining->setText(QStringLiteral("-"));
   const QJsonObject &performance = mTelemetry.performance();
   QStringList profileLines;
   if (!performance.isEmpty()) {

@@ -322,12 +322,43 @@ class PayloadValidationTests(InstallerFixture):
         for changes in ({"product": "Another application"}, {"legacyWebRuntimeIncluded": True}):
             with self.subTest(changes=changes):
                 write_json(self.package / "build_manifest.json", {**self.build, **changes})
+                write_json(self.package / "source/native/build_manifest.json", {**self.build, **changes})
+                self.refresh_manifest()
                 self.assert_rejected()
+
+    def test_outer_build_cannot_relabel_corresponding_source(self):
+        write_json(self.package / "build_manifest.json", {**self.build, "version": "8.8.8-native-preview"})
+        with self.assertRaisesRegex(ValueError, "differs from corresponding source"):
+            installer.validate_payload(self.package, allow_fixture=True)
+
+    def test_outer_build_cannot_strip_fixture_identity(self):
+        write_json(self.package / "source/native/build_manifest.json",
+                   {**self.build, "installerFixture": True, "channel": "installer-fixture"})
+        self.refresh_manifest()
+        with self.assertRaisesRegex(ValueError, "differs from corresponding source"):
+            installer.validate_payload(self.package)
+
+    def test_rehashed_source_must_still_contain_build_identity(self):
+        (self.package / "source/native/build_manifest.json").unlink()
+        self.refresh_manifest()
+        with self.assertRaisesRegex(ValueError, "differs from corresponding source"):
+            installer.validate_payload(self.package)
+
+    def test_matching_marked_fixture_is_for_test_builds_only(self):
+        marked = {**self.build, "installerFixture": True, "channel": "installer-fixture"}
+        for name in ("build_manifest.json", "source/native/build_manifest.json"):
+            write_json(self.package / name, marked)
+        self.refresh_manifest()
+        self.assertEqual(installer.validate_payload(self.package, allow_fixture=True), marked)
+        with self.assertRaisesRegex(ValueError, "isolated test build"):
+            installer.validate_payload(self.package)
 
     def test_untrusted_version_cannot_inject_inno_definitions(self):
         for version in ("0.3", "0.3.1\n#define Attack 1", '0.3.1"', "../../outside"):
             with self.subTest(version=version):
                 write_json(self.package / "build_manifest.json", {**self.build, "version": version})
+                write_json(self.package / "source/native/build_manifest.json", {**self.build, "version": version})
+                self.refresh_manifest()
                 self.assert_rejected()
 
     def test_input_payload_is_not_used_as_output_or_work_directory(self):

@@ -330,6 +330,7 @@ def _context(record):
                 _fail("camera_scale_export_conflicting_applied_frame")
             before = _frame_to_canonical(root, record.get("input_frame"), record.get("input_unit"))
             after = _frame_to_canonical(root, frame, unit)
+            same_frame = (frame, unit) == (record.get("input_frame"), record.get("input_unit"))
             if record.get("export_version", 1) >= 3:
                 old_scene = _validated_scene_state(record.get("input_canonical_scene_transform"))
                 new_scene = _validated_scene_state(record.get("canonical_scene_transform"))
@@ -341,8 +342,13 @@ def _context(record):
                     expected_scene = old_scene
                 if not _similarities_close(new_scene, expected_scene):
                     _fail("camera_scale_export_invalid_scene_history")
-                expected = _compose(camera_dataset.invert_sim3(after), _compose(new_scene,
-                    _compose(camera_dataset.invert_sim3(old_scene), before)))
+                # Match the writer's exact identity for a passive copy. Recomputing
+                # inverse(T) * T can lose low bits at large millimetre origins.
+                if same_frame and "scene_transform" not in record and new_scene == old_scene:
+                    expected = _identity(frame)
+                else:
+                    expected = _compose(camera_dataset.invert_sim3(after), _compose(new_scene,
+                        _compose(camera_dataset.invert_sim3(old_scene), before)))
                 if (type(record.get("scene_scale_multiplier")) not in (int, float) or
                         not math.isclose(record["scene_scale_multiplier"], new_scene["s"], rel_tol=1e-12) or
                         record.get("physical_scale_modified") is not (abs(new_scene["s"] - 1.) > 1e-12) or
@@ -351,7 +357,7 @@ def _context(record):
                         record.get("full_optimizer_state_transformed") is not False):
                     _fail("camera_scale_export_invalid_scene_history")
             else:
-                expected = _compose(camera_dataset.invert_sim3(after), before)
+                expected = _identity(frame) if same_frame else _compose(camera_dataset.invert_sim3(after), before)
             if (not math.isclose(applied["s"], expected["s"], rel_tol=1e-12) or
                     not np.allclose(applied["R"], expected["R"], atol=1e-11, rtol=0) or
                     not np.allclose(applied["t"], expected["t"], atol=2e-7, rtol=1e-12)):
@@ -873,6 +879,37 @@ def _mesh_faces(element, vertex_count, rotation, retained):
     return _describe_like(faces, element)
 
 
+# Match the declarations consumed by parsePlyCoordinateMetadata. In particular,
+# 'units: m' must not precede a new 'units mm' in the exported file.
+_HEADER_UNIT = re.compile(
+    r"\b(?:coordinate[_ ]?unit|units?)\s*[:=]?\s*"
+    r"(?:mm|millimet(?:er|re)s?|cm|centimet(?:er|re)s?|m|met(?:er|re)s?)\b", re.I)
+_HEADER_CRS = re.compile(
+    r"\b(?:crs|coordinate[_ ]?system)\s*[:=]\s*.+$|\bEPSG\s*[:=]?\s*\d{3,8}\b", re.I)
+
+
+def _recorded_header(values, changed_frame):
+    """Replace declarations, retaining unrelated text and ordered resource references."""
+    result = []
+    for value in values:
+        if re.match(r"^TextureFile\s+", value, re.I):
+            result.append(value)
+            continue
+        if re.match(r"^(?:gsw_coordinate_frame|gsw_scale_status)\b", value, re.I):
+            continue
+        if re.fullmatch(r"(?:coordinate[_ ]?unit|units?)\s*[:=]?\s*(?:training|arbitrary|unknown|u)", value, re.I):
+            continue
+        cleaned = _HEADER_UNIT.sub("", value)
+        if changed_frame:
+            # A frame conversion or scene edit cannot establish a target CRS.
+            cleaned = _HEADER_CRS.sub("", cleaned)
+        if cleaned == value:
+            result.append(value)
+        elif cleaned.strip():
+            result.append(cleaned.strip())
+    return result
+
+
 def _check_crop_relations(ply):
     for element in ply.elements:
         for prop in element.properties:
@@ -1078,7 +1115,9 @@ def _export_recorded_ply(input_ply, output_ply, mode, sidecar, cancelled, delete
                 _fail("camera_scale_export_source_changed")
             assets.append({"kind": "texture_file", "path": final.relative_to(output.parent).as_posix(),
                 "sha256": asset["sha256"], "bytes": asset["bytes"], "source_reference": asset["source_reference"]})
-        comments = [value for value in ply.comments if not value.lower().startswith(("units ", "unit ", "coordinate_unit "))]
+        changed_frame = (frame, unit) != (current_frame, current_unit) or scene_request is not None
+        comments = _recorded_header(ply.comments, changed_frame)
+        obj_info = _recorded_header(ply.obj_info, changed_frame)
         if quality is not None:
             comments = [value for value in comments if not value.startswith("GSW_QUALITY_REQUIRES_SIDECAR ")]
             comments.append("GSW_QUALITY_REQUIRES_SIDECAR full_mip_fused_v1")
@@ -1099,7 +1138,7 @@ def _export_recorded_ply(input_ply, output_ply, mode, sidecar, cancelled, delete
         comments += ["gsw_coordinate_frame " + frame, "gsw_scale_status " + scale_status]
         elements = []
         for element in ply.elements:
-            element_comments = rewrite_texture_comments(element.comments)
+            element_comments = rewrite_texture_comments(_recorded_header(element.comments, changed_frame))
             if quality is not None:
                 # Historical trainer markers were written before end_header,
                 # which plyfile associates with the last element. Normalize a
@@ -1107,7 +1146,7 @@ def _export_recorded_ply(input_ply, output_ply, mode, sidecar, cancelled, delete
                 element_comments = [value for value in element_comments if not value.startswith("GSW_QUALITY_REQUIRES_SIDECAR ")]
             data = vertices if element.name == "vertex" else mesh_element.data if element.name == "face" and mesh_element is not None else element.data
             elements.append(_describe_like(data, element, element_comments))
-        PlyData(elements, text=False, byte_order="<", comments=comments, obj_info=ply.obj_info).write(temporary)
+        PlyData(elements, text=False, byte_order="<", comments=comments, obj_info=obj_info).write(temporary)
         _check_cancel(cancelled)
         if progress:
             progress(95)

@@ -8,15 +8,14 @@
 #include <QJsonObject>
 #include <QRegularExpression>
 #include <QSaveFile>
+#ifdef Q_OS_UNIX
+#include <cerrno>
+#include <sys/stat.h>
+#endif
 
 namespace gsw {
 
 namespace {
-QString activeTrainingJobPath(const QString &projectRoot) {
-  return QDir(projectRoot).filePath(
-      QStringLiteral(".gsw/jobs/active-training.json"));
-}
-
 QString normalizedAbsolutePath(const QString &path) {
   return QDir::cleanPath(QFileInfo(path).absoluteFilePath());
 }
@@ -25,6 +24,46 @@ void assignError(QString *target, const QString &message) {
   if (target != nullptr) {
     *target = message;
   }
+}
+// The marker itself belongs to the project. Its recorded output can
+// legitimately be external. Check each component before creating directories.
+QString activeTrainingJobPath(const QString &projectRoot, QString *errorMessage) {
+  if (projectRoot.isEmpty()) {
+    assignError(errorMessage,
+                QCoreApplication::translate("Workbench", "Active training recovery data is incomplete."));
+    return {};
+  }
+  const QDir root(projectRoot);
+  const QString marker = root.filePath(QStringLiteral(".gsw/jobs/active-training.json"));
+  for (const QString &path : {root.filePath(QStringLiteral(".gsw")),
+                              root.filePath(QStringLiteral(".gsw/jobs")), marker}) {
+    const QFileInfo info(path);
+    if (info.isSymLink() || info.isJunction() ||
+        (info.exists() && (path == marker ? !info.isFile() : !info.isDir()))) {
+      assignError(errorMessage,
+                  QCoreApplication::translate("Workbench", "Invalid training recovery record: %1").arg(path));
+      return {};
+    }
+  }
+  return marker;
+}
+
+bool markerIsMissing(const QString &path) {
+#ifdef Q_OS_UNIX
+  // QFile::exists() is also false on lookup errors such as ENAMETOOLONG.
+  // Only absence is a successful no-op. Let open/remove report other errors.
+  const auto encoded = QFile::encodeName(path);
+  struct stat status {};
+  return ::lstat(encoded.constData(), &status) == -1 && errno == ENOENT;
+#else
+  return !QFileInfo::exists(path);
+#endif
+}
+
+void markerTooLarge(QString *errorMessage) {
+  assignError(errorMessage,
+              QCoreApplication::translate("Workbench", "Training recovery record exceeds %1 MiB.")
+                  .arg(NativeResumeManifestMaximumBytes / (1024 * 1024)));
 }
 } // namespace
 
@@ -74,7 +113,8 @@ bool saveActiveTrainingJob(const QString &projectRoot,
     return false;
   }
 
-  const QString markerPath = activeTrainingJobPath(projectRoot);
+  const QString markerPath = activeTrainingJobPath(projectRoot, errorMessage);
+  if (markerPath.isEmpty()) return false;
   if (!QDir().mkpath(QFileInfo(markerPath).absolutePath())) {
     assignError(errorMessage,
                 QCoreApplication::translate("Workbench", "Unable to create training recovery directory: "
@@ -105,6 +145,11 @@ bool saveActiveTrainingJob(const QString &projectRoot,
       {QStringLiteral("resultSceneId"), job.resultSceneId}};
   const QByteArray serialized =
       QJsonDocument(root).toJson(QJsonDocument::Indented);
+  if (serialized.size() > NativeResumeManifestMaximumBytes) {
+    marker.cancelWriting();
+    markerTooLarge(errorMessage);
+    return false;
+  }
   if (marker.write(serialized) != serialized.size()) {
     marker.cancelWriting();
     assignError(errorMessage,
@@ -126,8 +171,10 @@ ActiveTrainingJob loadActiveTrainingJob(const QString &projectRoot,
   if (errorMessage != nullptr) {
     errorMessage->clear();
   }
-  QFile marker(activeTrainingJobPath(projectRoot));
-  if (!marker.exists()) {
+  const QString markerPath = activeTrainingJobPath(projectRoot, errorMessage);
+  if (markerPath.isEmpty()) return {};
+  QFile marker(markerPath);
+  if (markerIsMissing(markerPath)) {
     return {};
   }
   if (!marker.open(QIODevice::ReadOnly)) {
@@ -137,9 +184,23 @@ ActiveTrainingJob loadActiveTrainingJob(const QString &projectRoot,
     return {};
   }
 
+  if (marker.size() > NativeResumeManifestMaximumBytes) {
+    markerTooLarge(errorMessage);
+    return {};
+  }
+  const auto bytes = marker.read(NativeResumeManifestMaximumBytes + 1);
+  if (marker.error() != QFileDevice::NoError) {
+    assignError(errorMessage,
+                QCoreApplication::translate("Workbench", "Unable to open training recovery record: %1")
+                    .arg(marker.errorString()));
+    return {};
+  }
+  if (bytes.size() > NativeResumeManifestMaximumBytes || !marker.atEnd()) {
+    markerTooLarge(errorMessage);
+    return {};
+  }
   QJsonParseError parseError;
-  const QJsonDocument document =
-      QJsonDocument::fromJson(marker.readAll(), &parseError);
+  const QJsonDocument document = QJsonDocument::fromJson(bytes, &parseError);
   if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
     assignError(errorMessage,
                 QCoreApplication::translate("Workbench", "Invalid training recovery record: %1")
@@ -197,8 +258,9 @@ int nativeResumeIteration(const QString &outputSceneRoot) {
 
 bool clearActiveTrainingJob(const QString &projectRoot,
                             QString *errorMessage) {
-  const QString markerPath = activeTrainingJobPath(projectRoot);
-  if (!QFileInfo::exists(markerPath) || QFile::remove(markerPath)) {
+  const QString markerPath = activeTrainingJobPath(projectRoot, errorMessage);
+  if (markerPath.isEmpty()) return false;
+  if (markerIsMissing(markerPath) || QFile::remove(markerPath)) {
     if (errorMessage != nullptr) {
       errorMessage->clear();
     }

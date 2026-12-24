@@ -1,5 +1,38 @@
 # Reconstruction admission and Gaussian quality regression
 
+## Finding a model photo (RC13 candidate)
+
+In **View → Camera Display → Camera Photos**, enter a complete, case-sensitive
+view ID or part of a relative path. Press **Enter** or **Find next**. An exact
+view ID takes priority. Path matches ignore case, include linked archive paths
+and cycle in camera order. Search selects a row in the active trajectory.
+It does not change the viewpoint. Use **Go to camera** separately. Typing,
+clearing and unsuccessful searches leave the selection alone.
+
+When available, the caption identifies the model file frame and unit before
+display and layer transforms. The split comes from the matching model record.
+It describes an assignment to `train`, `val` or `test`. It does not establish
+that a training run used a particular pixel. Missing evidence leaves fields
+absent. A retained pose may still be usable after a photo goes offline. The
+panel only describes a photo as checked when the selected bytes pass the
+existing checks and a decoded image is present. This does not establish point
+visibility, occlusion, pose accuracy, metric scale or a BIM coordinate system.
+Use [Reconstruction Review](RECONSTRUCTION_DIAGNOSTICS.md) for recorded tracks
+and estimates of coverage.
+
+中文：选择 **视图 → 相机显示 → 相机照片**。输入完整视图 ID（区分大小写，优先匹配）
+或部分相对路径（不区分大小写，包括已关联的归档路径）。按 **Enter** 或 **查找下一张**
+依次选中当前轨迹中的匹配项。需要切换视角时再点 **定位相机**。有依据时显示模型文件
+坐标系、单位和记录划分，不包含图层变换。保留位姿不代表照片仍可用，照片核验也不能
+证明测点可见、未被遮挡或模型具备测量精度。
+
+日本語：**ビュー → カメラ表示 → カメラの写真** で、完全なビュー ID（大文字と小文字を
+区別し、優先して照合）または相対パスの一部（区別なし、関連付け済みの保存先も対象）
+を入力します。**Enter** または **次を検索** で現在のカメラ順に写真を選択します。
+視点を移動するには **カメラ位置へ移動** を選びます。記録があれば、レイヤー変換前の
+モデルファイルの座標系、単位、データの分割を表示します。写真の照合だけでは測点の
+可視性、遮蔽状態、位置・姿勢の精度は判断できません。
+
 ## Read-only image review (2026-11-20)
 
 Use **Review reconstruction** beside the training-source summary (shared by

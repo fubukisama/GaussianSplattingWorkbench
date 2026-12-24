@@ -223,6 +223,23 @@ class TrainingTelemetryTests(unittest.TestCase):
             "point_cloud_path": "E:/late.ply"})
         self.assertEqual(job["partial_point_cloud_path"], "E:/checkpoint.ply")
 
+    def test_exact_fit_clears_previous_finite_sample_through_worker_status(self):
+        from native.worker.gsw_worker import status_telemetry
+        job = dict(id="zero", scene="fixture", output_scene="out", backend="3dgs",
+                   status="running", stage="train", created_at=1, updated_at=1, log=[])
+        compute.apply_training_metrics(job, {"iteration": 1, "psnr": 27.5})
+        compute.apply_training_metrics(job, {"iteration": 2, "psnr": None, "psnr_reason": "zero_mse"})
+        self.assertIsNone(job["psnr"])
+        for snapshot in (job, compute.job_snapshot(job)):
+            event = status_telemetry(snapshot)
+            self.assertNotIn("psnr", event)
+            self.assertEqual(event["psnrReason"], "zero_mse")
+            self.assertEqual(status_telemetry(event), event)
+        compute.apply_training_metrics(job, {"iteration": 3, "psnr": 0.0})
+        event = status_telemetry(compute.job_snapshot(job))
+        self.assertEqual(event["psnr"], 0.)
+        self.assertNotIn("psnrReason", event)
+
     def test_training_log_updates_live_visualization_metrics(self):
         job = {
             "id": "train-telemetry",

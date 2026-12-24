@@ -184,6 +184,23 @@ bool runTrainingBatchSmokeTest() {
     check(reopenedStarts==before+1&&unchangedState(expected),
         "refreshing resumable queue metadata neither repeats its request nor rewrites state");
   }
+  const auto requestBeforeRefresh=reopened.requestDocument();
+  const auto beforeRefresh=reopenedStarts;
+  auto *startButton=reopened.findChild<QPushButton*>(QStringLiteral("batchStartButton"));
+  if(!writeBatchJson(savedStatePath,interruptedRunning))return false;
+  reopened.refreshHistory();
+  check(resumeButton&&!resumeButton->isEnabled()&&startButton&&!startButton->isEnabled()&&
+        reopenedStarts==beforeRefresh&&reopened.requestDocument()==requestBeforeRefresh&&unchangedState(runningBytes),
+        "refresh switches a selected paused plan to running without stale actions or changing inputs");
+  auto wrongState=interruptedRunning;
+  wrongState["status"]="paused";
+  wrongState["plan_file_sha256"]=QString(64,QLatin1Char('0'));
+  if(!writeBatchJson(savedStatePath,wrongState))return false;
+  reopened.refreshHistory();
+  reopened.resumeBatch();
+  check(reopenedStarts==beforeRefresh&&resumeButton&&!resumeButton->isEnabled()&&
+        unchangedState(QJsonDocument(wrongState).toJson()),
+        "refresh refuses mismatched plan file identity without rewriting state or launching a worker");
   QFile restoredState(savedStatePath);check(restoredState.open(QIODevice::WriteOnly|QIODevice::Truncate)&&
       restoredState.write(savedStateBytes)==savedStateBytes.size(),"restore only the owned state fixture after the resume-request test");restoredState.close();
   actual.refreshHistory();check(actualStarts==1,"refreshing persisted state has no automatic launch behavior");

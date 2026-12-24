@@ -1458,6 +1458,23 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
       return check(unlinked(), "competing protected completion leaves photos unlinked");
     }
     if (!check(wait(originalPixels), "completed checkpoint opens its verified archived original")) return false;
+    auto *search = window.findChild<QLineEdit *>(QStringLiteral("cameraPhotoSearch"));
+    auto *next = window.findChild<QPushButton *>(QStringLiteral("cameraPhotoFindNext"));
+    auto *empty = window.findChild<QLabel *>(QStringLiteral("cameraPhotoNoMatch"));
+    if (!check(search && next && empty && !next->isEnabled(), "photo search starts empty")) return false;
+    const auto initialView = navigationState(*viewport);
+    search->setText(QStringLiteral("frame0.png"));
+    next->click();
+    if (!check(list->currentRow()==0 && list->count()==2 && !original->isEnabled() && pixels->pixmap().isNull(),
+               "same basename advances to the unlinked camera without borrowing pixels")) return false;
+    search->setText(archive);
+    next->click();
+    if (!check(list->currentRow()==1 && wait(originalPixels), "archive search selects the exact camera")) return false;
+    search->setText(QStringLiteral("no-matching-frame"));
+    next->click();
+    if (!check(empty->isVisible() && list->currentRow()==1 && originalPixels() && navigationState(*viewport)==initialView,
+               "no match keeps the photo and navigation unchanged")) return false;
+    search->clear();
     original->click();
     if (!check(wait(originalPixels), "View Original reads the archive, not input, registered or current-project pixels")) return false;
     const bool fits = wait(fittedOriginal);
@@ -1601,8 +1618,10 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
     if (!write(archiveFile, replacementBytes)) return false;
     location->click();
     if (!check(wait([&] {
-          return !location->isEnabled() &&
-                 status->text().contains(cameraPhotoStatusText(CameraPhotoStatus::Changed));
+          return !location->isEnabled() && pixels->pixmap().isNull() &&
+                 status->text().contains(cameraPhotoStatusText(CameraPhotoStatus::Changed)) &&
+                 !status->text().contains(QCoreApplication::translate("Workbench",
+                     "已按此训练任务的数据集核对原图，不使用处理后的训练图。"));
         }) && requests->snapshot()==QStringList{archiveFile},
         "a changed original cannot dispatch a file location request")) return false;
     std::fprintf(stderr,"Reconstruction review PASS: completed protected %s original and registered pixels after reopen\n",

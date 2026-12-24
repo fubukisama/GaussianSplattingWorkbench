@@ -95,6 +95,28 @@ def run_periodic_checkpoint(backend, output, model, torch_module=torch):
 
 
 class UnicodeCheckpointPathsTests(unittest.TestCase):
+    def test_restricted_load_preserves_numpy_draws_and_cached_normal(self):
+        # A raw NumPy array in an otherwise ordinary checkpoint needs a
+        # non-default pickle global on modern Torch. Exercise both trainers.
+        with tempfile.TemporaryDirectory() as temporary:
+            for backend in TRAINERS:
+                with self.subTest(backend=backend):
+                    output = Path(temporary) / backend
+                    store = cp.TrainingCheckpoint(output, dict(output=str(output), session="fixture", backend=backend))
+                    seed(42)
+                    model = AdamFixture(backend)
+                    np.random.normal()  # Leave one Box-Muller value cached.
+                    state = cp.capture_state(torch, np, model, STOP, TOTAL, "fixture",
+                                             CAMERAS, [], 0.2, 0.1, 0.0, backend=backend)
+                    expected = np.random.normal(size=1024)
+                    store.save(torch, state)
+                    _, path = cp.read_manifest(output)
+                    loaded = torch.load(str(path), weights_only=True)
+                    seed(999)
+                    cp.restore_state(torch, np, AdamFixture(backend), SimpleNamespace(iterations=TOTAL),
+                                     loaded, "fixture", CAMERAS, backend=backend)
+                    np.testing.assert_array_equal(np.random.normal(size=1024), expected)
+
     def test_periodic_checkpoint_writes_in_place_in_each_trainer(self):
         with tempfile.TemporaryDirectory() as temporary:
             for backend in TRAINERS:

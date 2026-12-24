@@ -1,4 +1,5 @@
 #include "SceneCoordinates.h"
+#include "ScaleObservationCsv.h"
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
@@ -54,6 +55,18 @@ int main(int argc,char **argv){
   check(metadata.scaleStatus==QStringLiteral("independently_checked")&&!metadata.dataIdentity.isEmpty(),"declared independent reference-check scope and source identity survive native loading");
   check(metadata.provenance.value(QStringLiteral("verification_level"))==QStringLiteral("native_structural_and_ply_hash")&&
       metadata.provenance.value(QStringLiteral("model_geometry_accuracy"))==QStringLiteral("not_measured"),"native structural verification never masquerades as solver replay or model accuracy");
+  const QString stamp=QString::fromLatin1(QCryptographicHash::hash(metadataBytes,QCryptographicHash::Sha256).toHex());
+  const QJsonObject snapshot{{"layer_id","L1"},{"source_unit","m"},{"meters_per_unit",1.},
+                             {"ply_sha256",record.value("ply_sha256")},{"sidecar_sha256",metadata.provenance.value("native_sidecar_sha256")}};
+  QJsonObject inspection{{"sha256",record.value("ply_sha256")},{"sidecar",QJsonObject{{"sha256",stamp}}}};
+  check(gsw::scale_observations::modelContext(inspection,snapshot)==snapshot,"observations bind the exact PLY and sidecar");
+  inspection.insert("sidecar",QJsonObject{{"sha256",QString(64,'0')}});
+  check(!gsw::scale_observations::modelContext(inspection,snapshot).contains("source_unit"),"a replaced sidecar cannot donate a stale unit");
+  inspection.insert("sidecar",QJsonValue::Null);
+  inspection.insert("header",QJsonObject{{"comments",QJsonArray{"units mm","unit=cm"}}});
+  check(!gsw::scale_observations::modelContext(inspection,snapshot).contains("source_unit"),"conflicting header units stay unknown");
+  inspection.insert("header",QJsonObject{{"comments",QJsonArray{"coordinate_unit: centimetres"}}});
+  check(gsw::scale_observations::modelContext(inspection,snapshot).value("meters_per_unit")==.01,"explicit header unit is independent of the viewport");
   const auto crs=gsw::parsePlyCoordinateMetadata({QStringLiteral("units m"),QStringLiteral("crs EPSG:32654")},output,true);
   check(crs.coordinateReferenceSystem.isEmpty()&&crs.provenance.value(QStringLiteral("ignored_output_crs"))==QStringLiteral("EPSG:32654"),"a source CRS copied into an output header cannot declare the fitted local reference frame");
   check(crs.provenance.value(QStringLiteral("input_declared_crs"))==QStringLiteral("EPSG:32654"),"the actual backend retains original CRS only as input provenance");

@@ -38,8 +38,10 @@ BACKEND_FILES = (
     "native/backend/initialization.py",
     "native/backend/gs_geometry.py",
     "native/backend/geometry_evaluation.py",
+    "native/backend/camera_undistort.py",
     "native/backend/reconstruction_comparison.py",
     "native/worker/camera_import.py",
+    "native/worker/metashape_xml.py",
     "native/worker/scale_constraints.py",
     "native/worker/training_seed.py",
     "native/worker/training_batch.py",
@@ -48,6 +50,7 @@ BACKEND_FILES = (
     "native/worker/gs_geometry.py",
     "native/worker/gs_geometry_runtime.py",
     "native/worker/geometry_evaluation.py",
+    "native/worker/camera_undistort.py",
     "native/worker/reconstruction_comparison.py",
     "native/worker/canonical_training.py",
     "native/worker/camera_rasterizer_runtime.py",
@@ -64,6 +67,7 @@ BACKEND_FILES = (
     "native/worker/reconstruction_review.py",
     "native/backend/video_extract.py",
     "scripts/postprocess_2dgs_mesh.py",
+    "scripts/compare_depth_frames.py",
     "scripts/run_sugar.py",
 ) + QUALITY_WORKER_FILES + tuple(name for name in QUALITY_SCRIPT_FILES if name.endswith(".py"))
 RETIRED_TREES = ("crop_editor", "desktop_app", "resources/app")

@@ -130,8 +130,7 @@ constexpr uint8_t FlagHasExtensions = 0x2;
 //      1 GB        ~119 B    (effectively unlimited)
 // A 32-byte file is capped at ~3.6 K points, so a header claiming billions of points in a
 // tiny file is rejected immediately.
-// 64-bit so the `size * kMaxCompressionRatio` product below can't overflow on 32-bit targets
-// (e.g. wasm32, where size_t is 32-bit and the multiply wraps for files >= 4 MiB).
+// Compare the equivalent minimum file size to avoid multiplying a potentially large size_t.
 constexpr uint64_t kMaxCompressionRatio = 1024;
 constexpr uint64_t kMinBytesPerPoint = 9;  // positions stream alone: 3 components * 3 bytes
 
@@ -1012,6 +1011,12 @@ bool saveSpz(const GaussianCloud &g, const PackOptions &o, std::vector<uint8_t> 
   return true;
 }
 
+bool fitsNgspPointLimit(uint32_t numPoints, size_t fileBytes) {
+  const uint64_t minimum = (uint64_t(numPoints) * kMinBytesPerPoint + kMaxCompressionRatio - 1)
+                           / kMaxCompressionRatio;
+  return fileBytes >= minimum;
+}
+
 PackedGaussians loadSpzPacked(const uint8_t *data, size_t size) {
   uint32_t magic = 0;
   if (size >= sizeof(magic)) std::memcpy(&magic, data, sizeof(magic));
@@ -1035,14 +1040,12 @@ PackedGaussians loadSpzPacked(const uint8_t *data, size_t size) {
     }
     // numPoints is stored unsigned but consumed as int32_t downstream (loadPackedGaussiansFromNgsp),
     // so reject anything above INT32_MAX up front — otherwise the cast wraps negative. The
-    // file-size ratio check below is evaluated in 64-bit to avoid overflowing the multiply on
-    // 32-bit targets.
+    // file-size ratio check uses 64-bit point arithmetic even on 32-bit targets.
     if (header.numPoints == 0 ||
         header.numPoints > static_cast<uint32_t>(std::numeric_limits<int32_t>::max()) ||
         static_cast<size_t>(header.numPoints) > std::numeric_limits<size_t>::max() /
           std::max<size_t>(9, static_cast<size_t>(dimForDegree(header.shDegree)) * 3) ||
-        static_cast<uint64_t>(header.numPoints) >
-          (static_cast<uint64_t>(size) * kMaxCompressionRatio) / kMinBytesPerPoint) {
+        !fitsNgspPointLimit(header.numPoints, size)) {
       SpzLog("[SPZ ERROR] loadSpzPacked: invalid point count: %u (file size %zu)",
              header.numPoints, size);
       return {};

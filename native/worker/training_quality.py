@@ -189,7 +189,8 @@ def compare_quality(baseline, candidate, contract):
                             if _METRICS[name][0] == domain]} for domain in ("image", "geometry")}}
     results = {}
     independent = baseline["split"] == "held_out" and all(
-        "evidence" not in report or report["evidence"].get("held_out_verified") is True
+        "evidence" not in report or (report["evidence"].get("held_out_verified") is True
+                                     and report["evidence"].get("producer") != "gsw-image-quality-v1")
         for report in (baseline, candidate)) and any(
         baseline["metrics"].get(name) is not None and candidate["metrics"].get(name) is not None for name in names)
     for name in names:

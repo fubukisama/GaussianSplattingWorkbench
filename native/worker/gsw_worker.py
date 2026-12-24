@@ -343,6 +343,9 @@ def status_telemetry(snapshot):
         if _finite_number(value) and float(value) >= 0:
             telemetry[output_name] = int(value)
 
+    if (snapshot.get("psnr") is None and snapshot.get("kind") in (None, "training")
+            and snapshot.get("psnr_reason", snapshot.get("psnrReason")) == "zero_mse"):
+        telemetry["psnrReason"] = "zero_mse"
     for output_name, input_names in floating_fields.items():
         value = next((snapshot.get(name) for name in input_names if snapshot.get(name) is not None), None)
         if _finite_number(value) and float(value) >= 0:
@@ -1102,6 +1105,7 @@ def validate_import_files(config, server):
     if not isinstance(files, list) or not files:
         raise ValueError("Import configuration must contain at least one media file")
     supported_extensions = set(server.IMAGE_EXTS) | set(server.VIDEO_EXTS)
+    target = Path(config["datasetRoot"]).resolve() / config["scene"] if config.get("overwrite") else None
     for item in files:
         if not isinstance(item, dict):
             raise ValueError("Import file entries must be objects")
@@ -1110,6 +1114,8 @@ def validate_import_files(config, server):
             raise FileNotFoundError("Import source is missing or invalid: {}".format(source))
         if source.suffix.lower() not in supported_extensions:
             raise ValueError("Unsupported import source: {}".format(source))
+        if target is not None and (target in source.resolve().parents or target in _lexical_absolute(source).parents):
+            raise ValueError("Import would overwrite a selected source: {}".format(source))
 
 
 def run_import(config):
