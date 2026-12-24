@@ -1,0 +1,1379 @@
+{
+  "schema": 1,
+  "source_branch": "cloud/gsw-rc19-20261224",
+  "source_commit": "4703c9b1aabfce691993e098d3571dece0e783f3",
+  "source_tree": "13233163c9ceea8fe2e4a20f374d63c0e12fdc46",
+  "upstream": "8ef45bb5b224fb339f3739cac0c34e308ebe1166",
+  "rc18_tree": "561e8b984f98e3b056c43c831dd39e6c1a0860a6",
+  "distribution": "source QA candidate only",
+  "gate": "NO-GO: Windows, GPU, installer, signing and release",
+  "archive_scope": "Checksums only for referenced software artifacts. Historical and excluded experiments are included for traceability. Files are not hosted by this manifest. The source branch already contains the RC19 delta.",
+  "count": 273,
+  "artifacts": [
+    {
+      "name": "GSW-088a1722-large-photo-thumbnails.patch",
+      "bytes": 14386,
+      "sha256": "30bdaf480550d1db407cc856358c5da3837793fe5f8fa84422d6ed48bb70a765"
+    },
+    {
+      "name": "GSW-088a1722-photo-preview.patch",
+      "bytes": 12325,
+      "sha256": "b71e846e56dea16c8f951fd1b6df2ac4db6b69f7bd398e5587f44f40f4b1810e"
+    },
+    {
+      "name": "GSW-13401fd-to-RC11-build.patch",
+      "bytes": 376759,
+      "sha256": "8d1b61da8b29df5399bae40279b22fa1f98b7e2ad7a75cc00f1108f6935a4548"
+    },
+    {
+      "name": "GSW-13401fd3-depth-pair.patch",
+      "bytes": 41440,
+      "sha256": "24747a53d74b3e295d2e4f51a71d02a55364c918770d45e169f647bbf85a106d"
+    },
+    {
+      "name": "GSW-13401fd3-monitor-SHA256SUMS.txt",
+      "bytes": 291,
+      "sha256": "ec59c4fbba0271f80c9c8b82d318db32cba7d1915ec24b0c1fe32c685ba24f0a"
+    },
+    {
+      "name": "GSW-13401fd3-monitor-validation.zip",
+      "bytes": 148931,
+      "sha256": "7161c92357f64713a02c242a66f0d8b425f6142c35113b281e949e991bc49520"
+    },
+    {
+      "name": "GSW-13401fd3-monitor.patch",
+      "bytes": 22517,
+      "sha256": "1247749bcb21f1f2e401c7d6578c8e044bd355906877c60504849e1a064ff6bb"
+    },
+    {
+      "name": "GSW-13401fd3-monitor.zh-CN.md",
+      "bytes": 15879,
+      "sha256": "90f480487142540aa1b769f0de282f3fc140260eaf374ce04b4896d13545694b"
+    },
+    {
+      "name": "GSW-13401fd3-terminal-SHA256SUMS.txt",
+      "bytes": 294,
+      "sha256": "9a6dd2d8bf21ac7f9810a78e09fd63c24ef8ea71591e947a1f3671c5ec69d3cb"
+    },
+    {
+      "name": "GSW-13401fd3-terminal-validation.zip",
+      "bytes": 51925,
+      "sha256": "30fc34359c0c4fc7eb04a5ef900cd201c04ea45b64626d764b053dc5a6830139"
+    },
+    {
+      "name": "GSW-13401fd3-terminal.patch",
+      "bytes": 9149,
+      "sha256": "f3dc019ad8f58fd2cef42df02e909c52db1b707b53c7f3a2831577aee528acdf"
+    },
+    {
+      "name": "GSW-13401fd3-terminal.zh-CN.md",
+      "bytes": 11788,
+      "sha256": "a9ad593d1ff68195c1f1aa3158b349f807ec18164e2b6555befb5e77647d6e66"
+    },
+    {
+      "name": "GSW-24fca709-gaussian-memory.patch",
+      "bytes": 44105,
+      "sha256": "45442acd4c9a570c117ec4e40cef9e78a8918e3358842e2b029d8c1b87c0f2a1"
+    },
+    {
+      "name": "GSW-24fca709-to-RC13.patch",
+      "bytes": 170828,
+      "sha256": "6c0df980b8c10645e8f3efc0bee9ba8a3a8888e59df183c6a394b1a96534f4cf"
+    },
+    {
+      "name": "GSW-3bcc7c5-ProjectFlow-QA.zip",
+      "bytes": 259213,
+      "sha256": "ff5aaf2d69bd7f56ffef90346254b39bbb700d58b4b103ae6675fb4c79d9c9f0"
+    },
+    {
+      "name": "GSW-3bcc7c5-ProjectFlow-SHA256SUMS.txt",
+      "bytes": 291,
+      "sha256": "794b677e8c5177aeadf5943c7eae2237d4c4e3932d06a64f203de3024de2cfcd"
+    },
+    {
+      "name": "GSW-3bcc7c5-ProjectFlow.zh-CN.md",
+      "bytes": 15636,
+      "sha256": "7dcd1e084235a6de424bad1dc71be818ccc96bea0e41dc3fb3043cb1830cc9c9"
+    },
+    {
+      "name": "GSW-3bcc7c5-RC9-rollback.txt",
+      "bytes": 1145,
+      "sha256": "02cd16ab7368a04bf3028f31bf34f3847a3bc2b48817a908f661255384434259"
+    },
+    {
+      "name": "GSW-3d961d5b-find-layer.patch",
+      "bytes": 21048,
+      "sha256": "5950e0c1ee1a1679039cf3ca8e7c26433f7a03f98057bf1df6fc6c9e18a3a09e"
+    },
+    {
+      "name": "GSW-3d961d5b-to-RC16.patch",
+      "bytes": 53172,
+      "sha256": "56d7c5ad74c1f01a625d4d0759a5b5f062e7b5a78db32f7471aa073dbc4568c9"
+    },
+    {
+      "name": "GSW-55812a7d-Cyclone-PTX-evidence.zip",
+      "bytes": 107373,
+      "sha256": "13606788ff375141ced474344d20493af3e5eccd8c37f00c1fcd4b46653bd945"
+    },
+    {
+      "name": "GSW-55812a7d-Cyclone-PTX.patch",
+      "bytes": 67579,
+      "sha256": "f81a94a87c1acb79710a523f9872f24143b20b58922eae2aabe6f09792d03332"
+    },
+    {
+      "name": "GSW-55812a7d-Cyclone-PTX.zh-CN.md",
+      "bytes": 13059,
+      "sha256": "bfb7d0a8af8128a09fa50568c34b6516ffb846b5a7a6727e8a6246a18efd52fb"
+    },
+    {
+      "name": "GSW-561e8b98-to-RC19.patch",
+      "bytes": 1782,
+      "sha256": "212e9bba630b816335895d79364d5e233f7199a70c0e2663855567b8a47a853f"
+    },
+    {
+      "name": "GSW-8ef45bb5-RC11-Metashape.patch",
+      "bytes": 1236557,
+      "sha256": "e025278cac63edc9e56ce423ede000d01c0986304b37305608493e5b6aa395cf"
+    },
+    {
+      "name": "GSW-8ef45bb5-core-RC10-survey.patch",
+      "bytes": 786035,
+      "sha256": "e70c096abf9247e80f90b3476422eb8a1fd8698b501b453c293ddc37f406037d"
+    },
+    {
+      "name": "GSW-8ef45bb5-core-RC11-build.patch",
+      "bytes": 1161901,
+      "sha256": "d11a7a68b294d6d9399f4b61215db8ab21708961d6787d9e058a15cef8ff913e"
+    },
+    {
+      "name": "GSW-8ef45bb5-core-RC12-geometry.patch",
+      "bytes": 1297265,
+      "sha256": "6234bf81a278367c9c2269cfc0d923efe1975b71dd9564d05fef4cf211bd5812"
+    },
+    {
+      "name": "GSW-8ef45bb5-core-RC13.patch",
+      "bytes": 1460029,
+      "sha256": "1c0abbab4bf4b62fcbc85a1c77cad1e9afdcf47df4f1d614a5a2cd68f524528f"
+    },
+    {
+      "name": "GSW-8ef45bb5-core-RC14.patch",
+      "bytes": 1613565,
+      "sha256": "c9d41c55c41530fe24810841079368f7078a6a4c21ebd69eb8b26eced8dbbec6"
+    },
+    {
+      "name": "GSW-8ef45bb5-core-RC15.patch",
+      "bytes": 1682633,
+      "sha256": "7964a510534f52c22e8cb3f7f287bc197a0151a2ba27a08d9e3219a9f8afc656"
+    },
+    {
+      "name": "GSW-8ef45bb5-core-RC16.patch",
+      "bytes": 1728848,
+      "sha256": "2406f70b64b46a87ef3f0fde02eecb6c6969f849138dd8fa19a061bcc6b79bbb"
+    },
+    {
+      "name": "GSW-8ef45bb5-core-RC17.patch",
+      "bytes": 1734193,
+      "sha256": "bd5c954ae21ebb689d72fc838327c3976d0adaabdca5833653e104ea7d7d3b1e"
+    },
+    {
+      "name": "GSW-8ef45bb5-core-RC18.patch",
+      "bytes": 1775084,
+      "sha256": "3378e1a5e9a7d23092d473086818c263cbcfc0f450620c8b0cf8a336abd650a8"
+    },
+    {
+      "name": "GSW-8ef45bb5-core-RC19.patch",
+      "bytes": 1776611,
+      "sha256": "e373917f8101d1c1ec227521625194d22da0d1f3a42a2fe630f7459acc21353a"
+    },
+    {
+      "name": "GSW-8ef45bb5-core-rc10.patch",
+      "bytes": 757370,
+      "sha256": "e2c5b51844bb0eacce317297f3462886e6d0b319d2659831c45e36375ec686de"
+    },
+    {
+      "name": "GSW-8ef45bb5-core-rc8.patch",
+      "bytes": 696027,
+      "sha256": "51da068362a89f75a75de4be45823550935245634855fe46d6ec64be835428a6"
+    },
+    {
+      "name": "GSW-8ef45bb5-core-rc9-camera-paths.patch",
+      "bytes": 730550,
+      "sha256": "67ee711a4be2d23855c3d524a3877ba64258efcb79ac389485771475a0c6450d"
+    },
+    {
+      "name": "GSW-8ef45bb5-core-rc9-paths-report.patch",
+      "bytes": 734812,
+      "sha256": "e539f22a7a0b3016b4ff366abce0988ba0207046d92d63ce9ddda68ca10d0cff"
+    },
+    {
+      "name": "GSW-8ef45bb5-core-rc9.patch",
+      "bytes": 717791,
+      "sha256": "d622a1a6cbb692c41c84af96f5eb1b13af0643d3262c1a1f0faceac50989ad6e"
+    },
+    {
+      "name": "GSW-8ef45bb5-through-ZIP64-CRC.patch",
+      "bytes": 737887,
+      "sha256": "ec9e5efea7db17e76a98623890308e4edba2c771a825a1bf4c7ba037adc7c9fe"
+    },
+    {
+      "name": "GSW-918be454-reexport-SHA256SUMS.txt",
+      "bytes": 198,
+      "sha256": "68006059762dd979a543b4e9e0c255d44bf227d3da3fe78fbe82654b7cce6044"
+    },
+    {
+      "name": "GSW-918be454-reexport-evidence.zip",
+      "bytes": 35912,
+      "sha256": "d7e7e963e5820b7bc7f0ef048cf1444f159070263f121f473c803fc095bd9232"
+    },
+    {
+      "name": "GSW-918be454-reexport.zh-CN.md",
+      "bytes": 5189,
+      "sha256": "c47305e375bed55d10d6bec25876aca0bef854c3b356e1e783f7a5f7280980fd"
+    },
+    {
+      "name": "GSW-Brown4-desktop-SHA256SUMS.txt",
+      "bytes": 283,
+      "sha256": "9a0674f644b0e6744b5dcb394f6cf4758d85d9db7f08aa890e5171a38cf4d79b"
+    },
+    {
+      "name": "GSW-Brown4-desktop-evidence.zip",
+      "bytes": 579407,
+      "sha256": "a8c19733e5be6f6345bed8848f58cb161b16c3619427035f47076f4bf9491297"
+    },
+    {
+      "name": "GSW-Brown4-desktop.patch",
+      "bytes": 71508,
+      "sha256": "d5ba2dba75e402cb9db75a234db1c55f634d3ce855b6d949f88a6d9f94e265fc"
+    },
+    {
+      "name": "GSW-Brown4-desktop.zh-CN.md",
+      "bytes": 9889,
+      "sha256": "2a26f0fa187f32faf9eab15afa32336a7fea230ea131ef97a525cdac89976a75"
+    },
+    {
+      "name": "GSW-MainWindow-58096bc-QA.zip",
+      "bytes": 223738,
+      "sha256": "ff75ebd2fe05716d4de0b1cccf67acff6a9dd0a03bdf5b4abf7414db93e7a340"
+    },
+    {
+      "name": "GSW-MainWindow-58096bc-SHA256SUMS.txt",
+      "bytes": 394,
+      "sha256": "4c906fdd3434946386f8cb77e63799b6d03ae79de003d76477ec130f47dfa282"
+    },
+    {
+      "name": "GSW-MainWindow-58096bc.zh-CN.md",
+      "bytes": 16697,
+      "sha256": "16a1be9f60f454e9a6068f20ce4c92e7e94a5366b90ab16c5525f56a483386c9"
+    },
+    {
+      "name": "GSW-Metashape-SHA256SUMS.txt",
+      "bytes": 377,
+      "sha256": "70b6a0a00c403638eea6af355eef3dd0bf6e411c70301c6d1dd74d8a81f646fa"
+    },
+    {
+      "name": "GSW-Metashape-evidence.zip",
+      "bytes": 703335,
+      "sha256": "e5bf845f98b9f4e9a638e34f97d7862d419501047d1001eb812e041eed9f4dce"
+    },
+    {
+      "name": "GSW-Metashape.zh-CN.md",
+      "bytes": 15039,
+      "sha256": "bea25115c357b0ea4d58b7863709df73a474e08b11291d15e51746f55ae368ba"
+    },
+    {
+      "name": "GSW-RC1-RC16.SHA256SUMS.txt",
+      "bytes": 181,
+      "sha256": "2e701b12be3dad33147bb0b6a2b8835220bbc01fec569db0e544f2030129deb9"
+    },
+    {
+      "name": "GSW-RC1-RC16.manifest.json",
+      "bytes": 13028,
+      "sha256": "177ecf0d3929623bfe3447d5ff078e14bc5bf16c6e0b85e27a38f236e6a0db98"
+    },
+    {
+      "name": "GSW-RC1-RC16.zh-CN.md",
+      "bytes": 7686,
+      "sha256": "ceee0271b44d159c001b8216c2301787319f5e0bd3eaa92712644d8aec050470"
+    },
+    {
+      "name": "GSW-RC1-RC18.SHA256SUMS.txt",
+      "bytes": 181,
+      "sha256": "c39653d2d66efc1c1b64e8d2fe7082c110ed32d8faa47678f0f9b9f87f5ecbe1"
+    },
+    {
+      "name": "GSW-RC1-RC18.manifest.json",
+      "bytes": 3714,
+      "sha256": "80cea6df8bdd5dbe28081eb4b2380ea63ec741eb4f3b294f03b2f874346e61d6"
+    },
+    {
+      "name": "GSW-RC1-RC18.zh-CN.md",
+      "bytes": 7941,
+      "sha256": "7e3344ac03f1c251a5d6d92d7fde670d34c5b18c4d8c0e43a039e824f4366906"
+    },
+    {
+      "name": "GSW-RC1-RC19.manifest.json",
+      "bytes": 5576,
+      "sha256": "db7ef70c8b9728e0b1c7a67a225db4173622f4b2c42e3984f4b75c10848360dc"
+    },
+    {
+      "name": "GSW-RC1-RC19.zh-CN.md",
+      "bytes": 8701,
+      "sha256": "b4848e578ee74e6a10d84f59e050eac405b9f151708a80faea841d8489a9c11f"
+    },
+    {
+      "name": "GSW-RC10-SHA256SUMS.txt",
+      "bytes": 361,
+      "sha256": "9d1938f291225bf52dfa62ebefc004737475f862642ad9e9bce7862a23c1aed4"
+    },
+    {
+      "name": "GSW-RC10-survey-SHA256SUMS.txt",
+      "bytes": 488,
+      "sha256": "4f7d7385bf428ad3dd277fab7fc8ae8a06e485f9efa1cf602dc569c8d0c4b078"
+    },
+    {
+      "name": "GSW-RC10-survey-validation.zip",
+      "bytes": 3030958,
+      "sha256": "e85e6fe0c19f7deaa70e6149f8ace187db88411148e83f8f2639e1b27862c71c"
+    },
+    {
+      "name": "GSW-RC10-survey.zh-CN.md",
+      "bytes": 5370,
+      "sha256": "f7586428f0982f63c71ab64a82eff684f87d14e9f0ad4bf2679246a38013b9a2"
+    },
+    {
+      "name": "GSW-RC10-validation.zip",
+      "bytes": 2176123,
+      "sha256": "198c99cbd52316cdbc39ea171a6830bb20e3771beb8a6cb1da2733a31942c7f8"
+    },
+    {
+      "name": "GSW-RC10.zh-CN.md",
+      "bytes": 4678,
+      "sha256": "82e66eccbe07617c6a543e571d7326bce2331ae44c49909a8b78d25d603fd3f1"
+    },
+    {
+      "name": "GSW-RC11-build-SHA256SUMS.txt",
+      "bytes": 385,
+      "sha256": "20e39ff564e1fdb9516eb6731a2dd24f6ed051ee30313c9eefd94a88fa341606"
+    },
+    {
+      "name": "GSW-RC11-build-validation.zip",
+      "bytes": 1990374,
+      "sha256": "63013158a4bdf0bc6b294b2a51d2f66cf74fffad82cf1daf3f8204ebbb30bf90"
+    },
+    {
+      "name": "GSW-RC11-build.zh-CN.md",
+      "bytes": 7398,
+      "sha256": "d6ec9deff8101b0acbe779266803cfea294c06126dc751c6623e19d58b8281f2"
+    },
+    {
+      "name": "GSW-RC12-Brown4-SHA256SUMS.txt",
+      "bytes": 282,
+      "sha256": "eb7b35f53f07da8f20a36ff3d04852ec67dbd0a3c52b61975d0fa6efd93cb759"
+    },
+    {
+      "name": "GSW-RC12-Brown4-evidence.zip",
+      "bytes": 736721,
+      "sha256": "a4d60fbcbb917712c0eec6bf8ee9a0923aa453d3f909f288e84a0a3dec09ac35"
+    },
+    {
+      "name": "GSW-RC12-Brown4-prepare.patch",
+      "bytes": 63294,
+      "sha256": "79599380be543564af6261cf3c7a5d7115ab848d1dc93d71c57d4b6ec36278a7"
+    },
+    {
+      "name": "GSW-RC12-Brown4.zh-CN.md",
+      "bytes": 9400,
+      "sha256": "76ac8ba07581f8947be4336d329b5facbf804a165fafada1167672b665ce88c0"
+    },
+    {
+      "name": "GSW-RC12-GaussianGLB-desktop-acceptance.zip",
+      "bytes": 237208,
+      "sha256": "5696b2f6717422fe574b5ced95b6563c1d2ffd40f5911675074e31c712259988"
+    },
+    {
+      "name": "GSW-RC12-GaussianGLB-desktop.zh-CN.md",
+      "bytes": 19916,
+      "sha256": "23a44ef3746dc422225baab2892cfbb3f436bb583718b546718c24bc10a63f23"
+    },
+    {
+      "name": "GSW-RC12-GaussianGLB-evidence.zip",
+      "bytes": 105093,
+      "sha256": "e88597eb6fe77e42b8dc878092cdbe58232de8547673e4ec4f741eda6a4fb25b"
+    },
+    {
+      "name": "GSW-RC12-GaussianGLB.patch",
+      "bytes": 8748,
+      "sha256": "52ebf0a553899f23c3c1941d07cd6b96946e5868cef247c7c2a96e4279cfd313"
+    },
+    {
+      "name": "GSW-RC12-GaussianGLB.zh-CN.md",
+      "bytes": 10745,
+      "sha256": "f949aff347207c90148b26b2efd51283d2d9525b1e0c87d1a344e05518718e96"
+    },
+    {
+      "name": "GSW-RC12-gaussian-memory-SHA256SUMS.txt",
+      "bytes": 305,
+      "sha256": "28b0bd02fc8a9a35094b3fcdcb8038c7e169b94308fb4c39e3a201c2cfc69c19"
+    },
+    {
+      "name": "GSW-RC12-gaussian-memory-evidence.zip",
+      "bytes": 80568,
+      "sha256": "20c54177efd049320cfc042133399d4e116c6957f3fc2d8a1814ca0f3e53763b"
+    },
+    {
+      "name": "GSW-RC12-gaussian-memory.zh-CN.md",
+      "bytes": 9514,
+      "sha256": "4a3b49020db8d549d34deade6727aecd5733a5ac5dae7bec70d291ac6dd16b3f"
+    },
+    {
+      "name": "GSW-RC12-geometry-SHA256SUMS.txt",
+      "bytes": 397,
+      "sha256": "4a1e7e4367a81980e26b3268b1ffc283c8c07f8e688faf23a8ffe55933f1cd23"
+    },
+    {
+      "name": "GSW-RC12-geometry-validation.zip",
+      "bytes": 3603860,
+      "sha256": "1880ea54864b2e5a8ee778d9ccb7067088a952f2917875999e61d2d1fa18a49a"
+    },
+    {
+      "name": "GSW-RC12-geometry.zh-CN.md",
+      "bytes": 8456,
+      "sha256": "66fb45a9d18e5006569c69ae8f04a68c56f20bbb81ab1a0757ebfbae03e5a28a"
+    },
+    {
+      "name": "GSW-RC13-GLB-cancel-validation.zip",
+      "bytes": 143221,
+      "sha256": "e1c39185229cb2c9fa0076eb03ec77d1dd667372ae0bf1397eab76fb45879a36"
+    },
+    {
+      "name": "GSW-RC13-GLB-cancel.patch",
+      "bytes": 13234,
+      "sha256": "970527dc9f483f0119fd4bc2a0ec13cd38059e49865fb8017b9eaed32d73b40e"
+    },
+    {
+      "name": "GSW-RC13-GLB-cancel.zh-CN.md",
+      "bytes": 9535,
+      "sha256": "aef13c29fc9447f50065b39ba034402c8c95a9a01b9a945e5e3cb752b8ea13a8"
+    },
+    {
+      "name": "GSW-RC13-SHA256SUMS.txt",
+      "bytes": 362,
+      "sha256": "77b4cbe879efd47e79d08d41aa7872f944f03b21fbf83388d6e2f987b5611a77"
+    },
+    {
+      "name": "GSW-RC13-camera-photos-SHA256SUMS.txt",
+      "bytes": 301,
+      "sha256": "3b3f93717c52ccd47a77c3def4fd02e40fe4f9f83f9ecf4a217897b4608982fd"
+    },
+    {
+      "name": "GSW-RC13-camera-photos-validation.zip",
+      "bytes": 693260,
+      "sha256": "fd533d0f8ef797b48d39a6b5a4663ecc0d501c912c4f8c5dabee8041c1850f0c"
+    },
+    {
+      "name": "GSW-RC13-camera-photos.zh-CN.md",
+      "bytes": 8713,
+      "sha256": "9a17cc80dec9f72742c3c633751b25b5485d63ebdda0c21b9203397798ce102d"
+    },
+    {
+      "name": "GSW-RC13-scale-observations-SHA256SUMS.txt",
+      "bytes": 310,
+      "sha256": "b0b0ec81a8359b105568866bda2bbfd0dc75d632a47022151f703cab7e9e1da8"
+    },
+    {
+      "name": "GSW-RC13-scale-observations-evidence.zip",
+      "bytes": 655905,
+      "sha256": "74ea9766d2da55bb593605baa27b13d23bb906f4fe74659c8a1645a0e82ab9ad"
+    },
+    {
+      "name": "GSW-RC13-scale-observations.patch",
+      "bytes": 48661,
+      "sha256": "9093b7063153191488db5f1a8e3f4c4ca084543caa56e186ca190062bd82bbbf"
+    },
+    {
+      "name": "GSW-RC13-scale-observations.zh-CN.md",
+      "bytes": 7438,
+      "sha256": "20c93d9182c277caffd19e0f2dd252518589a8335c1b99545062f4f9cebb0069"
+    },
+    {
+      "name": "GSW-RC13-triangle-materials-SHA256SUMS.txt",
+      "bytes": 310,
+      "sha256": "1f4b93f791fa4e500e0480b7690e434ef8ed9190e9beab2fd737051728663ba4"
+    },
+    {
+      "name": "GSW-RC13-triangle-materials-evidence.zip",
+      "bytes": 213538,
+      "sha256": "7547d26ceb4d917e52255322e9c1ddc6e18b31b7a9afd21e39bc965f722d9fa8"
+    },
+    {
+      "name": "GSW-RC13-triangle-materials.patch",
+      "bytes": 44197,
+      "sha256": "8d78ca2b96570614e874556e742f64ae7894ca2514b05363e45044e2c6530b0d"
+    },
+    {
+      "name": "GSW-RC13-triangle-materials.zh-CN.md",
+      "bytes": 9862,
+      "sha256": "b0b5ed4b249191593041165da9f8962adeff3e0dd785753d66a70935fe401774"
+    },
+    {
+      "name": "GSW-RC13-validation.zip",
+      "bytes": 5543450,
+      "sha256": "ce75e34b0aefa749a5df606ac2b42cc5d961121005df85583a02e17e22efe2d2"
+    },
+    {
+      "name": "GSW-RC13.zh-CN.md",
+      "bytes": 7465,
+      "sha256": "31a052ae1f63acc62f1d02f05c32ec40c291dabacb1a7fa6a797a0aaf182d102"
+    },
+    {
+      "name": "GSW-RC14-Babylon-9.40.0-SHA256SUMS.txt",
+      "bytes": 307,
+      "sha256": "0bbf83ec29195750bce4fb851307ead6eda33ebc6d05ab6ac958d93e4ee4e486"
+    },
+    {
+      "name": "GSW-RC14-Babylon-9.40.0-evidence.zip",
+      "bytes": 503595,
+      "sha256": "d6d755bd32c0c95db634b255a12ed899981b9e0ddb3fe36a32a9317719a1f190"
+    },
+    {
+      "name": "GSW-RC14-Babylon-9.40.0-fixtures.zip",
+      "bytes": 9026,
+      "sha256": "dc4440f09d87e611e5c8c99314b6f545240f8743ae554684b291d85983898dc2"
+    },
+    {
+      "name": "GSW-RC14-Babylon-9.40.0.zh-CN.html",
+      "bytes": 268249,
+      "sha256": "4a15160b5ad6720a59da0a72b52112f44e5d18c204b306669b901a8b6d5acc0a"
+    },
+    {
+      "name": "GSW-RC14-J-OBJ-prompt-evidence.zip",
+      "bytes": 104313,
+      "sha256": "df677166f399cf86f3357c834dac2e80727400092369193fc7d3992b683b3162"
+    },
+    {
+      "name": "GSW-RC14-J-OBJ-prompt.zh-CN.md",
+      "bytes": 7433,
+      "sha256": "2947bee5315d57d51784215ab525bf02e3b6d942ade6d3235cb3561f9149503e"
+    },
+    {
+      "name": "GSW-RC14-SHA256SUMS.txt",
+      "bytes": 362,
+      "sha256": "7e263a6f67bf88264141eb0f04d90a37211d0984b4e7aa098888572556183006"
+    },
+    {
+      "name": "GSW-RC14-export-joint-validation.zip",
+      "bytes": 223875,
+      "sha256": "b674cc8448db888dab99605bc3258eefbc3ce09cda44fb579354874cd0c86855"
+    },
+    {
+      "name": "GSW-RC14-export-joint.patch",
+      "bytes": 52755,
+      "sha256": "d0455f946d8537ec6a013ced5f8912f53f41881beef50f5bf5a231be969f6b36"
+    },
+    {
+      "name": "GSW-RC14-export-joint.zh-CN.md",
+      "bytes": 11542,
+      "sha256": "a865450ca18e0e5580584c9374eb19ba0ceafe026f92d50ee0d5ef62466d707d"
+    },
+    {
+      "name": "GSW-RC14-independent-import-SHA256SUMS.txt",
+      "bytes": 318,
+      "sha256": "15920da2de2978fc356fdef6e2aaf066284be61884471628821df9f58035aae7"
+    },
+    {
+      "name": "GSW-RC14-independent-import-evidence.zip",
+      "bytes": 333471,
+      "sha256": "e19915eff3bd903e916f8d871be825fca1a1db12508c537310d6ca5b934ccd98"
+    },
+    {
+      "name": "GSW-RC14-independent-import-samples.zip",
+      "bytes": 16807,
+      "sha256": "357009d1f75615aa07b07e6a58922515fb9f7dc028c12a499c4839573cac22f5"
+    },
+    {
+      "name": "GSW-RC14-independent-import.zh-CN.html",
+      "bytes": 182139,
+      "sha256": "3e803b8ddf6cb1dad263362d188b3c1e9c373f336767f5b19c06c9bce70d7e3c"
+    },
+    {
+      "name": "GSW-RC14-validation.zip",
+      "bytes": 6356740,
+      "sha256": "da7b0a5fa046d3b11781a920d2b78c69420ccff8f29c416cda7e72a58961cf40"
+    },
+    {
+      "name": "GSW-RC14.zh-CN.md",
+      "bytes": 6473,
+      "sha256": "95f60fff8f23569b39ad41925363ac9f3b7bfa3b798dd2d8deca0b1c9a87c653"
+    },
+    {
+      "name": "GSW-RC15-GLB-origin-SHA256SUMS.txt",
+      "bytes": 286,
+      "sha256": "9ba2e3fd921c179325217b0d7c42539eb84ac72f5c1cafed386de09e726c2f83"
+    },
+    {
+      "name": "GSW-RC15-GLB-origin-evidence.zip",
+      "bytes": 108109,
+      "sha256": "6f7e1ef63ab3d1013d952d980cd2b3048aa2ebcdde2e73d3002c7805bf1f8f6a"
+    },
+    {
+      "name": "GSW-RC15-GLB-origin.patch",
+      "bytes": 32253,
+      "sha256": "33f3ec0e0a95ee0600e17ba07ba223eec7682df70cbf65bd5d12a6009fc7727b"
+    },
+    {
+      "name": "GSW-RC15-GLB-origin.zh-CN.md",
+      "bytes": 7403,
+      "sha256": "35c7cbe8b16c3b818c0c47470de039e6a2ba15d1cc857d79e20cc4bad53479c8"
+    },
+    {
+      "name": "GSW-RC15-SHA256SUMS.txt",
+      "bytes": 362,
+      "sha256": "f51e81617f38193b21c6c146a65230ea65f39a65c9d0e69b7297c4a07c53d854"
+    },
+    {
+      "name": "GSW-RC15-Windows-isolated.zh-CN.md",
+      "bytes": 5862,
+      "sha256": "441055e5efb626026b03394c3e09fb3fdc72f57f7832a695cb76e0b7f4970055"
+    },
+    {
+      "name": "GSW-RC15-find-layer-GLB.patch",
+      "bytes": 49547,
+      "sha256": "c1f384cc0565f1fbea45615aaf8e82fa65dc76c76079625db89d6ad0134776f0"
+    },
+    {
+      "name": "GSW-RC15-validation.zip",
+      "bytes": 4162786,
+      "sha256": "3e3d1597f58ab363a7196d27a56067366b3317d127aa2774fc03f924170c2012"
+    },
+    {
+      "name": "GSW-RC15.zh-CN.md",
+      "bytes": 8578,
+      "sha256": "18a3a459604c45b9ec17dc159355fac021ae8f96f8707fd754f161b2adcb028e"
+    },
+    {
+      "name": "GSW-RC16-GLB-FAQ.zh-CN.md",
+      "bytes": 5808,
+      "sha256": "bc2da2e1110e836d2f0b4be0b89df62bd1f40e625cca49686093c9450bca23ba"
+    },
+    {
+      "name": "GSW-RC16-SHA256SUMS.txt",
+      "bytes": 362,
+      "sha256": "83338aa46200ea03f9681593b73dcc3d2ac510a7203bb7757b7c02c789458514"
+    },
+    {
+      "name": "GSW-RC16-orbit-viewport-evidence.zip",
+      "bytes": 1758044,
+      "sha256": "130cf9601de4cef35b76fa1436f71df25337f138ea1891e6a1c50f910cfac1fe"
+    },
+    {
+      "name": "GSW-RC16-orbit-viewport.zh-CN.md",
+      "bytes": 6020,
+      "sha256": "1f9d99bf6cf497d29962d2b57621ca8afb91fb8372a81d8b52b2021eedeae247"
+    },
+    {
+      "name": "GSW-RC16-pick-depth-evidence.zip",
+      "bytes": 50260,
+      "sha256": "e38be2bdabf28f8f9dfcd2776916a6fd09fd47b190b9dfa1609c10a448640b9e"
+    },
+    {
+      "name": "GSW-RC16-pick-depth.zh-CN.md",
+      "bytes": 4796,
+      "sha256": "e52b14eff6021d4eeb48e7a6bdb314321df21d498d89b68fcf5a999e24920e37"
+    },
+    {
+      "name": "GSW-RC16-unprojection-study-evidence.zip",
+      "bytes": 78307,
+      "sha256": "f1ffb5780cf1c66f445d3f1f69c737ffbd0a101302bbca78f8fc4156bd3b8725"
+    },
+    {
+      "name": "GSW-RC16-unprojection-study.zh-CN.md",
+      "bytes": 3645,
+      "sha256": "8e39bda93621cfd8b5393e7dc81771263d3b24f83e7152eea0fd76359ef2f7fb"
+    },
+    {
+      "name": "GSW-RC16-validation.zip",
+      "bytes": 2237819,
+      "sha256": "8bed48422779199e33a15ba669fc71ca13690984f02ddf0bfc968063ea73e3ce"
+    },
+    {
+      "name": "GSW-RC16.zh-CN.md",
+      "bytes": 9228,
+      "sha256": "5dd146ebdce1d178da1ef54962917fdb102e7ff2ac905d14df41c3876af8bbcc"
+    },
+    {
+      "name": "GSW-RC17-SHA256SUMS.txt",
+      "bytes": 362,
+      "sha256": "876ed0bf2c3a2d18bf74195af99e0858f1bfc1b37377abb2486b70be42c68a67"
+    },
+    {
+      "name": "GSW-RC17-save-as-SHA256SUMS.txt",
+      "bytes": 188,
+      "sha256": "3c759feeb44df3eb08ab600ac01f9978150213ded4e8f0887e55160282b09fe1"
+    },
+    {
+      "name": "GSW-RC17-save-as-evidence.zip",
+      "bytes": 82542,
+      "sha256": "26e35f14f3c4375700a20d2e4ff96a9a0bafed9ee64b0d58d1fb68c3f9651eb5"
+    },
+    {
+      "name": "GSW-RC17-save-as.zh-CN.md",
+      "bytes": 5344,
+      "sha256": "d4b9e2813a5628de273e07d658b6f023df856610c040aaa66a72989271eca197"
+    },
+    {
+      "name": "GSW-RC17-validation.zip",
+      "bytes": 1381445,
+      "sha256": "3bfcd9debefeba86a39f27002f036eeddf9d3344efabab077d87b02c4ada66d3"
+    },
+    {
+      "name": "GSW-RC17.zh-CN.md",
+      "bytes": 7854,
+      "sha256": "60191c51e16457dd3aa122fa3994495210cff03a9755f42a9c26a16e2c77df91"
+    },
+    {
+      "name": "GSW-RC18-SHA256SUMS.txt",
+      "bytes": 362,
+      "sha256": "c0490d5ca92b3a10c5c68bf82460b3cbd5d1a2a72f6cf717b6e36abd3bdcc255"
+    },
+    {
+      "name": "GSW-RC18-find-export-QA.zip",
+      "bytes": 41797,
+      "sha256": "9fea13b46877eaf72051384c239d55626d57d295a92ed88499cb0878ed8cbc66"
+    },
+    {
+      "name": "GSW-RC18-find-export-SHA256SUMS.txt",
+      "bytes": 190,
+      "sha256": "a01e197b21af2b19cd0472adefda79b085d2d1cab3a39dc79bddb58670e7fd12"
+    },
+    {
+      "name": "GSW-RC18-find-export.zh-CN.md",
+      "bytes": 3178,
+      "sha256": "5f2189b3e8c2059cc90db86c0ce2cb0ffbd9cd35dd2e220fa0dce500787a4d58"
+    },
+    {
+      "name": "GSW-RC18-history-missing-evidence.zip",
+      "bytes": 35525,
+      "sha256": "3d8f635d7201dbbb1d36fafb8d363fc446f78bfba55b53c241f8ee3d3ede69ed"
+    },
+    {
+      "name": "GSW-RC18-history-missing.zh-CN.md",
+      "bytes": 2837,
+      "sha256": "a40b166aba82cdffdf5b17cd7265b6be576fdd166515d961c0a2c2ed386fcbbc"
+    },
+    {
+      "name": "GSW-RC18-last-checks.zh-CN.md",
+      "bytes": 4306,
+      "sha256": "de307a1f5287e5789df0295fbcf814bfa56a06f11d0f34427e06f47cb7888f16"
+    },
+    {
+      "name": "GSW-RC18-portable.SHA256SUMS.txt",
+      "bytes": 181,
+      "sha256": "fccf4d4cd8fdd11b7f1f9e7b8212ad8e0483958b733b4de47df3652c11722aa0"
+    },
+    {
+      "name": "GSW-RC18-portable.zh-CN.md",
+      "bytes": 2588,
+      "sha256": "fd487be3117d0b6014f9703c49b92100f329137680476b85605453525019bfad"
+    },
+    {
+      "name": "GSW-RC18-portable.zip",
+      "bytes": 87529,
+      "sha256": "d60ae9c8ab4c201b9615dd8e29719949e9a496752000300233ed658f59d66a74"
+    },
+    {
+      "name": "GSW-RC18-preflight.zh-CN.md",
+      "bytes": 4355,
+      "sha256": "2976c71e772ba36cd042b7581b239a8fcbeaab1f176245cf115d914fafd4f8c4"
+    },
+    {
+      "name": "GSW-RC18-regression.SHA256SUMS.txt",
+      "bytes": 185,
+      "sha256": "4df87a6701d47d8b841a437f15921a60532a934c42bc47fc297427c00ca26295"
+    },
+    {
+      "name": "GSW-RC18-regression.zh-CN.md",
+      "bytes": 3733,
+      "sha256": "35e3da9a7adf7dc6d262b858b4beb925b68821cc6035a0dace1cb1fae73698e1"
+    },
+    {
+      "name": "GSW-RC18-regression.zip",
+      "bytes": 98914,
+      "sha256": "41f7e3f50ae72916c4a7d55f8d2ad484b2fdfaafa2ffcdcd00ac1aa4bd02bc8c"
+    },
+    {
+      "name": "GSW-RC18-snapshot-evidence.zip",
+      "bytes": 51003,
+      "sha256": "b1960e545e80b698e43c5be600345c7840bc23bf203215ce2574fa81017c688c"
+    },
+    {
+      "name": "GSW-RC18-snapshot-guard-audit.zh-CN.md",
+      "bytes": 2447,
+      "sha256": "df298ab28d054fc6d5acdb4f2a92ae2aafd13260b681f51582f6398d2f5073e8"
+    },
+    {
+      "name": "GSW-RC18-snapshot-guard-evidence.zip",
+      "bytes": 60346,
+      "sha256": "30ed83463686d7eabc6e1ccd519073041d6362d9ddd980e17c1470fb1ef932df"
+    },
+    {
+      "name": "GSW-RC18-snapshot-guard.patch",
+      "bytes": 1782,
+      "sha256": "212e9bba630b816335895d79364d5e233f7199a70c0e2663855567b8a47a853f"
+    },
+    {
+      "name": "GSW-RC18-snapshot-guard.zh-CN.md",
+      "bytes": 2907,
+      "sha256": "dd53734ea3d2cf29fc6dea7cb0fd34ea40333e87aaf628a20b352dffd01d4cda"
+    },
+    {
+      "name": "GSW-RC18-snapshot.zh-CN.md",
+      "bytes": 3347,
+      "sha256": "50eedeea92507e2f46ab8eda6f6104a2527ca194be8aaef94e382da90afb9dbb"
+    },
+    {
+      "name": "GSW-RC18-validation.zip",
+      "bytes": 1503521,
+      "sha256": "55d8e4bdf9c7dbc292a63efb9bfc78ef222dd1acb3a4c8529d8f7f7082601140"
+    },
+    {
+      "name": "GSW-RC18.zh-CN.md",
+      "bytes": 7803,
+      "sha256": "cbaf7c07b2ca113530d8d6f268f9a84103ec6ea90e75410ea0f3b08723b40054"
+    },
+    {
+      "name": "GSW-RC19-SHA256SUMS.txt",
+      "bytes": 362,
+      "sha256": "68502b947420b5ac31d7d38f12eeef5132e4c4883cf8d685c1dfde0b102d53e4"
+    },
+    {
+      "name": "GSW-RC19-mixed-history-evidence.zip",
+      "bytes": 34196,
+      "sha256": "4a9d08843ac8ab150bb3e3662ba3c5e64a0addf6e4caf2a644e134cfcc96f1be"
+    },
+    {
+      "name": "GSW-RC19-mixed-history.zh-CN.md",
+      "bytes": 2264,
+      "sha256": "6c11c2dbeb40225416d4dc33a8291a114fbe5f44d4bff6e8effb7fdebf85f684"
+    },
+    {
+      "name": "GSW-RC19-next-PLY-integrity.zh-CN.md",
+      "bytes": 3529,
+      "sha256": "b8543532b30a2b884b70d7823de6e4a49d44d59c54d69308e0dfd9fd11990dd3"
+    },
+    {
+      "name": "GSW-RC19-partial-copy-evidence.zip",
+      "bytes": 30401,
+      "sha256": "9e0eae3424e646c5305e0909cc3e4fc6e540f8c32e166e53337425f0b60c3e6d"
+    },
+    {
+      "name": "GSW-RC19-partial-copy.zh-CN.md",
+      "bytes": 2218,
+      "sha256": "91c794f970349d5d0d41eacd2a247194376873141f71e1780c9dae349dd26db1"
+    },
+    {
+      "name": "GSW-RC19-validation.zip",
+      "bytes": 637896,
+      "sha256": "cfbb8b12ed3f9d97561c96b0c2d5b6b2d083dbe5bbb99011a18de801258f16a3"
+    },
+    {
+      "name": "GSW-RC19-window.zh-CN.md",
+      "bytes": 2601,
+      "sha256": "5f911a700396e0d9191a7a7ef555256ea36ad07c50954c5bb62e33a4b8e594ba"
+    },
+    {
+      "name": "GSW-RC19-window.zip",
+      "bytes": 42093,
+      "sha256": "22feadecf8f60b50e45d4dc78258c8759a5e9eac8867549f15eeefb1c863e4db"
+    },
+    {
+      "name": "GSW-RC19.zh-CN.md",
+      "bytes": 5817,
+      "sha256": "9434e3e2c88555066b892d355defd5bfcccad62eab5ea3816355d9cf7e4834e0"
+    },
+    {
+      "name": "GSW-RC7-legacy-seed-SHA256SUMS.txt",
+      "bytes": 288,
+      "sha256": "1dd5dbc193ed4db3b2a796b7ceae45e922d40b6a926795a13dbb443bdee4a893"
+    },
+    {
+      "name": "GSW-RC7-legacy-seed-validation.zip",
+      "bytes": 122055,
+      "sha256": "6a207f2f414c7786f951b12a37de31d035eac171e7a194e72297c15102de4931"
+    },
+    {
+      "name": "GSW-RC7-legacy-seed.patch",
+      "bytes": 25809,
+      "sha256": "ec8f1e029d88869a31bc2da0e74d1ed1ef4ee37dfccd9573cbf5ab9cf9875f3f"
+    },
+    {
+      "name": "GSW-RC7-legacy-seed.zh-CN.md",
+      "bytes": 10089,
+      "sha256": "f3d5b190547ebbbf3f322affc9c1f0f8b5023e52d46dacbf40cd9cc00f12a1bf"
+    },
+    {
+      "name": "GSW-RC7-to-RC8.patch",
+      "bytes": 43522,
+      "sha256": "cd1ebad89a984069ef15bb12b672ac6bea9e4254364eab9edfaf5cc95e1b839c"
+    },
+    {
+      "name": "GSW-RC8-RC9-profile-QA-SHA256SUMS.txt",
+      "bytes": 191,
+      "sha256": "d374831cd0126a29d37cfa8a82826b2dd57e83bbb5a501e1bbadc1a878263d98"
+    },
+    {
+      "name": "GSW-RC8-RC9-profile-QA.zh-CN.md",
+      "bytes": 12152,
+      "sha256": "ac4821e37872249a22001d86084e2aead98b710320563c11730ff8a1a9e45682"
+    },
+    {
+      "name": "GSW-RC8-RC9-profile-QA.zip",
+      "bytes": 23032,
+      "sha256": "ab0802b3e78f4f440060de4930cb1962923120c7c2ba1bb3be95588ad31747ef"
+    },
+    {
+      "name": "GSW-RC8-SHA256SUMS.txt",
+      "bytes": 353,
+      "sha256": "3f05d43b3e7d994f53baa460c269e2a2a33cfad9ed96ec0132bd104cd320e0d7"
+    },
+    {
+      "name": "GSW-RC8-to-RC9.patch",
+      "bytes": 25809,
+      "sha256": "0252c5f65c6e7085d6e68fe11a7021cfb9211c39ce55f9912f3fe520069464d5"
+    },
+    {
+      "name": "GSW-RC8-validation.zip",
+      "bytes": 1805264,
+      "sha256": "32bee4c6be5209eda19328e3c1e26102cd5d28e96589a8b1f0de0824c6b6d5e7"
+    },
+    {
+      "name": "GSW-RC8.zh-CN.md",
+      "bytes": 10926,
+      "sha256": "b0e51c347408fae1f3535c2919abc9faca3b591828cd3f77a4602043a344fdfe"
+    },
+    {
+      "name": "GSW-RC9-SHA256SUMS.txt",
+      "bytes": 438,
+      "sha256": "275f7c6edbb77e1df80ac50658b5599eba0a7537b074c4a5cae42a55d58f35e5"
+    },
+    {
+      "name": "GSW-RC9-camera-paths-SHA256SUMS.txt",
+      "bytes": 398,
+      "sha256": "c267ae4f1419a588402a147ea48144fd1ec9d6c6411693d25f92d7ecb6cd69dc"
+    },
+    {
+      "name": "GSW-RC9-camera-paths-validation.zip",
+      "bytes": 436878,
+      "sha256": "8e5edff0677cf7eb34b758fe40f223e61b450cd93b5049f788c69d5c63fce2e5"
+    },
+    {
+      "name": "GSW-RC9-camera-paths.patch",
+      "bytes": 21712,
+      "sha256": "9714f517339d8c5e33a00e31b399e7ddbdf3ca27942768aa2b3962fe1a047606"
+    },
+    {
+      "name": "GSW-RC9-camera-paths.zh-CN.md",
+      "bytes": 6000,
+      "sha256": "68ca8ebfbfeae45e4b5dda7e27cee60f05e349b80d10cc0d2d18b9a698ac030e"
+    },
+    {
+      "name": "GSW-RC9-paths-to-report.patch",
+      "bytes": 7189,
+      "sha256": "ec445e1897a6494665c01d67f54cd1b34923c33311debb8d617f0d58cc10f20d"
+    },
+    {
+      "name": "GSW-RC9-report-guard-SHA256SUMS.txt",
+      "bytes": 401,
+      "sha256": "cc66bf54462e4267a32a8995f2648cbe2fdfe8aa0604b4c2ad2038fcb85d6492"
+    },
+    {
+      "name": "GSW-RC9-report-guard-validation.zip",
+      "bytes": 427388,
+      "sha256": "ba4b1bc843882d47b1742580d395671791248d22b06c48af0592cf74967947aa"
+    },
+    {
+      "name": "GSW-RC9-report-guard.zh-CN.md",
+      "bytes": 3591,
+      "sha256": "3ca895e0ebae9bce6acda13f39357cb4dcd84988efb9b455646f21e221203c54"
+    },
+    {
+      "name": "GSW-RC9-validation.zip",
+      "bytes": 2588811,
+      "sha256": "d4f24d131fa55f84ab73bb432afd4c93826059d8f662714e168a24440969c158"
+    },
+    {
+      "name": "GSW-RC9.zh-CN.md",
+      "bytes": 10481,
+      "sha256": "11ce77bec7787140c4f7bd60e5e316ca02598fa549d5664a93f4beb439d24d4a"
+    },
+    {
+      "name": "GSW-Windows-Offline-QA.zip",
+      "bytes": 884382,
+      "sha256": "0a03d7aa14419fb73148a374620c7f4ca9865cf76d3df0236dcfb554ef7915fe"
+    },
+    {
+      "name": "GSW-Windows-Offline-SHA256SUMS.txt",
+      "bytes": 283,
+      "sha256": "8a083e74db31919aaf6839f5120acd46afa092f705d8a4dbb21f834827caa78f"
+    },
+    {
+      "name": "GSW-Windows-Offline.zh-CN.md",
+      "bytes": 23655,
+      "sha256": "0c85e3df78bad8353c5316ce316bdc5845f3a737439f18e328530eb1cbf67da5"
+    },
+    {
+      "name": "GSW-ZIP64-CRC-SHA256SUMS.txt",
+      "bytes": 381,
+      "sha256": "f81eeae1cc388f9ea39b0d0497a6c28a202059065402d33fe669d720f391f438"
+    },
+    {
+      "name": "GSW-ZIP64-CRC-validation.zip",
+      "bytes": 309394,
+      "sha256": "b8c580064dd5ee3fa6ed5db7524b1a1301bce05e44f2be4039ffbbcec45e42c7"
+    },
+    {
+      "name": "GSW-ZIP64-CRC.zh-CN.md",
+      "bytes": 11843,
+      "sha256": "e99111c68fa0d58d3b1138f143bb2b0e202c9f2df009e1c24d35e3fd246cb3da"
+    },
+    {
+      "name": "GSW-a5934b0-E57-station.patch",
+      "bytes": 22591,
+      "sha256": "9380aebab8c88a06da6bcf3a9d5d2369b30d9573da276da4c8acf9f0535385e0"
+    },
+    {
+      "name": "GSW-a5934b0-LAS-SHA256SUMS.txt",
+      "bytes": 292,
+      "sha256": "f170fe1353258a30a3a9e5688f2cc9359547a2320918532e2e3d6c6cb7783321"
+    },
+    {
+      "name": "GSW-a5934b0-LAS-evidence.zip",
+      "bytes": 1262756,
+      "sha256": "01cbceda6a5b00a2c0a70df92dc9174e6c40ae8b1860d53f2e2631ae0fe56828"
+    },
+    {
+      "name": "GSW-a5934b0-LAS-workflow-zh-CN.md",
+      "bytes": 10260,
+      "sha256": "8f95f133903103835175a1835ac4b69e17b7eba955087c3fc0c8f48d2ca82d7e"
+    },
+    {
+      "name": "GSW-a5934b0-LAS-workflow.patch",
+      "bytes": 16480,
+      "sha256": "433bc6787a1629e30a5da4b9d95a4e1f208d28627f22716e41593e9ae3ecaaca"
+    },
+    {
+      "name": "GSW-a5934b0-MainWindow-split.patch",
+      "bytes": 375830,
+      "sha256": "cb24c06bf328c48ce2ea7c9ba1dc9572f579830717637fecba0416a6fca3f035"
+    },
+    {
+      "name": "GSW-a5934b0-Qt-nanoseconds.patch",
+      "bytes": 929,
+      "sha256": "0a9014192ea8b5573321b17a69efa40a2f19b8fb775dbcaa00d817b7f06fb6b0"
+    },
+    {
+      "name": "GSW-a5934b0-SHA256SUMS.txt",
+      "bytes": 186,
+      "sha256": "c3beac84f2051e25b186cae7a59608965b74dec12d1bf56f3969738bcfe617f7"
+    },
+    {
+      "name": "GSW-a5934b0-START.zh-CN.md",
+      "bytes": 2380,
+      "sha256": "076268e0555464703d4eb9871e843a5be93bf983ce37388c195c3dd17a9d8925"
+    },
+    {
+      "name": "GSW-a5934b0-Windows-QA.zip",
+      "bytes": 4947709,
+      "sha256": "30e5900ee76a1a369bc877b404c38a5730530fffa090ab805b24f97f940364d2"
+    },
+    {
+      "name": "GSW-a5934b0-ZIP64-CRC.patch",
+      "bytes": 6030,
+      "sha256": "f3b825b4e40a6df867c2ca88e1332420737bc1de5ba863ca2bcc717c83749abc"
+    },
+    {
+      "name": "GSW-a5934b0-gaussian-staging.patch",
+      "bytes": 8158,
+      "sha256": "5898196c51c58c3177a5da472680867cdd5e8d61b601377f5c38cbefe37e576f"
+    },
+    {
+      "name": "GSW-a5934b0-i18n-QA.zip",
+      "bytes": 22990,
+      "sha256": "e3d6735fae67813ad6d73299fc592ef3142ad9a8daabd8dc645953211425fe93"
+    },
+    {
+      "name": "GSW-a5934b0-i18n-SHA256SUMS.txt",
+      "bytes": 280,
+      "sha256": "13002bf185c2b604b5f70e22d2f39ec79c22583d43616ba4d69e6f5879fbfe74"
+    },
+    {
+      "name": "GSW-a5934b0-i18n.zh-CN.md",
+      "bytes": 3192,
+      "sha256": "e276313f1cc9071f0438c02f4060e27f10c036c473f4b7ac08fbed6958de9cba"
+    },
+    {
+      "name": "GSW-a5934b0-mesh-retry.patch",
+      "bytes": 6828,
+      "sha256": "ee7a54531e4ea5c8ca26a815756c61c6720003ba24211192f85f7f86c2cff906"
+    },
+    {
+      "name": "GSW-a5934b0-optional-i18n.patch",
+      "bytes": 6200,
+      "sha256": "046dd7cff0f5fa5766a71f714a33b66b4757ef026fd0d05ee0a56ded5b726fb7"
+    },
+    {
+      "name": "GSW-a5934b0-survey-evidence.zip",
+      "bytes": 210016,
+      "sha256": "492b90197ea83e6c9fd57a73cd9ffe3d03fcc8c5db01842ed2efc87865e8b48a"
+    },
+    {
+      "name": "GSW-a5934b0-survey.zh-CN.md",
+      "bytes": 12500,
+      "sha256": "7b4d6293ee1aa24a1a2446accf48572d485294a26ba59d21da8f448bae52036a"
+    },
+    {
+      "name": "GSW-a5934b0-text-units.patch",
+      "bytes": 12822,
+      "sha256": "8f30aa2c3e2296ac1e11ff5b87ef1c6e972791bebda24edfa42d9266af425db4"
+    },
+    {
+      "name": "GSW-a5934b0-to-RC10-survey.patch",
+      "bytes": 57456,
+      "sha256": "b35dd79801d35c469489fba379e05dffcfc243b691c92d8a100e51aa910bd66b"
+    },
+    {
+      "name": "GSW-a5934b0-to-RC10.patch",
+      "bytes": 28109,
+      "sha256": "8600a1f2bf3a12b1d8909bd3f0f002a3a605d04f805ac25b8dd73dba90ebb362"
+    },
+    {
+      "name": "GSW-a5934b0-viewport-QA.zip",
+      "bytes": 63569,
+      "sha256": "9cb8e4572bf372515bc7c72efe4f757ad9df1b77ee26f5a6909c4b2ce1f1602c"
+    },
+    {
+      "name": "GSW-a5934b0-viewport.zh-CN.md",
+      "bytes": 15151,
+      "sha256": "bb8a04cf0370d114d1f17a82d1464b6fadbb67ae2e9a0f7b59c7892d421f4f6a"
+    },
+    {
+      "name": "GSW-c3e44aa7-depth-desktop.patch",
+      "bytes": 48264,
+      "sha256": "26fadb209c10d0f0420d09d159f3e92db2e207505065aece5c917911f28fe0cd"
+    },
+    {
+      "name": "GSW-c8f5c93-to-RC10-survey.patch",
+      "bytes": 32524,
+      "sha256": "cea38d362e24699765a43832acaa08a55dda0e4f18a42196ed41a4a3c8f63320"
+    },
+    {
+      "name": "GSW-caec9eb-to-RC12-geometry.patch",
+      "bytes": 143446,
+      "sha256": "bf831d960e48fb2147df9379ba9cff66c5026d0c51ea2d95eeb66c7f8f59581c"
+    },
+    {
+      "name": "GSW-caec9eb2-Metashape.patch",
+      "bytes": 80448,
+      "sha256": "82aba95fd58c0b843f1aec4344adadb5a017b1d2c890b530a0ea454b391e8ff2"
+    },
+    {
+      "name": "GSW-cd7a934b-to-RC17.patch",
+      "bytes": 16843,
+      "sha256": "4121d88ec6bb6c683cfaad7556297a67ba7d4d572bc8dcb61ebc31c922c4ec0b"
+    },
+    {
+      "name": "GSW-d5b45cdd-textured-mesh-save-validation.zip",
+      "bytes": 373914,
+      "sha256": "362d3f550cb166fe67215c01889d77298747f310242db125926eeda0ab026997"
+    },
+    {
+      "name": "GSW-d5b45cdd-textured-mesh-save.patch",
+      "bytes": 16751,
+      "sha256": "c50603db27f9c23a0d164eb7058d29482f4f1de0d1c1ca10372afc058cf08df3"
+    },
+    {
+      "name": "GSW-d5b45cdd-textured-mesh-save.zh-CN.md",
+      "bytes": 11695,
+      "sha256": "4f4834452abe8d8eb94b541153ec1257b94482da612d8441138d86a700081cce"
+    },
+    {
+      "name": "GSW-depth-desktop-SHA256SUMS.txt",
+      "bytes": 393,
+      "sha256": "2049392ccf09704147eceae0773f4c02bf4a3561a656928360a1ba3ac6b14e96"
+    },
+    {
+      "name": "GSW-depth-desktop-validation.zip",
+      "bytes": 2380334,
+      "sha256": "eb74871f63418d00e350e781cbb2f2a5f075a0a6b14790b5101a29507a0cd708"
+    },
+    {
+      "name": "GSW-depth-desktop.zh-CN.md",
+      "bytes": 9499,
+      "sha256": "475f71780edb275e172175bbcc5027b601b2e9e85fc35ceaafa45ff17e1e6552"
+    },
+    {
+      "name": "GSW-depth-pair-SHA256SUMS.txt",
+      "bytes": 375,
+      "sha256": "c72ca3bd2a23a980be21cf7be6ee54bc8fb6498b169db3a863429d1068dcc783"
+    },
+    {
+      "name": "GSW-depth-pair-validation.zip",
+      "bytes": 943681,
+      "sha256": "323211000e5af61fcf60f4296643d21caecb1b37d1a1221e319c50d8ea42df64"
+    },
+    {
+      "name": "GSW-depth-pair.zh-CN.md",
+      "bytes": 9785,
+      "sha256": "bd87560cf6e6698fb9b4ec9fad9d5b573e4f8401897c8d2d3980fb25dbfa0333"
+    },
+    {
+      "name": "GSW-ede3309e-camera-photos.patch",
+      "bytes": 22924,
+      "sha256": "7bd1ff56e17961043c99f3a41daa86e1f965dd775a5e3c8c3d1ff5ac09ee193d"
+    },
+    {
+      "name": "GSW-ede3309e-to-RC14.patch",
+      "bytes": 164134,
+      "sha256": "89d308b60cafca52bc3dd7dacb5aa606de10029a3cf4c2fab6d45b5696e0adfe"
+    },
+    {
+      "name": "GSW-f29e0d60-startup-smoke.patch",
+      "bytes": 6418,
+      "sha256": "898e54c16154857ad0d6a2b37d5d51200183ccd4e9f39f5b4ef26535645627f2"
+    },
+    {
+      "name": "GSW-f4734923-to-RC18.patch",
+      "bytes": 49141,
+      "sha256": "392a04b819684bf0592d82f20ad1620624c085d5c2bf7c7ecba7ececfa273776"
+    },
+    {
+      "name": "GSW-fa2c0467-layer-tree.patch",
+      "bytes": 10674,
+      "sha256": "ee2a67275fc8ba6c9daf7f5a9f67d1d95d5d037a21467905570381c66415a6ce"
+    },
+    {
+      "name": "GSW-fa2c0467-to-RC15.patch",
+      "bytes": 77498,
+      "sha256": "514cfe3ad60f40e6c543943366cd6808bb5fe5475e0229c58c1e0ec44cdb127e"
+    },
+    {
+      "name": "GSW-find-layer-GLB-QA.zip",
+      "bytes": 240373,
+      "sha256": "847da80cc030911f80685769d39a3657a756c451665659ce8432b9f949196df2"
+    },
+    {
+      "name": "GSW-find-layer-GLB-SHA256SUMS.txt",
+      "bytes": 282,
+      "sha256": "b606d848ebb8316d027ed9d2da3c5a8e4e0073db70038651fba0b765baaba94c"
+    },
+    {
+      "name": "GSW-find-layer-GLB.zh-CN.md",
+      "bytes": 4485,
+      "sha256": "69a8a9cb1b3bacbd4930cafe0e25376ae24164bf244de8632e473f18b1c3ce4f"
+    },
+    {
+      "name": "GSW-find-layer-SHA256SUMS.txt",
+      "bytes": 285,
+      "sha256": "11a02463c0ad6f16eae9cab7a1fcd41aa66cba5a999a6ef341bae04da3518e3c"
+    },
+    {
+      "name": "GSW-find-layer-validation.zip",
+      "bytes": 968662,
+      "sha256": "18f3782f8c15acc8889ee4a923c4e64c761fa17caa0434befe7aa107a981d5ec"
+    },
+    {
+      "name": "GSW-find-layer.zh-en-ja.md",
+      "bytes": 9760,
+      "sha256": "d9eed7a084ac89961e95fbf8ea56b7b31414f9f1ec455da06574c0ab0ee7ca2f"
+    },
+    {
+      "name": "GSW-geometry-qt-01b781bb.patch",
+      "bytes": 47486,
+      "sha256": "e9956b082a80d022dd1c6786e4926ecdb92cdc5cabcd03005dc5e4d29e38173a"
+    },
+    {
+      "name": "GSW-geometry-qt-evidence.zip",
+      "bytes": 123448,
+      "sha256": "58e3ada1d63c110bb346f701156aca90eb6b37239364aa8437906d242ed891dc"
+    },
+    {
+      "name": "GSW-geometry-qt-report-zh.md",
+      "bytes": 8485,
+      "sha256": "984333858da3096a23b14ec49fad6c9fdb0003631ecf783d60505ed145cc9b9b"
+    },
+    {
+      "name": "GSW-large-photo-thumbnails-SHA256SUMS.txt",
+      "bytes": 318,
+      "sha256": "8de0d645f134df330a3c89393aad4a89183420873e583b2b818dfb00ed72f697"
+    },
+    {
+      "name": "GSW-large-photo-thumbnails-validation.zip",
+      "bytes": 3686711,
+      "sha256": "f8674b0044d1bd1c97a8717fd08761dfaaae35a4f6ec508f48ec8e21f410ad9b"
+    },
+    {
+      "name": "GSW-large-photo-thumbnails.zh-CN.md",
+      "bytes": 13023,
+      "sha256": "da0d91ed5287b1885a1e2733bcef003b53658e767f0e0465ac9100c7d199f799"
+    },
+    {
+      "name": "GSW-layer-tree-SHA256SUMS.txt",
+      "bytes": 282,
+      "sha256": "4e477ea4ad046dfb9af10eca46c5417c055a09769b6fe980627d9968f7c03763"
+    },
+    {
+      "name": "GSW-layer-tree-validation.zip",
+      "bytes": 824419,
+      "sha256": "c41eddd9f01f357e6d19bf1bd9f288059f0615d96b64ef820ec6a007c8b93c59"
+    },
+    {
+      "name": "GSW-layer-tree.zh-CN.md",
+      "bytes": 9872,
+      "sha256": "23b7f173beb5cbd9812e6ea3ebec0f06afe5537681b0c421f856e55fba1eb367"
+    },
+    {
+      "name": "GSW-mesh-bvh-CPU-zh-CN.md",
+      "bytes": 15919,
+      "sha256": "de9ebcef3b9ecdc5d20514b0765b25a9f182e4013f205131e1a6ead7fd760c3d"
+    },
+    {
+      "name": "GSW-mesh-bvh-a5934b0f.patch",
+      "bytes": 34655,
+      "sha256": "241b84f87bee2ad6ac7b416fd086d0fce481996978d4a4f294d036842f3c00cd"
+    },
+    {
+      "name": "GSW-mesh-bvh-evidence.zip",
+      "bytes": 551306,
+      "sha256": "d683ba2ff3a9dfc23e9d43085154ccf6e040d5e5df0e91cb1bfa5255f3a2215d"
+    },
+    {
+      "name": "GSW-photo-preview-performance-SHA256SUMS.txt",
+      "bytes": 315,
+      "sha256": "a7f9980d86908fac1b7de1484670d36fa0cdb717836e7d84fe02ed77954c1b4a"
+    },
+    {
+      "name": "GSW-photo-preview-performance-validation.zip",
+      "bytes": 2536793,
+      "sha256": "d1e84e3943b9543c0f29959242e6daf6dec21861f43aa214f669591a7f48b37c"
+    },
+    {
+      "name": "GSW-photo-preview-performance.zh-CN.md",
+      "bytes": 10643,
+      "sha256": "c2d4a0b9d3a04b92e16a11af20221c854cec6760a802ff3b16c2771bdbf4ccb9"
+    },
+    {
+      "name": "GSW-startup-smoke-SHA256SUMS.txt",
+      "bytes": 291,
+      "sha256": "97a024c89f0ce6aa01b6c9ff4adad523079a739503c3e1c948fe30267498793a"
+    },
+    {
+      "name": "GSW-startup-smoke-validation.zip",
+      "bytes": 73874,
+      "sha256": "83fab6699c550f0e393247a26fefa1ad1cc1d32a6c57fc0d01a98c5cd18e61ee"
+    },
+    {
+      "name": "GSW-startup-smoke.zh-CN.md",
+      "bytes": 7193,
+      "sha256": "cee2bd08a1562e158597ffc996b83df5a1df5ff26b30103318428b79d02ef827"
+    }
+  ]
+}

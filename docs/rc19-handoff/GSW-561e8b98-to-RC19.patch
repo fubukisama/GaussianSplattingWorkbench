@@ -1,0 +1,26 @@
+diff --git a/native/src/WorkspaceDocument.cpp b/native/src/WorkspaceDocument.cpp
+index 2be094d734bc760a01788dffad766233a182891f..d9dfe3e25f8ea27152a2b515745e302f3dc6b72d 100644
+--- a/native/src/WorkspaceDocument.cpp
++++ b/native/src/WorkspaceDocument.cpp
+@@ -791,6 +791,21 @@ bool WorkspaceDocument::restorePackageSnapshot(const QByteArray &snapshot,QStrin
+       !pathsEqual(state.value("rootPath").toString(),mRootPath)||state.contains("pendingDataRoot")){
+     assignError(error,QCoreApplication::translate("Workbench","工程恢复工作区不匹配。"));return false;
+   }
++  // A saved layer needs its working PLY, not the external GLB in its provenance.
++  // Check before applyManifest replaces the current scene and its edit state.
++  const auto available = [this, error](const QString &stored) {
++    if (!stored.endsWith(QStringLiteral(".ply"), Qt::CaseInsensitive)) return true;
++    const QFileInfo file(resolvePortablePath(stored));
++    if (file.isFile() && file.isReadable()) return true;
++    assignError(error, QCoreApplication::translate("Workbench", "文件不存在或无法读取：%1")
++                           .arg(QDir::toNativeSeparators(file.filePath())));
++    return false;
++  };
++  const auto layers = state.value("sceneCollection").toObject().value("objects").toArray();
++  if (layers.isEmpty() && !available(state.value("scenePath").toString())) return false;
++  for (const auto &layer : layers) {
++    if (!available(layer.toObject().value("path").toString())) return false;
++  }
+   state["packageRevision"]=mPackageRevision;state["packageFormat"]=portable::manifestFormat(state);state["rootPath"]=".";
+   if(!applyManifest(state,workingManifestPath(),mPackageSession,mProjectFilePath,true,error))return false;
+   return saveManifest({},error);
