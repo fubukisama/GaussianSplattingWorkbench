@@ -1,0 +1,154 @@
+# SPDX-License-Identifier: MIT
+"""Small CPU checks through the real CLI entry points. No desktop or network."""
+import argparse
+from hashlib import sha256
+import json
+import math
+from pathlib import Path
+import struct
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE = None
+RC26 = "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f"
+CLI = "scripts/measure_image_quality.py"
+# Read only these five files from a supplied RC26 reference. Check before running.
+PINS = {
+    CLI: "87c72dfa2a1469ea194f26daf661f2199820ae73b482e3338e46f425c738ffb9",
+    "native/worker/image_quality_measurement.py": "a70a291a42f27a723a4ba04ffa705754cd6aba4e0b6acebc8d50dd039d08c624",
+    "native/backend/__init__.py": "5104309d5c956a70f1a55f5601558884db407bdb880327730c9ab6b60c257d95",
+    "native/backend/atomic_file.py": "cc64d8ab0dc3667190cec904d30c045a3055210175ab396a14a9aa05b5c9d2cb",
+    "native/backend/camera_dataset.py": "14e09a96fceebaea88c76d5a00c05bd9ed8cc17786b5d857ac34f18180775fba",
+}
+
+
+class ResearchTools(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.work = Path(folder.name)
+
+    def cli(self, name, *args, code=0, root=ROOT):
+        proc = subprocess.run([sys.executable, "-B", root / "scripts" / name, *args],
+                              cwd=self.work, input=b"", capture_output=True, timeout=30)
+        self.assertEqual(proc.returncode, code, name)
+        return proc.stdout
+
+    def protect(self, *names):
+        for name in names:
+            path = self.work / name
+            self.addCleanup(self.check_input, path, sha256(path.read_bytes()).digest())
+
+    def check_input(self, path, digest):
+        self.assertEqual(sha256(path.read_bytes()).digest(), digest, path.name)
+
+    def test_coordinate_grids(self):
+        from scripts.test_las_coordinate_precision import fixture, geokeys
+        header = (b"ply\nformat binary_little_endian 1.0\ncomment units m\nelement vertex 2\n"
+                  b"property float x\nproperty float y\nproperty float z\nend_header\n")
+        (self.work / "wall.ply").write_bytes(header + struct.pack("<6f", 0, 4200100.237, 0, 1, 4200100.242, 1))
+        records = [geokeys((1024, 1), (3076, 9001))]
+        (self.work / "wall.las").write_bytes(fixture(records=records))
+        (self.work / "prefix.laz").write_bytes(fixture(records=records, laz_prefix=True))
+        self.protect("wall.ply", "wall.las", "prefix.laz")
+        ply = json.loads(self.cli("ply_coordinate_precision.py", "wall.ply", "--gap-mm", "5"))
+        las = json.loads(self.cli("las_coordinate_precision.py", "wall.las", "--gap-mm", "5"))
+        laz = json.loads(self.cli("las_coordinate_precision.py", "prefix.laz", "--gap-mm", "5"))
+        self.assertEqual(ply["axes"]["y"]["step_mm"], 500)
+        self.assertEqual(las["axes"]["y"]["step_mm"], 1)
+        self.assertEqual(las["axes"]["z"]["step_mm"], "unknown")
+        self.assertEqual(laz["axes"], las["axes"])
+        self.assertEqual((laz["point_data"], laz["payload_verification"]), ("not_read", "unknown"))
+        for report in (ply, las, laz):
+            self.assertEqual(report["measurement_accuracy"], "unknown")
+
+    def test_records_and_bindings(self):
+        for subdir, names in (("examples/camera-scale-p1/record-preflight", ["solution.json", "observations.csv"]),
+                              ("bim-identity", ["mapping.json", "source.gltf", "comparison.gltf"])):
+            for name in names:
+                (self.work / name).write_bytes((ROOT / "docs" / subdir / name).read_bytes())
+            self.protect(*names)
+        scale = "measurement_record_preflight.py"
+        record = json.loads(self.cli(scale, "solution.json", "observations.csv"))
+        self.assertEqual((record["pair_status"], record["rows"], record["unavailable_residuals"]), ("match", 2, 1))
+        self.assertEqual((record["csv_input_meters_per_unit"], record["solution_meters_per_source_unit"]), (.01, .02))
+        self.assertEqual((record["source_context_verification"], record["model_geometry_accuracy"]),
+                         ("unknown", "not_measured"))
+        self.assertEqual(json.loads(self.cli(scale, "solution.json", "absent.csv", code=2))["pair_status"], "unknown")
+        audit = "audit_bim_identity.py"
+        args = ("mapping.json", "source.gltf")
+        self.assertEqual(json.loads(self.cli(audit, *args))["status"], "unique_in_selected_fields")
+        result = json.loads(self.cli(audit, *args, "comparison.gltf", code=1))
+        self.assertEqual([r["comparison"]["state"] for r in result["rows"]], ["unique", "not_found"])
+        self.assertIs(result["ifcCorrespondenceVerified"], False)
+
+    def test_image_reports(self):
+        from PIL import Image
+        for name, level in (("reference.png", 0), ("render.png", 2)):
+            Image.new("RGB", (16, 16), (level,) * 3).save(self.work / name)
+        mask = Image.new("L", (16, 16), 255)
+        mask.paste(0, (0, 0, 16, 2))
+        mask.save(self.work / "mask.png")
+        row = dict(id="front", reference="reference.png", render="render.png", mask="mask.png")
+        camera = dict(view_id="front", width=32, height=24, crop_xywh=[8, 4, 16, 16],
+                      projection_model="PINHOLE", pixel_coordinates="pixel_border", coordinate_frame="canonical",
+                      K=[[20, 0, 16], [0, 20, 12], [0, 0, 1]],
+                      c2w_opencv=[[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]])
+        paired = dict(row, pairing=dict(reference=camera, render=camera))
+        for name, view in (("plain.json", row), ("draft.json", paired)):
+            (self.work / name).write_text(json.dumps(dict(version=1, views=[view])), encoding="utf-8")
+        self.protect("plain.json", "draft.json", "reference.png", "render.png", "mask.png")
+        tool = Path(CLI).name
+        failed = self.cli(tool, "--prepare-manifest", "--manifest", "plain.json", "--output", "none.json", code=2)
+        self.assertFalse(failed or (self.work / "none.json").exists())
+        prepared = self.cli(tool, "--prepare-manifest", "--manifest", "draft.json", "--output", "paired.json")
+        self.assertEqual(prepared, (self.work / "paired.json").read_bytes())
+        self.protect("paired.json")
+        manifest = json.loads(prepared)
+        self.assertEqual(manifest["split"], "unverified")
+        binding = manifest["views"][0]["pairing"]
+        for key in ("reference", "render", "mask"):
+            digest = binding["mask_sha256"] if key == "mask" else binding[key]["sha256"]
+            self.assertEqual(digest, sha256((self.work / row[key]).read_bytes()).hexdigest())
+
+        if BASE is not None:
+            for path, digest in PINS.items():
+                data = (BASE / path).read_bytes()
+                self.assertEqual(sha256(data).hexdigest(), digest, path)
+                if path != CLI:
+                    self.assertEqual((ROOT / path).read_bytes(), data, path)
+                copy = self.work / "baseline" / path
+                copy.parent.mkdir(exist_ok=True, parents=True)
+                copy.write_bytes(data)
+        for name in ("plain", "paired"):
+            args = ("--manifest", name + ".json", "--output")
+            out = self.cli(tool, *args, name + "-new.json")
+            self.assertEqual(out, (self.work / (name + "-new.json")).read_bytes())
+            report = json.loads(out)
+            evidence = report["evidence"]
+            self.assertEqual((report["split"], evidence["held_out_verified"]), ("unverified", False))
+            self.assertEqual(evidence.get("camera_crop"), "matched_declarations" if name == "paired" else None)
+            self.assertEqual(evidence["aggregate"], dict(views=1, valid_pixels=224, valid_channels=672, ssim_windows=24))
+            self.assertAlmostEqual(report["metrics"]["psnr"], 20 * math.log10(255 / 2), places=10)
+            self.assertAlmostEqual(report["metrics"]["ssim"], .0001 / (.0001 + (2 / 255) ** 2), places=10)
+            receipt = dict(case=name, aggregate=evidence["aggregate"], metrics=report["metrics"],
+                           current_sha256=sha256(out).hexdigest(), baseline_status="not_run")
+            if BASE is not None:
+                old = self.cli(tool, *args, name + "-old.json", root=self.work / "baseline")
+                self.assertEqual(old, (self.work / (name + "-old.json")).read_bytes())
+                self.assertEqual(out, old)
+                receipt.update(rc26=RC26, baseline_status="byte_equal", rc26_sha256=sha256(old).hexdigest())
+            if __name__ == "__main__":
+                print(json.dumps(receipt, sort_keys=True))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rc26-root", type=Path, help="Compare normal JSON output against five pinned RC26 files")
+    options, remaining = parser.parse_known_args()
+    BASE = options.rc26_root
+    sys.path.insert(0, str(ROOT))
+    unittest.main(argv=[sys.argv[0], *remaining])

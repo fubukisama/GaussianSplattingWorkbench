@@ -179,6 +179,83 @@ class ImageQualityMeasurementTests(unittest.TestCase):
                           "mask_sha256": digest(row["mask"])}
         return row
 
+    def _run_manifest(self, draft, output, prepare=True, stdin=b""):
+        import json
+        import subprocess
+        import sys
+        source = self.root / "draft.json"
+        data = json.dumps(draft).encode()
+        source.write_bytes(data)
+        script = Path(__file__).resolve().parents[2] / "scripts" / "measure_image_quality.py"
+        command = [sys.executable, str(script), "--manifest", str(source), "--output", str(output)]
+        if prepare:
+            command.append("--prepare-manifest")
+        result = subprocess.run(command, input=stdin, capture_output=True, timeout=20,
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        self.assertEqual(source.read_bytes(), data)
+        return result
+
+    def test_prepare_explicit_manifest_round_trip_and_preserve_files(self):
+        from copy import deepcopy
+        import json
+        from native.worker.image_quality_measurement import measure_image_quality
+        original = self._paired_view()
+        view = deepcopy(original)
+        for role in ("reference", "render"):
+            del view["pairing"][role]["sha256"]
+        del view["pairing"]["mask_sha256"]
+        draft = {"version": 1, "settings": {"split_source": "synthetic control"}, "views": [view]}
+        expected = measure_image_quality(dict(draft, views=[original]), self.root)
+        output = self.root / "held_out" / "prepared.json"
+        output.parent.mkdir()
+        result = self._run_manifest(draft, output)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(output.read_bytes(), result.stdout)
+        prepared = json.loads(result.stdout)
+        self.assertEqual(prepared["views"][0]["pairing"], original["pairing"])
+        self.assertEqual(prepared["split"], "unverified")
+        self.assertFalse(expected["evidence"]["held_out_verified"])
+        self.assertEqual(measure_image_quality(prepared, output.parent), expected)
+        self.assertEqual(self._run_manifest(draft, output).returncode, 2)
+        self.assertEqual(output.read_bytes(), result.stdout)
+
+        del view["mask"]
+        draft["split"] = "training_fit"
+        result = self._run_manifest(draft, self.root / "training.json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        prepared = json.loads(result.stdout)
+        self.assertNotIn("mask_sha256", prepared["views"][0]["pairing"])
+        self.assertEqual(prepared["split"], "training_fit")
+        self.image("one.png", (2, 2, 2))
+        with self.assertRaisesRegex(ValueError, "render hash"):
+            measure_image_quality(prepared, self.root)
+
+    def test_prepare_refuses_false_or_incomplete_evidence_and_keeps_legacy_mode(self):
+        from copy import deepcopy
+        view = self._paired_view()
+        draft = {"version": 1, "views": [view]}
+        output = self.root / "pairs.json"
+        def rejects(candidate, reason, stdin=b"", code=2):
+            result = self._run_manifest(candidate, output, stdin=stdin)
+            self.assertEqual(result.returncode, code, result.stderr)
+            self.assertIn(reason, result.stderr)
+            self.assertFalse(result.stdout)
+            self.assertFalse(output.exists())
+        rejects(dict(draft, split="held_out"), b"held-out")
+        rejects(dict(draft, views=[view, view]), b"unique")
+        rejects(dict(draft, views=[dict(view, mask="missing.png")]), b"missing")
+        rejects(dict(draft, views=[dict(view, render=view["reference"])]), b"render hash")
+        del view["pairing"]["mask_sha256"]
+        rejects(draft, b"cancelled", b"cancel\n", 3)
+        bad = deepcopy(draft)
+        bad["views"][0]["pairing"]["render"]["crop_xywh"][0] += 1
+        rejects(bad, b"declarations differ")
+        del view["pairing"]["render"]
+        rejects(draft, b"both camera records")
+        del view["pairing"]
+        rejects(draft, b"unknown cameras")
+        self.assertEqual(self._run_manifest(draft, output, prepare=False).returncode, 0)
+
     def test_paired_declarations_reject_same_size_wrong_views_cameras_crops_and_assets(self):
         from copy import deepcopy
         from native.worker.image_quality_measurement import measure_image_quality

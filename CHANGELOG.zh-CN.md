@@ -19,6 +19,11 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-26
 
+- **[RC26 可选科研命令行工具](docs/RC26_RESEARCH_TOOLS.zh-CN.md)** 可离线核对坐标存储、视图配对、定尺度记录及[明示的 BIM 身份字段](docs/bim-identity/README.zh-CN.md)。桌面行为和默认计分不变。仅验证 Linux CPU 合成样本，未发布、未安装。
+- **[LAS / LAZ 存储网格预检](docs/LAS_COORDINATE_PRECISION.zh-CN.md)** 基于 `974605e4` 新增离线脚本，逐轴报告比例、偏移与头部范围，只给单位明确的轴换算毫米。仅用 Linux 合成数据验证，LAZ 只核头部，未解码或评价测量精度。导入、导出和默认值不变，未发布、未安装。
+- **[PLY 坐标存储预检](docs/PLY_COORDINATE_PRECISION.zh-CN.md)** 在 RC24 基础上新增可选离线脚本，按轴显示源坐标范围和二进制数值间距，可对照指定毫米间隔。ASCII 精度、单位冲突和未验证的转换保持未知。结果不保证测量精度。桌面默认值、拾取和数据不变。已用 Linux CPU 合成点云验证，未验 Windows、实体 GPU 或真实建筑。未发布、未安装。
+- **离线配对清单（基于 RC24 `82c7703e` 的候选）** 用 [`--prepare-manifest`](docs/TRAINING_QUALITY.md#prepare-an-advanced-manifest-offline) 补齐缺失摘要，核对双方相机声明并另存清单。保留已有摘要和默认行为。仅验证 Linux CPU 合成图，Windows、GPU 和训练未验。未发布，未安装。
+- **定尺度记录核对（基于 RC25 `c1ecc731`）** 可[离线核对保存的报告与观测表](docs/MEASUREMENT_RECORD_PREFLIGHT.zh-CN.md)，分开显示输入单位与拟合倍率。保留缺测值，证据不足时标为未知。仅以 Linux 合成数据验证，导出格式和默认值不变。独立候选，未发布、未安装。
 - **RC26 候选（基于 RC25 `c1ecc731`）** 关闭重建检查时停止未完成的辅助进程。取消 E57 和 PTX 导入后，进度框保持关闭。锁定编辑时，双击设置旋转中心优先取光标下的可见采样点。导航精度、裁剪、工程格式和默认值不变。
 - **关闭重建检查（基于 RC23 `7b8c9a8b` 的候选）** 关闭窗口或重新检查时，只停止当前检查的辅助进程。Qt 确认其退出后再释放进程对象，避免提前销毁警告。已有报告、保存方式和质量设置保持不变。已用合成输入在 Linux 离屏 Qt 核验。Windows 与硬件 GPU 待验，未发布、未安装。
 - **[取消扫描导入](docs/SCAN_IMPORT_RESPONSIVENESS.zh-CN.md)** 取消 E57 或 Cyclone PTX 导入后，清理临时扫描站文件时进度框不再重新弹出。同批拖入中已完整导入的文件仍保留。读取规则、精度、单位与工程格式不变。基于 RC23 `7b8c9a8b`，已在 Linux Qt 和 Mesa 使用合成扫描验证。未发布或安装。

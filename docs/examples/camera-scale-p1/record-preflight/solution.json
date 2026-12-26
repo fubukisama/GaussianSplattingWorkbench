@@ -1,0 +1,297 @@
+{
+  "canonical_request": {
+    "constraints": [
+      {
+        "effective_weight": 1.0,
+        "id": "C1",
+        "independent_of_fit": true,
+        "kind": "control",
+        "provenance": {
+          "measurement_id": "001",
+          "source": "合成点, synthetic / 合成点"
+        },
+        "reference_id": "ref-C1",
+        "reference_sigma_m": null,
+        "reference_unit": "mm",
+        "reference_xyz": [
+          200.0,
+          0.0,
+          30.0
+        ],
+        "reference_xyz_m": [
+          0.2,
+          0.0,
+          0.03
+        ],
+        "role": "check",
+        "source_xyz": [
+          0.0,
+          -2.0,
+          3.0
+        ],
+        "tolerance_m": 0.005,
+        "weight": 1.0
+      },
+      {
+        "effective_weight": 40000.0,
+        "id": "D1",
+        "kind": "distance",
+        "provenance": {
+          "measurement_id": "002",
+          "source": {
+            "method": "synthetic"
+          },
+          "uncertainty_notes": "synthetic, \"cm\""
+        },
+        "reference_distance": 200,
+        "reference_distance_m": 2.0,
+        "reference_id": "ref-D1",
+        "reference_sigma": 0.5,
+        "reference_sigma_m": 0.005,
+        "reference_unit": "cm",
+        "role": "fit",
+        "source_a": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "source_b": [
+          100.0,
+          0.0,
+          0.0
+        ],
+        "weight": 1.0
+      }
+    ],
+    "fit_tolerance_m": 0.0,
+    "input_data_identity": "8e613882a814c4fac96e7513f0b27ed45008191831e3aba1c5c10c19b7e8d4e5",
+    "input_frame": "source",
+    "mode": "scale_only",
+    "schema": "gsw.scale_constraints/1"
+  },
+  "canonical_request_sha256": "849ddaa74b66c0213b9cff639d67b9074161ffddeaaa26e4b8fda4835636620f",
+  "fit": {
+    "accepted": true,
+    "constraint_ids": [
+      "D1"
+    ],
+    "derived_pair_count": 0,
+    "derived_pairs": [],
+    "derived_pairs_correlated": false,
+    "fit_tolerance_m": 0.0,
+    "independent_observation_count": null,
+    "max_residual_m": 0.0,
+    "numerical_allowance_m": 2.842170943040401e-14,
+    "per_constraint": [
+      {
+        "accepted": true,
+        "effective_weight": 40000.0,
+        "id": "D1",
+        "kind": "distance",
+        "numerical_allowance_m": 2.842170943040401e-14,
+        "predicted_distance_m": 2.0,
+        "reference_distance_m": 2.0,
+        "residual_m": 0.0,
+        "role": "fit",
+        "signed_residual_m": 0.0,
+        "tolerance_m": 0.0
+      }
+    ],
+    "residual_semantics": "scalar_reference_distance_agreement_not_model_accuracy",
+    "scalar_observation_count": 1,
+    "source_constraint_count": 1,
+    "weighted_rmse_m": 0.0
+  },
+  "geometry_diagnostics": {
+    "fit_nontraining_camera_ids": [],
+    "images_added_to_training": false
+  },
+  "independent_checks": {
+    "constraint_ids": [
+      "C1"
+    ],
+    "declared_independent": true,
+    "derived_pair_count": 0,
+    "derived_pairs": [],
+    "derived_pairs_correlated": false,
+    "disjoint": true,
+    "independence_basis": "user_declared_disjoint_reference_observations_not_external_authentication",
+    "independent_observation_count": null,
+    "model_geometry_accuracy": "not_measured",
+    "per_constraint": [
+      {
+        "accepted": null,
+        "declared_independent": true,
+        "id": "C1",
+        "kind": "control",
+        "numerical_allowance_m": null,
+        "provenance": {
+          "measurement_id": "001",
+          "source": "合成点, synthetic / 合成点"
+        },
+        "residual_m": null,
+        "residual_semantics": "scale_only_requires_two_heldout_control_points",
+        "role": "check",
+        "status": "unverified",
+        "tolerance_m": 0.005
+      }
+    ],
+    "scope": "scale_and_reference_constraint_agreement",
+    "status": "unverified",
+    "warnings": [
+      {
+        "code": "scale_constraints_check_unverified",
+        "constraint_id": "C1"
+      }
+    ]
+  },
+  "input_data_identity": "8e613882a814c4fac96e7513f0b27ed45008191831e3aba1c5c10c19b7e8d4e5",
+  "model_geometry_accuracy": "not_measured",
+  "numeric_replay_policy": {
+    "input_request_roles_thresholds_weights_and_verdicts": "exact",
+    "relative_tolerance": 1.4210854715202004e-14,
+    "residual_floor": "recomputed_numerical_allowance_m",
+    "stored_solution_digest": "retained_without_rewriting",
+    "ulp_multiplier": 64
+  },
+  "reference_uncertainty": [
+    {
+      "effective_weight": 1.0,
+      "id": "C1",
+      "reference_sigma": null,
+      "reference_unit": "mm",
+      "requested_weight": 1.0,
+      "sigma_m": null,
+      "status": "unknown"
+    },
+    {
+      "effective_weight": 40000.0,
+      "id": "D1",
+      "reference_sigma": 0.5,
+      "reference_unit": "cm",
+      "requested_weight": 1.0,
+      "sigma_m": 0.005,
+      "status": "specified"
+    }
+  ],
+  "request": {
+    "constraints": [
+      {
+        "id": "C1",
+        "independent_of_fit": true,
+        "kind": "control",
+        "provenance": {
+          "measurement_id": "001",
+          "source": "合成点, synthetic / 合成点"
+        },
+        "reference_id": "ref-C1",
+        "reference_unit": "mm",
+        "reference_xyz": [
+          200,
+          0,
+          30
+        ],
+        "role": "check",
+        "source_xyz": [
+          0,
+          -2,
+          3
+        ],
+        "tolerance_m": 0.005
+      },
+      {
+        "id": "D1",
+        "kind": "distance",
+        "provenance": {
+          "measurement_id": "002",
+          "source": {
+            "method": "synthetic"
+          },
+          "uncertainty_notes": "synthetic, \"cm\""
+        },
+        "reference_distance": 200,
+        "reference_id": "ref-D1",
+        "reference_sigma": 0.5,
+        "reference_unit": "cm",
+        "role": "fit",
+        "source_a": [
+          0,
+          0,
+          0
+        ],
+        "source_b": [
+          100,
+          0,
+          0
+        ]
+      }
+    ],
+    "fit_tolerance_m": 0.0,
+    "input_data_identity": "8e613882a814c4fac96e7513f0b27ed45008191831e3aba1c5c10c19b7e8d4e5",
+    "input_frame": "source",
+    "mode": "scale_only",
+    "schema": "gsw.scale_constraints/1"
+  },
+  "request_sha256": "2b30e1c019374407bcc036a38dc0eeb26b86802d96c832bb89787a4d5a447e26",
+  "schema": "gsw.scale_solution/1",
+  "scope": "scale_and_reference_constraint_agreement",
+  "solution_sha256": "581acf0bcd09ea4141e490dfb206528c64bad15795cf988442c57d40962d5764",
+  "solver": "gsw.weighted_scale_constraints",
+  "solver_version": 1,
+  "source_to_metric": {
+    "R": [
+      [
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "applied": false,
+    "evidence": [],
+    "input_frame": "source",
+    "inverse": {
+      "R": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "s": 50.0,
+      "t": [
+        -0.0,
+        -0.0,
+        -0.0
+      ]
+    },
+    "mode": "explicit",
+    "output_frame": "metric",
+    "s": 0.02,
+    "t": [
+      -0.0,
+      -0.0,
+      -0.0
+    ],
+    "version": 1
+  }
+}

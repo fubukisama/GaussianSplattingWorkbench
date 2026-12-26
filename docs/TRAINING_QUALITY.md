@@ -232,6 +232,57 @@ camera pose from pixels or certify a held-out split. Use `training_fit` for
 training images and `unverified` for unknown provenance. The same CPU path
 accepts paired images from 3DGS, 2DGS and other renderers.
 
+#### Prepare an advanced manifest offline
+
+Use a v1 draft with both independent camera records above. **Delete** the
+digest fields you want computed. Empty strings and placeholders count as
+supplied values and will fail validation. A missing split becomes
+`unverified`. Record the source of an explicit `training_fit` declaration
+in `settings.split_source` (a user note, never verified as proof). If either
+camera is unknown, omit all `pairing` fields and use ordinary measurement.
+
+This reproducible synthetic control uses the same known camera on purpose.
+Run the Python example from the repository root. It creates a new directory
+and stops if that directory already exists.
+
+```python
+import json
+from pathlib import Path
+from PIL import Image
+
+root = Path("pair-control")
+root.mkdir()
+Image.new("RGB", (16, 16), (40, 60, 80)).save(root / "one.png")
+Image.new("RGB", (16, 16), (42, 62, 82)).save(root / "out.png")
+mask = Image.new("L", (16, 16), 255)
+mask.paste(0, (0, 0, 16, 2))
+mask.save(root / "mask.png")
+camera = dict(view_id="sample", coordinate_frame="canonical", projection_model="PINHOLE",
+              pixel_coordinates="pixel_border", width=32, height=24, crop_xywh=[8, 4, 16, 16],
+              K=[[20,0,16],[0,20,12],[0,0,1]],
+              c2w_opencv=[[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]])
+view = dict(id="sample", reference="one.png", render="out.png", mask="mask.png",
+            pairing=dict(reference=camera, render=camera))
+draft = dict(version=1, settings=dict(split_source="synthetic control, no training log"), views=[view])
+(root / "draft.json").write_text(json.dumps(draft), encoding="utf-8")
+```
+
+```text
+python scripts/measure_image_quality.py --prepare-manifest --manifest pair-control/draft.json --output pair-control/pairs.json
+python scripts/measure_image_quality.py --manifest pair-control/pairs.json --output pair-control/report.json
+```
+
+Preparation reads each missing digest from the entire named file, then
+runs the full CPU evaluator before writing a new manifest. It never refreshes
+a supplied hash. Relative paths are rebased if the output directory changes.
+The second command rechecks the files and writes the report. Expect 224 valid
+pixels, 24 SSIM windows, PSNR about 42.1102 dB and `held_out_verified: false`.
+You can also open `pairs.json` with **Advanced: JSON Pair Manifest**.
+A newly computed hash binds the selected bytes. It cannot identify a wrongly
+chosen same-size image without prior evidence. Check each file and its own
+camera record at the source. Never copy an input camera to fill a missing
+renderer record.
+
 The comparison uses `viewset_id` for cameras and `resolution_id` for crop and
 dimensions. Changing a camera, crop, mask file or split, or comparing declared
 and undeclared pairs, yields `not_comparable`. Rendered pixels may differ.
