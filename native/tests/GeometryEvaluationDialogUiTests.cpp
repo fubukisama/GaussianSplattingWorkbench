@@ -344,6 +344,144 @@ int main(int argc, char **argv) {
         dialog->findChild<QProcess *>()->arguments().isEmpty(), "saved original report reopened without evaluation");
   check(gsw::AppLanguage::apply("zh_CN", false) && dialog->windowTitle() == chinese &&
         dialog->findChild<QLabel *>("geometryStatus")->text() == firstSummary, "all original facts retranslated in place");
+  auto *rerun = dialog->findChild<QPushButton *>("geometryReplay");
+  auto *replayNote = dialog->findChild<QLabel *>("geometryReplayNote");
+  auto *replayPath = dialog->findChild<QLineEdit *>("geometryReportPath");
+  auto *process = dialog->findChild<QProcess *>();
+  auto *replayStatus = dialog->findChild<QLabel *>("geometryStatus");
+  check(rerun && rerun->isEnabled() && replayNote && replayNote->text().contains("回看未核对原件"),
+        "reopening a complete report is view only until explicit file selection");
+  const auto legacy = root.filePath("legacy.json");
+  auto legacyData = QJsonDocument::fromJson(read(movedReport)).object();
+  auto legacyCandidate = legacyData["candidate"].toObject();
+  legacyCandidate.remove("sha256");
+  legacyData["candidate"] = legacyCandidate;
+  save(legacy, QJsonDocument(legacyData).toJson());
+  check(readSaved(legacy).contains("8 / 12") && !rerun->isEnabled() && replayNote->text().contains("身份未知") &&
+        process->arguments().isEmpty(), "legacy report without a hash remains readable and cannot verify the candidate");
+  check(gsw::AppLanguage::apply("ja_JP", false) && replayNote->text().contains("閲覧のみ") &&
+        gsw::AppLanguage::apply("en_US", false) && replayNote->text().contains("View only"),
+        "read-only notice follows language changes");
+  const auto movedMesh = root.filePath("moved.ply"), replayOut = root.filePath("recomputed");
+  const auto countRuns = [&] { return QDir(replayOut).entryList(QDir::Dirs | QDir::NoDotAndDotDot).size(); };
+  check(root.mkdir(replayOut) && readSaved(movedReport) == openingText && rerun->isEnabled(),
+        "moved report permits explicit replay with a different current request");
+  const auto pick = [&](const QStringList &paths) {
+    int index = 0;
+    std::function<void()> select;
+    select = [&] {
+      auto *picker = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
+      check(picker && index < paths.size(), "Qt replay file or destination picker");
+      const auto path = paths[index++];
+      if (path.isEmpty()) return picker->reject();
+      if (picker->fileMode() == QFileDialog::Directory) {
+        picker->setDirectory(path);
+      } else {
+        auto *edit = picker->findChild<QLineEdit *>("fileNameEdit");
+        check(edit && picker->windowTitle().contains(index == 1 ? "candidate" : "reference"),
+              "file picker explicitly names the input role");
+        edit->setFocus();
+        edit->setText(path);
+      }
+      if (index < paths.size())
+        QObject::connect(picker, &QDialog::accepted, dialog, [&] { QTimer::singleShot(100, dialog, select); });
+      QTimer::singleShot(200, picker, [picker] { QMetaObject::invokeMethod(picker, "accept"); });
+      QTimer::singleShot(5000, picker, [picker] { picker->reject(); });
+    };
+    check(rerun->isVisible() && rerun->isEnabled(), "replay action available");
+    QTimer::singleShot(100, dialog, select);
+    rerun->click();
+    check(index == paths.size(), "replay prompts completed");
+  };
+  const auto waitReplay = [&] {
+    check(until([&] { return rerun->isVisible() && process->state() == QProcess::NotRunning; }),
+          "replay returned to report view");
+  };
+  pick({movedMesh, QString()});
+  check(process->arguments().isEmpty() && replayStatus->text() == openingText && countRuns() == 0,
+        "cancelling the destination picker leaves the old report and launches nothing");
+  const auto other = root.filePath("opening.ply");
+  save(other, grid());
+  pick({other, replayOut});
+  waitReplay();
+  check(process->exitCode() == 2 && replayNote->text().contains("Candidate hash mismatch") &&
+        QDir::fromNativeSeparators(replayPath->text()) == movedReport && replayStatus->text() == openingText &&
+        countRuns() == 0, "different valid mesh under the old name cannot pass verification");
+  pick({movedMesh, replayOut});
+  dialog->findChild<QPushButton *>("geometryCancel")->click();
+  waitReplay();
+  check(process->exitCode() == 130 && replayNote->text().contains("original report") &&
+        replayStatus->text() == openingText && countRuns() == 0, "worker cancellation preserves the report without publishing");
+  const auto samples = digest(QDir(moved).filePath("distances.npz"));
+  QString lastPath;
+  for (int attempt = 1; attempt <= 2; ++attempt) {
+    pick({movedMesh, replayOut});
+    waitReplay();
+    const auto path = QDir::fromNativeSeparators(replayPath->text());
+    check(process->exitCode() == 0 && process->arguments().contains("--replay-report") &&
+          !process->arguments().contains("--config") && !process->arguments().contains("--mesh-search") &&
+          replayNote->text().contains("Inputs matched") && replayStatus->text() == openingText &&
+          path.startsWith(replayOut + "/") && path != lastPath && countRuns() == attempt &&
+          digest(QFileInfo(path).dir().filePath("distances.npz")) == samples,
+          "renamed mesh and analytic plane reproduce identical samples in a fresh folder");
+    lastPath = path;
+  }
+  const auto pointReport = QDir(pointsDir).filePath("report.json");
+  const auto pointText = readSaved(pointReport);
+  const auto renamed = root.filePath(QString::fromUtf8("参考 点.ply"));
+  const auto controlHash = digest(controlPoints);
+  check(QFile::rename(controlPoints, renamed) && pointText.contains("3 / 4") &&
+        !replayNote->text().contains("Inputs matched"), "verification state belongs only to the completed rerun");
+  const auto lastArgs = process->arguments();
+  pick({sourcePoints, QString()});
+  check(process->arguments() == lastArgs && replayStatus->text() == pointText && countRuns() == 2,
+        "unavailable reference can be left unresolved for read-only viewing");
+  save(controlPoints, QByteArray(header).replace("N", "4") + "0 0 1\n100 0 1\n0 100 1\n100 100 1\n");
+  pick({sourcePoints, controlPoints, replayOut});
+  waitReplay();
+  check(process->exitCode() == 2 && replayNote->text().contains("Reference hash mismatch") &&
+        replayStatus->text() == pointText && countRuns() == 2, "same-name different reference retains the original report");
+  pick({sourcePoints, renamed, replayOut});
+  waitReplay();
+  check(process->exitCode() == 0 && replayNote->text().contains("Inputs matched") &&
+        replayStatus->text() == pointText && countRuns() == 3 && digest(renamed) == controlHash &&
+        digest(movedMesh) == wallHash && digest(movedReport) == openingHash &&
+        digest(QFileInfo(replayPath->text()).dir().filePath("distances.npz")) == digest(QDir(pointsDir).filePath("distances.npz")),
+        "reselected independent reference restores identical main and diagnostic samples and preserves inputs");
+  // A moved depth manifest is readable even when the cloud it names is
+  // unavailable. The picker can still select it, so exercise the worker error.
+  const auto manifest = root.filePath("reference.json"), isolated = QDir(moved).filePath("reference.json");
+  const QJsonObject geometry{{"kind", "depth_point_cloud"}, {"path", QFileInfo(renamed).fileName()},
+      {"sha256", QString::fromLatin1(controlHash)}, {"point_count", 4}, {"frame", "b"}, {"unit", "cm"},
+      {"meters_per_unit", 0.01}, {"surface_semantics", "appearance_proxy_not_material_boundary"}};
+  save(manifest, QJsonDocument(QJsonObject{{"schema", "gsw.gs_geometry/1"}, {"geometry", geometry}}).toJson());
+  save(isolated, read(manifest));
+  auto requestData = QJsonDocument::fromJson(read(points)).object();
+  auto ref = requestData["reference"].toObject();
+  ref.remove("path");
+  ref.insert("manifest_path", QFileInfo(manifest).fileName());
+  requestData["reference"] = ref;
+  const auto productRequest = root.filePath("product-request.json");
+  save(productRequest, QJsonDocument(requestData).toJson());
+  dialog->findChild<QLineEdit *>("geometryRequest")->setText(productRequest);
+  dialog->findChild<QLineEdit *>("geometryOutputParent")->setText(replayOut);
+  auto *productRun = dialog->findChild<QPushButton *>("geometryRun");
+  productRun->click();
+  check(until([&] { return productRun->isEnabled() && process->state() == QProcess::NotRunning; }) &&
+        process->exitCode() == 0 && replayStatus->text() == pointText && countRuns() == 4,
+        "reference manifest produces the same synthetic control geometry");
+  const auto previousPath = replayPath->text();
+  pick({sourcePoints, isolated, replayOut});
+  waitReplay();
+  check(process->exitCode() == 2 && replayNote->text().contains("Cannot read the reference") &&
+        !replayNote->text().contains(root.path()) && replayPath->text() == previousPath &&
+        replayStatus->text() == pointText && countRuns() == 4,
+        "missing linked reference is explained without a path or fallback to the original location");
+  pick({sourcePoints, manifest, replayOut});
+  waitReplay();
+  check(process->exitCode() == 0 && replayNote->text().contains("Inputs matched") &&
+        replayStatus->text() == pointText && countRuns() == 5 && digest(renamed) == controlHash,
+        "selecting the original reference manifest with its cloud allows a fresh rerun");
   dialog->close();
   check(digest(old) == original && read(config) == json && digest(ply) == initialGrid &&
         read(sentinel) == "project sentinel" && comparison.contract() == contract &&

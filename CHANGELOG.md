@@ -22,6 +22,8 @@ separate claims.
 
 ## 2026-12-26
 
+- **Independent geometry rerun (candidate on `95e193f4`)** Open a saved report, reselect renamed or moved inputs by role and verify their full hashes before rerunning in a fresh folder. Reports missing the request or required hashes remain view-only. [Synthetic Linux Qt checks](docs/GEOMETRY_REPLAY_QA.zh-CN.md) only. Windows pending. Unreleased and uninstalled.
+
 - **Independent geometry evaluation (candidate based on RC19 `4703c9b1`)** New and reopened summaries show thresholds, units, directional RMSE, sampling details and input identifiers. Missing distances appear separately from finite distances above threshold. Basic summaries remain readable. Defaults and file formats are unchanged. [Synthetic Linux offscreen checks](docs/GEOMETRY_REPORT_QA.zh-CN.md) only. Windows pending. Unreleased and uninstalled.
 
 ## 2026-12-24

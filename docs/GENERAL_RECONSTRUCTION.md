@@ -295,12 +295,21 @@ $Reviewed = "<plan_sha256>"
 2. 每次打开窗口默认使用 NumPy，命令不附加检索参数。勾选“使用精确的 CPU BVH 三角面检索”才会传入 `--mesh-search bvh`。选择仅在这个窗口中保留，不写入工程或请求。预算与命令行一致。
 3. 点击“开始几何评价”。完成后在全新的 `geometry-<UUID>` 子目录保存 `report.json` 和 `distances.npz`。运行中点“取消评价”或关闭窗口会请求 Worker 取消，请等待最终状态。若已完成，以实际回执为准。
 4. 用“查看已有报告…”只读查看不超过 16 MiB 的 v1 报告。运行后与重新打开时均显示主结果的覆盖数 / 参考查询数、阈值与评价单位、双向距离类型、RMSE、有效数 / 查询数、缺测、请求数、随机种子、ROI 外数量及已指定的参考网格。文件型输入以 SHA-256 前 12 位区分候选和参考，主结果实际使用索引时给出提示。旧报告缺少详细字段时保留基本摘要。预览不读取 NPZ 或验证文件来源，不导入质量对照，也不更改门限。
+5. 要复算已打开的报告，点击“核对输入并复算…”。按候选、参考分别手动选择原始 PLY 或清单，再选择结果父目录。解析平面使用报告内定义。Worker 核对完整 SHA-256 后计算并新建结果子目录。原件不可用可取消并继续回看。缺少请求或完整哈希时保留只读回看，输入身份未知。
 
-参考 → 候选方向中，超过阈值的有限距离和缺测距离都计入未覆盖。RMSE 仅使用有限距离。无有效距离时显示不可用。移目录后报告保留历史路径，复算请保留原请求、输入和相对布局，另选新结果目录。参见[合成开口对照与重放说明](GEOMETRY_REPORT_QA.zh-CN.md)。
+参考 → 候选方向中，超过阈值的有限距离和缺测距离都计入未覆盖。RMSE 仅使用有限距离。无有效距离时显示不可用。复算使用报告内的请求和主结果记录的网格检索方式，忽略上方新评价设置。输入改名不影响字节身份。清单关联的 PLY 须保持原相对位置。相同几何以不同字节重新导出时，请另做新评价。参见[覆盖与缺测定义](GEOMETRY_REPORT_QA.zh-CN.md)和[搬移后的复算与限制](GEOMETRY_REPLAY_QA.zh-CN.md)。
 
-**English** — Saved summaries show the coverage threshold, evaluation units, directional RMSE and sample counts. Finite distances above threshold and missing distances are shown separately. Keep the original request, inputs and results folder together for replay.
+命令行示例使用两份已改名的 PLY。将变量指向实际文件和全新的结果目录。有解析平面的一侧无需输入参数。有清单的一侧应选择原清单。可另传 `--report-sha256` 核对打开时的报告字节。复算不接受 `--mesh-search` 覆盖。
 
-**日本語** — 保存したレポートの概要に被覆のしきい値、評価単位、双方向の RMSE とサンプル数を表示します。しきい値を超えた有限距離と欠測を区別します。再計算用に元のリクエスト、入力、結果フォルダーを一緒に保管してください。
+```powershell
+& $CpuPython -B native/worker/geometry_evaluation.py `
+  --replay-report $SavedReport --candidate-input $CandidatePly `
+  --reference-input $ReferencePly --output-directory $FreshDirectory
+```
+
+**English** — Saved summaries show the coverage threshold, evaluation units, directional RMSE and sample counts. Finite distances above threshold and missing distances are shown separately. After moving files, open the saved report and choose **Verify inputs and rerun…**. Select the original candidate and reference files and a results parent folder. Missing request or hashes leave the report view-only.
+
+**日本語** — 保存したレポートの概要に被覆のしきい値、評価単位、双方向の RMSE とサンプル数を表示します。しきい値を超えた有限距離と欠測を区別します。移動後はレポートを開き、**入力を照合して再計算…** から元の候補、参照ファイルと保存先の親フォルダーを選択します。リクエストや必須ハッシュがない場合は閲覧のみ可能です。
 
 需要索引时，在原命令上显式加 `--mesh-search bvh`，使用新输出目录。例如
 
