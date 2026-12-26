@@ -77,6 +77,25 @@ constexpr float kPi = 3.14159265358979323846F;
 constexpr int kLiveRefreshDelayMs = 1;
 constexpr int kProcessingRefreshIntervalMs = 33;
 
+QVector3D boundsCenter(const QVector<QVector3D> &corners) {
+  if (corners.isEmpty()) return {};
+  QVector3D low = corners.first(), high = low;
+  for (const auto &corner : corners) {
+    for (int axis = 0; axis < 3; ++axis) {
+      low[axis] = std::min(low[axis], corner[axis]);
+      high[axis] = std::max(high[axis], corner[axis]);
+    }
+  }
+  return (low + high) * 0.5F;
+}
+
+float displayedBoundsRadius(const QVector<QVector3D> &corners, const QVector3D &center) {
+  float radius = 0.0F;
+  for (const auto &corner : corners)
+    radius = std::max(radius, (corner - center).length());
+  return std::max(radius, 1.0e-4F);
+}
+
 bool meshPagingQaEnabled() {
   static const bool enabled = qEnvironmentVariableIntValue("GSW_MESH_PAGING_QA_DIAGNOSTICS") != 0;
   return enabled;
@@ -1248,6 +1267,7 @@ QString NativeViewport::sceneCoordinateSummary() const {
       ? QCoreApplication::translate("Workbench", "坐标信息加载中")
       : QCoreApplication::translate("Workbench", "坐标关系未确认");
   bool unknown = !reference.unitDeclared || reference.coordinateReferenceSystem.isEmpty();
+  bool unitConflict = reference.hasUnitConflict() || mScene->mSceneCoordinates.hasUnitConflict();
   bool verified = !displayedSceneStates().isEmpty();
   for (const auto &state : displayedSceneStates()) {
     const auto &source = state->mSceneCoordinates;
@@ -1255,12 +1275,14 @@ QString NativeViewport::sceneCoordinateSummary() const {
         ? QCoreApplication::translate("Workbench", "坐标信息加载中")
         : QCoreApplication::translate("Workbench", "坐标关系未确认");
     const bool sameCanonical=sceneDisplayMapping(source, reference).verifiedAlignment;
+    unitConflict |= source.hasUnitConflict();
     verified &= sameCanonical;
     if (!sameCanonical && !source.coordinateReferenceSystem.isEmpty() && !reference.coordinateReferenceSystem.isEmpty() &&
         source.coordinateReferenceSystem != reference.coordinateReferenceSystem)
       return QCoreApplication::translate("Workbench", "CRS 不同 · 需要配准或重投影");
     unknown |= !source.unitDeclared || source.coordinateReferenceSystem.isEmpty();
   }
+  if (unitConflict) return QCoreApplication::translate("Workbench", "单位声明冲突 · 请核对图层单位");
   if(verified)return QCoreApplication::translate("Workbench", "同源坐标链已验证 · 框架与单位已统一（不代表精度验证）");
   return unknown ? QCoreApplication::translate("Workbench", "坐标关系未确认") :
       QCoreApplication::translate("Workbench", "相同 CRS · 单位已统一（不代表精度验证）");
@@ -1279,8 +1301,17 @@ QString NativeViewport::sceneCoordinateDetail() const {
       reference.mSceneCoordinates.coordinateReferenceSystem.isEmpty();
   bool conflict = false;
   bool verified = true;
+  bool unitConflict = reference.mSceneCoordinates.hasUnitConflict() || mScene->mSceneCoordinates.hasUnitConflict();
   for (const auto &state : displayedSceneStates()) {
     const auto &source = state->mSceneCoordinates;
+    if (source.hasUnitConflict()) {
+      // The active and reference layers already appear above. Identify one
+      // affected background layer without growing the tooltip with the scene.
+      if (!unitConflict)
+        result += QLatin1Char('\n') + QFileInfo(state->mRequestedScenePath).fileName() +
+            QStringLiteral(" · ") + sceneLengthUnitDescription(source);
+      unitConflict = true;
+    }
     verified &= sceneDisplayMapping(source, reference.mSceneCoordinates).verifiedAlignment;
     unknown |= !source.unitDeclared || source.coordinateReferenceSystem.isEmpty();
     conflict |= !source.coordinateReferenceSystem.isEmpty() &&
@@ -1289,7 +1320,7 @@ QString NativeViewport::sceneCoordinateDetail() const {
   }
   if(!verified) result += QLatin1Char('\n') + QCoreApplication::translate("Workbench", "存在不同来源或未验证坐标链；仅换算长度单位，不自动配准原点或旋转。");
   if(!mScene->mSceneCoordinates.validationError.isEmpty())result += QLatin1Char('\n') + mScene->mSceneCoordinates.validationError;
-  if (verified) result += QLatin1Char('\n') + QCoreApplication::translate("Workbench", "同源坐标链已验证 · 框架与单位已统一（不代表精度验证）");
+  if (verified && !unitConflict) result += QLatin1Char('\n') + QCoreApplication::translate("Workbench", "同源坐标链已验证 · 框架与单位已统一（不代表精度验证）");
   result += QLatin1Char('\n') + QCoreApplication::translate("Workbench", "当前文件框架：%1；参考文件框架：%2。")
       .arg(mScene->mSceneCoordinates.provenance.value(QStringLiteral("coordinate_frame")).toString(QStringLiteral("-")),
           reference.mSceneCoordinates.provenance.value(QStringLiteral("coordinate_frame")).toString(QStringLiteral("-")));
@@ -3438,13 +3469,22 @@ void NativeViewport::resetCamera() {
   mObservationDragActive = false;
   mOrbitLens.reset();
   mViewSnapTimer->stop();
-  mTarget = transformedSceneCenter();
+  float radius;
+  if (mScene->visible) {
+    mTarget = transformedSceneCenter();
+    radius = transformedSceneRadius();
+  } else {
+    // The same exact corners determine both the center and the radius.
+    // Keep them only for this reset so later edits cannot leave stale bounds.
+    const auto corners = displayedBoundsCorners();
+    mTarget = boundsCenter(corners);
+    radius = displayedBoundsRadius(corners, mTarget);
+  }
   mYawDegrees = 42.0F;
   mPitchDegrees = 24.0F;
   mRollDegrees = 0.0F;
   mPerspectiveFovDegrees = 46.0F;
   mFocalAspectCorrection = 1.0F;
-  const float radius = transformedSceneRadius();
   mDistance = clampViewportDistance(
       std::max(radius * 2.8F, 0.1F), radius);
   mOrthographic = false;
@@ -5141,6 +5181,7 @@ void NativeViewport::refreshActiveSceneMetadata() {
     coordinates.metersPerCoordinate=result.first.metersPerCoordinate;coordinates.scaleStatus=result.first.scaleStatus;
     coordinates.sourceUnit=result.first.sourceUnit;coordinates.dataIdentity=result.first.dataIdentity;
     coordinates.provenance=result.first.provenance;coordinates.validationError=result.first.validationError;
+    coordinates.unitConflict = result.first.unitConflict;
     target->mCameraTrajectory=std::move(result.second);
     ++target->mPublishedCameraTrajectoryRevision;
     rebuildCameraGeometry();
@@ -5442,8 +5483,35 @@ void NativeViewport::startSceneLoad(const QString &scenePath, const bool continu
             }
             mScene->mSceneLoadMessage.clear();
             if (!mRenderingInactiveScene) {
-              if (!keepCamera) resetCamera();
-              else if (oldCoordinates.valid && data.coordinates.valid) {
+              if (!keepCamera) {
+                resetCamera();
+                // A hidden active layer can finish before the layers used to fit
+                // the view. Finish that initial fit once, only if still untouched.
+                const auto pending = [this] {
+                  return std::any_of(mSceneStates.cbegin(), mSceneStates.cend(),
+                      [](const auto &layer) { return layer->visible && layer->resourceLoading; });
+                };
+                if (!continuous && !mScene->visible && pending()) {
+                  auto done = std::make_shared<QMetaObject::Connection>();
+                  *done = connect(this, &NativeViewport::sceneCoordinateRelationshipChanged, this,
+                      [this, done, pending, weakScene, generation, epoch = mSelectionRequestEpoch,
+                       count = mSceneStates.size(), target = mTarget, distance = mDistance,
+                       angles = viewOrbitAngles(), fov = mPerspectiveFovDegrees] {
+                        const bool untouched = mScene == weakScene.lock() && !mScene->visible &&
+                            mSceneStates.size() == count && mAxisView == NavigationAxis::None &&
+                            mScene->mSceneGeneration == generation && mSelectionRequestEpoch == epoch &&
+                            !mProcessingActive && !mCameraViewActive && !mOrthographic && !mOrbitLens &&
+                            !mNavigationInteractionActive && !mObservationDragActive && !mModelDragActive &&
+                            !mViewSnapTimer->isActive() && mTarget == target && mDistance == distance &&
+                            viewOrbitAngles() == angles && mPerspectiveFovDegrees == fov;
+                        if (untouched && pending()) return;
+                        disconnect(*done);
+                        if (untouched && std::all_of(mSceneStates.cbegin(), mSceneStates.cend(),
+                                [this](const auto &layer) { return !layer->visible || collectionSourceReady(*layer); }))
+                          resetCamera();
+                      });
+                }
+              } else if (oldCoordinates.valid && data.coordinates.valid) {
                 mTarget = data.coordinates.localFromGlobal(oldCoordinates.globalFromLocal(oldTarget));
                 mDistance = oldDistance * static_cast<float>(data.coordinates.displayScale / oldCoordinates.displayScale);
               }
@@ -6198,14 +6266,7 @@ QVector3D NativeViewport::selectionPivot() const {
   if (mModelDragActive && mTransformDragBefore.size() > 1) return mGroupPreviewPivot;
   const auto corners = selectionBoundsCorners();
   if (corners.isEmpty()) return transformedSceneCenter();
-  QVector3D low = corners.first(), high = low;
-  for (const auto &corner : corners) {
-    for (int axis = 0; axis < 3; ++axis) {
-      low[axis] = std::min(low[axis], corner[axis]);
-      high[axis] = std::max(high[axis], corner[axis]);
-    }
-  }
-  return (low + high) * 0.5F;
+  return boundsCenter(corners);
 }
 
 void NativeViewport::applyGroupTransform(const QVector3D &translation,
@@ -8928,15 +8989,17 @@ QMatrix4x4 NativeViewport::navigationProjection() const {
       ? static_cast<float>(mScene->mSceneCoordinates.displayScale /
           (sourceToSceneUnitScale() * reference.displayScale)) : 1.0F;
   float nearPlane = std::max(0.001F * referenceLocalUnit, mDistance / 10000.0F);
-  const float modelDistance =
-      (transformedSceneCenter() - navigationEye()).length();
-  const float transformedRadius =
-      mScene->mSceneRadius *
-      std::max({std::abs(mScene->mModelScale.x()), std::abs(mScene->mModelScale.y()),
-                std::abs(mScene->mModelScale.z())});
-  float farPlane = mScene->visible
-      ? std::max(100.0F * referenceLocalUnit, modelDistance + transformedRadius * 12.0F)
-      : std::max(100.0F * referenceLocalUnit, mDistance * 2.0F);
+  const QVector3D eye = navigationEye();
+  float farPlane;
+  if (mScene->visible) {
+    const float modelDistance = (transformedSceneCenter() - eye).length();
+    const float transformedRadius = mScene->mSceneRadius *
+        std::max({std::abs(mScene->mModelScale.x()), std::abs(mScene->mModelScale.y()),
+                  std::abs(mScene->mModelScale.z())});
+    farPlane = std::max(100.0F * referenceLocalUnit, modelDistance + transformedRadius * 12.0F);
+  } else {
+    farPlane = std::max(100.0F * referenceLocalUnit, mDistance * 2.0F);
+  }
   for (const auto &state : displayedSceneStates()) {
     const auto mapping = sceneDisplayTransform(*state, *mScene);
     const float radius = state->mSceneRadius *
@@ -8944,7 +9007,7 @@ QMatrix4x4 NativeViewport::navigationProjection() const {
                   std::abs(state->mModelScale.z())}) *
         mapping.mapVector(QVector3D(1, 0, 0)).length();
     farPlane = std::max(farPlane, (mapping.map(state->mSceneCenter + state->mModelTranslation) -
-                                  navigationEye()).length() + radius * 12);
+                                  eye).length() + radius * 12);
   }
   if(mCameraViewActive&&mSourceCameraClipping) {
     const double near=(*mSourceCameraClipping)[0],far=(*mSourceCameraClipping)[1];
@@ -9120,31 +9183,19 @@ QVector<QVector3D> NativeViewport::displayedBoundsCorners() const {
 }
 
 QVector3D NativeViewport::transformedSceneCenter() const {
-  if (!mScene->visible) {
-    const auto corners = displayedBoundsCorners();
-    if (corners.isEmpty()) return {};
-    QVector3D low = corners.first(), high = low;
-    for (const auto &corner : corners) {
-      for (int axis = 0; axis < 3; ++axis) {
-        low[axis] = std::min(low[axis], corner[axis]);
-        high[axis] = std::max(high[axis], corner[axis]);
-      }
-    }
-    return (low + high) * 0.5F;
-  }
+  if (!mScene->visible) return boundsCenter(displayedBoundsCorners());
   if (mScene->retainedBounds)
     return modelMatrix().map(mScene->retainedBounds->center());
   return mScene->mSceneCenter + mScene->mModelTranslation;
 }
 
 float NativeViewport::transformedSceneRadius() const {
+  if (!mScene->visible) {
+    const auto corners = displayedBoundsCorners();
+    return displayedBoundsRadius(corners, boundsCenter(corners));
+  }
   const QVector3D center = transformedSceneCenter();
   float radius = 0.0F;
-  if (!mScene->visible) {
-    for (const auto &corner : displayedBoundsCorners())
-      radius = std::max(radius, (corner - center).length());
-    return std::max(radius, 1.0e-4F);
-  }
   for (const QVector3D &corner : transformedModelBoundsCorners()) {
     radius = std::max(radius, (corner - center).length());
   }

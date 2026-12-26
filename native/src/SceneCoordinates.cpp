@@ -810,6 +810,7 @@ SceneCoordinateTracker::SceneCoordinateTracker(
   mInfo.dataIdentity = metadata.dataIdentity;
   mInfo.provenance = metadata.provenance;
   mInfo.validationError = metadata.validationError;
+  mInfo.unitConflict = metadata.unitConflict;
 }
 
 bool SceneCoordinateTracker::observeAndMap(const double x, const double y,
@@ -842,6 +843,30 @@ bool SceneCoordinateTracker::observeAndMap(const double x, const double y,
          std::isfinite(localPosition.z());
 }
 
+// For warnings only, skip nested WKT lengths such as an ellipsoid's radius.
+// Leave the existing .prj fallback unchanged when PLY supplies no unit.
+static SceneLengthUnit outerProjectionUnit(const QString &projection,
+                                           const QRegularExpression &expression) {
+  auto matches = expression.globalMatch(projection);
+  int depth = 0;
+  bool quoted = false;
+  qsizetype cursor = 0;
+  while (matches.hasNext()) {
+    const auto match = matches.next();
+    for (; cursor < match.capturedStart(); ++cursor) {
+      const auto c = projection.at(cursor);
+      if (c == QLatin1Char('"')) quoted = !quoted;
+      if (quoted) continue;
+      if (c == QLatin1Char('[')) ++depth;
+      if (c == QLatin1Char(']')) --depth;
+    }
+    if (!quoted && (depth == 1 || cursor == 0) &&
+        (cursor == 0 || !projection.at(cursor - 1).isLetterOrNumber()))
+      return unitFromKey(match.captured(1));
+  }
+  return SceneLengthUnit::Unknown;
+}
+
 SceneCoordinateMetadata parsePlyCoordinateMetadata(
     const QStringList &headerMetadata, const QString &sourcePath,
     const bool sourceUsesFloat64) {
@@ -858,11 +883,19 @@ SceneCoordinateMetadata parsePlyCoordinateMetadata(
       QStringLiteral(R"((?:^|\b)(?:crs|coordinate[_ ]?system)\s*[:=]\s*(.+)$)"),
       QRegularExpression::CaseInsensitiveOption);
 
+  QStringList plyUnits;
   for (const QString &line : headerMetadata) {
-    const QRegularExpressionMatch unitMatch = unitExpression.match(line);
-    if (!result.unitDeclared && unitMatch.hasMatch()) {
-      result.unit = unitFromKey(unitMatch.captured(1));
-      result.unitDeclared = result.unit != SceneLengthUnit::Unknown;
+    const QRegularExpressionMatch unitMatch = unitExpression.match(line.trimmed());
+    // Preserve the first recognized unit. Later free-form notes can mention
+    // other units, so count only declarations starting at the metadata key.
+    if (unitMatch.hasMatch() && (!result.unitDeclared || unitMatch.capturedStart() == 0)) {
+      const auto unit = unitFromKey(unitMatch.captured(1));
+      if (!result.unitDeclared) {
+        result.unit = unit;
+        result.unitDeclared = unit != SceneLengthUnit::Unknown;
+      }
+      const auto symbol = sceneLengthUnitSymbol(unit);
+      if (unit != SceneLengthUnit::Unknown && !plyUnits.contains(symbol)) plyUnits.append(symbol);
     }
     if (result.coordinateReferenceSystem.isEmpty()) {
       const QRegularExpressionMatch epsgMatch = epsgExpression.match(line);
@@ -878,6 +911,7 @@ SceneCoordinateMetadata parsePlyCoordinateMetadata(
     }
   }
 
+  if (plyUnits.size() > 1) result.unitConflict.plyUnits = plyUnits;
   // A worker-verified header can be queried without consulting unrelated
   // .prj or .camera-scale.json files in the current working directory.
   if (sourcePath.isEmpty()) return result;
@@ -891,11 +925,15 @@ SceneCoordinateMetadata parsePlyCoordinateMetadata(
       result.coordinateReferenceSystem =
           projection;
     }
-    if (!result.unitDeclared) {
-      static const QRegularExpression projectionUnitExpression(
-          QStringLiteral(
-              R"regex((?:LENGTHUNIT|UNIT)\s*\[\s*"(millimet(?:er|re)s?|centimet(?:er|re)s?|met(?:er|re)s?)")regex"),
-          QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression projectionUnitExpression(
+        QStringLiteral(
+            R"regex((?:LENGTHUNIT|UNIT)\s*\[\s*"(millimet(?:er|re)s?|centimet(?:er|re)s?|met(?:er|re)s?)")regex"),
+        QRegularExpression::CaseInsensitiveOption);
+    if (result.unitDeclared) {
+      const auto prj = outerProjectionUnit(projection, projectionUnitExpression);
+      if (prj != SceneLengthUnit::Unknown && (prj != result.unit || plyUnits.size() > 1))
+        result.unitConflict = {plyUnits, sceneLengthUnitSymbol(prj)};
+    } else {
       const QRegularExpressionMatch unitMatch =
           projectionUnitExpression.match(projection);
       if (unitMatch.hasMatch()) {
@@ -986,6 +1024,22 @@ bool SceneDisplayMapping::rawFrameIsIdentity() const {
     if (!std::isfinite(mLinear[i]) || std::abs(mLinear[i] - (i%4==0 ? 1.0 : 0.0)) > 1e-12) return false;
   return true;
 }
+
+static bool isScaleUnitError(const QString &code) {
+  return code == QStringLiteral("camera_scale_conflicting_units") ||
+      code == QStringLiteral("camera_scale_conflicting_source_scale") ||
+      code == QStringLiteral("model_scale_conflicting_output_units");
+}
+
+bool SceneCoordinateInfo::hasUnitConflict() const {
+  return !unitConflict.plyUnits.isEmpty() || isScaleUnitError(validationError);
+}
+
+QString sceneUnitValidationHint(const QString &error) {
+  if (!isScaleUnitError(error)) return {};
+  return QCoreApplication::translate("Workbench", "尺度单位冲突。请核对 PLY、.prj 和 .camera-scale.json 中的单位与变换。");
+}
+
 QString sceneLengthUnitDescription(const SceneCoordinateInfo &coordinates) {
   const auto base=[&]() -> QString {
   if (coordinates.metersPerCoordinate && sceneMetresPerCoordinate(coordinates)) {
@@ -1003,6 +1057,15 @@ QString sceneLengthUnitDescription(const SceneCoordinateInfo &coordinates) {
   return sceneLengthUnitSymbol(coordinates.unit);
   };
   QString result=base();
+  if (isScaleUnitError(coordinates.validationError)) {
+    result = sceneUnitValidationHint(coordinates.validationError) + QLatin1Char('\n') + result;
+  } else if (!coordinates.unitConflict.plyUnits.isEmpty()) {
+    const auto &conflict = coordinates.unitConflict;
+    QString sources = QStringLiteral("PLY ") + conflict.plyUnits.join(QStringLiteral(" / "));
+    if (!conflict.prjUnit.isEmpty()) sources += QStringLiteral(" · .prj ") + conflict.prjUnit;
+    result = QCoreApplication::translate("Workbench", "单位冲突（%1）\n当前使用 %2")
+        .arg(sources, result);
+  }
   const auto edit=coordinates.provenance.value(QStringLiteral("canonical_scene_transform")).toObject();
   if(validSimilarity(edit)&&!similaritiesClose(displaySimilarity(edit),DisplaySimilarity{}))
     result+=QLatin1Char('\n')+QCoreApplication::translate("Workbench", "已应用用户场景编辑（尺度倍率 %1）；原尺度证据仅适用于未编辑的训练合同，不代表编辑后模型的独立精度。")
@@ -1176,6 +1239,19 @@ bool writeSceneCoordinateReport(
     error = QCoreApplication::translate("Workbench", "无法创建坐标报告：%1").arg(file.errorString());
   }
 
+  // Keep the optional notice out of cache keys, verified provenance and
+  // geometry export. Cold and paged loads both read the current declarations.
+  QJsonObject conflict;
+  if (coordinates.hasUnitConflict()) {
+    const auto &notice = coordinates.unitConflict;
+    if (!notice.plyUnits.isEmpty())
+      conflict.insert(QStringLiteral("plyUnits"), QJsonArray::fromStringList(notice.plyUnits));
+    if (!notice.prjUnit.isEmpty()) conflict.insert(QStringLiteral("prjUnit"), notice.prjUnit);
+    if (isScaleUnitError(coordinates.validationError))
+      conflict.insert(QStringLiteral("validationError"), coordinates.validationError);
+    else
+      conflict.insert(QStringLiteral("retainedUnit"), sceneLengthUnitSymbol(coordinates.unit));
+  }
   const SceneCoordinate3D center = coordinates.globalCenter();
   const SceneCoordinate3D size = coordinates.globalSize();
   const bool csv = QFileInfo(destinationPath).suffix().compare(
@@ -1225,9 +1301,13 @@ bool writeSceneCoordinateReport(
       stream << "provenance_json,,,," << csvEscape(QString::fromUtf8(
           QJsonDocument(coordinates.provenance).toJson(QJsonDocument::Compact))) << ",\n";
     }
+    if (!conflict.isEmpty())
+      stream << "unit_conflict_json,,,," << csvEscape(QString::fromUtf8(
+          QJsonDocument(conflict).toJson(QJsonDocument::Compact))) << ",\n";
     stream.flush();
   } else if (error.isEmpty()) {
     QJsonObject root;
+    if (!conflict.isEmpty()) root.insert(QStringLiteral("unitConflict"), conflict);
     root.insert(QStringLiteral("schemaVersion"), 1);
     root.insert(QStringLiteral("sourcePath"),
                 QDir::toNativeSeparators(sourcePath));
