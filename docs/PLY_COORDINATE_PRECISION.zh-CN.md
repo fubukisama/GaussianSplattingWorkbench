@@ -4,6 +4,8 @@
 
 ## 使用
 
+如需核对 LAS / LAZ 头部的整数网格，请用[单独的只读预检工具](LAS_COORDINATE_PRECISION.zh-CN.md)。
+
 在仓库根目录运行。沿用项目 CPU 检查环境中的 NumPy 和 plyfile，依赖版本见 [requirements-native-checks.txt](../scripts/requirements-native-checks.txt)。无需打开工作台。
 
 ```sh

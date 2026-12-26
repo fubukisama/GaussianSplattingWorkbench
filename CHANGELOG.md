@@ -22,6 +22,7 @@ separate claims.
 
 ## 2026-12-26
 
+- **[LAS and LAZ grid check](docs/LAS_COORDINATE_PRECISION.zh-CN.md)** A standalone script based on `974605e4` reports scales, offsets and declared bounds per axis. Millimetres require explicit units. Linux synthetic headers only, no LAZ decoding or accuracy assessment. Imports, exports and defaults stay unchanged. No release or installation.
 - **[PLY coordinate preflight](docs/PLY_COORDINATE_PRECISION.zh-CN.md)** An optional offline script based on RC24 reports XYZ ranges and binary spacing per axis, with an optional comparison in millimetres. ASCII precision, conflicting units and unverified conversions remain unknown. This check cannot certify accuracy. Desktop defaults, picking and data are unchanged. Tested on synthetic Linux CPU inputs. Windows, hardware GPUs and field data remain untested. No release or installation.
 - **RC24 candidate (RC23 `7b8c9a8b`, geometry `b33d4067`, image quality `e9340969`)** In Quality Comparison, check a saved geometry evaluation before rerunning it with relocated files. Review image pairs again after changing a folder. The scoring rules and original reports are preserved.
 - **Independent geometry rerun (candidate on `95e193f4`)** Open a saved report, reselect renamed or moved inputs by role and verify their full hashes before rerunning in a fresh folder. Reports missing the request or required hashes remain view-only. [Synthetic Linux Qt checks](docs/GEOMETRY_REPLAY_QA.zh-CN.md) only. Windows pending. Unreleased and uninstalled.
