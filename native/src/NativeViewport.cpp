@@ -8652,8 +8652,9 @@ bool NativeViewport::setSourceCameraView(const qsizetype index) {
   mViewSnapTimer->stop();
   mRollDegrees = 0.0F;
   const QVector3D cameraOffset = -forward;
-  mPitchDegrees =
-      std::asin(std::clamp(cameraOffset.z(), -1.0F, 1.0F)) * 180.0F / kPi;
+  // Near vertical, float Z can round to +/-1 while XY still carries the tilt.
+  mPitchDegrees = std::atan2(cameraOffset.z(),
+                             std::hypot(cameraOffset.x(), cameraOffset.y())) * 180.0F / kPi;
   mYawDegrees = std::atan2(cameraOffset.x(), cameraOffset.y()) * 180.0F / kPi;
   const QVector3D baseUp = orbitFrame(viewOrbitAngles()).upDirection;
   mRollDegrees = std::atan2(QVector3D::dotProduct(cameraOffset,

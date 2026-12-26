@@ -98,6 +98,39 @@ auto navigationState(const NativeViewport &view) {
                     view.orthographicProjection()};
 }
 
+// A unit direction can round to +/-1 on Z while X or Y still encodes tilt.
+// Exercise the same navigation path as Go to camera, including both poles.
+bool nearVerticalReviewCamera() {
+  NativeViewport view;
+  constexpr double s = .0002;
+  for (const double sign : {-1., 1.}) {
+    const double c = sign * std::sqrt(1. - s * s);
+    const QJsonObject pose{
+        {"width",800}, {"height",600},
+        {"K",QJsonArray{QJsonArray{1050,0,391.25}, QJsonArray{0,985,305.75}, QJsonArray{0,0,1}}},
+        {"c2w_opencv",QJsonArray{QJsonArray{1,0,0,.25}, QJsonArray{0,c,-s,-.5},
+                                  QJsonArray{0,s,c,3}, QJsonArray{0,0,0,1}}}};
+    const QJsonObject report{
+        {"schema","gsw.reconstruction_review/1"}, {"ready",true}, {"frame","source"},
+        {"identity",QString(64,QLatin1Char('a'))}, {"points",QJsonArray{QJsonArray{0,0,0}}},
+        {"rows",QJsonArray{QJsonObject{{"id","tilted"}, {"pose",pose}}}}};
+    if (!view.setReconstructionReviewData(report)) return false;
+    const auto before = navigationState(view);
+    if (!view.setReviewCameraView(QStringLiteral("tilted"))) return false;
+    const auto frame = orbitFrame(view.viewOrbitAngles());
+    const auto eye = view.viewTarget() + frame.cameraOffsetDirection * view.viewDistance();
+    const auto expected = view.sceneCoordinates().localFromGlobal({.25,-.5,3});
+    const QVector3D forward(0, float(-s), float(c));
+    const QVector3D imageDown(0, float(c), float(s));
+    if (!((frame.cameraOffsetDirection + forward).length() <= 1.e-6F &&
+          (frame.upDirection + imageDown).length() <= 1.e-6F &&
+          (eye - expected).length() <= 1.e-5F)) return false;
+    view.restoreSourceCameraView();
+    if (navigationState(view) != before) return false;
+  }
+  return true;
+}
+
 QRect photoInkBounds(const QImage &image, const QColor &ink) {
   QRect bounds;
   for (int y = 2; y < image.height() - 2; y += 4) {
@@ -1821,6 +1854,7 @@ bool runReconstructionReviewSmokeTest(const QString &python,const QString &backe
   if (!diagnosticFrames.isEmpty()) return diagnosticReviewSmoke(python,backend,diagnosticFrames);
   const auto fixtureRoot=qEnvironmentVariable("GSW_RECONSTRUCTION_REVIEW_ROOT",QDir(backend).filePath(QStringLiteral(".tmp/reconstruction-review-fixtures")));
   if(!QDir().mkpath(fixtureRoot))return false;
+  if (!check(nearVerticalReviewCamera(), "near-vertical camera keeps tilt, image up and optical center at both poles")) return false;
   if (!timedReview("camera-cards", [&] { return cameraCardScaleWitness(fixtureRoot); })) return false;
   if (!timedReview("dense-overview", [&] { return denseCameraOverviewWitness(fixtureRoot); })) return false;
   const auto layoutEvidence = qEnvironmentVariable("GSW_REVIEW_LAYOUT_EVIDENCE");
