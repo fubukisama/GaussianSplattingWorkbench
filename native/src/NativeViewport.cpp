@@ -1248,6 +1248,7 @@ QString NativeViewport::sceneCoordinateSummary() const {
       ? QCoreApplication::translate("Workbench", "坐标信息加载中")
       : QCoreApplication::translate("Workbench", "坐标关系未确认");
   bool unknown = !reference.unitDeclared || reference.coordinateReferenceSystem.isEmpty();
+  bool unitConflict = reference.hasUnitConflict() || mScene->mSceneCoordinates.hasUnitConflict();
   bool verified = !displayedSceneStates().isEmpty();
   for (const auto &state : displayedSceneStates()) {
     const auto &source = state->mSceneCoordinates;
@@ -1255,12 +1256,14 @@ QString NativeViewport::sceneCoordinateSummary() const {
         ? QCoreApplication::translate("Workbench", "坐标信息加载中")
         : QCoreApplication::translate("Workbench", "坐标关系未确认");
     const bool sameCanonical=sceneDisplayMapping(source, reference).verifiedAlignment;
+    unitConflict |= source.hasUnitConflict();
     verified &= sameCanonical;
     if (!sameCanonical && !source.coordinateReferenceSystem.isEmpty() && !reference.coordinateReferenceSystem.isEmpty() &&
         source.coordinateReferenceSystem != reference.coordinateReferenceSystem)
       return QCoreApplication::translate("Workbench", "CRS 不同 · 需要配准或重投影");
     unknown |= !source.unitDeclared || source.coordinateReferenceSystem.isEmpty();
   }
+  if (unitConflict) return QCoreApplication::translate("Workbench", "单位声明冲突 · 请核对图层单位");
   if(verified)return QCoreApplication::translate("Workbench", "同源坐标链已验证 · 框架与单位已统一（不代表精度验证）");
   return unknown ? QCoreApplication::translate("Workbench", "坐标关系未确认") :
       QCoreApplication::translate("Workbench", "相同 CRS · 单位已统一（不代表精度验证）");
@@ -1279,8 +1282,17 @@ QString NativeViewport::sceneCoordinateDetail() const {
       reference.mSceneCoordinates.coordinateReferenceSystem.isEmpty();
   bool conflict = false;
   bool verified = true;
+  bool unitConflict = reference.mSceneCoordinates.hasUnitConflict() || mScene->mSceneCoordinates.hasUnitConflict();
   for (const auto &state : displayedSceneStates()) {
     const auto &source = state->mSceneCoordinates;
+    if (source.hasUnitConflict()) {
+      // The active and reference layers already appear above. Identify one
+      // affected background layer without growing the tooltip with the scene.
+      if (!unitConflict)
+        result += QLatin1Char('\n') + QFileInfo(state->mRequestedScenePath).fileName() +
+            QStringLiteral(" · ") + sceneLengthUnitDescription(source);
+      unitConflict = true;
+    }
     verified &= sceneDisplayMapping(source, reference.mSceneCoordinates).verifiedAlignment;
     unknown |= !source.unitDeclared || source.coordinateReferenceSystem.isEmpty();
     conflict |= !source.coordinateReferenceSystem.isEmpty() &&
@@ -1289,7 +1301,7 @@ QString NativeViewport::sceneCoordinateDetail() const {
   }
   if(!verified) result += QLatin1Char('\n') + QCoreApplication::translate("Workbench", "存在不同来源或未验证坐标链；仅换算长度单位，不自动配准原点或旋转。");
   if(!mScene->mSceneCoordinates.validationError.isEmpty())result += QLatin1Char('\n') + mScene->mSceneCoordinates.validationError;
-  if (verified) result += QLatin1Char('\n') + QCoreApplication::translate("Workbench", "同源坐标链已验证 · 框架与单位已统一（不代表精度验证）");
+  if (verified && !unitConflict) result += QLatin1Char('\n') + QCoreApplication::translate("Workbench", "同源坐标链已验证 · 框架与单位已统一（不代表精度验证）");
   result += QLatin1Char('\n') + QCoreApplication::translate("Workbench", "当前文件框架：%1；参考文件框架：%2。")
       .arg(mScene->mSceneCoordinates.provenance.value(QStringLiteral("coordinate_frame")).toString(QStringLiteral("-")),
           reference.mSceneCoordinates.provenance.value(QStringLiteral("coordinate_frame")).toString(QStringLiteral("-")));
@@ -5141,6 +5153,7 @@ void NativeViewport::refreshActiveSceneMetadata() {
     coordinates.metersPerCoordinate=result.first.metersPerCoordinate;coordinates.scaleStatus=result.first.scaleStatus;
     coordinates.sourceUnit=result.first.sourceUnit;coordinates.dataIdentity=result.first.dataIdentity;
     coordinates.provenance=result.first.provenance;coordinates.validationError=result.first.validationError;
+    coordinates.unitConflict = result.first.unitConflict;
     target->mCameraTrajectory=std::move(result.second);
     ++target->mPublishedCameraTrajectoryRevision;
     rebuildCameraGeometry();

@@ -56,6 +56,7 @@ void refreshCoordinateMetadata(SceneCoordinateInfo &coordinates,
   coordinates.sourceUnit = metadata.sourceUnit;
   coordinates.dataIdentity = metadata.dataIdentity;
   coordinates.provenance = metadata.provenance;
+  coordinates.unitConflict = metadata.unitConflict;
 }
 
 enum class PlyFormat {
@@ -2346,6 +2347,8 @@ PointCloudData PlyPointCloudLoader::load(const QString &filePath,
   if (!coordinateMetadata.validationError.isEmpty()) {
     result.error = QCoreApplication::translate("Workbench", "模型尺度元数据无效：%1")
         .arg(coordinateMetadata.validationError);
+    const auto hint = sceneUnitValidationHint(coordinateMetadata.validationError);
+    if (!hint.isEmpty()) result.error += QLatin1Char(' ') + hint;
     return result;
   }
 

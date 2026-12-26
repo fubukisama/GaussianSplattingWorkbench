@@ -22,6 +22,8 @@ separate claims.
 
 ## 2026-12-26
 
+- **[Layer unit conflicts](docs/UNIT_CONFLICT_CHECKS.md)** The inspector and coordinate reports now flag conflicting PLY or projection units and identify the unit in use. Existing precedence, scale validation and geometry are preserved. Verified against `9b170d2b` with synthetic Linux Qt projects. Windows and hardware GPU checks are pending. No release or installation.
+
 - **Scale observations CSV (RC19 `4703c9b1` follow-up)** For PLY files without a scale sidecar, the CSV now reads standalone unit declarations from both `obj_info` and `comment`. Conflicting declarations leave the unit unknown and the conversion factor blank. Existing control-point requests, fitted scales and project formats are unchanged. Tested on synthetic data with Qt offscreen on Linux. Windows verification is pending. No release or installation.
 
 ## 2026-12-24

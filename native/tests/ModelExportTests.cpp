@@ -93,6 +93,8 @@ private slots:
   void sceneUnitGlbUsesPhysicalMetresOnce();
   void sceneUnitsCoverMeshFormatsAndMetadata();
   void sceneUnitConversionBakesGaussianPlyAndKeepsSpzSourceProtection();
+  void reportsConflictingPlyUnitsWithoutRescaling();
+  void refreshesProjectionUnitNoticeOnPagedLoads();
   void preservesProjectionSidecarMetadataInSourcePly();
   void scenePlyDoesNotPublishSourceCrs();
   void protectsExistingProjectionSidecars();
@@ -1246,6 +1248,57 @@ void ModelExportTests::sceneUnitConversionBakesGaussianPlyAndKeepsSpzSourceProte
     QVERIFY(!exportModelFile(o).success);
     QCOMPARE(read(o.destinationPath), QByteArray("existing data"));
   }
+}
+
+void ModelExportTests::reportsConflictingPlyUnitsWithoutRescaling() {
+  QTemporaryDir dir;
+  const auto path = dir.filePath("source.ply");
+  auto original = pointPly();
+  original.replace("comment units cm\n", "obj_info units m\ncomment units cm\n");
+  QVERIFY(save(path, original));
+  const auto source = PlyPointCloudLoader::load(path);
+  QVERIFY2(source.isValid(), qPrintable(source.error));
+  const auto &info = source.coordinates;
+  QCOMPARE(info.unit, SceneLengthUnit::Metres);
+  QCOMPARE(sceneMetresPerCoordinate(info).value_or(0.), 1.);
+  QCOMPARE(info.globalMinimum.x, 1000000.125);
+  QVERIFY(info.provenance.isEmpty() && info.validationError.isEmpty());
+  QVERIFY(sceneLengthUnitDescription(info).contains("PLY m / cm"));
+  const auto json = dir.filePath("units.json");
+  const auto csv = dir.filePath("units.csv");
+  QVERIFY(writeSceneCoordinateReport(json, path, info, 0., "modelBase"));
+  QVERIFY(writeSceneCoordinateReport(csv, path, info, 0., "modelBase"));
+  const auto report = QJsonDocument::fromJson(read(json)).object();
+  const auto conflict = report.value("unitConflict").toObject();
+  QCOMPARE(conflict.value("plyUnits").toArray(), QJsonArray({"m", "cm"}));
+  QCOMPARE(conflict.value("retainedUnit").toString(), QStringLiteral("m"));
+  QVERIFY(read(csv).contains("unit_conflict_json,,,,"));
+  QCOMPARE(read(path), original);
+}
+
+void ModelExportTests::refreshesProjectionUnitNoticeOnPagedLoads() {
+  QTemporaryDir dir;
+  const auto path = dir.filePath("source.ply");
+  const auto prj = dir.filePath("source.prj");
+  QVERIFY(save(path, pointPly()));
+  const auto load = [&] { return PlyPointCloudLoader::load(path, 4, 2); };
+  const auto first = load();
+  QVERIFY2(first.isValid() && first.pointCache.isValid(), qPrintable(first.error));
+  QCOMPARE(sceneLengthUnitDescription(first.coordinates), QStringLiteral("cm"));
+  QVERIFY(save(prj, "LOCAL_CS[\"Bench\",UNIT[\"metre\",1]]"));
+  const auto mixed = load();
+  QVERIFY(mixed.isValid() && mixed.pointCache.isValid());
+  QCOMPARE(sceneMetresPerCoordinate(mixed.coordinates).value_or(0.), .01);
+  QCOMPARE(mixed.coordinates.globalMinimum.x, first.coordinates.globalMinimum.x);
+  QVERIFY(sceneLengthUnitDescription(mixed.coordinates).contains(".prj m"));
+  QVERIFY(save(prj, "LOCAL_CS[\"Bench\",UNIT[\"centimetre\",0.01]]"));
+  QCOMPARE(sceneLengthUnitDescription(load().coordinates), QStringLiteral("cm"));
+  const auto report = dir.filePath("unchanged.json");
+  QVERIFY(writeSceneCoordinateReport(report, path, load().coordinates, 0., "modelBase"));
+  QVERIFY(!QJsonDocument::fromJson(read(report)).object().contains("unitConflict"));
+  const auto aliases = parsePlyCoordinateMetadata({"units cm", "unit: centimetres", "old drawing units m"}, {}, true);
+  QCOMPARE(sceneLengthUnitDescription(SceneCoordinateTracker(aliases).info()), QStringLiteral("cm"));
+  QCOMPARE(read(path), pointPly());
 }
 
 void ModelExportTests::preservesProjectionSidecarMetadataInSourcePly() {
