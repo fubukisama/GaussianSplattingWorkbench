@@ -1,0 +1,447 @@
+{
+  "source": {
+    "commit": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+    "tree": "f174a35d047768472ec3904de62644315e132967",
+    "checkout_clean_after_tests": true
+  },
+  "build": {
+    "start": "2026-12-26T09:49:00Z",
+    "end": "2026-12-26T09:53:16Z",
+    "configure_seconds": 1.882,
+    "build_seconds": 255.814,
+    "config": "Release",
+    "flags": "-O0 -DNDEBUG",
+    "build_testing": true,
+    "parallel": 4,
+    "app_bytes": 30270360,
+    "sha256": "77b8f9ba4ef9f787174548a363124bd506dff9f35793816351f0e511690fa98c",
+    "warning_counts": {
+      "-Wmissing-field-initializers": 193,
+      "-Wmisleading-indentation": 38,
+      "-Wunused-function": 6,
+      "-Wdeprecated-declarations": 2,
+      "-Wrange-loop-construct": 2,
+      "-Wunused-parameter": 2,
+      "-Wunused-but-set-variable": 1,
+      "-Wsign-compare": 1,
+      "-Wunused-variable": 1,
+      "-Wunused-result": 1
+    },
+    "compile_errors": 0
+  },
+  "native": {
+    "core_pass_seconds": {
+      "native_geometry_product": 0.01,
+      "native_model_scale_coordinates": 0.25,
+      "e57_station_fields": 0.03,
+      "ptx_cyclone_scans": 0.07,
+      "text_point_fields": 0.04,
+      "generation_history": 0.4,
+      "native_scene_display_mapping": 0.01,
+      "scale_constraint_coordinate_report": 0.03
+    },
+    "scan_pass_seconds": {
+      "e57_station_fields": 0.04,
+      "las_point_exchange": 0.49,
+      "ptx_cyclone_scans": 0.05,
+      "text_point_fields": 0.04
+    },
+    "unique_passed": 9,
+    "exchange_readbacks": 25,
+    "generation_history_qt_totals_including_setup_teardown": 34,
+    "scale_report_qt_totals_including_setup_teardown": 5,
+    "scale_checks": 37,
+    "export_checks_passed": [
+      "reportsConflictingPlyUnitsWithoutRescaling",
+      "refreshesProjectionUnitNoticeOnPagedLoads",
+      "exportsSceneUnitsAndPreservesSourceCoordinates",
+      "sceneUnitsCoverMeshFormatsAndMetadata",
+      "exportsCoordinatesAndBakesDoublePrecisionTransform",
+      "arbitraryCameraScaleDoesNotInventMetres",
+      "unknownScaleCannotBeExportedAsImplicitMetreGlb"
+    ]
+  },
+  "original_ui": {
+    "suite": "core",
+    "revision": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+    "tree": "f174a35d047768472ec3904de62644315e132967",
+    "executable_sha256": "77b8f9ba4ef9f787174548a363124bd506dff9f35793816351f0e511690fa98c",
+    "cases": [
+      {
+        "name": "window",
+        "exit": 0,
+        "seconds": 3.482
+      },
+      {
+        "name": "history",
+        "exit": 0,
+        "seconds": 11.833
+      },
+      {
+        "name": "units",
+        "exit": 0,
+        "seconds": 19.508
+      },
+      {
+        "name": "e57-resident",
+        "exit": 0,
+        "seconds": 3.915
+      },
+      {
+        "name": "text-resident",
+        "exit": 0,
+        "seconds": 5.67
+      },
+      {
+        "name": "e57-paged",
+        "exit": 0,
+        "seconds": 3.489
+      },
+      {
+        "name": "text-paged",
+        "exit": 0,
+        "seconds": 7.062
+      }
+    ],
+    "history_checks": 136,
+    "details": {
+      "resident": {
+        "e57_station_points": [
+          1617,
+          1617
+        ],
+        "e57_checks": 18,
+        "text": {
+          "badRow": 32,
+          "cancelPreservesScene": true,
+          "duplicateBlocked": true,
+          "languages": true,
+          "projectReopened": true,
+          "workbenchExports": [
+            {
+              "format": "xyz",
+              "mappingShown": false,
+              "points": 3
+            },
+            {
+              "format": "csv",
+              "mappingShown": false,
+              "points": 3
+            }
+          ]
+        },
+        "text_temporary_lock_cleanup_warning": true
+      },
+      "paged": {
+        "e57_station_points": [
+          1617,
+          1617
+        ],
+        "e57_checks": 18,
+        "text": {
+          "badRow": 32,
+          "cancelPreservesScene": true,
+          "duplicateBlocked": true,
+          "languages": true,
+          "projectReopened": true,
+          "workbenchExports": [
+            {
+              "format": "xyz",
+              "mappingShown": false,
+              "points": 3
+            },
+            {
+              "format": "csv",
+              "mappingShown": false,
+              "points": 3
+            }
+          ]
+        },
+        "text_temporary_lock_cleanup_warning": true
+      }
+    },
+    "keyboard": {
+      "route": "File > Import Model, Ctrl+E, Return",
+      "synthetic_vertices": 4,
+      "byte_identical": true,
+      "sha256": "fa3349b78f3778bb0bf15a1291ec485232a09aa7fab937ea9ca646cc2853f8cf",
+      "bytes": 167
+    }
+  },
+  "scan_probe": {
+    "suite": "scan",
+    "revision": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+    "tree": "f174a35d047768472ec3904de62644315e132967",
+    "executable_sha256": "875cfe206f5bf9aae27ae567de696aa59b2c30077a8f5040041d49c6ccfbe537",
+    "cases": [
+      {
+        "name": "generate",
+        "exit": 0,
+        "seconds": 3.242
+      },
+      {
+        "name": "e57-batch",
+        "exit": 0,
+        "seconds": 2.518,
+        "details": {
+          "profile": "small",
+          "language": "en_US",
+          "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+          "mode": "batch",
+          "errors": 1,
+          "added": 2,
+          "cancel_ms": -1,
+          "unchanged": false,
+          "reshow": 0,
+          "updated_after_cancel": 0,
+          "painted_after_cancel": 0
+        }
+      },
+      {
+        "name": "ptx-menu",
+        "exit": 0,
+        "seconds": 3.222,
+        "details": {
+          "profile": "dense",
+          "language": "zh_CN",
+          "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+          "mode": "menu",
+          "errors": 0,
+          "added": 8,
+          "cancel_ms": -1,
+          "unchanged": false,
+          "reshow": 0,
+          "updated_after_cancel": 0,
+          "painted_after_cancel": 0
+        }
+      },
+      {
+        "name": "e57-drop",
+        "exit": 0,
+        "seconds": 2.863,
+        "details": {
+          "profile": "many",
+          "language": "ja_JP",
+          "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+          "mode": "drop",
+          "errors": 0,
+          "added": 384,
+          "cancel_ms": -1,
+          "unchanged": false,
+          "reshow": 0,
+          "updated_after_cancel": 0,
+          "painted_after_cancel": 0
+        }
+      },
+      {
+        "name": "ptx-cancel",
+        "exit": 0,
+        "seconds": 2.348,
+        "details": {
+          "profile": "late",
+          "language": "en_US",
+          "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+          "mode": "cancel",
+          "errors": 0,
+          "added": 0,
+          "cancel_ms": 22,
+          "unchanged": true,
+          "reshow": 0,
+          "updated_after_cancel": 0,
+          "painted_after_cancel": 0
+        }
+      },
+      {
+        "name": "ptx-retry",
+        "exit": 0,
+        "seconds": 4.787,
+        "details": {
+          "profile": "dense",
+          "language": "ja_JP",
+          "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+          "mode": "retry",
+          "errors": 0,
+          "added": 0,
+          "cancel_ms": 34,
+          "unchanged": true,
+          "reshow": 0,
+          "updated_after_cancel": 0,
+          "painted_after_cancel": 0,
+          "after_retry": "new small PTX imported, saved and reopened"
+        }
+      }
+    ]
+  },
+  "las_ui_with_assistance": {
+    "suite": "las",
+    "revision": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+    "tree": "f174a35d047768472ec3904de62644315e132967",
+    "executable_sha256": "77b8f9ba4ef9f787174548a363124bd506dff9f35793816351f0e511690fa98c",
+    "cases": [
+      {
+        "name": "las-resident",
+        "exit": 0,
+        "seconds": 96.416,
+        "unattended_pass": false,
+        "assistance": "Esc sent to the import progress window during malformed LAS handling",
+        "readbacks": 5,
+        "coordinate_error": {
+          "menu": 0.0,
+          "drop": 0.0,
+          "portable": 0.0
+        }
+      },
+      {
+        "name": "las-paged",
+        "exit": 0,
+        "seconds": 27.318,
+        "unattended_pass": false,
+        "assistance": "Esc sent to the import progress window during malformed LAS handling",
+        "readbacks": 5,
+        "coordinate_error": {
+          "menu": 0.0,
+          "drop": 0.0,
+          "portable": 0.0
+        }
+      }
+    ],
+    "normal_startup_controls": {
+      "immediate": "dismissed normally",
+      "extra_six_seconds": "dismissed normally"
+    }
+  },
+  "photo_comparison": {
+    "photo": {
+      "name": "photo",
+      "exit": 2,
+      "seconds": 90.783,
+      "stages": {
+        "camera-cards": {
+          "ms": 1105,
+          "passed": true
+        },
+        "dense-overview": {
+          "ms": 1133,
+          "passed": true
+        },
+        "review-dialogs": {
+          "ms": 10017,
+          "passed": true
+        },
+        "3dgs-whole": {
+          "ms": 22972,
+          "passed": false
+        },
+        "2dgs-whole": {
+          "ms": 22152,
+          "passed": false
+        },
+        "gallery": {
+          "ms": 6358,
+          "passed": true
+        },
+        "3dgs-original": {
+          "ms": 9135,
+          "passed": true
+        },
+        "2dgs-original": {
+          "ms": 5744,
+          "passed": true
+        },
+        "3dgs-depth": {
+          "ms": 2905,
+          "passed": false
+        },
+        "2dgs-depth": {
+          "ms": 1715,
+          "passed": false
+        },
+        "3dgs-no-overlap": {
+          "ms": 4182,
+          "passed": true
+        },
+        "2dgs-no-overlap": {
+          "ms": 1639,
+          "passed": true
+        }
+      },
+      "failed": [
+        "3dgs-whole",
+        "2dgs-whole",
+        "3dgs-depth",
+        "2dgs-depth"
+      ],
+      "passed": 8,
+      "checks_passed": 255,
+      "checks_failed": 4,
+      "test_revision": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+      "executable_sha256": "77b8f9ba4ef9f787174548a363124bd506dff9f35793816351f0e511690fa98c"
+    },
+    "photo-revised": {
+      "name": "photo-revised",
+      "exit": 0,
+      "seconds": 48.558,
+      "stages": {
+        "camera-cards": {
+          "ms": 946,
+          "passed": true
+        },
+        "dense-overview": {
+          "ms": 1539,
+          "passed": true
+        },
+        "review-dialogs": {
+          "ms": 9269,
+          "passed": true
+        },
+        "3dgs-whole": {
+          "ms": 6421,
+          "passed": true
+        },
+        "2dgs-whole": {
+          "ms": 5519,
+          "passed": true
+        },
+        "gallery": {
+          "ms": 5357,
+          "passed": true
+        },
+        "3dgs-original": {
+          "ms": 6130,
+          "passed": true
+        },
+        "2dgs-original": {
+          "ms": 3815,
+          "passed": true
+        },
+        "3dgs-depth": {
+          "ms": 1924,
+          "passed": true
+        },
+        "2dgs-depth": {
+          "ms": 1631,
+          "passed": true
+        },
+        "3dgs-no-overlap": {
+          "ms": 2790,
+          "passed": true
+        },
+        "2dgs-no-overlap": {
+          "ms": 1481,
+          "passed": true
+        }
+      },
+      "failed": [],
+      "passed": 12,
+      "checks_passed": 317,
+      "checks_failed": 0,
+      "test_revision": "98760b703c7c58805d5b7328331f48f34a392405",
+      "executable_sha256": "edbd0310ea2be2630e941af22d50a2713811ddb5be6a5049c46a756823f1322e"
+    },
+    "setup_attempt": {
+      "exit": 124,
+      "reason": "missing python.exe alias for the Linux interpreter",
+      "included_in_comparison": false
+    }
+  }
+}
