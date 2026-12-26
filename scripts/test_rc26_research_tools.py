@@ -105,6 +105,21 @@ class ResearchTools(unittest.TestCase):
             copy.write_bytes(data)
         return self.work / "baseline"
 
+    def test_e57_declarations_only(self):
+        from scripts.test_e57_station_preflight import sample
+        path = self.work / "known.e57"
+        path.write_bytes(sample())
+        self.protect(path.name)
+        report = json.loads(self.cli("e57_station_preflight.py", path.name))
+        self.assertEqual((report["status"], report["declared_stations"], report["declared_records"]),
+                         ("declarations_read", 2, 3234))
+        self.assertEqual((report["crc32c_pages_checked"], report["pages"]), (9, 68))
+        self.assertEqual([s["valid_points"] for s in report["stations"]], [None, None])
+        self.assertEqual([report[k] for k in ("unit", "crs", "measurement_accuracy", "importability")],
+                         ["unknown"] * 4)
+        for key in ("point_stream_decoded", "complete_file_checked", "pose_applied"):
+            self.assertIs(report[key], False)
+
     def test_ptx_coverage(self):
         from scripts.test_ptx_station_preflight import BOTH
         (self.work / "two.ptx").write_bytes(BOTH)

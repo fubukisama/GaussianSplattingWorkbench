@@ -1,6 +1,8 @@
 # RC26 可选科研命令行工具
 
-基于 RC26 [`a31f9bbcc05b48abb639d8768d6861ca0ab2be2f`](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/a31f9bbcc05b48abb639d8768d6861ca0ab2be2f)，源码树为 `f174a35d047768472ec3904de62644315e132967`。在仓库根目录用已有的 Python 3 环境运行。六组工具相互独立，可只运行需要的那一项。沿用桌面 RC26，未增加桌面入口、变更计分公式、发布安装器或安装更新。
+基于 RC26 [`a31f9bbcc05b48abb639d8768d6861ca0ab2be2f`](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/a31f9bbcc05b48abb639d8768d6861ca0ab2be2f)，源码树为 `f174a35d047768472ec3904de62644315e132967`。在仓库根目录用已有的 Python 3 环境运行。七组工具相互独立，可只运行需要的那一项。沿用桌面 RC26，未增加桌面入口、变更计分公式、发布安装器或安装更新。
+
+首次使用精简源码包请先看[快速开始与依赖检查](RESEARCH_TOOLS_QUICKSTART.zh-CN.md)。源码包内可直接查看根目录的 `README.zh-CN.md`。
 
 | 需要回答的问题 | 使用说明及读取范围 | 原始提交 |
 | --- | --- | --- |
@@ -10,8 +12,9 @@
 | 指定的构件标识在对照文件中还存在吗？ | [核对 GLB / glTF 自定义字段](bim-identity/README.zh-CN.md)。须提供人工映射与源文件摘要。 | [`5888c54bcf65014c88e04e4ece99354c5780be39`](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/5888c54bcf65014c88e04e4ece99354c5780be39) |
 | PTX 的站头与点记录是否完整？ | [Cyclone ASCII PTX 扫描站预检](PTX_STATION_PREFLIGHT.zh-CN.md)。可只读首站头，或逐站检查全部记录和缺测格。 | [`292c9fccc9cfa4dcadf39ab257c346cf2222e372`](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/292c9fccc9cfa4dcadf39ab257c346cf2222e372) |
 | 不同方法的几何结果是否具备相同评价条件？ | [并排审阅 2 至 64 份主报告](GEOMETRY_COMPARISON.zh-CN.md)。核对声明的参考、评价坐标系、ROI、阈值、采样与距离算法。 | [`fdc8deed5fe27ea3ed5fdad6fde96029adc0455e`](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/fdc8deed5fe27ea3ed5fdad6fde96029adc0455e) |
+| E57 文件头和 XML 声明了哪些扫描站？ | [读取 E57 声明](E57_STATION_PREFLIGHT.zh-CN.md)。不解码点流，不统计有效点。 | [`5199870bfe4fa7f2b42843366570c5fe8a4d13d7`](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/5199870bfe4fa7f2b42843366570c5fe8a4d13d7) |
 
-本次由上版组合 [`024c47385fcd1a6ace77aa2fc9becb4f0e6ce75a`](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/024c47385fcd1a6ace77aa2fc9becb4f0e6ce75a) 增补后两项。PTX 直接沿用已纳入的坐标工具父提交，几何比较直接基于 RC26。仅三语日志与既有改动重叠。不含 E57 新预检、坐标写回修改或任何照片检查代码。
+本次在上版组合 [`9285b9496ee423ca1aecc92a85cb482677dbbea7`](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/9285b9496ee423ca1aecc92a85cb482677dbbea7) 上增加 E57 声明检查及可复验的源码打包脚本。E57 的父提交已通过 PTX 预检纳入。各原工具入口仍独立，未引入统一扫描入口、坐标写回改动或任何照片检查代码。
 
 **照片检查的独立记录**　[测试修正及验证说明 98760b70](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/98760b703c7c58805d5b7328331f48f34a392405/docs/validation/reconstruction-review-2026-12-26.md) 记录了 RC25、RC26 在 Linux Qt / Mesa 上均为 8/12 的原因。两项来自弹出菜单点击未触发动作，另两项来自合成远点投影过小。调整测试驱动和合成样本后，中文和英文各通过 12/12，原阈值保留。这是独立的合成测试结果，产品逻辑未改，未验证 Windows。本索引仅链接记录。
 
@@ -34,6 +37,13 @@ python3 -B scripts/ptx_station_preflight.py survey.ptx --full --summary zh_CN
 python3 -B scripts/compare_geometry_reports.py --report A A/report.json --report B B/report.json --output review.json
 ```
 
+E57 只读取文件头和 XML 所在页，退出 0 仅表示读取了所列声明。未核验任意文件的全部页、压缩点流完整性或实际可导入性。位姿不会自动应用。单位、坐标系和测量精度保持未知。
+
+```sh
+python3 -B scripts/e57_station_preflight.py stations.e57 --summary zh_CN
+python3 -B scripts/e57_station_preflight.py stations.e57
+```
+
 几何比较退出 0 时可并排读双向 RMSE 和完整率，退出 2 表示输入或输出错误。缺少身份依据或没有有效距离时退出 3，条件不同则退出 4，这两种状态均不列整组测量值。即使同条件，仍未核实逐点对应、原始文件或参考来源独立性。工具不排名，不验证模型的真实物理精度。
 
 下面两条使用随库合成样例，可直接运行。定尺度样例应返回 0。构件样例有意省去第二个标识，返回 1 表示需要复核。省略最后一个对照文件时仅查源端，应返回 0。
@@ -47,10 +57,10 @@ python3 -B scripts/audit_bim_identity.py docs/bim-identity/mapping.json docs/bim
 
 ## 最小复验
 
-以下命令使用现有 CPU 环境。本次为 Linux、Python 3.12.16、NumPy 2.3.5、SciPy 1.17.0、Pillow 13.0.0、plyfile 1.0.3。LAS / LAZ、PTX、定尺度、构件核对只用标准库。PLY 读取还需要 NumPy 与 plyfile，图像测量需要 NumPy 与 Pillow。几何报告比较需要 NumPy，生成点云评价样例还需要 plyfile。本轮几何点云距离使用已有 SciPy，评价器未作改动。
+以下命令使用现有 CPU 环境。本次为 Linux、Python 3.12.16、NumPy 2.3.5、SciPy 1.17.0、Pillow 13.0.0、plyfile 1.0.3。LAS / LAZ、PTX、E57 声明、定尺度、构件核对只用标准库。PLY 读取还需要 NumPy 与 plyfile，图像测量需要 NumPy 与 Pillow。几何报告比较需要 NumPy，生成点云评价样例还需要 plyfile。本轮几何点云距离使用已有 SciPy，评价器未作改动。
 
 ```sh
-python3 -B -m unittest -v scripts.test_ply_coordinate_precision scripts.test_las_coordinate_precision native.worker.test_image_quality_measurement scripts.test_measurement_record_preflight scripts.test_bim_identity scripts.test_ptx_station_preflight scripts.test_compare_geometry_reports native.backend.tests.test_geometry_evaluation
+python3 -B -m unittest -v scripts.test_ply_coordinate_precision scripts.test_las_coordinate_precision native.worker.test_image_quality_measurement scripts.test_measurement_record_preflight scripts.test_bim_identity scripts.test_ptx_station_preflight scripts.test_compare_geometry_reports native.backend.tests.test_geometry_evaluation scripts.test_e57_station_preflight scripts.test_package_research_tools
 python3 -B scripts/test_rc26_research_tools.py -v
 ```
 
@@ -69,11 +79,12 @@ python3 -B scripts/test_rc26_research_tools.py --rc26-root "$ref" -v
 
 ### Linux CPU 合成结果
 
-本轮既有测试 101 项全部通过（PLY 5、LAS / LAZ 10、图像 30、定尺度 9、构件 15、PTX 9、报告比较 3、原评价 20），另通过组合测试 5 项。
+本轮分项测试 116 项全部通过（PLY 5、LAS / LAZ 10、图像 30、定尺度 9、构件 15、PTX 9、报告比较 3、原评价 20、E57 10、源码包 5），另通过组合测试 6 项。
 
 - 两种图像输入分别为普通清单、带显式相机和裁剪的已准备清单。16×16 RGB8、通道值 0 对 2、掩去前两行。两组默认报告均与 RC26 逐字节相等，均为 224 个有效像素、672 个通道值、24 个完整 SSIM 窗口，PSNR 42.110204 dB、SSIM 0.619138。`split=unverified` 且 `held_out_verified=false`。无相机声明时请求准备清单返回 2，未留下新文件。
 - Y 约 4 200 100 m 时，二进制 float32 PLY 的间距为 500 mm，示例 LAS 的 Y 网格为 1 mm。Z 单位缺失时不换算。仅含头部和 VLR 的 LAZ 样例，负载状态为 `unknown`。
 - 定尺度样例的两行相符，输入 0.01 m/单位、拟合 0.02 m/源单位，1 个残差不可用。缺表时为 `unknown`。两条构件映射在源端唯一，对照端为 `unique` 和 `not_found`。
+- 仓库中由独立 pye57 写入的合成 E57 样例声明 2 站，各 1,617 条记录。预检只核对 68 页中的 9 页（第 0 页及第 60 至 67 页），有效点数均为 `null`。未执行 GUI 或点流解码，不能据此推断其他点流完整。
 - 两站合成 PTX 在全流模式下共 4 格、3 有效、1 缺测，默认单位未知。截去最后一条记录时首站头通过，全流模式定位第 2 站第 24 行，未给出已确认单位。
 - 几何例子以独立的四角参考点云为准，单位 m、每侧请求 4 点、种子 3。A 整体偏移 0.125 m，B 缺一个角。阈值 0.125 m 时分别覆盖 4/4 和 3/4。B 正向 RMSE 为 0 m，反向 0.5 m，1 个有限超阈、0 个非有限缺测。B 改阈值至 0.25 m 后与原 A 不可比，缺参考摘要的旧报告为未知。三份默认几何报告及距离文件均与 RC26 对应结果逐字节相同。
 - 仅覆盖上述合成与 CLI 路径。未重跑原生桌面、训练、Windows、实体 GPU、真实建筑或真实 IFC 验收。RC26 既有风险仍需单独跟踪。

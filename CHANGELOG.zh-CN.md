@@ -19,6 +19,8 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-26
 
+- **[科研 CLI 源码包](docs/RESEARCH_TOOLS_QUICKSTART.zh-CN.md)** 基于 `9285b949` 增加按指定 Git 提交和树生成的小型源码包、摘要及依赖核对。沿用 RC26 桌面和评价默认值。仅验证 Linux CPU 合成样例，未验 Windows 或实际扫描，未发布安装器。
+- **[E57 扫描站声明预检](docs/E57_STATION_PREFLIGHT.zh-CN.md)** 基于 `292c9fcc` 新增离线只读工具，查看逐站声明记录数、位姿与字段，只核对文件头和 XML 所在页。未解码点流，不推算有效点数。仅用 Linux 合成数据验证，导入及默认值不变，未发布、未安装。
 - **[PTX 扫描站预检](docs/PTX_STATION_PREFLIGHT.zh-CN.md)** 基于 `eac43d9e`，可选只读首站头或逐行检查全部 Cyclone ASCII 记录，查看缺测数并定位文件中断。米制需用户明确确认。仅以 Linux 合成数据验证，导入行为及默认值不变。未发布、未安装。
 - **几何报告审阅（基于 RC26 `a31f9bbc` 的候选）** [离线核对多份报告](docs/GEOMETRY_COMPARISON.zh-CN.md)，分列双向误差和完整率。关键证据缺失或条件不同则不列分数。原评价和默认设置不变。仅验证 Linux CLI 合成数据。Windows 与真实重建未验。未发布，未安装。
 - **[RC26 可选科研命令行工具](docs/RC26_RESEARCH_TOOLS.zh-CN.md)** 可离线核对坐标存储、视图配对、定尺度记录及[明示的 BIM 身份字段](docs/bim-identity/README.zh-CN.md)。桌面行为和默认计分不变。仅验证 Linux CPU 合成样本，未发布、未安装。

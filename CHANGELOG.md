@@ -22,6 +22,8 @@ separate claims.
 
 ## 2026-12-26
 
+- **[Research CLI source kit](docs/RESEARCH_TOOLS_QUICKSTART.zh-CN.md)** Adds a small archive from a specified Git commit and tree, with file and dependency checks on top of `9285b949`. RC26 desktop and scoring defaults are unchanged. Only synthetic Linux CPU tests were run. No Windows, field scan or installer validation.
+- **[E57 station declarations](docs/E57_STATION_PREFLIGHT.zh-CN.md)** Based on `292c9fcc`, inspect station counts, poses and fields offline. Only header and XML pages are checked. No point decoding or validity counts. Tested on Linux synthetic data. Import behavior and defaults stay unchanged. No release or installation.
 - **[PTX station preflight](docs/PTX_STATION_PREFLIGHT.zh-CN.md)** Based on `eac43d9e`, inspect the first header or check every Cyclone ASCII record and locate incomplete stations. Metres require explicit confirmation. Synthetic Linux tests only. Import behavior and defaults stay unchanged. No release or installation.
 - **Geometry report review (candidate on RC26 `a31f9bbc`)** [Compare reports offline](docs/GEOMETRY_COMPARISON.zh-CN.md) with separate directional errors and coverage. Missing evidence or mismatched conditions block the score table. Existing evaluations and defaults are unchanged. Synthetic Linux CLI only. Windows and real reconstructions pending. Unreleased and uninstalled.
 - **[Optional research tools for RC26](docs/RC26_RESEARCH_TOOLS.zh-CN.md)** Includes offline coordinate checks, explicit view pairing, scale record checks and [BIM metadata comparison](docs/bim-identity/README.zh-CN.md). Desktop behavior and default scoring are unchanged. Tested on synthetic inputs using Linux CPU only. No release or installation.
