@@ -2451,7 +2451,28 @@ foreach(document_consumer GaussianSceneWorkbench gsw_native_tests gsw_mesh_geome
     target_link_libraries(${document_consumer} PRIVATE gsw_project_package)
   endif()
 endforeach()
+# Optional provider for the existing snapshot SHA-256 format. The default
+# build retains Qt only. No extra library is downloaded or bundled here.
+option(GSW_SNAPSHOT_OPENSSL "Use OpenSSL 3 Crypto for snapshot PLY digests" OFF)
+if(GSW_SNAPSHOT_OPENSSL)
+  find_package(OpenSSL 3.0 REQUIRED COMPONENTS Crypto)
+  set_property(SOURCE src/RecoveryStore.cpp APPEND PROPERTY COMPILE_DEFINITIONS GSW_SNAPSHOT_OPENSSL)
+  foreach(snapshot_target gsw_project_package GaussianSceneWorkbench gsw_recovery_store_tests)
+    if(TARGET ${snapshot_target})
+      target_link_libraries(${snapshot_target} PRIVATE OpenSSL::Crypto)
+    endif()
+  endforeach()
+endif()
+
 if(BUILD_TESTING AND TARGET Qt6::Test)
+  # Manual synthetic timing probe only. No CTest entry or default build work.
+  add_executable(gsw_snapshot_timing EXCLUDE_FROM_ALL
+    tests/SnapshotTiming.cpp src/WorkspaceDocument.cpp src/WorkspaceDocument.h)
+  target_include_directories(gsw_snapshot_timing PRIVATE src)
+  target_link_libraries(gsw_snapshot_timing PRIVATE gsw_project_package)
+  if(MSVC)
+    target_compile_options(gsw_snapshot_timing PRIVATE /utf-8 /Zc:__cplusplus /permissive-)
+  endif()
   qt_add_executable(gsw_project_package_tests tests/PortableProjectTests.cpp src/WorkspaceDocument.cpp src/WorkspaceDocument.h src/ExternalBackupStore.cpp)
   target_include_directories(gsw_project_package_tests PRIVATE src)
   target_link_libraries(gsw_project_package_tests PRIVATE gsw_project_package Qt6::Test)

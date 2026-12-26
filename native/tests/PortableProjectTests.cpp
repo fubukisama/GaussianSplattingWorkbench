@@ -115,6 +115,56 @@ private slots:
     QCOMPARE(bytes(moved), archive);
   }
 
+  void snapshotDigestTail_data() {
+    QTest::addColumn<int>("fileBytes");
+    QTest::newRow("before-block") << 65535;
+    QTest::newRow("exact-block") << 65536;
+    QTest::newRow("one-byte-tail") << 65537;
+    QTest::newRow("two-blocks-and-tail") << 131073;
+  }
+
+  void snapshotDigestTail() {
+    QFETCH(int, fileBytes);
+    QTemporaryDir temp;
+    QVERIFY(temp.isValid());
+    const QDir dir(temp.path());
+    const auto source = dir.filePath("cloud.ply");
+    const auto manifest = dir.filePath("original.gsw.json");
+    const auto restored = dir.filePath("restored.gsw.json");
+    const int count = (fileBytes - 256) / 12;
+    const QByteArray prefix = "ply\nformat binary_little_endian 1.0\ncomment ";
+    const QByteArray suffix = "\nelement vertex " + QByteArray::number(count) +
+                              "\nproperty float x\nproperty float y\nproperty float z\nend_header\n";
+    const QByteArray original = prefix + QByteArray(fileBytes - 12 * count - prefix.size() - suffix.size(), 'a') +
+                                suffix + QByteArray(12 * count, '\0');
+    QCOMPARE(original.size(), fileBytes);
+    const QJsonObject state{{"schemaVersion", 1}, {"rootPath", "."}, {"scenePath", "cloud.ply"}};
+    const auto json = QJsonDocument(state).toJson();
+    QVERIFY(put(manifest, json) && put(source, original));
+    QString error;
+    gsw::RecoveryStore store(dir.filePath("cache"));
+    const auto item = store.createProjectSnapshot(manifest, dir.path(), 2, &error);
+    QVERIFY2(item, qPrintable(error));
+    const auto history = bytes(item->snapshotPath);
+    const auto saved = QJsonDocument::fromJson(store.projectSnapshotJson(*item, &error)).object();
+    const auto list = saved.value("snapshotPlyIdentity").toObject().value("assets").toArray();
+    QCOMPARE(list.size(), 1);
+    QCOMPARE(list.first().toObject().value("sha256").toString(), hash(original));
+    // Only the last byte changes. The final Z is now 2.0f instead of 0.0f.
+    auto alternate = original;
+    alternate[alternate.size() - 1] = char(0x40);
+    QVERIFY(put(source, alternate));
+    QVERIFY(WorkspaceDocument::inspectPly(source).valid);
+    QVERIFY(!store.restoreProjectSnapshot(*item, restored, &error));
+    QVERIFY(!QFileInfo::exists(restored));
+    QCOMPARE(bytes(source), alternate);
+    QCOMPARE(bytes(item->snapshotPath), history);
+    QCOMPARE(bytes(manifest), json);
+    QVERIFY(put(source, original));
+    QVERIFY2(store.restoreProjectSnapshot(*item, restored, &error), qPrintable(error));
+    QCOMPARE(QJsonDocument::fromJson(bytes(restored)).object(), state);
+  }
+
   void snapshotPlyLegacyJson() {
     QTemporaryDir t;
     QVERIFY(t.isValid());

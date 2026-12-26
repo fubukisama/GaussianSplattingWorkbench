@@ -2,6 +2,11 @@
 #include "RecoveryStore.h"
 #include "SnapshotPlyIdentity.h"
 #include <QCryptographicHash>
+#ifdef GSW_SNAPSHOT_OPENSSL
+#include <openssl/evp.h>
+#include <cstddef>
+#include <memory>
+#endif
 #include <QHash>
 #include "CatalogPathGuard.h"
 
@@ -263,6 +268,30 @@ bool recordError(QString *error) {
   return false;
 }
 
+// Keep Qt's existing streaming implementation by default. The opt-in provider
+// must consume every byte, use the same SHA-256 algorithm and fail closed.
+QByteArray workingPlyHash(QFile &input) {
+#ifndef GSW_SNAPSHOT_OPENSSL
+  QCryptographicHash hash(QCryptographicHash::Sha256);
+  return hash.addData(&input) ? hash.result() : QByteArray{};
+#else
+  std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)> hash(EVP_MD_CTX_new(), EVP_MD_CTX_free);
+  if (!hash || EVP_DigestInit_ex(hash.get(), EVP_sha256(), nullptr) != 1) return {};
+  QByteArray block(64 * 1024, Qt::Uninitialized);
+  for (;;) {
+    const qint64 count = input.read(block.data(), block.size());
+    if (count < 0) return {};
+    if (count == 0) break;
+    if (EVP_DigestUpdate(hash.get(), block.constData(), static_cast<std::size_t>(count)) != 1)
+      return {};
+  }
+  unsigned int length = 0;
+  unsigned char result[EVP_MAX_MD_SIZE];
+  if (EVP_DigestFinal_ex(hash.get(), result, &length) != 1 || length != 32) return {};
+  return QByteArray(reinterpret_cast<const char *>(result), length);
+#endif
+}
+
 // Hash a distinct working file once per operation. Never use size or timestamps
 // as proof of content, or carry a digest cache from capture into verification.
 bool process(const QJsonObject &state, const QString &root, QJsonArray *capture, QString *error) {
@@ -281,15 +310,15 @@ bool process(const QJsonObject &state, const QString &root, QJsonArray *capture,
       const auto size = before.size();
       const auto modified = before.lastModified();
       QFile input(path);
-      QCryptographicHash hash(QCryptographicHash::Sha256);
-      if (!before.isFile() || !input.open(QIODevice::ReadOnly) || !hash.addData(&input) ||
-          input.error() != QFileDevice::NoError || input.pos() != size ||
+      const QByteArray digest = before.isFile() && input.open(QIODevice::ReadOnly)
+                                    ? workingPlyHash(input) : QByteArray();
+      if (digest.size() != 32 || input.error() != QFileDevice::NoError || input.pos() != size ||
           QFileInfo(path).size() != size || QFileInfo(path).lastModified() != modified) {
         assignError(error, QCoreApplication::translate("Workbench", "无法完整读取快照的工作 PLY，或文件在读取时有变动：%1")
                                .arg(QDir::toNativeSeparators(path)));
         return false;
       }
-      files.insert(path, {{"bytes", size}, {"sha256", QString::fromLatin1(hash.result().toHex())}});
+      files.insert(path, {{"bytes", size}, {"sha256", QString::fromLatin1(digest.toHex())}});
     }
     auto entry = files.value(path);
     entry.insert("index", static_cast<qint64>(ref.index));
