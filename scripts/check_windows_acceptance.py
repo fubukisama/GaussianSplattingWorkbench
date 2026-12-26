@@ -23,11 +23,22 @@ CORE = {
     "geometry": "readonly_legacy role_mismatch cancel_preserves moved_replay rmse_0_125 distances",
     "image_pairs": "changed_pairs_blocked refresh_required split_count mask_metrics saved_compare",
 }
+RC25_EXTRA = {
+    "group_move": "both_1mm both_5mm m_cm_either_active one_undo redo_both save_reopen",
+    "restore_inspector": "zh_CN en_US ja_JP exported_pose",
+    "desktop_scale": ("size_1366_768_100 size_1366_768_125 size_1920_1080_100 size_1920_1080_150 "
+                      "buttons_reachable observation_csv zh_warning_first zh_warning_repeat active_layer_kept"),
+    "camera_boundary": "external_absent internal_preserved save_as_cancel no_external_copy reopen_clean",
+    "near_vertical": "up_pole down_pole image_up optical_center cpu_m_cm restore_view",
+}
+
 # Never infer inclusion from a label, a public preview version or a branch tip.
 # Append new verified commit/tree pairs with their cumulative extra requirements.
 REVISIONS = {
     "RC24": ("82c7703e841ef04595f4ebb3e1c43f4948212c1b",
              "9fdb39bd592d8b5a93109d04d9cc18fb7fc81f2b", {}),
+    "RC25": ("c1ecc7314d89408c9c73b1357ef0ccd0718c380b",
+             "00d24022ed532850249fed2dc6dbe0d5add1b24f", RC25_EXTRA),
 }
 STATES = ("failed", "not_run", "skipped", "passed")
 LIMIT = 256 * 1024
@@ -97,11 +108,12 @@ def record(path, expected=None):
         raise Invalid("bad_json", path.name) from None
 
 
-def validate_plan(root, pin):
+def validate_plan(root, pin, target):
     plan = record(root / "plan.json", digest(pin))
     fields(plan, "schema rc sourceCommit sourceTree compiledExecutableSha256 cases")
     require(plan["schema"] == "gsw.windows_plan/1" and plan["rc"] in REVISIONS, "unknown_plan")
-    commit, tree, extra = REVISIONS[plan["rc"]]
+    require(plan["rc"] == target, "target_mismatch")
+    commit, tree, extra = REVISIONS[target]
     require((plan["sourceCommit"], plan["sourceTree"]) == (commit, tree), "revision")
     verify_bytes(root / "workbench.bin", plan["compiledExecutableSha256"])
     cases = plan["cases"]
@@ -161,14 +173,16 @@ def machine(root, slot, plan, pin, runs, outstanding):
     return output
 
 
-def check(directory, pin):
+def check(directory, pin, target="RC24"):
+    # Preserve existing two-argument RC24 calls. Never infer a new target from the records.
+    require(target in REVISIONS, "unknown_target")
     root = Path(directory)
     require(root.is_absolute() and root != root.parent and ".." not in root.parts
             and not root.drive.startswith("\\\\") and not str(root).startswith("//"), "local_directory")
     for folder in (*reversed(root.parents), root):
         info = folder.lstat()
         require(stat.S_ISDIR(info.st_mode) and not linked(info), "directory_link")
-    plan = validate_plan(root, pin)
+    plan = validate_plan(root, pin, target)
     runs = set()
     outstanding = {}
     slots = {slot: machine(root, slot, plan, pin, runs, outstanding) for slot in ("A", "B")}
@@ -179,13 +193,15 @@ def check(directory, pin):
         status, code = "records_complete", 0
     else:
         status, code = "incomplete", 3
-    return code, {"status": status, "rc": plan["rc"], "planSha256": pin, "slots": slots,
+    return code, {"status": status, "rc": plan["rc"], "planSha256": pin,
+                  "sourceCommit": plan["sourceCommit"], "sourceTree": plan["sourceTree"], "slots": slots,
                   "reportedExceptions": outstanding}
 
 
 def main(args):
     try:
-        require(len(args) == 2, "usage check_windows_acceptance.py ABSOLUTE_DIRECTORY TRUSTED_PLAN_SHA256")
+        require(len(args) in (2, 3),
+                "usage check_windows_acceptance.py ABSOLUTE_DIRECTORY TRUSTED_PLAN_SHA256 [RC24|RC25]")
         code, result = check(*args)
     except Invalid as error:
         code, result = 2, {"status": "invalid", "reason": str(error)}

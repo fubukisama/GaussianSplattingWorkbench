@@ -14,6 +14,7 @@ SPEC = importlib.util.spec_from_file_location("windows_proof", HERE / "check_win
 checker = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(checker)
 TEMPLATE = HERE.parent / "docs/windows-acceptance/plan.template.json"
+TEMPLATE_25 = TEMPLATE.with_name("plan.RC25.template.json")
 
 
 def sha(data):
@@ -25,8 +26,11 @@ class EvidenceTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name).resolve()
-        plan = json.loads(TEMPLATE.read_bytes())
-        plan["compiledExecutableSha256"] = self.put("workbench.bin", b"synthetic bytes only")
+        self.prepare(TEMPLATE)
+
+    def prepare(self, template):
+        plan = json.loads(template.read_bytes())
+        plan["compiledExecutableSha256"] = self.put("workbench.bin", ("synthetic " + plan["rc"]).encode())
         for name, case in plan["cases"].items():
             case["projectSha256"] = self.put(name + ".gsw", ("project " + name).encode())
             case["inputsSha256"] = self.put(name + ".inputs.zip", ("input " + name).encode())
@@ -52,34 +56,105 @@ class EvidenceTests(unittest.TestCase):
     def load(self, name):
         return json.loads((self.root / name).read_bytes())
 
-    def run_check(self, code, pin=None):
+    def run_check(self, code, pin=None, target=None):
         def snapshot():
             return {p.name: (sha(p.read_bytes()), p.stat().st_mtime_ns) for p in self.root.iterdir()}
 
         original = snapshot()
         out = io.StringIO()
         with redirect_stdout(out):
-            self.assertEqual(checker.main([str(self.root), self.pin if pin is None else pin]), code)
+            args = [str(self.root), self.pin if pin is None else pin]
+            if target is not None:
+                args.append(target)
+            self.assertEqual(checker.main(args), code)
         self.assertEqual(original, snapshot())
         self.assertNotIn(str(self.root), out.getvalue())
         result = json.loads(out.getvalue())
         self.assertIs(result["authorizesUpdate"], False)
         return result
 
-    def change(self, row):
+    def change(self, row, name="history"):
         host = self.load("B.json")
-        host["cases"]["history"] = self.put("B-history.json", row)
+        host["cases"][name] = self.put("B-" + name + ".json", row)
         self.put("B.json", host)
 
     def test_complete_synthetic_records(self):
         self.assertEqual(self.run_check(0)["status"], "records_complete")
+
+    def test_revision_must_be_selected_independently(self):
+        self.assertEqual(self.run_check(0), self.run_check(0, target="RC24"))
+        self.assertEqual(self.run_check(2, target="RC25")["reason"], "target_mismatch")
+        self.assertEqual(self.run_check(2, target="RC26")["reason"], "unknown_target")
+        self.prepare(TEMPLATE_25)
+        self.assertEqual(self.run_check(2)["reason"], "target_mismatch")
+        self.assertEqual(self.run_check(2, target="RC24")["reason"], "target_mismatch")
+        result = self.run_check(0, target="RC25")
+        self.assertEqual((result["rc"], result["sourceCommit"], result["sourceTree"]),
+                         ("RC25", "c1ecc7314d89408c9c73b1357ef0ccd0718c380b",
+                          "00d24022ed532850249fed2dc6dbe0d5add1b24f"))
+        self.assertEqual(len(result["slots"]["B"]), 13)
+        self.assertEqual(sum(len(c["checks"]) for c in self.load("plan.json")["cases"].values()), 75)
+        self.run_check(2, self.put("plan.json", TEMPLATE_25.read_bytes()), "RC25")
+
+    def test_rc25_rejects_old_build_and_old_records(self):
+        machine, history = self.load("B.json"), self.load("B-history.json")
+        self.prepare(TEMPLATE_25)
+        current = self.load("B.json")
+        self.put("B.json", machine)
+        self.assertEqual(self.run_check(2, target="RC25")["reason"], "run_binding")
+        for key in ("sourceCommit", "sourceTree", "compiledExecutableSha256"):
+            self.put("B.json", {**current, key: machine[key]})
+            self.assertEqual(self.run_check(2, target="RC25")["reason"], "candidate_mismatch")
+        self.put("B.json", current)
+        # Even with a fresh index digest, identical input, slot and run ID, the old plan differs.
+        self.change(history)
+        self.assertEqual(self.run_check(2, target="RC25")["reason"], "case_binding")
+
+    def test_rc25_requires_full_cumulative_policy(self):
+        previous = self.load("plan.json")
+        self.prepare(TEMPLATE_25)
+        plan = self.load("plan.json")
+        for key in ("sourceCommit", "sourceTree"):
+            pin = self.put("plan.json", {**plan, key: previous[key]})
+            self.assertEqual(self.run_check(2, pin, "RC25")["reason"], "revision")
+        for key in (*checker.RC25_EXTRA, "ctrl_e"):
+            cases = dict(plan["cases"])
+            del cases[key]
+            pin = self.put("plan.json", {**plan, "cases": cases})
+            self.assertEqual(self.run_check(2, pin, "RC25")["reason"], "case_set")
+        plan["cases"]["desktop_scale"]["checks"].remove("zh_warning_first")
+        pin = self.put("plan.json", plan)
+        self.assertEqual(self.run_check(2, pin, "RC25")["reason"], "check_list")
+
+    def test_rc25_first_read_is_independent_of_repeat(self):
+        self.prepare(TEMPLATE_25)
+        row = self.load("B-desktop_scale.json")
+        for state, code in (("skipped", 3), ("not_run", 3), ("failed", 1)):
+            row["checks"]["zh_warning_first"] = state
+            self.change(row, "desktop_scale")
+            result = self.run_check(code, target="RC25")
+            self.assertEqual(result["reportedExceptions"], {"B-desktop_scale.zh_warning_first": state})
+        del row["checks"]["zh_warning_first"]
+        self.change(row, "desktop_scale")
+        self.assertEqual(self.run_check(2, target="RC25")["reason"], "check_status")
+
+    def test_rc25_unrecorded_case_vs_missing_proof(self):
+        self.prepare(TEMPLATE_25)
+        original = self.load("A.json")
+        partial = self.load("A.json")
+        del partial["cases"]["camera_boundary"]
+        self.put("A.json", partial)
+        self.assertEqual(self.run_check(3, target="RC25")["slots"]["A"]["camera_boundary"], "not_run")
+        self.put("A.json", original)
+        (self.root / "A-near_vertical.proof").unlink()
+        self.assertEqual(self.run_check(2, target="RC25")["file"], "A-near_vertical.proof")
 
     def test_unfilled_template_and_incorrect_plan_pin(self):
         self.run_check(2, "0" * 64)
         self.run_check(2, self.put("plan.json", TEMPLATE.read_bytes()))
 
     def test_wrong_revision_is_rejected_even_with_new_plan_pin(self):
-        for key, value in (("sourceCommit", "1" * 40), ("sourceTree", "2" * 40), ("rc", "RC25")):
+        for key, value in (("sourceCommit", "1" * 40), ("sourceTree", "2" * 40), ("rc", "RC26")):
             plan = self.load("plan.json")
             old = plan[key]
             plan[key] = value
