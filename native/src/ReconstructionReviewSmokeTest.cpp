@@ -55,10 +55,12 @@
 #include <memory>
 #include <tuple>
 #include <type_traits>
-// QtGui's window-system key input used by QtTest's QWindow keyClick overload.
-// Drive only the smoke test's own window: no global SendInput, direct QAction
-// trigger, extra runtime test DLL or key delivered to another application.
+// QtGui's window-system input used by QtTest's QWindow overloads. Drive
+// only this test's windows, without global input or a runtime QtTest DLL.
 QT_BEGIN_NAMESPACE
+Q_GUI_EXPORT void qt_handleMouseEvent(QWindow *, const QPointF &, const QPointF &,
+                                      Qt::MouseButtons, Qt::MouseButton, QEvent::Type,
+                                      Qt::KeyboardModifiers, int);
 Q_GUI_EXPORT void qt_handleKeyEvent(QWindow *, QEvent::Type, int, Qt::KeyboardModifiers,
                                     const QString &, bool, ushort);
 QT_END_NAMESPACE
@@ -863,12 +865,16 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
     // Camera 1: t=(0,.45,0), right=(0,-1,0), down=(1,0,0),
     // forward=(0,0,1), intrinsics (50,55,32,24). These two independent
     // reference positions project as documented above, but have depths 2.8 and 5.6.
+    // Match the apparent size of the two controls. The far one is twice
+    // as deep. At fx=50, sigma=2.5 source pixels means log(z*2.5/50).
+    // This leaves a measurable core after foreshortening and zooming out.
     for (const auto *row : {
-        "-0.50909 1.346 2.8 1.58 -1.72 -1.72 6 -2.6 -2.6",
-         "0.91636 -1.23 5.6 -1.72 1.58 -1.72 6 -2.6 -2.6",
+        "-0.50909 1.346 2.8 1.58 -1.72 -1.72 6 -1.966113 -1.966113",
+         "0.91636 -1.23 5.6 -1.72 1.58 -1.72 6 -1.272966 -1.272966",
          // A smaller yellow marker directly behind the near one, on the
-         // same capture ray (16,14). Orbit disoccludes it only in the view.
-         "-0.8363636 1.922 4.6 1.59 1.55 -1.72 6 -3.25 -3.25"}) {
+         // same capture ray (16,14), sigma=1.5 source pixels. Orbit
+         // disoccludes it only in the view.
+         "-0.8363636 1.922 4.6 1.59 1.55 -1.72 6 -1.980502 -1.980502"}) {
       splats += row;
       if (volume) splats += " -2.6";
       splats += " 1 0 0 0\n";
@@ -1052,12 +1058,22 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
             !photoButton->icon().isNull()&&overlay->shortcut()==QKeySequence(QStringLiteral("Ctrl+Shift+I"))&&
             !overlay->autoRepeat()&&!overlay->isChecked(),
             "Show Images has its own split button beside Show Cameras and an unambiguous window shortcut"))return false;
-        const auto mouseClick=[](QWidget *w,QPointF pt){
-          for(const auto type:{QEvent::MouseButtonPress,QEvent::MouseButtonRelease}){
-            QMouseEvent event(type,pt,w->mapToGlobal(pt.toPoint()),Qt::LeftButton,
-              type==QEvent::MouseButtonPress?Qt::LeftButton:Qt::NoButton,Qt::NoModifier);
-            QApplication::sendEvent(w,&event);
-          }
+        // A direct sendEvent to the child button leaves Qt's window-system
+        // pointer state stale when the popup opens. Deliver both clicks via
+        // their own windows, including the move onto the target menu row.
+        int mouseTime = 0;
+        const auto mouseClick = [&](QWidget *widget, QPointF pt) {
+          QPointer<QWindow> handle = widget->window()->windowHandle();
+          if (!handle || !widget->isVisible() || !widget->isEnabled()) return;
+          const auto global = widget->mapToGlobal(pt);
+          const auto local = handle->mapFromGlobal(global);
+          mouseTime += QApplication::doubleClickInterval() + 1;
+          qt_handleMouseEvent(handle, local, global, Qt::NoButton, Qt::NoButton,
+                              QEvent::MouseMove, Qt::NoModifier, ++mouseTime);
+          if (handle) qt_handleMouseEvent(handle, local, global, Qt::LeftButton, Qt::LeftButton,
+                                          QEvent::MouseButtonPress, Qt::NoModifier, ++mouseTime);
+          if (handle) qt_handleMouseEvent(handle, local, global, Qt::NoButton, Qt::LeftButton,
+                                          QEvent::MouseButtonRelease, Qt::NoModifier, ++mouseTime);
         };
         const bool camerasBefore=cameraToggle->isChecked();
         mouseClick(photoButton,QPointF(photoButton->width()/3,photoButton->height()/2));
@@ -1090,20 +1106,27 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
         // nested loop inside mousePressEvent; this timer is owned by the test
         // and only interacts with that exact menu.
         bool sawMenu=false,menuShot=evidence.isEmpty();
+        int strictClicks = 0;
         QTimer menuClick;menuClick.setInterval(15);
+        QObject::connect(strict, &QAction::triggered, &menuClick, [&] { ++strictClicks; });
         QObject::connect(&menuClick,&QTimer::timeout,&window,[&]{
           if(!photoMenu->isVisible()||sawMenu)return;
           sawMenu=true;menuClick.stop();
           if(!evidence.isEmpty())menuShot=photoMenu->grab().save(QDir(evidence).filePath(
                 QStringLiteral("photo-whole-%1-options.png").arg(backend)));
-          mouseClick(photoMenu,photoMenu->actionGeometry(strict).center());
+          const auto target = photoMenu->actionGeometry(strict).center();
+          if (QApplication::activePopupWidget() == photoMenu && strict->isEnabled() &&
+              photoMenu->actionAt(target) == strict)
+            mouseClick(photoMenu, target);
           if(photoMenu->isVisible())photoMenu->close();
         });
         menuClick.start();
         mouseClick(photoButton,QPointF(photoButton->width()-4,photoButton->height()/2));
         const bool popupWorked=wait([&]{return sawMenu&&strict->isChecked();});
         menuClick.stop();
-        if(!check(popupWorked&&menuShot&&overlay->isChecked()&&photoButton->isChecked()&&
+        std::fprintf(stderr, "PHOTO_STRICT_CLICK %s popup=%d actions=%d checked=%d\n",
+                     qPrintable(backend), sawMenu, strictClicks, strict->isChecked());
+        if(!check(popupWorked&&strictClicks==1&&menuShot&&overlay->isChecked()&&photoButton->isChecked()&&
             navigationState(*viewport)==referenceView,"photo dropdown selects strict mode without toggling photos or moving the view"))return false;
         QImage strictFrame;
         if (!check(wait([&]{strictFrame=viewport->grabFramebuffer();
@@ -1374,10 +1397,11 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
           return std::hypot(double(diff.x()), double(diff.y()));
         };
         std::fprintf(stderr,
-                     "PHOTO_REGISTRATION %s %s near=%.2f far=%.2f model=%dx%d image=%dx%d markers=%dx%d\n",
+                     "PHOTO_REGISTRATION %s %s near=%.2f far=%.2f model=%dx%d image=%dx%d markers=%dx%d modelWidths=%d,%d,%d\n",
                      qPrintable(backend), qPrintable(view), delta(0), delta(1),
                      modelFrame.width(), modelFrame.height(),
-                     photoFrame.width(), photoFrame.height(), photoBoxes[0].width(), photoBoxes[1].width());
+                     photoFrame.width(), photoFrame.height(), photoBoxes[0].width(), photoBoxes[1].width(),
+                     modelBoxes[0].width(), modelBoxes[1].width(), modelBoxes[2].width());
         const bool registration =
             check(navigationState(*viewport) == state && visible && modelFrame.size() == photoFrame.size() &&
                   modelBoxes[0].width()>4 && modelBoxes[1].width()>4,
