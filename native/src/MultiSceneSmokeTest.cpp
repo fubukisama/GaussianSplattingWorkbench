@@ -479,6 +479,34 @@ bool runMultiSceneSmokeTest(MainWindow &window) {
   // Cleanup test project before deleting its temporary fixture directory.
   document->createUntitled(temporary.path(), "Empty", &error);
   if (!check(viewport->sceneObjectCount() == 0, "clearing project releases every layer")) return false;
+  // In the top view the blue cube covers half the red top face. Both
+  // surfaces fall within one pick window, on opposite sides of its seam.
+  auto overlap = unitTransforms;
+  overlap[1].translation = {-5, 0, 0.5F};
+  viewport->setSceneObjects(overlap, first);
+  if (!check(waitUntil([&] { return viewport->meshRenderingAvailable(); }), "overlap mesh load")) return false;
+  viewport->resetCamera();
+  viewport->setAxisView(NavigationAxis::PositiveZ);
+  waitUntil([&] { return false; }, 400);
+  lockTools->setChecked(true);
+  const QPointF seam(viewport->width() * 0.5, viewport->height() / 3.0);
+  const QPointF onRed = seam + QPointF(3, 0);
+  const QPointF onBlue = seam - QPointF(2, 0);
+  if (!check(waitUntil([&] {
+        const auto image = viewport->grabFramebuffer();
+        const auto rear = image.pixelColor((onRed * viewport->devicePixelRatioF()).toPoint());
+        const auto front = image.pixelColor((onBlue * viewport->devicePixelRatioF()).toPoint());
+        return rear.red() > 2 * rear.blue() && front.blue() > 2 * front.red();
+      }), "visible red pixel beside nearer blue mesh")) return false;
+  const auto priorDistance = viewport->viewDistance();
+  QMouseEvent nearEdge(QEvent::MouseButtonDblClick, onRed, viewport->mapToGlobal(onRed.toPoint()),
+                       Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+  QApplication::sendEvent(viewport, &nearEdge);
+  if (!check(std::abs(viewport->viewTarget().z() - 1.0F) < 0.02F &&
+             viewport->viewDistance() == priorDistance && viewport->activeSceneId() == first,
+             "locked double-click prefers the pixel under the cursor across layers")) return false;
+  lockTools->setChecked(false);
+  viewport->setSceneObjects({}, {});
   // Concurrent background loading of point/Gaussian layers must retain both
   // vertex buffers, including independent automatic shifts for large XYZ.
   QList<SceneObject> mixed;
