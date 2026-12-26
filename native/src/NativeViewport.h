@@ -694,7 +694,8 @@ private:
   [[nodiscard]] bool modelHitAt(const QPointF &position);
   [[nodiscard]] std::optional<bool>
   modelGeometryHitAt(const QPointF &position, float *hitDepth = nullptr,
-                     QVector3D *hitWorldPosition = nullptr);
+                     QVector3D *hitWorldPosition = nullptr,
+                     int *hitPixelDistanceSquared = nullptr);
   [[nodiscard]] std::optional<QVector3D> observationPointAt(const QPointF &position);
   [[nodiscard]] QString sceneObjectAt(const QPointF &position);
   [[nodiscard]] std::optional<QPointF>

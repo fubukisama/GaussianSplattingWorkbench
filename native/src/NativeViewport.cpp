@@ -3152,6 +3152,9 @@ std::optional<QVector3D> NativeViewport::observationPointAt(const QPointF &posit
   const auto active = mScene;
   mCollectionProjection = projectionMatrix();
   auto states = displayedSceneStates();
+  // Apply the same pixel-first order across layers as within one layer.
+  // A nearer sample beside the cursor must not displace a direct hit.
+  int nearestPixel = std::numeric_limits<int>::max();
   float nearestDepth = 1.0F;
   std::optional<QVector3D> result;
   for (const auto &state : states) {
@@ -3160,9 +3163,12 @@ std::optional<QVector3D> NativeViewport::observationPointAt(const QPointF &posit
     QScopedValueRollback<QMatrix4x4> display(mLayerDisplayTransform, sceneDisplayTransform(*state, *active));
     if (!visibleModelAvailable()) continue;
     float depth = 1.0F;
+    int pixelDistance = std::numeric_limits<int>::max();
     QVector3D point;
-    if (modelGeometryHitAt(position, &depth, &point).value_or(false) && depth < nearestDepth &&
+    if (modelGeometryHitAt(position, &depth, &point, &pixelDistance).value_or(false) &&
+        (pixelDistance < nearestPixel || (pixelDistance == nearestPixel && depth < nearestDepth)) &&
         std::isfinite(point.x()) && std::isfinite(point.y()) && std::isfinite(point.z())) {
+      nearestPixel = pixelDistance;
       nearestDepth = depth;
       result = point;
     }
@@ -9255,7 +9261,8 @@ QString NativeViewport::sceneObjectAt(const QPointF &position) {
 
 std::optional<bool>
 NativeViewport::modelGeometryHitAt(const QPointF &position, float *hitDepth,
-                                  QVector3D *hitWorldPosition) {
+                                  QVector3D *hitWorldPosition,
+                                  int *hitPixelDistanceSquared) {
   if (!mScene->visible) return false;
   const auto mapping =
       modelPickViewport(position, size(), devicePixelRatioF(), 6.0);
@@ -9567,6 +9574,7 @@ NativeViewport::modelGeometryHitAt(const QPointF &position, float *hitDepth,
             }
           }
           if (hitDepth) *hitDepth = bestDepth;
+          if (hitPixelDistanceSquared) *hitPixelDistanceSquared = nearestPixel;
           if (hitWorldPosition && bestDepth < 1.0F) {
             const float x = static_cast<float>(bestIndex % mapping->framebufferSize.width()) - mapping->viewportOrigin.x() + 0.5F;
             const float y = static_cast<float>(bestIndex / mapping->framebufferSize.width()) - mapping->viewportOrigin.y() + 0.5F;
