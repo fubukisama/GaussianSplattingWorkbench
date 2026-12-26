@@ -35,13 +35,25 @@ python3 -B scripts/audit_bim_identity.py docs/bim-identity/mapping.json docs/bim
 
 合成 E57 由独立的 pye57 写入。预检只读文件头及 XML 相关页，声明 2 站共 3,234 条记录，核对 68 页中的 9 页。未解码点流、未执行 GUI，实际有效点数为空。定尺度样例两行匹配，1 个残差不可用。源端两条构件映射唯一，无法证明真实 IFC 对应。
 
-若依赖齐备，运行组合复验。它在临时目录中调用实际脚本，不读取用户工程。输出 6 项通过。未提供独立 RC26 基准时，`baseline_status=not_run` 属正常结果。要核对原始字节，可在命令后加 `--rc26-root` 并指定验证包中的 `reference` 目录。
+若依赖齐备，运行组合复验。它在临时目录中调用实际脚本，不读取用户工程。输出 7 项通过。未提供独立 RC26 基准时，`baseline_status=not_run` 属正常结果。要核对原始字节，可在命令后加 `--rc26-root` 并指定验证包中的 `reference` 目录。
 
 ```sh
 python3 -B scripts/test_rc26_research_tools.py -v
 ```
 
-其余入口、参数和结果边界见 中文工具索引 `docs/RC26_RESEARCH_TOOLS.zh-CN.md`。图像和几何结果会写入新文件或目录。请勿覆盖原件，分享输出前检查是否包含路径及坐标。其他文档可能引用本精简包未附的桌面或开发文件，可按 `SOURCE.json` 的提交在[源码库](https://github.com/fubukisama/GaussianSplattingWorkbench)查阅。
+## 第三步　按需检查一批扫描文件
+
+```sh
+python3 -B scripts/scan_preflight.py --summary zh_CN --ptx-full -- "建筑 A/北棟 [01].ply" "测量 2/点云.las" "-外壁 スキャン.ptx" "東京 01.e57"
+```
+
+请把示例替换为自己的文件，可以少选。没有 PTX 时请去掉 `--ptx-full`。路径分别加引号，保留选项后的 `--`，以便传入以短横线开头的文件。摘要默认中文，可换成 `en_US` 或 `ja_JP`。仅在 Linux UTF-8 环境实测中日文与空格路径。先用 `python3 -B scripts/test_scan_preflight.py -v` 可复验合成文件。
+
+- PLY 读取全部源顶点检查存储间距。LAS / LAZ 只查头部与选定 VLR，E57 只核对头部、XML 涉及页和声明，均未验证压缩点流。PTX 去掉 `--ptx-full` 时只查首站 10 行。核对全部行也不自动确认米制。
+- 文本编号对应输入顺序。退出码 0 只表示完成所选范围，未知仍为未知。文件出错时继续下一项并返回 2，参数错误则直接返回 2。Ctrl+C 返回 130，只保留中止前已有输出。分享前注意 LAS 偏移可能含坐标。
+- 需要 JSON 时请用单格式工具，详见包根目录下的 `docs/SCAN_PREFLIGHT.zh-CN.md`。预检不更改输入，不证明实际导入可行或测量精度。
+
+其余入口、参数和结果边界见中文工具索引 `docs/RC26_RESEARCH_TOOLS.zh-CN.md`。图像和几何结果会写入新文件或目录。请勿覆盖原件，分享输出前检查是否包含路径及坐标。其他文档可能引用本精简包未附的桌面或开发文件，可按 `SOURCE.json` 的提交在[源码库](https://github.com/fubukisama/GaussianSplattingWorkbench)查阅。
 
 ## 重新生成源码包
 

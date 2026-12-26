@@ -14,7 +14,13 @@
 | 不同方法的几何结果是否具备相同评价条件？ | [并排审阅 2 至 64 份主报告](GEOMETRY_COMPARISON.zh-CN.md)。核对声明的参考、评价坐标系、ROI、阈值、采样与距离算法。 | [`fdc8deed5fe27ea3ed5fdad6fde96029adc0455e`](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/fdc8deed5fe27ea3ed5fdad6fde96029adc0455e) |
 | E57 文件头和 XML 声明了哪些扫描站？ | [读取 E57 声明](E57_STATION_PREFLIGHT.zh-CN.md)。不解码点流，不统计有效点。 | [`5199870bfe4fa7f2b42843366570c5fe8a4d13d7`](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/5199870bfe4fa7f2b42843366570c5fe8a4d13d7) |
 
-本次在上版组合 [`9285b9496ee423ca1aecc92a85cb482677dbbea7`](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/9285b9496ee423ca1aecc92a85cb482677dbbea7) 上增加 E57 声明检查及可复验的源码打包脚本。E57 的父提交已通过 PTX 预检纳入。各原工具入口仍独立，未引入统一扫描入口、坐标写回改动或任何照片检查代码。
+在[上版组合 `ab082a8b`](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/ab082a8baa7db1939c7de9fa0629d3fc91e970d1) 的七组工具之外，增加[四格式统一预检](SCAN_PREFLIGHT.zh-CN.md)。纳入[统一入口](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/c726cf2d687c0a191266624421e8b0052c9c7812)及其[中日文和空格路径验收](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/e9226ce3f4defa31f017627ec287963654eca9b0)。已有 E57 声明检查保持原样。未引入桌面、坐标写回或照片检查改动。
+
+```sh
+python3 -B scripts/scan_preflight.py --summary zh_CN --ptx-full -- "建筑 A/北棟 [01].ply" "测量 2/点云.las" "-外壁 スキャン.ptx" "東京 01.e57"
+```
+
+请替换为实际路径。统一入口按输入顺序给出文本摘要。三种语言的示例和中途取消规则见[快速开始](RESEARCH_TOOLS_QUICKSTART.zh-CN.md)。单格式工具仍提供 JSON。
 
 **照片检查的独立记录**　[测试修正及验证说明 98760b70](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/98760b703c7c58805d5b7328331f48f34a392405/docs/validation/reconstruction-review-2026-12-26.md) 记录了 RC25、RC26 在 Linux Qt / Mesa 上均为 8/12 的原因。两项来自弹出菜单点击未触发动作，另两项来自合成远点投影过小。调整测试驱动和合成样本后，中文和英文各通过 12/12，原阈值保留。这是独立的合成测试结果，产品逻辑未改，未验证 Windows。本索引仅链接记录。
 
@@ -60,7 +66,7 @@ python3 -B scripts/audit_bim_identity.py docs/bim-identity/mapping.json docs/bim
 以下命令使用现有 CPU 环境。本次为 Linux、Python 3.12.16、NumPy 2.3.5、SciPy 1.17.0、Pillow 13.0.0、plyfile 1.0.3。LAS / LAZ、PTX、E57 声明、定尺度、构件核对只用标准库。PLY 读取还需要 NumPy 与 plyfile，图像测量需要 NumPy 与 Pillow。几何报告比较需要 NumPy，生成点云评价样例还需要 plyfile。本轮几何点云距离使用已有 SciPy，评价器未作改动。
 
 ```sh
-python3 -B -m unittest -v scripts.test_ply_coordinate_precision scripts.test_las_coordinate_precision native.worker.test_image_quality_measurement scripts.test_measurement_record_preflight scripts.test_bim_identity scripts.test_ptx_station_preflight scripts.test_compare_geometry_reports native.backend.tests.test_geometry_evaluation scripts.test_e57_station_preflight scripts.test_package_research_tools
+python3 -B -m unittest -v scripts.test_ply_coordinate_precision scripts.test_las_coordinate_precision native.worker.test_image_quality_measurement scripts.test_measurement_record_preflight scripts.test_bim_identity scripts.test_ptx_station_preflight scripts.test_compare_geometry_reports native.backend.tests.test_geometry_evaluation scripts.test_e57_station_preflight scripts.test_package_research_tools scripts.test_scan_preflight
 python3 -B scripts/test_rc26_research_tools.py -v
 ```
 
@@ -79,7 +85,7 @@ python3 -B scripts/test_rc26_research_tools.py --rc26-root "$ref" -v
 
 ### Linux CPU 合成结果
 
-本轮分项测试 116 项全部通过（PLY 5、LAS / LAZ 10、图像 30、定尺度 9、构件 15、PTX 9、报告比较 3、原评价 20、E57 10、源码包 5），另通过组合测试 6 项。
+本轮分项测试 126 项全部通过（PLY 5、LAS / LAZ 10、图像 30、定尺度 9、构件 15、PTX 9、报告比较 3、原评价 20、E57 10、源码包 5、统一扫描入口 10），另通过组合测试 7 项。
 
 - 两种图像输入分别为普通清单、带显式相机和裁剪的已准备清单。16×16 RGB8、通道值 0 对 2、掩去前两行。两组默认报告均与 RC26 逐字节相等，均为 224 个有效像素、672 个通道值、24 个完整 SSIM 窗口，PSNR 42.110204 dB、SSIM 0.619138。`split=unverified` 且 `held_out_verified=false`。无相机声明时请求准备清单返回 2，未留下新文件。
 - Y 约 4 200 100 m 时，二进制 float32 PLY 的间距为 500 mm，示例 LAS 的 Y 网格为 1 mm。Z 单位缺失时不换算。仅含头部和 VLR 的 LAZ 样例，负载状态为 `unknown`。

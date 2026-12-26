@@ -105,6 +105,21 @@ class ResearchTools(unittest.TestCase):
             copy.write_bytes(data)
         return self.work / "baseline"
 
+    def test_scan_batch(self):
+        from scripts.test_scan_preflight import BOTH, fixture, sample, wall
+        names = ["建筑 A.ply", "測量 2.las", "-北棟 [02].ptx", "東京 01.e57"]
+        for name, data in zip(names, (wall(), fixture(), BOTH, sample())):
+            (self.work / name).write_bytes(data)
+        self.protect(*names)
+        for lang in ("zh_CN", "en_US", "ja_JP"):
+            with self.subTest(lang=lang):
+                result = self.cli("scan_preflight.py", "--summary", lang, "--ptx-full", "--", *names)
+                summary = result.decode("utf-8")
+                for token in ("[1] PLY", "step_mm=500.0", "[2] LAS", "[3] PTX", "[4] E57", "9/68", "3234"):
+                    self.assertIn(token, summary)
+                for name in names:
+                    self.assertNotIn(name, summary)
+
     def test_e57_declarations_only(self):
         from scripts.test_e57_station_preflight import sample
         path = self.work / "known.e57"

@@ -19,6 +19,8 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-26
 
+- [便携 CLI 源码包](docs/RESEARCH_TOOLS_QUICKSTART.zh-CN.md) 加入批量扫描预检、说明和路径测试，组合复验覆盖中文、英文和日文摘要。
+- **[多文件点云预检](docs/SCAN_PREFLIGHT.zh-CN.md)** 基于 `5199870b`，一条命令可按顺序核对指定的 PLY、LAS/LAZ、PTX 和 E57，按格式说明检查范围并提示声明冲突。不导入或改写源文件，原单格式命令和默认值不变。仅用 Linux 合成数据验证，未发布、未安装。
 - **[科研 CLI 源码包](docs/RESEARCH_TOOLS_QUICKSTART.zh-CN.md)** 基于 `9285b949` 增加按指定 Git 提交和树生成的小型源码包、摘要及依赖核对。沿用 RC26 桌面和评价默认值。仅验证 Linux CPU 合成样例，未验 Windows 或实际扫描，未发布安装器。
 - **[E57 扫描站声明预检](docs/E57_STATION_PREFLIGHT.zh-CN.md)** 基于 `292c9fcc` 新增离线只读工具，查看逐站声明记录数、位姿与字段，只核对文件头和 XML 所在页。未解码点流，不推算有效点数。仅用 Linux 合成数据验证，导入及默认值不变，未发布、未安装。
 - **[PTX 扫描站预检](docs/PTX_STATION_PREFLIGHT.zh-CN.md)** 基于 `eac43d9e`，可选只读首站头或逐行检查全部 Cyclone ASCII 记录，查看缺测数并定位文件中断。米制需用户明确确认。仅以 Linux 合成数据验证，导入行为及默认值不变。未发布、未安装。

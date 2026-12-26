@@ -35,6 +35,8 @@ class SourceKit(unittest.TestCase):
             self.assertEqual(len(paths), len(set(paths)))
             self.assertTrue(all(not Path(p).is_absolute() and ".." not in Path(p).parts for p in paths))
             self.assertIn("native/tests/e57/stations.e57.zlib.b64", paths)
+            for name in ("scripts/scan_preflight.py", "scripts/test_scan_preflight.py", "docs/SCAN_PREFLIGHT.zh-CN.md"):
+                self.assertIn(name, paths)
             self.assertFalse(any("third_party/" in p or p.endswith((".exe", ".dll", ".pyc")) for p in paths))
             bundle.extractall(self.root)
         checked = kit.check_files(self.root, self.commit, self.tree)

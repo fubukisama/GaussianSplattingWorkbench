@@ -37,6 +37,7 @@ docs/PTX_SCANS.md
 docs/PTX_STATION_PREFLIGHT.zh-CN.md
 docs/RC26_RESEARCH_TOOLS.zh-CN.md
 docs/RESEARCH_TOOLS_QUICKSTART.zh-CN.md
+docs/SCAN_PREFLIGHT.zh-CN.md
 docs/TRAINING_QUALITY.md
 docs/bim-identity/README.zh-CN.md
 docs/bim-identity/comparison.gltf
@@ -71,6 +72,7 @@ scripts/measurement_record_preflight.py
 scripts/package_research_tools.py
 scripts/ply_coordinate_precision.py
 scripts/ptx_station_preflight.py
+scripts/scan_preflight.py
 scripts/test_bim_identity.py
 scripts/test_compare_geometry_reports.py
 scripts/test_e57_station_preflight.py
@@ -80,10 +82,11 @@ scripts/test_package_research_tools.py
 scripts/test_ply_coordinate_precision.py
 scripts/test_ptx_station_preflight.py
 scripts/test_rc26_research_tools.py
+scripts/test_scan_preflight.py
 """.split()
-DEPS = {"numpy": ("numpy", ["ply", "image", "geometry"]),
-        "Pillow": ("PIL.Image", ["image"]), "plyfile": ("plyfile", ["ply", "geometry_fixtures"])}
-STANDARD = ["las_laz_header", "ptx", "e57_declarations", "scale_records", "bim_metadata"]
+DEPS = {"numpy": ("numpy", ["ply", "scan_preflight_ply", "image", "geometry"]),
+        "Pillow": ("PIL.Image", ["image"]), "plyfile": ("plyfile", ["ply", "scan_preflight_ply", "geometry_fixtures"])}
+STANDARD = ["scan_preflight_without_ply", "las_laz_header", "ptx", "e57_declarations", "scale_records", "bim_metadata"]
 
 
 def require(ok, reason):
