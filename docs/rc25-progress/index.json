@@ -1,0 +1,556 @@
+{
+  "schema": "gsw.public-progress/1",
+  "repository": "fubukisama/GaussianSplattingWorkbench",
+  "observedUTC": "2026-12-26 04:41:05 UTC",
+  "anchor": "4703c9b1aabfce691993e098d3571dece0e783f3",
+  "target": "c1ecc7314d89408c9c73b1357ef0ccd0718c380b",
+  "previousIndex": {
+    "branch": "cloud/gsw-progress-20261224",
+    "commit": "b2e88aa63aca4773ba7a74cbe310b8cfad0f0a6d",
+    "tree": "6d68419f6236f0f0e4634a65cfb3758c190fde4a",
+    "parents": [
+      "4703c9b1aabfce691993e098d3571dece0e783f3"
+    ]
+  },
+  "windows": "unverified",
+  "physicalGPU": "unverified",
+  "installation": "unverified",
+  "release": "unverified",
+  "subjects": [
+    {
+      "id": "RC19",
+      "kind": "cumulative",
+      "commit": "4703c9b1aabfce691993e098d3571dece0e783f3",
+      "scope": "增量起点",
+      "limit": "此前进度见独立交接记录，仅用该提交连接本次增量。",
+      "comparison": {
+        "mergeBase": "4703c9b1aabfce691993e098d3571dece0e783f3",
+        "ahead": 20,
+        "behind": 0,
+        "status": "ahead"
+      },
+      "sources": [
+        {
+          "commit": "b2e88aa63aca4773ba7a74cbe310b8cfad0f0a6d",
+          "path": "docs/rc19-handoff/README.zh-CN.md"
+        }
+      ]
+    },
+    {
+      "id": "RC20",
+      "kind": "cumulative",
+      "commit": "4696aaf5041b6609c515f5c8d70389ea28b36563",
+      "scope": "恢复历史和保存前检查 PLY 工作副本",
+      "limit": "Linux 离屏 Qt 合成工程。长度和数量检查不能识别全部数值变化。",
+      "comparison": {
+        "mergeBase": "4696aaf5041b6609c515f5c8d70389ea28b36563",
+        "ahead": 19,
+        "behind": 0,
+        "status": "ahead"
+      },
+      "sources": [
+        {
+          "commit": "4696aaf5041b6609c515f5c8d70389ea28b36563",
+          "path": "CHANGELOG.zh-CN.md"
+        }
+      ]
+    },
+    {
+      "id": "RC21",
+      "kind": "cumulative",
+      "commit": "52d04605ccff2dcfe991bdca53f3fa0d0a9c159a",
+      "scope": "将 PLY 源单位与拟合尺度分列",
+      "limit": "合成尺度观测 CSV 中 cm 为每单位 0.01 m，控制点拟合可为 0.02 m。",
+      "comparison": {
+        "mergeBase": "52d04605ccff2dcfe991bdca53f3fa0d0a9c159a",
+        "ahead": 17,
+        "behind": 0,
+        "status": "ahead"
+      },
+      "sources": [
+        {
+          "commit": "52d04605ccff2dcfe991bdca53f3fa0d0a9c159a",
+          "path": "CHANGELOG.zh-CN.md"
+        }
+      ]
+    },
+    {
+      "id": "RC22",
+      "kind": "cumulative",
+      "commit": "c3af10bf4937fd6202948fb9790b6756ed7d27c5",
+      "scope": "E57 站级 PLY 重开和 LAS/LAZ 色彩",
+      "limit": "合成扫描及原生导出验证。站级字段和 RGB 范围受目标格式约束。",
+      "comparison": {
+        "mergeBase": "c3af10bf4937fd6202948fb9790b6756ed7d27c5",
+        "ahead": 15,
+        "behind": 0,
+        "status": "ahead"
+      },
+      "sources": [
+        {
+          "commit": "c3af10bf4937fd6202948fb9790b6756ed7d27c5",
+          "path": "CHANGELOG.zh-CN.md"
+        },
+        {
+          "commit": "c3af10bf4937fd6202948fb9790b6756ed7d27c5",
+          "path": "docs/E57_STATIONS.md"
+        }
+      ]
+    },
+    {
+      "id": "RC23",
+      "kind": "cumulative",
+      "commit": "7b8c9a8b40a735bbb8dc06d574f8c0027bcf6971",
+      "scope": "单位冲突提示、隐藏层取景和滚轮导航",
+      "limit": "Linux Qt 与 Mesa 软件渲染。未覆盖硬件驱动或真实桌面的全部差异。",
+      "comparison": {
+        "mergeBase": "7b8c9a8b40a735bbb8dc06d574f8c0027bcf6971",
+        "ahead": 11,
+        "behind": 0,
+        "status": "ahead"
+      },
+      "sources": [
+        {
+          "commit": "7b8c9a8b40a735bbb8dc06d574f8c0027bcf6971",
+          "path": "CHANGELOG.zh-CN.md"
+        },
+        {
+          "commit": "7b8c9a8b40a735bbb8dc06d574f8c0027bcf6971",
+          "path": "docs/validation/scene-navigation-desktop-2026-12-26.md"
+        }
+      ]
+    },
+    {
+      "id": "RC24",
+      "kind": "cumulative",
+      "commit": "82c7703e841ef04595f4ebb3e1c43f4948212c1b",
+      "scope": "独立几何报告复算和图像配对复核",
+      "limit": "合成数据和 Linux CPU、离屏 Qt。图像指标不能代替独立几何参考。",
+      "comparison": {
+        "mergeBase": "82c7703e841ef04595f4ebb3e1c43f4948212c1b",
+        "ahead": 6,
+        "behind": 0,
+        "status": "ahead"
+      },
+      "sources": [
+        {
+          "commit": "82c7703e841ef04595f4ebb3e1c43f4948212c1b",
+          "path": "CHANGELOG.zh-CN.md"
+        },
+        {
+          "commit": "82c7703e841ef04595f4ebb3e1c43f4948212c1b",
+          "path": "docs/GEOMETRY_REPLAY_QA.zh-CN.md"
+        }
+      ]
+    },
+    {
+      "id": "RC25",
+      "kind": "cumulative",
+      "commit": "c1ecc7314d89408c9c73b1357ef0ccd0718c380b",
+      "scope": "远距成组平移、属性刷新、小屏布局、工程相机边界和近垂直定位",
+      "limit": "分项依据包括合成工程、虚拟桌面和 CPU 投影。仍需复核真实 Windows 窗口、坐标警告首次读取和硬件渲染。",
+      "comparison": {
+        "mergeBase": "c1ecc7314d89408c9c73b1357ef0ccd0718c380b",
+        "ahead": 0,
+        "behind": 0,
+        "status": "identical"
+      },
+      "sources": [
+        {
+          "commit": "c1ecc7314d89408c9c73b1357ef0ccd0718c380b",
+          "path": "CHANGELOG.zh-CN.md"
+        },
+        {
+          "commit": "c1ecc7314d89408c9c73b1357ef0ccd0718c380b",
+          "path": "docs/validation/coordinate-desktop-2026-12-26.md"
+        },
+        {
+          "commit": "c1ecc7314d89408c9c73b1357ef0ccd0718c380b",
+          "path": "docs/validation/group-translation-2026-12-26.md"
+        },
+        {
+          "commit": "c1ecc7314d89408c9c73b1357ef0ccd0718c380b",
+          "path": "docs/PROJECT_PORTABILITY_QA.zh-CN.md"
+        }
+      ]
+    },
+    {
+      "id": "review_helpers",
+      "kind": "candidate",
+      "commit": "9b8dce22afab4779e3d50b4402c503bec37a94a7",
+      "scope": "重建检查辅助进程退出后再释放对象",
+      "limit": "Linux 离屏 Qt 合成输入，针对关闭或重新检查时的生命周期。",
+      "comparison": {
+        "mergeBase": "7b8c9a8b40a735bbb8dc06d574f8c0027bcf6971",
+        "ahead": 11,
+        "behind": 1,
+        "status": "diverged"
+      },
+      "sources": [
+        {
+          "commit": "9b8dce22afab4779e3d50b4402c503bec37a94a7",
+          "path": "CHANGELOG.zh-CN.md"
+        }
+      ]
+    },
+    {
+      "id": "scan_cancel",
+      "kind": "candidate",
+      "commit": "b52543d42e5a16085f3cb4c800bd9e760185ffcf",
+      "scope": "取消 E57 和 Cyclone PTX 导入后避免进度框重弹",
+      "limit": "Linux Qt 与 Mesa 合成扫描，修复界面重弹。未覆盖 LAS/LAZ，也未证明导入提速。",
+      "comparison": {
+        "mergeBase": "7b8c9a8b40a735bbb8dc06d574f8c0027bcf6971",
+        "ahead": 11,
+        "behind": 1,
+        "status": "diverged"
+      },
+      "sources": [
+        {
+          "commit": "b52543d42e5a16085f3cb4c800bd9e760185ffcf",
+          "path": "docs/SCAN_IMPORT_RESPONSIVENESS.zh-CN.md"
+        }
+      ]
+    },
+    {
+      "id": "orbit_center",
+      "kind": "candidate",
+      "commit": "d8c9f55fd2cd6a1a83255636e9edf230c779ec61",
+      "scope": "双击观察时跨层优先选择距离光标最近的覆盖像素",
+      "limit": "Linux 软件渲染合成场景。仍存在深度反投影误差，不能由命中像素推断测量精度。",
+      "comparison": {
+        "mergeBase": "7b8c9a8b40a735bbb8dc06d574f8c0027bcf6971",
+        "ahead": 11,
+        "behind": 1,
+        "status": "diverged"
+      },
+      "sources": [
+        {
+          "commit": "d8c9f55fd2cd6a1a83255636e9edf230c779ec61",
+          "path": "docs/validation/surface-picking-2026-12-26.md"
+        }
+      ]
+    },
+    {
+      "id": "windows_records",
+      "kind": "tool",
+      "commit": "8b259ac71cb68afe62d38f3afaef631c09fdc87d",
+      "scope": "RC24 和 RC25 双机验收记录核对",
+      "limit": "仅有 Linux 合成元数据验证。检查器记录完整性与版本身份，两台 Windows 实测仍待完成。",
+      "comparison": {
+        "mergeBase": "82c7703e841ef04595f4ebb3e1c43f4948212c1b",
+        "ahead": 6,
+        "behind": 2,
+        "status": "diverged"
+      },
+      "sources": [
+        {
+          "commit": "8b259ac71cb68afe62d38f3afaef631c09fdc87d",
+          "path": "docs/WINDOWS_ACCEPTANCE.zh-CN.md"
+        }
+      ]
+    },
+    {
+      "id": "ply_spacing",
+      "kind": "tool",
+      "commit": "974605e446552c79350a541736fd4aec5ff30a90",
+      "scope": "PLY 原始坐标逐轴存储间距预检",
+      "limit": "二进制编码间距与几何精度分开。ASCII 舍入精度未知，不能恢复已丢失的坐标。",
+      "comparison": {
+        "mergeBase": "82c7703e841ef04595f4ebb3e1c43f4948212c1b",
+        "ahead": 6,
+        "behind": 1,
+        "status": "diverged"
+      },
+      "sources": [
+        {
+          "commit": "974605e446552c79350a541736fd4aec5ff30a90",
+          "path": "docs/PLY_COORDINATE_PRECISION.zh-CN.md"
+        }
+      ]
+    },
+    {
+      "id": "view_manifest",
+      "kind": "tool",
+      "commit": "fafdb65c1d20a451bc6f4a2f0332468f84e8047c",
+      "scope": "离线准备带显式相机配对的 v1 图像清单",
+      "limit": "核对文件摘要及相机声明。新算出的摘要无法证明同尺寸图像选对，也不能证明独立留出。",
+      "comparison": {
+        "mergeBase": "82c7703e841ef04595f4ebb3e1c43f4948212c1b",
+        "ahead": 6,
+        "behind": 1,
+        "status": "diverged"
+      },
+      "sources": [
+        {
+          "commit": "fafdb65c1d20a451bc6f4a2f0332468f84e8047c",
+          "path": "docs/TRAINING_QUALITY.md"
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "commit": "4703c9b1aabfce691993e098d3571dece0e783f3",
+      "tree": "13233163c9ceea8fe2e4a20f374d63c0e12fdc46",
+      "parents": [
+        "8ef45bb5b224fb339f3739cac0c34e308ebe1166"
+      ],
+      "branch": "cloud/gsw-rc19-20261224",
+      "inRC25": true
+    },
+    {
+      "commit": "4696aaf5041b6609c515f5c8d70389ea28b36563",
+      "tree": "a9172a8edb1bf4b5517d18500917d03f63a24b54",
+      "parents": [
+        "4703c9b1aabfce691993e098d3571dece0e783f3"
+      ],
+      "branch": "cloud/gsw-rc20-history-20261226",
+      "inRC25": true
+    },
+    {
+      "commit": "52d04605ccff2dcfe991bdca53f3fa0d0a9c159a",
+      "tree": "00fedf466e91755c2a7547f3c74ea4562e783c12",
+      "parents": [
+        "4696aaf5041b6609c515f5c8d70389ea28b36563",
+        "9b170d2b2dd2527e421dfd9153fcc66f413df31e"
+      ],
+      "branch": "cloud/gsw-rc21-20261226",
+      "inRC25": true
+    },
+    {
+      "commit": "c3af10bf4937fd6202948fb9790b6756ed7d27c5",
+      "tree": "c3a1e8053bbf2c89e177f812e4b388bdf8a92c8d",
+      "parents": [
+        "52d04605ccff2dcfe991bdca53f3fa0d0a9c159a",
+        "ab71751b8204af0422e0d994372535a45a346214"
+      ],
+      "branch": "cloud/gsw-rc22-20261226",
+      "inRC25": true
+    },
+    {
+      "commit": "7b8c9a8b40a735bbb8dc06d574f8c0027bcf6971",
+      "tree": "f8cf795bb7d4e88f68fe93965a421ae2c59dfad8",
+      "parents": [
+        "c3af10bf4937fd6202948fb9790b6756ed7d27c5",
+        "d1d28914564f2452d09c5ec9606313e1418e4a4f",
+        "576e299afcb3ca3271d4e11d94c76e865eea7da9"
+      ],
+      "branch": "cloud/gsw-rc23-20261226",
+      "inRC25": true
+    },
+    {
+      "commit": "82c7703e841ef04595f4ebb3e1c43f4948212c1b",
+      "tree": "9fdb39bd592d8b5a93109d04d9cc18fb7fc81f2b",
+      "parents": [
+        "7b8c9a8b40a735bbb8dc06d574f8c0027bcf6971",
+        "b33d40674a8d4be4e0cece7539d7958f3f9c8bce",
+        "e93409690a6399ca061fa9dca09943ef39badc31"
+      ],
+      "branch": "cloud/gsw-rc24-20261226",
+      "inRC25": true
+    },
+    {
+      "commit": "c1ecc7314d89408c9c73b1357ef0ccd0718c380b",
+      "tree": "00d24022ed532850249fed2dc6dbe0d5add1b24f",
+      "parents": [
+        "82c7703e841ef04595f4ebb3e1c43f4948212c1b",
+        "0687df95f6851a21823ccec60c96f8d256c6bfe9",
+        "860576adb59f99f9ae3a9700efe5316932ed7493",
+        "e361a83da6db82eecb8b533057de40e052edf9e9",
+        "9f2614b6119aa1c486c916d80d6832a80549ef41"
+      ],
+      "branch": "cloud/gsw-rc25-20261226",
+      "inRC25": true
+    },
+    {
+      "commit": "9b8dce22afab4779e3d50b4402c503bec37a94a7",
+      "tree": "65a065bdf315e60a041e5438413947143d95c2be",
+      "parents": [
+        "7b8c9a8b40a735bbb8dc06d574f8c0027bcf6971"
+      ],
+      "branch": "cloud/gsw-evaluation-lifecycle-20261226",
+      "inRC25": false
+    },
+    {
+      "commit": "b52543d42e5a16085f3cb4c800bd9e760185ffcf",
+      "tree": "f0b7a5b9ca48b009e18d07b86d0236278d09db71",
+      "parents": [
+        "7b8c9a8b40a735bbb8dc06d574f8c0027bcf6971"
+      ],
+      "branch": "cloud/gsw-scan-import-responsive-20261226",
+      "inRC25": false
+    },
+    {
+      "commit": "d8c9f55fd2cd6a1a83255636e9edf230c779ec61",
+      "tree": "0404fa46761049c5468c3d0d51e2cccd96759225",
+      "parents": [
+        "7b8c9a8b40a735bbb8dc06d574f8c0027bcf6971"
+      ],
+      "branch": "cloud/gsw-picking-large-coordinates-20261226",
+      "inRC25": false
+    },
+    {
+      "commit": "8b259ac71cb68afe62d38f3afaef631c09fdc87d",
+      "tree": "c6a4bd3ae1f4d2e9c22a3e4e5ebccd2a0e0e4d0c",
+      "parents": [
+        "1edfd57c489d90c29a61d02835629e77dbe723f9"
+      ],
+      "branch": "cloud/gsw-windows-acceptance-20261226",
+      "inRC25": false
+    },
+    {
+      "commit": "974605e446552c79350a541736fd4aec5ff30a90",
+      "tree": "3b4155d7cd39b2805532e85beec5d28e1067e2fe",
+      "parents": [
+        "82c7703e841ef04595f4ebb3e1c43f4948212c1b"
+      ],
+      "branch": "cloud/gsw-coordinate-precision-preflight-20261226",
+      "inRC25": false
+    },
+    {
+      "commit": "fafdb65c1d20a451bc6f4a2f0332468f84e8047c",
+      "tree": "902930f0d89c148cab6054b36590bd6f8f1efd65",
+      "parents": [
+        "82c7703e841ef04595f4ebb3e1c43f4948212c1b"
+      ],
+      "branch": "cloud/gsw-view-manifest-preflight-20261226",
+      "inRC25": false
+    },
+    {
+      "commit": "e361a83da6db82eecb8b533057de40e052edf9e9",
+      "tree": "aad9ef1120e24d0bd3eeb291fe946b8af18da4c7",
+      "parents": [
+        "c3af10bf4937fd6202948fb9790b6756ed7d27c5"
+      ],
+      "branch": "cloud/gsw-camera-roundtrip-20261226",
+      "inRC25": true
+    },
+    {
+      "commit": "b33d40674a8d4be4e0cece7539d7958f3f9c8bce",
+      "tree": "a04848b19da65db20d9165b1db9c46be58a252f3",
+      "parents": [
+        "95e193f445bcc25a4aed3833317e5d96584333ff"
+      ],
+      "branch": "cloud/gsw-geometry-report-20261226",
+      "inRC25": true
+    },
+    {
+      "commit": "9b170d2b2dd2527e421dfd9153fcc66f413df31e",
+      "tree": "0fe446708a40435f50bf0446df7f720b1033812e",
+      "parents": [
+        "4703c9b1aabfce691993e098d3571dece0e783f3"
+      ],
+      "branch": "cloud/gsw-measurement-consistency-20261226",
+      "inRC25": true
+    },
+    {
+      "commit": "860576adb59f99f9ae3a9700efe5316932ed7493",
+      "tree": "339e558b3355fe194c7960c5f3a1f2ff0c875796",
+      "parents": [
+        "c3af10bf4937fd6202948fb9790b6756ed7d27c5"
+      ],
+      "branch": "cloud/gsw-project-portability-20261226",
+      "inRC25": true
+    },
+    {
+      "commit": "ab71751b8204af0422e0d994372535a45a346214",
+      "tree": "d870c38aaac45c6ef53dd1ea70c3a062521c6d21",
+      "parents": [
+        "4703c9b1aabfce691993e098d3571dece0e783f3"
+      ],
+      "branch": "cloud/gsw-scan-roundtrip-20261226",
+      "inRC25": true
+    },
+    {
+      "commit": "576e299afcb3ca3271d4e11d94c76e865eea7da9",
+      "tree": "058a132ed7f0e7587ed22bf4a082641b3ec0cbe8",
+      "parents": [
+        "21c9cff457a9e61fc2e31e7eee49aac025b368c7"
+      ],
+      "branch": "cloud/gsw-scene-performance-20261226",
+      "inRC25": true
+    },
+    {
+      "commit": "0687df95f6851a21823ccec60c96f8d256c6bfe9",
+      "tree": "a828f7540f6bd9c76be5cce220cc271c7259a9b3",
+      "parents": [
+        "08edf867c2a529e4ec5e92f4de865922c2526750"
+      ],
+      "branch": "cloud/gsw-transform-undo-20261226",
+      "inRC25": true
+    },
+    {
+      "commit": "d1d28914564f2452d09c5ec9606313e1418e4a4f",
+      "tree": "bed645086bbc6d2985981c67373dbb37ad410331",
+      "parents": [
+        "9b170d2b2dd2527e421dfd9153fcc66f413df31e"
+      ],
+      "branch": "cloud/gsw-unit-source-notices-20261226",
+      "inRC25": true
+    },
+    {
+      "commit": "9f2614b6119aa1c486c916d80d6832a80549ef41",
+      "tree": "2ab48788696ed21f70bae5e15b20590d62210c34",
+      "parents": [
+        "e93409690a6399ca061fa9dca09943ef39badc31"
+      ],
+      "branch": "cloud/gsw-view-quality-20261226",
+      "inRC25": true
+    },
+    {
+      "commit": "e93409690a6399ca061fa9dca09943ef39badc31",
+      "tree": "8f9fb6456389bbf09884557b8a9f1238c78dd612",
+      "parents": [
+        "e09ccec0b4427b3e2ba4a5abbb76898f371495f9"
+      ],
+      "branch": null,
+      "inRC25": true
+    },
+    {
+      "commit": "1edfd57c489d90c29a61d02835629e77dbe723f9",
+      "tree": "4d54b34d4282bf08c1c1d9ef4a52f6a6e5e04a12",
+      "parents": [
+        "82c7703e841ef04595f4ebb3e1c43f4948212c1b"
+      ],
+      "branch": null,
+      "inRC25": false
+    },
+    {
+      "commit": "95e193f445bcc25a4aed3833317e5d96584333ff",
+      "tree": "5a20c8d48ecce59cb444f0d440b4e3247d379117",
+      "parents": [
+        "4703c9b1aabfce691993e098d3571dece0e783f3"
+      ],
+      "branch": null,
+      "inRC25": true
+    },
+    {
+      "commit": "21c9cff457a9e61fc2e31e7eee49aac025b368c7",
+      "tree": "ba1532d0e4dae9b3df8ad60608de8768ed7a27b3",
+      "parents": [
+        "4703c9b1aabfce691993e098d3571dece0e783f3"
+      ],
+      "branch": null,
+      "inRC25": true
+    },
+    {
+      "commit": "08edf867c2a529e4ec5e92f4de865922c2526750",
+      "tree": "eb82b613206198f6a085531a225c4cb65b922387",
+      "parents": [
+        "c3af10bf4937fd6202948fb9790b6756ed7d27c5"
+      ],
+      "branch": null,
+      "inRC25": true
+    },
+    {
+      "commit": "e09ccec0b4427b3e2ba4a5abbb76898f371495f9",
+      "tree": "0971cb0baf6cb5bc6e7d773a5f217ae97d1c1a14",
+      "parents": [
+        "4703c9b1aabfce691993e098d3571dece0e783f3"
+      ],
+      "branch": null,
+      "inRC25": true
+    }
+  ]
+}
