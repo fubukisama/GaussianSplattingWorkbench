@@ -3978,6 +3978,11 @@
     "en_US": "The working PLY files will be checked against the selected snapshot’s digests before recovery.",
     "ja_JP": "復元前に、作業用 PLY を選択したスナップショットのダイジェストと照合します。"
   },
+  "此快照的模型未打包，无法恢复。请打开包含该模型的已保存工程。": {
+    "zh_CN": "此快照的模型未打包，无法恢复。请打开包含该模型的已保存工程。",
+    "en_US": "A model in this snapshot was not packaged. Restore is unavailable. Open a saved project that includes the model.",
+    "ja_JP": "このスナップショットのモデルが同梱されていないため、復元できません。モデルを含む保存済みのプロジェクトを開いてください。"
+  },
   "此快照没有 PLY 摘要，无法确认文件内容是否与当时一致。": {
     "zh_CN": "此快照没有 PLY 摘要，无法确认文件内容是否与当时一致。",
     "en_US": "This snapshot has no PLY digests. The original file contents cannot be verified.",
