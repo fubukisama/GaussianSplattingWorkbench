@@ -22,6 +22,8 @@ separate claims.
 
 ## 2026-12-26
 
+- **Project portability (candidate on RC22 `c3af10bf`)** Opening or saving a managed working copy no longer picks up a host folder’s unrelated legacy camera poses. Shared poses inside the workspace still work. Files already inside a package are retained. [Synthetic Linux Qt checks](docs/PROJECT_PORTABILITY_QA.zh-CN.md) only. Windows pending. Unreleased and uninstalled.
+
 - **RC22 candidate (RC21 `52d04605` and E57 `ab71751b`)** Reopen station PLY files without applying the scanner pose twice. The history checks and the separate source and fitted units in the scale CSV remain in place. Existing projects and defaults are unchanged.
 - **E57 station export and reopen (candidate based on RC19 `4703c9b1`)** Reopening a Workbench station PLY restores its identity, original pose and intensity control. Use a project to retain display settings. LAS/LAZ now scales 8-bit colors correctly and requires a known supported RGB range. Export hints describe which formats omit station data. Checked on synthetic scans with Linux Qt offscreen and the native exporters. Windows and GPU checks are pending. No release or installation.
 - **RC21 candidate (history `4696aaf5`, scale observations `9b170d2b`)** After restoring a PLY layer marked `obj_info units cm`, the CSV records 0.01 metres per input unit even if the control points yield a fitted scale of 0.02. If a working copy is incomplete, you can keep editing the current layers and retry once the copy is complete. This source update leaves existing exports and defaults unchanged.
