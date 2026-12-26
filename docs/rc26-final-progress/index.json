@@ -1,0 +1,521 @@
+{
+  "schema": "gsw.public-progress/3",
+  "checkedUtc": "2026-12-26 05:44:35 UTC",
+  "repository": "fubukisama/GaussianSplattingWorkbench",
+  "previousIndex": {
+    "commit": "d4405f7375ce7b6712a2a264a9b7a160fad17a6b",
+    "tree": "0bee40773cb952e2528a84338528b41d1ba3fbd1"
+  },
+  "authorizesUpdate": false,
+  "windows": "unverified",
+  "physicalGPU": "unverified",
+  "release": "unverified",
+  "installation": "unverified",
+  "sourceKit": {
+    "commit": "e95c23d626261a2ffa809391585bdf524169699b",
+    "tree": "de28a8701bf5af7e203b5e3d881f77d62d6cf009",
+    "sha256": "ea55771c4bbf4acb7370d79b2c357a40600a13c60fa6af8589541072c4735935",
+    "bytes": 331761,
+    "scope": "Linux UTF-8 CPU synthetic CLI",
+    "individual": 140,
+    "combined": 9
+  },
+  "entries": [
+    {
+      "id": "desktop",
+      "label": "RC26 桌面",
+      "source": "CHANGELOG.zh-CN.md",
+      "branch": "cloud/gsw-rc26-20261226",
+      "commit": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+      "tree": "f174a35d047768472ec3904de62644315e132967",
+      "parents": [
+        "c1ecc7314d89408c9c73b1357ef0ccd0718c380b",
+        "9b8dce22afab4779e3d50b4402c503bec37a94a7",
+        "b52543d42e5a16085f3cb4c800bd9e760185ffcf",
+        "d8c9f55fd2cd6a1a83255636e9edf230c779ec61"
+      ],
+      "comparisons": {
+        "desktop": {
+          "mergeBase": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+          "ahead": 0,
+          "behind": 0,
+          "status": "identical"
+        },
+        "validation": {
+          "mergeBase": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+          "ahead": 4,
+          "behind": 0,
+          "status": "ahead"
+        },
+        "cli": {
+          "mergeBase": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+          "ahead": 17,
+          "behind": 0,
+          "status": "ahead"
+        }
+      },
+      "includedIn": [
+        "desktop",
+        "validation",
+        "cli"
+      ],
+      "refAtSnapshot": "tip"
+    },
+    {
+      "id": "validation",
+      "label": "后续验证组合",
+      "source": "docs/validation/RC26-validation.zh-CN.md",
+      "branch": "cloud/gsw-rc26-validation-20261226",
+      "commit": "3fa129ba0a62aab689f314427483fb5c324972f8",
+      "tree": "7b62127d6dc34fc89d04e0f2bbca0ae59a691d69",
+      "parents": [
+        "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+        "98760b703c7c58805d5b7328331f48f34a392405",
+        "c427a2720616d62d1c722392a19a8ea21f42e01b"
+      ],
+      "comparisons": {
+        "desktop": {
+          "mergeBase": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+          "ahead": 0,
+          "behind": 4,
+          "status": "behind"
+        },
+        "validation": {
+          "mergeBase": "3fa129ba0a62aab689f314427483fb5c324972f8",
+          "ahead": 0,
+          "behind": 0,
+          "status": "identical"
+        },
+        "cli": {
+          "mergeBase": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+          "ahead": 17,
+          "behind": 4,
+          "status": "diverged"
+        }
+      },
+      "includedIn": [
+        "validation"
+      ],
+      "refAtSnapshot": "tip"
+    },
+    {
+      "id": "photos",
+      "label": "照片测试驱动和样本",
+      "source": "docs/validation/reconstruction-review-2026-12-26.md",
+      "branch": "cloud/gsw-reconstruction-review-20261226",
+      "commit": "98760b703c7c58805d5b7328331f48f34a392405",
+      "tree": "6acfcc17dab327a910ee04091bc02528608cf8c3",
+      "parents": [
+        "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f"
+      ],
+      "comparisons": {
+        "desktop": {
+          "mergeBase": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+          "ahead": 0,
+          "behind": 1,
+          "status": "behind"
+        },
+        "validation": {
+          "mergeBase": "98760b703c7c58805d5b7328331f48f34a392405",
+          "ahead": 3,
+          "behind": 0,
+          "status": "ahead"
+        },
+        "cli": {
+          "mergeBase": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+          "ahead": 17,
+          "behind": 1,
+          "status": "diverged"
+        }
+      },
+      "includedIn": [
+        "validation"
+      ],
+      "refAtSnapshot": "tip"
+    },
+    {
+      "id": "diagnostic",
+      "label": "导航中心与深度间距诊断",
+      "source": "docs/validation/coordinate-writeback-2026-12-26.md",
+      "branch": "cloud/gsw-coordinate-writeback-audit-20261226",
+      "commit": "c427a2720616d62d1c722392a19a8ea21f42e01b",
+      "tree": "c8ef61beb81d55db11393d35967dde9ff8e60b46",
+      "parents": [
+        "a11884a3302a54ea381ba8f8a1b19f819eafe80d"
+      ],
+      "comparisons": {
+        "desktop": {
+          "mergeBase": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+          "ahead": 0,
+          "behind": 2,
+          "status": "behind"
+        },
+        "validation": {
+          "mergeBase": "c427a2720616d62d1c722392a19a8ea21f42e01b",
+          "ahead": 2,
+          "behind": 0,
+          "status": "ahead"
+        },
+        "cli": {
+          "mergeBase": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+          "ahead": 17,
+          "behind": 2,
+          "status": "diverged"
+        }
+      },
+      "includedIn": [
+        "validation"
+      ],
+      "refAtSnapshot": "tip"
+    },
+    {
+      "id": "cli",
+      "label": "科研 CLI 便携组合",
+      "source": "docs/RESEARCH_TOOLS_QUICKSTART.zh-CN.md",
+      "branch": "cloud/gsw-rc26-research-tools-20261226",
+      "commit": "e95c23d626261a2ffa809391585bdf524169699b",
+      "tree": "de28a8701bf5af7e203b5e3d881f77d62d6cf009",
+      "parents": [
+        "aa084081f00e40530722a8144827e1c22cb612a4",
+        "c7c3e7b95efac27f1d6dd02542e921fb12ec9e78",
+        "3e01242b158866b8bb86100ba6673e75d2e4af4a"
+      ],
+      "comparisons": {
+        "desktop": {
+          "mergeBase": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+          "ahead": 0,
+          "behind": 17,
+          "status": "behind"
+        },
+        "validation": {
+          "mergeBase": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+          "ahead": 4,
+          "behind": 17,
+          "status": "diverged"
+        },
+        "cli": {
+          "mergeBase": "e95c23d626261a2ffa809391585bdf524169699b",
+          "ahead": 0,
+          "behind": 0,
+          "status": "identical"
+        }
+      },
+      "includedIn": [
+        "cli"
+      ],
+      "refAtSnapshot": "tip"
+    },
+    {
+      "id": "previousKit",
+      "label": "上版四格式便携组合",
+      "source": "docs/RC26_RESEARCH_TOOLS.zh-CN.md",
+      "branch": "cloud/gsw-rc26-research-tools-20261226",
+      "commit": "aa084081f00e40530722a8144827e1c22cb612a4",
+      "tree": "0deae30b42c0146397d71cfbf75aa80bdf349f5f",
+      "parents": [
+        "ab082a8baa7db1939c7de9fa0629d3fc91e970d1",
+        "e9226ce3f4defa31f017627ec287963654eca9b0"
+      ],
+      "comparisons": {
+        "desktop": {
+          "mergeBase": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+          "ahead": 0,
+          "behind": 14,
+          "status": "behind"
+        },
+        "validation": {
+          "mergeBase": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+          "ahead": 4,
+          "behind": 14,
+          "status": "diverged"
+        },
+        "cli": {
+          "mergeBase": "aa084081f00e40530722a8144827e1c22cb612a4",
+          "ahead": 3,
+          "behind": 0,
+          "status": "ahead"
+        }
+      },
+      "includedIn": [
+        "cli"
+      ],
+      "refAtSnapshot": "historical"
+    },
+    {
+      "id": "resource",
+      "label": "资源记录核对",
+      "source": "docs/RESOURCE_RECORD_PREFLIGHT.zh-CN.md",
+      "branch": "cloud/gsw-resource-record-preflight-20261226",
+      "commit": "c7c3e7b95efac27f1d6dd02542e921fb12ec9e78",
+      "tree": "267506c77fee69fdb321e1478afefd5ed13de273",
+      "parents": [
+        "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f"
+      ],
+      "comparisons": {
+        "desktop": {
+          "mergeBase": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+          "ahead": 0,
+          "behind": 1,
+          "status": "behind"
+        },
+        "validation": {
+          "mergeBase": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+          "ahead": 4,
+          "behind": 1,
+          "status": "diverged"
+        },
+        "cli": {
+          "mergeBase": "c7c3e7b95efac27f1d6dd02542e921fb12ec9e78",
+          "ahead": 16,
+          "behind": 0,
+          "status": "ahead"
+        }
+      },
+      "includedIn": [
+        "cli"
+      ],
+      "refAtSnapshot": "tip"
+    },
+    {
+      "id": "snapshot",
+      "label": "快照与所选 PLY 核对",
+      "source": "docs/SNAPSHOT_IDENTITY_AUDIT.zh-CN.md",
+      "branch": "cloud/gsw-snapshot-identity-audit-20261226",
+      "commit": "3e01242b158866b8bb86100ba6673e75d2e4af4a",
+      "tree": "c26f421c254d29f1f3ffe116aef79660e6a02a7b",
+      "parents": [
+        "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f"
+      ],
+      "comparisons": {
+        "desktop": {
+          "mergeBase": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+          "ahead": 0,
+          "behind": 1,
+          "status": "behind"
+        },
+        "validation": {
+          "mergeBase": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+          "ahead": 4,
+          "behind": 1,
+          "status": "diverged"
+        },
+        "cli": {
+          "mergeBase": "3e01242b158866b8bb86100ba6673e75d2e4af4a",
+          "ahead": 16,
+          "behind": 0,
+          "status": "ahead"
+        }
+      },
+      "includedIn": [
+        "cli"
+      ],
+      "refAtSnapshot": "tip"
+    },
+    {
+      "id": "windowsReview",
+      "label": "Windows 与 Qt 静态审阅",
+      "source": "docs/validation/rc26-windows-review-2026-12-26.zh-CN.md",
+      "branch": "cloud/gsw-rc26-windows-review-20261226",
+      "commit": "a157012f541a52be383e1ece8f83819955c9d8c9",
+      "tree": "d6d823d6c022cf723c95717d25936f1fa8bbfe81",
+      "parents": [
+        "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f"
+      ],
+      "comparisons": {
+        "desktop": {
+          "mergeBase": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+          "ahead": 0,
+          "behind": 1,
+          "status": "behind"
+        },
+        "validation": {
+          "mergeBase": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+          "ahead": 4,
+          "behind": 1,
+          "status": "diverged"
+        },
+        "cli": {
+          "mergeBase": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+          "ahead": 17,
+          "behind": 1,
+          "status": "diverged"
+        }
+      },
+      "includedIn": [],
+      "refAtSnapshot": "tip"
+    },
+    {
+      "id": "windowsPlan",
+      "label": "Windows 双机离线计划",
+      "source": "docs/WINDOWS_ACCEPTANCE.zh-CN.md",
+      "branch": "cloud/gsw-windows-acceptance-20261226",
+      "commit": "cdf3aefe0e500e174692b5c2eccfb52739633c70",
+      "tree": "7a1f786106042f893e608432e40f2ca179aa418f",
+      "parents": [
+        "8b259ac71cb68afe62d38f3afaef631c09fdc87d"
+      ],
+      "comparisons": {
+        "desktop": {
+          "mergeBase": "82c7703e841ef04595f4ebb3e1c43f4948212c1b",
+          "ahead": 10,
+          "behind": 3,
+          "status": "diverged"
+        },
+        "validation": {
+          "mergeBase": "82c7703e841ef04595f4ebb3e1c43f4948212c1b",
+          "ahead": 14,
+          "behind": 3,
+          "status": "diverged"
+        },
+        "cli": {
+          "mergeBase": "82c7703e841ef04595f4ebb3e1c43f4948212c1b",
+          "ahead": 27,
+          "behind": 3,
+          "status": "diverged"
+        }
+      },
+      "includedIn": [],
+      "refAtSnapshot": "tip"
+    }
+  ],
+  "additionalNodes": [
+    {
+      "commit": "024c47385fcd1a6ace77aa2fc9becb4f0e6ce75a",
+      "tree": "b7d2837cd6b6032973deee12bdac9923d0fa9c09",
+      "parents": [
+        "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+        "eac43d9e38f7e83188fcc379ba9013e91f0a7f3b",
+        "fafdb65c1d20a451bc6f4a2f0332468f84e8047c",
+        "1cc53c910fb09cfbc2ea81243f1de6ccae57c211",
+        "5888c54bcf65014c88e04e4ece99354c5780be39"
+      ]
+    },
+    {
+      "commit": "292c9fccc9cfa4dcadf39ab257c346cf2222e372",
+      "tree": "0dd11a085d06eb98b17117212583487cda81a001",
+      "parents": [
+        "eac43d9e38f7e83188fcc379ba9013e91f0a7f3b"
+      ]
+    },
+    {
+      "commit": "3e01242b158866b8bb86100ba6673e75d2e4af4a",
+      "tree": "c26f421c254d29f1f3ffe116aef79660e6a02a7b",
+      "parents": [
+        "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f"
+      ]
+    },
+    {
+      "commit": "3fa129ba0a62aab689f314427483fb5c324972f8",
+      "tree": "7b62127d6dc34fc89d04e0f2bbca0ae59a691d69",
+      "parents": [
+        "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+        "98760b703c7c58805d5b7328331f48f34a392405",
+        "c427a2720616d62d1c722392a19a8ea21f42e01b"
+      ]
+    },
+    {
+      "commit": "5199870bfe4fa7f2b42843366570c5fe8a4d13d7",
+      "tree": "eb889d7243dae7aefb38ea4da46692bfacacef15",
+      "parents": [
+        "292c9fccc9cfa4dcadf39ab257c346cf2222e372"
+      ]
+    },
+    {
+      "commit": "9285b9496ee423ca1aecc92a85cb482677dbbea7",
+      "tree": "a8fbd1dcfa2e71c15ce71fb87920db50b1c2e221",
+      "parents": [
+        "024c47385fcd1a6ace77aa2fc9becb4f0e6ce75a",
+        "292c9fccc9cfa4dcadf39ab257c346cf2222e372",
+        "fdc8deed5fe27ea3ed5fdad6fde96029adc0455e"
+      ]
+    },
+    {
+      "commit": "98760b703c7c58805d5b7328331f48f34a392405",
+      "tree": "6acfcc17dab327a910ee04091bc02528608cf8c3",
+      "parents": [
+        "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f"
+      ]
+    },
+    {
+      "commit": "a11884a3302a54ea381ba8f8a1b19f819eafe80d",
+      "tree": "3dd406dfe3950167f1b18eec5fe409dfd639c9ed",
+      "parents": [
+        "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f"
+      ]
+    },
+    {
+      "commit": "a157012f541a52be383e1ece8f83819955c9d8c9",
+      "tree": "d6d823d6c022cf723c95717d25936f1fa8bbfe81",
+      "parents": [
+        "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f"
+      ]
+    },
+    {
+      "commit": "aa084081f00e40530722a8144827e1c22cb612a4",
+      "tree": "0deae30b42c0146397d71cfbf75aa80bdf349f5f",
+      "parents": [
+        "ab082a8baa7db1939c7de9fa0629d3fc91e970d1",
+        "e9226ce3f4defa31f017627ec287963654eca9b0"
+      ]
+    },
+    {
+      "commit": "ab082a8baa7db1939c7de9fa0629d3fc91e970d1",
+      "tree": "567b9b164a3f3efe59c610b923cbc2ee25d6a11d",
+      "parents": [
+        "9285b9496ee423ca1aecc92a85cb482677dbbea7",
+        "5199870bfe4fa7f2b42843366570c5fe8a4d13d7"
+      ]
+    },
+    {
+      "commit": "c427a2720616d62d1c722392a19a8ea21f42e01b",
+      "tree": "c8ef61beb81d55db11393d35967dde9ff8e60b46",
+      "parents": [
+        "a11884a3302a54ea381ba8f8a1b19f819eafe80d"
+      ]
+    },
+    {
+      "commit": "c726cf2d687c0a191266624421e8b0052c9c7812",
+      "tree": "c52e6b762ff9a37e4e784e488dcd8ba388cb6926",
+      "parents": [
+        "5199870bfe4fa7f2b42843366570c5fe8a4d13d7"
+      ]
+    },
+    {
+      "commit": "c7c3e7b95efac27f1d6dd02542e921fb12ec9e78",
+      "tree": "267506c77fee69fdb321e1478afefd5ed13de273",
+      "parents": [
+        "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f"
+      ]
+    },
+    {
+      "commit": "e9226ce3f4defa31f017627ec287963654eca9b0",
+      "tree": "f231b37da2bc5eb33db5ac7464be4bcd961647ce",
+      "parents": [
+        "c726cf2d687c0a191266624421e8b0052c9c7812"
+      ]
+    },
+    {
+      "commit": "e95c23d626261a2ffa809391585bdf524169699b",
+      "tree": "de28a8701bf5af7e203b5e3d881f77d62d6cf009",
+      "parents": [
+        "aa084081f00e40530722a8144827e1c22cb612a4",
+        "c7c3e7b95efac27f1d6dd02542e921fb12ec9e78",
+        "3e01242b158866b8bb86100ba6673e75d2e4af4a"
+      ]
+    },
+    {
+      "commit": "eac43d9e38f7e83188fcc379ba9013e91f0a7f3b",
+      "tree": "4af208259ec91847f13867d482dbb537857fc4db",
+      "parents": [
+        "974605e446552c79350a541736fd4aec5ff30a90"
+      ]
+    },
+    {
+      "commit": "fdc8deed5fe27ea3ed5fdad6fde96029adc0455e",
+      "tree": "3c9db88bb3a0d23905d5bbc5f1d472e281b4bc08",
+      "parents": [
+        "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f"
+      ]
+    }
+  ]
+}
