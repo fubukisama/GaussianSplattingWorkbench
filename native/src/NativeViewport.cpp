@@ -6290,6 +6290,16 @@ void NativeViewport::applyGroupTransform(const QVector3D &translation,
         [&](const auto &state) { return state->id == before.id; });
     if (found == mSceneStates.cend()) continue;
     auto &state = **found;
+    // A pure move is a vector. Going through a distant group pivot can
+    // round a millimetre delta away or move different layers by different amounts.
+    if (rotation.isIdentity() && commonFactor == 1.0F) {
+      state.mModelTranslation = before.translation * static_cast<float>(state.mSceneCoordinates.displayScale) +
+          sceneDisplayTransform(*mScene, state).mapVector(translation);
+      state.mModelRotation = before.rotation;
+      state.mModelScale = before.scale;
+      state.sortDirectionValid = false;
+      continue;
+    }
     const QMatrix4x4 mapping = sceneDisplayTransform(state, *mScene);
     const QVector3D oldCenter = mapping.map(state.mSceneCenter + before.translation *
         static_cast<float>(state.mSceneCoordinates.displayScale));
@@ -8713,8 +8723,9 @@ bool NativeViewport::setSourceCameraView(const qsizetype index) {
   mViewSnapTimer->stop();
   mRollDegrees = 0.0F;
   const QVector3D cameraOffset = -forward;
-  mPitchDegrees =
-      std::asin(std::clamp(cameraOffset.z(), -1.0F, 1.0F)) * 180.0F / kPi;
+  // Near vertical, float Z can round to +/-1 while XY still carries the tilt.
+  mPitchDegrees = std::atan2(cameraOffset.z(),
+                             std::hypot(cameraOffset.x(), cameraOffset.y())) * 180.0F / kPi;
   mYawDegrees = std::atan2(cameraOffset.x(), cameraOffset.y()) * 180.0F / kPi;
   const QVector3D baseUp = orbitFrame(viewOrbitAngles()).upDirection;
   mRollDegrees = std::atan2(QVector3D::dotProduct(cameraOffset,

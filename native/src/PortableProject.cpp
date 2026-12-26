@@ -1,4 +1,5 @@
 #include "PortableProject.h"
+#include "CameraFileLookup.h"
 #include "PlyPayload.h"
 #include "MeshTexturePath.h"
 #include "ScenePointEdits.h"
@@ -197,16 +198,11 @@ struct Plan {
       for(const auto &a:m.value("assets").toArray())takeRecorded(a.toObject());
       qualityRef=m.value("quality_reference");
     } else if(!QFileInfo::exists(parent.filePath(cameras))) {
-      QDir d=parent;
-      for(int i=0;i<=8;++i){
-        const QString c=d.filePath("cameras.json");
-        if(QFileInfo::exists(c)){
-          // An already-managed model can keep its existing shared ancestor.
-          QString r;
-          if(!inside(root,c,&r)||!entries.contains(r))file(c,prefix+"cameras.json");
-          break;
-        }
-        if(!d.cdUp())break;
+      const auto c = legacyCameraFileForScene(path);
+      if (!c.isEmpty()) {
+        // An already-managed model can keep its existing shared ancestor.
+        QString r;
+        if (!inside(root,c,&r) || !entries.contains(r)) file(c,prefix+"cameras.json");
       }
     }
     if(!isPly)return;

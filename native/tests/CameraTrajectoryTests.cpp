@@ -85,6 +85,7 @@ private slots:
   void appliesLegacyRecordedRotationScaleAndTranslationExactlyOnce();
   void boundsMetadataReadsAndRefusesIncompleteBundle();
   void keepsLegacyUnboundDisplayExplicitAndCompatible();
+  void limitsLegacyLookupToTheWorkingCopy();
   void metadataFailureUsesCurrentLanguageWithoutReloadingModel();
   void clippingLengthsUseTheModelFrame();
   void loadsConfiguredNativeBundleSample();
@@ -487,6 +488,30 @@ void CameraTrajectoryTests::keepsLegacyUnboundDisplayExplicitAndCompatible() {
   const auto geometry=trajectory.geometry(2.F);QCOMPARE(geometry.frustums.size(),qsizetype(8));
   const auto corner=geometry.frustums[0].end;
   QVERIFY((corner-QVector3D(.92F,1.96F,3.128F)).length()<1.e-6F);
+}
+
+void CameraTrajectoryTests::limitsLegacyLookupToTheWorkingCopy() {
+  for (const auto &marker : {QStringLiteral(".gsw/recovery-state.json"), QStringLiteral(".gsw-working.gsw.json")}) {
+    QTemporaryDir temporary;
+    QVERIFY(temporary.isValid());
+    QDir host(temporary.path());
+    QVERIFY(host.mkpath("work/.gsw") && host.mkpath("work/output/point_cloud/iteration_7"));
+    QDir work(host.filePath("work"));
+    const QString scene = work.filePath("output/point_cloud/iteration_7/cloud.ply");
+    const QByteArray camera = R"([{"img_name":"local","position":[1,2,3],"rotation":[[1,0,0],[0,1,0],[0,0,1]]}])";
+    QVERIFY(write(host.filePath("cameras.json"), QByteArray(camera).replace("local","outside")));
+    // An external training output can still use a shared ancestor.
+    QCOMPARE(gsw::CameraTrajectory::loadForScene(scene).sourcePath(), host.filePath("cameras.json"));
+    QVERIFY(write(work.filePath(marker), "{}"));
+    const auto empty = gsw::CameraTrajectory::loadForScene(scene);
+    QVERIFY(empty.cameras().isEmpty() && empty.sourcePath().isEmpty() && empty.error().isEmpty());
+    QVERIFY(write(work.filePath("cameras.json"), camera));
+    const auto own = gsw::CameraTrajectory::loadForScene(scene);
+    QCOMPARE(own.cameras().size(), qsizetype(1));
+    QCOMPARE(own.cameras().first().imageName, QString("local"));
+    QVERIFY(write(work.filePath("output/cameras.json"), QByteArray(camera).replace("local","nearer")));
+    QCOMPARE(gsw::CameraTrajectory::loadForScene(scene).sourcePath(), work.filePath("output/cameras.json"));
+  }
 }
 
 void CameraTrajectoryTests::metadataFailureUsesCurrentLanguageWithoutReloadingModel() {

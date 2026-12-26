@@ -354,6 +354,42 @@ private slots:
     QVERIFY(QFile::rename(offline,path));QVERIFY2(doc.save({},&error),qPrintable(error));
   }
 
+  void movedPackageDoesNotAdoptHostCameraPoses() {
+    QTemporaryDir temp;
+    QVERIFY(temp.isValid());
+    QDir d(temp.path());
+    QVERIFY(d.mkpath("work") && d.mkpath("a/cache") && d.mkpath("b/cache"));
+    qputenv("GSW_UNTITLED_ROOT", d.filePath("a/cache").toUtf8());
+    const auto model = d.filePath("survey/points.ply");
+    const auto first = d.filePath("a/survey.gsw"), moved = d.filePath("b/moved.gsw"), copy = d.filePath("b/copy.gsw");
+    QVERIFY(put(model, ply) && put(d.filePath("survey/detail.png"), "texture"));
+    WorkspaceDocument source;
+    QString error;
+    QVERIFY(source.createUntitled(d.filePath("work"), "survey", &error));
+    QVERIFY(source.addScenePath(model, &error));
+    QVERIFY2(source.save(first, &error), qPrintable(error));
+    const auto original = bytes(first);
+    QVERIFY(QFile::copy(first, moved));
+    QVERIFY(d.rename("survey", "offline"));
+    const QByteArray other = R"([{"img_name":"other-survey","position":[1,2,3],"rotation":[[1,0,0],[0,1,0],[0,0,1]]}])";
+    const auto outside = d.filePath("b/cameras.json");
+    QVERIFY(put(outside, other));
+    qputenv("GSW_UNTITLED_ROOT", d.filePath("b/cache").toUtf8());
+    WorkspaceDocument doc;
+    QVERIFY2(doc.load(moved, &error), qPrintable(error));
+    QVERIFY2(doc.save({}, &error), qPrintable(error));
+    QVERIFY(!bytes(moved).contains("other-survey"));
+    QVERIFY2(doc.save(copy, &error), qPrintable(error));
+    QCOMPARE(bytes(first), original);
+    QCOMPARE(bytes(outside), other);
+    QVERIFY(QFile::rename(outside, d.filePath("b/other.json")));
+    WorkspaceDocument reopened;
+    QVERIFY2(reopened.load(copy, &error), qPrintable(error));
+    QCOMPARE(bytes(reopened.scenePath()), ply);
+    QVERIFY(!QFileInfo(reopened.scenePath()).dir().exists("cameras.json"));
+    QVERIFY(!bytes(copy).contains("other-survey"));
+  }
+
   void moveAndReopenWithoutSources() {
     QTemporaryDir t; QVERIFY(t.isValid()); QDir base(t.path());
     for(const QString &p:{"working","desktop","moved","external/dataset/input","external/A","external/B","legacy"}) QVERIFY(base.mkpath(p));

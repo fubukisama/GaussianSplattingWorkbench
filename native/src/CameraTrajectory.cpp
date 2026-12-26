@@ -1,5 +1,6 @@
 #include <QCoreApplication>
 #include "CameraTrajectory.h"
+#include "CameraFileLookup.h"
 
 #include <QDir>
 #include <QCryptographicHash>
@@ -23,7 +24,6 @@
 namespace gsw {
 namespace {
 constexpr qint64 kMaximumCameraFileSize = 64LL * 1024LL * 1024LL;
-constexpr int kMaximumAncestorSearchDepth = 8;
 constexpr float kMinimumAxisLength = 0.000001F;
 constexpr float kRotationTolerance = 0.01F;
 constexpr float kMinimumFrustumSize = 0.08F;
@@ -681,26 +681,6 @@ bool parseCamera(const QJsonValue &value, CameraPose *camera) {
   return true;
 }
 
-QString findCameraFile(const QString &scenePath) {
-  if (scenePath.trimmed().isEmpty()) {
-    return {};
-  }
-  const QFileInfo sceneInfo(scenePath);
-  QDir directory = sceneInfo.isDir() ? QDir(sceneInfo.absoluteFilePath())
-                                      : sceneInfo.absoluteDir();
-  for (int depth = 0; depth <= kMaximumAncestorSearchDepth; ++depth) {
-    const QString candidate =
-        directory.filePath(QStringLiteral("cameras.json"));
-    if (QFileInfo::exists(candidate)) {
-      return QDir::cleanPath(QFileInfo(candidate).absoluteFilePath());
-    }
-    const QString before = directory.absolutePath();
-    if (!directory.cdUp() || directory.absolutePath() == before) {
-      break;
-    }
-  }
-  return {};
-}
 } // namespace
 
 CameraTrajectory CameraTrajectory::loadForScene(const QString &scenePath) {
@@ -721,7 +701,7 @@ CameraTrajectory CameraTrajectory::loadForScene(const QString &scenePath) {
     }
     return trajectory;
   }
-  trajectory.mSourcePath = findCameraFile(scenePath);
+  trajectory.mSourcePath = legacyCameraFileForScene(scenePath);
   if (trajectory.mSourcePath.isEmpty()) {
     return trajectory;
   }

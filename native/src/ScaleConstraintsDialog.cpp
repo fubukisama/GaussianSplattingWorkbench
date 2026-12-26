@@ -1,6 +1,7 @@
 #include "ScaleConstraintsDialog.h"
 #include "ScaleObservationCsv.h"
 #include "AppLanguage.h"
+#include "AppTheme.h"
 #include "CameraDatasetInfo.h"
 
 #include <QCloseEvent>
@@ -23,10 +24,12 @@
 #include <QProcess>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QScreen>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSignalBlocker>
 #include <QSet>
+#include <QStyle>
 #include <QTableWidget>
 #include <QTabWidget>
 #include <QTemporaryDir>
@@ -194,7 +197,15 @@ ScaleConstraintsDialog::ScaleConstraintsDialog(const QString &python, const QStr
   m->environment = environment;
   setObjectName(QStringLiteral("scaleConstraintsDialog"));
   AppLanguage::bind(this, "windowTitle", AppLanguage::source("定尺度与对齐"));
-  resize(1180, 780);
+  // Only the form scrolls. Keep both action rows on the parent's screen
+  // without constraining subsequent manual resizing.
+  QSize initialSize(1180, 780);
+  if (const QScreen *target = parent ? parent->screen() : screen()) {
+    const int title = std::max(24, style()->pixelMetric(QStyle::PM_TitleBarHeight, nullptr, this));
+    initialSize = AppTheme::effectiveWindowMinimum(
+        initialSize, target->availableGeometry().size(), QMargins(0, title, 0, 0));
+  }
+  resize(initialSize);
   setMinimumSize(660, 420);
   auto *layout = new QVBoxLayout(this);
   auto *scroll = new QScrollArea(this);
