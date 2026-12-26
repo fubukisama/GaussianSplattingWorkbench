@@ -65,3 +65,19 @@ python3 -IBS docs/rc28-progress/test_index.py -v
 校验器检查 15 条记录的身份与祖先关系，Windows 计划沿用已固定的 RC26 分叉记录。它不联网、不运行产品，也不证明真实验收通过。
 
 - [RC28 Windows 双机回执核对工具](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/3c6a9a8793e412da0b01abb166c23485063155e5/docs/RC28_RECEIPT.zh-CN.md) 只读指定回执，产品和测试版分别核对，缺测保留未知。尚未在 Windows 验收，不授权安装。
+
+## RC28 之后的独立记录与离线补丁
+
+推荐产品仍为 [RC28 原版](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/aba4ad1540495ed7a01639a99a4bb69d1b725729)。以下两项各自直接基于 RC28，均未合入该产品。
+
+- [历史状态提示候选 e1a31478](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/e1a31478222f0d39a6a44b535f06f96628ba2188/docs/validation/rc28-history-status-2026-12-26.zh-CN.md) 在选中符合条件的快照时提醒工作 PLY 缺失或不可用。仅检查文件元数据，实际恢复仍需核对原件及摘要。此项为独立可选源码。
+- [几何报告回归记录 2e57d9ce](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/2e57d9cee0016ff0f9914ae387b173940dbc045c/docs/validation/rc28-report-provenance-2026-12-26.zh-CN.md) 只增加证据文档，未改产品。另存和历史恢复不会自动收录工程外的报告。请独立保管请求、两侧输入、`report.json` 和 `distances.npz`。单位或变换改变时需要重新评价。
+
+[RC26 到 RC28 的源码差异](https://github.com/fubukisama/GaussianSplattingWorkbench/compare/a31f9bbcc05b48abb639d8768d6861ca0ab2be2f...aba4ad1540495ed7a01639a99a4bb69d1b725729) 涉及 24 个路径。离线补丁仅适用于精确 RC26 提交 `a31f9bbcc05b48abb639d8768d6861ca0ab2be2f`、树 `f174a35d047768472ec3904de62644315e132967` 和 RC28 提交 `aba4ad1540495ed7a01639a99a4bb69d1b725729`、树 `f8c3c37128699f84707cd5cddea4a23d908e151e`。两套独立 Git 临时索引已分别完成正反向往返，所有树都与目标一致。
+
+| 文件 | SHA-256 |
+| --- | --- |
+| `RC26-to-RC28.patch` | `e560eca43b0e37b1e6d2f5ac96fa0ff7472180b5eddddc58fd0a8c120155fa10` |
+| `RC28-to-RC26.patch` | `35105b3ab669c92378760d948a9863847b1cc89c141244c4340084f12abd6aeb` |
+
+请先在实际设备核对 HEAD、索引树和工作区状态，仅在新建的干净工作树或备份后的精确基线上使用。补丁只改变源码树，不生成合并历史，不包含独立 OpenSSL 候选或测试组合，不代表已经构建、安装或通过 Windows 验收。
