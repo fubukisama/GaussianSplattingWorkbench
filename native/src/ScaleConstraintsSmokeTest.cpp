@@ -20,6 +20,7 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QProcess>
+#include <QScreen>
 #include <QTableWidget>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -170,6 +171,17 @@ bool runScaleConstraintsSmokeTest() {
   for (const QString &path : imagePaths + QStringList{manifest}) originals[path] = fileHash(path);
   ScaleConstraintsDialog actual(python, root, workspace.path(), source, identity, QProcessEnvironment::systemEnvironment());
   actual.show(); // Ordinary smoke does not activate; the opt-in native matrix owns activation on CI.
+  QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+  const auto available = actual.screen()->availableGeometry();
+  check(available.contains(actual.frameGeometry()),
+        "scale dialog frame fits the available desktop on first show");
+  for (const auto *name : {"scaleLoadConstraintsButton", "scaleEstimateButton",
+                           "scaleCreateVersionButton", "scaleCancelButton"}) {
+    const auto *button = actual.findChild<QPushButton *>(QString::fromLatin1(name));
+    check(button && button->isVisible() &&
+          available.contains(QRect(button->mapToGlobal(QPoint()), button->size())),
+          "scale actions outside the scroll area are entirely on screen");
+  }
   auto fitRow = QJsonObject{{"id", "fit"}, {"kind", "distance"}, {"role", "fit"}, {"reference_id", "ruler-A"},
       {"reference_unit", "m"}, {"source_a", QJsonArray{0., 0., 0.}}, {"source_b", QJsonArray{2., 0., 0.}}, {"reference_distance", 6.},
       {"provenance", QJsonObject{{"source", "generated-fixture"}, {"measurement_id", "ruler-A"}}}};
