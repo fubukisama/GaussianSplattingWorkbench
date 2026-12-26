@@ -1,0 +1,422 @@
+{
+  "date": "2026-12-26",
+  "revision": "aba4ad1540495ed7a01639a99a4bb69d1b725729",
+  "tree": "f8c3c37128699f84707cd5cddea4a23d908e151e",
+  "executable_sha256": "451986540e95c352c5cbe14cab99eb6c5dbb217a746e744e6d0543e21f4dac8a",
+  "host": "Debian 13.6 / Qt 6.8.2 / Xvfb XCB / Mesa software",
+  "qa_runner_sha256": {
+    "smoke.py": "9ddc08de333c406e3f2da71504bbf240bbc673d9abf4ce7d30be757b2c8255b2",
+    "relink_probe.py": "fc440a86e1ff001eea895335ce08b47f8f15de83e90f4df8705aca807c558692"
+  },
+  "ctest_reused_executables_passed": [
+    "e57_station_fields",
+    "las_point_exchange",
+    "ptx_cyclone_scans",
+    "text_point_fields"
+  ],
+  "ctest_observations": [
+    "E57 FIELD PASS: invalid coordinates, raw amplitudes, zero vs missing, spherical coordinates, absent fields/pose, atomic failure",
+    "LAS_CODEC_FIELDS_PASS",
+    "LAS_INDEPENDENT_READBACK_PASS codec 25",
+    "PASS Cyclone PTX: identity, row matrix, holes, color, zero intensity, 44 malformed inputs, five cancellations, mutation, retry",
+    "TEXT_POINT_FIELDS_PASS"
+  ],
+  "stock_import_cases": [
+    {
+      "name": "las-paged",
+      "exit": 0,
+      "seconds": 7.56
+    },
+    {
+      "name": "e57-resident",
+      "exit": 0,
+      "seconds": 3.408
+    },
+    {
+      "name": "text-resident",
+      "exit": 0,
+      "seconds": 6.088
+    },
+    {
+      "name": "e57-paged",
+      "exit": 0,
+      "seconds": 3.269
+    },
+    {
+      "name": "text-paged",
+      "exit": 0,
+      "seconds": 5.085
+    }
+  ],
+  "stock_las_ui": {
+    "displayMode": "paged",
+    "actualDrop": true,
+    "actualMenu": true,
+    "badPreserved": true,
+    "cancelPreserved": true,
+    "languages": true,
+    "savedReopened": true,
+    "points": 1271
+  },
+  "stock_las_independent_readback": {
+    "menu": {
+      "points": 5,
+      "format": 3,
+      "rawRecordSha256": "5483c8bfe7ca95f373765a9106bbacb99b3ce5ae48b5118a93323ea1c045bf02",
+      "maxCoordinateError": 0.0,
+      "vlrs": 1,
+      "evlrs": 0
+    },
+    "drop": {
+      "points": 1271,
+      "format": 7,
+      "rawRecordSha256": "16d165a6f7fb1d62459f330c7e14acc0cd92691024a8133128aab5b96bee3eaf",
+      "maxCoordinateError": 0.0,
+      "vlrs": 0,
+      "evlrs": 0
+    },
+    "portable": {
+      "points": 1271,
+      "format": 7,
+      "rawRecordSha256": "16d165a6f7fb1d62459f330c7e14acc0cd92691024a8133128aab5b96bee3eaf",
+      "maxCoordinateError": 0.0,
+      "vlrs": 0,
+      "evlrs": 0
+    },
+    "pixels": {
+      "original": 1954,
+      "sameLocationGray": 1241
+    },
+    "generic": {
+      "points": 3,
+      "scales": [
+        1e-09,
+        1e-09,
+        1e-09
+      ],
+      "maxErrors": [
+        4.656612873077393e-10,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "stock_las_paged_x11": {
+    "inputs": [
+      "points-3.las",
+      "truncated.las",
+      "cancel.las",
+      "truncated.las",
+      "truncated.laz",
+      "points-2.las"
+    ],
+    "one_click_error_dismissals": 3,
+    "retry_ctrl_e_and_five_hashes": "pass"
+  },
+  "stock_text_resident": {
+    "badRow": 32,
+    "cancelPreservesScene": true,
+    "duplicateBlocked": true,
+    "headerlessOverride": true,
+    "languages": true,
+    "passed": true,
+    "projectReopened": true,
+    "renderPath": "resident",
+    "workbenchExports": [
+      {
+        "format": "xyz",
+        "mappingShown": false,
+        "points": 3
+      },
+      {
+        "format": "csv",
+        "mappingShown": false,
+        "points": 3
+      }
+    ],
+    "points": 1271,
+    "lock_cleanup_warning": true,
+    "remaining_lock_files": 0
+  },
+  "stock_e57_resident": {
+    "station_points": [
+      1617,
+      1617
+    ],
+    "cancel_and_late_cancel": "pass",
+    "relocated_reopen": "pass"
+  },
+  "stock_text_paged": {
+    "badRow": 32,
+    "cancelPreservesScene": true,
+    "duplicateBlocked": true,
+    "headerlessOverride": true,
+    "languages": true,
+    "passed": true,
+    "projectReopened": true,
+    "renderPath": "paged",
+    "workbenchExports": [
+      {
+        "format": "xyz",
+        "mappingShown": false,
+        "points": 3
+      },
+      {
+        "format": "csv",
+        "mappingShown": false,
+        "points": 3
+      }
+    ],
+    "points": 1271,
+    "lock_cleanup_warning": true,
+    "remaining_lock_files": 0
+  },
+  "stock_e57_paged": {
+    "station_points": [
+      1617,
+      1617
+    ],
+    "cancel_and_late_cancel": "pass",
+    "relocated_reopen": "pass"
+  },
+  "separate_scan_driver": {
+    "sha256": "d6271537b990d33f3f65b0777156573ce9e6282f1b88f0c9b5919f51798b9598",
+    "note": "added refers to the first import attempt, before any retry",
+    "cases": [
+      {
+        "name": "generate",
+        "exit": 0,
+        "seconds": 2.942
+      },
+      {
+        "name": "e57-batch",
+        "exit": 0,
+        "seconds": 2.701,
+        "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+        "language": "en_US",
+        "errors": 1,
+        "added": 2,
+        "cancel_ms": -1,
+        "reshow": 0,
+        "updated_after_cancel": 0,
+        "painted_after_cancel": 0,
+        "save_close_reopen": true
+      },
+      {
+        "name": "ptx-menu",
+        "exit": 0,
+        "seconds": 3.391,
+        "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+        "language": "zh_CN",
+        "errors": 0,
+        "added": 8,
+        "cancel_ms": -1,
+        "reshow": 0,
+        "updated_after_cancel": 0,
+        "painted_after_cancel": 0
+      },
+      {
+        "name": "e57-drop",
+        "exit": 0,
+        "seconds": 3.388,
+        "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+        "language": "ja_JP",
+        "errors": 0,
+        "added": 384,
+        "cancel_ms": -1,
+        "reshow": 0,
+        "updated_after_cancel": 0,
+        "painted_after_cancel": 0
+      },
+      {
+        "name": "ptx-cancel",
+        "exit": 0,
+        "seconds": 2.709,
+        "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+        "language": "en_US",
+        "errors": 0,
+        "added": 0,
+        "cancel_ms": 27,
+        "reshow": 0,
+        "updated_after_cancel": 0,
+        "painted_after_cancel": 0
+      },
+      {
+        "name": "ptx-retry",
+        "exit": 0,
+        "seconds": 4.537,
+        "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+        "language": "ja_JP",
+        "errors": 0,
+        "added": 0,
+        "cancel_ms": 38,
+        "reshow": 0,
+        "updated_after_cancel": 0,
+        "painted_after_cancel": 0,
+        "save_close_reopen": true
+      },
+      {
+        "name": "ptx-batch",
+        "exit": 0,
+        "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+        "language": "zh_CN",
+        "errors": 1,
+        "added": 2,
+        "cancel_ms": -1,
+        "reshow": 0,
+        "updated_after_cancel": 0,
+        "painted_after_cancel": 0,
+        "save_close_reopen": true
+      }
+    ]
+  },
+  "stock_photo": {
+    "name": "photo",
+    "exit": 2,
+    "seconds": 76.028,
+    "stages": {
+      "camera-cards": {
+        "ms": 1011,
+        "passed": true
+      },
+      "dense-overview": {
+        "ms": 1089,
+        "passed": true
+      },
+      "review-dialogs": {
+        "ms": 9795,
+        "passed": true
+      },
+      "3dgs-whole": {
+        "ms": 22252,
+        "passed": false
+      },
+      "2dgs-whole": {
+        "ms": 22210,
+        "passed": false
+      },
+      "gallery": {
+        "ms": 3486,
+        "passed": true
+      },
+      "3dgs-original": {
+        "ms": 4899,
+        "passed": true
+      },
+      "2dgs-original": {
+        "ms": 3700,
+        "passed": true
+      },
+      "3dgs-depth": {
+        "ms": 1438,
+        "passed": false
+      },
+      "2dgs-depth": {
+        "ms": 1218,
+        "passed": false
+      },
+      "3dgs-no-overlap": {
+        "ms": 2204,
+        "passed": true
+      },
+      "2dgs-no-overlap": {
+        "ms": 1113,
+        "passed": true
+      }
+    },
+    "passed": 8,
+    "failures": [
+      "3dgs-whole",
+      "2dgs-whole",
+      "3dgs-depth",
+      "2dgs-depth"
+    ],
+    "observations": [
+      "Reconstruction review FAIL: photo dropdown selects strict mode without toggling photos or moving the view",
+      "Reconstruction review FAIL: photo dropdown selects strict mode without toggling photos or moving the view",
+      "PHOTO_REGISTRATION 3dgs pan-zoom near=1.00 far=1.00 model=880x494 image=880x494 markers=33x9",
+      "Reconstruction review FAIL: front at 100% and visible photo/model landmarks at an unchanged view",
+      "PHOTO_REGISTRATION 2dgs orbit near=1.41 far=2.00 model=880x494 image=880x494 markers=21x9",
+      "Reconstruction review FAIL: front at 100% and visible photo/model landmarks at an unchanged view"
+    ],
+    "executable_sha256": "451986540e95c352c5cbe14cab99eb6c5dbb217a746e744e6d0543e21f4dac8a",
+    "test_file_blob": "11f6cfe3dafec7549a48646e236fca3a50e85b1d"
+  },
+  "separate_test_only_photo": {
+    "name": "photo-revised",
+    "exit": 0,
+    "seconds": 36.897,
+    "stages": {
+      "camera-cards": {
+        "ms": 1021,
+        "passed": true
+      },
+      "dense-overview": {
+        "ms": 1110,
+        "passed": true
+      },
+      "review-dialogs": {
+        "ms": 7141,
+        "passed": true
+      },
+      "3dgs-whole": {
+        "ms": 4088,
+        "passed": true
+      },
+      "2dgs-whole": {
+        "ms": 4470,
+        "passed": true
+      },
+      "gallery": {
+        "ms": 3490,
+        "passed": true
+      },
+      "3dgs-original": {
+        "ms": 4731,
+        "passed": true
+      },
+      "2dgs-original": {
+        "ms": 3299,
+        "passed": true
+      },
+      "3dgs-depth": {
+        "ms": 1355,
+        "passed": true
+      },
+      "2dgs-depth": {
+        "ms": 1460,
+        "passed": true
+      },
+      "3dgs-no-overlap": {
+        "ms": 2491,
+        "passed": true
+      },
+      "2dgs-no-overlap": {
+        "ms": 1151,
+        "passed": true
+      }
+    },
+    "passed": 12,
+    "failures": [],
+    "observations": [
+      "PHOTO_STRICT_CLICK 3dgs popup=1 actions=1 checked=1",
+      "PHOTO_STRICT_CLICK 2dgs popup=1 actions=1 checked=1",
+      "PHOTO_REGISTRATION 3dgs pan-zoom near=1.00 far=1.41 model=880x494 image=880x494 markers=45x33 modelWidths=11,11,11",
+      "PHOTO_REGISTRATION 2dgs orbit near=1.41 far=1.00 model=880x494 image=880x494 markers=29x25 modelWidths=11,17,13"
+    ],
+    "executable_sha256": "6a1803dd5a077e94a418971976d2961a4e239762a1a16e5a6a2eccb3f7e33888",
+    "driver_from": "98760b703c7c58805d5b7328331f48f34a392405",
+    "test_file_blob": "53ff94403cc857d2431257a6dcb9c4eeb7129527"
+  },
+  "not_run": [
+    "full rebuild",
+    "resident LAS desktop rerun",
+    "all scan combinations",
+    "full parser error corpus in the desktop window",
+    "real projects",
+    "Windows",
+    "hardware GPU",
+    "training",
+    "installer or release"
+  ]
+}

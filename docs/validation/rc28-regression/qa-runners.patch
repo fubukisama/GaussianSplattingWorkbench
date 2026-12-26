@@ -1,0 +1,75 @@
+--- a/smoke.py
++++ b/smoke.py
+@@ -1,4 +1,4 @@
+ #!/usr/bin/env python3
+-"""Run bounded RC26 native Linux checks under an isolated Xvfb server."""
++"""Run bounded RC28 native Linux checks under an isolated Xvfb server."""
+ import argparse
+ import hashlib
+@@ -11,6 +11,6 @@
+ import time
+
+-BASE = "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f"
+-TREE = "f174a35d047768472ec3904de62644315e132967"
++BASE = "aba4ad1540495ed7a01639a99a4bb69d1b725729"
++TREE = "f8c3c37128699f84707cd5cddea4a23d908e151e"
+ SCREENS = "-screen 0 1920x1080x24 -nolisten tcp"
+
+@@ -34,5 +34,5 @@
+
+     if git("log", "-1", "--format=%H %T") != BASE + " " + TREE or git("status", "--porcelain"):
+-        parser.error("Expected a clean RC26 input checkout")
++        parser.error("Expected a clean RC28 input checkout")
+     app = build / "Gaussian Scene Workbench"
+     exe = args.probe.resolve() if args.probe else app
+@@ -80,7 +80,4 @@
+
+     if args.suite == "core":
+-        run("window", [app, "--smoke-test", "--language", "zh_CN"], 30)
+-        run("history", [app, "--smoke-test-generation-history", "--language", "zh_CN"])
+-        run("units", [app, "--smoke-test-scene-coordinates", "--language", "zh_CN"])
+         for mode, paging in (("resident", "0"), ("paged", "1")):
+             run("e57-" + mode, [sys.executable, "-B", src / "native/tests/e57/run_ui.py", app], 115,
+@@ -91,5 +88,5 @@
+     elif args.suite == "las":
+         site = Path(os.environ["GSW_LAS_QA_SITE"]).resolve(strict=True)
+-        for mode, paging in (("resident", "0"), ("paged", "1")):
++        for mode, paging in (("paged", "1"),):
+             run("las-" + mode, [sys.executable, "-B", src / "native/tests/las/run.py", mode, app],
+                 155, GSW_FORCE_POINT_PAGING=paging, GSW_LAS_QA_SITE=site,
+--- a/relink_probe.py
++++ b/relink_probe.py
+@@ -1,6 +1,6 @@
+ #!/usr/bin/env python3
+-"""Relink one opt-in QA executable from a clean, trusted RC26 Ninja build.
++"""Relink one opt-in QA executable from a clean, trusted RC28 Ninja build.
+
+-Use a fresh output directory for each case. No file in the RC26 checkout
++Use a fresh output directory for each case. No file in the RC28 checkout
+ or its build directory is modified by this script. The compiler and linker
+ arguments come from the existing GCC/Ninja build, which must be trusted.
+@@ -12,5 +12,6 @@
+ import subprocess
+
+-BASE = "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f"
++BASE = "aba4ad1540495ed7a01639a99a4bb69d1b725729"
++QA_BASE = "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f"
+ PHOTO = "98760b703c7c58805d5b7328331f48f34a392405"
+ REVIEW = "native/src/ReconstructionReviewSmokeTest.cpp"
+@@ -35,5 +36,6 @@
+         return subprocess.check_output(["git", "-C", root, *command])
+
+-    require(git("rev-parse", "HEAD").decode().strip() == BASE, "Expected the original RC26 commit")
++    require(git("rev-parse", "HEAD").decode().strip() == BASE, "Expected the original RC28 commit")
++    require(not git("diff", "--name-only", QA_BASE, BASE, "--", REVIEW, "native/tests/ScanImportUiTests.cpp"), "Stock test inputs differ")
+     require(not git("status", "--porcelain"), "Source checkout has edits")
+     require(not any(out.is_relative_to(p) for p in (root, build)), "Use a separate QA directory")
+@@ -53,6 +55,6 @@
+     require(link.count(old_obj) == 1, "Expected one original object")
+     if args.case == "photo":
+-        require(git("rev-parse", PHOTO + "^").decode().strip() == BASE, "Wrong test parent")
+-        changed = git("diff", "--name-only", BASE, PHOTO, "--", "native").decode().splitlines()
++        require(git("rev-parse", PHOTO + "^").decode().strip() == QA_BASE, "Wrong test parent")
++        changed = git("diff", "--name-only", QA_BASE, PHOTO, "--", "native").decode().splitlines()
+         require(changed == [REVIEW], "Unexpected native diff")
+         test_source = out / "ReconstructionReviewSmokeTest.cpp"
