@@ -16,7 +16,7 @@ python3 -B scripts/package_research_tools.py check
 
 | 用途 | 额外 Python 依赖 |
 | --- | --- |
-| LAS / LAZ 文件头、PTX、E57 声明、定尺度记录、BIM 字段 | 无 |
+| LAS / LAZ 文件头、PTX、E57 声明、定尺度记录、BIM 字段、资源与快照核对 | 无 |
 | PLY 存储间距 | NumPy、plyfile |
 | 图像配对和测量 | NumPy、Pillow |
 | 多报告几何比较 | NumPy。生成点云评价样例还需要 plyfile，SciPy 可选 |
@@ -35,7 +35,7 @@ python3 -B scripts/audit_bim_identity.py docs/bim-identity/mapping.json docs/bim
 
 合成 E57 由独立的 pye57 写入。预检只读文件头及 XML 相关页，声明 2 站共 3,234 条记录，核对 68 页中的 9 页。未解码点流、未执行 GUI，实际有效点数为空。定尺度样例两行匹配，1 个残差不可用。源端两条构件映射唯一，无法证明真实 IFC 对应。
 
-若依赖齐备，运行组合复验。它在临时目录中调用实际脚本，不读取用户工程。输出 7 项通过。未提供独立 RC26 基准时，`baseline_status=not_run` 属正常结果。要核对原始字节，可在命令后加 `--rc26-root` 并指定验证包中的 `reference` 目录。
+若依赖齐备，运行组合复验。它在临时目录中调用实际脚本，不读取用户工程。输出 9 项通过。未提供独立 RC26 基准时，`baseline_status=not_run` 属正常结果。要核对原始字节，可在命令后加 `--rc26-root` 并指定验证包中的 `reference` 目录。
 
 ```sh
 python3 -B scripts/test_rc26_research_tools.py -v
@@ -54,6 +54,25 @@ python3 -B scripts/scan_preflight.py --summary zh_CN --ptx-full -- "建筑 A/北
 - 需要 JSON 时请用单格式工具，详见包根目录下的 `docs/SCAN_PREFLIGHT.zh-CN.md`。预检不更改输入，不证明实际导入可行或测量精度。
 
 其余入口、参数和结果边界见中文工具索引 `docs/RC26_RESEARCH_TOOLS.zh-CN.md`。图像和几何结果会写入新文件或目录。请勿覆盖原件，分享输出前检查是否包含路径及坐标。其他文档可能引用本精简包未附的桌面或开发文件，可按 `SOURCE.json` 的提交在[源码库](https://github.com/fubukisama/GaussianSplattingWorkbench)查阅。
+
+## 第四步　只读核对资源记录和快照
+
+以下两条只使用标准库。合成例子会在临时目录生成，运行时不会启动训练、探测硬件或恢复工程。
+
+```sh
+python3 -IBS scripts/test_preflight_resource_records.py -v
+python3 -IBS scripts/test_audit_snapshot_identity.py -v
+```
+
+已有独立记录时可换成实际文件名。下列命令均向标准输出写 JSON，只处理明确指定的文件。
+
+```sh
+python3 -IBS scripts/preflight_resource_records.py training-performance.json report.json --memory memory-observations.jsonl
+python3 -IBS scripts/audit_snapshot_identity.py --snapshot sample.snapshot.json --layer layer-a --ply cloud.ply --trusted-receipt receipt.json
+```
+
+- 资源记录可单独提供。包内含 3 个 RC26 字段校验模块。全步时长、增长预算及进程采样分别解释。返回 1 表示记录不完整或未知，2 表示读入错误或矛盾。不会自动配对或给出性能排名。详见 `docs/RESOURCE_RECORD_PREFLIGHT.zh-CN.md`。
+- 快照核对只覆盖所选工作 PLY。首次可靠备份时可将 `--trusted-receipt receipt.json` 换为 `--record`，将完整输出独立保存到新文件。此时返回 0 只表示生成记录。日后核对用原来的可信记录，拒绝匹配返回 1，输入问题返回 2，缺少基准或仅有尺度摘要相符返回 3。不能用事后生成的记录证明历史身份。详见 `docs/SNAPSHOT_IDENTITY_AUDIT.zh-CN.md`。
 
 ## 重新生成源码包
 

@@ -37,7 +37,9 @@ docs/PTX_SCANS.md
 docs/PTX_STATION_PREFLIGHT.zh-CN.md
 docs/RC26_RESEARCH_TOOLS.zh-CN.md
 docs/RESEARCH_TOOLS_QUICKSTART.zh-CN.md
+docs/RESOURCE_RECORD_PREFLIGHT.zh-CN.md
 docs/SCAN_PREFLIGHT.zh-CN.md
+docs/SNAPSHOT_IDENTITY_AUDIT.zh-CN.md
 docs/TRAINING_QUALITY.md
 docs/bim-identity/README.zh-CN.md
 docs/bim-identity/comparison.gltf
@@ -61,8 +63,12 @@ native/worker/camera_import.py
 native/worker/geometry_evaluation.py
 native/worker/image_quality_measurement.py
 native/worker/test_image_quality_measurement.py
+native/worker/training_configuration.py
 native/worker/training_quality.py
+native/worker/training_resource_policy.py
+native/worker/training_step_profile.py
 scripts/audit_bim_identity.py
+scripts/audit_snapshot_identity.py
 scripts/compare_geometry_reports.py
 scripts/compare_training_quality.py
 scripts/e57_station_preflight.py
@@ -71,8 +77,10 @@ scripts/measure_image_quality.py
 scripts/measurement_record_preflight.py
 scripts/package_research_tools.py
 scripts/ply_coordinate_precision.py
+scripts/preflight_resource_records.py
 scripts/ptx_station_preflight.py
 scripts/scan_preflight.py
+scripts/test_audit_snapshot_identity.py
 scripts/test_bim_identity.py
 scripts/test_compare_geometry_reports.py
 scripts/test_e57_station_preflight.py
@@ -80,13 +88,15 @@ scripts/test_las_coordinate_precision.py
 scripts/test_measurement_record_preflight.py
 scripts/test_package_research_tools.py
 scripts/test_ply_coordinate_precision.py
+scripts/test_preflight_resource_records.py
 scripts/test_ptx_station_preflight.py
 scripts/test_rc26_research_tools.py
 scripts/test_scan_preflight.py
 """.split()
 DEPS = {"numpy": ("numpy", ["ply", "scan_preflight_ply", "image", "geometry"]),
         "Pillow": ("PIL.Image", ["image"]), "plyfile": ("plyfile", ["ply", "scan_preflight_ply", "geometry_fixtures"])}
-STANDARD = ["scan_preflight_without_ply", "las_laz_header", "ptx", "e57_declarations", "scale_records", "bim_metadata"]
+STANDARD = ["scan_preflight_without_ply", "las_laz_header", "ptx", "e57_declarations", "scale_records", "bim_metadata",
+            "resource_records", "snapshot_identity"]
 
 
 def require(ok, reason):

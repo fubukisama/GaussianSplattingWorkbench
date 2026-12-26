@@ -105,6 +105,40 @@ class ResearchTools(unittest.TestCase):
             copy.write_bytes(data)
         return self.work / "baseline"
 
+    def test_resource_records(self):
+        from scripts.test_preflight_resource_records import training
+        observed = self.work / "step.json"
+        observed.write_text(json.dumps(training()), encoding="utf-8")
+        (self.work / "plan.json").write_text('{"training_started": false}', encoding="utf-8")
+        self.protect("step.json", "plan.json")
+        result = json.loads(self.cli("preflight_resource_records.py", "step.json", "plan.json", code=1))
+        step, plan = result["reports"]
+        self.assertEqual((step["status"], plan["status"]), ("observed", "unknown"))
+        self.assertEqual(step["sha256"], sha256(observed.read_bytes()).hexdigest())
+        self.assertEqual(step["last_step"]["wall_step_ms"], 22)
+        self.assertIsNone(step["last_step"]["torch_peak_at_iteration"])
+        self.assertEqual(result["performance_ranking"], "unknown")
+        self.assertFalse(result["automatic_pairing"])
+
+    def test_snapshot_pair(self):
+        from scripts.test_audit_snapshot_identity import PLY, OTHER
+        snapshot = dict(schemaVersion=1, snapshotId="sample", createdUtc="2026-01-01T00:00:00.000Z",
+                        sourceProjectFilePath="sample.gsw", project=dict(schemaVersion=1, scenePath="old/cloud.ply"))
+        (self.work / "backup.json").write_text(json.dumps(snapshot), encoding="utf-8")
+        for folder, data in (("copy", PLY), ("other", OTHER)):
+            (self.work / folder).mkdir()
+            (self.work / folder / "cloud.ply").write_bytes(data)
+        self.protect("backup.json", "copy/cloud.ply", "other/cloud.ply")
+        args = ("audit_snapshot_identity.py", "--snapshot", "backup.json", "--ply")
+        self.assertEqual(json.loads(self.cli(*args, "copy/cloud.ply", code=3))["status"], "unverified_no_baseline")
+        receipt = self.cli(*args, "copy/cloud.ply", "--record")
+        self.assertEqual(json.loads(receipt)["status"], "recorded_only")
+        (self.work / "receipt.json").write_bytes(receipt)
+        self.protect("receipt.json")
+        for folder, code, status in (("copy", 0, "snapshot_and_selected_ply_match"), ("other", 1, "ply_mismatch")):
+            out = self.cli(*args, folder + "/cloud.ply", "--trusted-receipt", "receipt.json", code=code)
+            self.assertEqual(json.loads(out)["status"], status)
+
     def test_scan_batch(self):
         from scripts.test_scan_preflight import BOTH, fixture, sample, wall
         names = ["建筑 A.ply", "測量 2.las", "-北棟 [02].ptx", "東京 01.e57"]

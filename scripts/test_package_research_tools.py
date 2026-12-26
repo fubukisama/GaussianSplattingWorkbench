@@ -37,6 +37,12 @@ class SourceKit(unittest.TestCase):
             self.assertIn("native/tests/e57/stations.e57.zlib.b64", paths)
             for name in ("scripts/scan_preflight.py", "scripts/test_scan_preflight.py", "docs/SCAN_PREFLIGHT.zh-CN.md"):
                 self.assertIn(name, paths)
+            for name in ("scripts/preflight_resource_records.py", "scripts/audit_snapshot_identity.py",
+                         "scripts/test_preflight_resource_records.py", "scripts/test_audit_snapshot_identity.py",
+                         "docs/RESOURCE_RECORD_PREFLIGHT.zh-CN.md", "docs/SNAPSHOT_IDENTITY_AUDIT.zh-CN.md",
+                         "native/worker/training_configuration.py", "native/worker/training_resource_policy.py",
+                         "native/worker/training_step_profile.py"):
+                self.assertIn(name, paths)
             self.assertFalse(any("third_party/" in p or p.endswith((".exe", ".dll", ".pyc")) for p in paths))
             bundle.extractall(self.root)
         checked = kit.check_files(self.root, self.commit, self.tree)
@@ -85,6 +91,8 @@ class SourceKit(unittest.TestCase):
         for key in ("numpy", "Pillow", "plyfile"):
             self.assertIn(key, stderr.getvalue())
         self.assertIn("e57_declarations", stdout.getvalue())
+        self.assertIn("resource_records", stdout.getvalue())
+        self.assertIn("snapshot_identity", stdout.getvalue())
         self.assertNotIn("Traceback", stderr.getvalue())
 
 
