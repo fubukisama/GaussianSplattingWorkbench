@@ -41,6 +41,7 @@
 #include <QScopeGuard>
 #include <QRegion>
 #include <QTemporaryDir>
+#include <QThreadPool>
 #include <QTimer>
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
@@ -1654,6 +1655,63 @@ bool runProjectTreeBlankRuleRegression(MainWindow &window) {
   return check(document->createUntitled(temporary.path(), "After project tree chrome", &error), "release the independent chrome fixture");
 }
 
+bool runHiddenOpenRegression(MainWindow &window) {
+  auto *viewport = window.findChild<NativeViewport *>();
+  QTemporaryDir directory;
+  if (!viewport || !directory.isValid() || !waitUntil([&] { return viewport->isValid(); })) return false;
+  // Serialize these small loads so the hidden active source finishes first.
+  auto *pool = QThreadPool::globalInstance();
+  const int threads = pool->maxThreadCount();
+  pool->setMaxThreadCount(1);
+  const auto restore = qScopeGuard([&] {
+    pool->setMaxThreadCount(threads);
+    viewport->setSceneObjects({}, {});
+  });
+  QList<SceneObject> objects;
+  for (int kind : {0, 1, 3}) {
+    SceneObject object;
+    object.id = QString::number(kind);
+    object.path = directory.filePath(object.id + ".ply");
+    object.visible = kind != 0;
+    object.vertexCount = kind == 1 ? 4 : 2401;
+    object.translation.setX(kind * 4.0F);
+    if (!fixture(object.path, kind)) return false;
+    objects.append(object);
+  }
+  for (const bool navigate : {false, true}) {
+    QObject scope;
+    int peers = 0;
+    float distance = 0;
+    QVector3D target;
+    QObject::connect(viewport, &NativeViewport::sceneCoordinateRelationshipChanged, &scope, [&] { ++peers; });
+    QObject::connect(viewport, &NativeViewport::sceneLoaded, &scope, [&] {
+      if (navigate) {
+        const QPoint center = viewport->rect().center();
+        QWheelEvent wheel(center, viewport->mapToGlobal(center), {}, {0, 120},
+                          Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QCoreApplication::sendEvent(viewport, &wheel);
+      }
+      target = viewport->viewTarget();
+      distance = viewport->viewDistance();
+    });
+    viewport->setSceneObjects(objects, objects.first().id);
+    if (!waitUntil([&] { return peers == 2 && distance > 0; })) return false;
+    const auto loadedTarget = viewport->viewTarget();
+    const auto loadedDistance = viewport->viewDistance();
+    viewport->resetCamera();
+    const auto expectedTarget = navigate ? target : viewport->viewTarget();
+    const auto expectedDistance = navigate ? distance : viewport->viewDistance();
+    if (loadedTarget != expectedTarget || loadedDistance != expectedDistance) {
+      qCritical() << "HIDDEN_OPEN FAIL" << navigate << loadedTarget << loadedDistance
+                  << expectedTarget << expectedDistance;
+      return false;
+    }
+    viewport->setSceneObjects({}, {});
+  }
+  qInfo() << "HIDDEN_OPEN PASS: late visible bounds and intervening wheel";
+  return true;
+}
+
 bool runHiddenReferenceGridRegression(MainWindow &window) {
   auto *viewport = window.findChild<NativeViewport *>();
   auto *document = window.findChild<WorkspaceDocument *>();
@@ -2020,6 +2078,7 @@ bool runSceneVisibilitySmokeTest(MainWindow &window) {
     return error.error == QJsonParseError::NoError && inputs.isArray() &&
         runInputSelectionDiagnostic(window, inputs.array());
   }
+  if (!runHiddenOpenRegression(window)) return false;
   if (!runProjectTreeBlankRuleRegression(window) || !runHiddenReferenceGridRegression(window) ||
       !runLastVisibleEyeRegression(window)) return false;
   auto *viewport = window.findChild<NativeViewport *>();

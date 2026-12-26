@@ -22,6 +22,8 @@ separate claims.
 
 ## 2026-12-26
 
+- **Opening a project with a hidden active layer (increment after `21c9cff4`)** The first view now finishes fitting the visible layers when their data arrives. Zooming while they load keeps your chosen view. Settings, rendering quality and project files are unchanged. Tested with the desktop on Linux and Mesa software rendering. Windows and hardware rendering remain unverified. No release or installation.
+
 - **Reset View and wheel zoom (RC19 candidate based on `4703c9b1`)** When the active layer is hidden, Home and wheel zoom reuse the visible layers’ exact transformed corners within each operation. Projection also computes the camera position once per call. The change preserves quality, settings and project files. Tested with synthetic layers on Linux and Qt offscreen. Windows and GPU rendering remain unverified. No release or installation.
 
 ## 2026-12-24

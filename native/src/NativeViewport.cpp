@@ -5470,8 +5470,35 @@ void NativeViewport::startSceneLoad(const QString &scenePath, const bool continu
             }
             mScene->mSceneLoadMessage.clear();
             if (!mRenderingInactiveScene) {
-              if (!keepCamera) resetCamera();
-              else if (oldCoordinates.valid && data.coordinates.valid) {
+              if (!keepCamera) {
+                resetCamera();
+                // A hidden active layer can finish before the layers used to fit
+                // the view. Finish that initial fit once, only if still untouched.
+                const auto pending = [this] {
+                  return std::any_of(mSceneStates.cbegin(), mSceneStates.cend(),
+                      [](const auto &layer) { return layer->visible && layer->resourceLoading; });
+                };
+                if (!continuous && !mScene->visible && pending()) {
+                  auto done = std::make_shared<QMetaObject::Connection>();
+                  *done = connect(this, &NativeViewport::sceneCoordinateRelationshipChanged, this,
+                      [this, done, pending, weakScene, generation, epoch = mSelectionRequestEpoch,
+                       count = mSceneStates.size(), target = mTarget, distance = mDistance,
+                       angles = viewOrbitAngles(), fov = mPerspectiveFovDegrees] {
+                        const bool untouched = mScene == weakScene.lock() && !mScene->visible &&
+                            mSceneStates.size() == count && mAxisView == NavigationAxis::None &&
+                            mScene->mSceneGeneration == generation && mSelectionRequestEpoch == epoch &&
+                            !mProcessingActive && !mCameraViewActive && !mOrthographic && !mOrbitLens &&
+                            !mNavigationInteractionActive && !mObservationDragActive && !mModelDragActive &&
+                            !mViewSnapTimer->isActive() && mTarget == target && mDistance == distance &&
+                            viewOrbitAngles() == angles && mPerspectiveFovDegrees == fov;
+                        if (untouched && pending()) return;
+                        disconnect(*done);
+                        if (untouched && std::all_of(mSceneStates.cbegin(), mSceneStates.cend(),
+                                [this](const auto &layer) { return !layer->visible || collectionSourceReady(*layer); }))
+                          resetCamera();
+                      });
+                }
+              } else if (oldCoordinates.valid && data.coordinates.valid) {
                 mTarget = data.coordinates.localFromGlobal(oldCoordinates.globalFromLocal(oldTarget));
                 mDistance = oldDistance * static_cast<float>(data.coordinates.displayScale / oldCoordinates.displayScale);
               }
