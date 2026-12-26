@@ -33,6 +33,8 @@
 #include <QMouseEvent>
 #include <QMutex>
 #include <QPainter>
+#include <QPointer>
+#include <QProcess>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -1642,6 +1644,23 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
                "reopened checkpoint photo review leaves its source images and model bytes unchanged");
 }
 
+// Closing a stack-owned review may destroy it immediately after exec().
+// A pending helper must survive its dialog until Qt reports NotRunning.
+bool closePendingReview(ReconstructionReviewDialog &dialog) {
+  int published = 0;
+  QObject observer;
+  QObject::connect(&dialog, &ReconstructionReviewDialog::inspectionFinished,
+                   &observer, [&] { ++published; });
+  dialog.show();
+  dialog.inspect(QStringLiteral("sparse/0"));
+  QPointer<QProcess> helper = dialog.findChild<QProcess *>();
+  if (!helper || helper->state() == QProcess::NotRunning) return false;
+  dialog.close();
+  if (dialog.busy() || (helper && helper->state() != QProcess::NotRunning &&
+                        helper->parent() == &dialog)) return false;
+  return wait([&] { return !helper; }) && published == 0;
+}
+
 // close() hides a widget; it does not detach its live translation listeners.
 // Retain the old dialogs through the cross-project cancellation check, then
 // destroy them and their viewports before opening the checkpoint windows.
@@ -1784,8 +1803,9 @@ bool reviewDialogs(const QString &fixtureRoot, const QString &python, const QStr
   dialog.close();if(!check(snapshot(temp.path())==before,"all original images, models and dataset files remain byte-identical"))return false;
   // An old report must not drive a different context; repeated inspection and
   // hide cancel old QProcess/image callbacks, even when delivered late.
-  ReconstructionReviewDialog cancelled(temp.path(),python,backend,QProcessEnvironment::systemEnvironment());cancelled.show();cancelled.inspect(QStringLiteral("sparse/0"));cancelled.close();QApplication::processEvents();
-  if(!check(!cancelled.busy(),"closing cancels the read-only helper and invalidates late callbacks"))return false;
+  ReconstructionReviewDialog cancelled(temp.path(),python,backend,QProcessEnvironment::systemEnvironment());
+  if (!check(closePendingReview(cancelled),
+             "closing releases the review helper after exit without publishing a late result")) return false;
   QTemporaryDir otherRoot(QDir(fixtureRoot).filePath(QStringLiteral("other-XXXXXX")));if(!otherRoot.isValid()||!fixture(otherRoot.path()))return false;
   for(int i=3;i<9;++i)if(!QFile::remove(QDir(otherRoot.path()).filePath(QString::fromUtf8("input/写真/frame%1.png").arg(i))))return false;
   ReconstructionReviewDialog other(otherRoot.path(),python,backend,QProcessEnvironment::systemEnvironment());other.show();
