@@ -3958,10 +3958,40 @@
     "en_US": "Project Version History",
     "ja_JP": "プロジェクトのバージョン履歴"
   },
-  "自动快照保存工程状态并复用已校验的数据。恢复时会创建新工程文件，不覆盖当前版本。": {
-    "zh_CN": "自动快照保存工程状态并复用已校验的数据。恢复时会创建新工程文件，不覆盖当前版本。",
-    "en_US": "Automatic snapshots store project state and reuse verified data. Recovery creates a new project file without overwriting the current version.",
-    "ja_JP": "自動スナップショットはプロジェクト状態を保存し、検証済みデータを再利用します。復元時は現在のバージョンを上書きせず、新しいプロジェクトを作成します。"
+  "快照中的 PLY 摘要记录无效或版本不受支持。": {
+    "zh_CN": "快照中的 PLY 摘要记录无效或版本不受支持。",
+    "en_US": "The snapshot's PLY digest record is invalid or has an unsupported version.",
+    "ja_JP": "スナップショットの PLY ダイジェスト記録が無効か、バージョンがサポートされていません。"
+  },
+  "无法完整读取快照的工作 PLY，或文件在读取时有变动：%1": {
+    "zh_CN": "无法完整读取快照的工作 PLY，或文件在读取时有变动：%1",
+    "en_US": "Could not read the entire working PLY for the snapshot, or the file changed during reading: %1",
+    "ja_JP": "スナップショットの作業用 PLY を最後まで読み込めないか、読み込み中にファイルが変更されました：%1"
+  },
+  "工作 PLY 与快照记录不符，已停止恢复：%1": {
+    "zh_CN": "工作 PLY 与快照记录不符，已停止恢复：%1",
+    "en_US": "Recovery stopped because the working PLY does not match the snapshot record: %1",
+    "ja_JP": "作業用 PLY がスナップショットの記録と一致しないため、復元を中止しました：%1"
+  },
+  "恢复前将核对所选快照的工作 PLY 摘要。": {
+    "zh_CN": "恢复前将核对所选快照的工作 PLY 摘要。",
+    "en_US": "The working PLY files will be checked against the selected snapshot’s digests before recovery.",
+    "ja_JP": "復元前に、作業用 PLY を選択したスナップショットのダイジェストと照合します。"
+  },
+  "此快照没有 PLY 摘要，无法确认文件内容是否与当时一致。": {
+    "zh_CN": "此快照没有 PLY 摘要，无法确认文件内容是否与当时一致。",
+    "en_US": "This snapshot has no PLY digests. The original file contents cannot be verified.",
+    "ja_JP": "このスナップショットには PLY ダイジェストがないため、当時のファイル内容と一致するか確認できません。"
+  },
+  "恢复目标已存在，未覆盖文件：%1": {
+    "zh_CN": "恢复目标已存在，未覆盖文件：%1",
+    "en_US": "The recovery destination already exists. The file was left unchanged: %1",
+    "ja_JP": "復元先がすでに存在します。ファイルを上書きしませんでした：%1"
+  },
+  "快照保存工程状态，不单独备份模型。恢复单文件工程会替换工作区中的当前编辑，请先另存未保存的修改。": {
+    "zh_CN": "快照保存工程状态，不单独备份模型。恢复单文件工程会替换工作区中的当前编辑，请先另存未保存的修改。",
+    "en_US": "Snapshots store project state without a separate copy of each model. Restoring a single-file project replaces current workspace edits. Save your changes separately first.",
+    "ja_JP": "スナップショットはプロジェクトの状態を保存します。モデルの複製は保存しません。単一ファイル形式のプロジェクトを復元すると、作業中の編集内容が置き換わります。先に変更を別名で保存してください。"
   },
   "快照时间": {
     "zh_CN": "快照时间",

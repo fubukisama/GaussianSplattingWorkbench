@@ -1,4 +1,5 @@
 #include "MainWindow.h"
+#include "SnapshotPlyIdentity.h"
 #include "ModelImportDialog.h"
 #include "MultiItemList.h"
 #include "ManagedName.h"
@@ -823,6 +824,8 @@ bool MainWindow::openProjectFileImpl(const QString &filePath,const RecoveryWorks
       if (snapshotDocument.isObject() && currentDocument.isObject()) {
         QJsonObject snapshotProject = snapshotDocument.object();
         QJsonObject currentProject = currentDocument.object();
+        const QString plyNotice = snapshotPly::notice(snapshotProject);
+        snapshotProject.remove(snapshotPly::key);
         snapshotProject.remove(QStringLiteral("updatedUtc"));
         currentProject.remove(QStringLiteral("updatedUtc"));
         const QString snapshotRoot =
@@ -837,7 +840,8 @@ bool MainWindow::openProjectFileImpl(const QString &filePath,const RecoveryWorks
                   QCoreApplication::translate("Workbench", "检测到异常退出前保存的工程状态，与当前工程文件不同。"
                       "是否将它恢复为一个新工程文件？\n\n快照时间：%1")
                       .arg(latest.createdUtc.toLocalTime().toString(
-                          QStringLiteral("yyyy-MM-dd HH:mm:ss"))),
+                          QStringLiteral("yyyy-MM-dd HH:mm:ss"))) +
+                      (plyNotice.isEmpty() ? QString() : QStringLiteral("\n\n") + plyNotice),
                   QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
           if (recoverSnapshot == QMessageBox::Yes) {
             if(mWorkspace.packageSession()){
@@ -2596,11 +2600,8 @@ void MainWindow::showSnapshotHistory() {
   AppLanguage::bind(&dialog, "windowTitle", AppLanguage::source("工程版本历史"));
   dialog.resize(720, 360);
   auto *layout = new QVBoxLayout(&dialog);
-  auto *description = AppLanguage::text(new QLabel(
-      QCoreApplication::translate("Workbench", "自动快照保存工程状态并复用已校验的数据。恢复时会"
-                     "创建新工程文件，不覆盖当前版本。"),
-      &dialog), AppLanguage::source("自动快照保存工程状态并复用已校验的数据。恢复时会"
-                     "创建新工程文件，不覆盖当前版本。"));
+  auto *description = AppLanguage::text(new QLabel(&dialog), AppLanguage::source(
+      "快照保存工程状态，不单独备份模型。恢复单文件工程会替换工作区中的当前编辑，请先另存未保存的修改。"));
   description->setWordWrap(true);
   layout->addWidget(description);
   auto *table = new QTableWidget(snapshots.size(), 2, &dialog);
@@ -2624,6 +2625,22 @@ void MainWindow::showSnapshotHistory() {
             QDir::toNativeSeparators(snapshot.sourceProjectFilePath)));
   }
   for (int row = 0; row < table->rowCount(); ++row) table->item(row, 0)->setData(Qt::UserRole, row);
+  auto *identity = new QLabel(&dialog);
+  identity->setObjectName(QStringLiteral("snapshotPlyNotice"));
+  identity->setWordWrap(true);
+  layout->addWidget(identity);
+  const auto refreshIdentity = [this, table, identity, &snapshots]() {
+    const auto selected = selectedListRows(table);
+    QString text;
+    if (selected.size() == 1) {
+      const int index = selected.first().data(Qt::UserRole).toInt();
+      const auto json = mRecoveryStore->projectSnapshotJson(snapshots.at(index));
+      text = snapshotPly::notice(QJsonDocument::fromJson(json).object());
+    }
+    identity->setText(text);
+  };
+  connect(table, &QTableWidget::itemSelectionChanged, identity, refreshIdentity);
+  AppLanguage::onChanged(identity, refreshIdentity);
   table->selectRow(0);
   layout->addWidget(table, 1);
   auto *buttons = new QDialogButtonBox(&dialog);

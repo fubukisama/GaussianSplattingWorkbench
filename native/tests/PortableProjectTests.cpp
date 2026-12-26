@@ -25,6 +25,132 @@ const QByteArray ply="ply\nformat ascii 1.0\ncomment TextureFile detail.png\nele
 class PackageObservation : public QObject {
   Q_OBJECT
 private slots:
+  void snapshotPlyAfterSaveAs() {
+    QTemporaryDir t;
+    QVERIFY(t.isValid());
+    QDir d(t.path());
+    QVERIFY(d.mkpath("cache") && d.mkpath("work") && d.mkpath("moved"));
+    qputenv("GSW_UNTITLED_ROOT", d.filePath("cache").toUtf8());
+    const auto original = d.filePath("source/panel.PLY");
+    const auto first = d.filePath("first.gsw");
+    const auto copy = d.filePath("second.gsw");
+    const auto moved = d.filePath("moved/project.gsw");
+    const auto note = d.filePath("note.ply");
+    const QByteArray model = "ply\nformat ascii 1.0\nelement vertex 3\nproperty float x\n"
+                             "property float y\nproperty float z\nend_header\n0 0 0\n1 0 0\n0 1 0\n";
+    const auto different = QByteArray(model).replace("1 0 0", "2 0 0");
+    QCOMPARE(different.size(), model.size());
+    QVERIFY(different != model);
+    QVERIFY(put(original, model) && put(note, different));
+    QString error;
+    gsw::RecoveryStore store(d.filePath("cache"));
+    WorkspaceDocument doc;
+    QVERIFY(doc.createUntitled(d.filePath("work"), "source", &error));
+    QVERIFY(doc.addScenePath(note, &error));
+    QVERIFY2(doc.save(first, &error), qPrintable(error));
+    const auto before = bytes(first);
+    // Capture a linked layer before Save As adopts it into a different root.
+    QVERIFY(doc.addScenePath(original, &error));
+    QVERIFY(doc.setSceneObjectVisibility({doc.activeSceneId()}, false));
+    const auto item = store.createProjectSnapshot(doc.recoveryManifestJson(), first, doc.rootPath(), 20, &error);
+    QVERIFY2(item, qPrintable(error));
+    const auto captured = QJsonDocument::fromJson(store.projectSnapshotJson(*item)).object();
+    QVERIFY2(doc.save(copy, &error), qPrintable(error));
+    QVERIFY(QFile::copy(copy, moved));
+    WorkspaceDocument opened;
+    QVERIFY2(opened.load(moved, &error), qPrintable(error));
+    const auto list = store.projectSnapshots(opened.rootPath(), &error);
+    QCOMPARE(list.size(), 1);
+    QCOMPARE(list.first().snapshotId, item->snapshotId);
+    const auto state = store.projectSnapshotJson(list.first(), &error);
+    const auto saved = QJsonDocument::fromJson(state).object();
+    const auto path = opened.sceneObjects().at(1).path;
+    QVERIFY(path != original && path != doc.sceneObjects().at(1).path);
+    QCOMPARE(bytes(path), model);
+    const auto extra = d.filePath("unsaved.ply");
+    QVERIFY(put(extra, model) && opened.addScenePath(extra, &error));
+    QVERIFY(opened.setSceneTranslation({1, 2, 3}, &error));
+    const auto current = opened.sceneCollectionJson();
+    const auto checkpoint = bytes(opened.workingManifestPath());
+    const auto archive = bytes(moved), history = bytes(list.first().snapshotPath);
+    QSignalSpy changed(&opened, &WorkspaceDocument::changed);
+    QVERIFY(put(path, different));
+    QVERIFY(!opened.restorePackageSnapshot(state, &error));
+    QVERIFY2(error.contains("panel.PLY"), qPrintable(error));
+    const auto identity = saved.value("snapshotPlyIdentity").toObject();
+    QCOMPARE(captured.value("snapshotPlyIdentity").toObject(), identity);
+    QCOMPARE(identity.value("version").toInt(), 1);
+    const auto assets = identity.value("assets").toArray();
+    QCOMPARE(assets.size(), 2);
+    QCOMPARE(assets.at(1).toObject().value("sha256").toString(), hash(model));
+    QCOMPARE(assets.at(0).toObject().value("sha256").toString(), hash(different));
+    QVERIFY(!opened.restorePackageSnapshot(state, &error));
+    QCOMPARE(bytes(path), different);
+    QVERIFY(QFile::rename(path, d.filePath("other-copy.PLY")));
+    QVERIFY(!opened.restorePackageSnapshot(state, &error));
+    QVERIFY(put(path, model.chopped(7)));
+    QVERIFY(!opened.restorePackageSnapshot(state, &error));
+    QVERIFY(put(path, model));
+    for (const auto &bad : {QJsonObject{{"version", 2}, {"assets", assets}},
+                            QJsonObject{{"version", 1}, {"assets", QJsonArray{assets.at(0)}}}}) {
+      auto incomplete = saved;
+      incomplete["snapshotPlyIdentity"] = bad;
+      QVERIFY(!opened.restorePackageSnapshot(QJsonDocument(incomplete).toJson(), &error));
+    }
+    QCOMPARE(changed.count(), 0);
+    QCOMPARE(opened.sceneCollectionJson(), current);
+    QVERIFY(opened.isModified());
+    QCOMPARE(bytes(opened.workingManifestPath()), checkpoint);
+    QCOMPARE(bytes(moved), archive);
+    QCOMPARE(bytes(copy), archive);
+    QCOMPARE(bytes(list.first().snapshotPath), history);
+    QCOMPARE(bytes(first), before);
+    QCOMPARE(bytes(original), model);
+    QVERIFY2(opened.restorePackageSnapshot(state, &error), qPrintable(error));
+    QCOMPARE(opened.sceneObjects().size(), 2);
+    QVERIFY(!QJsonDocument::fromJson(bytes(opened.workingManifestPath())).object().contains("snapshotPlyIdentity"));
+    auto legacy = saved;
+    legacy.remove("snapshotPlyIdentity");
+    QVERIFY2(opened.restorePackageSnapshot(QJsonDocument(legacy).toJson(), &error), qPrintable(error));
+    QCOMPARE(bytes(moved), archive);
+  }
+
+  void snapshotPlyLegacyJson() {
+    QTemporaryDir t;
+    QVERIFY(t.isValid());
+    QDir d(t.path());
+    const auto project = d.filePath("source.gsw.json"), model = d.filePath("scan.ply");
+    const auto target = d.filePath("restored.gsw.json");
+    const auto original = QByteArray(ply).replace("comment TextureFile detail.png\n", "");
+    const auto other = QByteArray(original).replace("1 2 3", "4 5 6");
+    const QJsonObject state{{"schemaVersion", 1}, {"rootPath", "."}, {"scenePath", "scan.ply"}};
+    const auto source = QJsonDocument(state).toJson();
+    QVERIFY(put(project, source) && put(model, original));
+    gsw::RecoveryStore store(d.filePath("cache"));
+    QString error;
+    const auto item = store.createProjectSnapshot(project, d.path(), 1, &error);
+    QVERIFY2(item, qPrintable(error));
+    const auto history = bytes(item->snapshotPath);
+    QVERIFY(put(model, other));
+    QVERIFY(!store.restoreProjectSnapshot(*item, target, &error));
+    QVERIFY(!QFileInfo::exists(target));
+    QCOMPARE(bytes(model), other);
+    QCOMPARE(bytes(project), source);
+    const auto duplicate = store.createProjectSnapshot(project, d.path(), 1, &error);
+    QVERIFY(duplicate);
+    QCOMPARE(duplicate->snapshotId, item->snapshotId);
+    auto missing = state;
+    missing["scenePath"] = "missing.ply";
+    QVERIFY(!store.createProjectSnapshot(QJsonDocument(missing).toJson(), project, d.path(), 1, &error));
+    QCOMPARE(bytes(item->snapshotPath), history);
+    QVERIFY(put(model, original));
+    QVERIFY(!store.restoreProjectSnapshot(*item, project, &error));
+    QCOMPARE(bytes(project), source);
+    QVERIFY2(store.restoreProjectSnapshot(*item, target, &error), qPrintable(error));
+    QCOMPARE(QJsonDocument::fromJson(bytes(target)).object(), state);
+    QCOMPARE(bytes(item->snapshotPath), history);
+  }
+
   void interruptedWorkingCopy_data() {
     QTest::addColumn<QByteArray>("model");
     QTest::addColumn<int>("missing");
