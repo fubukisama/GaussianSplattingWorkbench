@@ -22,6 +22,7 @@ separate claims.
 
 ## 2026-12-26
 
+- **[E57 station declarations](docs/E57_STATION_PREFLIGHT.zh-CN.md)** Based on `292c9fcc`, inspect station counts, poses and fields offline. Only header and XML pages are checked. No point decoding or validity counts. Tested on Linux synthetic data. Import behavior and defaults stay unchanged. No release or installation.
 - **[PTX station preflight](docs/PTX_STATION_PREFLIGHT.zh-CN.md)** Based on `eac43d9e`, inspect the first header or check every Cyclone ASCII record and locate incomplete stations. Metres require explicit confirmation. Synthetic Linux tests only. Import behavior and defaults stay unchanged. No release or installation.
 - **[LAS and LAZ grid check](docs/LAS_COORDINATE_PRECISION.zh-CN.md)** A standalone script based on `974605e4` reports scales, offsets and declared bounds per axis. Millimetres require explicit units. Linux synthetic headers only, no LAZ decoding or accuracy assessment. Imports, exports and defaults stay unchanged. No release or installation.
 - **[PLY coordinate preflight](docs/PLY_COORDINATE_PRECISION.zh-CN.md)** An optional offline script based on RC24 reports XYZ ranges and binary spacing per axis, with an optional comparison in millimetres. ASCII precision, conflicting units and unverified conversions remain unknown. This check cannot certify accuracy. Desktop defaults, picking and data are unchanged. Tested on synthetic Linux CPU inputs. Windows, hardware GPUs and field data remain untested. No release or installation.

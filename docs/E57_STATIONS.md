@@ -2,6 +2,8 @@
 
 ## 简体中文
 
+导入前可用[只读声明预检](E57_STATION_PREFLIGHT.zh-CN.md)核对逐站原始声明。实际有效点数需解码后查看。
+
 通过「文件 → 导入模型」选择 `.e57`，或将文件拖入视口。工程树中每个扫描站都是独立点云，保留原名并可单独显隐；将鼠标停在站名上可查看原文件、位置（米）、方向四元数（w, x, y, z）及有效点数。站名相同也不会合并。站内点在双精度下从直角／球坐标转换到文件坐标；原始站位姿另行保存，重开工程不会再次应用。没有声明位姿时使用单位变换，并明确标注。不同文件不会自动配准或重投影。
 
 选中有强度的站，在渲染工具栏、场景菜单或该站的右键菜单切换「按强度显示扫描站」。全文件共用实测有效强度范围，低值为黑、高值为白，常量使用中灰；缺测单独显示为紫色，有效零值不是缺测。开启或关闭不会更改原始 RGB 或传感器强度。没有 RGB 而有强度的站默认使用强度。大点云的分页预览也能切换，仍不直接编辑分页抽样点；使用[原始点云分块裁剪](SOURCE_CLOUD_CROP.md)可按文件坐标从完整扫描站提取新图层。
@@ -16,6 +18,8 @@ LAS/LAZ 导出不保存 E57 站号或位姿。彩色站的三个通道须共用�
 
 ## English
 
+Use the [read-only declaration check](E57_STATION_PREFLIGHT.zh-CN.md) to review stations before import. Valid point counts require decoding.
+
 Use **File → Import Model** or drop an E57 file into the workspace. Every station is a distinct, independently visible point cloud. Its tooltip shows its name/source, position in metres, orientation (w, x, y, z) and valid counts. Cartesian and spherical samples are mapped into the file frame once, in double precision; the separate original pose survives project save/reopen. A missing pose is identified and treated as identity, not a registration. Imports are atomic and never rewrite the source.
 
 **Show Scan Intensity** switches only the selected station's display in resident or paged views. Valid samples from the same file share a measured grayscale range; a constant range is mid-gray and missing intensity is purple, distinct from valid zero. Original measurements and colors remain in the working PLY. Portable projects retain the stations, poses and display settings without requiring the source E57. Keep the original archive for panoramas, scan grids or vendor extensions. E57 writing, cross-file registration and individual paged-point editing are not included; [full-source box cropping](SOURCE_CLOUD_CROP.md) can extract derived station layers in the existing file frame.
@@ -27,6 +31,8 @@ Reopen a binary station PLY from Workbench to restore the station number, source
 LAS/LAZ export omits the E57 station number and pose. All three color channels must share a range from zero to 1, 255 or 65535. The exporter multiplies 8-bit values by 257 and preserves 16-bit values. For older copies without a recorded range, keep the PLY or reimport the original E57. An absent intensity channel becomes zero. Export stops if a retained sample has missing color or intensity, or if intensity cannot be represented as an unsigned 16-bit integer. XYZ, CSV and GLB omit the station number, pose, raw intensities and validity flags. Missing colors use a placeholder.
 
 ## 日本語
+
+インポート前に[読み取り専用の事前確認](E57_STATION_PREFLIGHT.zh-CN.md)で各スキャンの宣言を確認できます。有効点数の集計には復号が必要です。
 
 「ファイル → モデルをインポート」またはドラッグ＆ドロップで E57 を開きます。各スキャンステーションは個別の点群として表示・非表示を切り替えられます。ステーション名にポインターを置くと、位置（m）、姿勢（w, x, y, z）、有効点数を確認できます。直交座標・球座標を倍精度でファイル座標系へ一度だけ変換し、元の位置・姿勢は別に保持します。姿勢が未指定の場合は恒等変換を使用し、その旨を表示します。
 
