@@ -19,6 +19,8 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-26
 
+- **[PTX 扫描站预检](docs/PTX_STATION_PREFLIGHT.zh-CN.md)** 基于 `eac43d9e`，可选只读首站头或逐行检查全部 Cyclone ASCII 记录，查看缺测数并定位文件中断。米制需用户明确确认。仅以 Linux 合成数据验证，导入行为及默认值不变。未发布、未安装。
+- **几何报告审阅（基于 RC26 `a31f9bbc` 的候选）** [离线核对多份报告](docs/GEOMETRY_COMPARISON.zh-CN.md)，分列双向误差和完整率。关键证据缺失或条件不同则不列分数。原评价和默认设置不变。仅验证 Linux CLI 合成数据。Windows 与真实重建未验。未发布，未安装。
 - **[RC26 可选科研命令行工具](docs/RC26_RESEARCH_TOOLS.zh-CN.md)** 可离线核对坐标存储、视图配对、定尺度记录及[明示的 BIM 身份字段](docs/bim-identity/README.zh-CN.md)。桌面行为和默认计分不变。仅验证 Linux CPU 合成样本，未发布、未安装。
 - **[LAS / LAZ 存储网格预检](docs/LAS_COORDINATE_PRECISION.zh-CN.md)** 基于 `974605e4` 新增离线脚本，逐轴报告比例、偏移与头部范围，只给单位明确的轴换算毫米。仅用 Linux 合成数据验证，LAZ 只核头部，未解码或评价测量精度。导入、导出和默认值不变，未发布、未安装。
 - **[PLY 坐标存储预检](docs/PLY_COORDINATE_PRECISION.zh-CN.md)** 在 RC24 基础上新增可选离线脚本，按轴显示源坐标范围和二进制数值间距，可对照指定毫米间隔。ASCII 精度、单位冲突和未验证的转换保持未知。结果不保证测量精度。桌面默认值、拾取和数据不变。已用 Linux CPU 合成点云验证，未验 Windows、实体 GPU 或真实建筑。未发布、未安装。

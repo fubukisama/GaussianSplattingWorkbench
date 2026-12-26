@@ -4,6 +4,8 @@ Private import candidate · 非公开导入候选 · 非公開のインポート
 
 ## 简体中文
 
+可在导入前用[只读扫描站预检](PTX_STATION_PREFLIGHT.zh-CN.md)查看首站尺寸或逐行核对各站、缺测和中断位置。
+
 通过“导入模型”选择 `.ptx`，或把文件拖入工作区。请先确认导出程序使用 Leica Cyclone ASCII PTX，坐标单位为米。扩展名无法判定单位、颜色规则或行列顺序。来源不明时请取消。
 
 一个文件内每个扫描块生成一个独立图层，同一文件的任一站无效或取消时整份撤回。多文件按现有顺序逐个追加，前面已完成的文件保留。覆盖只替换当前对象。点矩阵已应用一次，配准后扫描仪位姿单独保留。CRS 未知，工作台不会自动配准不同来源。
@@ -12,6 +14,8 @@ Private import candidate · 非公开导入候选 · 非公開のインポート
 
 ## English
 
+Use the [read-only PTX preflight](PTX_STATION_PREFLIGHT.zh-CN.md) to inspect the first header or check all stations for missing cells and interrupted records.
+
 Open a `.ptx` through **Import Model** or drop it on the workspace. Confirm that the exporter uses Leica Cyclone ASCII PTX in metres. A filename alone cannot establish units, color conventions or scan order. Cancel when in doubt.
 
 Each scan becomes a layer. Cancelling or rejecting one scan discards that file's staged layers. Earlier successfully appended files remain. Replace affects only the active object. The reader applies the point matrix once and retains the registered scanner pose separately. The CRS remains unknown. Different files receive no automatic alignment.
@@ -19,6 +23,8 @@ Each scan becomes a layer. Cancelling or rejecting one scan discards that file's
 A local XYZ triple of zeros marks a grid hole. A valid point may transform to the origin. Intensity zero is valid. All-zero RGB in seven-column input marks missing color and is displayed in gray. Four-column scans lack source colors and use intensity by default. Keep the original PTX. Projects and source-attribute PLY preserve the measurements below. Ordinary XYZ/CSV exports contain XYZ and display color only. No PTX write-back, panorama reconstruction or vendor detection is provided.
 
 ## 日本語
+
+[読み取り専用の事前確認](PTX_STATION_PREFLIGHT.zh-CN.md)で先頭ヘッダー、または全スキャンの欠測と中断位置を確認できます。
 
 「モデルをインポート」から `.ptx` を選ぶか、ワークスペースにドロップします。メートル単位の Leica Cyclone ASCII PTX であることを確認してください。拡張子だけでは単位、色の扱い、格子の走査順序を判別できません。不明な場合はキャンセルしてください。
 

@@ -15,13 +15,19 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = None
 RC26 = "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f"
 CLI = "scripts/measure_image_quality.py"
-# Read only these five files from a supplied RC26 reference. Check before running.
+# Verify only the listed source files before running an optional RC26 reference.
 PINS = {
     CLI: "87c72dfa2a1469ea194f26daf661f2199820ae73b482e3338e46f425c738ffb9",
     "native/worker/image_quality_measurement.py": "a70a291a42f27a723a4ba04ffa705754cd6aba4e0b6acebc8d50dd039d08c624",
     "native/backend/__init__.py": "5104309d5c956a70f1a55f5601558884db407bdb880327730c9ab6b60c257d95",
     "native/backend/atomic_file.py": "cc64d8ab0dc3667190cec904d30c045a3055210175ab396a14a9aa05b5c9d2cb",
     "native/backend/camera_dataset.py": "14e09a96fceebaea88c76d5a00c05bd9ed8cc17786b5d857ac34f18180775fba",
+}
+GEOMETRY_CLI = "native/worker/geometry_evaluation.py"
+GEOMETRY_PINS = {
+    GEOMETRY_CLI: "82e5ba63392d3a083dd9889de838168d77e191f0c94806e67fcc0f1f88fbc40e",
+    "native/backend/geometry_evaluation.py": "7d7b21572238b58fb200be29d1e3c96441aa648a79621ff7516b2289f16a0950",
+    "native/worker/camera_import.py": "133e615fd18547a988299fb165f8c0404bb5b8d9ab612918ba7e4076cc4ede4d",
 }
 
 
@@ -32,9 +38,12 @@ class ResearchTools(unittest.TestCase):
         self.work = Path(folder.name)
 
     def cli(self, name, *args, code=0, root=ROOT):
-        proc = subprocess.run([sys.executable, "-B", root / "scripts" / name, *args],
+        return self.program(root / "scripts" / name, *args, code=code)
+
+    def program(self, path, *args, code=0):
+        proc = subprocess.run([sys.executable, "-B", path, *args],
                               cwd=self.work, input=b"", capture_output=True, timeout=30)
-        self.assertEqual(proc.returncode, code, name)
+        self.assertEqual(proc.returncode, code, path.name)
         return proc.stdout
 
     def protect(self, *names):
@@ -85,6 +94,91 @@ class ResearchTools(unittest.TestCase):
         self.assertEqual([r["comparison"]["state"] for r in result["rows"]], ["unique", "not_found"])
         self.assertIs(result["ifcCorrespondenceVerified"], False)
 
+    def baseline(self, pins):
+        for path, digest in pins.items():
+            data = (BASE / path).read_bytes()
+            self.assertEqual(sha256(data).hexdigest(), digest, path)
+            if path != CLI:
+                self.assertEqual((ROOT / path).read_bytes(), data, path)
+            copy = self.work / "baseline" / path
+            copy.parent.mkdir(exist_ok=True, parents=True)
+            copy.write_bytes(data)
+        return self.work / "baseline"
+
+    def test_ptx_coverage(self):
+        from scripts.test_ptx_station_preflight import BOTH
+        (self.work / "two.ptx").write_bytes(BOTH)
+        (self.work / "short.ptx").write_bytes(BOTH[:BOTH.rstrip().rfind(b"\n") + 1])
+        self.protect("two.ptx", "short.ptx")
+        tool = "ptx_station_preflight.py"
+        head = json.loads(self.cli(tool, "short.ptx"))
+        self.assertEqual((head["records_checked"], head["station_count"], head["unit"]), (False, None, "unknown"))
+        full = json.loads(self.cli(tool, "two.ptx", "--full"))
+        self.assertEqual((full["station_count"], full["unit"]), (2, "unknown"))
+        self.assertEqual(full["totals"], dict(expected_cells=4, valid_points=3, missing_cells=1))
+        bad = json.loads(self.cli(tool, "short.ptx", "--full", "--confirm-cyclone-metres", code=2))
+        issue = bad["issue"]
+        self.assertEqual((issue["station"], issue["line"], issue["reason"], bad["unit"]),
+                         (2, 24, "unexpected_eof", "unknown"))
+
+    def test_geometry_reports(self):
+        # Old image-only reference packs remain usable. Never claim an unrun comparison.
+        baseline = None
+        if BASE is not None and any((BASE / p).exists() for p in GEOMETRY_PINS):
+            baseline = self.baseline({**PINS, **GEOMETRY_PINS})
+        for name, z, count in (("ref", 0, 4), ("wall", .125, 4), ("corner", 0, 3)):
+            header = (f"ply\nformat ascii 1.0\nelement vertex {count}\nproperty double x\n"
+                      "property double y\nproperty double z\nend_header\n")
+            points = "".join(f"{i % 2} {i // 2} {z}\n" for i in range(count))
+            (self.work / (name + ".ply")).write_bytes((header + points).encode("ascii"))
+            self.protect(name + ".ply")
+        transform = dict(s=1, R=[[1, 0, 0], [0, 1, 0], [0, 0, 1]], t=[0, 0, 0], input_frame="g", output_frame="g")
+        common = dict(frame="g", unit="m", to_evaluation=transform)
+        target = dict(common, path="ref.ply", provenance=dict(role="independent_reference", source="synthetic"))
+        for name, model, threshold in (("A", "wall", .125), ("B", "corner", .125), ("loose", "corner", .25)):
+            request = dict(schema="gsw.geometry_evaluation_request/1", candidate=dict(common, path=model + ".ply"),
+                           reference=target, evaluation_frame=dict(id="g", unit="m"), coverage_threshold=threshold,
+                           sampling=dict(count=4, seed=3), roi=dict(frame="g", unit="m", min=[0, 0, -1], max=[1, 1, 1]))
+            config = name + ".json"
+            (self.work / config).write_text(json.dumps(request), encoding="utf-8")
+            self.protect(config)
+            args = ("--config", config, "--output-directory")
+            self.program(ROOT / GEOMETRY_CLI, *args, name)
+            receipt = dict(case="geometry_" + name, baseline_status="not_run")
+            if baseline:
+                self.program(baseline / GEOMETRY_CLI, *args, name + "-old")
+            for file in ("report.json", "distances.npz"):
+                self.protect(Path(name) / file)
+                data = (self.work / name / file).read_bytes()
+                receipt[file] = {"current_sha256": sha256(data).hexdigest()}
+                if baseline:
+                    old = (self.work / (name + "-old") / file).read_bytes()
+                    self.assertEqual(data, old)
+                    receipt[file]["rc26_sha256"] = sha256(old).hexdigest()
+                    receipt.update(rc26=RC26, baseline_status="byte_equal")
+            if __name__ == "__main__":
+                print(json.dumps(receipt, sort_keys=True))
+        legacy = json.loads((self.work / "B/report.json").read_bytes())
+        del legacy["reference"]["sha256"]
+        (self.work / "legacy.json").write_text(json.dumps(legacy), encoding="utf-8")
+        self.protect("legacy.json")
+        for path, status, code in (("B/report.json", "comparable", 0), ("legacy.json", "unknown", 3),
+                                   ("loose/report.json", "not_comparable", 4)):
+            out = status + ".json"
+            self.cli("compare_geometry_reports.py", "--report", "A", "A/report.json",
+                     "--report", "B", path, "--output", out, code=code)
+            result = json.loads((self.work / out).read_bytes())
+            self.assertEqual(result["status"], status)
+            self.assertIs(result["reference_independence_verified"], False)
+            if code:
+                self.assertTrue(all("measurements" not in row for row in result["reports"]))
+            else:
+                a, b = [row["measurements"] for row in result["reports"]]
+                self.assertEqual([r["completeness"]["covered"] for r in (a, b)], [4, 3])
+                self.assertEqual((b["candidate_to_reference"]["rmse"], b["reference_to_candidate"]["rmse"]),
+                                 (0, .5))
+                self.assertEqual((b["completeness"]["finite_above_threshold"], b["completeness"]["missing"]), (1, 0))
+
     def test_image_reports(self):
         from PIL import Image
         for name, level in (("reference.png", 0), ("render.png", 2)):
@@ -115,14 +209,7 @@ class ResearchTools(unittest.TestCase):
             self.assertEqual(digest, sha256((self.work / row[key]).read_bytes()).hexdigest())
 
         if BASE is not None:
-            for path, digest in PINS.items():
-                data = (BASE / path).read_bytes()
-                self.assertEqual(sha256(data).hexdigest(), digest, path)
-                if path != CLI:
-                    self.assertEqual((ROOT / path).read_bytes(), data, path)
-                copy = self.work / "baseline" / path
-                copy.parent.mkdir(exist_ok=True, parents=True)
-                copy.write_bytes(data)
+            self.baseline(PINS)
         for name in ("plain", "paired"):
             args = ("--manifest", name + ".json", "--output")
             out = self.cli(tool, *args, name + "-new.json")
@@ -147,7 +234,7 @@ class ResearchTools(unittest.TestCase):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--rc26-root", type=Path, help="Compare normal JSON output against five pinned RC26 files")
+    parser.add_argument("--rc26-root", type=Path, help="Compare default image and geometry outputs against pinned RC26 files")
     options, remaining = parser.parse_known_args()
     BASE = options.rc26_root
     sys.path.insert(0, str(ROOT))
