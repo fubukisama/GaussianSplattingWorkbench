@@ -22,6 +22,8 @@ separate claims.
 
 ## 2026-12-26
 
+- **RC21 candidate (history `4696aaf5`, scale observations `9b170d2b`)** After restoring a PLY layer marked `obj_info units cm`, the CSV records 0.01 metres per input unit even if the control points yield a fitted scale of 0.02. If a working copy is incomplete, you can keep editing the current layers and retry once the copy is complete. This source update leaves existing exports and defaults unchanged.
+- **Scale observations CSV (RC19 `4703c9b1` follow-up)** For PLY files without a scale sidecar, the CSV now reads standalone unit declarations from both `obj_info` and `comment`. Conflicting declarations leave the unit unknown and the conversion factor blank. Existing control-point requests, fitted scales and project formats are unchanged. Tested on synthetic data with Qt offscreen on Linux. Windows verification is pending. No release or installation.
 - **Project history (RC20 candidate based on RC19 `4703c9b1`)** File → Version History checks the selected snapshot’s working PLY files before switching layers. If a copy ends early, unsaved layers stay open. Restore the complete PLY and retry. Save and Save As also check the current layers, including hidden ones. The project format is unchanged. These checks cover declared record lengths and counts and cannot detect every change to a value. Tested with synthetic projects on Linux using offscreen Qt. Unreleased and uninstalled.
 
 ## 2026-12-24
