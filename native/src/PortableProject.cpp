@@ -1,4 +1,5 @@
 #include "PortableProject.h"
+#include "PlyPayload.h"
 #include "MeshTexturePath.h"
 #include "ScenePointEdits.h"
 #include "miniz.h"
@@ -117,7 +118,7 @@ QJsonObject jsonObject(const QByteArray &b,const QString &where) {
 QString group(const QString &source) {
   return QString::fromLatin1(QCryptographicHash::hash(absolute(source).toUtf8(),QCryptographicHash::Sha256).toHex().left(24));
 }
-struct Entry {QString source; bool dir=false; qint64 size=0; QDateTime modified; QByteArray replacement; QByteArray sha256;};
+struct Entry {QString source; bool dir=false; qint64 size=0; QDateTime modified; QByteArray replacement; QByteArray sha256; bool checkedModel=false;};
 struct Plan {
   QMap<QString,Entry> entries;
   QHash<QString,QString> names;
@@ -239,12 +240,16 @@ struct Plan {
     }
     QFile model(path);if(!model.open(QIODevice::ReadOnly))resource(path);
     if(model.readLine(64).trimmed()!="ply")resource(path);
+    ply::Payload payload;
     bool face=false, indices=false, uv=false, texturedMesh=false, declared=false;
     qint64 n=0;
     while(!model.atEnd()&&n<16*1024*1024){
       const auto b=model.readLine(65537);n+=b.size();if(b.isEmpty()||b.size()>65536)resource(path);
       const QString l=QString::fromUtf8(b).trimmed();
+      payload.observe(l);
       if(l=="end_header"){
+        if (!payload.complete(model, [&] { tick(progress, 0, 0); }))
+          throw Failure{QDir::toNativeSeparators(path) + QLatin1Char('\n') + ply::incompleteMessage()};
         if(texturedMesh && !declared){
           const auto image=meshTexture::implicitPath(f);
           if(!image.isEmpty())take(QFileInfo(image).fileName());
@@ -278,7 +283,14 @@ struct Plan {
     if(stored.isEmpty())return {};
     const auto src=resolve(stored);
     const auto name=mapped(src,"linked-models/"+group(src)+'/'+QFileInfo(src).fileName());
-    file(src,name);modelAssets(src,name);return name;
+    file(src,name);
+    // The active path also occurs in the layer list. Check each required
+    // model once, without opening unrelated historical resources.
+    if (!entries[name].checkedModel) {
+      modelAssets(src,name);
+      entries[name].checkedModel = true;
+    }
+    return name;
   }
   void expectHash(Entry &entry,const QByteArray &hash) {
     if(hash.size()!=64||(!entry.sha256.isEmpty()&&entry.sha256!=hash))resource(entry.source);

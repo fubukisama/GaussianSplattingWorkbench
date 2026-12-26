@@ -6,6 +6,8 @@
 #include <QJsonDocument>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QDataStream>
+#include <QSignalSpy>
 #include <QCoreApplication>
 #include <QDateTime>
 using gsw::WorkspaceDocument;
@@ -23,6 +25,160 @@ const QByteArray ply="ply\nformat ascii 1.0\ncomment TextureFile detail.png\nele
 class PackageObservation : public QObject {
   Q_OBJECT
 private slots:
+  void interruptedWorkingCopy_data() {
+    QTest::addColumn<QByteArray>("model");
+    QTest::addColumn<int>("missing");
+    QTest::addColumn<bool>("legacy");
+    const QByteArray mesh =
+        "ply\nformat binary_little_endian 1.0\nelement vertex 4\n"
+        "property float x\nproperty float y\nproperty float z\n"
+        "element face 2\nproperty list uchar int vertex_indices\nend_header\n";
+    const auto binary = [&](bool bigEndian) {
+      QByteArray bytes = mesh;
+      if (bigEndian) bytes.replace("little_endian","big_endian").replace("uchar int","ushort int");
+      QDataStream out(&bytes, QIODevice::Append);
+      out.setByteOrder(bigEndian ? QDataStream::BigEndian : QDataStream::LittleEndian);
+      out.setFloatingPointPrecision(QDataStream::SinglePrecision);
+      for (float v : {0.f,0.f,0.f,3.f,0.f,0.f,2.f,2.f,0.f,0.f,1.f,0.f}) out << v;
+      for (int i : {1, 2}) {
+        if (bigEndian) out << quint16(3);
+        else out << quint8(3);
+        out << 0 << i << i + 1;
+      }
+      return bytes;
+    };
+    const auto panel = binary(false);
+    QCOMPARE(panel.size(), 243);
+    QTest::newRow("binary-header") << panel << 90 << false;
+    QTest::newRow("binary-vertices") << panel << 61 << false;
+    QTest::newRow("binary-final-index") << panel << 1 << false;
+    QTest::newRow("legacy-scenePath") << panel << 61 << true;
+    QTest::newRow("big-endian-face") << binary(true) << 4 << false;
+    QByteArray text = mesh;
+    text.replace("binary_little_endian","ascii");
+    text += "0 0 0\n3 0 0\n\n2\t2 0\n0 1 0\n3 0 1 2\n3.0 0 2 3";
+    QTest::newRow("ascii-vertices") << text << 21 << false;
+    QTest::newRow("ascii-final-index") << text << 2 << false;
+  }
+
+  void interruptedWorkingCopy() {
+    QFETCH(QByteArray,model);
+    QFETCH(int,missing);
+    QFETCH(bool,legacy);
+    QTemporaryDir t;
+    QVERIFY(t.isValid());
+    QDir d(t.path());
+    QVERIFY(d.mkpath("cache") && d.mkpath("work"));
+    qputenv("GSW_UNTITLED_ROOT", d.filePath("cache").toUtf8());
+    const auto original = d.filePath("input/panel.PLY");
+    const auto project = d.filePath("current.gsw");
+    const auto target = d.filePath("copy.gsw");
+    const auto point = d.filePath("input/note.ply");
+    QVERIFY(put(original, model));
+    QVERIFY(put(point, "ply\nformat ascii 1.0\nelement vertex 1\nproperty float x\n"
+                       "property float y\nproperty float z\nend_header\n1 2 3"));
+    QString error;
+    WorkspaceDocument doc;
+    QVERIFY(doc.createUntitled(d.filePath("work"), "test", &error));
+    QVERIFY(doc.addScenePath(original, &error));
+    if (!legacy) {
+      QVERIFY(doc.setSceneObjectVisibility({doc.activeSceneId()}, false));
+      QVERIFY(doc.addScenePath(point, &error));
+    }
+    QVERIFY2(doc.save(project, &error), qPrintable(error));
+    const auto working = doc.sceneObjects().first().path;
+    auto state = QJsonDocument::fromJson(doc.recoveryManifestJson()).object();
+    if (legacy) state.remove("sceneCollection");
+    gsw::RecoveryStore store(d.filePath("cache"));
+    const auto item = store.createProjectSnapshot(QJsonDocument(state).toJson(), project, doc.rootPath(), 20, &error);
+    QVERIFY2(item, qPrintable(error));
+    const auto snapshot = store.projectSnapshotJson(*item, &error);
+    QVERIFY(!snapshot.isEmpty());
+    const auto history = bytes(item->snapshotPath), saved = bytes(project);
+    QVERIFY(QFile::copy(project, target));
+    const auto extra = d.filePath("input/unsaved.ply");
+    QVERIFY(QFile::copy(point, extra));
+    QVERIFY(doc.addScenePath(extra, &error));
+    QVERIFY(doc.setSceneTranslation({2, 3, 4}, &error));
+    const auto active = doc.activeSceneId();
+    const auto layers = doc.sceneCollectionJson();
+    const auto checkpoint = bytes(doc.workingManifestPath());
+    QSignalSpy changed(&doc, &WorkspaceDocument::changed);
+    QVERIFY(put(working, model.chopped(missing)));
+    QVERIFY(!doc.restorePackageSnapshot(snapshot, &error));
+    QVERIFY2(error.contains("panel.PLY"), qPrintable(error));
+    for (const auto &dest : {QString(), target}) {
+      QVERIFY(!doc.save(dest, &error));
+      QVERIFY2(error.contains("panel.PLY"), qPrintable(error));
+    }
+    QCOMPARE(changed.count(), 0);
+    QCOMPARE(doc.activeSceneId(), active);
+    QCOMPARE(doc.sceneCollectionJson(), layers);
+    QVERIFY(doc.isModified());
+    QCOMPARE(bytes(project), saved);
+    QCOMPARE(bytes(target), saved);
+    QCOMPARE(bytes(item->snapshotPath), history);
+    QCOMPARE(bytes(doc.workingManifestPath()), checkpoint);
+    QCOMPARE(bytes(working), model.chopped(missing));
+    QCOMPARE(bytes(original), model);
+    QVERIFY(put(working, model));
+    QVERIFY2(doc.restorePackageSnapshot(snapshot, &error), qPrintable(error));
+    QCOMPARE(doc.sceneObjects().size(), legacy ? 1 : 2);
+    QCOMPARE(bytes(doc.sceneObjects().first().path), model);
+    QVERIFY2(doc.save({}, &error), qPrintable(error));
+  }
+
+  void cancelDuringAsciiPreflight() {
+    QTemporaryDir t;
+    QVERIFY(t.isValid());
+    QDir d(t.path());
+    QVERIFY(d.mkpath("cache") && d.mkpath("work"));
+    qputenv("GSW_UNTITLED_ROOT", d.filePath("cache").toUtf8());
+    WorkspaceDocument doc;
+    QString error;
+    const auto project = d.filePath("points.gsw");
+    QVERIFY(doc.createUntitled(d.filePath("work"), "points", &error));
+    QVERIFY(doc.save(project, &error));
+    const auto before = bytes(project), checkpoint = bytes(doc.workingManifestPath());
+    const auto model = QDir(doc.rootPath()).filePath("output/points.ply");
+    QVERIFY(put(model, "ply\nformat ascii 1.0\nelement vertex 20000\nproperty float x\n"
+                       "property float y\nproperty float z\nend_header\n" + QByteArray("1 2 3\n").repeated(20000)));
+    QVERIFY(doc.addScenePath(model, &error));
+    int polls = 0;
+    doc.setPackageProgress([&](qint64, qint64 total) { return total || ++polls < 2; });
+    QVERIFY(!doc.save({}, &error));
+    QCOMPARE(polls, 2);
+    QCOMPARE(bytes(project), before);
+    QCOMPARE(bytes(doc.workingManifestPath()), checkpoint);
+    QVERIFY(doc.isModified());
+    doc.setPackageProgress({});
+    QVERIFY2(doc.save({}, &error), qPrintable(error));
+  }
+
+  void emptyProjectAndZeroVertexHistory() {
+    QTemporaryDir t;
+    QVERIFY(t.isValid());
+    QDir d(t.path());
+    QVERIFY(d.mkpath("cache") && d.mkpath("work"));
+    qputenv("GSW_UNTITLED_ROOT", d.filePath("cache").toUtf8());
+    WorkspaceDocument doc;
+    QString error;
+    QVERIFY(doc.createUntitled(d.filePath("work"), "empty", &error));
+    QVERIFY(doc.save(d.filePath("empty.gsw"), &error));
+    const auto empty = doc.recoveryManifestJson();
+    const auto path = QDir(doc.rootPath()).filePath("output/empty.ply");
+    QVERIFY(put(path, "ply\nformat binary_little_endian 1.0\nelement vertex 0\n"
+                      "property float x\nproperty float y\nproperty float z\nend_header\n"));
+    QVERIFY(doc.addScenePath(path, &error));
+    const auto zero = doc.recoveryManifestJson();
+    QVERIFY2(doc.save({}, &error), qPrintable(error));
+    QVERIFY2(doc.restorePackageSnapshot(empty, &error), qPrintable(error));
+    QVERIFY(doc.sceneObjects().isEmpty());
+    QVERIFY2(doc.restorePackageSnapshot(zero, &error), qPrintable(error));
+    QCOMPARE(doc.sceneObjects().size(), 1);
+    QCOMPARE(doc.sceneMetadata().vertexCount, 0);
+  }
+
   void implicitMeshTextureMovesOnlyWithIndexedUVs() {
     QTemporaryDir t; QVERIFY(t.isValid()); QDir d(t.path());
     QVERIFY(d.mkpath("cache")); QVERIFY(d.mkpath("work")); QVERIFY(d.mkpath("external"));

@@ -20,6 +20,10 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-26
+
+- **Project history (RC20 candidate based on RC19 `4703c9b1`)** File → Version History checks the selected snapshot’s working PLY files before switching layers. If a copy ends early, unsaved layers stay open. Restore the complete PLY and retry. Save and Save As also check the current layers, including hidden ones. The project format is unchanged. These checks cover declared record lengths and counts and cannot detect every change to a value. Tested with synthetic projects on Linux using offscreen Qt. Unreleased and uninstalled.
+
 ## 2026-12-24
 
 - **Gaussian GLB provenance (independent candidate on RC15 `3d961d5b`)** Newly imported layers identify the PLY working copy, layer ID, original filename and available SHA-256. Keep the GLB separately. Older projects retain unknown origins. Saving in RC15 drops the annotations from the current scene. Verified with synthetic data on Linux offscreen Qt only. Unreleased and uninstalled.

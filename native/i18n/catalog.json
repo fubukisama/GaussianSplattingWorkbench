@@ -1136,6 +1136,7 @@
   "支持照片、视频和目录；确认抽帧设置后再导入，不自动训练。": {"zh_CN":"支持照片、视频和目录；确认抽帧设置后再导入，不自动训练。","en_US":"Photos, videos and folders are supported. Review frame-extraction settings before import; training will not start automatically.","ja_JP":"写真、動画、フォルダーに対応します。フレーム抽出設定を確認してからインポートし、学習は自動開始しません。"},
   "无法拖入这些文件": {"zh_CN":"无法拖入这些文件","en_US":"These files cannot be dropped here","ja_JP":"これらのファイルはドロップできません"},
   "仅支持本地文件和目录；不接受网页链接。": {"zh_CN":"仅支持本地文件和目录；不接受网页链接。","en_US":"Only local files and folders are supported; web links are not accepted.","ja_JP":"ローカルのファイルとフォルダーのみ対応し、ウェブリンクは受け付けません。"},
+  "PLY 工作副本不完整或无法读取。请放回完整文件后重试。": {"zh_CN":"PLY 工作副本不完整或无法读取。请放回完整文件后重试。","en_US":"The PLY working copy is incomplete or unreadable. Restore the complete file and try again.","ja_JP":"PLY 作業コピーが不完全か、読み取れません。完全なファイルを元に戻してから再試行してください。"},
   "文件不存在或无法读取：%1": {"zh_CN":"文件不存在或无法读取：%1","en_US":"File does not exist or cannot be read: %1","ja_JP":"ファイルが存在しないか、読み取れません：%1"},
   "不支持此文件类型：%1": {"zh_CN":"不支持此文件类型：%1","en_US":"Unsupported file type: %1","ja_JP":"対応していないファイル形式です：%1"},
   "工程文件必须单独拖入": {"zh_CN":"工程文件必须单独拖入","en_US":"Drop a project file on its own","ja_JP":"プロジェクトファイルは単独でドロップしてください"},

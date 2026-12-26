@@ -1,6 +1,7 @@
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include "WorkspaceDocument.h"
+#include "PlyPayload.h"
 #include "GlbImportRecord.h"
 #include "SceneTransformComparison.h"
 #include "E57Import.h"
@@ -26,23 +27,10 @@
 
 namespace gsw {
 
-namespace {
-// Workspace-only tools also inspect PLY headers without linking the renderer.
-// Count just the scalar types understood by the binary loader. Unknown or
-// variable fields contribute no bytes to this conservative lower bound.
-int minimumPlyScalarBytes(const QString &name) {
-  const auto type = name.toLower();
-  if (type == QLatin1String("char") || type == QLatin1String("uchar") ||
-      type == QLatin1String("int8") || type == QLatin1String("uint8")) return 1;
-  if (type == QLatin1String("short") || type == QLatin1String("ushort") ||
-      type == QLatin1String("int16") || type == QLatin1String("uint16")) return 2;
-  if (type == QLatin1String("int") || type == QLatin1String("uint") ||
-      type == QLatin1String("int32") || type == QLatin1String("uint32") ||
-      type == QLatin1String("float") || type == QLatin1String("float32")) return 4;
-  if (type == QLatin1String("double") || type == QLatin1String("float64")) return 8;
-  return 0;
-}
+enum class PlyCheck { Header, Import, WorkingCopy };
+static PlyMetadata readPlyMetadata(const QString &filePath, QString *errorMessage, PlyCheck check);
 
+namespace {
 QString normalizedAbsolutePath(const QString &path) {
   return QDir::cleanPath(QFileInfo(path).absoluteFilePath());
 }
@@ -793,13 +781,23 @@ bool WorkspaceDocument::restorePackageSnapshot(const QByteArray &snapshot,QStrin
   }
   // A saved layer needs its working PLY, not the external GLB in its provenance.
   // Check before applyManifest replaces the current scene and its edit state.
-  const auto available = [this, error](const QString &stored) {
+  QSet<QString> checked;
+  const auto available = [this, error, &checked](const QString &stored) {
     if (!stored.endsWith(QStringLiteral(".ply"), Qt::CaseInsensitive)) return true;
     const QFileInfo file(resolvePortablePath(stored));
-    if (file.isFile() && file.isReadable()) return true;
-    assignError(error, QCoreApplication::translate("Workbench", "文件不存在或无法读取：%1")
-                           .arg(QDir::toNativeSeparators(file.filePath())));
-    return false;
+    if (checked.contains(file.filePath())) return true;
+    const auto path = QDir::toNativeSeparators(file.filePath());
+    if (!file.isFile() || !file.isReadable()) {
+      assignError(error, QCoreApplication::translate("Workbench", "文件不存在或无法读取：%1").arg(path));
+      return false;
+    }
+    QString reason;
+    if (!readPlyMetadata(file.filePath(), &reason, PlyCheck::WorkingCopy).valid) {
+      assignError(error, path + QLatin1Char('\n') + reason);
+      return false;
+    }
+    checked.insert(file.filePath());
+    return true;
   };
   const auto layers = state.value("sceneCollection").toObject().value("objects").toArray();
   if (layers.isEmpty() && !available(state.value("scenePath").toString())) return false;
@@ -2207,7 +2205,7 @@ bool WorkspaceDocument::clearReconstructionData(
 }
 
 static PlyMetadata readPlyMetadata(const QString &filePath, QString *errorMessage,
-                                   const bool requireVertexPayload) {
+                                   const PlyCheck check) {
   PlyMetadata metadata;
   if (filePath.isEmpty()) {
     return metadata;
@@ -2228,6 +2226,7 @@ static PlyMetadata readPlyMetadata(const QString &filePath, QString *errorMessag
   bool foundEndHeader = false;
   bool readingVertexProperties = false;
   qint64 minimumVertexBytes = 0;
+  ply::Payload payload;
 
   while (!file.atEnd() && consumed < kMaximumHeaderBytes) {
     const QByteArray rawLine = file.readLine();
@@ -2243,6 +2242,7 @@ static PlyMetadata readPlyMetadata(const QString &filePath, QString *errorMessag
       continue;
     }
 
+    if (check == PlyCheck::WorkingCopy) payload.observe(line);
     if (line.startsWith(QStringLiteral("format "))) {
       metadata.format = line.section(QLatin1Char(' '), 1, 1);
     } else if (line.startsWith(QStringLiteral("element "))) {
@@ -2268,10 +2268,10 @@ static PlyMetadata readPlyMetadata(const QString &filePath, QString *errorMessag
       }
     } else if (readingVertexProperties &&
                line.startsWith(QStringLiteral("property "))) {
-      if (requireVertexPayload && metadata.format != QStringLiteral("ascii")) {
+      if (check == PlyCheck::Import && metadata.format != QStringLiteral("ascii")) {
         const auto fields = line.split(QLatin1Char(' '), Qt::SkipEmptyParts);
         if (fields.size() >= 3)
-          minimumVertexBytes += minimumPlyScalarBytes(fields.at(1));
+          minimumVertexBytes += ply::scalarBytes(fields.at(1));
       }
       const QString propertyName = line.section(QLatin1Char(' '), -1);
       if (!propertyName.isEmpty()) {
@@ -2307,18 +2307,22 @@ static PlyMetadata readPlyMetadata(const QString &filePath, QString *errorMessag
       return metadata;
     }
   }
+  if (check == PlyCheck::WorkingCopy && !payload.complete(file)) {
+    assignError(errorMessage, ply::incompleteMessage());
+    return metadata;
+  }
   metadata.valid = true;
   return metadata;
 }
 
 PlyMetadata WorkspaceDocument::inspectPly(const QString &filePath,
                                           QString *errorMessage) {
-  return readPlyMetadata(filePath, errorMessage, false);
+  return readPlyMetadata(filePath, errorMessage, PlyCheck::Header);
 }
 
 PlyMetadata WorkspaceDocument::inspectPlyForImport(const QString &filePath,
                                                    QString *errorMessage) {
-  return readPlyMetadata(filePath, errorMessage, true);
+  return readPlyMetadata(filePath, errorMessage, PlyCheck::Import);
 }
 
 qint64 WorkspaceDocument::countDatasetImages(const QString &directoryPath) {
