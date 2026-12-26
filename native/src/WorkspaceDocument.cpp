@@ -28,7 +28,8 @@
 namespace gsw {
 
 enum class PlyCheck { Header, Import, WorkingCopy };
-static PlyMetadata readPlyMetadata(const QString &filePath, QString *errorMessage, PlyCheck check);
+static PlyMetadata readPlyMetadata(const QString &filePath, QString *errorMessage,
+                                   PlyCheck check, QJsonObject *station = nullptr);
 
 namespace {
 QString normalizedAbsolutePath(const QString &path) {
@@ -1649,14 +1650,21 @@ bool WorkspaceDocument::isolateSceneObjects(const QStringList &ids) {
   return true;
 }
 
+static void bindStation(SceneObject &object, const QJsonObject &station) {
+  object.e57Station = station;
+  object.intensityView = station.value("hasIntensity").toBool() && !station.value("hasRgb").toBool();
+}
+
 bool WorkspaceDocument::addScenePath(const QString &path, QString *errorMessage,
                                      const bool activateNew) {
-  const PlyMetadata metadata = inspectPlyForImport(path, errorMessage);
+  QJsonObject station;
+  const auto metadata = readPlyMetadata(path, errorMessage, PlyCheck::Import, &station);
   if (!metadata.valid) return false;
   storeActiveScene();
   const QString id = QUuid::createUuid().toString(QUuid::WithoutBraces);
   const QString scenePath = normalizedAbsolutePath(path);
   mSceneObjects.append({id, scenePath, {}, {}, {1, 1, 1}, metadata.vertexCount});
+  bindStation(mSceneObjects.last(), station);
   glbImport::bind(*this, id, scenePath);
   if (activateNew || mActiveSceneId.isEmpty()) {
     mActiveSceneId = id;
@@ -1686,8 +1694,7 @@ bool WorkspaceDocument::adoptE57Stations(const QList<E57Layer> &layers,bool appe
     }
     if(additions.isEmpty())firstMetadata=metadata;
     SceneObject object{QUuid::createUuid().toString(QUuid::WithoutBraces),normalizedAbsolutePath(layer.path),{},{},{1,1,1},metadata.vertexCount};
-    object.e57Station=layer.station;
-    object.intensityView=layer.station.value("hasIntensity").toBool()&&!layer.station.value("hasRgb").toBool();
+    bindStation(object, layer.station);
     additions.append(std::move(object));
   }
   publishImportedLayers(additions,firstMetadata,append,activateNew);return true;
@@ -1884,7 +1891,8 @@ bool WorkspaceDocument::publishGeneratedScene(const QString &path,
 
 bool WorkspaceDocument::setScenePath(const QString &path,
                                      QString *errorMessage) {
-  const PlyMetadata metadata = inspectPlyForImport(path, errorMessage);
+  QJsonObject station;
+  const auto metadata = readPlyMetadata(path, errorMessage, PlyCheck::Import, &station);
   if (!metadata.valid) {
     return false;
   }
@@ -1892,7 +1900,8 @@ bool WorkspaceDocument::setScenePath(const QString &path,
   if (mScenePath.isEmpty() || !pathsEqual(mScenePath, normalizedPath)) {
     glbImport::forget(*this, mActiveSceneId);
     for(auto &o:mSceneObjects)if(o.id==mActiveSceneId){
-      o.e57Station={};o.textCloud={};o.lasCloud={};o.intensityView=false;
+      bindStation(o, station);
+      o.textCloud={};o.lasCloud={};
       o.pointEditKey.clear();o.savedDeletion={};
       break;
     }
@@ -1905,6 +1914,7 @@ bool WorkspaceDocument::setScenePath(const QString &path,
   if (mActiveSceneId.isEmpty()) {
     mActiveSceneId = QUuid::createUuid().toString(QUuid::WithoutBraces);
     mSceneObjects.append({mActiveSceneId, mScenePath});
+    bindStation(mSceneObjects.last(), station);
   }
   glbImport::bind(*this, mActiveSceneId, mScenePath);
   storeActiveScene();
@@ -2204,8 +2214,49 @@ bool WorkspaceDocument::clearReconstructionData(
   return true;
 }
 
+// Only restore a Workbench station whose annotation agrees with the PLY header.
+// The pose describes the original scan. Neither pose nor unit is applied here.
+static bool matchesStation(const QJsonObject &s, const PlyMetadata &ply,
+                           const QHash<QString, QString> &types) {
+  const auto count = ply.vertexCount;
+  const auto valid = s.value("validIntensityCount").toInteger(-1);
+  const auto frame = s.value("pointFrame").toString();
+  if (ply.format != "binary_little_endian" || ply.looksLikeMesh() || ply.looksLikeGaussianSplat() ||
+      types.size() != ply.properties.size() || count <= 0 || s.value("schema") != "gsw.e57_station/1" ||
+      s.value("sourceFile").toString().isEmpty() || s.value("index").toInt() < 1 ||
+      s.value("index").toInt() > 4096 || (frame != "file" && frame != "scene") ||
+      s.value("pointCount").toInteger() != count || s.value("sourcePointCount").toInteger() < count ||
+      !s.value("hasRgb").isBool() || !s.value("hasIntensity").isBool() ||
+      valid < 0 || valid > count || (!s.value("hasIntensity").toBool() && valid != 0) ||
+      !s.value("poseProvided").isBool()) return false;
+  const auto numbers = [](const QJsonArray &a, int n) {
+    return a.size() == n && std::all_of(a.begin(), a.end(), [](const QJsonValue &v) {
+      return v.isDouble() && std::isfinite(v.toDouble());
+    });
+  };
+  const auto rotation = s.value("rotationWxyz").toArray();
+  if (!numbers(s.value("translationMetres").toArray(), 3) || !numbers(rotation, 4)) return false;
+  double norm = 0;
+  for (const auto &v : rotation) norm += v.toDouble() * v.toDouble();
+  if (std::abs(norm - 1.) > 1.e-5) return false;
+  const auto range = s.value("intensityRange").toArray();
+  if ((valid || s.contains("intensityRange")) &&
+      (!numbers(range, 2) || range[0].toDouble() > range[1].toDouble())) return false;
+
+  const auto field = [&](const char *key, const char *type, bool present = true) {
+    return present ? types.value(QLatin1String(key)) == QLatin1String(type) : !types.contains(QLatin1String(key));
+  };
+  const bool rgb = s.value("hasRgb").toBool(), intensity = s.value("hasIntensity").toBool();
+  return field("x", "double") && field("y", "double") && field("z", "double") &&
+      field("red", "uchar", rgb) && field("green", "uchar", rgb) && field("blue", "uchar", rgb) &&
+      field("e57_color_red", "double", rgb) && field("e57_color_green", "double", rgb) &&
+      field("e57_color_blue", "double", rgb) && field("e57_color_valid", "uchar", rgb) &&
+      field("intensity", "double", intensity) && field("e57_intensity_valid", "uchar", intensity) &&
+      field("gsw_e57_intensity_code", "uchar", intensity);
+}
+
 static PlyMetadata readPlyMetadata(const QString &filePath, QString *errorMessage,
-                                   const PlyCheck check) {
+                                   const PlyCheck check, QJsonObject *station) {
   PlyMetadata metadata;
   if (filePath.isEmpty()) {
     return metadata;
@@ -2227,6 +2278,9 @@ static PlyMetadata readPlyMetadata(const QString &filePath, QString *errorMessag
   bool readingVertexProperties = false;
   qint64 minimumVertexBytes = 0;
   ply::Payload payload;
+  QJsonObject annotation;
+  QHash<QString, QString> types;
+  bool sawStation = false;
 
   while (!file.atEnd() && consumed < kMaximumHeaderBytes) {
     const QByteArray rawLine = file.readLine();
@@ -2243,7 +2297,14 @@ static PlyMetadata readPlyMetadata(const QString &filePath, QString *errorMessag
     }
 
     if (check == PlyCheck::WorkingCopy) payload.observe(line);
-    if (line.startsWith(QStringLiteral("format "))) {
+    static const QByteArray stationPrefix = "comment gsw_e57_station ";
+    if (station && rawLine.startsWith(stationPrefix)) {
+      const auto encoded = rawLine.mid(stationPrefix.size()).trimmed();
+      if (sawStation || encoded.size() > 65536) annotation = {};
+      else annotation = QJsonDocument::fromJson(QByteArray::fromBase64(
+          encoded, QByteArray::AbortOnBase64DecodingErrors)).object();
+      sawStation = true;
+    } else if (line.startsWith(QStringLiteral("format "))) {
       metadata.format = line.section(QLatin1Char(' '), 1, 1);
     } else if (line.startsWith(QStringLiteral("element "))) {
       const QStringList parts =
@@ -2272,6 +2333,7 @@ static PlyMetadata readPlyMetadata(const QString &filePath, QString *errorMessag
         const auto fields = line.split(QLatin1Char(' '), Qt::SkipEmptyParts);
         if (fields.size() >= 3)
           minimumVertexBytes += ply::scalarBytes(fields.at(1));
+        if (!annotation.isEmpty() && fields.size() == 3) types.insert(fields[2], fields[1]);
       }
       const QString propertyName = line.section(QLatin1Char(' '), -1);
       if (!propertyName.isEmpty()) {
@@ -2311,6 +2373,8 @@ static PlyMetadata readPlyMetadata(const QString &filePath, QString *errorMessag
     assignError(errorMessage, ply::incompleteMessage());
     return metadata;
   }
+  if (station && !annotation.isEmpty() && matchesStation(annotation, metadata, types))
+    *station = annotation;
   metadata.valid = true;
   return metadata;
 }

@@ -1813,6 +1813,7 @@ if(BUILD_TESTING)
       src/WorkspaceDocument.h
     )
     target_include_directories(gsw_native_tests PRIVATE src)
+    target_link_libraries(gsw_native_tests PRIVATE gsw_e57 E57Format)
     target_link_libraries(gsw_native_tests PRIVATE Qt6::Core Qt6::Gui Qt6::Test gsw_spz gsw_resource_budget gsw_runtime_components)
     if(MSVC)
       target_compile_options(gsw_native_tests PRIVATE /W4 /permissive- /utf-8 /Zc:__cplusplus)

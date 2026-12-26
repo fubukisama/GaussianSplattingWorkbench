@@ -31,8 +31,9 @@ struct Labels {
       const int display=k==0?index({"red","r","diffuse_red"}):k==1?index({"green","g","diffuse_green"}):index({"blue","b","diffuse_blue"});
       const int raw=k==0?index({"text_red","e57_color_red","las_red"}):k==1?index({"text_green","e57_color_green","las_green"}):index({"text_blue","e57_color_blue","las_blue"});
       color[k]=raw>=0?raw:display;
-      colorMax[k]=raw>=0?(names[raw].startsWith("text_")?meta.value("rgbMaximum").toInt(-1):65535):
-                    display>=0?s.scalarRanges.value(display,-1):0;
+      if(raw<0) colorMax[k]=display>=0?s.scalarRanges.value(display,-1):0;
+      else if(names[raw].startsWith("las_")) colorMax[k]=65535;
+      else colorMax[k]=meta.value("rgbMaximum").toInt(-1);
       if(color[k]>=0&&(colorMax[k]!=1&&colorMax[k]!=255&&colorMax[k]!=65535))good=false;
     }
     for(int i=0;i<names.size();++i)if(!used.contains(i))extra.append(names[i]);
@@ -73,6 +74,11 @@ ModelExportResult exportLasModelFile(const ModelExportOptions &o){
       result.error=QCoreApplication::translate("Workbench","LAS/LAZ 仅用于普通点云，不能舍弃网格、高斯或其他几何数据。");return result;}
     Labels fields(header,o.surveySource);
     if(!fields.extra.isEmpty()){result.error=QCoreApplication::translate("Workbench","LAS 无法保留这些 PLY 字段：%1。请改用保留源属性的 PLY。").arg(fields.extra.mid(0,12).join(", "));return result;}
+    if(o.surveySource.value("schema")=="gsw.e57_station/1" && o.surveySource.value("hasRgb").toBool() &&
+       !o.surveySource.contains("rgbMaximum")){
+      result.error=QCoreApplication::translate("Workbench","无法确定此站适用的 LAS/LAZ 颜色范围。请使用 PLY，或重新导入原始 E57。");
+      return result;
+    }
     if(!fields.good){result.error=badFields();return result;}
     bool cancelled=false;int pass=0;
     const lidar::Stream stream=[&](const lidar::Sink &sink,QString &why){

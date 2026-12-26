@@ -1,6 +1,10 @@
 #include "CameraTrajectory.h"
 #include "CameraDatasetInfo.h"
 #include "ColmapSupport.h"
+#include "E57Import.h"
+#include "LasPointIO.h"
+#include "ModelExport.h"
+#include <E57SimpleWriter.h>
 #include "PlyPointCloudLoader.h"
 #include "ResourceBudget.h"
 #include "SceneEditModel.h"
@@ -38,6 +42,7 @@ class WorkspaceDocumentTests final : public QObject {
 
 private slots:
   void parsesGaussianPlyHeader();
+  void mixedE57StationRoundTrip();
   void removesMultipleModelsWithoutDeletingFiles();
   void loadsAsciiPointColorsAndSamplesDeterministically();
   void loadsOversizedBinaryPointCloudAtFullResolution();
@@ -115,6 +120,158 @@ private slots:
   void reloadsCameraSidecarAfterRepair();
   void decimatesLargeCameraVisualization();
 };
+
+void WorkspaceDocumentTests::mixedE57StationRoundTrip() {
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  const QString source = dir.filePath("mixed.e57");
+  {
+    e57::Writer writer(source.toUtf8().toStdString(), e57::WriterOptions{});
+    for (int i = 0; i < 3; ++i) {
+      e57::Data3D scan;
+      scan.name = i == 0 ? "West" : i == 1 ? "North" : "East";
+      scan.pointCount = 3;
+      scan.pose.translation.x = 650000.125 + i * 10;
+      scan.pose.translation.y = 4500000.25;
+      auto &fields = scan.pointFields;
+      fields.cartesianXField = fields.cartesianYField = fields.cartesianZField = true;
+      fields.pointRangeNodeType = e57::NumericalNodeType::Double;
+      double x[]{1, 2, 3}, y[]{1, 3, 2}, z[]{0.5, 1, 2}, intensity[]{0, 12, 42};
+      int8_t missing[]{0, 0, 1};
+      uint16_t red[]{229, 0, 1}, green[]{43, 0, 2}, blue[]{27, 0, 3};
+      e57::Data3DPointsDouble p;
+      p.cartesianX = x; p.cartesianY = y; p.cartesianZ = z;
+      if (i != 1) {
+        fields.colorRedField = fields.colorGreenField = fields.colorBlueField = true;
+        auto &c = scan.colorLimits;
+        c.colorRedMaximum = c.colorGreenMaximum = c.colorBlueMaximum = i == 0 ? 255 : 65535;
+        p.colorRed = red; p.colorGreen = green; p.colorBlue = blue;
+        if (i == 2) {
+          fields.isColorInvalidField = true;
+          p.isColorInvalid = missing;
+        }
+      }
+      if (i != 2) {
+        fields.intensityField = true;
+        fields.intensityNodeType = e57::NumericalNodeType::Double;
+        p.intensity = intensity;
+        if (i == 1) {
+          fields.isIntensityInvalidField = true;
+          p.isIntensityInvalid = missing;
+          intensity[1] = 12.125;
+        }
+      }
+      writer.WriteData3DData(scan, p);
+    }
+    writer.Close();
+  }
+  const auto bytes = [](const QString &name) {
+    QFile f(name);
+    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray{};
+  };
+  const auto original = bytes(source);
+  const auto scans = gsw::readE57Stations(source, dir.path());
+  QVERIFY2(scans.stage && scans.layers.size() == 3, qPrintable(scans.error));
+  gsw::WorkspaceDocument doc;
+  QString error;
+  QVERIFY(doc.createUntitled(dir.path(), "Stations", &error));
+  for (int i = 0; i < 3; ++i) {
+    const auto &scan = scans.layers[i];
+    gsw::ModelExportOptions o;
+    o.sourcePath = scan.path;
+    o.destinationPath = dir.filePath(QString::number(i) + ".ply");
+    auto expected = scan.station;
+    if (i == 1) {
+      o.applyTransform = true;
+      o.transform.translation = {5, 0, 0};
+      o.deletedVertices = QBitArray(3);
+      o.deletedVertices.setBit(1);
+      expected["pointFrame"] = "scene";
+      expected["pointCount"] = 2;
+      expected["validIntensityCount"] = 1;
+    }
+    const auto result = gsw::exportModelFile(o);
+    QVERIFY2(result.success, qPrintable(result.error));
+    QVERIFY2(i ? doc.addScenePath(o.destinationPath, &error) : doc.setScenePath(o.destinationPath, &error),
+             qPrintable(error));
+    const auto layer = doc.sceneObjects().at(i);
+    QCOMPARE(layer.e57Station, expected);
+    QCOMPARE(layer.intensityView, i == 1);
+    QVERIFY(layer.translation.isNull());
+    const auto cloud = gsw::PlyPointCloudLoader::load(layer.path);
+    QVERIFY2(cloud.isValid(), qPrintable(cloud.error));
+    QCOMPARE(cloud.coordinates.globalMinimum.x, 650001.125 + i * 10 + (i == 1 ? 5 : 0));
+    QCOMPARE(cloud.coordinates.unit, gsw::SceneLengthUnit::Metres);
+    if (i == 1) {
+      // The intensity-only row ends with its validity flag and display code.
+      const auto data = bytes(layer.path).right(2 * 34);
+      QCOMPARE(data.mid(32, 2), QByteArray::fromHex("0101"));
+      QCOMPARE(data.right(2), QByteArray::fromHex("0000"));
+    }
+    o = {};
+    o.sourcePath = layer.path;
+    o.surveySource = layer.e57Station;
+    o.format = gsw::ModelExportFormat::Las;
+    o.destinationPath = dir.filePath(QString::number(i) + ".las");
+    const auto las = gsw::exportModelFile(o);
+    if (i != 0) {
+      QVERIFY(!las.success && !QFileInfo::exists(o.destinationPath));
+      if (i == 2) {
+        // This station declares 16-bit channels even though all samples fit in a byte.
+        o.deletedVertices = QBitArray(3);
+        o.deletedVertices.setBit(2);
+        QVERIFY(gsw::exportModelFile(o).success);
+        const auto file = bytes(o.destinationPath);
+        QVERIFY(file.size() >= 375 && file[104] == 7);
+        const auto offset = qFromLittleEndian<quint32>(file.constData() + 96);
+        QCOMPARE(file.mid(offset + 30, 6), QByteArray::fromHex("e5002b001b00"));
+      }
+      continue;
+    }
+    QVERIFY2(las.success, qPrintable(las.error));
+    const auto reopened = gsw::lidar::importCloud(o.destinationPath, dir.path());
+    QVERIFY2(reopened.ok, qPrintable(reopened.error));
+    const auto rgb = gsw::PlyPointCloudLoader::load(reopened.path);
+    QVERIFY(rgb.isValid());
+    QCOMPARE(qRound(rgb.vertices.first().red * 255), 229);
+    QCOMPARE(qRound(rgb.vertices.first().green * 255), 43);
+    QCOMPARE(qRound(rgb.vertices.first().blue * 255), 27);
+    // Older working copies have no channel scale. Avoid guessing or overwriting.
+    const auto previous = bytes(o.destinationPath);
+    o.surveySource.remove("rgbMaximum");
+    QVERIFY(!gsw::exportModelFile(o).success);
+    QCOMPARE(bytes(o.destinationPath), previous);
+  }
+  const auto id = doc.sceneObjects().first().id;
+  QVERIFY(doc.setPointIntensityView(id, true));
+  QVERIFY(doc.setSceneObjectVisibility({id}, false));
+  const auto project = dir.filePath("saved.gsw");
+  QVERIFY2(doc.save(project, &error), qPrintable(error));
+  gsw::WorkspaceDocument reopened;
+  QVERIFY2(reopened.load(project, &error), qPrintable(error));
+  const auto layers = reopened.sceneObjects();
+  QCOMPARE(layers.size(), 3);
+  for (int i = 0; i < 3; ++i) {
+    QCOMPARE(layers[i].e57Station, doc.sceneObjects()[i].e57Station);
+    QCOMPARE(layers[i].visible, i != 0);
+    QCOMPARE(layers[i].intensityView, i != 2);
+    QCOMPARE(bytes(layers[i].path), bytes(dir.filePath(QString::number(i) + ".ply")));
+  }
+  // An ordinary PLY remains usable if a third-party edit removed a required field.
+  QFile partial(dir.filePath("partial.ply"));
+  auto copy = bytes(layers[0].path);
+  copy.replace("property uchar e57_color_valid", "property uchar survey_flag");
+  QVERIFY(partial.open(QIODevice::WriteOnly));
+  QCOMPARE(partial.write(copy), copy.size());
+  partial.close();
+  QVERIFY(reopened.activateSceneObject(id));
+  QVERIFY(reopened.setScenePath(partial.fileName(), &error));
+  QVERIFY(reopened.sceneObjects()[0].e57Station.isEmpty());
+  QVERIFY(!reopened.sceneObjects()[0].intensityView);
+  QCOMPARE(reopened.sceneObjects()[1].e57Station, layers[1].e57Station);
+  QCOMPARE(bytes(partial.fileName()), copy);
+  QCOMPARE(bytes(source), original);
+}
 
 void WorkspaceDocumentTests::truncatedLastCropTileKeepsEntireScene() {
   QTemporaryDir root;
