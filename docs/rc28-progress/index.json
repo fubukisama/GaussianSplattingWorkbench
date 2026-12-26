@@ -1,0 +1,317 @@
+{
+  "schema": "gsw.public-progress/4",
+  "asOf": "2026-12-26 11:13:35 UTC",
+  "previous": {
+    "commit": "3bdb59c810a28acfff22ad7f89c269785d514c1a",
+    "tree": "d8f9709686939447db67ff53fc6b86914e761fc3"
+  },
+  "product": "aba4ad1540495ed7a01639a99a4bb69d1b725729",
+  "extraParent": {
+    "commit": "135314ee37066282ed92d66a25e1f42547ff075f",
+    "tree": "52260b121703eef60b2a8c43b765da120c287834",
+    "parents": [
+      "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f"
+    ]
+  },
+  "entries": [
+    {
+      "id": "rc26",
+      "label": "RC26 原版",
+      "commit": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+      "tree": "f174a35d047768472ec3904de62644315e132967",
+      "parents": [
+        "c1ecc7314d89408c9c73b1357ef0ccd0718c380b",
+        "9b8dce22afab4779e3d50b4402c503bec37a94a7",
+        "b52543d42e5a16085f3cb4c800bd9e760185ffcf",
+        "d8c9f55fd2cd6a1a83255636e9edf230c779ec61"
+      ],
+      "branch": "cloud/gsw-rc26-20261226",
+      "source": "CHANGELOG.zh-CN.md",
+      "comparison": {
+        "mergeBase": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+        "ahead": 6,
+        "behind": 0,
+        "status": "ahead"
+      },
+      "inRC28": true
+    },
+    {
+      "id": "clean",
+      "label": "RC26 干净复建记录",
+      "commit": "4c7b5e4f6519a46681ad8b2492732fc0ace5f77a",
+      "tree": "d22d9b9b08271272202ec2fb2c8e67a78ccdddbf",
+      "parents": [
+        "135314ee37066282ed92d66a25e1f42547ff075f"
+      ],
+      "branch": "cloud/gsw-rc26-clean-rebuild-20261226",
+      "source": "docs/validation/rc26-linux-build-2026-12-26.md",
+      "comparison": {
+        "mergeBase": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+        "ahead": 6,
+        "behind": 2,
+        "status": "diverged"
+      },
+      "inRC28": false
+    },
+    {
+      "id": "snapshot",
+      "label": "工作 PLY 默认 Qt 摘要",
+      "commit": "6d1e54279b0c3bdeb61754226042bb037dba4dbb",
+      "tree": "d23978e06d7de658f103d598c2cf1f31a72d2f3e",
+      "parents": [
+        "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f"
+      ],
+      "branch": "cloud/gsw-snapshot-integrity-candidate-20261226",
+      "source": "docs/SNAPSHOT_INTEGRITY_CANDIDATE.zh-CN.md",
+      "comparison": {
+        "mergeBase": "6d1e54279b0c3bdeb61754226042bb037dba4dbb",
+        "ahead": 5,
+        "behind": 0,
+        "status": "ahead"
+      },
+      "inRC28": true
+    },
+    {
+      "id": "openssl",
+      "label": "可选 OpenSSL 对照",
+      "commit": "e7e1286b2075475873a002c9a881c056ed9cc518",
+      "tree": "d45db9e4ee506f2a35f64ce4f0bf5fd3c185ac28",
+      "parents": [
+        "6d1e54279b0c3bdeb61754226042bb037dba4dbb"
+      ],
+      "branch": "cloud/gsw-snapshot-integrity-performance-20261226",
+      "source": "docs/SNAPSHOT_INTEGRITY_PERFORMANCE.zh-CN.md",
+      "comparison": {
+        "mergeBase": "6d1e54279b0c3bdeb61754226042bb037dba4dbb",
+        "ahead": 5,
+        "behind": 1,
+        "status": "diverged"
+      },
+      "inRC28": false
+    },
+    {
+      "id": "las",
+      "label": "LAS 取消与错误框",
+      "commit": "28e55021c75bf158ad65e46d93b8da12103e02cf",
+      "tree": "81c430f37e4b229d395cc9e86c185e03f31c904c",
+      "parents": [
+        "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f"
+      ],
+      "branch": "cloud/gsw-las-cancel-dialog-fix-20261226",
+      "source": "docs/validation/las-import-dialogs-2026-12-26.zh-CN.md",
+      "comparison": {
+        "mergeBase": "28e55021c75bf158ad65e46d93b8da12103e02cf",
+        "ahead": 5,
+        "behind": 0,
+        "status": "ahead"
+      },
+      "inRC28": true
+    },
+    {
+      "id": "ctest",
+      "label": "Linux CTest 平台实验",
+      "commit": "2bd42730e45be20c08350cc6629c25930b2eea87",
+      "tree": "f2d181800e973f5310e05fb2ebcebf7c4e6019b1",
+      "parents": [
+        "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f"
+      ],
+      "branch": "cloud/gsw-ctest-platform-candidate-20261226",
+      "source": "native/tests/LinuxQtTestPlatform.md",
+      "comparison": {
+        "mergeBase": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+        "ahead": 6,
+        "behind": 1,
+        "status": "diverged"
+      },
+      "inRC28": false
+    },
+    {
+      "id": "rc27",
+      "label": "RC27 累计产品",
+      "commit": "dae3f3ac744b7d22940b91f5935792f8e60d736d",
+      "tree": "98f2fe28b8e8e313884fda5feb95fe546180f02f",
+      "parents": [
+        "28e55021c75bf158ad65e46d93b8da12103e02cf",
+        "6d1e54279b0c3bdeb61754226042bb037dba4dbb"
+      ],
+      "branch": "cloud/gsw-rc27-20261226",
+      "source": "docs/validation/rc27-2026-12-26.zh-CN.md",
+      "comparison": {
+        "mergeBase": "dae3f3ac744b7d22940b91f5935792f8e60d736d",
+        "ahead": 3,
+        "behind": 0,
+        "status": "ahead"
+      },
+      "inRC28": true
+    },
+    {
+      "id": "navigation",
+      "label": "导航提示和可选诊断",
+      "commit": "ebc6a53e8b879afbd5f424d092e344c7698827f4",
+      "tree": "23cbd5a178b68e36c17497a1558ba38f49a9b64e",
+      "parents": [
+        "dae3f3ac744b7d22940b91f5935792f8e60d736d"
+      ],
+      "branch": "cloud/gsw-rc27-navigation-diagnostic-20261226",
+      "source": "docs/validation/navigation-pick-2026-12-26.zh-CN.md",
+      "comparison": {
+        "mergeBase": "ebc6a53e8b879afbd5f424d092e344c7698827f4",
+        "ahead": 2,
+        "behind": 0,
+        "status": "ahead"
+      },
+      "inRC28": true
+    },
+    {
+      "id": "glb",
+      "label": "RC27 GLB 来源验证",
+      "commit": "3662943564171123f6fe8b78e8f8e545d05728f5",
+      "tree": "eb44350e2bae84deb0a34905b540475c8a7d8535",
+      "parents": [
+        "dae3f3ac744b7d22940b91f5935792f8e60d736d"
+      ],
+      "branch": "cloud/gsw-rc27-glb-provenance-check-20261226",
+      "source": "docs/validation/rc27-glb-provenance-2026-12-26.zh-CN.md",
+      "comparison": {
+        "mergeBase": "dae3f3ac744b7d22940b91f5935792f8e60d736d",
+        "ahead": 3,
+        "behind": 1,
+        "status": "diverged"
+      },
+      "inRC28": false
+    },
+    {
+      "id": "legacy",
+      "label": "旧历史未收录保护",
+      "commit": "8a4d415f5de7d2e70a2e85d36e769b79d07f61fe",
+      "tree": "1e095acfb58e6b411ee8a50b51088c4221092950",
+      "parents": [
+        "dae3f3ac744b7d22940b91f5935792f8e60d736d"
+      ],
+      "branch": "cloud/gsw-rc27-temporary-history-check-20261226",
+      "source": "docs/validation/rc27-temporary-history-2026-12-26.zh-CN.md",
+      "comparison": {
+        "mergeBase": "8a4d415f5de7d2e70a2e85d36e769b79d07f61fe",
+        "ahead": 2,
+        "behind": 0,
+        "status": "ahead"
+      },
+      "inRC28": true
+    },
+    {
+      "id": "rc28",
+      "label": "RC28 推荐产品",
+      "commit": "aba4ad1540495ed7a01639a99a4bb69d1b725729",
+      "tree": "f8c3c37128699f84707cd5cddea4a23d908e151e",
+      "parents": [
+        "ebc6a53e8b879afbd5f424d092e344c7698827f4",
+        "8a4d415f5de7d2e70a2e85d36e769b79d07f61fe"
+      ],
+      "branch": "cloud/gsw-rc28-20261226",
+      "source": "docs/validation/rc28-2026-12-26.zh-CN.md",
+      "comparison": {
+        "mergeBase": "aba4ad1540495ed7a01639a99a4bb69d1b725729",
+        "ahead": 0,
+        "behind": 0,
+        "status": "identical"
+      },
+      "inRC28": true
+    },
+    {
+      "id": "regression",
+      "label": "RC28 原版回归记录",
+      "commit": "2f50a919f90c437021a94e64fd96d4ab4a892e6a",
+      "tree": "ff83e9eb2028b4a96d481e05ff99c0cb7e4c6ac4",
+      "parents": [
+        "aba4ad1540495ed7a01639a99a4bb69d1b725729"
+      ],
+      "branch": "cloud/gsw-rc28-regression-20261226",
+      "source": "docs/validation/rc28-regression/README.zh-CN.md",
+      "comparison": {
+        "mergeBase": "aba4ad1540495ed7a01639a99a4bb69d1b725729",
+        "ahead": 0,
+        "behind": 1,
+        "status": "behind"
+      },
+      "inRC28": false
+    },
+    {
+      "id": "locks",
+      "label": "文本锁警告诊断",
+      "commit": "eb83efd3bf37beae351f5496167ec4af6a06ed65",
+      "tree": "c8d81148a62f1bcd187e57329bf89c5e21579dcb",
+      "parents": [
+        "aba4ad1540495ed7a01639a99a4bb69d1b725729"
+      ],
+      "branch": "cloud/gsw-rc28-text-lock-diagnostic-20261226",
+      "source": "docs/validation/rc28-text-lock/README.zh-CN.md",
+      "comparison": {
+        "mergeBase": "aba4ad1540495ed7a01639a99a4bb69d1b725729",
+        "ahead": 0,
+        "behind": 1,
+        "status": "behind"
+      },
+      "inRC28": false
+    },
+    {
+      "id": "tests",
+      "label": "RC28 独立测试组合",
+      "commit": "6a15ab7aca11ae83ab4b9a59acf1ed1b2387ca79",
+      "tree": "54daf25aa42428a2061b1b6161236bbd0a7bb6f3",
+      "parents": [
+        "aba4ad1540495ed7a01639a99a4bb69d1b725729"
+      ],
+      "branch": "cloud/gsw-rc28-test-harness-20261226",
+      "source": "docs/validation/rc28-test-harness-2026-12-26.zh-CN.md",
+      "comparison": {
+        "mergeBase": "aba4ad1540495ed7a01639a99a4bb69d1b725729",
+        "ahead": 0,
+        "behind": 1,
+        "status": "behind"
+      },
+      "inRC28": false
+    },
+    {
+      "id": "windows",
+      "label": "RC26 双机计划",
+      "commit": "cdf3aefe0e500e174692b5c2eccfb52739633c70",
+      "tree": "7a1f786106042f893e608432e40f2ca179aa418f",
+      "parents": [
+        "8b259ac71cb68afe62d38f3afaef631c09fdc87d"
+      ],
+      "branch": "cloud/gsw-windows-acceptance-20261226",
+      "source": "docs/WINDOWS_ACCEPTANCE.zh-CN.md",
+      "comparison": {
+        "mergeBase": "82c7703e841ef04595f4ebb3e1c43f4948212c1b",
+        "ahead": 16,
+        "behind": 3,
+        "status": "diverged"
+      },
+      "inRC28": false
+    }
+  ],
+  "linux": {
+    "originalPhoto": {
+      "passed": 8,
+      "total": 12,
+      "exitCode": 2
+    },
+    "testOnly": {
+      "commit": "6a15ab7aca11ae83ab4b9a59acf1ed1b2387ca79",
+      "passed": 12,
+      "total": 12,
+      "registered": 192,
+      "selected": 5,
+      "prerequisites": 2,
+      "fullRun": false
+    },
+    "navigation": {
+      "axialMm": 48.817698,
+      "fixed": false
+    }
+  },
+  "windows": "not_run",
+  "physicalGPU": "not_run",
+  "installation": "not_run",
+  "authorizesUpdate": false
+}
