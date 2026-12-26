@@ -32,6 +32,22 @@ RC25_EXTRA = {
     "near_vertical": "up_pole down_pole image_up optical_center cpu_m_cm restore_view",
 }
 
+RC26_EXTRA = {
+    "review_helpers": "zh_CN en_US ja_JP close_during_check restart_isolated release_after_exit no_late_result",
+    "scan_cancel": ("e57_click ptx_click progress_stays_closed no_partial_station old_state_kept "
+                    "completed_file_kept save_close_reopen retry"),
+    "orbit_center": "nearest_pixel depth_tie hidden_layer order_swap active_kept large_offset save_reopen",
+    "photo_review": " ".join(f"photo_{i:02d}" for i in range(1, 13)),
+    "depth_writeback": ("same_pixel eye_position metric_writeback centimetre_writeback "
+                        "numeric_delta frozen_tolerance"),
+}
+# Historical Linux observations cannot be dismissed by a Windows evidence file.
+RC26_OPEN_ISSUES = {
+    "photoChecks": {"rc25Passed": 8, "rc26Passed": 8, "totalEach": 12, "existingFailuresEach": 4},
+    "ptxUnconfirmedClicksExcluded": 5,
+    "orbitDepth": {"distanceMetresApprox": 100, "mVsCmDeltaMmApprox": 48.8},
+}
+
 # Never infer inclusion from a label, a public preview version or a branch tip.
 # Append new verified commit/tree pairs with their cumulative extra requirements.
 REVISIONS = {
@@ -39,6 +55,8 @@ REVISIONS = {
              "9fdb39bd592d8b5a93109d04d9cc18fb7fc81f2b", {}),
     "RC25": ("c1ecc7314d89408c9c73b1357ef0ccd0718c380b",
              "00d24022ed532850249fed2dc6dbe0d5add1b24f", RC25_EXTRA),
+    "RC26": ("a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+             "f174a35d047768472ec3904de62644315e132967", RC25_EXTRA | RC26_EXTRA),
 }
 STATES = ("failed", "not_run", "skipped", "passed")
 LIMIT = 256 * 1024
@@ -117,7 +135,7 @@ def validate_plan(root, pin, target):
     require((plan["sourceCommit"], plan["sourceTree"]) == (commit, tree), "revision")
     verify_bytes(root / "workbench.bin", plan["compiledExecutableSha256"])
     cases = plan["cases"]
-    require(not (CORE.keys() & extra.keys()), "overlapping_policy")
+    require(not (CORE.keys() & extra.keys() or RC25_EXTRA.keys() & RC26_EXTRA.keys()), "overlapping_policy")
     required = CORE | extra
     require(isinstance(cases, dict) and set(cases) == set(required), "case_set")
     projects = set()
@@ -201,7 +219,7 @@ def check(directory, pin, target="RC24"):
 def main(args):
     try:
         require(len(args) in (2, 3),
-                "usage check_windows_acceptance.py ABSOLUTE_DIRECTORY TRUSTED_PLAN_SHA256 [RC24|RC25]")
+                "usage check_windows_acceptance.py ABSOLUTE_DIRECTORY TRUSTED_PLAN_SHA256 [RC24|RC25|RC26]")
         code, result = check(*args)
     except Invalid as error:
         code, result = 2, {"status": "invalid", "reason": str(error)}
@@ -209,6 +227,8 @@ def main(args):
             result["file"] = error.filename
     except (OSError, ValueError, TypeError, RecursionError, OverflowError):
         code, result = 2, {"status": "invalid", "reason": "missing_unreadable_or_bad_record"}
+    if len(args) == 3 and args[2] == "RC26":
+        result["openLinuxIssues"] = RC26_OPEN_ISSUES
     print(json.dumps(dict(result, authorizesUpdate=False), sort_keys=True))
     return code
 

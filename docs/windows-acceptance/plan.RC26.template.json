@@ -1,0 +1,232 @@
+{
+  "schema": "gsw.windows_plan/1",
+  "rc": "RC26",
+  "sourceCommit": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+  "sourceTree": "f174a35d047768472ec3904de62644315e132967",
+  "compiledExecutableSha256": null,
+  "cases": {
+    "workspace": {
+      "projectSha256": null,
+      "inputsSha256": null,
+      "checks": [
+        "desktop_gpu",
+        "zh_CN",
+        "en_US",
+        "ja_JP",
+        "save_as_cancel",
+        "move_reopen",
+        "original_hashes"
+      ]
+    },
+    "history": {
+      "projectSha256": null,
+      "inputsSha256": null,
+      "checks": [
+        "short_copy_rejected",
+        "unsaved_kept",
+        "save_blocked",
+        "restore_retry"
+      ]
+    },
+    "units": {
+      "projectSha256": null,
+      "inputsSha256": null,
+      "checks": [
+        "source_cm",
+        "fitted_0_02",
+        "conflict_warning",
+        "dimension_report"
+      ]
+    },
+    "scans": {
+      "projectSha256": null,
+      "inputsSha256": null,
+      "checks": [
+        "e57_pose_once",
+        "raw_intensity",
+        "missing_vs_zero",
+        "rgb_roundtrip",
+        "ptx_metres_cells"
+      ]
+    },
+    "navigation": {
+      "projectSha256": null,
+      "inputsSha256": null,
+      "checks": [
+        "hidden_active_fit",
+        "wheel_preserved",
+        "home_reset",
+        "edited_reopen"
+      ]
+    },
+    "ctrl_e": {
+      "projectSha256": null,
+      "inputsSha256": null,
+      "checks": [
+        "keyboard",
+        "zh_CN_west_ply",
+        "zh_CN_west_las",
+        "zh_CN_west_laz",
+        "en_US_west_ply",
+        "en_US_west_las",
+        "en_US_west_laz",
+        "ja_JP_west_ply",
+        "ja_JP_west_las",
+        "ja_JP_west_laz"
+      ]
+    },
+    "geometry": {
+      "projectSha256": null,
+      "inputsSha256": null,
+      "checks": [
+        "readonly_legacy",
+        "role_mismatch",
+        "cancel_preserves",
+        "moved_replay",
+        "rmse_0_125",
+        "distances"
+      ]
+    },
+    "image_pairs": {
+      "projectSha256": null,
+      "inputsSha256": null,
+      "checks": [
+        "changed_pairs_blocked",
+        "refresh_required",
+        "split_count",
+        "mask_metrics",
+        "saved_compare"
+      ]
+    },
+    "group_move": {
+      "projectSha256": null,
+      "inputsSha256": null,
+      "checks": [
+        "both_1mm",
+        "both_5mm",
+        "m_cm_either_active",
+        "one_undo",
+        "redo_both",
+        "save_reopen"
+      ]
+    },
+    "restore_inspector": {
+      "projectSha256": null,
+      "inputsSha256": null,
+      "checks": [
+        "zh_CN",
+        "en_US",
+        "ja_JP",
+        "exported_pose"
+      ]
+    },
+    "desktop_scale": {
+      "projectSha256": null,
+      "inputsSha256": null,
+      "checks": [
+        "size_1366_768_100",
+        "size_1366_768_125",
+        "size_1920_1080_100",
+        "size_1920_1080_150",
+        "buttons_reachable",
+        "observation_csv",
+        "zh_warning_first",
+        "zh_warning_repeat",
+        "active_layer_kept"
+      ]
+    },
+    "camera_boundary": {
+      "projectSha256": null,
+      "inputsSha256": null,
+      "checks": [
+        "external_absent",
+        "internal_preserved",
+        "save_as_cancel",
+        "no_external_copy",
+        "reopen_clean"
+      ]
+    },
+    "near_vertical": {
+      "projectSha256": null,
+      "inputsSha256": null,
+      "checks": [
+        "up_pole",
+        "down_pole",
+        "image_up",
+        "optical_center",
+        "cpu_m_cm",
+        "restore_view"
+      ]
+    },
+    "review_helpers": {
+      "projectSha256": null,
+      "inputsSha256": null,
+      "checks": [
+        "zh_CN",
+        "en_US",
+        "ja_JP",
+        "close_during_check",
+        "restart_isolated",
+        "release_after_exit",
+        "no_late_result"
+      ]
+    },
+    "scan_cancel": {
+      "projectSha256": null,
+      "inputsSha256": null,
+      "checks": [
+        "e57_click",
+        "ptx_click",
+        "progress_stays_closed",
+        "no_partial_station",
+        "old_state_kept",
+        "completed_file_kept",
+        "save_close_reopen",
+        "retry"
+      ]
+    },
+    "orbit_center": {
+      "projectSha256": null,
+      "inputsSha256": null,
+      "checks": [
+        "nearest_pixel",
+        "depth_tie",
+        "hidden_layer",
+        "order_swap",
+        "active_kept",
+        "large_offset",
+        "save_reopen"
+      ]
+    },
+    "photo_review": {
+      "projectSha256": null,
+      "inputsSha256": null,
+      "checks": [
+        "photo_01",
+        "photo_02",
+        "photo_03",
+        "photo_04",
+        "photo_05",
+        "photo_06",
+        "photo_07",
+        "photo_08",
+        "photo_09",
+        "photo_10",
+        "photo_11",
+        "photo_12"
+      ]
+    },
+    "depth_writeback": {
+      "projectSha256": null,
+      "inputsSha256": null,
+      "checks": [
+        "same_pixel",
+        "eye_position",
+        "metric_writeback",
+        "centimetre_writeback",
+        "numeric_delta",
+        "frozen_tolerance"
+      ]
+    }
+  }
+}

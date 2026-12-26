@@ -15,6 +15,7 @@ checker = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(checker)
 TEMPLATE = HERE.parent / "docs/windows-acceptance/plan.template.json"
 TEMPLATE_25 = TEMPLATE.with_name("plan.RC25.template.json")
+TEMPLATE_26 = TEMPLATE.with_name("plan.RC26.template.json")
 
 
 def sha(data):
@@ -84,7 +85,7 @@ class EvidenceTests(unittest.TestCase):
     def test_revision_must_be_selected_independently(self):
         self.assertEqual(self.run_check(0), self.run_check(0, target="RC24"))
         self.assertEqual(self.run_check(2, target="RC25")["reason"], "target_mismatch")
-        self.assertEqual(self.run_check(2, target="RC26")["reason"], "unknown_target")
+        self.assertEqual(self.run_check(2, target="RC27")["reason"], "unknown_target")
         self.prepare(TEMPLATE_25)
         self.assertEqual(self.run_check(2)["reason"], "target_mismatch")
         self.assertEqual(self.run_check(2, target="RC24")["reason"], "target_mismatch")
@@ -149,12 +150,79 @@ class EvidenceTests(unittest.TestCase):
         (self.root / "A-near_vertical.proof").unlink()
         self.assertEqual(self.run_check(2, target="RC25")["file"], "A-near_vertical.proof")
 
+    def test_rc26_target_and_cumulative_checks(self):
+        self.prepare(TEMPLATE_26)
+        result = self.run_check(0, target="RC26")
+        self.assertEqual((result["sourceCommit"], result["sourceTree"]),
+                         ("a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+                          "f174a35d047768472ec3904de62644315e132967"))
+        plan = self.load("plan.json")
+        self.assertEqual(len(plan["cases"]), 18)
+        self.assertEqual(sum(len(c["checks"]) for c in plan["cases"].values()), 115)
+        self.assertEqual(len(plan["cases"]["photo_review"]["checks"]), 12)
+        for key in ("ctrl_e", "desktop_scale", *checker.RC26_EXTRA):
+            cases = dict(plan["cases"])
+            del cases[key]
+            pin = self.put("plan.json", {**plan, "cases": cases})
+            self.assertEqual(self.run_check(2, pin, "RC26")["reason"], "case_set")
+        self.run_check(2, self.put("plan.json", TEMPLATE_26.read_bytes()), "RC26")
+
+    def test_rc26_does_not_upgrade_or_downgrade(self):
+        for template in (TEMPLATE, TEMPLATE_25):
+            self.prepare(template)
+            self.assertEqual(self.run_check(2, target="RC26")["reason"], "target_mismatch")
+            self.assertNotIn("openLinuxIssues", self.run_check(0, target=self.load("plan.json")["rc"]))
+        self.prepare(TEMPLATE_26)
+        for target in (None, "RC24", "RC25"):
+            self.assertEqual(self.run_check(2, target=target)["reason"], "target_mismatch")
+
+    def test_rc26_rejects_rc25_records_and_identity(self):
+        self.prepare(TEMPLATE_25)
+        prior, old_case = self.load("B.json"), self.load("B-history.json")
+        self.prepare(TEMPLATE_26)
+        plan, run = self.load("plan.json"), self.load("B.json")
+        self.put("B.json", prior)
+        self.assertEqual(self.run_check(2, target="RC26")["reason"], "run_binding")
+        self.put("B.json", run)
+        self.change(old_case)
+        self.assertEqual(self.run_check(2, target="RC26")["reason"], "case_binding")
+        for key in ("sourceCommit", "sourceTree"):
+            pin = self.put("plan.json", {**plan, key: prior[key]})
+            self.assertEqual(self.run_check(2, pin, "RC26")["reason"], "revision")
+
+    def test_rc26_open_issues_survive_all_results(self):
+        self.prepare(TEMPLATE_26)
+        expected = {"photoChecks": {"rc25Passed": 8, "rc26Passed": 8, "totalEach": 12, "existingFailuresEach": 4},
+                    "ptxUnconfirmedClicksExcluded": 5,
+                    "orbitDepth": {"distanceMetresApprox": 100, "mVsCmDeltaMmApprox": 48.8}}
+        self.assertEqual(self.run_check(0, target="RC26")["openLinuxIssues"], expected)
+        for group, key, state, code in (("scan_cancel", "ptx_click", "not_run", 3),
+                                        ("depth_writeback", "frozen_tolerance", "skipped", 3),
+                                        ("photo_review", "photo_03", "failed", 1)):
+            row = self.load("B-" + group + ".json")
+            row["checks"][key] = state
+            self.change(row, group)
+            result = self.run_check(code, target="RC26")
+            self.assertEqual(result["openLinuxIssues"], expected)
+            self.assertEqual(result["reportedExceptions"]["B-" + group + "." + key], state)
+        self.assertEqual(len(result["reportedExceptions"]), 3)
+        self.assertEqual(self.run_check(2, "0" * 64, "RC26")["openLinuxIssues"], expected)
+
+    def test_rc26_rejects_missing_photo_and_unsupported_override(self):
+        self.prepare(TEMPLATE_26)
+        row = self.load("B-photo_review.json")
+        del row["checks"]["photo_12"]
+        self.change(row, "photo_review")
+        self.assertEqual(self.run_check(2, target="RC26")["reason"], "check_status")
+        self.put("A.json", {**self.load("A.json"), "openLinuxIssues": {}})
+        self.assertEqual(self.run_check(2, target="RC26")["reason"], "fields")
+
     def test_unfilled_template_and_incorrect_plan_pin(self):
         self.run_check(2, "0" * 64)
         self.run_check(2, self.put("plan.json", TEMPLATE.read_bytes()))
 
     def test_wrong_revision_is_rejected_even_with_new_plan_pin(self):
-        for key, value in (("sourceCommit", "1" * 40), ("sourceTree", "2" * 40), ("rc", "RC26")):
+        for key, value in (("sourceCommit", "1" * 40), ("sourceTree", "2" * 40), ("rc", "RC27")):
             plan = self.load("plan.json")
             old = plan[key]
             plan[key] = value
