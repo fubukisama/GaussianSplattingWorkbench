@@ -24,6 +24,7 @@
 #include <QLocale>
 #include <QPointer>
 #include <QPixmap>
+#include <QProgressBar>
 #include <QPushButton>
 #include <QTableWidget>
 #include <QTemporaryDir>
@@ -133,12 +134,18 @@ bool runQualityMeasurementSmokeTest() {
   const QString changedReport = dialog.reportPath();
   const QByteArray trustedReportHash = digest(changedReport);
   QFile changed(changedReport);
-  if (!check(changed.open(QIODevice::WriteOnly | QIODevice::Truncate) && changed.write("external-edit") == 13,
-      "the test can externally alter only its own adopted report")) return false;
+  if (!check(changed.open(QIODevice::ReadOnly), "the test can reopen its own adopted report")) return false;
+  auto edited = changed.readAll();
+  changed.close();
+  if (!check(edited.endsWith('\n'), "the CPU report has a terminal newline")) return false;
+  edited.back() = ' ';
+  if (!check(QJsonDocument::fromJson(edited).object() == report &&
+      changed.open(QIODevice::WriteOnly | QIODevice::Truncate) && changed.write(edited) == edited.size(),
+      "the test changes only whitespace, keeping report length and JSON values intact")) return false;
   changed.close();
   const QByteArray changedHash = digest(changedReport);
   candidate->click();
-  check(selected == 3 && !selectedBaseline && selectedPath != changedReport &&
+  check(changedHash != trustedReportHash && selected == 3 && !selectedBaseline && selectedPath != changedReport &&
       QFileInfo(selectedPath).isFile() && digest(selectedPath) == trustedReportHash && digest(changedReport) == changedHash,
       "repeated adoption republishes a fresh trusted report instead of using or overwriting externally modified bytes");
   const QString deletedReport = dialog.reportPath();
@@ -269,6 +276,9 @@ bool runQualityMeasurementSmokeTest() {
       "folder mode exposes the actual exact-name pair list without recursively including nested images")) return false;
   pairs->selectRow(0);
   folderStart->click();
+  auto *progress = folders.findChild<QProgressBar *>(QStringLiteral("qualityMeasurementProgress"));
+  check(folders.isRunning() && progress && progress->maximum() == 1 && progress->value() == 0,
+      "the confirmed folder total is visible before the first image completes");
   check(waitFor([&] { return !folders.isRunning(); }) &&
       folders.measurementReport().value(QStringLiteral("evidence")).toObject()
           .value(QStringLiteral("views")).toArray().size() == 1,
@@ -311,6 +321,33 @@ bool runQualityMeasurementSmokeTest() {
   refreshPairs->click();
   check(folderStart->isEnabled() && pairs->rowCount() == 1,
       "explicit refresh recovers complete pairing after files are repaired without changing folder text");
+  const QString second = QDir(referenceFolder).filePath(QStringLiteral("second.png"));
+  const QString secondRender = QDir(renderFolder).filePath(QStringLiteral("second.png"));
+  if (!check(image.save(second, "PNG") && image.save(secondRender, "PNG"),
+      "a second complete pair appears after the folder preview")) return false;
+  folderStart->click();
+  check(!folders.isRunning() && folders.measurementReport().isEmpty() && !folderStart->isEnabled(),
+      "a pair added after preview cannot join the measurement without review");
+  refreshPairs->click();
+  check(pairs->rowCount() == 2 && folderStart->isEnabled(), "refresh includes both reviewed pairs");
+  const QString renamed = QDir(referenceFolder).filePath(QStringLiteral("renamed.png"));
+  if (!check(QFile::rename(second, renamed) && QFile::rename(secondRender,
+      QDir(renderFolder).filePath(QStringLiteral("renamed.png"))), "rename a whole test pair")) return false;
+  folderStart->click();
+  check(!folders.isRunning() && folders.measurementReport().isEmpty() && !folderStart->isEnabled(),
+      "an equal pair count cannot hide a change in view IDs");
+  refreshPairs->click();
+  if (!check(QFile::rename(renamed, QDir(fixture.path()).filePath(QStringLiteral("moved.png"))),
+      "move a reviewed reference outside the test folder")) return false;
+  folderStart->click();
+  check(!folders.isRunning() && folders.measurementReport().isEmpty() && !folderStart->isEnabled(),
+      "missing references cannot silently reduce the measured set");
+  refreshPairs->click();
+  folderStart->click();
+  check(waitFor([&] { return !folders.isRunning(); }) &&
+      folders.measurementReport().value(QStringLiteral("evidence")).toObject()
+          .value(QStringLiteral("aggregate")).toObject().value(QStringLiteral("views")) == 1,
+      "after explicit refresh only the newly reviewed set is measured");
   folders.close();
   std::fprintf(stderr, "Quality measurement UI smoke: %s\n", passed ? "PASS" : "FAIL");
   return passed;

@@ -44,10 +44,11 @@ def _poll(cancelled):
         _fail("geometry_evaluation_cancelled")
 
 
-def _sha(path):
+def _sha(path, cancelled=None):
     digest = hashlib.sha256()
     with Path(path).open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            _poll(cancelled)
             digest.update(chunk)
     return digest.hexdigest()
 
@@ -113,7 +114,7 @@ def _transform(record, evaluation):
         "authority": "explicit_user_recorded_known_transform_not_automatically_fitted"}
 
 
-def _load(record, evaluation, base, cancelled, mesh_search="numpy"):
+def _load(record, evaluation, base, cancelled, mesh_search="numpy", expected=None):
     _poll(cancelled)
     if not isinstance(record, dict):
         _fail("geometry_invalid_input_descriptor")
@@ -140,6 +141,9 @@ def _load(record, evaluation, base, cancelled, mesh_search="numpy"):
         if not path.is_file() or path.stat().st_size > 16 * 1024 * 1024:
             _fail("geometry_manifest_missing_or_too_large")
         raw = path.read_bytes()
+        manifest_digest = hashlib.sha256(raw).hexdigest()
+        if expected and manifest_digest != expected[1]:
+            _fail("geometry_replay_input_mismatch")
         def pairs(items):
             value = {}
             for key, item in items:
@@ -169,7 +173,7 @@ def _load(record, evaluation, base, cancelled, mesh_search="numpy"):
                 _fail("geometry_product_frame_or_unit_mismatch", key)
             record[key] = declared
         record.update(path=str(cloud), sha256=geometry.get("sha256"))
-        manifest_input = (path, hashlib.sha256(raw).hexdigest())
+        manifest_input = (path, manifest_digest)
         manifest = {"path": str(path), "sha256": manifest_input[1], "geometry": geometry,
                     "source": data.get("source", {}), "frames": data.get("frames", {}),
                     "view_count": len(data.get("views", [])),
@@ -196,7 +200,9 @@ def _load(record, evaluation, base, cancelled, mesh_search="numpy"):
     path = (base / path).resolve() if not path.is_absolute() else path.resolve()
     if not path.is_file() or path.suffix.lower() != ".ply":
         _fail("geometry_ply_input_required", path)
-    digest = _sha(path)
+    digest = _sha(path, cancelled)
+    if expected and digest != expected[0]:
+        _fail("geometry_replay_input_mismatch")
     if record.get("sha256", digest) != digest:
         _fail("geometry_input_hash_mismatch", path)
     from plyfile import PlyData
@@ -626,7 +632,7 @@ def _registration_diagnostic(definition, candidate, reference, a, b, evaluation,
 
 
 def evaluate_geometry(request, output_directory, base_directory=None, cancelled=None, progress=None, *,
-                      mesh_search="numpy"):
+                      mesh_search="numpy", replay_identities=None):
     """Publish a fresh independent measurement with full distance samples."""
     _poll(cancelled)
     if mesh_search not in ("numpy", "bvh"):
@@ -657,8 +663,23 @@ def evaluate_geometry(request, output_directory, base_directory=None, cancelled=
     if not quantiles or any(not 0 <= q <= 1 for q in quantiles) or len(quantiles) != len(set(quantiles)):
         _fail("geometry_invalid_quantiles")
     base = Path(base_directory or os.getcwd()).resolve()
-    candidate = _load(request.get("candidate", {}), evaluation, base, cancelled, mesh_search)
-    reference = _load(reference_record, evaluation, base, cancelled, mesh_search)
+
+    def load_role(role):
+        expected = (replay_identities or {}).get(role)
+        try:
+            return _load(request.get(role, {}), evaluation, base, cancelled, mesh_search, expected)
+        except OSError:
+            if not expected:
+                raise
+            _fail("geometry_replay_input_unavailable", role)
+        except GeometryEvaluationError as error:
+            if expected and error.code in ("geometry_manifest_missing_or_too_large", "geometry_ply_input_required"):
+                _fail("geometry_replay_input_unavailable", role)
+            if expected and error.code == "geometry_replay_input_mismatch":
+                _fail(error.code, role)
+            raise
+
+    candidate, reference = load_role("candidate"), load_role("reference")
     if (candidate["input"] and reference["input"] and
             os.path.samefile(candidate["input"][0], reference["input"][0])):
         _fail("geometry_reference_is_candidate", "same file or filesystem alias is not an independent reference")
@@ -720,9 +741,9 @@ def evaluate_geometry(request, output_directory, base_directory=None, cancelled=
                      reference_distances=ba, reference_covered=covered, **diagnostic_arrays)
         report["artifacts"] = {"distances": {"path": "distances.npz", "sha256": _sha(arrays_path)}}
         for geometry in (candidate, reference):
-            if geometry["input"] and _sha(geometry["input"][0]) != geometry["input"][1]:
+            if geometry["input"] and _sha(geometry["input"][0], cancelled) != geometry["input"][1]:
                 _fail("geometry_input_changed_during_evaluation")
-            if geometry.get("manifest_input") and _sha(geometry["manifest_input"][0]) != geometry["manifest_input"][1]:
+            if geometry.get("manifest_input") and _sha(geometry["manifest_input"][0], cancelled) != geometry["manifest_input"][1]:
                 _fail("geometry_manifest_changed_during_evaluation")
         _poll(cancelled)
         with (stage / "report.json").open("x", encoding="utf-8") as stream:

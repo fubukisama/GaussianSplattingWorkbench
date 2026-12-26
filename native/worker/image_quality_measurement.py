@@ -89,6 +89,47 @@ def _settings_json(value, depth=0):
         raise ValueError("Measurement settings require JSON values")
 
 
+def _frame(record, view_id):
+    """Normalize a declared, pre-crop pinhole camera in Workbench conventions."""
+    from native.backend.camera_dataset import _intrinsics, _pose
+    fields = {"view_id", "coordinate_frame", "projection_model", "pixel_coordinates",
+              "width", "height", "K", "c2w_opencv", "crop_xywh"}
+    if (type(record) is not dict or set(record) != fields or record["view_id"] != view_id
+            or type(record["coordinate_frame"]) is not str or not record["coordinate_frame"].strip()
+            or record["projection_model"] != "PINHOLE" or record["pixel_coordinates"] != "pixel_border"):
+        raise ValueError("Expected the same view ID and an explicit pixel-border PINHOLE camera frame")
+    crop = record["crop_xywh"]
+    if (type(crop) is not list or len(crop) != 4
+            or any(type(n) is not int or not 0 <= n <= 2147483647 for n in [record["width"], record["height"], *crop])
+            or min(crop[2:]) < 11 or crop[0] + crop[2] > record["width"] or crop[1] + crop[3] > record["height"]):
+        raise ValueError("Invalid declared image crop or source dimensions")
+    try:
+        return dict(record, K=_intrinsics(record["K"]), c2w_opencv=_pose(record["c2w_opencv"]))
+    except (OverflowError, ValueError) as error:
+        raise ValueError("Invalid declared intrinsics or camera pose") from error
+
+
+def _matched_frame(view, hashes, size):
+    pairing = view["pairing"]
+    expected = {"reference", "render"} | ({"mask_sha256"} if "mask" in view else set())
+    if type(pairing) is not dict or set(pairing) != expected:
+        raise ValueError("Pairing requires both image records and a digest for any supplied mask")
+    if "mask" in view and pairing["mask_sha256"] != hashes["mask"]:
+        raise ValueError("Declared mask hash differs from measured bytes")
+    frames = []
+    for role in ("reference", "render"):
+        record = pairing[role]
+        if type(record) is not dict or record.get("sha256") != hashes[role]:
+            raise ValueError("Declared " + role + " hash differs from measured bytes")
+        frame = _frame({k: v for k, v in record.items() if k != "sha256"}, view["id"])
+        if frame["crop_xywh"][2:] != size:
+            raise ValueError("Declared crop dimensions differ from measured images")
+        frames.append(frame)
+    if frames[0] != frames[1]:
+        raise ValueError("Reference and render camera or crop declarations differ")
+    return frames[0]
+
+
 def _validate_manifest(manifest):
     if (type(manifest) is not dict or set(manifest) - {"version", "views", "split", "settings"}
             or type(manifest.get("version")) is not int or manifest["version"] != 1
@@ -101,11 +142,13 @@ def _validate_manifest(manifest):
     _settings_json(manifest.get("settings", {}))
     seen = set()
     for view in manifest["views"]:
-        if (type(view) is not dict or set(view) - {"id", "reference", "render", "mask"}
+        if (type(view) is not dict or set(view) - {"id", "reference", "render", "mask", "pairing"}
                 or not {"id", "reference", "render"}.issubset(view)
                 or type(view["id"]) is not str or not view["id"].strip() or "\0" in view["id"] or len(view["id"]) > 1024
                 or view["id"] in seen):
             raise ValueError("Each view requires a unique nonempty id and explicit reference/render paths")
+        if ("pairing" in view) != ("pairing" in manifest["views"][0]):
+            raise ValueError("Provide camera and crop pairing for every view or omit it for all views")
         seen.add(view["id"])
         for key in ("reference", "render") + (("mask",) if "mask" in view else ()):
             if type(view[key]) is not str or not view[key].strip() or "\0" in view[key]:
@@ -183,7 +226,12 @@ def _rgb_tile(image, box, np):
     return np.asarray(image.crop(box), dtype=np.float64) / 255.0
 
 
-def _ssim_windows(reference, rendered, mask, np):
+def _valid_ssim_windows(mask, np):
+    integral = np.pad(mask.astype(np.int64), ((1, 0), (1, 0))).cumsum(0).cumsum(1)
+    return (integral[11:, 11:] - integral[:-11, 11:] - integral[11:, :-11] + integral[:-11, :-11]) == 121
+
+
+def _ssim_windows(reference, rendered, valid, np):
     coefficients = np.asarray([math.exp(-((index - 5) ** 2) / 4.5) for index in range(11)],
                               dtype=np.float64)
     coefficients /= coefficients.sum()
@@ -206,10 +254,8 @@ def _ssim_windows(reference, rendered, mask, np):
         raise ValueError("SSIM produced nonfinite or materially out-of-range values")
     # Population SSIM has this mathematical range; bound only recorded FP roundoff.
     scores = np.clip(scores, -1.0, 1.0).mean(axis=2)
-    if mask is None:
+    if valid is None:
         return float(scores.sum(dtype=np.float64)), int(scores.size)
-    integral = np.pad(mask.astype(np.int64), ((1, 0), (1, 0))).cumsum(0).cumsum(1)
-    valid = (integral[11:, 11:] - integral[:-11, 11:] - integral[11:, :-11] + integral[:-11, :-11]) == 121
     return float(scores[valid].sum(dtype=np.float64)), int(valid.sum())
 
 
@@ -248,7 +294,12 @@ def _measure_pair(reference_snapshot, render_snapshot, mask_snapshot, cancelled)
             for left in range(0, width - 10, TILE_WIDTH):
                 _check_cancel(cancelled)
                 box = (left, top, min(width, left + TILE_WIDTH + 10), min(height, top + TILE_HEIGHT + 10))
-                valid = np.asarray(mask.crop(box)) > 0 if mask is not None else None
+                valid = None
+                if mask is not None:
+                    # Include the same 10-pixel overlap as the RGB tiles, even at tile boundaries.
+                    valid = _valid_ssim_windows(np.asarray(mask.crop(box)) > 0, np)
+                    if not valid.any():
+                        continue
                 value, count = _ssim_windows(_rgb_tile(reference, box, np), _rgb_tile(rendered, box, np), valid, np)
                 ssim_sum += value
                 windows += count
@@ -282,6 +333,84 @@ def _measure_snapshots(reference, rendered, mask, cancelled):
         if any(_hash(path, cancelled) != hashes[path] for path in paths):
             raise ValueError("Measurement input changed while it was being decoded or measured")
         return measured, hashes
+
+
+def _measurement_identity(views, protocol):
+    references = [[view["id"], view["reference_sha256"]] for view in views]
+    ordered = references
+    resolutions = [[view["id"], view["width"], view["height"]] for view in views]
+    if "frame" in views[0]:
+        # Keep old identities for ordinary pairs. A new rendering of the same
+        # camera may have different pixel values without changing the protocol.
+        ordered = []
+        for ref, resolution, view in zip(references, resolutions, views):
+            frame = view["frame"]
+            resolution.extend([frame["width"], frame["height"], frame["crop_xywh"]])
+            ordered.append(ref + [{k: v for k, v in frame.items() if k not in ("width", "height", "crop_xywh")}])
+    return {"dataset_id": _identity(sorted(references)), "viewset_id": _identity(ordered),
+            "resolution_id": _identity(resolutions),
+            "mask_id": _identity([[view["id"], view["mask_sha256"]] for view in views]),
+            "metric_protocol_id": _identity(protocol)}
+
+
+def _matches_metric(value, expected):
+    if type(expected) is dict:
+        return value == expected  # Explicit zero-MSE positive infinity.
+    # Allow roundoff from reconstructing sums with divided per-view values.
+    # This tolerance never participates in user threshold comparisons.
+    return type(value) in (int, float) and math.isclose(value, expected, rel_tol=0., abs_tol=1e-10)
+
+
+def _valid_digest(value):
+    return type(value) is str and len(value) == 64 and all(c in "0123456789abcdef" for c in value)
+
+
+def comparison_image_summary(report):
+    """Check internal consistency without reading paths from a supplied report."""
+    evidence = report["evidence"]
+    rows, aggregate = evidence.get("views"), evidence.get("aggregate")
+    if (type(rows) is not list or not 1 <= len(rows) <= 4096 or type(aggregate) is not dict
+            or type(evidence.get("protocol")) is not dict):
+        raise ValueError("Incomplete paired-image measurement evidence")
+    bound = evidence.get("camera_crop", "unverified")
+    if bound not in ("unverified", "matched_declarations"):
+        raise ValueError("Unknown camera and crop evidence")
+    totals = dict(views=len(rows), valid_pixels=0, valid_channels=0, ssim_windows=0)
+    seen = set()
+    error_sum, ssim_sum = 0., 0.
+    for row in rows:
+        if (type(row) is not dict or type(row.get("id")) is not str or not row["id"].strip() or row["id"] in seen
+                or ("frame" in row) != (bound == "matched_declarations")
+                or any(type(row.get(k)) is not int for k in ("width", "height", "valid_pixels", "valid_channels", "ssim_windows"))
+                or not _valid_digest(row.get("reference_sha256")) or not _valid_digest(row.get("render_sha256"))
+                or "mask_sha256" not in row or (row["mask_sha256"] is not None and not _valid_digest(row["mask_sha256"]))):
+            raise ValueError("Invalid paired-image evidence row")
+        seen.add(row["id"])
+        w, h, pixels, windows = row["width"], row["height"], row["valid_pixels"], row["ssim_windows"]
+        if (min(w, h) < 11 or max(w, h) > 32768 or w * h > MAX_IMAGE_PIXELS
+                or not 121 <= pixels <= w * h or row["valid_channels"] != pixels * 3
+                or not 1 <= windows <= min(pixels, (w - 10) * (h - 10))
+                or (row["mask_sha256"] is None and (pixels != w * h or windows != (w - 10) * (h - 10)))):
+            raise ValueError("Invalid paired-image sample counts")
+        if "frame" in row and _frame(row["frame"], row["id"])["crop_xywh"][2:] != [w, h]:
+            raise ValueError("Paired-image frame dimensions differ")
+        metrics = row.get("metrics")
+        if (type(metrics) is not dict or type(metrics.get("mse")) not in (int, float)
+                or not 0 <= metrics["mse"] <= 1 or type(metrics.get("ssim")) not in (int, float)
+                or not -1 <= metrics["ssim"] <= 1 or not _matches_metric(metrics.get("psnr"), _psnr(metrics["mse"]))):
+            raise ValueError("Invalid paired-image metric evidence")
+        error_sum += metrics["mse"] * row["valid_channels"]
+        ssim_sum += metrics["ssim"] * windows
+        for key in ("valid_pixels", "valid_channels", "ssim_windows"):
+            totals[key] += row[key]
+    if any(type(aggregate.get(k)) is not int or aggregate[k] != v for k, v in totals.items()):
+        raise ValueError("Paired-image totals disagree with per-view evidence")
+    if (not _matches_metric(report["metrics"].get("psnr"), _psnr(error_sum / totals["valid_channels"]))
+            or not _matches_metric(report["metrics"].get("ssim"), ssim_sum / totals["ssim_windows"])):
+        raise ValueError("Paired-image scores disagree with per-view evidence")
+    if report["identity"] != _measurement_identity(rows, evidence["protocol"]):
+        raise ValueError("Paired-image identity disagrees with per-view evidence")
+    return dict(totals, camera_crop=bound, render_set_id=_identity([[r["id"], r["render_sha256"]] for r in rows]))
 
 
 def measure_image_quality(manifest, base_dir=None, progress=None, cancelled=None):
@@ -337,23 +466,28 @@ def measure_image_quality(manifest, base_dir=None, progress=None, cancelled=None
                       "mask_sha256": hashes[mask] if mask else None,
                       "valid_pixels": pixels, "valid_channels": pixels * 3, "ssim_windows": windows,
                       "metrics": {"mse": mse, "psnr": _psnr(mse), "ssim": ssim / windows}})
+        if "pairing" in view:
+            digests = {"reference": hashes[reference], "render": hashes[rendered],
+                       "mask": hashes[mask] if mask else None}
+            try:
+                views[-1]["frame"] = _matched_frame(view, digests, [width, height])
+            except ValueError as error:
+                raise ValueError(f"Pair {len(views)} ({view['id']!a}): {error}") from error
         sum_error += error
         total_pixels += pixels
         sum_ssim += ssim
         total_windows += windows
         if progress is not None:
             progress({"event": "progress", "completed": len(views), "total": len(manifest["views"]), "view_id": view["id"]})
-    references = [[view["id"], view["reference_sha256"]] for view in views]
     report = {"version": 1, "split": manifest.get("split", "unverified"),
-              "identity": {"dataset_id": _identity(sorted(references)), "viewset_id": _identity(references),
-                  "resolution_id": _identity([[view["id"], view["width"], view["height"]] for view in views]),
-                  "mask_id": _identity([[view["id"], view["mask_sha256"]] for view in views]),
-                  "metric_protocol_id": _identity(protocol)},
+              "identity": _measurement_identity(views, protocol),
               "metrics": {"psnr": _psnr(sum_error / (total_pixels * 3)), "ssim": sum_ssim / total_windows},
               "settings": deepcopy(manifest.get("settings", {})),
               "evidence": {"version": 1, "producer": "gsw-image-quality-v1", "held_out_verified": False,
                   "protocol": protocol, "aggregate": {"views": len(views), "valid_pixels": total_pixels,
                       "valid_channels": total_pixels * 3, "ssim_windows": total_windows}, "views": views}}
+    if "frame" in views[0]:
+        report["evidence"]["camera_crop"] = "matched_declarations"
     if len(_json_bytes(report)) + 1 > MAX_REPORT_BYTES:
         raise ValueError("Image measurement report exceeds 16 MiB")
     return report

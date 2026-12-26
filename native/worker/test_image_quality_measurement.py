@@ -103,6 +103,33 @@ class ImageQualityMeasurementTests(unittest.TestCase):
         self.assertEqual(result["evidence"]["aggregate"]["valid_pixels"], 121)
         self.assertEqual(result["evidence"]["aggregate"]["ssim_windows"], 1)
 
+    def test_sparse_mask_keeps_cross_tile_window_and_isolated_psnr_pixel(self):
+        from unittest.mock import patch
+        from native.worker import image_quality_measurement as measurement
+        size = (540, 150)
+        mask = self.Image.new("L", size, 0)
+        mask.paste(1, (254, 62, 265, 73))  # One window spanning both tile boundaries.
+        mask.putpixel((500, 100), 255)
+        mask.save(self.root / "mask.png")
+        rendered = self.Image.new("RGB", size, (0, 0, 0))
+        rendered.putpixel((500, 100), (255, 255, 255))
+        rendered.save(self.root / "render.png")
+        manifest = {"version": 1, "views": [{"id": "sparse", "mask": "mask.png", "render": "render.png",
+                    "reference": self.image("gt.png", (0, 0, 0), size)}]}
+        with patch.object(measurement, "_ssim_windows", wraps=measurement._ssim_windows) as filtered, \
+             patch.object(measurement, "_hash", wraps=measurement._hash) as hashed:
+            result = measurement.measure_image_quality(manifest, self.root)
+        self.assertEqual(filtered.call_count, 1)
+        self.assertEqual(hashed.call_count, 6)  # Snapshot and recheck all three files.
+        self.assertEqual(result["evidence"]["aggregate"]["valid_pixels"], 122)
+        self.assertEqual(result["evidence"]["aggregate"]["ssim_windows"], 1)
+        self.assertAlmostEqual(result["metrics"]["psnr"], 10 * math.log10(122), places=12)
+        self.assertEqual(result["metrics"]["ssim"], 1.)
+        mask.putpixel((255, 63), 0)
+        mask.save(self.root / "mask.png")
+        with self.assertRaisesRegex(ValueError, "no complete valid"):
+            measurement.measure_image_quality(manifest, self.root)
+
     def test_aggregation_pools_valid_pixels_and_weights_complete_ssim_windows(self):
         from native.worker.image_quality_measurement import measure_image_quality
         manifest = {"version": 1, "views": [
@@ -135,6 +162,124 @@ class ImageQualityMeasurementTests(unittest.TestCase):
         self.image("gt.png", (3, 3, 3))
         changed = measure_image_quality(manifest, self.root)
         self.assertNotEqual(changed["identity"]["dataset_id"], masked["identity"]["dataset_id"])
+
+    def _paired_view(self):
+        import hashlib
+        def digest(name):
+            return hashlib.sha256((self.root / name).read_bytes()).hexdigest()
+        row = {"id": "front", "reference": self.image("gt.png", (0, 0, 0)),
+               "render": self.image("one.png", (1, 1, 1)), "mask": self.image("valid.png", 1, mode="L")}
+        def record(role):
+            return {"view_id": row["id"], "sha256": digest(row[role]),
+                    "width": 32, "height": 24, "crop_xywh": [8, 4, 16, 16],
+                    "projection_model": "PINHOLE", "pixel_coordinates": "pixel_border",
+                    "coordinate_frame": "canonical", "K": [[20., 0., 16.], [0., 20., 12.], [0., 0., 1.]],
+                    "c2w_opencv": [[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.], [0., 0., 0., 1.]]}
+        row["pairing"] = {"reference": record("reference"), "render": record("render"),
+                          "mask_sha256": digest(row["mask"])}
+        return row
+
+    def test_paired_declarations_reject_same_size_wrong_views_cameras_crops_and_assets(self):
+        from copy import deepcopy
+        from native.worker.image_quality_measurement import measure_image_quality
+        valid = self._paired_view()
+        for key, value in (("view_id", "other"), ("coordinate_frame", "training"), ("width", 31),
+                           ("crop_xywh", [7, 4, 16, 16]), ("sha256", "0" * 64),
+                           ("pixel_coordinates", "opencv_integer"), ("projection_model", "unknown")):
+            row = deepcopy(valid)
+            row["pairing"]["render"][key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                measure_image_quality({"version": 1, "views": [row]}, self.root)
+        for field in ("K", "c2w_opencv"):
+            row = deepcopy(valid)
+            row["pairing"]["render"][field][0][-1] += .25
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                measure_image_quality({"version": 1, "views": [row]}, self.root)
+        for crop in ([17, 4, 16, 16], [0, 0, 15, 16], [True, 0, 16, 16], [1, -1, 16, 16]):
+            row = deepcopy(valid)
+            for key in ("reference", "render"):
+                row["pairing"][key]["crop_xywh"] = crop
+            with self.subTest(crop=crop), self.assertRaises(ValueError):
+                measure_image_quality({"version": 1, "views": [row]}, self.root)
+        for key in ("reference", "render", "mask_sha256"):
+            row = deepcopy(valid)
+            del row["pairing"][key]
+            with self.subTest(missing=key), self.assertRaises(ValueError):
+                measure_image_quality({"version": 1, "views": [row]}, self.root)
+        other = {"id": "other", "reference": self.image("other.png", (0, 0, 0)), "render": "one.png"}
+        with self.assertRaises(ValueError):
+            measure_image_quality({"version": 1, "views": [valid, other]}, self.root)
+        self.image("valid.png", 255, mode="L")
+        with self.assertRaisesRegex(ValueError, "mask hash"):
+            measure_image_quality({"version": 1, "views": [valid]}, self.root)
+
+    def test_matched_frame_pins_camera_and_crop_but_allows_a_new_render(self):
+        from copy import deepcopy
+        import hashlib
+        from native.worker.image_quality_measurement import measure_image_quality
+        from native.worker.training_quality import compare_quality
+        row = self._paired_view()
+        def measure(view):
+            return measure_image_quality({"version": 1, "views": [view]}, self.root)
+        contract = {"version": 1, "required_domains": ["image"], "metrics": {"psnr": {"max_regression": 7}}}
+        first = measure(row)
+        self.assertEqual(first["split"], "unverified")
+        self.assertFalse(first["evidence"]["held_out_verified"])
+        legacy = deepcopy(row)
+        del legacy["pairing"]
+        plain = measure(legacy)
+        self.assertEqual(first["metrics"], plain["metrics"])
+        self.assertEqual(compare_quality(first, plain, contract)["status"], "not_comparable")
+        for name in ("viewset_id", "resolution_id"):
+            changed = deepcopy(row)
+            for key in ("reference", "render"):
+                frame = changed["pairing"][key]
+                if name == "viewset_id":
+                    frame["c2w_opencv"][0][3] = .25
+                else:
+                    frame["crop_xywh"][0] += 1
+            result = compare_quality(first, measure(changed), contract)
+            self.assertEqual(result["identity_mismatches"], [name])
+            self.assertIsNone(result["metrics"]["psnr"]["delta"])
+            self.assertEqual(result["candidate_image"]["views"], 1)
+        row["render"] = self.image("two.png", (2, 2, 2))
+        row["pairing"]["render"]["sha256"] = hashlib.sha256((self.root / row["render"]).read_bytes()).hexdigest()
+        result = compare_quality(first, measure(row), contract)
+        self.assertEqual(result["status"], "unverified")
+        self.assertFalse(result["independent_validation"])
+        self.assertAlmostEqual(result["metrics"]["psnr"]["delta"], -20 * math.log10(2), places=11)
+        self.assertNotEqual(result["baseline_image"]["render_set_id"], result["candidate_image"]["render_set_id"])
+        self.assertEqual(result["candidate_image"]["camera_crop"], "matched_declarations")
+        del row["mask"], row["pairing"]["mask_sha256"]
+        self.assertEqual(measure(row)["evidence"]["aggregate"]["ssim_windows"], 36)
+
+    def test_image_summary_checks_rows_without_reopening_or_copying_paths(self):
+        from copy import deepcopy
+        import json
+        from native.worker.image_quality_measurement import measure_image_quality
+        from native.worker.training_quality import compare_quality
+        row = self._paired_view()
+        data = measure_image_quality({"version": 1, "views": [row]}, self.root)
+        contract = {"version": 1, "required_domains": ["image"], "metrics": {"ssim": {"max_regression": 0}}}
+        for path in self.root.iterdir():
+            path.rename(path.with_suffix(".moved"))
+        trace = compare_quality(data, data, contract)
+        self.assertNotIn(str(self.root), json.dumps(trace))
+        self.assertEqual(trace["baseline_image"]["ssim_windows"], 36)
+        for key, value in (("valid_pixels", 255), ("valid_channels", 767), ("ssim_windows", 0),
+                           ("reference_sha256", "0" * 64), ("mask_sha256", "a" * 64), ("render_sha256", "!")):
+            changed = deepcopy(data)
+            changed["evidence"]["views"][0][key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                compare_quality(data, changed, contract)
+        changed = deepcopy(data)
+        changed["evidence"]["views"][0]["frame"]["crop_xywh"][0] += 1
+        with self.assertRaises(ValueError):
+            compare_quality(data, changed, contract)
+        changed = deepcopy(data)
+        changed["evidence"]["aggregate"]["views"] = True
+        with self.assertRaises(ValueError):
+            compare_quality(data, changed, contract)
 
     def test_cancellation_and_progress_do_not_mutate_inputs_or_sampler_state(self):
         import hashlib
@@ -327,6 +472,49 @@ class ImageQualityMeasurementTests(unittest.TestCase):
 class ImageQualityMeasurementCliTests(unittest.TestCase):
     setUp = ImageQualityMeasurementTests.setUp
     image = ImageQualityMeasurementTests.image
+
+    def test_cli_rejects_stale_totals_and_scores_before_publishing_comparison(self):
+        from copy import deepcopy
+        import json
+        import subprocess
+        import sys
+        scripts = Path(__file__).resolve().parents[2] / "scripts"
+        def save(name, data):
+            path = self.root / name
+            path.write_text(json.dumps(data), encoding="utf-8")
+            return str(path)
+        manifest = save("pairs.json", {"version": 1, "split": "training_fit", "views": [
+            {"id": "a", "reference": self.image("a.png", (0, 0, 0), (11, 11)),
+             "render": self.image("b.png", (255, 255, 255), (11, 11))},
+            {"id": "b", "reference": self.image("c.png", (2, 2, 2), (22, 22)), "render": "c.png"}]})
+        def run(script, *args):
+            return subprocess.run([sys.executable, str(scripts / script), *args], input=b"", capture_output=True,
+                                  timeout=20, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        baseline = str(self.root / "baseline.json")
+        measured = run("measure_image_quality.py", "--manifest", manifest, "--output", baseline)
+        self.assertEqual(measured.returncode, 0, measured.stderr)
+        report = json.loads(measured.stdout)
+        contract = save("contract.json", {"version": 1, "required_domains": ["image"],
+                                          "metrics": {"psnr": {"max_regression": 1}}})
+        def compare(candidate, out):
+            return run("compare_training_quality.py", "--baseline", baseline, "--candidate", candidate,
+                       "--contract", contract, "--output", str(out))
+        result = self.root / "compare.json"
+        self.assertEqual(compare(baseline, result).returncode, 3)
+        saved = json.loads(result.read_bytes())
+        self.assertEqual(saved["candidate_split"], "training_fit")
+        self.assertEqual(saved["candidate_image"]["camera_crop"], "unverified")
+        self.assertEqual(saved["candidate_image"]["valid_pixels"], 605)
+        self.assertEqual(saved["candidate_image"]["ssim_windows"], 145)
+        blocked = self.root / "blocked.json"
+        for key, value in (("views", 1), ("psnr", 99.), ("ssim", .1)):
+            changed = deepcopy(report)
+            target = changed["evidence"]["aggregate"] if key == "views" else changed["metrics"]
+            target[key] = value
+            proc = compare(save(key + ".json", changed), blocked)
+            self.assertEqual(proc.returncode, 2, proc.stderr)
+            self.assertFalse(blocked.exists())
+        self.assertEqual(Path(baseline).read_bytes(), measured.stdout)
 
     def _run_with_open_stdin(self, cancel=False):
         import json

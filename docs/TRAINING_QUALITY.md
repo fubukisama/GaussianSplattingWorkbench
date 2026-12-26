@@ -54,8 +54,8 @@ measurements, or independently verify that a supplied view really was held out.
 The measurement producer remains responsible for correct provenance and units.
 
 Each report has version1, an explicit `identity` with `dataset_id`, `viewset_id`,
-`resolution_id`, `mask_id` and `metric_protocol_id`, a `split` of `held_out` or
-`training_fit`, and `metrics`. Optional `settings` records the effective choices.
+`resolution_id`, `mask_id` and `metric_protocol_id`, a `split` of `held_out`,
+`training_fit` or `unverified`, and `metrics`. Optional `settings` records the effective choices.
 All five identities and the split must match to compare numerical differences.
 Use `none` for an explicit no-mask policy, not a missing field. The metric
 protocol must specify units, cropping, color processing and aggregation.
@@ -172,6 +172,77 @@ explicit error, never automatic downsampling. The native helper has a10minute
 timeout. CLI progress is JSONL on stderr; exit0=success,2=invalid/error,
 3=cancelled. Existing output files are refused.
 
+### Review the measured set
+
+Starting a folder measurement rechecks the full list of view IDs and paths,
+including rows past the preview limit. If the list changes, use **Refresh Pairs**
+and review it before starting again. This check covers membership and paths.
+It cannot detect new bytes at an unchanged path before measurement. Ordinary
+folder and version 1 JSON pairs keep their original identities and scores.
+Their camera and pre-existing crop remain unverified.
+
+Folder progress starts at zero with the confirmed pair count. Advanced JSON
+shows a placeholder until the worker reports a total. Every valid pixel still
+counts towards PSNR. A tile skips SSIM filtering only if it has no complete
+valid 11×11 window, including windows crossing a tile boundary.
+
+### Optional camera and crop declarations
+
+Use **Advanced: JSON Pair Manifest** to check records from both sides of each
+pair. Supply a `pairing` object on every view or omit it throughout. The
+following example shows the extra field of a view with `id` equal to `front`.
+Replace the hash placeholders with lowercase SHA-256 of the original file
+bytes. Omit `mask_sha256` exactly when the view has no `mask`.
+
+```json
+{
+  "pairing": {
+    "reference": {
+      "view_id": "front", "sha256": "<reference file digest>",
+      "coordinate_frame": "canonical", "projection_model": "PINHOLE", "pixel_coordinates": "pixel_border",
+      "width": 32, "height": 24, "crop_xywh": [8, 4, 16, 16],
+      "K": [[20,0,16],[0,20,12],[0,0,1]],
+      "c2w_opencv": [[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]]
+    },
+    "render": {
+      "view_id": "front", "sha256": "<render file digest>",
+      "coordinate_frame": "canonical", "projection_model": "PINHOLE", "pixel_coordinates": "pixel_border",
+      "width": 32, "height": 24, "crop_xywh": [8, 4, 16, 16],
+      "K": [[20,0,16],[0,20,12],[0,0,1]],
+      "c2w_opencv": [[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]]
+    },
+    "mask_sha256": "<mask file digest>"
+  }
+}
+```
+
+Take the reference camera from the input record and the render camera from the
+renderer's record. Use the same named coordinate frame and units. Supply the
+full image dimensions and full-frame pixel-border intrinsics before cropping,
+and row-major OpenCV camera-to-world poses. The integer crop gives left, top,
+width and height in that image. Use `[0,0,width,height]` for full images. The
+two crops must agree and fit inside their source images. Both decoded files
+and any mask must already have the crop dimensions. No pixels are transformed.
+
+The tool checks declared view IDs, poses, intrinsics, frame, dimensions and
+crop for equality and checks file digests against the measured snapshots.
+A mismatch fails the entire run. The shared declaration is saved under
+`evidence.views[].frame`. This check cannot authenticate the renderer, infer
+camera pose from pixels or certify a held-out split. Use `training_fit` for
+training images and `unverified` for unknown provenance. The same CPU path
+accepts paired images from 3DGS, 2DGS and other renderers.
+
+The comparison uses `viewset_id` for cameras and `resolution_id` for crop and
+dimensions. Changing a camera, crop, mask file or split, or comparing declared
+and undeclared pairs, yields `not_comparable`. Rendered pixels may differ.
+For complete Workbench image reports, the comparer rechecks the five identities,
+sample counts and pooled scores against per-view evidence without opening the
+original files. A 1e-10 absolute tolerance covers score reconstruction roundoff
+only. User thresholds are unchanged. The comparison JSON includes
+`baseline_image` and `candidate_image` with the sample counts, `camera_crop`
+status and ordered `render_set_id` digest for each available image report.
+These summaries omit local image paths and cannot authenticate edited reports.
+
 ## Numerical and recovery boundary
 
 Execution optimizations preserve the data, objective and state semantics; they
@@ -215,6 +286,8 @@ also retains successful fixtures. It does not resume an original experiment.
 仍处理全部。只支持 PNG/JPEG RGB8 与可选灰度8位遮罩，拒绝尺寸不符、alpha、
 16位／调色板 PNG 和非正向 EXIF。编码 RGB 值直接除以255，不转换 ICC 色彩。
 遮罩非零像素有效；SSIM 只使用完整有效的11×11窗口。
+文件夹实测从零开始显示已确认的配对总数，高级清单等待辅助进程回报总数。
+仅在计入跨块窗口后仍无完整有效窗口时，才跳过该块的 SSIM 滤波。
 
 PSNR 来自全部有效通道的池化 MSE；SSIM 使用11×11、sigma1.5的归一高斯权重、
 总体协方差与有效窗口加权汇总，不等同于训练损失的边界约定。报告保留每幅图的
@@ -264,6 +337,9 @@ PSNR 来自全部有效通道的池化 MSE；SSIM 使用11×11、sigma1.5的归�
 PNG/JPEGのRGB8と任意のグレースケール8ビットマスクのみを扱い、寸法不一致、alpha、
 16ビット／パレットPNG、非正方向EXIFは拒否します。符号化RGBを255で割り、ICC変換は
 しません。マスクは非ゼロが有効で、SSIMは11×11全域が有効な窓のみを使用します。
+フォルダー測定では開始時から確認済みの総ペア数を表示します。詳細 JSON の総数は
+補助プロセスの通知を待って表示します。タイル境界をまたぐ窓も含めて全域が有効な
+窓がない場合のみ、そのタイルの SSIM フィルタ処理を省きます。
 
 PSNRは有効チャンネルのプールMSE、SSIMは11×11・sigma1.5の正規化ガウス重み、
 母共分散と有効窓数による集計です。学習損失の境界処理と同一ではありません。

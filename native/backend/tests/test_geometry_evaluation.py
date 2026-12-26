@@ -51,6 +51,97 @@ class GeometryEvaluationTests(unittest.TestCase):
                 "provenance": {"role": "independent_reference", "source": "independent analytic fixture"}},
             "sampling": {"count": 4, "seed": 0}, "coverage_threshold": .01}
 
+    def _run_replay(self, report, destination, candidate, reference=None, *, error=None, role="", pin=None):
+        script = Path(__file__).resolve().parents[2] / "worker/geometry_evaluation.py"
+        command = [sys.executable, "-B", str(script), "--replay-report", str(report),
+                   "--report-sha256", pin or hashlib.sha256(report.read_bytes()).hexdigest(),
+                   "--output-directory", str(destination)]
+        for key, path in (("--candidate-input", candidate), ("--reference-input", reference)):
+            if path is not None:
+                command.extend([key, str(path)])
+        existed = destination.exists()
+        result = subprocess.run(command, input=b"cancel\n" if error == "geometry_evaluation_cancelled" else b"",
+                                capture_output=True, timeout=30)
+        receipt = json.loads(result.stdout)
+        if error:
+            self.assertEqual(result.returncode, 130 if error == "geometry_evaluation_cancelled" else 2)
+            self.assertEqual(receipt, {"success": False, "code": error, "detail": role})
+            self.assertEqual(destination.exists(), existed)
+            return
+        self.assertEqual(result.returncode, 0, receipt)
+        self.assertTrue(receipt["success"] and receipt["replayInputsVerified"])
+        old, new = (json.loads(path.read_text(encoding="utf-8")) for path in (report, destination / "report.json"))
+        for key in ("sampling", "evaluation_frame", "roi", "candidate_to_reference", "reference_to_candidate",
+                    "completeness", "dimensions", "alignment", "status", "artifacts"):
+            self.assertEqual(old[key], new[key], key)
+        with np.load(report.parent / "distances.npz") as before, np.load(destination / "distances.npz") as after:
+            self.assertEqual(before.files, after.files)
+            for key in before.files:
+                np.testing.assert_array_equal(before[key], after[key])
+        return new
+
+    def test_report_replay_requires_explicit_matching_roles_after_move(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            original, moved = root / "original", root / "重新 导出"
+            original.mkdir()
+            corners = [(0, 0), (1, 0), (1, 1), (0, 1)]
+            write_ply(original / "wall.ply", [(x, y, .125) for x, y in corners])
+            write_ply(original / "control.ply", [(x, y, 0) for x, y in corners])
+            request = self._review_request("wall.ply", "control.ply")
+            request["coverage_threshold"] = .125
+            evaluate_geometry(request, original / "result", base_directory=original)
+            original.rename(moved)
+            report = moved / "result/report.json"
+            a = (moved / "wall.ply").rename(moved / "renamed.ply")
+            b = (moved / "control.ply").rename(moved / "参考.ply")
+            original.mkdir()
+            # Legal exports under the previous names. The second control has
+            # exactly the old coordinates but a different byte representation.
+            other_a, other_b = original / "wall.ply", original / "control.ply"
+            write_ply(other_a, [(x, y, .25) for x, y in corners])
+            write_ply(other_b, [(x, y, 0.) for x, y in corners])
+            snapshot = {p: p.read_bytes() for p in (report, report.parent / "distances.npz", a, b, other_a, other_b)}
+            for left, right, why, role in (
+                    (other_a, b, "input_mismatch", "candidate"), (a, other_b, "input_mismatch", "reference"),
+                    (b, a, "input_mismatch", "candidate"), (a, None, "input_unavailable", "reference"),
+                    (a, moved / "control.ply", "input_unavailable", "reference")):
+                self._run_replay(report, root / "unused", left, right, error="geometry_replay_" + why, role=role)
+            self._run_replay(report, root / "unused", a, b, error="geometry_evaluation_cancelled")
+            old = json.loads(report.read_text(encoding="utf-8"))
+            old["reference"].pop("sha256")
+            legacy = root / "legacy.json"
+            legacy.write_text(json.dumps(old), encoding="utf-8")
+            self._run_replay(legacy, root / "unused", a, b, error="geometry_replay_identity_unknown")
+            self._run_replay(report, root / "unused", a, b, error="geometry_replay_report_changed",
+                             pin=hashlib.sha256(legacy.read_bytes()).hexdigest())
+            for name in ("first", "second"):
+                new = self._run_replay(report, root / name, a, b)
+                self.assertEqual(new["candidate_to_reference"]["statistics"]["rmse"], .125)
+                self.assertEqual(new["completeness"]["covered_count"], 4)
+                for key, path in (("candidate", a), ("reference", b)):
+                    self.assertEqual(new[key]["sha256"], hashlib.sha256(path.read_bytes()).hexdigest())
+                    self.assertEqual(new["request"][key]["sha256"], new[key]["sha256"])
+                    self.assertEqual(Path(new["request"][key]["path"]), path)
+            self._run_replay(report, report.parent, a, b, error="geometry_fresh_output_directory_required")
+            for path, data in snapshot.items():
+                self.assertEqual(path.read_bytes(), data)
+
+    def test_report_replay_retains_mesh_search_and_sampling(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            a, b = root / "roof.ply", root / "survey.ply"
+            write_ply(a, [[0., 0., .125], [1., 0., .125], [1., 1., .125], [0., 1., .125]], [[0, 1, 2], [0, 2, 3]])
+            write_ply(b, [[.25, .25, 0.], [.75, .25, 0.], [.75, .75, 0.], [.25, .75, 0.]])
+            request = self._review_request(a, b)
+            request["sampling"] = {"count": 17, "seed": 2**32 - 1}
+            request["roi"] = {"frame": "survey", "unit": "m", "min": [0, 0, 0], "max": [.5, 1, .125]}
+            evaluate_geometry(request, root / "original", mesh_search="bvh")
+            report = root / "original/report.json"
+            new = self._run_replay(report, root / "again", a, b)
+            self.assertEqual(new["reference_to_candidate"]["definition"], "point_to_triangle_surface_unsigned_float64_bvh_v1")
+            self.assertEqual(new["sampling"]["reference_outside_roi"], 2)
+
     def test_fractional_mesh_indices_unknown_sampling_and_self_reference_are_refused(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -170,6 +261,36 @@ class GeometryEvaluationTests(unittest.TestCase):
             self.assertEqual(report["candidate"]["geometry_manifest"]["geometry"]["surface_semantics"], "appearance_proxy_not_material_boundary")
             self.assertEqual(report["candidate"]["frame"], "fixture-data/canonical")
             self.assertEqual(report["candidate_to_reference"]["statistics"]["sample_count"], 4)
+            moved = root / "relocated"
+            moved.mkdir()
+            renamed = moved / "renamed.json"
+            renamed.write_bytes(manifest.read_bytes())
+            original = Path(output["reportPath"])
+            self._run_replay(original, root / "unused", renamed,
+                             error="geometry_replay_input_unavailable", role="candidate")
+            target = moved / cloud.name
+            write_ply(target, [[-.25, -.25, 1.25], [.25, -.25, 1.25], [-.25, .25, 1.25], [.25, .25, 1.25]])
+            self._run_replay(original, root / "unused", renamed,
+                             error="geometry_replay_input_mismatch", role="candidate")
+            target.rename(moved / "other.ply")
+            target.write_bytes(cloud.read_bytes())
+            other = moved / manifest.name
+            other.write_text(json.dumps(json.loads(renamed.read_bytes()), indent=2), encoding="utf-8")
+            self._run_replay(original, root / "unused", other, error="geometry_replay_input_mismatch", role="candidate")
+            new = self._run_replay(original, root / "again", renamed)
+            self.assertEqual(new["candidate"]["geometry_manifest"]["sha256"], hashlib.sha256(manifest.read_bytes()).hexdigest())
+            self.assertEqual(new["reference"]["definition"], request["reference"])
+            alternate = moved / "2dgs.json"
+            product_2d = json.loads(renamed.read_bytes())
+            product_2d["source"]["backend"] = "2dgs"
+            alternate.write_text(json.dumps(product_2d), encoding="utf-8")
+            self._run_replay(original, root / "unused", alternate, error="geometry_replay_input_mismatch", role="candidate")
+            request_2d = copy.deepcopy(request)
+            request_2d["candidate"]["manifest_path"] = str(alternate)
+            result_2d = evaluate_geometry(request_2d, root / "result-2dgs")
+            replay_2d = self._run_replay(Path(result_2d["reportPath"]), root / "again-2dgs", alternate)
+            self.assertEqual(replay_2d["candidate"]["geometry_manifest"]["source"]["backend"], "2dgs")
+            self.assertEqual(new["artifacts"], replay_2d["artifacts"])
             cloud.write_bytes(cloud.read_bytes() + b"\n")
             with self.assertRaisesRegex(GeometryEvaluationError, "input_hash_mismatch"):
                 evaluate_geometry(request, root / "tampered")
