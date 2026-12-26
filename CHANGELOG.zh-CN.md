@@ -19,6 +19,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-26
 
+- **[历史恢复候选](docs/validation/rc27-temporary-history-2026-12-26.zh-CN.md)** 基于 RC27 `dae3f3ac`。历史模型未打包时明确提示无法恢复，并保留当前编辑，兼容无摘要旧快照。需要保留替换层时，请先另存包含该层的工程。工程格式、性能设置和打包范围不变。仅验证 Linux 合成工程，未发布或安装。
 - **[RC27 源码候选](docs/validation/rc27-2026-12-26.zh-CN.md)** 合并 LAS/LAZ 导入窗口修复和历史恢复时的工作 PLY 核对。使用 Qt SHA-256，不增加运行依赖，工程格式版本不变。仅在 Linux 验证，未发布或安装。
 - **快照完整性候选（基于 RC26 `a31f9bbc`）** 新历史快照记录工作 PLY 的 SHA-256。恢复前先核对，遇到不一致会保留当前编辑并停止写入。旧快照仍可用，缺摘要时明确提示无法确认原内容。另存后保留记录，允许路径改变。每次生成新快照和核验恢复均需读取所引用的 PLY。只用 Linux Qt 合成工程验证，未发布、未安装。
 - **[LAS 和 LAZ 导入窗口](docs/validation/las-import-dialogs-2026-12-26.zh-CN.md)** 基于 [RC26](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/a31f9bbcc05b48abb639d8768d6861ca0ab2be2f)。取消后停止更新进度。导入失败时，进度框不再弹出遮挡错误提示，单击确定即可重试。文件格式、坐标和默认设置不变。已在 Linux Qt 和 Mesa 下用合成数据验证三种语言。未验 Windows 或硬件 GPU，未发布或安装。

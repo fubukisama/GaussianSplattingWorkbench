@@ -11,6 +11,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QLockFile>
 #include <QUuid>
@@ -258,6 +259,24 @@ QList<Reference> references(const QJsonObject &state) {
   return result;
 }
 
+// portableHistory() uses this exact marker for external models that were
+// never included in the package. It has no .ply suffix, even for a PLY.
+// Check before the legacy/no-digest path and never follow an old source.
+QString unavailableModelNotice(const QJsonObject &state) {
+  static const QRegularExpression marker(QStringLiteral("\\Aunavailable-history/[0-9a-f]{24}\\z"));
+  const auto missing = [](const QJsonValue &path) { return marker.match(path.toString()).hasMatch(); };
+  bool unavailable = missing(state.value("scenePath"));
+  const auto layers = state.value("sceneCollection").toObject().value("objects").toArray();
+  for (const auto &layer : layers) {
+    if (missing(layer.toObject().value("path"))) {
+      unavailable = true;
+      break;
+    }
+  }
+  if (!unavailable) return {};
+  return QCoreApplication::translate("Workbench", "此快照的模型未打包，无法恢复。请打开包含该模型的已保存工程。");
+}
+
 bool recordError(QString *error) {
   assignError(error, QCoreApplication::translate("Workbench", "快照中的 PLY 摘要记录无效或版本不受支持。"));
   return false;
@@ -316,10 +335,17 @@ bool capture(QJsonObject &state, const QString &root, QString *error) {
 }
 
 bool verify(const QJsonObject &state, const QString &root, QString *error) {
+  const auto unavailable = unavailableModelNotice(state);
+  if (!unavailable.isEmpty()) {
+    assignError(error, unavailable);
+    return false;
+  }
   return !state.contains(key) || process(state, root, nullptr, error);
 }
 
 QString notice(const QJsonObject &state) {
+  const auto unavailable = unavailableModelNotice(state);
+  if (!unavailable.isEmpty()) return unavailable;
   if (state.contains(key))
     return QCoreApplication::translate("Workbench", "恢复前将核对所选快照的工作 PLY 摘要。");
   if (!references(state).isEmpty())

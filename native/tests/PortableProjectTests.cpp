@@ -1,4 +1,5 @@
 #include "WorkspaceDocument.h"
+#include "SnapshotPlyIdentity.h"
 #include "ExternalBackupStore.h"
 #include <QCryptographicHash>
 #include <QDir>
@@ -25,6 +26,85 @@ const QByteArray ply="ply\nformat ascii 1.0\ncomment TextureFile detail.png\nele
 class PackageObservation : public QObject {
   Q_OBJECT
 private slots:
+  void unavailableHistoryModelPreservesEdits() {
+    QTemporaryDir t;
+    QVERIFY(t.isValid());
+    const QDir d(t.path());
+    QVERIFY(d.mkpath("cache") && d.mkpath("work") && d.mkpath("moved"));
+    qputenv("GSW_UNTITLED_ROOT", d.filePath("cache").toUtf8());
+    const auto first = d.filePath("saved.gsw");
+    const auto moved = d.filePath("moved/copy.gsw");
+    const auto original = d.filePath("original.ply");
+    const auto temporary = d.filePath("temporary.ply");
+    const auto edit = d.filePath("edit.ply");
+    const QByteArray model = "ply\nformat ascii 1.0\nelement vertex 1\nproperty float x\n"
+                             "property float y\nproperty float z\nend_header\n1 2 3\n";
+    const auto external = QByteArray(model).replace("1 2 3", "2 3 4");
+    QVERIFY(put(original, model) && put(temporary, external) && put(edit, model));
+    QString error;
+    gsw::RecoveryStore store(d.filePath("cache"));
+    WorkspaceDocument doc;
+    QVERIFY(doc.createUntitled(d.filePath("work"), "source", &error));
+    QVERIFY(doc.addScenePath(original, &error));
+    QVERIFY2(doc.save(first, &error), qPrintable(error));
+    const auto saved = bytes(first);
+    const auto take = [&] {
+      return store.createProjectSnapshot(doc.recoveryManifestJson(), first, doc.rootPath(), 20, &error);
+    };
+    const auto good = take();
+    QVERIFY(good);
+    // An inactive layer is not covered by checking only scenePath.
+    QVERIFY(doc.addScenePath(temporary, &error, false));
+    const auto transient = take();
+    QVERIFY(transient);
+    QVERIFY(doc.restorePackageSnapshot(store.projectSnapshotJson(*good), &error));
+    QVERIFY2(doc.save(moved, &error), qPrintable(error));
+    WorkspaceDocument opened;
+    QVERIFY2(opened.load(moved, &error), qPrintable(error));
+    const auto archive = bytes(moved);
+    const auto list = store.projectSnapshots(opened.rootPath(), &error);
+    QCOMPARE(list.size(), 2);
+    QVERIFY(opened.addScenePath(edit, &error));
+    const auto current = opened.sceneCollectionJson();
+    const auto manifest = bytes(opened.workingManifestPath());
+    QSignalSpy changed(&opened, &WorkspaceDocument::changed);
+    QByteArray available;
+    for (const auto &item : list) {
+      const auto state = store.projectSnapshotJson(item, &error);
+      if (item.snapshotId == good->snapshotId) {
+        available = state;
+        continue;
+      }
+      QCOMPARE(item.snapshotId, transient->snapshotId);
+      const auto history = bytes(item.snapshotPath);
+      auto record = QJsonDocument::fromJson(state).object();
+      const auto objects = record["sceneCollection"].toObject()["objects"].toArray();
+      QVERIFY(objects.at(1).toObject()["path"].toString().startsWith("unavailable-history/"));
+      QVERIFY(record.contains(gsw::snapshotPly::key));
+      const auto notice = gsw::snapshotPly::notice(record);
+      QVERIFY(!notice.isEmpty());
+      for (bool legacy : {false, true}) {
+        if (legacy) record.remove(gsw::snapshotPly::key);
+        error.clear();
+        QCOMPARE(gsw::snapshotPly::notice(record), notice);
+        QVERIFY(!opened.restorePackageSnapshot(QJsonDocument(record).toJson(), &error));
+        QCOMPARE(error, notice);
+        QCOMPARE(changed.count(), 0);
+        QVERIFY(opened.isModified());
+        QCOMPARE(opened.sceneCollectionJson(), current);
+        QCOMPARE(bytes(opened.workingManifestPath()), manifest);
+        QCOMPARE(bytes(item.snapshotPath), history);
+        QCOMPARE(bytes(moved), archive);
+      }
+    }
+    QVERIFY2(opened.restorePackageSnapshot(available, &error), qPrintable(error));
+    QCOMPARE(opened.sceneObjects().size(), 1);
+    QCOMPARE(bytes(opened.scenePath()), model);
+    QCOMPARE(bytes(first), saved);
+    QCOMPARE(bytes(temporary), external);
+    QCOMPARE(bytes(edit), model);
+  }
+
   void snapshotPlyAfterSaveAs() {
     QTemporaryDir t;
     QVERIFY(t.isValid());
