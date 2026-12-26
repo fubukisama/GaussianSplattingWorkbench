@@ -259,11 +259,17 @@ QString ModelExportDialog::collectionDirectory() const {
   return value.trimmed().isEmpty()?QString():QDir::cleanPath(QDir::fromNativeSeparators(value));
 }
 
+static QString stationExchangeWarning() {
+  return QCoreApplication::translate("Workbench",
+      "E57 点缺少颜色时写入占位色。此格式不保留站号、位姿、原始强度或有效标记。要保留这些信息，请用 PLY。");
+}
+
 void ModelExportDialog::refreshCollection() {
   const bool group=exportScope()!=QStringLiteral("current");mSinglePane->setVisible(!group);mCollectionPane->setVisible(group);
   if(!group)return;
   mCollectionDescription->setText(collectionFormat()==ModelExportFormat::Glb
       ? QCoreApplication::translate("Workbench","每个模型单独保存为米制 GLB，保留场景位置、旋转、缩放和裁剪。3DGS 保留椭球，2DGS 保留盘面（需支持 GSW_gaussian_surfels）；普通网格与点云按原类型导出。尺度未知或外观无法保留时，整个批次不发布。")
+          + QLatin1Char('\n') + stationExchangeWarning()
       : QCoreApplication::translate("Workbench","每个模型导出为独立 PLY，保留完整源数据、裁剪、高斯属性和贴图，已应用场景变换。裁剪或编辑无法保真时将停止整个导出。"));
   const auto &sources=exportScope()==QStringLiteral("selected")?mSelectedSources:mVisibleSources;
   mCollectionCount->setText(QCoreApplication::translate("Workbench","待导出：%1 个模型").arg(sources.size()));
@@ -346,6 +352,17 @@ void ModelExportDialog::refreshDescription() {
   case ModelExportFormat::Xyz:
   case ModelExportFormat::Csv:
     description = QCoreApplication::translate("Workbench", "导出 X、Y、Z 与 RGB（0–255），不包含网格面、贴图或其他顶点属性。"); break;
+  }
+  if (mSource.surveySource.value("schema") == "gsw.e57_station/1") {
+    if (lidar) {
+      description += QLatin1Char('\n') + QCoreApplication::translate("Workbench",
+          "LAS/LAZ 不记录 E57 站号和原始位姿。无强度通道时写入 0。请核对单位。要保留扫描站记录，请用 PLY。");
+    } else if (format == ModelExportFormat::Xyz || format == ModelExportFormat::Csv || format == ModelExportFormat::Glb) {
+      description += QLatin1Char('\n') + stationExchangeWarning();
+    } else if (format == ModelExportFormat::Ply) {
+      description += QLatin1Char('\n') + QCoreApplication::translate("Workbench",
+          "保留 E57 站号、原始位姿及已有的原始颜色、强度和有效标记。要保留图层显隐和强度显示设置，请保存工程。");
+    }
   }
   if (mSource.recordedRepresentation == QStringLiteral("mesh") && format == ModelExportFormat::Ply)
     description += QLatin1Char('\n') + QCoreApplication::translate("Workbench", "UV 网格未声明贴图时会查找同名图片，请核对来源。已声明的贴图缺失时请先找回原图。移动 PLY 时请一并移动资源目录。");

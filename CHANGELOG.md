@@ -20,6 +20,10 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-26
+
+- **E57 station export and reopen (candidate based on RC19 `4703c9b1`)** Reopening a Workbench station PLY restores its identity, original pose and intensity control. Use a project to retain display settings. LAS/LAZ now scales 8-bit colors correctly and requires a known supported RGB range. Export hints describe which formats omit station data. Checked on synthetic scans with Linux Qt offscreen and the native exporters. Windows and GPU checks are pending. No release or installation.
+
 ## 2026-12-24
 
 - **Gaussian GLB provenance (independent candidate on RC15 `3d961d5b`)** Newly imported layers identify the PLY working copy, layer ID, original filename and available SHA-256. Keep the GLB separately. Older projects retain unknown origins. Saving in RC15 drops the annotations from the current scene. Verified with synthetic data on Linux offscreen Qt only. Unreleased and uninstalled.

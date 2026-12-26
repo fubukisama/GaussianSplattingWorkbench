@@ -16,10 +16,12 @@ QString MainWindow::e57StationDetails(const QJsonObject &station) const {
     QStringList s; for(const auto &n:v.toArray())s<<QString::number(n.toDouble(),'g',17);
     return s.join(QStringLiteral(", "));
   };
-  const QString pose=station.value("poseProvided").toBool()
+  QString pose=station.value("poseProvided").toBool()
       ?QCoreApplication::translate("Workbench","站位（m）：%1；朝向（w, x, y, z）：%2")
          .arg(values(station.value("translationMetres")),values(station.value("rotationWxyz")))
       :QCoreApplication::translate("Workbench","文件未声明站位姿；使用单位变换。");
+  if (station.value("pointFrame") == "scene")
+    pose += QLatin1Char('\n') + QCoreApplication::translate("Workbench", "点已采用场景坐标。位姿信息仅描述原始扫描站。");
   return QCoreApplication::translate("Workbench","%1 · 扫描站 %2\n%3\n有效坐标：%4 / %5；有效强度：%6")
       .arg(station.value("sourceFile").toString()).arg(station.value("index").toInt()).arg(pose)
       .arg(station.value("pointCount").toInteger()).arg(station.value("sourcePointCount").toInteger())
