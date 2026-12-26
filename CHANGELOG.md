@@ -22,6 +22,8 @@ separate claims.
 
 ## 2026-12-26
 
+- **Image measurement progress and masks (candidate on `e09ccec0`)** Folder measurements show the reviewed total from the start. The CPU skips SSIM filtering only for tiles with no complete valid window. Adopting a report rechecks identical bytes without parsing the same JSON again. Defaults, hashes and scoring are unchanged. Tested with synthetic images on Linux CPU and offscreen Qt. Windows, GPU rendering and training remain unverified. Unreleased and uninstalled.
+
 - **Image Quality Measurement (candidate on RC19 `4703c9b1`)** Refresh and review changed folder pairs before measuring. Advanced manifests can check declared pinhole cameras, crop bounds and file hashes. Measurement and comparison show the split and valid counts. Inconsistent Workbench summaries are rejected. Existing pairing defaults and PSNR/SSIM formulas are unchanged. Declarations cannot establish independent validation or geometry accuracy. Tested with synthetic images on Linux CPU and offscreen Qt. Windows, GPU rendering and training remain unverified. Unreleased and uninstalled.
 
 ## 2026-12-24

@@ -103,6 +103,33 @@ class ImageQualityMeasurementTests(unittest.TestCase):
         self.assertEqual(result["evidence"]["aggregate"]["valid_pixels"], 121)
         self.assertEqual(result["evidence"]["aggregate"]["ssim_windows"], 1)
 
+    def test_sparse_mask_keeps_cross_tile_window_and_isolated_psnr_pixel(self):
+        from unittest.mock import patch
+        from native.worker import image_quality_measurement as measurement
+        size = (540, 150)
+        mask = self.Image.new("L", size, 0)
+        mask.paste(1, (254, 62, 265, 73))  # One window spanning both tile boundaries.
+        mask.putpixel((500, 100), 255)
+        mask.save(self.root / "mask.png")
+        rendered = self.Image.new("RGB", size, (0, 0, 0))
+        rendered.putpixel((500, 100), (255, 255, 255))
+        rendered.save(self.root / "render.png")
+        manifest = {"version": 1, "views": [{"id": "sparse", "mask": "mask.png", "render": "render.png",
+                    "reference": self.image("gt.png", (0, 0, 0), size)}]}
+        with patch.object(measurement, "_ssim_windows", wraps=measurement._ssim_windows) as filtered, \
+             patch.object(measurement, "_hash", wraps=measurement._hash) as hashed:
+            result = measurement.measure_image_quality(manifest, self.root)
+        self.assertEqual(filtered.call_count, 1)
+        self.assertEqual(hashed.call_count, 6)  # Snapshot and recheck all three files.
+        self.assertEqual(result["evidence"]["aggregate"]["valid_pixels"], 122)
+        self.assertEqual(result["evidence"]["aggregate"]["ssim_windows"], 1)
+        self.assertAlmostEqual(result["metrics"]["psnr"], 10 * math.log10(122), places=12)
+        self.assertEqual(result["metrics"]["ssim"], 1.)
+        mask.putpixel((255, 63), 0)
+        mask.save(self.root / "mask.png")
+        with self.assertRaisesRegex(ValueError, "no complete valid"):
+            measurement.measure_image_quality(manifest, self.root)
+
     def test_aggregation_pools_valid_pixels_and_weights_complete_ssim_windows(self):
         from native.worker.image_quality_measurement import measure_image_quality
         manifest = {"version": 1, "views": [

@@ -55,6 +55,15 @@ QString ownedDirectory(const QString &root, const QStringList &parts) {
   }
   return result;
 }
+// The worker output is parsed once. Reopen the file at each trust boundary
+// and require exactly those bytes, including whitespace and object key order.
+bool matchesReportBytes(const QString &path, const QByteArray &output) {
+  QFile file(path);
+  if (output.isEmpty() || output.size() > MaximumBytes || file.size() != output.size() ||
+      !file.open(QIODevice::ReadOnly)) return false;
+  const QByteArray bytes = file.read(MaximumBytes + 1);
+  return file.error() == QFile::NoError && file.atEnd() && bytes == output;
+}
 QString metricValue(const QJsonValue &value) {
   if (value.isDouble()) return QLocale().toString(value.toDouble(), 'g', 10);
   if (value.isObject() && value.toObject().value(QStringLiteral("special")) == QStringLiteral("positive_infinity"))
@@ -467,6 +476,7 @@ void QualityMeasurementDialog::startMeasurement() {
       m->pairFailure = AppLanguage::source("配对列表已变化。请点击“刷新配对”，核对列表后重新开始实测。");
     }
     if (m->pairs.isEmpty()) return fail(m->pairFailure, m->pairDetail);
+    m->total = int(m->pairs.size());
     contents = QJsonDocument(QJsonObject{{QStringLiteral("version"), 1}, {QStringLiteral("views"), m->pairs}}).toJson(QJsonDocument::Compact);
     baseDirectory = m->workspaceRoot; // Generated pairs use explicit absolute paths.
   } else {
@@ -556,21 +566,13 @@ void QualityMeasurementDialog::finishProcess(const int exitCode, const bool norm
     const auto report = parsed.object();
     const auto evidence = report.value(QStringLiteral("evidence")).toObject();
     const auto split = report.value(QStringLiteral("split")).toString();
-    QFile file(m->scratch->filePath(QStringLiteral("report.json")));
-    QJsonObject saved;
-    QByteArray savedBytes;
-    if (file.size() <= MaximumBytes && file.open(QIODevice::ReadOnly)) {
-      savedBytes = file.read(MaximumBytes + 1);
-      saved = QJsonDocument::fromJson(savedBytes).object();
-      file.close();
-    }
     if (normalExit && exitCode == 0 && parsed.isObject() && report.value(QStringLiteral("version")) == 1 &&
         (split == QStringLiteral("unverified") || split == QStringLiteral("training_fit")) &&
         report.value(QStringLiteral("metrics")).isObject() && !report.value(QStringLiteral("identity")).toObject().isEmpty() &&
         evidence.value(QStringLiteral("producer")) == QStringLiteral("gsw-image-quality-v1") &&
         evidence.value(QStringLiteral("held_out_verified")).isBool() && !evidence.value(QStringLiteral("held_out_verified")).toBool() &&
         evidence.value(QStringLiteral("views")).isArray() && !evidence.value(QStringLiteral("views")).toArray().isEmpty() &&
-        saved == report && savedBytes == m->output) {
+        matchesReportBytes(m->scratch->filePath(QStringLiteral("report.json")), m->output)) {
       m->report = report;
     } else {
       m->failure = AppLanguage::source("请检查 NumPy/Pillow 和同尺寸的 8 位 RGB PNG/JPEG。8 位灰度遮罩须同尺寸且至少保留一个完整的 11×11 窗口。高级清单如有配对记录，请核对视图、相机、裁剪和文件摘要。技术详情（原始日志）：%1");
@@ -597,11 +599,7 @@ void QualityMeasurementDialog::selectReport(const bool useAsBaseline) {
     if (parent.isEmpty() || !info.isFile() || info.isSymLink() || info.size() > MaximumBytes ||
         info.canonicalPath().compare(parent, Qt::CaseInsensitive) != 0 ||
         !info.canonicalFilePath().startsWith(parent + QLatin1Char('/'), Qt::CaseInsensitive)) return false;
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly)) return false;
-    const QByteArray bytes = file.read(MaximumBytes + 1);
-    return !bytes.isEmpty() && bytes.size() <= MaximumBytes && file.atEnd() &&
-        bytes == m->output && QJsonDocument::fromJson(bytes).object() == m->report;
+    return matchesReportBytes(path, m->output);
   };
   if (!m->publishedPath.isEmpty() && !trusted(m->publishedPath, directory))
     m->publishedPath.clear(); // Preserve the user's external edit; explicitly adopt a new immutable file instead.

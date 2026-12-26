@@ -181,6 +181,11 @@ It cannot detect new bytes at an unchanged path before measurement. Ordinary
 folder and version 1 JSON pairs keep their original identities and scores.
 Their camera and pre-existing crop remain unverified.
 
+Folder progress starts at zero with the confirmed pair count. Advanced JSON
+shows a placeholder until the worker reports a total. Every valid pixel still
+counts towards PSNR. A tile skips SSIM filtering only if it has no complete
+valid 11×11 window, including windows crossing a tile boundary.
+
 ### Optional camera and crop declarations
 
 Use **Advanced: JSON Pair Manifest** to check records from both sides of each
@@ -281,6 +286,8 @@ also retains successful fixtures. It does not resume an original experiment.
 仍处理全部。只支持 PNG/JPEG RGB8 与可选灰度8位遮罩，拒绝尺寸不符、alpha、
 16位／调色板 PNG 和非正向 EXIF。编码 RGB 值直接除以255，不转换 ICC 色彩。
 遮罩非零像素有效；SSIM 只使用完整有效的11×11窗口。
+文件夹实测从零开始显示已确认的配对总数，高级清单等待辅助进程回报总数。
+仅在计入跨块窗口后仍无完整有效窗口时，才跳过该块的 SSIM 滤波。
 
 PSNR 来自全部有效通道的池化 MSE；SSIM 使用11×11、sigma1.5的归一高斯权重、
 总体协方差与有效窗口加权汇总，不等同于训练损失的边界约定。报告保留每幅图的
@@ -330,6 +337,9 @@ PSNR 来自全部有效通道的池化 MSE；SSIM 使用11×11、sigma1.5的归�
 PNG/JPEGのRGB8と任意のグレースケール8ビットマスクのみを扱い、寸法不一致、alpha、
 16ビット／パレットPNG、非正方向EXIFは拒否します。符号化RGBを255で割り、ICC変換は
 しません。マスクは非ゼロが有効で、SSIMは11×11全域が有効な窓のみを使用します。
+フォルダー測定では開始時から確認済みの総ペア数を表示します。詳細 JSON の総数は
+補助プロセスの通知を待って表示します。タイル境界をまたぐ窓も含めて全域が有効な
+窓がない場合のみ、そのタイルの SSIM フィルタ処理を省きます。
 
 PSNRは有効チャンネルのプールMSE、SSIMは11×11・sigma1.5の正規化ガウス重み、
 母共分散と有効窓数による集計です。学習損失の境界処理と同一ではありません。

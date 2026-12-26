@@ -226,7 +226,12 @@ def _rgb_tile(image, box, np):
     return np.asarray(image.crop(box), dtype=np.float64) / 255.0
 
 
-def _ssim_windows(reference, rendered, mask, np):
+def _valid_ssim_windows(mask, np):
+    integral = np.pad(mask.astype(np.int64), ((1, 0), (1, 0))).cumsum(0).cumsum(1)
+    return (integral[11:, 11:] - integral[:-11, 11:] - integral[11:, :-11] + integral[:-11, :-11]) == 121
+
+
+def _ssim_windows(reference, rendered, valid, np):
     coefficients = np.asarray([math.exp(-((index - 5) ** 2) / 4.5) for index in range(11)],
                               dtype=np.float64)
     coefficients /= coefficients.sum()
@@ -249,10 +254,8 @@ def _ssim_windows(reference, rendered, mask, np):
         raise ValueError("SSIM produced nonfinite or materially out-of-range values")
     # Population SSIM has this mathematical range; bound only recorded FP roundoff.
     scores = np.clip(scores, -1.0, 1.0).mean(axis=2)
-    if mask is None:
+    if valid is None:
         return float(scores.sum(dtype=np.float64)), int(scores.size)
-    integral = np.pad(mask.astype(np.int64), ((1, 0), (1, 0))).cumsum(0).cumsum(1)
-    valid = (integral[11:, 11:] - integral[:-11, 11:] - integral[11:, :-11] + integral[:-11, :-11]) == 121
     return float(scores[valid].sum(dtype=np.float64)), int(valid.sum())
 
 
@@ -291,7 +294,12 @@ def _measure_pair(reference_snapshot, render_snapshot, mask_snapshot, cancelled)
             for left in range(0, width - 10, TILE_WIDTH):
                 _check_cancel(cancelled)
                 box = (left, top, min(width, left + TILE_WIDTH + 10), min(height, top + TILE_HEIGHT + 10))
-                valid = np.asarray(mask.crop(box)) > 0 if mask is not None else None
+                valid = None
+                if mask is not None:
+                    # Include the same 10-pixel overlap as the RGB tiles, even at tile boundaries.
+                    valid = _valid_ssim_windows(np.asarray(mask.crop(box)) > 0, np)
+                    if not valid.any():
+                        continue
                 value, count = _ssim_windows(_rgb_tile(reference, box, np), _rgb_tile(rendered, box, np), valid, np)
                 ssim_sum += value
                 windows += count
