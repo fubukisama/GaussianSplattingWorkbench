@@ -2,6 +2,7 @@
 #include "GeometryEvaluationDialog.h"
 #include "QualityMeasurementDialog.h"
 #include "AppLanguage.h"
+#include "QualityImageSummary.h"
 
 #include <QCheckBox>
 #include <QCloseEvent>
@@ -585,6 +586,15 @@ void QualityComparisonDialog::refreshPresentation() {
         text(AppLanguage::source("图像证据：%1 · 几何证据：%2")).arg(
             statusText(domains.value(QStringLiteral("image")).toObject().value(QStringLiteral("status")).toString()),
             statusText(domains.value(QStringLiteral("geometry")).toObject().value(QStringLiteral("status")).toString())));
+    const auto appendImage = [&](const QString &side, const char *caption) {
+      const auto image = mReport.value(side + QStringLiteral("_image")).toObject();
+      if (image.isEmpty()) return;
+      mSummary->setText(mSummary->text() + QLatin1Char('\n') + text(caption) + QStringLiteral(" · ") +
+          qualityImageSummary(mReport.value(side + QStringLiteral("_split")).toString(), image,
+                              image.value(QStringLiteral("camera_crop")).toString()));
+    };
+    appendImage(QStringLiteral("baseline"), AppLanguage::source("基准"));
+    appendImage(QStringLiteral("candidate"), AppLanguage::source("候选"));
     const auto mismatches = mReport.value(QStringLiteral("identity_mismatches")).toArray();
     if (!mismatches.isEmpty()) mSummary->setText(mSummary->text() + QLatin1Char('\n') +
         text(AppLanguage::source("评估条件不一致（原始标识）：%1")).arg(jsonText(mismatches)));

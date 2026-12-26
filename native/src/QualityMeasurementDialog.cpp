@@ -1,5 +1,6 @@
 #include "QualityMeasurementDialog.h"
 #include "AppLanguage.h"
+#include "QualityImageSummary.h"
 
 #include <QCloseEvent>
 #include <QComboBox>
@@ -458,7 +459,13 @@ void QualityMeasurementDialog::startMeasurement() {
   QByteArray contents;
   QString baseDirectory;
   if (m->mode->currentIndex() == 0) {
-    refreshPairs(); // Refuse a directory changed since its displayed pairing was prepared.
+    // Compare all reviewed pairs, including rows beyond the 512-row preview.
+    const auto reviewed = m->shownPairs;
+    refreshPairs();
+    if (!m->pairs.isEmpty() && m->pairs != reviewed) {
+      m->pairs = {};
+      m->pairFailure = AppLanguage::source("配对列表已变化。请点击“刷新配对”，核对列表后重新开始实测。");
+    }
     if (m->pairs.isEmpty()) return fail(m->pairFailure, m->pairDetail);
     contents = QJsonDocument(QJsonObject{{QStringLiteral("version"), 1}, {QStringLiteral("views"), m->pairs}}).toJson(QJsonDocument::Compact);
     baseDirectory = m->workspaceRoot; // Generated pairs use explicit absolute paths.
@@ -566,8 +573,8 @@ void QualityMeasurementDialog::finishProcess(const int exitCode, const bool norm
         saved == report && savedBytes == m->output) {
       m->report = report;
     } else {
-      m->failure = AppLanguage::source("图像实测未返回有效结果。请确认 NumPy/Pillow 可用，图像为同尺寸的 8 位 RGB PNG/JPEG；遮罩为同尺寸 8 位灰度，至少保留一个完整的 11×11 有效窗口。技术详情（原始日志）：%1");
-      m->detail = QString::fromUtf8(m->errors.left(8192)).trimmed();
+      m->failure = AppLanguage::source("请检查 NumPy/Pillow 和同尺寸的 8 位 RGB PNG/JPEG。8 位灰度遮罩须同尺寸且至少保留一个完整的 11×11 窗口。高级清单如有配对记录，请核对视图、相机、裁剪和文件摘要。技术详情（原始日志）：%1");
+      m->detail = QString::fromUtf8(m->errors.right(8192)).trimmed();
       if (m->detail.isEmpty()) m->detail = error.errorString();
     }
   }
@@ -662,9 +669,10 @@ void QualityMeasurementDialog::refreshPresentation() {
   else {
     const auto metrics = m->report.value(QStringLiteral("metrics")).toObject();
     const auto evidence = m->report.value(QStringLiteral("evidence")).toObject();
-    m->summary->setText(text(AppLanguage::source("实测图像 %1 幅 · PSNR %2 dB · SSIM %3。独立验证：未提供；不代表几何精度或最终模型质量。"))
-        .arg(QLocale().toString(evidence.value(QStringLiteral("views")).toArray().size()),
-             metricValue(metrics.value(QStringLiteral("psnr"))), metricValue(metrics.value(QStringLiteral("ssim")))));
+    m->summary->setText(qualityImageSummary(m->report.value(QStringLiteral("split")).toString(),
+        evidence.value(QStringLiteral("aggregate")).toObject(), evidence.value(QStringLiteral("camera_crop")).toString())
+        + QLatin1Char('\n') + text(AppLanguage::source("PSNR %1 dB · SSIM %2。独立验证：未提供。图像指标不能证明几何精度或最终模型质量。"))
+            .arg(metricValue(metrics.value(QStringLiteral("psnr"))), metricValue(metrics.value(QStringLiteral("ssim")))));
     if (m->publishedPath.isEmpty()) m->summary->setText(m->summary->text() + QLatin1Char('\n') +
         text(AppLanguage::source("报告尚未采用；只有点击用作基准或候选，才持久保存到当前工作区并填入对照，不自动关联实验。")));
   }

@@ -54,8 +54,8 @@ measurements, or independently verify that a supplied view really was held out.
 The measurement producer remains responsible for correct provenance and units.
 
 Each report has version1, an explicit `identity` with `dataset_id`, `viewset_id`,
-`resolution_id`, `mask_id` and `metric_protocol_id`, a `split` of `held_out` or
-`training_fit`, and `metrics`. Optional `settings` records the effective choices.
+`resolution_id`, `mask_id` and `metric_protocol_id`, a `split` of `held_out`,
+`training_fit` or `unverified`, and `metrics`. Optional `settings` records the effective choices.
 All five identities and the split must match to compare numerical differences.
 Use `none` for an explicit no-mask policy, not a missing field. The metric
 protocol must specify units, cropping, color processing and aggregation.
@@ -171,6 +171,72 @@ the image decoder may still hold the decoded images. Exceeding a limit is an
 explicit error, never automatic downsampling. The native helper has a10minute
 timeout. CLI progress is JSONL on stderr; exit0=success,2=invalid/error,
 3=cancelled. Existing output files are refused.
+
+### Review the measured set
+
+Starting a folder measurement rechecks the full list of view IDs and paths,
+including rows past the preview limit. If the list changes, use **Refresh Pairs**
+and review it before starting again. This check covers membership and paths.
+It cannot detect new bytes at an unchanged path before measurement. Ordinary
+folder and version 1 JSON pairs keep their original identities and scores.
+Their camera and pre-existing crop remain unverified.
+
+### Optional camera and crop declarations
+
+Use **Advanced: JSON Pair Manifest** to check records from both sides of each
+pair. Supply a `pairing` object on every view or omit it throughout. The
+following example shows the extra field of a view with `id` equal to `front`.
+Replace the hash placeholders with lowercase SHA-256 of the original file
+bytes. Omit `mask_sha256` exactly when the view has no `mask`.
+
+```json
+{
+  "pairing": {
+    "reference": {
+      "view_id": "front", "sha256": "<reference file digest>",
+      "coordinate_frame": "canonical", "projection_model": "PINHOLE", "pixel_coordinates": "pixel_border",
+      "width": 32, "height": 24, "crop_xywh": [8, 4, 16, 16],
+      "K": [[20,0,16],[0,20,12],[0,0,1]],
+      "c2w_opencv": [[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]]
+    },
+    "render": {
+      "view_id": "front", "sha256": "<render file digest>",
+      "coordinate_frame": "canonical", "projection_model": "PINHOLE", "pixel_coordinates": "pixel_border",
+      "width": 32, "height": 24, "crop_xywh": [8, 4, 16, 16],
+      "K": [[20,0,16],[0,20,12],[0,0,1]],
+      "c2w_opencv": [[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]]
+    },
+    "mask_sha256": "<mask file digest>"
+  }
+}
+```
+
+Take the reference camera from the input record and the render camera from the
+renderer's record. Use the same named coordinate frame and units. Supply the
+full image dimensions and full-frame pixel-border intrinsics before cropping,
+and row-major OpenCV camera-to-world poses. The integer crop gives left, top,
+width and height in that image. Use `[0,0,width,height]` for full images. The
+two crops must agree and fit inside their source images. Both decoded files
+and any mask must already have the crop dimensions. No pixels are transformed.
+
+The tool checks declared view IDs, poses, intrinsics, frame, dimensions and
+crop for equality and checks file digests against the measured snapshots.
+A mismatch fails the entire run. The shared declaration is saved under
+`evidence.views[].frame`. This check cannot authenticate the renderer, infer
+camera pose from pixels or certify a held-out split. Use `training_fit` for
+training images and `unverified` for unknown provenance. The same CPU path
+accepts paired images from 3DGS, 2DGS and other renderers.
+
+The comparison uses `viewset_id` for cameras and `resolution_id` for crop and
+dimensions. Changing a camera, crop, mask file or split, or comparing declared
+and undeclared pairs, yields `not_comparable`. Rendered pixels may differ.
+For complete Workbench image reports, the comparer rechecks the five identities,
+sample counts and pooled scores against per-view evidence without opening the
+original files. A 1e-10 absolute tolerance covers score reconstruction roundoff
+only. User thresholds are unchanged. The comparison JSON includes
+`baseline_image` and `candidate_image` with the sample counts, `camera_crop`
+status and ordered `render_set_id` digest for each available image report.
+These summaries omit local image paths and cannot authenticate edited reports.
 
 ## Numerical and recovery boundary
 

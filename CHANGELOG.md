@@ -20,6 +20,10 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-26
+
+- **Image Quality Measurement (candidate on RC19 `4703c9b1`)** Refresh and review changed folder pairs before measuring. Advanced manifests can check declared pinhole cameras, crop bounds and file hashes. Measurement and comparison show the split and valid counts. Inconsistent Workbench summaries are rejected. Existing pairing defaults and PSNR/SSIM formulas are unchanged. Declarations cannot establish independent validation or geometry accuracy. Tested with synthetic images on Linux CPU and offscreen Qt. Windows, GPU rendering and training remain unverified. Unreleased and uninstalled.
+
 ## 2026-12-24
 
 - **Gaussian GLB provenance (independent candidate on RC15 `3d961d5b`)** Newly imported layers identify the PLY working copy, layer ID, original filename and available SHA-256. Keep the GLB separately. Older projects retain unknown origins. Saving in RC15 drops the annotations from the current scene. Verified with synthetic data on Linux offscreen Qt only. Unreleased and uninstalled.

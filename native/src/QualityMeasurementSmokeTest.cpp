@@ -311,6 +311,33 @@ bool runQualityMeasurementSmokeTest() {
   refreshPairs->click();
   check(folderStart->isEnabled() && pairs->rowCount() == 1,
       "explicit refresh recovers complete pairing after files are repaired without changing folder text");
+  const QString second = QDir(referenceFolder).filePath(QStringLiteral("second.png"));
+  const QString secondRender = QDir(renderFolder).filePath(QStringLiteral("second.png"));
+  if (!check(image.save(second, "PNG") && image.save(secondRender, "PNG"),
+      "a second complete pair appears after the folder preview")) return false;
+  folderStart->click();
+  check(!folders.isRunning() && folders.measurementReport().isEmpty() && !folderStart->isEnabled(),
+      "a pair added after preview cannot join the measurement without review");
+  refreshPairs->click();
+  check(pairs->rowCount() == 2 && folderStart->isEnabled(), "refresh includes both reviewed pairs");
+  const QString renamed = QDir(referenceFolder).filePath(QStringLiteral("renamed.png"));
+  if (!check(QFile::rename(second, renamed) && QFile::rename(secondRender,
+      QDir(renderFolder).filePath(QStringLiteral("renamed.png"))), "rename a whole test pair")) return false;
+  folderStart->click();
+  check(!folders.isRunning() && folders.measurementReport().isEmpty() && !folderStart->isEnabled(),
+      "an equal pair count cannot hide a change in view IDs");
+  refreshPairs->click();
+  if (!check(QFile::rename(renamed, QDir(fixture.path()).filePath(QStringLiteral("moved.png"))),
+      "move a reviewed reference outside the test folder")) return false;
+  folderStart->click();
+  check(!folders.isRunning() && folders.measurementReport().isEmpty() && !folderStart->isEnabled(),
+      "missing references cannot silently reduce the measured set");
+  refreshPairs->click();
+  folderStart->click();
+  check(waitFor([&] { return !folders.isRunning(); }) &&
+      folders.measurementReport().value(QStringLiteral("evidence")).toObject()
+          .value(QStringLiteral("aggregate")).toObject().value(QStringLiteral("views")) == 1,
+      "after explicit refresh only the newly reviewed set is measured");
   folders.close();
   std::fprintf(stderr, "Quality measurement UI smoke: %s\n", passed ? "PASS" : "FAIL");
   return passed;
