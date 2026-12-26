@@ -1,5 +1,8 @@
 #include <QCoreApplication>
 #include "RecoveryStore.h"
+#include "SnapshotPlyIdentity.h"
+#include <QCryptographicHash>
+#include <QHash>
 #include "CatalogPathGuard.h"
 
 #include <QDir>
@@ -228,6 +231,103 @@ readProjectSnapshot(const QString &snapshotPath, QJsonObject *project,
 }
 
 } // namespace
+
+namespace snapshotPly {
+namespace {
+
+// Array position and ID survive portableHistory() path rebasing. Only resolve
+// paths already in the scene. A digest record never grants another file read.
+struct Reference {
+  qsizetype index;
+  QString id;
+  QString path;
+};
+
+QList<Reference> references(const QJsonObject &state) {
+  const auto objects = state.value("sceneCollection").toObject().value("objects").toArray();
+  QList<Reference> result;
+  const auto append = [&result](qsizetype index, const QString &id, const QString &path) {
+    if (path.endsWith(QStringLiteral(".ply"), Qt::CaseInsensitive))
+      result.append(Reference{index, id, path});
+  };
+  if (objects.isEmpty()) append(-1, {}, state.value("scenePath").toString());
+  for (qsizetype i = 0; i < objects.size(); ++i) {
+    const auto layer = objects.at(i).toObject();
+    append(i, layer.value("id").toString(), layer.value("path").toString());
+  }
+  return result;
+}
+
+bool recordError(QString *error) {
+  assignError(error, QCoreApplication::translate("Workbench", "快照中的 PLY 摘要记录无效或版本不受支持。"));
+  return false;
+}
+
+// Hash a distinct working file once per operation. Never use size or timestamps
+// as proof of content, or carry a digest cache from capture into verification.
+bool process(const QJsonObject &state, const QString &root, QJsonArray *capture, QString *error) {
+  const auto refs = references(state);
+  const auto record = state.value(key).toObject();
+  const auto expected = record.value("assets").toArray();
+  if (!capture && (record.value("version") != 1 || refs.isEmpty() || expected.size() != refs.size()))
+    return recordError(error);
+
+  QHash<QString, QJsonObject> files;
+  for (qsizetype i = 0; i < refs.size(); ++i) {
+    const auto &ref = refs.at(i);
+    const auto path = QDir::cleanPath(QDir(root).absoluteFilePath(ref.path));
+    if (!files.contains(path)) {
+      const QFileInfo before(path);
+      const auto size = before.size();
+      const auto modified = before.lastModified();
+      QFile input(path);
+      QCryptographicHash hash(QCryptographicHash::Sha256);
+      if (!before.isFile() || !input.open(QIODevice::ReadOnly) || !hash.addData(&input) ||
+          input.error() != QFileDevice::NoError || input.pos() != size ||
+          QFileInfo(path).size() != size || QFileInfo(path).lastModified() != modified) {
+        assignError(error, QCoreApplication::translate("Workbench", "无法完整读取快照的工作 PLY，或文件在读取时有变动：%1")
+                               .arg(QDir::toNativeSeparators(path)));
+        return false;
+      }
+      files.insert(path, {{"bytes", size}, {"sha256", QString::fromLatin1(hash.result().toHex())}});
+    }
+    auto entry = files.value(path);
+    entry.insert("index", static_cast<qint64>(ref.index));
+    entry.insert("layerId", ref.id);
+    if (capture) {
+      capture->append(entry);
+    } else if (expected.at(i).toObject() != entry) {
+      assignError(error, QCoreApplication::translate("Workbench", "工作 PLY 与快照记录不符，已停止恢复：%1")
+                             .arg(QDir::toNativeSeparators(path)));
+      return false;
+    }
+  }
+  return true;
+}
+} // namespace
+
+bool capture(QJsonObject &state, const QString &root, QString *error) {
+  if (state.contains(key)) return recordError(error);
+  QJsonArray assets;
+  if (!process(state, root, &assets, error)) return false;
+  if (!assets.isEmpty())
+    state.insert(key, QJsonObject{{"version", 1}, {"assets", assets}});
+  return true;
+}
+
+bool verify(const QJsonObject &state, const QString &root, QString *error) {
+  return !state.contains(key) || process(state, root, nullptr, error);
+}
+
+QString notice(const QJsonObject &state) {
+  if (state.contains(key))
+    return QCoreApplication::translate("Workbench", "恢复前将核对所选快照的工作 PLY 摘要。");
+  if (!references(state).isEmpty())
+    return QCoreApplication::translate("Workbench", "此快照没有 PLY 摘要，无法确认文件内容是否与当时一致。");
+  return {};
+}
+} // namespace snapshotPly
+
 
 RecoveryStore::RecoveryStore(QString workspaceBase)
     : mWorkspaceBase(normalizedAbsolutePath(workspaceBase)) {}
@@ -496,12 +596,17 @@ std::optional<ProjectSnapshot> RecoveryStore::createProjectSnapshot(
     const std::optional<ProjectSnapshot> latest = readProjectSnapshot(
         existing.constFirst().snapshotPath, &latestProject, &latestError);
     QJsonObject currentProject = projectDocument.object();
+    // An unchanged project reuses its original snapshot. In particular, never
+    // create a retrospective identity for an older snapshot from today's PLY.
+    latestProject.remove(snapshotPly::key);
     latestProject.remove(QStringLiteral("updatedUtc"));
     currentProject.remove(QStringLiteral("updatedUtc"));
     if (latest.has_value() && latestProject == currentProject) {
       return latest;
     }
   }
+  auto captured = projectDocument.object();
+  if (!snapshotPly::capture(captured, projectDataRoot, errorMessage)) return std::nullopt;
   QDateTime createdUtc = QDateTime::currentDateTimeUtc();
   if (!existing.isEmpty() &&
       createdUtc <= existing.constFirst().createdUtc) {
@@ -533,7 +638,7 @@ std::optional<ProjectSnapshot> RecoveryStore::createProjectSnapshot(
        createdUtc.toString(Qt::ISODateWithMs)},
       {QStringLiteral("sourceProjectFilePath"),
        normalizedAbsolutePath(sourceProjectFilePath)},
-      {QStringLiteral("project"), projectDocument.object()}};
+      {QStringLiteral("project"), captured}};
   QSaveFile snapshotFile(snapshotPath);
   snapshotFile.setDirectWriteFallback(false);
   if (!snapshotFile.open(QIODevice::WriteOnly)) {
@@ -628,6 +733,16 @@ bool RecoveryStore::restoreProjectSnapshot(
     return false;
   }
   const QString target = normalizedAbsolutePath(targetProjectFilePath);
+  const auto root = project.value("rootPath").toString();
+  const QDir directory = QFileInfo(target).dir();
+  const QString dataRoot = root.isEmpty() ? directory.absolutePath() : directory.absoluteFilePath(root);
+  if (!snapshotPly::verify(project, dataRoot, errorMessage)) return false;
+  project.remove(snapshotPly::key);
+  if (QFileInfo::exists(target)) {
+    assignError(errorMessage, QCoreApplication::translate("Workbench", "恢复目标已存在，未覆盖文件：%1")
+                                  .arg(QDir::toNativeSeparators(target)));
+    return false;
+  }
   if (!QDir().mkpath(QFileInfo(target).absolutePath())) {
     assignError(errorMessage,
                 QCoreApplication::translate("Workbench", "Unable to create snapshot restore directory."));

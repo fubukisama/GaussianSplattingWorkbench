@@ -2,6 +2,7 @@
 #include <QCryptographicHash>
 #include "WorkspaceDocument.h"
 #include "PlyPayload.h"
+#include "SnapshotPlyIdentity.h"
 #include "GlbImportRecord.h"
 #include "SceneTransformComparison.h"
 #include "E57Import.h"
@@ -805,6 +806,9 @@ bool WorkspaceDocument::restorePackageSnapshot(const QByteArray &snapshot,QStrin
   for (const auto &layer : layers) {
     if (!available(layer.toObject().value("path").toString())) return false;
   }
+  // A well-formed, same-length replacement can still belong to another revision.
+  if (!snapshotPly::verify(state, mRootPath, error)) return false;
+  state.remove(snapshotPly::key);
   state["packageRevision"]=mPackageRevision;state["packageFormat"]=portable::manifestFormat(state);state["rootPath"]=".";
   if(!applyManifest(state,workingManifestPath(),mPackageSession,mProjectFilePath,true,error))return false;
   return saveManifest({},error);
