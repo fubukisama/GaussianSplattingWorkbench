@@ -20,6 +20,10 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-27
+
+- **[Perspective orbit pivot](docs/validation/rc28-nav-unit-2026-12-27.zh-CN.md)** Double-clicking a distant surface in locked inspection now uses the selected fragment’s linear camera depth when available. This reduces unit-dependent shifts for point clouds, meshes, 2DGS and 3DGS. Picking order, coordinates, measurements, display settings and project format are unchanged. Synthetic Linux software rendering checks only. No release or installation.
+
 ## 2026-12-26
 
 - **[RC28 source candidate](docs/validation/rc28-2026-12-26.zh-CN.md)** Protects current edits when a model in an older snapshot was never packaged. Adds orbit center guidance and optional depth diagnostics, disabled by default. Navigation and measurement remain unchanged. Linux synthetic checks only. No release or installation.
