@@ -11,3 +11,8 @@ bool verify(const QJsonObject &state, const QString &root, QString *error);
 QString notice(const QJsonObject &state);
 
 } // namespace gsw::snapshotPly
+
+namespace gsw::portable {
+// Selection only. The root must come from the live package session.
+QString snapshotSelectionNotice(const QJsonObject &state, const QString &root);
+} // namespace gsw::portable

@@ -3983,6 +3983,11 @@
     "en_US": "A model in this snapshot was not packaged. Restore is unavailable. Open a saved project that includes the model.",
     "ja_JP": "このスナップショットのモデルが同梱されていないため、復元できません。モデルを含む保存済みのプロジェクトを開いてください。"
   },
+  "工作 PLY 缺失或不可用，可能无法恢复。请放回原文件后重新选择快照。": {
+    "zh_CN": "工作 PLY 缺失或不可用，可能无法恢复。请放回原文件后重新选择快照。",
+    "en_US": "A working PLY is missing or unavailable. Restore may fail. Put the original file back and reselect the snapshot.",
+    "ja_JP": "作業用 PLY が見つからないか利用できないため、復元できない可能性があります。元のファイルを戻し、スナップショットを選び直してください。"
+  },
   "此快照没有 PLY 摘要，无法确认文件内容是否与当时一致。": {
     "zh_CN": "此快照没有 PLY 摘要，无法确认文件内容是否与当时一致。",
     "en_US": "This snapshot has no PLY digests. The original file contents cannot be verified.",

@@ -1,4 +1,5 @@
 #include "PortableProject.h"
+#include "SnapshotPlyIdentity.h"
 #include "CameraFileLookup.h"
 #include "PlyPayload.h"
 #include "MeshTexturePath.h"
@@ -632,6 +633,35 @@ void unpackHistory(const QJsonObject &m,const QString &root,const QString &publi
   }
 }
 } // namespace
+
+QString snapshotSelectionNotice(const QJsonObject &state, const QString &root) {
+  const QString identity = snapshotPly::notice(state);
+  if (!QDir::isAbsolutePath(root) || state.value("rootPath").toString() != root ||
+      state.contains("pendingDataRoot") || !cleanAncestors(root)) return identity;
+
+  // Mirror the working PLY selection used on restore. Ignore external paths,
+  // digest entries and provenance. Walk from the live root, stopping at links.
+  const auto missing = [&root](const QString &path) {
+    if (!path.endsWith(".ply", Qt::CaseInsensitive) || !safeRelative(path) || localOnly(path))
+      return false;
+    QString current = root;
+    for (const auto &part : path.split('/')) {
+      current += '/' + part;
+      const QFileInfo file(current);
+      if (linkAt(file)) return false;
+      if (!file.exists()) return true;
+    }
+    return !QFileInfo(current).isFile();
+  };
+  const auto layers = state.value("sceneCollection").toObject().value("objects").toArray();
+  const bool unavailable = layers.isEmpty() ? missing(state.value("scenePath").toString())
+      : std::any_of(layers.cbegin(), layers.cend(), [&](const QJsonValue &layer) {
+          return missing(layer.toObject().value("path").toString());
+        });
+  if (!unavailable) return identity;
+  return QCoreApplication::translate("Workbench", "工作 PLY 缺失或不可用，可能无法恢复。请放回原文件后重新选择快照。") +
+         QLatin1Char('\n') + identity;
+}
 
 bool isFile(const QString &path){return path.endsWith(".gsw",Qt::CaseInsensitive);}
 bool supportsFormat(const QString &value){return value==format||value==cropFormat;}
