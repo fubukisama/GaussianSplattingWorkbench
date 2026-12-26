@@ -22,6 +22,7 @@ separate claims.
 
 ## 2026-12-26
 
+- **[Multi-file preflight](docs/SCAN_PREFLIGHT.zh-CN.md)** Based on `5199870b`, review explicit PLY, LAS/LAZ, PTX and E57 inputs together. Each format retains its own scope. The command reports conflicting declarations without importing or changing files. Standalone commands and defaults are unchanged. Linux synthetic checks only. No release or installation.
 - **[E57 station declarations](docs/E57_STATION_PREFLIGHT.zh-CN.md)** Based on `292c9fcc`, inspect station counts, poses and fields offline. Only header and XML pages are checked. No point decoding or validity counts. Tested on Linux synthetic data. Import behavior and defaults stay unchanged. No release or installation.
 - **[PTX station preflight](docs/PTX_STATION_PREFLIGHT.zh-CN.md)** Based on `eac43d9e`, inspect the first header or check every Cyclone ASCII record and locate incomplete stations. Metres require explicit confirmation. Synthetic Linux tests only. Import behavior and defaults stay unchanged. No release or installation.
 - **[LAS and LAZ grid check](docs/LAS_COORDINATE_PRECISION.zh-CN.md)** A standalone script based on `974605e4` reports scales, offsets and declared bounds per axis. Millimetres require explicit units. Linux synthetic headers only, no LAZ decoding or accuracy assessment. Imports, exports and defaults stay unchanged. No release or installation.

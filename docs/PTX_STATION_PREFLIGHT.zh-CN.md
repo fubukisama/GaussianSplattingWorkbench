@@ -1,5 +1,7 @@
 # Cyclone ASCII PTX 扫描站预检
 
+如需一次核对不同格式，请用[多文件点云预检](SCAN_PREFLIGHT.zh-CN.md)。
+
 在仓库根目录使用 Python 3 标准库即可。脚本只读指定文件，不打开工程、不创建图层、不修补数据。
 
 ```sh
