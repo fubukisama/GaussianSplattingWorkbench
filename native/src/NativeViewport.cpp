@@ -77,6 +77,25 @@ constexpr float kPi = 3.14159265358979323846F;
 constexpr int kLiveRefreshDelayMs = 1;
 constexpr int kProcessingRefreshIntervalMs = 33;
 
+QVector3D boundsCenter(const QVector<QVector3D> &corners) {
+  if (corners.isEmpty()) return {};
+  QVector3D low = corners.first(), high = low;
+  for (const auto &corner : corners) {
+    for (int axis = 0; axis < 3; ++axis) {
+      low[axis] = std::min(low[axis], corner[axis]);
+      high[axis] = std::max(high[axis], corner[axis]);
+    }
+  }
+  return (low + high) * 0.5F;
+}
+
+float displayedBoundsRadius(const QVector<QVector3D> &corners, const QVector3D &center) {
+  float radius = 0.0F;
+  for (const auto &corner : corners)
+    radius = std::max(radius, (corner - center).length());
+  return std::max(radius, 1.0e-4F);
+}
+
 bool meshPagingQaEnabled() {
   static const bool enabled = qEnvironmentVariableIntValue("GSW_MESH_PAGING_QA_DIAGNOSTICS") != 0;
   return enabled;
@@ -3438,13 +3457,22 @@ void NativeViewport::resetCamera() {
   mObservationDragActive = false;
   mOrbitLens.reset();
   mViewSnapTimer->stop();
-  mTarget = transformedSceneCenter();
+  float radius;
+  if (mScene->visible) {
+    mTarget = transformedSceneCenter();
+    radius = transformedSceneRadius();
+  } else {
+    // The same exact corners determine both the center and the radius.
+    // Keep them only for this reset so later edits cannot leave stale bounds.
+    const auto corners = displayedBoundsCorners();
+    mTarget = boundsCenter(corners);
+    radius = displayedBoundsRadius(corners, mTarget);
+  }
   mYawDegrees = 42.0F;
   mPitchDegrees = 24.0F;
   mRollDegrees = 0.0F;
   mPerspectiveFovDegrees = 46.0F;
   mFocalAspectCorrection = 1.0F;
-  const float radius = transformedSceneRadius();
   mDistance = clampViewportDistance(
       std::max(radius * 2.8F, 0.1F), radius);
   mOrthographic = false;
@@ -6198,14 +6226,7 @@ QVector3D NativeViewport::selectionPivot() const {
   if (mModelDragActive && mTransformDragBefore.size() > 1) return mGroupPreviewPivot;
   const auto corners = selectionBoundsCorners();
   if (corners.isEmpty()) return transformedSceneCenter();
-  QVector3D low = corners.first(), high = low;
-  for (const auto &corner : corners) {
-    for (int axis = 0; axis < 3; ++axis) {
-      low[axis] = std::min(low[axis], corner[axis]);
-      high[axis] = std::max(high[axis], corner[axis]);
-    }
-  }
-  return (low + high) * 0.5F;
+  return boundsCenter(corners);
 }
 
 void NativeViewport::applyGroupTransform(const QVector3D &translation,
@@ -8928,15 +8949,17 @@ QMatrix4x4 NativeViewport::navigationProjection() const {
       ? static_cast<float>(mScene->mSceneCoordinates.displayScale /
           (sourceToSceneUnitScale() * reference.displayScale)) : 1.0F;
   float nearPlane = std::max(0.001F * referenceLocalUnit, mDistance / 10000.0F);
-  const float modelDistance =
-      (transformedSceneCenter() - navigationEye()).length();
-  const float transformedRadius =
-      mScene->mSceneRadius *
-      std::max({std::abs(mScene->mModelScale.x()), std::abs(mScene->mModelScale.y()),
-                std::abs(mScene->mModelScale.z())});
-  float farPlane = mScene->visible
-      ? std::max(100.0F * referenceLocalUnit, modelDistance + transformedRadius * 12.0F)
-      : std::max(100.0F * referenceLocalUnit, mDistance * 2.0F);
+  const QVector3D eye = navigationEye();
+  float farPlane;
+  if (mScene->visible) {
+    const float modelDistance = (transformedSceneCenter() - eye).length();
+    const float transformedRadius = mScene->mSceneRadius *
+        std::max({std::abs(mScene->mModelScale.x()), std::abs(mScene->mModelScale.y()),
+                  std::abs(mScene->mModelScale.z())});
+    farPlane = std::max(100.0F * referenceLocalUnit, modelDistance + transformedRadius * 12.0F);
+  } else {
+    farPlane = std::max(100.0F * referenceLocalUnit, mDistance * 2.0F);
+  }
   for (const auto &state : displayedSceneStates()) {
     const auto mapping = sceneDisplayTransform(*state, *mScene);
     const float radius = state->mSceneRadius *
@@ -8944,7 +8967,7 @@ QMatrix4x4 NativeViewport::navigationProjection() const {
                   std::abs(state->mModelScale.z())}) *
         mapping.mapVector(QVector3D(1, 0, 0)).length();
     farPlane = std::max(farPlane, (mapping.map(state->mSceneCenter + state->mModelTranslation) -
-                                  navigationEye()).length() + radius * 12);
+                                  eye).length() + radius * 12);
   }
   if(mCameraViewActive&&mSourceCameraClipping) {
     const double near=(*mSourceCameraClipping)[0],far=(*mSourceCameraClipping)[1];
@@ -9120,31 +9143,19 @@ QVector<QVector3D> NativeViewport::displayedBoundsCorners() const {
 }
 
 QVector3D NativeViewport::transformedSceneCenter() const {
-  if (!mScene->visible) {
-    const auto corners = displayedBoundsCorners();
-    if (corners.isEmpty()) return {};
-    QVector3D low = corners.first(), high = low;
-    for (const auto &corner : corners) {
-      for (int axis = 0; axis < 3; ++axis) {
-        low[axis] = std::min(low[axis], corner[axis]);
-        high[axis] = std::max(high[axis], corner[axis]);
-      }
-    }
-    return (low + high) * 0.5F;
-  }
+  if (!mScene->visible) return boundsCenter(displayedBoundsCorners());
   if (mScene->retainedBounds)
     return modelMatrix().map(mScene->retainedBounds->center());
   return mScene->mSceneCenter + mScene->mModelTranslation;
 }
 
 float NativeViewport::transformedSceneRadius() const {
+  if (!mScene->visible) {
+    const auto corners = displayedBoundsCorners();
+    return displayedBoundsRadius(corners, boundsCenter(corners));
+  }
   const QVector3D center = transformedSceneCenter();
   float radius = 0.0F;
-  if (!mScene->visible) {
-    for (const auto &corner : displayedBoundsCorners())
-      radius = std::max(radius, (corner - center).length());
-    return std::max(radius, 1.0e-4F);
-  }
   for (const QVector3D &corner : transformedModelBoundsCorners()) {
     radius = std::max(radius, (corner - center).length());
   }

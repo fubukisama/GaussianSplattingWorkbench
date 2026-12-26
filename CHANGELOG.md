@@ -20,6 +20,10 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-26
+
+- **Reset View and wheel zoom (RC19 candidate based on `4703c9b1`)** When the active layer is hidden, Home and wheel zoom reuse the visible layers’ exact transformed corners within each operation. Projection also computes the camera position once per call. The change preserves quality, settings and project files. Tested with synthetic layers on Linux and Qt offscreen. Windows and GPU rendering remain unverified. No release or installation.
+
 ## 2026-12-24
 
 - **Gaussian GLB provenance (independent candidate on RC15 `3d961d5b`)** Newly imported layers identify the PLY working copy, layer ID, original filename and available SHA-256. Keep the GLB separately. Older projects retain unknown origins. Saving in RC15 drops the annotations from the current scene. Verified with synthetic data on Linux offscreen Qt only. Unreleased and uninstalled.
