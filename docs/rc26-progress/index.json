@@ -1,0 +1,253 @@
+{
+  "schema": "gsw.public-progress/2",
+  "repository": "fubukisama/GaussianSplattingWorkbench",
+  "observedUTC": "2026-12-26 04:56:08 UTC",
+  "previousIndex": {
+    "commit": "461471bdeda720a5c14c42e13c8d5cfa9d8a859e",
+    "tree": "7acd0da9f03e0e88ed9a665d39057547444d4597",
+    "normalizedSha256": "6f28794d97dd044cb5d0877441d0a6af0188dec3386f79ee0720f69198828a3b"
+  },
+  "target": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+  "targetTree": "f174a35d047768472ec3904de62644315e132967",
+  "entries": [
+    {
+      "id": "RC26",
+      "role": "target",
+      "label": "RC26 累计候选",
+      "source": "CHANGELOG.zh-CN.md",
+      "branch": "cloud/gsw-rc26-20261226",
+      "commit": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+      "tree": "f174a35d047768472ec3904de62644315e132967",
+      "parents": [
+        "c1ecc7314d89408c9c73b1357ef0ccd0718c380b",
+        "9b8dce22afab4779e3d50b4402c503bec37a94a7",
+        "b52543d42e5a16085f3cb4c800bd9e760185ffcf",
+        "d8c9f55fd2cd6a1a83255636e9edf230c779ec61"
+      ],
+      "inRC26": true,
+      "comparison": {
+        "mergeBase": "a31f9bbcc05b48abb639d8768d6861ca0ab2be2f",
+        "ahead": 0,
+        "behind": 0,
+        "status": "identical"
+      }
+    },
+    {
+      "id": "RC25",
+      "role": "baseline",
+      "label": "原累计基线",
+      "source": "CHANGELOG.zh-CN.md",
+      "branch": "cloud/gsw-rc25-20261226",
+      "commit": "c1ecc7314d89408c9c73b1357ef0ccd0718c380b",
+      "tree": "00d24022ed532850249fed2dc6dbe0d5add1b24f",
+      "parents": [
+        "82c7703e841ef04595f4ebb3e1c43f4948212c1b",
+        "0687df95f6851a21823ccec60c96f8d256c6bfe9",
+        "860576adb59f99f9ae3a9700efe5316932ed7493",
+        "e361a83da6db82eecb8b533057de40e052edf9e9",
+        "9f2614b6119aa1c486c916d80d6832a80549ef41"
+      ],
+      "inRC26": true,
+      "comparison": {
+        "mergeBase": "c1ecc7314d89408c9c73b1357ef0ccd0718c380b",
+        "ahead": 4,
+        "behind": 0,
+        "status": "ahead"
+      }
+    },
+    {
+      "id": "helpers",
+      "role": "integrated",
+      "label": "重建检查辅助进程的取消和释放",
+      "source": "CHANGELOG.zh-CN.md",
+      "branch": "cloud/gsw-evaluation-lifecycle-20261226",
+      "commit": "9b8dce22afab4779e3d50b4402c503bec37a94a7",
+      "tree": "65a065bdf315e60a041e5438413947143d95c2be",
+      "parents": [
+        "7b8c9a8b40a735bbb8dc06d574f8c0027bcf6971"
+      ],
+      "inRC26": true,
+      "comparison": {
+        "mergeBase": "9b8dce22afab4779e3d50b4402c503bec37a94a7",
+        "ahead": 14,
+        "behind": 0,
+        "status": "ahead"
+      }
+    },
+    {
+      "id": "scans",
+      "role": "integrated",
+      "label": "E57 与 PTX 取消后避免进度框重弹",
+      "source": "docs/SCAN_IMPORT_RESPONSIVENESS.zh-CN.md",
+      "branch": "cloud/gsw-scan-import-responsive-20261226",
+      "commit": "b52543d42e5a16085f3cb4c800bd9e760185ffcf",
+      "tree": "f0b7a5b9ca48b009e18d07b86d0236278d09db71",
+      "parents": [
+        "7b8c9a8b40a735bbb8dc06d574f8c0027bcf6971"
+      ],
+      "inRC26": true,
+      "comparison": {
+        "mergeBase": "b52543d42e5a16085f3cb4c800bd9e760185ffcf",
+        "ahead": 14,
+        "behind": 0,
+        "status": "ahead"
+      }
+    },
+    {
+      "id": "picking",
+      "role": "integrated",
+      "label": "锁定编辑时双击设置跨层旋转中心",
+      "source": "docs/validation/surface-picking-2026-12-26.md",
+      "branch": "cloud/gsw-picking-large-coordinates-20261226",
+      "commit": "d8c9f55fd2cd6a1a83255636e9edf230c779ec61",
+      "tree": "0404fa46761049c5468c3d0d51e2cccd96759225",
+      "parents": [
+        "7b8c9a8b40a735bbb8dc06d574f8c0027bcf6971"
+      ],
+      "inRC26": true,
+      "comparison": {
+        "mergeBase": "d8c9f55fd2cd6a1a83255636e9edf230c779ec61",
+        "ahead": 14,
+        "behind": 0,
+        "status": "ahead"
+      }
+    },
+    {
+      "id": "windows25",
+      "role": "prior_tool",
+      "label": "Windows 工具的原 RC24、RC25 计划",
+      "source": "docs/WINDOWS_ACCEPTANCE.zh-CN.md",
+      "branch": "cloud/gsw-windows-acceptance-20261226",
+      "commit": "8b259ac71cb68afe62d38f3afaef631c09fdc87d",
+      "tree": "c6a4bd3ae1f4d2e9c22a3e4e5ebccd2a0e0e4d0c",
+      "parents": [
+        "1edfd57c489d90c29a61d02835629e77dbe723f9"
+      ],
+      "inRC26": false,
+      "comparison": {
+        "mergeBase": "82c7703e841ef04595f4ebb3e1c43f4948212c1b",
+        "ahead": 10,
+        "behind": 2,
+        "status": "diverged"
+      }
+    },
+    {
+      "id": "spacing",
+      "role": "tool",
+      "label": "PLY 逐轴存储间距，仅描述编码",
+      "source": "docs/PLY_COORDINATE_PRECISION.zh-CN.md",
+      "branch": "cloud/gsw-coordinate-precision-preflight-20261226",
+      "commit": "974605e446552c79350a541736fd4aec5ff30a90",
+      "tree": "3b4155d7cd39b2805532e85beec5d28e1067e2fe",
+      "parents": [
+        "82c7703e841ef04595f4ebb3e1c43f4948212c1b"
+      ],
+      "inRC26": false,
+      "comparison": {
+        "mergeBase": "82c7703e841ef04595f4ebb3e1c43f4948212c1b",
+        "ahead": 10,
+        "behind": 1,
+        "status": "diverged"
+      }
+    },
+    {
+      "id": "manifest",
+      "role": "tool",
+      "label": "显式相机配对清单，不证明真实留出",
+      "source": "docs/TRAINING_QUALITY.md",
+      "branch": "cloud/gsw-view-manifest-preflight-20261226",
+      "commit": "fafdb65c1d20a451bc6f4a2f0332468f84e8047c",
+      "tree": "902930f0d89c148cab6054b36590bd6f8f1efd65",
+      "parents": [
+        "82c7703e841ef04595f4ebb3e1c43f4948212c1b"
+      ],
+      "inRC26": false,
+      "comparison": {
+        "mergeBase": "82c7703e841ef04595f4ebb3e1c43f4948212c1b",
+        "ahead": 10,
+        "behind": 1,
+        "status": "diverged"
+      }
+    },
+    {
+      "id": "measurement",
+      "role": "tool",
+      "label": "定尺度 JSON 与观测 CSV 对照，不复算原几何",
+      "source": "docs/MEASUREMENT_RECORD_PREFLIGHT.zh-CN.md",
+      "branch": "cloud/gsw-measurement-record-preflight-20261226",
+      "commit": "1cc53c910fb09cfbc2ea81243f1de6ccae57c211",
+      "tree": "5f7ece3a3bdb63f1effa4f5fa83f65ad8e0eeb2d",
+      "parents": [
+        "c1ecc7314d89408c9c73b1357ef0ccd0718c380b"
+      ],
+      "inRC26": false,
+      "comparison": {
+        "mergeBase": "c1ecc7314d89408c9c73b1357ef0ccd0718c380b",
+        "ahead": 4,
+        "behind": 1,
+        "status": "diverged"
+      }
+    },
+    {
+      "id": "bim",
+      "role": "tool",
+      "label": "构件标识字符串核对，不证明 IFC 对应",
+      "source": "docs/bim-identity/README.zh-CN.md",
+      "branch": "cloud/gsw-bim-identity-audit-20261226",
+      "commit": "5888c54bcf65014c88e04e4ece99354c5780be39",
+      "tree": "3875c20c7aebc4ad4aa558df80f244db83f16f0a",
+      "parents": [
+        "c1ecc7314d89408c9c73b1357ef0ccd0718c380b"
+      ],
+      "inRC26": false,
+      "comparison": {
+        "mergeBase": "c1ecc7314d89408c9c73b1357ef0ccd0718c380b",
+        "ahead": 4,
+        "behind": 1,
+        "status": "diverged"
+      }
+    },
+    {
+      "id": "windows26",
+      "role": "tool",
+      "label": "Windows 工具扩展到 RC26，仅核对记录",
+      "source": "docs/WINDOWS_ACCEPTANCE.zh-CN.md",
+      "branch": "cloud/gsw-windows-acceptance-20261226",
+      "commit": "cdf3aefe0e500e174692b5c2eccfb52739633c70",
+      "tree": "7a1f786106042f893e608432e40f2ca179aa418f",
+      "parents": [
+        "8b259ac71cb68afe62d38f3afaef631c09fdc87d"
+      ],
+      "inRC26": false,
+      "comparison": {
+        "mergeBase": "82c7703e841ef04595f4ebb3e1c43f4948212c1b",
+        "ahead": 10,
+        "behind": 3,
+        "status": "diverged"
+      }
+    }
+  ],
+  "linuxHandoff": {
+    "scope": "reported_not_rerun",
+    "helperDialogCases": 42,
+    "confirmedScanCancels": 10,
+    "viewportComparisons": 12,
+    "openIssues": {
+      "photoChecks": {
+        "rc25Passed": 8,
+        "rc26Passed": 8,
+        "totalEach": 12,
+        "existingFailuresEach": 4
+      },
+      "ptxUnconfirmedClicksExcluded": 5,
+      "orbitDepth": {
+        "distanceMetresApprox": 100,
+        "mVsCmDeltaMmApprox": 48.8
+      }
+    }
+  },
+  "windows": "unverified",
+  "physicalGPU": "unverified",
+  "release": "unverified",
+  "installation": "unverified"
+}
