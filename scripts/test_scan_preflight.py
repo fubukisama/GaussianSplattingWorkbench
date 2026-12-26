@@ -2,6 +2,7 @@
 """Exercise the public command with tiny synthetic files. PLY uses its existing dependencies."""
 from contextlib import redirect_stdout
 import hashlib
+import json
 from io import StringIO
 from pathlib import Path
 import struct
@@ -117,6 +118,56 @@ class Batch(unittest.TestCase):
         self.assertIn("unknown (conflict)", result.stdout)
         self.assertEqual(result.stdout.count("step_mm=unknown"), 3)
         self.assertEqual(result.stdout.count("需要核对"), 1)
+
+    def test_path_equivalence(self):
+        # The batch command emits text. Compare JSON separately via each original tool.
+        data = {"ply": wall(), "las": fixture(4, [wkt(COMPOUND)]), "ptx": BOTH, "e57": sample()}
+        tools = ("ply_coordinate_precision", "las_coordinate_precision", "ptx_station_preflight",
+                 "e57_station_preflight")
+        paths = [("plain", "scan"), ("建筑", "测量"), ("調査", "スキャン"),
+                 ("field data", "scan 1"), ("現場 A/测量 2", "北棟 [01] 点群")]
+        reference = None
+        for folder, stem in paths:
+            with self.subTest(folder=folder):
+                target = self.root / folder
+                target.mkdir(parents=True)
+                files = [target / f"{stem}.{ext}" for ext in data]
+                for path, blob in zip(files, data.values()):
+                    path.write_bytes(blob)
+                outputs = []
+                for name, path in zip(tools, files):
+                    proc = subprocess.run([sys.executable, "-B", str(HERE / (name + ".py")), str(path)],
+                                          capture_output=True, timeout=20)
+                    self.assertEqual((proc.returncode, proc.stderr), (0, b""))
+                    self.assertIsInstance(json.loads(proc.stdout), dict)
+                    outputs.append(proc.stdout)
+                for lang in ("zh_CN", "en_US", "ja_JP"):
+                    proc = subprocess.run([sys.executable, "-B", str(HERE / "scan_preflight.py"),
+                                           "--summary", lang, "--ptx-full", "--", *map(str, files)],
+                                          capture_output=True, timeout=20)
+                    self.assertEqual((proc.returncode, proc.stderr), (0, b""))
+                    self.assertIn(b"9/68", proc.stdout)
+                    outputs.append(proc.stdout)
+                if reference is None:
+                    reference = outputs
+                self.assertEqual(outputs, reference)
+                self.assertEqual(set(target.iterdir()), set(files))
+                for path, blob in zip(files, data.values()):
+                    self.assertEqual(hashlib.sha256(path.read_bytes()).digest(), hashlib.sha256(blob).digest())
+
+    def test_quoted_names_and_bad_extension(self):
+        bad = self.put("測量 01.ptx.txt", BOTH)
+        good = self.put("-北棟 [02] 測量.ptx", BOTH)
+        proc = subprocess.run([sys.executable, "-B", str(HERE / "scan_preflight.py"),
+                               "--summary", "ja_JP", "--", bad.name, good.name], cwd=self.root,
+                              capture_output=True, encoding="utf-8", timeout=20)
+        self.assertEqual((proc.returncode, proc.stderr), (2, ""))
+        self.assertIn("未対応の拡張子", proc.stdout)
+        self.assertIn("[2] PTX", proc.stdout)
+        self.assertIn("先頭のヘッダーのみ", proc.stdout)
+        for path in (bad, good):
+            self.assertNotIn(path.name, proc.stdout)
+            self.assertEqual(path.read_bytes(), BOTH)
 
     def test_keyboard_interrupt_stops_dispatch(self):
         first = self.put("a.ptx", BOTH)

@@ -12,6 +12,16 @@ python3 -B scripts/scan_preflight.py wall.ply grid.las stations.ptx stations.e57
 python3 -B scripts/scan_preflight.py --ptx-full --summary en_US stations.ptx grid.las
 ```
 
+## 中文、日文和空格路径
+
+在 Linux 的 UTF-8 终端中为每个路径分别加引号。先写选项，再用 `--` 标记路径列表的开始。这样以短横线开头的文件名也能正常传入。
+
+```sh
+python3 -B scripts/scan_preflight.py --summary ja_JP --ptx-full -- "現場 A/北棟 [01].ply" "测量 2/点云.las" "-外壁 スキャン.ptx" "站点/東京 01.e57"
+```
+
+统一入口输出文本摘要，编号对应输入顺序。需要 JSON 时请分别运行下表中的单格式工具并省略 `--summary`。例如 `python3 -B scripts/ptx_station_preflight.py --full -- "-外壁 スキャン.ptx"`。双扩展名按最后一段判断，`測量.ptx.txt` 会提示扩展名不受支持。此路径对照只在 Linux 验证过。
+
 | 文件 | 实际读取 | 如何判读 |
 | --- | --- | --- |
 | [PLY](PLY_COORDINATE_PRECISION.zh-CN.md) | 检查签名、布局和源顶点 XYZ。大文件需读取全部顶点。 | `step` 为各轴最大绝对值处的二进制存储间距。ASCII 间距未知。只有单位明确才换算 `step_mm`。 |
