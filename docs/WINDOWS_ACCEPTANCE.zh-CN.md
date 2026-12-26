@@ -1,0 +1,114 @@
+# 两台 Windows 的离线验收清单
+
+**准备状态 · 两台 Windows 均未验收。** 本清单面向独立测试工程，当前只登记累计 RC24。未提供 Windows 候选程序、安装包或更新授权。脚本只核对已收集的材料，不启动 Workbench，不更改设置，不联网，不解压证据。
+
+## 先确认测试对象
+
+[旧下载页](../README_RELEASE.md) 的 Windows 预览版为 `v0.3.9-native-preview.20261120.1`，页面指向 `f4b5886`。RC24 的 [CMake 项目版本](../native/CMakeLists.txt) 仍为 `0.3.9`。即使安装器文件名、关于页和版本号相同，也不能据此确认候选。
+
+1. 由已授权的构建方独立提供目标提交、源码树、Windows x64 应用程序 SHA-256 与对应构建凭据。选择包内 `bin/Gaussian Scene Workbench.exe` 的摘要，排除 Setup、启动器、源代码 ZIP 及整包摘要。缺少任何一项时保留未验收状态。
+2. 由测试负责人核实来源，固定下表的 **RC24**，把程序文件的原样字节副本以 `workbench.bin` 存放在专用合成验收目录。只用于核对，不运行该副本。两台机器实际被测程序的摘要均须在测试时分别测量并记录。任何重新构建或更换测试材料均需新计划和新记录。
+3. 在测试前核定 [计划模板](windows-acceptance/plan.template.json) 中所有摘要，冻结为 `plan.json`。把最终文件的 SHA-256 通过独立可信渠道交给复核人。复核时从该渠道取值，避免在待审目录中现算现信。模板中的空值故意不能通过核对。
+
+| 历史来源 | 提交 | Git 树 | 引入或累计的检查 |
+|---|---|---|---|
+| RC19 | [`4703c9b1aabfce691993e098d3571dece0e783f3`](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/4703c9b1aabfce691993e098d3571dece0e783f3) | `13233163c9ceea8fe2e4a20f374d63c0e12fdc46` | 工作副本与快照 |
+| RC20 | [`4696aaf5041b6609c515f5c8d70389ea28b36563`](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/4696aaf5041b6609c515f5c8d70389ea28b36563) | `a9172a8edb1bf4b5517d18500917d03f63a24b54` | 历史恢复与保存 |
+| RC21 | [`52d04605ccff2dcfe991bdca53f3fa0d0a9c159a`](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/52d04605ccff2dcfe991bdca53f3fa0d0a9c159a) | `00fedf466e91755c2a7547f3c74ea4562e783c12` | 源单位与拟合值 |
+| RC22 | [`c3af10bf4937fd6202948fb9790b6756ed7d27c5`](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/c3af10bf4937fd6202948fb9790b6756ed7d27c5) | `c3a1e8053bbf2c89e177f812e4b388bdf8a92c8d` | 扫描站与颜色 |
+| RC23 | [`7b8c9a8b40a735bbb8dc06d574f8c0027bcf6971`](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/7b8c9a8b40a735bbb8dc06d574f8c0027bcf6971) | `f8cf795bb7d4e88f68fe93965a421ae2c59dfad8` | 单位冲突、导航、Ctrl+E |
+| RC24 | [`82c7703e841ef04595f4ebb3e1c43f4948212c1b`](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/82c7703e841ef04595f4ebb3e1c43f4948212c1b) | `9fdb39bd592d8b5a93109d04d9cc18fb7fc81f2b` | 独立几何复算、图像配对 |
+
+历史版本仅说明检查来源。每台电脑都要在同一份目标 RC24 构建上重新执行全部检查。清单所在分支的工具提交也不能代替被测源提交。
+
+## 每台电脑的八个独立工程
+
+为每行准备独立、已保存的合成 `.gsw` 母本和输入 ZIP。把内容、精度、单位、坐标、采样与判定阈值写在该组输入说明里。A、B 各用单独可丢弃的工作副本，不在母本、证据目录或用户工程上试验。原件保持只读。每台共 45 个检查点，逐项记录 `passed`、`failed`、`skipped` 或 `not_run`。记录前先检查当前窗口指向的是获准测试的程序。
+
+| 工程 | 在实际 Windows 桌面执行的操作 | 预期结果及需保留的证据 |
+|---|---|---|
+| `workspace` | 在物理 GPU 上打开带可见与隐藏图层的合成工程。中英日三语各检查菜单。取消一次另存，再正常另存并搬移副本，原输入离线后重开。 | 保留渲染器类别、三语画面、取消前后工程状态、图层 ID、变换、显隐和原件摘要。仅软件渲染时不能勾选物理 GPU 已通过。 |
+| `history` | 用含已保存快照和未保存修改的工作工程，在「文件 → 版本历史」选择一份预制的未复制完整的测试 PLY 工作副本。尝试恢复及保存，再放回匹配的完整测试副本并重试。 | 不完整时原场景和未保存图层保留，保存受阻且旧包摘要不变。完整时能恢复和保存。避免在真实原件上制造缺失。 |
+| `units` | 在尺度观测 CSV 中检查 `obj_info units cm`，控制距离使拟合结果为每单位 0.02 m。另用依次声明 cm、m 的四点模型查看属性与坐标尺寸报告。 | 源单位仍为 cm，每单位 0.01 m，拟合值单列。冲突有提示，优先采用 cm，尺寸 100 × 200 × 300 cm。保留 CSV 和结构化报告。见[冲突样本](UNIT_CONFLICT_CHECKS.md)。 |
+| `scans` | 导入双站 E57，并按米确认 Leica Cyclone ASCII PTX。使用带位姿、缺测、有效零强度和已知颜色的合成站。切换强度视图并重新打开站级 PLY。 | E57 站位只应用一次，原始强度、零和缺测分开，颜色可恢复。PTX 保存局部坐标、网格索引与空格，点矩阵只用一次。参见 [E57](E57_STATIONS.md) 和 [PTX](PTX_SCANS.md)。 |
+| `navigation` | 打开活动层隐藏、可见层稍后加载的场景。一次完全等待，一次在等待时滚轮缩放。使用 Home 后修改视图，另存、移动并重新打开。 | 无干预时可见层正确入框，已缩放时不强行重置。记录 Home、滚轮和重新打开后的视图以及原有图层变换。见[导航基准](validation/scene-navigation-desktop-2026-12-26.md)。 |
+| `ctrl_e` | 在有效硬件视口选中 West 站。每种语言均实际按 Ctrl+E，分别导出并重读 PLY、LAS、LAZ。使用颜色范围 0–255、强度为可表示整数且无缺测的独立输入。 | 每台应有 3 种语言 × 3 种格式共 9 个读回结果。保留快捷键触发、站级 PLY 位姿以及 LAS/LAZ 的坐标与颜色。RGB (229,43,27) 的 16 位通道应为各值乘 257。LAS/LAZ 不要求站号和位姿。不可用或只直接调用导出器时不能勾选实际快捷键通过。 |
+| `geometry` | 在「工作流 → 质量对照 → 独立几何评价」使用 1 m 正方形角点和独立参考，候选偏移 0.125 m。各取 4 点，种子 3，阈值 0.125 m。试旧报告、角色不匹配、取消、搬移改名后复算。 | 无哈希旧报告只读，错选或取消时原报告不变。正确复算另建结果，双向 RMSE 均为 0.125 m，覆盖 4/4。比较两次距离数组和对应的归档摘要。见[复算示例](GEOMETRY_REPLAY_QA.zh-CN.md)。 |
+| `image_pairs` | 在质量对照的图像实测中复核同名配对，随后增减一对合成图像。刷新后核对数据集划分、遮罩、有效数和保存后的对照。 | 旧配对应被拦下，刷新并确认后才能运行。相同样本与遮罩的结果应符合预先冻结的参考报告。保留配对表、有效数和重开记录。输入视图的 PSNR/SSIM 不能证明独立几何精度。 |
+
+## 证据目录与记录格式
+
+只使用明确指定、已冻结的本地合成验收目录。所有文件放在同一层。不要放入登录信息、个人文件、真实测量数据或可识别机器的名称。目录与文件不要使用符号链接或重解析点。缺少已引用的文件或摘要不符时，输出会标出相应文件名，省略本机路径。核对期间不得另行写入。同名的合成样本在两台电脑上使用相同母本和原始输入。
+
+| 固定文件名 | 内容 |
+|---|---|
+| `plan.json`、`workbench.bin` | 计划模板补全摘要后的原始字节，及被测应用的只读字节副本。模板和检查器各自固定 RC24 的 8 组检查名称与顺序。 |
+| `history.gsw`、`history.inputs.zip` 等 | 每个工程各一份独立母本和输入归档。按模板的 8 个工程键命名。使用归档本身的 SHA-256。两个工程不得复用同一份母本字节。 |
+| `A.json`、`B.json` | 两台设备各一份运行索引，独立运行 ID。缺少一台即该台尚未测试。 |
+| `A-history.json`、`B-history.json` 等 | 已记录项目的逐项结果。按运行索引中的摘要核验，内含对应的设备、运行 ID、计划、工程、输入与附件摘要。 |
+| `A-history.proof`、`B-history.proof` 等 | 非空结果附件，如脱敏的实际操作记录、读回报告及截图组成的单个归档。跳过和未执行也要记明原因。工具只比较原始字节摘要，复核人另行审阅内容。 |
+
+以下示例只展示字段。尖括号是占位符，须填入实值。所有 JSON 使用 UTF-8，单份上限 256 KiB。摘要为 64 位小写十六进制，运行 ID 为每次独立分配的 32 位小写十六进制，无需记录设备标识。先固定计划，再生成附件、项目结果文件，最后生成运行索引。不要在计算摘要后重新格式化 JSON。
+
+**运行索引示例**　`cases` 的值是相应结果 JSON 的 SHA-256。尚未记录的工程可以暂时省略，核对时显示为 `not_run`。
+
+```json
+{
+  "schema": "gsw.windows_run/1",
+  "slot": "A",
+  "platform": "windows-x64",
+  "runId": "<独立运行 ID>",
+  "planSha256": "<冻结计划的 SHA-256>",
+  "sourceCommit": "82c7703e841ef04595f4ebb3e1c43f4948212c1b",
+  "sourceTree": "9fdb39bd592d8b5a93109d04d9cc18fb7fc81f2b",
+  "compiledExecutableSha256": "<本次实际运行程序的 SHA-256>",
+  "cases": {"history": "<A-history.json 的 SHA-256>"}
+}
+```
+
+**单项记录示例**　`checks` 必须逐个列出该工程的全部检查名称。未测试和跳过不可写成通过。
+
+```json
+{
+  "schema": "gsw.windows_case/1",
+  "slot": "A",
+  "runId": "<与 A.json 一致的运行 ID>",
+  "planSha256": "<冻结计划的 SHA-256>",
+  "case": "history",
+  "projectSha256": "<history.gsw 的 SHA-256>",
+  "inputsSha256": "<history.inputs.zip 的 SHA-256>",
+  "proofSha256": "<A-history.proof 的 SHA-256>",
+  "checks": {
+    "short_copy_rejected": "not_run",
+    "unsaved_kept": "not_run",
+    "save_blocked": "not_run",
+    "restore_retry": "not_run"
+  }
+}
+```
+
+## Windows 离线复核
+
+使用已有的 Python 3.10 或更新版本，在包含 [核对脚本](../scripts/check_windows_acceptance.py) 的源码根目录执行。以下 PowerShell 示例只运行 Python 核对脚本。把两个参数换成合成目录绝对路径和独立可信的计划摘要。目录名称仅为示例。无需管理员权限。
+
+```powershell
+python.exe -I -B -S .\scripts\check_windows_acceptance.py "D:\GSW-QA\RC24" "<可信计划 SHA-256>"
+$LASTEXITCODE
+```
+
+| 退出码 | 返回状态 | 判读 |
+|---:|---|---|
+| 0 | `records_complete` | 两台记录及证据摘要一致，90 个检查均记录为通过。仍需人工确认两台实际机器、目标程序出处及证据内容。 |
+| 1 | `failed` | 一项或多项实测记录失败。 |
+| 2 | `invalid` | 版本未知、身份不匹配、计划缺项、已引用文件缺失、摘要不符或记录格式错误。不能采信。 |
+| 3 | `incomplete` | 有设备或检查尚未执行，或存在跳过项。保留待验。 |
+
+同一组包含多种状态时，按 `failed`、`not_run`、`skipped`、`passed` 顺序显示组状态，`reportedExceptions` 分列已记录的未通过项。缺失整组时看 `slots`。输出始终包含 `authorizesUpdate: false`。程序仅核对模板规定的文件，忽略未列入清单的其他材料。它不能证明二进制来自何处、附件的真实性、实际使用的设备数或操作是否真实发生。
+
+## 后续候选与边界
+
+RC25 及之后的版本须先从授权的候选分支回读确切提交和树，审查实际合入的新增测试。在脚本的 `REVISIONS` 单独追加版本、完整提交、完整树及该版应累计的新增检查组。新组不能覆盖 `CORE`。为它创建对应的独立工程和新版模板，重新固定程序及输入摘要。未登记的版本一律不能通过。若后续合入搬移隔离或扫描取消等改动，分别增加独立检查组，覆盖搬移后误带相机及取消后进度框重新出现等情形。不能把独立候选分支的结果直接计入累计版。
+
+现有 [制品核对](../scripts/verify_native_artifact.py) 校验原生包及对应源码，[远端发布门槛](../scripts/verify_native_release_gate.py) 核对在线发布证据，[界面证据核对](../scripts/check_native_ui_surface_evidence.py) 覆盖界面范围。保留这些流程及其已有要求。此工具只补充双机离线清单，不写发布证明、不触发 CI、不执行安装或升级。
+
+本次只在 Linux 上运行了 [17 组合成元数据单元测试](../scripts/test_windows_acceptance.py) 和 5 组命令行对照。所有程序、工程与附件字节均由短文本代替。未运行任何 Windows 桌面、GPU 或安装流程。可在独立开发环境中用 `python3 -I -B -S scripts/test_windows_acceptance.py -v` 复验解析逻辑。单元测试自行生成临时样本，不作为用户验收记录。
