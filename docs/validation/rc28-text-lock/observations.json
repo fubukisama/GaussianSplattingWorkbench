@@ -1,0 +1,158 @@
+{
+  "rc28": "aba4ad1540495ed7a01639a99a4bb69d1b725729",
+  "tree": "f8c3c37128699f84707cd5cddea4a23d908e151e",
+  "app_sha256": "451986540e95c352c5cbe14cab99eb6c5dbb217a746e744e6d0543e21f4dac8a",
+  "isolated_control_sha256": "385180d587ab9112b75250700c8c279f65fb24fb45c6cb9ba487b8b7faff73da",
+  "fixture_patch_sha256": "162013ba561836745d52c41f48282e86159111c4fc723a5ba5944044ff59833b",
+  "smoke": [
+    {
+      "driver": "stock",
+      "mode": "resident",
+      "exit": 0,
+      "lock_cleanup_warnings": 1,
+      "remaining_locks": 0,
+      "result_sha256": "4da37e97676407190567c453ed56d56f1e71b47e11814046920b03e639b79ca5",
+      "mapped_ply_sha256": "ea272502665787a339b0c75a09bc0f49afd858d89d752396e7e8beb0489a6632",
+      "events_line_role_call_result": [
+        [
+          106,
+          "save",
+          "unlink",
+          "0"
+        ],
+        [
+          107,
+          "session-1",
+          "unlink",
+          "0"
+        ],
+        [
+          145,
+          "session-2",
+          "unlink",
+          "0"
+        ],
+        [
+          146,
+          "sessions",
+          "rmdir",
+          "0"
+        ],
+        [
+          167,
+          "session-2",
+          "unlink",
+          "ENOENT"
+        ]
+      ]
+    },
+    {
+      "driver": "fixture_only",
+      "mode": "resident",
+      "exit": 0,
+      "lock_cleanup_warnings": 0,
+      "remaining_locks": 0,
+      "result_sha256": "4da37e97676407190567c453ed56d56f1e71b47e11814046920b03e639b79ca5",
+      "mapped_ply_sha256": "ea272502665787a339b0c75a09bc0f49afd858d89d752396e7e8beb0489a6632",
+      "events_line_role_call_result": [
+        [
+          105,
+          "save",
+          "unlink",
+          "0"
+        ],
+        [
+          106,
+          "session-1",
+          "unlink",
+          "0"
+        ],
+        [
+          110,
+          "session-2",
+          "unlink",
+          "0"
+        ],
+        [
+          147,
+          "sessions",
+          "rmdir",
+          "0"
+        ]
+      ]
+    },
+    {
+      "driver": "stock",
+      "mode": "paged",
+      "exit": 0,
+      "lock_cleanup_warnings": 1,
+      "remaining_locks": 0,
+      "result_sha256": "01cc7543e968de2719ec5d066902281c3c615f9f6c192585f6cd5318a2a1665a",
+      "mapped_ply_sha256": "ea272502665787a339b0c75a09bc0f49afd858d89d752396e7e8beb0489a6632"
+    },
+    {
+      "driver": "fixture_only",
+      "mode": "paged",
+      "exit": 0,
+      "lock_cleanup_warnings": 0,
+      "remaining_locks": 0,
+      "result_sha256": "01cc7543e968de2719ec5d066902281c3c615f9f6c192585f6cd5318a2a1665a",
+      "mapped_ply_sha256": "ea272502665787a339b0c75a09bc0f49afd858d89d752396e7e8beb0489a6632"
+    }
+  ],
+  "desktop": [
+    {
+      "requested_mode": "resident",
+      "normal_exits": 5,
+      "lock_cleanup_warnings": 0,
+      "locks_after_both_open": 2,
+      "locks_after_second_exit": 1,
+      "remaining_locks": 0,
+      "stale_save_refused": true,
+      "original_revision_preserved_on_refusal": true,
+      "stale_edits_saved_as_copy": true,
+      "dialog_png_sha256": "bb8c40e7e7c5b0c8b476fedd709cc9ed7cdaf3cdd8683179365bfa03386e1f87",
+      "survey.gsw": {
+        "layers": [
+          "seed.csv",
+          "first.csv"
+        ],
+        "sha256": "874f4bf3b1643e9771a5be4a776403b64184671e1dd0da2512d586652f0117a1"
+      },
+      "second.gsw": {
+        "layers": [
+          "seed.csv",
+          "other.csv"
+        ],
+        "sha256": "2a2ab5a09a72206d8edd7e9c6c777795ce33434d287978424e61ec5fe8c0f5dd"
+      }
+    },
+    {
+      "requested_mode": "paged",
+      "normal_exits": 5,
+      "lock_cleanup_warnings": 0,
+      "locks_after_both_open": 2,
+      "locks_after_second_exit": 1,
+      "remaining_locks": 0,
+      "stale_save_refused": true,
+      "original_revision_preserved_on_refusal": true,
+      "stale_edits_saved_as_copy": true,
+      "dialog_png_sha256": "bb8c40e7e7c5b0c8b476fedd709cc9ed7cdaf3cdd8683179365bfa03386e1f87",
+      "survey.gsw": {
+        "layers": [
+          "seed.csv",
+          "first.csv"
+        ],
+        "sha256": "eed32d2ba9681416bf6e3c7dc4a6ac1e48631177b8ff5aae5f18020f92db466b"
+      },
+      "second.gsw": {
+        "layers": [
+          "seed.csv",
+          "other.csv"
+        ],
+        "sha256": "a395e8f0dd8b496f5155a7dfce14aaf268ba2624bf2eb26d65da808923bec1e6"
+      }
+    }
+  ],
+  "excluded_run": "Initial trace following child processes hit the wrapper timeout (124). Only the app main thread was traced in the completed resident runs."
+}
