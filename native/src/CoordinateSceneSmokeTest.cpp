@@ -447,6 +447,56 @@ bool runCoordinateSceneSmokeTest(NativeViewport &viewport) {
     check(AppLanguage::apply(initialLanguage, false), "export dialog restores the original language");
   }
   viewport.setSceneObjects({}, {});
+  // Shifted files in one frame can be kilometres apart. A group move is a
+  // vector in the shared scene unit, independent of the group's pivot.
+  QList<SceneObject> distant;
+  for (int i = 0; i < 2; ++i) {
+    const QString path = QDir(temporary.path()).filePath(QString("distant-%1.ply").arg(i));
+    if (!check(writeCube(path, i == 1, i == 1 ? 100.0 : 1.0, true,
+                         "gsw-coordinate-smoke-local", 1.0, false, i == 1 ? 119997.0 : 0.0),
+               "write mixed-unit cubes with centres 120 km apart in Z")) return false;
+    SceneObject cube;
+    cube.id = QString("distant-%1").arg(i);
+    cube.path = path;
+    cube.vertexCount = 8;
+    distant.append(cube);
+  }
+  viewport.setSceneObjects(distant, distant.first().id);
+  for (const auto &object : distant) {
+    if (!check(viewport.activateSceneObject(object.id) &&
+               waitUntil([&] { return viewport.meshRenderingAvailable(); }),
+               "distant mesh finishes loading")) return false;
+  }
+  viewport.setEditToolsLocked(false);
+  const auto movedBy = [&](float metres) {
+    const auto layers = viewport.modelCollectionLayers();
+    return layers.size() == 2 &&
+        (layers[0].model.transform.translation - QVector3D(0, 0, metres)).length() < 1.0e-8F &&
+        (layers[1].model.transform.translation - QVector3D(0, 0, metres * 100)).length() < 1.0e-6F;
+  };
+  for (const auto &object : distant) {
+    if (!check(viewport.activateSceneObject(object.id), "activate either source unit")) return false;
+    viewport.selectAllModels();
+    key(Qt::Key_G); key(Qt::Key_Z); key(Qt::Key_0, "0"); key(Qt::Key_Period, ".");
+    key(Qt::Key_0, "0"); key(Qt::Key_0, "0"); key(Qt::Key_1, "1"); key(Qt::Key_Return);
+    const auto layers = viewport.modelCollectionLayers();
+    if (layers.size() == 2)
+      qInfo() << "COORDINATE_SCENE distant 1 mm move (m, cm):"
+              << layers[0].model.transform.translation << layers[1].model.transform.translation;
+    check(movedBy(0.001F) && viewport.editHistoryPosition() == 1,
+          "both distant layers move by 1 mm in one step");
+    key(Qt::Key_S); key(Qt::Key_1, "1"); key(Qt::Key_Return);
+    key(Qt::Key_R); key(Qt::Key_Z); key(Qt::Key_0, "0"); key(Qt::Key_Return);
+    check(movedBy(0.001F) && viewport.editHistoryPosition() == 1,
+          "identity scale and rotation preserve the group move and history");
+    viewport.undoEdit();
+    check(movedBy(0) && viewport.editHistoryPosition() == 0, "undo the full distant group move");
+    viewport.redoEdit();
+    check(movedBy(0.001F) && viewport.editHistoryPosition() == 1, "redo the full distant group move");
+    viewport.undoEdit();
+  }
+  viewport.setEditToolsLocked(true);
+  viewport.setSceneObjects({}, {});
   const QString unknownPath = QDir(temporary.path()).filePath("unknown-coordinate-system.ply");
   if (!check(writeCube(unknownPath, true, 1.0, false), "undeclared-coordinate fixture is written")) return false;
   const SceneObject known = objects[0];

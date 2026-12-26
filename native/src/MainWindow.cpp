@@ -5707,7 +5707,6 @@ void MainWindow::updateWorkspaceUi() {
     mLastReconstructionPreviewIteration = -1;
   }
   rebuildProjectTree();
-  updateInspector();
   const QString projectName = mWorkspace.hasProject()
                                   ? mWorkspace.projectName()
                                   : QCoreApplication::translate("Workbench", "未打开工程");
@@ -5726,6 +5725,9 @@ void MainWindow::updateWorkspaceUi() {
     mViewport->setSceneObjects(mWorkspace.sceneObjects(), mWorkspace.activeSceneId());
   }
   applyWorkspaceGridSettings();
+  // A snapshot can change the transform without changing the active layer
+  // or its path. Read the viewport only after it has applied the new pose.
+  updateInspector();
   if (mWorkspace.sceneObjects().isEmpty() && mViewport->scenePath().isEmpty() &&
       !mViewport->trainingGpuPreviewActive()) {
     mRendererStatusPhase = RendererStatusPhase::Normal;
