@@ -22,6 +22,7 @@ separate claims.
 
 ## 2026-12-26
 
+- **[Cancel scan import](docs/SCAN_IMPORT_RESPONSIVENESS.zh-CN.md)** The E57 and Cyclone PTX progress window now stays closed after you cancel while temporary station files are removed. A completed file from the same drop stays in the project. Reading, precision, units and project formats are unchanged. Tested on synthetic scans with Linux Qt and Mesa against RC23 `7b8c9a8b`. No release or installation.
 - **RC23 candidate (RC22 `c3af10bf`, units `d1d28914`, navigation `576e299a`)** When you open a project with a hidden active layer, visible layers finish framing as they load unless you have already changed the view. Check conflicting units in Properties before comparing measurements. Existing coordinates and unit priorities are preserved.
 - **[Layer unit conflicts](docs/UNIT_CONFLICT_CHECKS.md)** The inspector and coordinate reports now flag conflicting PLY or projection units and identify the unit in use. Existing precedence, scale validation and geometry are preserved. Verified against `9b170d2b` with synthetic Linux Qt projects. Windows and hardware GPU checks are pending. No release or installation.
 - **Opening a project with a hidden active layer (increment after `21c9cff4`)** The first view now finishes fitting the visible layers when their data arrives. Zooming while they load keeps your chosen view. Settings, rendering quality and project files are unchanged. Tested with the desktop on Linux and Mesa software rendering. Windows and hardware rendering remain unverified. No release or installation.

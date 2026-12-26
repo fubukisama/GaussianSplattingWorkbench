@@ -41,7 +41,15 @@ bool MainWindow::importE57File(const QString &filePath,bool append) {
   QFutureWatcher<E57ImportResult> watcher;
   QEventLoop loop;QTimer timer;
   connect(&watcher,&QFutureWatcher<E57ImportResult>::finished,&loop,&QEventLoop::quit);
-  connect(&timer,&QTimer::timeout,&dialog,[&]{dialog.setValue(completed.load());});
+  connect(&timer,&QTimer::timeout,&dialog,[&] {
+    // setValue() can show a dismissed modal again while staged files are removed.
+    if (cancelled.load() || dialog.wasCanceled()) {
+      cancelled.store(true);
+      timer.stop();
+      return;
+    }
+    dialog.setValue(completed.load());
+  });
   watcher.setFuture(QtConcurrent::run([filePath,root,&cancelled,&completed]{
     return readE57Stations(filePath,root,[&](int v){completed=v;return !cancelled.load();});
   }));

@@ -69,7 +69,15 @@ PtxImportStatus importCyclonePtx(QWidget *parent,WorkspaceDocument &document,con
   QTimer timer;
   QObject::connect(&progress,&QProgressDialog::canceled,&progress,[&]{ cancelled=true; });
   QObject::connect(&watcher,&QFutureWatcher<ptx::Result>::finished,&loop,&QEventLoop::quit);
-  QObject::connect(&timer,&QTimer::timeout,&progress,[&]{ progress.setValue(completed.load()); });
+  QObject::connect(&timer,&QTimer::timeout,&progress,[&] {
+    // setValue() can show a dismissed modal again while staged files are removed.
+    if (cancelled.load() || progress.wasCanceled()) {
+      cancelled.store(true);
+      timer.stop();
+      return;
+    }
+    progress.setValue(completed.load());
+  });
   watcher.setFuture(QtConcurrent::run([path,root,&completed,&cancelled] {
     return ptx::readCyclone(path,root,[&](int percent){ completed=percent; return !cancelled.load(); });
   }));
