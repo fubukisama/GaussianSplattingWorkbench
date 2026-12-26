@@ -22,6 +22,7 @@ separate claims.
 
 ## 2026-12-26
 
+- **[PTX station preflight](docs/PTX_STATION_PREFLIGHT.zh-CN.md)** Based on `eac43d9e`, inspect the first header or check every Cyclone ASCII record and locate incomplete stations. Metres require explicit confirmation. Synthetic Linux tests only. Import behavior and defaults stay unchanged. No release or installation.
 - **[LAS and LAZ grid check](docs/LAS_COORDINATE_PRECISION.zh-CN.md)** A standalone script based on `974605e4` reports scales, offsets and declared bounds per axis. Millimetres require explicit units. Linux synthetic headers only, no LAZ decoding or accuracy assessment. Imports, exports and defaults stay unchanged. No release or installation.
 - **[PLY coordinate preflight](docs/PLY_COORDINATE_PRECISION.zh-CN.md)** An optional offline script based on RC24 reports XYZ ranges and binary spacing per axis, with an optional comparison in millimetres. ASCII precision, conflicting units and unverified conversions remain unknown. This check cannot certify accuracy. Desktop defaults, picking and data are unchanged. Tested on synthetic Linux CPU inputs. Windows, hardware GPUs and field data remain untested. No release or installation.
 - **RC24 candidate (RC23 `7b8c9a8b`, geometry `b33d4067`, image quality `e9340969`)** In Quality Comparison, check a saved geometry evaluation before rerunning it with relocated files. Review image pairs again after changing a folder. The scoring rules and original reports are preserved.
