@@ -133,6 +133,13 @@ class CatalogTests(unittest.TestCase):
         for text in catalog[tooltip].values():
             for token in ('Ctrl+', 'Shift+'):
                 self.assertIn(token, text)
+        for locale, terms in {
+            'zh_CN': ('导航', '测量', '远处'),
+            'en_US': ('navigation', 'Measure', 'distant'),
+            'ja_JP': ('表示用', '計測', '遠方'),
+        }.items():
+            for term in terms:
+                self.assertIn(term, catalog[tooltip][locale])
 
     def test_day_and_night_theme_messages(self):
         catalog = i18n.load_catalog()

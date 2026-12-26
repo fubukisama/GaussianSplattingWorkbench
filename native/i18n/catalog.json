@@ -7697,10 +7697,15 @@
     "en_US": "View Trackball",
     "ja_JP": "ビュートラックボール"
   },
-  "观察导航：显示或隐藏轨迹球\n左键拖动环绕，双击设置旋转中心\nCtrl+左键平移，Shift+左键缩放": {
-    "zh_CN": "观察导航：显示或隐藏轨迹球\n左键拖动环绕，双击设置旋转中心\nCtrl+左键平移，Shift+左键缩放",
-    "en_US": "Show or hide the trackball\nLeft-drag to orbit, double-click to set pivot\nCtrl+drag to pan, Shift+drag to zoom",
-    "ja_JP": "トラックボールの表示切替\n左ドラッグで回転、ダブルクリックで中心を設定\nCtrl+左ドラッグでパン、Shift+左ドラッグでズーム"
+  "观察导航：显示或隐藏轨迹球，左键拖动环绕\n双击设旋转中心，仅供导航。测量请核对源坐标。\nCtrl+左键平移，Shift+左键缩放\n远处的中心可能偏移，请拉近后换角度复查。": {
+    "zh_CN": "观察导航：显示或隐藏轨迹球，左键拖动环绕\n双击设旋转中心，仅供导航。测量请核对源坐标。\nCtrl+左键平移，Shift+左键缩放\n远处的中心可能偏移，请拉近后换角度复查。",
+    "en_US": "Show/hide trackball. Left-drag to orbit.\nDouble-click sets a navigation pivot.\nCtrl+drag to pan, Shift+drag to zoom\nRecheck distant picks. Measure on source data.",
+    "ja_JP": "トラックボールの表示切替。左ドラッグで回転\nダブルクリックで表示用の回転中心を設定。計測には元の座標を使用\nCtrl+左ドラッグでパン、Shift+左ドラッグでズーム\n遠方では中心がずれることがあります。近づいて別の角度から確認してください。"
+  },
+  "若近处的表面消失，请后退到能看见它的位置再双击。": {
+    "zh_CN": "若近处的表面消失，请后退到能看见它的位置再双击。",
+    "en_US": "If a nearby surface disappears, back away until you see it, then double-click again.",
+    "ja_JP": "近くの面が消えた場合は、面が見える位置まで離れてから、もう一度ダブルクリックしてください。"
   },
   "未命中模型表面，旋转中心保持不变": {
     "zh_CN": "未命中模型表面，旋转中心保持不变",

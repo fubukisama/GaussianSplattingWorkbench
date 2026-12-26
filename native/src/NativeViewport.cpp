@@ -40,6 +40,7 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QLineF>
 #include <QMouseEvent>
 #include <QOpenGLContext>
@@ -94,6 +95,37 @@ float displayedBoundsRadius(const QVector<QVector3D> &corners, const QVector3D &
   for (const auto &corner : corners)
     radius = std::max(radius, (corner - center).length());
   return std::max(radius, 1.0e-4F);
+}
+
+// Observe the winning GL_FLOAT readback only. No extra pick or camera update.
+void logNavigationPick(const QMatrix4x4 &projection, bool orthographic,
+                       bool hit, float depth, int pixelDistanceSquared) {
+  static const bool enabled = qEnvironmentVariableIntValue("GSW_NAVIGATION_PICK_DIAGNOSTICS") == 1;
+  if (!enabled) return;
+  QJsonObject row{{"scope", "navigation_only"}, {"hit", hit},
+                  {"projection", orthographic ? "orthographic" : "perspective"}};
+  if (hit) {
+    row["pixelDistanceSquared"] = pixelDistanceSquared;
+    row["depthReadback"] = double(depth);
+    const double p = projection(2, 2);
+    if (!orthographic && projection(3, 2) == -1.0F && projection(3, 3) == 0.0F &&
+        std::isfinite(p) && p < -1.0 && std::isfinite(projection(2, 3)) &&
+        projection(2, 3) < 0.0F && depth >= 0.0F && depth < 1.0F) {
+      // With P fixed, axial distance is proportional to 1 / (1 - p - 2d).
+      // Adjacent readbacks model sensitivity, never a measurement error bound.
+      const auto denominator = [p](double d) { return 1.0 - p - 2.0 * d; };
+      row["axialDistanceOverNear"] = (1.0 - p) / denominator(depth);
+      const auto relativeStep = [&](float other) {
+        return 2.0 * std::abs(double(other) - depth) / denominator(other);
+      };
+      QJsonObject steps;
+      if (depth > 0.0F) steps["toward"] = relativeStep(std::nextafter(depth, 0.0F));
+      const float next = std::nextafter(depth, 1.0F);
+      if (next < 1.0F) steps["away"] = relativeStep(next);
+      row["floatNeighborRelativeAxialStep"] = steps;
+    }
+  }
+  qInfo().noquote() << "GSW_NAVIGATION_PICK" << QJsonDocument(row).toJson(QJsonDocument::Compact);
 }
 
 bool meshPagingQaEnabled() {
@@ -3173,6 +3205,7 @@ std::optional<QVector3D> NativeViewport::observationPointAt(const QPointF &posit
       result = point;
     }
   }
+  logNavigationPick(mCollectionProjection, mOrthographic, result.has_value(), nearestDepth, nearestPixel);
   return result;
 }
 
@@ -3181,7 +3214,8 @@ bool NativeViewport::centerObservationAt(const QPointF &position) {
   const auto point = observationPointAt(position);
   if (!point.has_value()) {
     AppTheme::showToolTip(this, mapToGlobal(position.toPoint()),
-        QCoreApplication::translate("Workbench", "未命中模型表面，旋转中心保持不变"));
+        QCoreApplication::translate("Workbench", "未命中模型表面，旋转中心保持不变") + QLatin1Char('\n') +
+        QCoreApplication::translate("Workbench", "若近处的表面消失，请后退到能看见它的位置再双击。"));
     return false;
   }
   mViewSnapTimer->stop();

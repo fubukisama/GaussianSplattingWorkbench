@@ -1162,7 +1162,10 @@ void MainWindow::createActions() {
   mObservationTrackballAction->setCheckable(true);
   mObservationTrackballAction->setChecked(QSettings().value(QStringLiteral("view/showObservationTrackball"), true).toBool());
   AppLanguage::bind(mObservationTrackballAction, "toolTip", AppLanguage::source(
-      "观察导航：显示或隐藏轨迹球\n左键拖动环绕，双击设置旋转中心\nCtrl+左键平移，Shift+左键缩放"));
+      "观察导航：显示或隐藏轨迹球，左键拖动环绕\n"
+      "双击设旋转中心，仅供导航。测量请核对源坐标。\n"
+      "Ctrl+左键平移，Shift+左键缩放\n"
+      "远处的中心可能偏移，请拉近后换角度复查。"));
   mViewport->setShowObservationTrackball(mObservationTrackballAction->isChecked());
   connect(mObservationTrackballAction, &QAction::toggled, this, [this](bool visible) {
     mViewport->setShowObservationTrackball(visible);
