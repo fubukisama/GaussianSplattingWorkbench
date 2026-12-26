@@ -3,7 +3,7 @@
 """Measure explicit RGB8 reference/render pairs on CPU into a fresh JSON report.
 
 No rendering, training, registration, resizing, model access or automatic
-held-out claim. Progress is JSONL on stderr; stdout is the final report. Send
+held-out claim. Progress is JSONL on stderr; stdout mirrors the new JSON file. Send
 ``cancel`` on stdin or Ctrl+C to cancel this owned helper. Exit 0=success,
 2=invalid input/output/dependency, 3=cancelled. Existing files are never replaced.
 """
@@ -16,7 +16,9 @@ import sys
 import threading
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from native.worker.image_quality_measurement import MAX_REPORT_BYTES, measure_image_quality
+from native.worker.image_quality_measurement import (
+    MAX_REPORT_BYTES, _hash, _validate_manifest, measure_image_quality,
+)
 
 
 def _object(pairs):
@@ -104,11 +106,43 @@ class _StdinCancellation:
         return self._cancellation.is_set()
 
 
+def _prepare_manifest(draft, base, output_dir, cancelled):
+    """Fill only omitted digests on a validated copy. Never infer a camera or a split."""
+    result = _validate_manifest(draft)
+    result.setdefault("split", "unverified")
+    base = Path(base).resolve()
+    if not base.is_dir():
+        raise ValueError("Measurement base directory is unavailable")
+    for view in result["views"]:
+        pairing = view.get("pairing")
+        if not isinstance(pairing, dict) or not all(isinstance(pairing.get(role), dict)
+                                                    for role in ("reference", "render")):
+            raise ValueError(f"View {view['id']!a} needs both camera records for preparation. "
+                             "For unknown cameras omit pairing throughout and measure without --prepare-manifest.")
+        for role in ("reference", "render", "mask"):
+            if role not in view:
+                continue
+            record, key = (pairing, "mask_sha256") if role == "mask" else (pairing[role], "sha256")
+            path = Path(view[role])
+            if key not in record:
+                source = (base / path).resolve()
+                if not source.is_file():
+                    raise ValueError(f"View {view['id']!a} requires a regular {role} file")
+                record[key] = _hash(source, cancelled)
+            if not path.is_absolute() and base != output_dir:
+                # Keep the user's path (including symlink/.. semantics) relative to the new file.
+                view[role] = str(Path(os.path.relpath(base, output_dir)) / path)
+    return result
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", required=True)
     parser.add_argument("--output", required=True, help="New JSON file; existing destinations are refused")
     parser.add_argument("--base-dir", help="Original manifest directory for relative image paths")
+    parser.add_argument("--prepare-manifest", action="store_true",
+                        help="Fill missing SHA-256 fields on explicit paired views, run the full CPU check "
+                             "and write a new v1 manifest instead of a report")
     args = parser.parse_args(argv)
     cancellation = threading.Event()
     input_cancellation = _StdinCancellation(cancellation)
@@ -122,10 +156,19 @@ def main(argv=None):
         def progress(value):
             sys.stderr.write(json.dumps(value, separators=(",", ":"), ensure_ascii=True) + "\n")
             sys.stderr.flush()
-        report = measure_image_quality(manifest, args.base_dir or Path(args.manifest).resolve().parent,
-                                       progress=progress, cancelled=input_cancellation.is_set)
-        contents = json.dumps(report, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
+        base = args.base_dir or Path(args.manifest).resolve().parent
+        if args.prepare_manifest:
+            output_dir = destination.resolve().parent
+            manifest = _prepare_manifest(manifest, base, output_dir, input_cancellation.is_set)
+            base = output_dir
+        # The ordinary evaluator checks all digests (including supplied ones), both declarations
+        # and the actual decoded snapshots before a prepared manifest can be published.
+        report = measure_image_quality(manifest, base, progress=progress, cancelled=input_cancellation.is_set)
+        result = manifest if args.prepare_manifest else report
+        contents = json.dumps(result, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
                               allow_nan=False) + "\n"
+        if args.prepare_manifest and len(contents) > MAX_REPORT_BYTES:
+            raise ValueError("Prepared manifest exceeds 16 MiB")
         if input_cancellation.is_set():
             raise InterruptedError("image_quality_measurement_cancelled")
         with destination.open("x", encoding="utf-8", newline="\n") as handle:

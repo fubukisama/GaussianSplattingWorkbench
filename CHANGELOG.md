@@ -22,6 +22,7 @@ separate claims.
 
 ## 2026-12-26
 
+- **Offline paired manifest (candidate on RC24 `82c7703e`)** Use [`--prepare-manifest`](docs/TRAINING_QUALITY.md#prepare-an-advanced-manifest-offline) to fill omitted hashes and check explicit camera records in a new JSON file. Existing hashes and defaults are preserved. Synthetic Linux CPU only. Windows, GPU and training unverified. Unreleased and uninstalled.
 - **RC24 candidate (RC23 `7b8c9a8b`, geometry `b33d4067`, image quality `e9340969`)** In Quality Comparison, check a saved geometry evaluation before rerunning it with relocated files. Review image pairs again after changing a folder. The scoring rules and original reports are preserved.
 - **Independent geometry rerun (candidate on `95e193f4`)** Open a saved report, reselect renamed or moved inputs by role and verify their full hashes before rerunning in a fresh folder. Reports missing the request or required hashes remain view-only. [Synthetic Linux Qt checks](docs/GEOMETRY_REPLAY_QA.zh-CN.md) only. Windows pending. Unreleased and uninstalled.
 - **Independent geometry evaluation (candidate based on RC19 `4703c9b1`)** New and reopened summaries show thresholds, units, directional RMSE, sampling details and input identifiers. Missing distances appear separately from finite distances above threshold. Basic summaries remain readable. Defaults and file formats are unchanged. [Synthetic Linux offscreen checks](docs/GEOMETRY_REPORT_QA.zh-CN.md) only. Windows pending. Unreleased and uninstalled.
