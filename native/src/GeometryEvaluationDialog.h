@@ -12,12 +12,17 @@
 #include <QFileInfo>
 #include <QFormLayout>
 #include <QHBoxLayout>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
+#include <QLocale>
 #include <QProcess>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QScrollBar>
+#include <QStringList>
 #include <QUuid>
 #include <QVBoxLayout>
 #ifdef Q_OS_WIN
@@ -34,7 +39,7 @@ public:
       : QDialog(parent), mScript(QDir(root).filePath(QStringLiteral("native/worker/geometry_evaluation.py"))) {
     setObjectName(QStringLiteral("geometryEvaluationDialog"));
     AppLanguage::bind(this, "windowTitle", AppLanguage::source("独立几何评价"));
-    resize(660, 400);
+    resize(760, 500);
     auto *layout = new QVBoxLayout(this);
     auto *inputs = new QVBoxLayout(mInputs);
     inputs->setContentsMargins(0, 0, 0, 0);
@@ -66,8 +71,12 @@ public:
     mStatus->setObjectName(QStringLiteral("geometryStatus"));
     mStatus->setTextFormat(Qt::PlainText);
     mStatus->setWordWrap(true);
-    mStatus->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    layout->addWidget(mStatus, 1);
+    mStatus->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+    mStatus->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
+    mSummaryArea->setFrameShape(QFrame::NoFrame);
+    mSummaryArea->setWidgetResizable(true);
+    mSummaryArea->setWidget(mStatus);
+    layout->addWidget(mSummaryArea, 1);
     mIndexNote->setObjectName(QStringLiteral("geometryIndexUsed"));
     mIndexNote->setWordWrap(true);
     AppLanguage::text(mIndexNote, AppLanguage::source("主结果中至少一个方向使用了 CPU BVH 三角面检索。"));
@@ -198,6 +207,7 @@ private:
     mOutput.clear();
     mError.clear();
     mDetail.clear();
+    mReport = {};
     mBusy = true;
     mMessage = AppLanguage::source("正在计算双向几何距离…");
     refresh();
@@ -207,6 +217,91 @@ private:
   void drain() {
     mOutput += mWorker->readAllStandardOutput().left(65536 - mOutput.size());
     mError += mWorker->readAllStandardError().left(4096 - mError.size());
+  }
+  // Only describe the main result stored in this report. The controls can point
+  // at a different request, and the original files need not be present.
+  static QString distanceDefinition(const QString &key) {
+    if (key == QStringLiteral("point_to_bounded_analytic_plane"))
+      return translated(AppLanguage::source("到有限平面片"));
+    if (key == QStringLiteral("point_to_triangle_surface_unsigned_float64") ||
+        key == QStringLiteral("point_to_triangle_surface_unsigned_float64_bvh_v1"))
+      return translated(AppLanguage::source("到三角面"));
+    if (key == QStringLiteral("nearest_point_euclidean_scipy") || key == QStringLiteral("nearest_point_euclidean_numpy"))
+      return translated(AppLanguage::source("到最近点"));
+    if (key == QStringLiteral("no_query_samples")) return translated(AppLanguage::source("无查询样本"));
+    if (key == QStringLiteral("empty_target")) return translated(AppLanguage::source("目标为空"));
+    return {};
+  }
+  static QString inputId(const QJsonObject &source) {
+    if (source.value(QStringLiteral("kind")) == QStringLiteral("bounded_analytic_plane"))
+      return translated(AppLanguage::source("有限解析平面"));
+    const auto hash = source.value(QStringLiteral("sha256")).toString().toLatin1();
+    if (hash.size() != 64 || QByteArray::fromHex(hash).toHex() != hash)
+      return translated(AppLanguage::source("未提供"));
+    return QStringLiteral("SHA-256 %1…").arg(QString::fromLatin1(hash.left(12)));
+  }
+  static QString reportDetails(const QJsonObject &report) {
+    const auto totals = report.value(QStringLiteral("completeness")).toObject();
+    const int covered = totals.value(QStringLiteral("covered_count")).toInt(-1);
+    const int count = totals.value(QStringLiteral("reference_sample_count")).toInt(-1);
+    const double threshold = totals.value(QStringLiteral("threshold")).toDouble(-1.);
+    const auto unit = totals.value(QStringLiteral("unit")).toString();
+    const auto sampling = report.value(QStringLiteral("sampling")).toObject();
+    const int requested = sampling.value(QStringLiteral("requested_count")).toInt(-1);
+    const qint64 seed = sampling.value(QStringLiteral("seed")).toInteger(-1);
+    const int outsideA = sampling.value(QStringLiteral("candidate_outside_roi")).toInt(-1);
+    const int outsideB = sampling.value(QStringLiteral("reference_outside_roi")).toInt(-1);
+    if (requested < 1 || requested > 1'000'000 || seed < 0 || seed > 0xffffffffLL ||
+        outsideA < 0 || outsideB < 0 || threshold <= 0 ||
+        totals.value(QStringLiteral("missing_count")).toInt(-1) != count - covered ||
+        unit != report.value(QStringLiteral("evaluation_frame")).toObject().value(QStringLiteral("unit")).toString() ||
+        (unit != QStringLiteral("m") && unit != QStringLiteral("cm") && unit != QStringLiteral("mm") &&
+         unit != QStringLiteral("unknown"))) return {};
+
+    const auto suffix = QLatin1Char(' ') + (unit == QStringLiteral("unknown") ?
+        translated(AppLanguage::source("（单位未知）")) : unit);
+    const auto forward = report.value(QStringLiteral("candidate_to_reference")).toObject();
+    const auto reverse = report.value(QStringLiteral("reference_to_candidate")).toObject();
+    const auto describe = [&](const QJsonObject &direction, const char *label, int outside) -> QString {
+      const auto method = distanceDefinition(direction.value(QStringLiteral("definition")).toString());
+      const auto stats = direction.value(QStringLiteral("statistics")).toObject();
+      const int samples = stats.value(QStringLiteral("sample_count")).toInt(-1);
+      const int finite = stats.value(QStringLiteral("finite_count")).toInt(-1);
+      const int missing = stats.value(QStringLiteral("missing_or_nonfinite_count")).toInt(-1);
+      const auto rmse = stats.value(QStringLiteral("rmse"));
+      if (method.isEmpty() || finite < 0 || finite > samples || samples > requested - outside ||
+          missing != samples - finite || (finite ? rmse.toDouble(-1.) < 0 : !rmse.isNull())) return {};
+      const auto error = finite ? QString::number(rmse.toDouble(), 'g', 10) + suffix : translated(AppLanguage::source("不可用"));
+      return translated(AppLanguage::source("%1 · %2 · RMSE %3 · 有效 %4 / %5 · 缺测 %6"))
+          .arg(translated(label), method, error).arg(finite).arg(samples).arg(missing);
+    };
+    const auto a = describe(forward, AppLanguage::source("候选 → 参考"), outsideA);
+    const auto b = describe(reverse, AppLanguage::source("参考 → 候选"), outsideB);
+    const auto stats = reverse.value(QStringLiteral("statistics")).toObject();
+    const int finite = stats.value(QStringLiteral("finite_count")).toInt(-1);
+    if (a.isEmpty() || b.isEmpty() || count != stats.value(QStringLiteral("sample_count")).toInt(-1) ||
+        covered > finite) return {};
+    auto samplingText = translated(AppLanguage::source("每侧请求 %1 · 随机种子 %2 · ROI 外（候选 / 参考）%3 / %4"))
+        .arg(requested).arg(seed).arg(outsideA).arg(outsideB);
+    const auto shape = sampling.value(QStringLiteral("reference_grid_shape"));
+    if (!shape.isNull() && !shape.isUndefined()) {
+      const auto grid = shape.toArray();
+      if (grid.size() != 2) return {};
+      const int u = grid.at(0).toInt(-1), v = grid.at(1).toInt(-1);
+      if (u <= 0 || v <= 0 || qint64(u) * v != requested) return {};
+      samplingText += QLatin1Char('\n') + translated(AppLanguage::source("参考网格 %1 × %2（单元中心）")).arg(u).arg(v);
+    }
+    // Uncovered includes finite distances above threshold AND missing distances.
+    return QStringList{
+        translated(AppLanguage::source("参考 → 候选的覆盖条件为距离 ≤ %1 · 超阈值 %2 · 缺测 %3"))
+            .arg(QString::number(threshold, 'g', QLocale::FloatingPointShortest) + suffix)
+            .arg(finite - covered).arg(count - finite),
+        a, b, samplingText,
+        translated(AppLanguage::source("候选 %1 · 参考 %2"))
+            .arg(inputId(report.value(QStringLiteral("candidate")).toObject()),
+                 inputId(report.value(QStringLiteral("reference")).toObject())),
+        translated(AppLanguage::source("仅显示主结果。参考来源由用户声明，未复核原件。"))
+    }.join(QLatin1Char('\n'));
   }
   void showReport(const QString &path, const QString &expectedStatus = {}) {
     mIndexNote->hide();
@@ -234,12 +329,13 @@ private:
             status == QStringLiteral("measured") ?
             AppLanguage::source("报告中的覆盖数 / 参考样本数。此摘要不判定质量是否合格。") :
             AppLanguage::source("请检查报告状态和样本数。缺失的距离不能视作零误差。");
-        return finish(message, counts + QLatin1Char('\n') + status);
+        return finish(message, counts + QStringLiteral(" · ") + status, report);
       }
     }
     finish(AppLanguage::source("无法显示报告摘要。请选择不超过 16 MiB 的几何评价报告。"));
   }
-  void finish(const char *message, const QString &detail = {}) {
+  void finish(const char *message, const QString &detail = {}, const QJsonObject &report = {}) {
+    mReport = report;
     mBusy = mCancelling = false;
     mMessage = message;
     mDetail = detail.left(1024);
@@ -251,10 +347,18 @@ private:
     mRead->setEnabled(!mBusy);
     mCancel->setEnabled(!mCancelling);
     mCancel->setText(translated(mBusy ? AppLanguage::source("取消评价") : AppLanguage::source("关闭")));
-    mStatus->setText(translated(mMessage) + (mDetail.isEmpty() ? QString() : QLatin1Char('\n') + mDetail));
+    QStringList lines{translated(mMessage)};
+    if (!mDetail.isEmpty()) lines.append(mDetail);
+    if (!mReport.isEmpty()) {
+      const auto details = reportDetails(mReport);
+      lines.append(details.isEmpty() ? translated(AppLanguage::source("详细统计缺失或不一致，仅显示原报告的覆盖计数和状态。")) : details);
+    }
+    mStatus->setText(lines.join(QLatin1Char('\n')));
+    mSummaryArea->verticalScrollBar()->setValue(0);
   }
 
   QString mScript, mDestination, mDetail;
+  QJsonObject mReport;
   QByteArray mOutput, mError;
   bool mBusy = false, mCancelling = false;
   static const char *readyMessage() {
@@ -264,6 +368,7 @@ private:
   QWidget *mInputs = new QWidget(this);
   QLineEdit *mRequest = new QLineEdit(mInputs), *mParent = new QLineEdit(mInputs), *mPath = new QLineEdit(this);
   QCheckBox *mBvh = new QCheckBox(mInputs);
+  QScrollArea *mSummaryArea = new QScrollArea(this);
   QLabel *mStatus = new QLabel(this), *mIndexNote = new QLabel(this);
   QPushButton *mRun = new QPushButton(this), *mRead = new QPushButton(this), *mCancel = new QPushButton(this);
   QProcess *mWorker = new QProcess(this);

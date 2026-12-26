@@ -20,6 +20,10 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-26
+
+- **Independent geometry evaluation (candidate based on RC19 `4703c9b1`)** New and reopened summaries show thresholds, units, directional RMSE, sampling details and input identifiers. Missing distances appear separately from finite distances above threshold. Basic summaries remain readable. Defaults and file formats are unchanged. [Synthetic Linux offscreen checks](docs/GEOMETRY_REPORT_QA.zh-CN.md) only. Windows pending. Unreleased and uninstalled.
+
 ## 2026-12-24
 
 - **Gaussian GLB provenance (independent candidate on RC15 `3d961d5b`)** Newly imported layers identify the PLY working copy, layer ID, original filename and available SHA-256. Keep the GLB separately. Older projects retain unknown origins. Saving in RC15 drops the annotations from the current scene. Verified with synthetic data on Linux offscreen Qt only. Unreleased and uninstalled.

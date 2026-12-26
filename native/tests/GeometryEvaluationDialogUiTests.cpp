@@ -166,6 +166,23 @@ int main(int argc, char **argv) {
   };
   const auto old = verify(start(false), 32, false);
   const auto original = digest(old);
+  const auto firstSummary = status->text();
+  const auto relaxed = root.filePath("relaxed.json");
+  save(relaxed, QByteArray(json).replace("\"coverage_threshold\":0.125", "\"coverage_threshold\":0.25"));
+  request->setText(relaxed);
+  const auto second = start(false);
+  wait();
+  const auto secondData = QJsonDocument::fromJson(read(QDir(second).filePath("report.json"))).object();
+  check(secondData["completeness"].toObject()["threshold"].toDouble() == .25 &&
+        secondData["completeness"].toObject()["covered_count"].toInt() == 32 &&
+        digest(QDir(second).filePath("distances.npz")) == digest(QFileInfo(old).dir().filePath("distances.npz")),
+        "only threshold changed, equal geometry, samples, distances and coverage");
+  std::fprintf(stderr, "Strict\n%s\nRelaxed\n%s\n", qPrintable(firstSummary), qPrintable(status->text()));
+  check(firstSummary != status->text() && firstSummary.contains("≤ 0.125 m") && status->text().contains("≤ 0.25 m") &&
+        status->text().contains("32 / 32") && status->text().contains("470219") &&
+        status->text().count("RMSE 0.125 m") == 2 && status->text().contains(initialGrid.left(12)),
+        "equal coverage still shows the actual threshold, seed, both errors and recorded input ID");
+  request->setText(config);
   const auto fresh = start(true);
   const auto command = worker->arguments();
   const auto chinese = dialog->windowTitle();
@@ -184,14 +201,89 @@ int main(int argc, char **argv) {
   check(report->text().isEmpty() && !indexNote->isVisible(), "editing inputs clears the previous summary path and search note");
   start(true);
   wait();
-  check(status->text().contains("measured_unknown_units") && status->text().contains(QString::fromUtf8("物理単位")),
+  check(status->text().contains("measured_unknown_units") && status->text().contains(QString::fromUtf8("物理単位")) &&
+        status->text().count("0.125 （単位不明）") == 3 && !status->text().contains("0.125 m"),
         "unknown units are explicit in the Japanese summary");
   request->setText(outside);
   start(false);
   wait();
   check(status->text().contains("no_reference_samples_in_roi") && status->text().contains("0 / 0") &&
-        status->text().contains(QString::fromUtf8("欠測")) && !indexNote->isVisible(),
+        status->text().contains(QString::fromUtf8("欠測")) && !indexNote->isVisible() &&
+        status->text().count("RMSE 利用できません") == 2 && status->text().contains("ROI 外（候補 / 参照）32 / 32"),
         "empty ROI remains missing, with no stale index note");
+  // Three strips frame an opening in a 4 m by 3 m facade. The separate
+  // reference is the entire plane, with one cell centre per square metre.
+  check(gsw::AppLanguage::apply("en_US", false), "switch to English before measuring the opening");
+  const auto wall = root.filePath("opening.ply"), opening = root.filePath("opening.json");
+  save(wall, "ply\nformat ascii 1.0\nelement vertex 12\nproperty double x\nproperty double y\nproperty double z\n"
+      "element face 6\nproperty list uchar int vertex_indices\nend_header\n"
+      "0 0 125\n1000 0 125\n1000 3000 125\n0 3000 125\n"
+      "3000 0 125\n4000 0 125\n4000 3000 125\n3000 3000 125\n"
+      "1000 2000 125\n3000 2000 125\n3000 3000 125\n1000 3000 125\n"
+      "3 0 1 2\n3 0 2 3\n3 4 5 6\n3 4 6 7\n3 8 9 10\n3 8 10 11\n");
+  const QByteArray openingJson = R"({
+    "schema":"gsw.geometry_evaluation_request/1","evaluation_frame":{"id":"survey","unit":"m"},
+    "candidate":{"path":"opening.ply","frame":"a","unit":"mm",
+      "to_evaluation":{"s":0.001,"R":[[1,0,0],[0,1,0],[0,0,1]],"t":[0,0,0],"input_frame":"a","output_frame":"survey"}},
+    "reference":{"kind":"plane_patch","origin":[0,0,0],"axis_u":[1,0,0],"axis_v":[0,1,0],
+      "range_u":[0,4],"range_v":[0,3],"frame":"b","unit":"m",
+      "to_evaluation":{"s":1,"R":[[1,0,0],[0,1,0],[0,0,1]],"t":[0,0,0],"input_frame":"b","output_frame":"survey"},
+      "provenance":{"role":"independent_reference","source":"complete analytic facade"}},
+    "sampling":{"count":12,"seed":4294967295,"reference_grid_shape":[4,3]},"coverage_threshold":0.125})";
+  save(opening, openingJson);
+  request->setText(opening);
+  const auto openingDir = start(false);
+  wait();
+  const auto openingText = status->text();
+  const auto wallHash = digest(wall), openingHash = digest(QDir(openingDir).filePath("report.json"));
+  std::fprintf(stderr, "Opening\n%s\n", qPrintable(openingText));
+  check(openingText.contains("8 / 12") && openingText.contains("Above threshold 4 · Missing 0") &&
+        openingText.contains("Candidate → Reference · Distance to bounded plane patch · RMSE 0.125 m") &&
+        openingText.contains("Reference → Candidate · Distance to triangle surface · RMSE 0.3145764348 m") &&
+        openingText.count("Finite 12 / 12") == 2 && openingText.contains("Seed 4294967295") &&
+        openingText.contains("4 × 3") && openingText.contains(wallHash.left(12)),
+        "opening shows both finite RMSEs in evaluation units, grid, full seed and finite uncovered samples");
+  const auto empty = root.filePath("empty.json");
+  save(root.filePath("empty.ply"), "ply\nformat ascii 1.0\nelement vertex 0\nproperty double x\n"
+      "property double y\nproperty double z\nend_header\n");
+  save(empty, QByteArray(openingJson).replace("opening.ply", "empty.ply"));
+  request->setText(empty);
+  check(!status->text().contains("RMSE") && !status->text().contains(wallHash.left(12)),
+        "changing request clears all prior measurement details");
+  start(false);
+  wait();
+  check(status->text().contains("no_reconstruction") && status->text().contains("0 / 12") &&
+        status->text().contains("Above threshold 0 · Missing 12") && status->text().count("RMSE Unavailable") == 2,
+        "empty candidate has missing distances, no finite outliers and no invented zero RMSE");
+  // Fitting the three anchors removes their 1 cm offset only in the optional
+  // diagnostic. Neither a differing point count nor the fit changes the main result.
+  const auto points = root.filePath("points.json");
+  const auto sourcePoints = root.filePath("points.ply"), controlPoints = root.filePath("control.ply");
+  const QByteArray header("ply\nformat ascii 1.0\nelement vertex N\nproperty double x\n"
+                          "property double y\nproperty double z\nend_header\n");
+  save(sourcePoints, QByteArray(header).replace("N", "3") + "0 0 10\n1000 0 10\n0 1000 10\n");
+  save(controlPoints, QByteArray(header).replace("N", "4") + "0 0 0\n100 0 0\n0 100 0\n100 100 0\n");
+  save(points, R"({
+    "schema":"gsw.geometry_evaluation_request/1","evaluation_frame":{"id":"survey","unit":"cm"},
+    "candidate":{"path":"points.ply","frame":"a","unit":"mm",
+      "to_evaluation":{"s":0.1,"R":[[1,0,0],[0,1,0],[0,0,1]],"t":[0,0,0],"input_frame":"a","output_frame":"survey"}},
+    "reference":{"path":"control.ply","frame":"b","unit":"cm",
+      "to_evaluation":{"s":1,"R":[[1,0,0],[0,1,0],[0,0,1]],"t":[0,0,0],"input_frame":"b","output_frame":"survey"},
+      "provenance":{"role":"independent_reference","source":"independent square control points"}},
+    "sampling":{"count":12,"seed":0},"coverage_threshold":1,
+    "diagnostic_registration":{"kind":"rigid","candidate_indices":[0,1,2],"reference_indices":[0,1,2],
+      "region":{"min":[0,0,0],"max":[100,100,1],"frame":"survey","unit":"cm"}}})");
+  request->setText(points);
+  const auto pointsDir = start(false);
+  wait();
+  const auto after = QJsonDocument::fromJson(read(QDir(pointsDir).filePath("report.json"))).object()
+      ["diagnostic_registration"].toObject()["after"].toObject();
+  check(after["candidate_to_reference"].toObject()["statistics"].toObject()["rmse"].toDouble(1.) < 1.e-10 &&
+        status->text().contains("3 / 4") && status->text().contains("Requested per side 12 · Seed 0") &&
+        status->text().contains("Nearest-point distance · RMSE 1 cm · Finite 3 / 3") &&
+        status->text().contains("Finite 4 / 4") && status->text().contains("Candidate SHA-256 " + digest(sourcePoints).left(12)) &&
+        status->text().contains("Reference SHA-256 " + digest(controlPoints).left(12)),
+        "point counts, both input roles and original centimetre error survive a separate diagnostic fit");
   request->setText(bad);
   const auto invalid = start(true);
   wait();
@@ -219,27 +311,45 @@ int main(int argc, char **argv) {
   dialog = open();
   check(dialog && !dialog->findChild<QCheckBox *>("geometryMeshBvh")->isChecked(),
         "reopen resets optional mode");
-  QTimer::singleShot(100, dialog, [old] {
-    auto *picker = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
-    check(picker, "native Qt report picker");
-    auto *edit = picker->findChild<QLineEdit *>("fileNameEdit");
-    check(edit, "Qt report picker filename field");
-    edit->setFocus();
-    edit->setText(old);
-    QTimer::singleShot(250, picker, [picker] { QMetaObject::invokeMethod(picker, "accept"); });
-    QTimer::singleShot(5000, picker, [picker] { picker->reject(); });
-  });
-  dialog->findChild<QPushButton *>("geometryReadReport")->click();
+  const auto readSaved = [&](const QString &path) {
+    QTimer::singleShot(100, dialog, [path] {
+      auto *picker = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
+      check(picker, "native Qt report picker");
+      auto *edit = picker->findChild<QLineEdit *>("fileNameEdit");
+      check(edit, "Qt report picker filename field");
+      edit->setFocus();
+      edit->setText(path);
+      QTimer::singleShot(250, picker, [picker] { QMetaObject::invokeMethod(picker, "accept"); });
+      QTimer::singleShot(5000, picker, [picker] { picker->reject(); });
+    });
+    dialog->findChild<QPushButton *>("geometryReadReport")->click();
+    return dialog->findChild<QLabel *>("geometryStatus")->text();
+  };
+  const auto moved = QDir(out).filePath("moved"), movedReport = QDir(moved).filePath("report.json");
+  check(QDir().rename(openingDir, moved) && QFile::rename(wall, root.filePath("moved.ply")) &&
+        digest(movedReport) == openingHash && digest(root.filePath("moved.ply")) == wallHash,
+        "move saved output and original mesh without changing either");
+  dialog->findChild<QLineEdit *>("geometryRequest")->setText(config);
+  check(readSaved(movedReport) == openingText && dialog->findChild<QProcess *>()->arguments().isEmpty(),
+        "moved report uses recorded facts despite stale original path and different current request");
+  const auto partial = root.filePath("partial.json");
+  auto partialData = QJsonDocument::fromJson(read(movedReport)).object();
+  partialData.remove("sampling");
+  save(partial, QJsonDocument(partialData).toJson());
+  const auto fallback = readSaved(partial);
+  check(fallback.contains("8 / 12") && fallback.contains("missing or inconsistent") && !fallback.contains("RMSE"),
+        "incomplete v1 report retains basic counts without stale details");
+  readSaved(old);
   check(dialog->findChild<QLabel *>("geometryStatus")->text().contains("32 / 32") &&
         dialog->findChild<QProcess *>()->arguments().isEmpty(), "saved original report reopened without evaluation");
   check(gsw::AppLanguage::apply("zh_CN", false) && dialog->windowTitle() == chinese &&
-        dialog->findChild<QLabel *>("geometryStatus")->text().contains("32 / 32"), "Chinese summary refreshed");
+        dialog->findChild<QLabel *>("geometryStatus")->text() == firstSummary, "all original facts retranslated in place");
   dialog->close();
   check(digest(old) == original && read(config) == json && digest(ply) == initialGrid &&
         read(sentinel) == "project sentinel" && comparison.contract() == contract &&
         comparison.findChild<QLineEdit *>("qualityBaselinePath")->text() == baseline &&
         comparison.findChild<QLineEdit *>("qualityCandidatePath")->text() == candidate &&
-        comparison.comparisonReport() == previous && read(baseline) == quality && QDir(out).entryList(QDir::Dirs | QDir::NoDotAndDotDot).size() == 5,
+        comparison.comparisonReport() == previous && read(baseline) == quality && QDir(out).entryList(QDir::Dirs | QDir::NoDotAndDotDot).size() == 9,
         "inputs, previous result, project sentinel and comparison contract unchanged");
   gsw::QualityComparisonDialog broken(root.filePath("missing-python"), args[2], root.path(), env);
   broken.show();
