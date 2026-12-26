@@ -17,8 +17,13 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 以后新增、修改或修复面向用户的功能，必须在同一变更中同步更新三语日志，写明影响能力、
 限制及验证或交付状态。“已实现、已验证、已发布、已安装”分别记录，不相互替代。
 
+## 2026-12-27
+
+- **[RC29 源码候选](docs/validation/rc29-2026-12-27.zh-CN.md)** 选择单文件工程快照时，若工作 PLY 缺失，窗口会提示放回原件并重新选择。若有模型从未打包，则优先提示打开包含该模型的已存工程。恢复时仍核对已记录的 SHA-256 摘要。工程格式未变，未发布安装包。 基于 [RC28](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/aba4ad1540495ed7a01639a99a4bb69d1b725729) 和 [e1a31478](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/e1a31478222f0d39a6a44b535f06f96628ba2188)，已用 Linux 合成工程验证。
+
 ## 2026-12-26
 
+- **[RC28 历史选择提示候选](docs/validation/rc28-history-status-2026-12-26.zh-CN.md)** 选择单文件工程快照时，若工作 PLY 可能缺失，窗口会提示放回原文件并重新选择。恢复校验保持不变。已用 Linux 合成工程验证。
 - **[RC28 源码候选](docs/validation/rc28-2026-12-26.zh-CN.md)** 拒绝恢复含未打包模型占位标记的旧快照，保留当前编辑。新增旋转中心提示和默认关闭的深度诊断。导航与测量算法不变。仅在 Linux 使用合成数据验证，未发布或安装。
 - **[历史恢复候选](docs/validation/rc27-temporary-history-2026-12-26.zh-CN.md)** 基于 RC27 `dae3f3ac`。历史模型未打包时明确提示无法恢复，并保留当前编辑，兼容无摘要旧快照。需要保留替换层时，请先另存包含该层的工程。工程格式、性能设置和打包范围不变。仅验证 Linux 合成工程，未发布或安装。
 - **[旋转中心提示](docs/validation/navigation-pick-2026-12-26.zh-CN.md)** 轨迹球提示区分导航与测量，未命中时提示近处表面消失可先后退。可选日志显示相邻深度读数的敏感性。远处偏移仍存在，拾取、裁剪、单位和测量算法不变。仅在 Linux Qt 以合成数据验证，未发布或安装。

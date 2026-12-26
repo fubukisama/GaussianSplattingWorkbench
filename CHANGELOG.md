@@ -20,8 +20,13 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-27
+
+- **[RC29 source candidate](docs/validation/rc29-2026-12-27.zh-CN.md)** Selecting a snapshot in a single-file project warns if a working PLY is missing. Put the original back and reselect to check again. If a model was never packaged, the message directs you to a project that contains it. Restore still checks recorded SHA-256 digests. No package format change or installer release. Built from [RC28](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/aba4ad1540495ed7a01639a99a4bb69d1b725729) and [e1a31478](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/e1a31478222f0d39a6a44b535f06f96628ba2188). Tested on Linux with synthetic projects.
+
 ## 2026-12-26
 
+- **[RC28 history selection candidate](docs/validation/rc28-history-status-2026-12-26.zh-CN.md)** Selecting a packaged project snapshot warns when a working PLY appears to be missing. Put the original back and reselect to refresh. Restore checks remain unchanged. Tested on Linux with a synthetic project.
 - **[RC28 source candidate](docs/validation/rc28-2026-12-26.zh-CN.md)** Protects current edits when a model in an older snapshot was never packaged. Adds orbit center guidance and optional depth diagnostics, disabled by default. Navigation and measurement remain unchanged. Linux synthetic checks only. No release or installation.
 - **[History restore candidate](docs/validation/rc27-temporary-history-2026-12-26.zh-CN.md)** Based on RC27 `dae3f3ac`. A snapshot whose model was never packaged now explains why restore is unavailable and preserves current edits, including for older records without digests. Save the replacement layer in a project before switching back. No change to the project format, performance settings or file collection. Tested on Linux with synthetic projects. No release or installation.
 - **[Orbit center guidance](docs/validation/navigation-pick-2026-12-26.zh-CN.md)** Trackball help distinguishes navigation from measurement. A miss suggests backing away if a nearby surface disappears. Optional logging shows sensitivity to adjacent depth readbacks. The observed distant pivot offset remains. Picking, clipping, units and measurement are unchanged. Synthetic Linux Qt checks only. No release or installation.

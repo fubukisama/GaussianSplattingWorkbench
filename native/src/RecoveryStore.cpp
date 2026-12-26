@@ -343,8 +343,9 @@ bool verify(const QJsonObject &state, const QString &root, QString *error) {
   return !state.contains(key) || process(state, root, nullptr, error);
 }
 
-QString notice(const QJsonObject &state) {
+QString notice(const QJsonObject &state, bool *unpackagedModel) {
   const auto unavailable = unavailableModelNotice(state);
+  if (unpackagedModel) *unpackagedModel = !unavailable.isEmpty();
   if (!unavailable.isEmpty()) return unavailable;
   if (state.contains(key))
     return QCoreApplication::translate("Workbench", "恢复前将核对所选快照的工作 PLY 摘要。");

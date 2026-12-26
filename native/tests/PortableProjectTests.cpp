@@ -26,6 +26,64 @@ const QByteArray ply="ply\nformat ascii 1.0\ncomment TextureFile detail.png\nele
 class PackageObservation : public QObject {
   Q_OBJECT
 private slots:
+  void historySelectionChecksOnlyLocalPlyPresence() {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath("model/layer.ply");
+    const QString root = dir.path();
+    QJsonObject state{{"rootPath",root},{"scenePath","model/layer.ply"}};
+    const auto notice = [&] { return gsw::portable::snapshotSelectionNotice(state, root); };
+    const auto legacy = gsw::snapshotPly::notice(state);
+    QVERIFY(!legacy.isEmpty());
+    QVERIFY(notice() != legacy && notice().contains(legacy));
+    QVERIFY(put(path, ply));
+    QCOMPARE(notice(), legacy);
+    QString error;
+    const QJsonObject asset{{"bytes", ply.size()}, {"sha256", hash(ply)},
+                            {"index", -1}, {"layerId", ""}};
+    state[gsw::snapshotPly::key] = QJsonObject{{"version", 1}, {"assets", QJsonArray{asset}}};
+    const auto pending = notice();
+    QCOMPARE(pending, gsw::snapshotPly::notice(state));
+    QVERIFY(QFile::rename(path, path + ".held"));
+    QVERIFY(notice() != pending);
+    QVERIFY(!gsw::snapshotPly::verify(state, root, &error));
+    QVERIFY(put(path, QByteArray(ply).replace("1 2 3", "1 2 4")));
+    QCOMPARE(notice(), pending);
+    QVERIFY(!gsw::snapshotPly::verify(state, root, &error));
+    QVERIFY(QFile::remove(path) && QFile::rename(path + ".held", path));
+    QCOMPARE(notice(), pending);
+    QVERIFY(gsw::snapshotPly::verify(state, root, &error));
+    state.remove(gsw::snapshotPly::key);
+    for (const auto &external : {dir.filePath("missing.ply"), QString("../missing.ply")}) {
+      state["scenePath"] = external;
+      QCOMPARE(notice(), legacy);
+    }
+    state["scenePath"] = "missing.ply";
+    state["rootPath"] = "different";
+    QCOMPARE(notice(), legacy);
+    state["rootPath"] = root;
+    state["sceneCollection"] = QJsonObject{{"objects", QJsonArray{
+      QJsonObject{{"path","model/layer.ply"}}, QJsonObject{{"path","inactive.ply"}}}}};
+    QVERIFY(notice() != legacy && notice().contains(legacy));
+  }
+
+  void unpackagedLayerTakesPriorityOverMissingWorkingPly() {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const auto marker = QStringLiteral("unavailable-history/0123456789abcdef01234567");
+    const QJsonArray layers{QJsonObject{{"path", "missing.ply"}}, QJsonObject{{"path", marker}}};
+    const QJsonObject state{{"rootPath", dir.path()}, {"scenePath", "missing.ply"},
+                            {"sceneCollection", QJsonObject{{"objects", layers}}}};
+    const auto blocked = gsw::snapshotPly::notice(QJsonObject{{"scenePath", marker}});
+    QVERIFY(!blocked.isEmpty());
+    QCOMPARE(gsw::portable::snapshotSelectionNotice(state, dir.path()), blocked);
+    QVERIFY(put(dir.filePath("missing.ply"), ply));
+    QCOMPARE(gsw::portable::snapshotSelectionNotice(state, dir.path()), blocked);
+    QString error;
+    QVERIFY(!gsw::snapshotPly::verify(state, dir.path(), &error));
+    QCOMPARE(error, blocked);
+  }
+
   void unavailableHistoryModelPreservesEdits() {
     QTemporaryDir t;
     QVERIFY(t.isValid());

@@ -2635,7 +2635,10 @@ void MainWindow::showSnapshotHistory() {
     if (selected.size() == 1) {
       const int index = selected.first().data(Qt::UserRole).toInt();
       const auto json = mRecoveryStore->projectSnapshotJson(snapshots.at(index));
-      text = snapshotPly::notice(QJsonDocument::fromJson(json).object());
+      const auto state = QJsonDocument::fromJson(json).object();
+      text = mWorkspace.packageSession()
+          ? portable::snapshotSelectionNotice(state, mWorkspace.packageSession()->rootPath)
+          : snapshotPly::notice(state);
     }
     identity->setText(text);
   };
