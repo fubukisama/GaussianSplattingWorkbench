@@ -1,0 +1,87 @@
+{
+  "schema": "gsw.rc28.receipt/1",
+  "role": "product",
+  "commit": "aba4ad1540495ed7a01639a99a4bb69d1b725729",
+  "tree": "f8c3c37128699f84707cd5cddea4a23d908e151e",
+  "cleanWorktree": null,
+  "machines": {
+    "A": {
+      "execution": "not_run",
+      "machineTag": null,
+      "platform": null,
+      "gpuKind": "unknown",
+      "renderer": null,
+      "driver": null,
+      "gpuEvidenceSha256": null,
+      "executableSha256": null,
+      "proofSha256": null,
+      "checks": {
+        "unpackaged_rejected": "not_run",
+        "unsaved_layers_kept": "not_run",
+        "active_dirty_kept": "not_run",
+        "equal_length_rejected": "not_run",
+        "valid_restore_reopen": "not_run",
+        "las_cancel_no_partial": "not_run",
+        "las_error_no_dialog": "not_run",
+        "las_retry": "not_run",
+        "navigation_hit_miss": "not_run",
+        "diagnostic_default_off": "not_run",
+        "depth_difference_recorded": "not_run",
+        "ctrl_e_keyboard_export": "not_run"
+      },
+      "photos": [
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run"
+      ]
+    },
+    "B": {
+      "execution": "not_run",
+      "machineTag": null,
+      "platform": null,
+      "gpuKind": "unknown",
+      "renderer": null,
+      "driver": null,
+      "gpuEvidenceSha256": null,
+      "executableSha256": null,
+      "proofSha256": null,
+      "checks": {
+        "unpackaged_rejected": "not_run",
+        "unsaved_layers_kept": "not_run",
+        "active_dirty_kept": "not_run",
+        "equal_length_rejected": "not_run",
+        "valid_restore_reopen": "not_run",
+        "las_cancel_no_partial": "not_run",
+        "las_error_no_dialog": "not_run",
+        "las_retry": "not_run",
+        "navigation_hit_miss": "not_run",
+        "diagnostic_default_off": "not_run",
+        "depth_difference_recorded": "not_run",
+        "ctrl_e_keyboard_export": "not_run"
+      },
+      "photos": [
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run"
+      ]
+    }
+  }
+}
