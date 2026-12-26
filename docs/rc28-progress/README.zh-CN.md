@@ -63,3 +63,5 @@ python3 -IBS docs/rc28-progress/test_index.py -v
 ```
 
 校验器检查 15 条记录的身份与祖先关系，Windows 计划沿用已固定的 RC26 分叉记录。它不联网、不运行产品，也不证明真实验收通过。
+
+- [RC28 Windows 双机回执核对工具](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/3c6a9a8793e412da0b01abb166c23485063155e5/docs/RC28_RECEIPT.zh-CN.md) 只读指定回执，产品和测试版分别核对，缺测保留未知。尚未在 Windows 验收，不授权安装。
