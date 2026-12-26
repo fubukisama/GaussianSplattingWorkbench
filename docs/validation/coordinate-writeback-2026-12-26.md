@@ -83,3 +83,56 @@ residuals as well as unit agreement. Even the first row retains about
 layer and hardware checks before considering a change. No clip, scale,
 geometry or product defaults changed. Windows, hardware GPUs, real survey
 accuracy and other camera configurations remain unverified.
+
+## Conditional depth spacing · offline follow-up
+
+Use `python3 -IB scripts/audit_pick_writeback.py --spacing` for the two
+saved picks. Running without arguments preserves the original JSON.
+Run `python3 -IB scripts/test_pick_depth_spacing.py -v` for six offline tests.
+For a separate example with known projection, units and encoding, run
+
+```sh
+python3 -IB scripts/audit_pick_writeback.py --spacing --projection perspective --encoding unorm24 --unit m --near 0.01 --far 500 --distance 100
+```
+
+Use either axial distance from the eye or normalized `--depth` in [0,1].
+Give all lengths in the same unit (m, cm or mm). The tool reports
+intervals in mm. It supports standard forward perspective or orthographic
+depth with positive finite clip distances. Missing or unsupported projection,
+units and precision return `unknown` for a custom case. A missing neighbor
+at an endpoint is `null`. Do not apply this to reversed or logarithmic
+depth, infinite far planes or a nonstandard depth range.
+
+For near N, far F and window depth d, inversion yields axial distance
+NF / ((1 − d)F + dN) in perspective and N + d(F − N) in orthographic
+projection. The saved P gives effective N = q / (p − 1), F = q / (p + 1).
+These are derived from rounded coefficients. The script selects the nearest
+representable depth with ties to even and inverts its two immediate
+neighbors separately. Integer normalized depths have spacing 1 / (2ᵇ − 1)
+for b = 16, 24 or 32. Binary32 uses adjacent ordered nonnegative float
+bit patterns, including unequal steps at powers of two. Rational differences
+avoid cancellation at the near plane.
+
+| Saved case and grid | Toward eye (mm) | Away from eye (mm) |
+| --- | ---: | ---: |
+| m, UNORM24 | 59.550502 | 59.621522 |
+| cm, UNORM24 | 59.550506 | 59.621527 |
+| m, binary32 | 59.550504 | 59.621525 |
+| cm, binary32 | 59.550509 | 59.621529 |
+
+The recorded replay had a 24-bit unsigned normalized attachment. Its
+raw integer code was unavailable, so the table models the nearest UNORM24
+code to the observed GL_FLOAT value. The binary32 rows describe readback
+spacing independently. Do not add the two spacings or treat them as an
+error bound. The 48.817698 mm Qt difference compares two matrices. Each
+row above holds one matrix fixed. Neither result establishes physical
+accuracy. In the separate fixed 0.01–500 m example, moving from 100 m
+to 10 m changes the outward step from about 59.654 mm to 0.596 mm.
+The application may also change its clip distances as framing changes.
+
+For navigation, frame the relevant region and inspect nearby visible
+surfaces from more than one view. For survey or research measurements,
+keep independent coordinate and scale records, a known reference and
+residuals. Do not use the orbit center as a measured control point. This
+follow-up runs only on saved synthetic numbers. No application settings
+were changed, and no hardware GPU or Windows tests were added.
