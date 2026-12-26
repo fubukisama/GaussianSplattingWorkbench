@@ -26,6 +26,10 @@ int main(int argc,char **argv){
   const QString input=fixture.filePath(QStringLiteral("input.ply"));
   const QByteArray original="ply\nformat ascii 1.0\ncomment units mm\ncomment crs EPSG:32654\nelement vertex 4\nproperty double x\nproperty double y\nproperty double z\nend_header\n0 0 0\n2 0 0\n0 1 0\n0 0 1\n";
   if(!check(write(input,original),"write a generated model with an explicit input-unit comment"))return 2;
+  const auto objectInfo = fixture.filePath(QStringLiteral("object-info.ply"));
+  const QByteArray cmPoints = "ply\nformat ascii 1.0\nobj_info units cm\nelement vertex 4\n"
+      "property double x\nproperty double y\nproperty double z\nend_header\n0 0 0\n100 0 0\n0 200 0\n0 0 300\n";
+  if (!check(write(objectInfo, cmPoints), "write a second layer declaring centimetres only in obj_info")) return 2;
   QProcess helper;
 #ifdef Q_OS_WIN
   helper.setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments *args){args->flags|=CREATE_NO_WINDOW;args->startupInfo->dwFlags|=STARTF_USESHOWWINDOW;args->startupInfo->wShowWindow=SW_HIDE;});
@@ -41,8 +45,14 @@ int main(int argc,char **argv){
       "o=create_scaled_model_version(sys.argv[2],r,sys.argv[3],e['data_identity']);"
       "cp=[{'id':'cp-'+str(i),'kind':'control','role':'fit','reference_id':'survey-'+str(i),'reference_unit':'m','source_xyz':p,'reference_xyz':[10-2*p[1],20+2*p[0],30+2*p[2]]} for i,p in enumerate(([0,0,0],[1,0,0],[0,1,0],[0,0,1]))];"
       "rr=dict(r,mode='sim3',constraints=cp);rot=create_scaled_model_version(sys.argv[2],rr,sys.argv[3]+'-rotated',e['data_identity']);"
-      "print(json.dumps({'modelPath':o['modelPath'],'rotatedModelPath':rot['modelPath']}))");
-  helper.setProgram(QString::fromLocal8Bit(argv[2]));helper.setArguments({QStringLiteral("-B"),QStringLiteral("-c"),script,QString::fromLocal8Bit(argv[1]),input,fixture.filePath(QStringLiteral("version"))});
+      "cm=inspect_model_scale_input(sys.argv[4]);"
+      "from native.backend.scale_constraints import solve_scale_constraints;"
+      "points=([0,0,0],[100,0,0],[0,200,0],[0,0,300]);"
+      "rows=[dict(row,source_xyz=p,reference_xyz=[10-.02*p[1],20+.02*p[0],30+.02*p[2]]) for row,p in zip(cp,points)];"
+      "cm_request=dict(rr,input_data_identity=cm['data_identity'],constraints=rows);"
+      "print(json.dumps({'modelPath':o['modelPath'],'rotatedModelPath':rot['modelPath'],"
+      "'cm':cm,'controls':solve_scale_constraints(cm,cm_request)}))");
+  helper.setProgram(QString::fromLocal8Bit(argv[2]));helper.setArguments({QStringLiteral("-B"),QStringLiteral("-c"),script,QString::fromLocal8Bit(argv[1]),input,fixture.filePath(QStringLiteral("version")),objectInfo});
   auto environment=QProcessEnvironment::systemEnvironment();environment.insert(QStringLiteral("PYTHONUTF8"),QStringLiteral("1"));environment.insert(QStringLiteral("PYTHONDONTWRITEBYTECODE"),QStringLiteral("1"));environment.insert(QStringLiteral("TEMP"),fixture.path());environment.insert(QStringLiteral("TMP"),fixture.path());helper.setProcessEnvironment(environment);helper.start();
   if(!check(helper.waitForFinished(30000)&&helper.exitCode()==0,"actual shared Python backend produces a scale version without GUI/GPU")){std::fprintf(stderr,"%s\n",helper.readAllStandardError().constData());return 2;}
   const auto helperOutput=QJsonDocument::fromJson(helper.readAllStandardOutput()).object();
@@ -67,6 +77,29 @@ int main(int argc,char **argv){
   check(!gsw::scale_observations::modelContext(inspection,snapshot).contains("source_unit"),"conflicting header units stay unknown");
   inspection.insert("header",QJsonObject{{"comments",QJsonArray{"coordinate_unit: centimetres"}}});
   check(gsw::scale_observations::modelContext(inspection,snapshot).value("meters_per_unit")==.01,"explicit header unit is independent of the viewport");
+  const auto cm = helperOutput.value("cm").toObject();
+  // RC19 identity for these exact bytes. Existing control-point requests must still load.
+  check(cm.value("data_identity") == QStringLiteral("e8f03f948da125d4cef8bbdcd382df75fa170b992cde6cd5a8c5e30909252050"),
+      "obj_info inspection keeps the original model identity");
+  auto layer = cm.value("model").toObject();
+  const auto context = gsw::scale_observations::modelContext(layer, snapshot);
+  check(context.value("source_unit") == "cm" && context.value("meters_per_unit") == .01 &&
+        context.value("status") == "ply_header_declared" && context.value("layer_id") == "L1",
+      "obj_info supplies the source unit independently of an unrelated metre snapshot");
+  const auto controls = helperOutput.value("controls").toObject();
+  const auto table = gsw::scale_observations::csv(controls, "model", context, {});
+  check(qFuzzyCompare(controls.value("source_to_metric").toObject().value("s").toDouble(), .02) &&
+        table.count("\"source\",\"cm\",\"ply_header_declared\",0.01,\"sim3\",") == 4,
+      "all control rows report the input length unit separately from the fitted scale");
+  auto header = layer.value("header").toObject();
+  header.insert("comments", QJsonArray{"unit: centimetres"});
+  layer.insert("header", header);
+  check(gsw::scale_observations::modelContext(layer, snapshot).value("meters_per_unit") == .01,
+      "matching comment and obj_info declarations agree");
+  header.insert("comments", QJsonArray{"unit: m"});
+  layer.insert("header", header);
+  check(!gsw::scale_observations::modelContext(layer, snapshot).contains("meters_per_unit"),
+      "conflicting comment and obj_info declarations leave the ratio unknown");
   const auto crs=gsw::parsePlyCoordinateMetadata({QStringLiteral("units m"),QStringLiteral("crs EPSG:32654")},output,true);
   check(crs.coordinateReferenceSystem.isEmpty()&&crs.provenance.value(QStringLiteral("ignored_output_crs"))==QStringLiteral("EPSG:32654"),"a source CRS copied into an output header cannot declare the fitted local reference frame");
   check(crs.provenance.value(QStringLiteral("input_declared_crs"))==QStringLiteral("EPSG:32654"),"the actual backend retains original CRS only as input provenance");

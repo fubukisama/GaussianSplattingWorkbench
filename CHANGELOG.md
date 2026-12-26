@@ -20,6 +20,10 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-26
+
+- **Scale observations CSV (RC19 `4703c9b1` follow-up)** For PLY files without a scale sidecar, the CSV now reads standalone unit declarations from both `obj_info` and `comment`. Conflicting declarations leave the unit unknown and the conversion factor blank. Existing control-point requests, fitted scales and project formats are unchanged. Tested on synthetic data with Qt offscreen on Linux. Windows verification is pending. No release or installation.
+
 ## 2026-12-24
 
 - **Gaussian GLB provenance (independent candidate on RC15 `3d961d5b`)** Newly imported layers identify the PLY working copy, layer ID, original filename and available SHA-256. Keep the GLB separately. Older projects retain unknown origins. Saving in RC15 drops the annotations from the current scene. Verified with synthetic data on Linux offscreen Qt only. Unreleased and uninstalled.

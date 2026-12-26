@@ -123,7 +123,13 @@ def _hash(path, cancelled=None, progress=None, stage="hash_model"):
     return digest.hexdigest()
 
 
+# Only forward standalone unit declarations. Keep obj_info out of the indexed
+# comment list used to rebind textures and out of the existing identity layout.
+_OBJECT_UNIT = re.compile(r"(?:coordinate[_ ]?unit|units?)(?:\s*[:=]\s*|\s+)[a-z]+", re.IGNORECASE)
+
+
 def _header(path, cancelled=None):
+    object_units = []
     comments, elements, current, size = [], [], None, 0
     format_name = None
     try:
@@ -150,7 +156,9 @@ def _header(path, cancelled=None):
                 elif parts[0] == "comment":
                     comments.append(line[len("comment"):].strip())
                 elif parts[0] == "obj_info":
-                    continue
+                    declaration = line[len("obj_info"):].strip()
+                    if _OBJECT_UNIT.fullmatch(declaration):
+                        object_units.append(declaration)
                 elif parts[0] == "element":
                     if len(parts) != 3 or not parts[2].isdigit() or any(item["name"] == parts[1] for item in elements):
                         _fail("model_scale_invalid_ply", "element")
@@ -186,7 +194,7 @@ def _header(path, cancelled=None):
             "vertex_count": vertices["count"],
             "face_count": next((item["count"] for item in elements if item["name"] == "face"), 0),
             "gaussian_dimensions": len(scales) if gaussian else 0,
-            "has_directional_sh": any(name.startswith("f_rest_") for name in scalar_names)}
+            "has_directional_sh": any(name.startswith("f_rest_") for name in scalar_names)}, object_units
 
 
 def _textures(path, header, cancelled=None, progress=None):
@@ -237,7 +245,7 @@ def inspect_model_scale_input(model, expected_identity=None, cancelled=None, pro
     model = _source_file(model)
     if model.suffix.lower() != ".ply":
         _fail("model_scale_unsupported_format", model.suffix)
-    header = _header(model, cancelled)
+    header, object_units = _header(model, cancelled)
     digest = _hash(model, cancelled, progress)
     textures = _textures(model, header, cancelled, progress)
     sidecar, _ = _associated_sidecar(model, digest, cancelled, progress)
@@ -248,13 +256,16 @@ def inspect_model_scale_input(model, expected_identity=None, cancelled=None, pro
     if expected_identity is not None and expected_identity != identity:
         _fail("model_scale_input_identity_mismatch")
     # The source may have changed between parsing the header and hashing it.
-    if _hash(model, cancelled, None) != digest or _header(model, cancelled) != header:
+    if _hash(model, cancelled, None) != digest or _header(model, cancelled) != (header, object_units):
         _fail("model_scale_source_changed")
     result = dict(semantic, data_identity=identity, views=[])
     result["model"] = dict(semantic["model"], path=str(model), file_name=model.name,
                            vertex_count=header["vertex_count"], face_count=header["face_count"],
                            gaussian_dimensions=header["gaussian_dimensions"],
                            has_directional_sh=header["has_directional_sh"])
+    # The PLY digest already binds these bytes. Preserve existing request IDs.
+    if object_units and sidecar is None:
+        result["model"]["obj_info_units"] = object_units
     return result
 
 

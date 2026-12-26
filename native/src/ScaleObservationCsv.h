@@ -28,13 +28,16 @@ inline QJsonObject modelContext(const QJsonObject &model, const QJsonObject &sna
   SceneCoordinateInfo info;
   static const QRegularExpression declaration(
       QStringLiteral(R"(^(?:coordinate[_ ]?unit|units?)\s*[:=]?\s*[a-z]+$)"), QRegularExpression::CaseInsensitiveOption);
-  for (const auto &comment : model.value("header").toObject().value("comments").toArray()) {
-    const auto text = comment.toString().trimmed();
-    if (!declaration.match(text).hasMatch()) continue;
-    const auto parsed = parsePlyCoordinateMetadata({text}, {}, false);
-    if (!parsed.unitDeclared || (info.unitDeclared && info.unit != parsed.unit)) return context;
-    info.unitDeclared = true;
-    info.unit = parsed.unit;
+  for (const auto &lines : {model.value("header").toObject().value("comments").toArray(),
+                            model.value("obj_info_units").toArray()}) {
+    for (const auto &line : lines) {
+      const auto text = line.toString().trimmed();
+      if (!declaration.match(text).hasMatch()) continue;
+      const auto parsed = parsePlyCoordinateMetadata({text}, {}, false);
+      if (!parsed.unitDeclared || (info.unitDeclared && info.unit != parsed.unit)) return context;
+      info.unitDeclared = true;
+      info.unit = parsed.unit;
+    }
   }
   if (const auto ratio = sceneMetresPerCoordinate(info)) {
     context.insert("status", QStringLiteral("ply_header_declared"));
