@@ -22,6 +22,7 @@ separate claims.
 
 ## 2026-12-26
 
+- **[LAS and LAZ import dialogs](docs/validation/las-import-dialogs-2026-12-26.zh-CN.md)** Based on [RC26](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/a31f9bbcc05b48abb639d8768d6861ca0ab2be2f). Cancelling stops progress updates. When an import fails, the progress window stays closed so you can dismiss the error and retry. File formats, coordinates and defaults are unchanged. Tested in three languages with synthetic data on Linux Qt and Mesa. Windows and hardware GPUs remain untested. No release or installation.
 - **RC26 candidate (RC25 `c1ecc731`)** Closing reconstruction review stops its pending helper. Cancelled E57 and PTX progress dialogs stay closed. With editing locked, the orbit center favors the visible sample under the cursor across layers. Navigation precision, clipping, project files and defaults are unchanged.
 - **Closing a reconstruction review (candidate based on RC23 `7b8c9a8b`)** Closing or refreshing a review now stops its own helper and lets Qt finish handling its exit before releasing the process object. This avoids a premature destruction warning. Existing reports, save behavior and quality settings are unchanged. Checked with synthetic inputs in Linux Qt offscreen. Windows and hardware GPU testing remain pending. No release or installation.
 - **[Cancel scan import](docs/SCAN_IMPORT_RESPONSIVENESS.zh-CN.md)** The E57 and Cyclone PTX progress window now stays closed after you cancel while temporary station files are removed. A completed file from the same drop stays in the project. Reading, precision, units and project formats are unchanged. Tested on synthetic scans with Linux Qt and Mesa against RC23 `7b8c9a8b`. No release or installation.
@@ -52,7 +53,7 @@ separate claims.
 
 - **Find Layer (private candidate on RC15 3d961d5b)** Use View → Find Layer… or Ctrl+F in the project tree to look up model layers by name, full ID or recorded model path. Confirm a result to reveal its row while preserving the selection, viewport and hidden state. F and photo search are unchanged. No project format changes. Tested on synthetic data with Qt offscreen on Linux. Windows and GPU checks are pending. Unreleased and not installed.
 
-- Direct textured OBJ and PLY exports now honor cancellation before finalization. The final write disables cancellation and reports the actual result. The OBJ and PLY progress window also stays closed when an export error appears. Collection exports are unchanged.
+- [Direct textured OBJ and PLY exports](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/4703c9b1aabfce691993e098d3571dece0e783f3) now honor cancellation before finalization. The final write disables cancellation and reports the actual result. The OBJ and PLY progress window also stays closed when an export error appears. Collection exports are unchanged.
 
 - **GLB and triangle mesh export (private RC14 candidate, fa2c0467)** Cancelling a single GLB before finalization keeps the existing file. Finalization disables cancellation and reports the result. OBJ and GLB omit placeholder colors on uncolored meshes. Renamed PLYs and portable projects retain matching UV textures. Restore missing declared images before export. Linux CPU checks only. Unreleased and uninstalled.
 
