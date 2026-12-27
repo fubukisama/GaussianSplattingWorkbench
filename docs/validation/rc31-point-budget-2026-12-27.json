@@ -1,0 +1,482 @@
+{
+  "baseline": {
+    "commit": "6b83014b10350ba54ec0b7fb6e627d968342ed37",
+    "tree": "e466102b2e3b2831aae11e5e84568c9e856a739b",
+    "native": "376e0daf00a4b00df0caf0e583dc684f250d11ae"
+  },
+  "candidate_native": "88ba950426a7d6eb2172d2a1a01141efbfd53a1c",
+  "environment": "Debian 13 x86-64, GCC 14.2, -O0 -DNDEBUG, Qt 6.8.2 cloudmesa, EGL Mesa 25.0.7, llvmpipe LLVM 19.1.7, LP_NUM_THREADS=2",
+  "executables_sha256": {
+    "base": "091f4a3cbb40548d93dbf524f3171dd8823554778bf05a9d7b9fe7e35c945245",
+    "final": "681b325827fa86dfdace4e1230e27db159064f332617c7339ba7c6b66c9ae2fd",
+    "base-probe": "1bb9369d31a4f797a6a6e07340092d1bca05c2f24eb4ee8bd8ba76d5a38deb12",
+    "orig-probe": "d7bb36720e360ba779c2938611c91d0dccbcdfa5a4123a60735c40f8cee6f548",
+    "final-probe": "9fd467a343372a8e7be0853f362df069bfb0f4cf0b49dc1369d3ed96cf101e38",
+    "base-ledger": "25d09a25587716743fe2d1f40cfdd7d3c96ecb66c3a11befc95ee95ba0bb3801",
+    "natural-base": "c63ebd594d0bd0fb698c370ec868b8c4a22c4cfcf04febe9cf692e6ff3d20654",
+    "natural-final": "e581fe2dc1eaf2df4b88ff9d8aa432050f20ad1efe88e68221ccbdb3a6477f6c"
+  },
+  "direct_entry_exit_codes": {
+    "44": [
+      0,
+      0
+    ],
+    "52": [
+      0,
+      0
+    ],
+    "76": [
+      0,
+      0
+    ],
+    "105": [
+      0,
+      0
+    ],
+    "106": [
+      0,
+      0
+    ],
+    "159": [
+      0,
+      0
+    ],
+    "160": [
+      2,
+      0
+    ]
+  },
+  "qt_totals_including_setup_cleanup": {
+    "base-probe": {
+      "pass": 2,
+      "fail": 2,
+      "skip": 0
+    },
+    "orig-probe": {
+      "pass": 4,
+      "fail": 0,
+      "skip": 0
+    },
+    "final-probe": {
+      "pass": 9,
+      "fail": 0,
+      "skip": 0
+    },
+    "base-ledger": {
+      "pass": 14,
+      "fail": 0,
+      "skip": 0
+    },
+    "final-ledger": {
+      "pass": 14,
+      "fail": 0,
+      "skip": 0
+    }
+  },
+  "point_streaming": {
+    "field_order": [
+      "first_visible_ms",
+      "ready_ms",
+      "frameSwapped_at_first_visible",
+      "frameSwapped_at_ready"
+    ],
+    "base": {
+      "runs": [
+        [
+          979,
+          16155,
+          6,
+          160
+        ],
+        [
+          815,
+          17034,
+          7,
+          162
+        ],
+        [
+          842,
+          16751,
+          6,
+          161
+        ]
+      ],
+      "ready_median_ms": 16751
+    },
+    "final": {
+      "runs": [
+        [
+          531,
+          6223,
+          7,
+          78
+        ],
+        [
+          467,
+          6009,
+          7,
+          78
+        ],
+        [
+          598,
+          6278,
+          7,
+          78
+        ]
+      ],
+      "ready_median_ms": 6223
+    },
+    "source_sha256": "75412125f0db9a2dec8837315cc010116153d82456001a9d7f85eff8d06f4423",
+    "settled_png_sha256": "ab8eaf5ff3b8d3b57e756391b807d7c058b33e2afa045130ca4e908184358bc1",
+    "pixels": 70371,
+    "managed_gpu_bytes": 5832704
+  },
+  "separate_instrumented_runs_until_585_chunks": {
+    "sample_column_order": [
+      "serial",
+      "resident_chunks",
+      "desired",
+      "drawn",
+      "reading",
+      "queued",
+      "failed",
+      "resident_bytes",
+      "ram_reserved"
+    ],
+    "base": {
+      "color_passes": 160,
+      "index_validations": 45619,
+      "validation_ns": 4481247655,
+      "eviction_calls": 605,
+      "eviction_ns": 664499203,
+      "evicted": 0,
+      "validation_calls_when_settled": 512,
+      "sample_read_and_queued": [
+        [
+          3,
+          8,
+          512,
+          8,
+          8,
+          8,
+          0,
+          414720,
+          8125440
+        ],
+        [
+          52,
+          235,
+          512,
+          226,
+          4,
+          12,
+          0,
+          4623104,
+          165888
+        ],
+        [
+          76,
+          328,
+          512,
+          318,
+          4,
+          12,
+          0,
+          4944512,
+          165888
+        ],
+        [
+          141,
+          523,
+          512,
+          495,
+          3,
+          13,
+          0,
+          5618432,
+          165888
+        ],
+        [
+          162,
+          585,
+          512,
+          512,
+          0,
+          0,
+          0,
+          5832704,
+          0
+        ]
+      ]
+    },
+    "point_only": {
+      "color_passes": 74,
+      "index_validations": 74,
+      "validation_ns": 7819682,
+      "eviction_calls": 594,
+      "eviction_ns": 62781140,
+      "evicted": 0,
+      "validation_calls_when_settled": 1,
+      "sample_read_and_queued": [
+        [
+          3,
+          8,
+          512,
+          8,
+          8,
+          8,
+          0,
+          2072576,
+          8125440
+        ],
+        [
+          52,
+          400,
+          512,
+          389,
+          8,
+          8,
+          0,
+          5193344,
+          165888
+        ],
+        [
+          76,
+          585,
+          512,
+          512,
+          0,
+          0,
+          0,
+          5832704,
+          0
+        ]
+      ]
+    }
+  },
+  "separate_unforced_qt_drop": {
+    "ram_fields": [
+      "label",
+      "known",
+      "physical_total",
+      "physical_available",
+      "commit_bound",
+      "effective_ram",
+      "effective_gpu",
+      "renderer"
+    ],
+    "state_fields": [
+      "stage",
+      "resident_samples",
+      "displayed_pages",
+      "displayed_samples",
+      "settled",
+      "gpu_managed",
+      "ram_reserved",
+      "gpu_reserved",
+      "loading",
+      "elapsed_ms"
+    ],
+    "base": [
+      "NATURAL RAM \"未知，回退预算 512.0 MiB\" false 0 0 0 536870912 67108864 \"llvmpipe (LLVM 19.1.7, 256 bits)\"",
+      "NATURAL INDEX 512 10077696 19233",
+      "NATURAL STATE first 0 0 0 false 0 25165824 0 0 19241",
+      "NATURAL STATE hidden 0 0 0 false 0 0 0 0 19257",
+      "NATURAL STATE show 0 0 0 false 0 25165824 0 0 19267",
+      "NATURAL STATE settle 4190592 176 4092288 true 67049472 0 0 0 37597",
+      "NATURAL FRAME 25407 QSize(320, 200) \"3b3763f31444901abc4f86d0fa9a9d97bcb95e774be786225f078859595a25c4\"",
+      "NATURAL STATE return 4190592 1 19683 true 67049712 0 0 0 39298"
+    ],
+    "final": [
+      "NATURAL RAM \"2.37 GiB\" true 10451402752 2540032000 2540032000 1073741824 67108864 \"llvmpipe (LLVM 19.1.7, 256 bits)\"",
+      "NATURAL INDEX 512 10077696 18055",
+      "NATURAL STATE first 0 0 0 false 0 25165824 0 0 18062",
+      "NATURAL STATE hidden 0 0 0 false 0 0 0 0 18075",
+      "NATURAL STATE show 0 0 0 false 0 25165824 0 0 18084",
+      "NATURAL STATE settle 4190592 176 4092288 true 67049472 0 0 0 36594",
+      "NATURAL FRAME 25407 QSize(320, 200) \"3b3763f31444901abc4f86d0fa9a9d97bcb95e774be786225f078859595a25c4\"",
+      "NATURAL STATE return 4190592 1 19683 true 67049712 0 0 0 38380"
+    ]
+  },
+  "text_points": {
+    "lock_cleanup_warnings_by_mode": {
+      "base": [
+        1,
+        1
+      ],
+      "final": [
+        1,
+        1
+      ]
+    },
+    "identical_resident_sha256": {
+      "export.csv": "eb9c7b1a7476bbea720466c62ce73a51f7f7a4cd4883362c4f26bd5eb2eafbe7",
+      "export.xyz": "7aad8b26b4859da558a65e7a85e94cd12e5bd2f709ef5e6cbb2709b442fef511",
+      "mapped.ply": "ea272502665787a339b0c75a09bc0f49afd858d89d752396e7e8beb0489a6632",
+      "reimport-csv.ply": "29a0995aea092cd552b67cda371ac2656d07175315973182ff4590b87d90394c",
+      "reimport-xyz.ply": "29a0995aea092cd552b67cda371ac2656d07175315973182ff4590b87d90394c",
+      "result.json": "4da37e97676407190567c453ed56d56f1e71b47e11814046920b03e639b79ca5"
+    },
+    "identical_paged_sha256": {
+      "export.csv": "eb9c7b1a7476bbea720466c62ce73a51f7f7a4cd4883362c4f26bd5eb2eafbe7",
+      "export.xyz": "7aad8b26b4859da558a65e7a85e94cd12e5bd2f709ef5e6cbb2709b442fef511",
+      "mapped.ply": "ea272502665787a339b0c75a09bc0f49afd858d89d752396e7e8beb0489a6632",
+      "reimport-csv.ply": "29a0995aea092cd552b67cda371ac2656d07175315973182ff4590b87d90394c",
+      "reimport-xyz.ply": "29a0995aea092cd552b67cda371ac2656d07175315973182ff4590b87d90394c",
+      "result.json": "01cc7543e968de2719ec5d066902281c3c615f9f6c192585f6cd5318a2a1665a"
+    },
+    "first_frame_differences_vs_first_baseline": [
+      {
+        "mode": "resident",
+        "image": "rgb",
+        "tag": "b2",
+        "width": 890,
+        "height": 580,
+        "max_channel_difference": 182,
+        "different_pixels": 66515,
+        "png_sha256": "36fc1d2e0f4ae0bf327bf8bec1d5ed315e5a4aa169298e002bcb3ff4b75f9bbd"
+      },
+      {
+        "mode": "resident",
+        "image": "rgb",
+        "tag": "b3",
+        "width": 890,
+        "height": 580,
+        "max_channel_difference": 0,
+        "different_pixels": 0,
+        "png_sha256": "2fd4035bef6daaa50edb656ab19dd27fece36ed6361462fbd78a6e259cab0677"
+      },
+      {
+        "mode": "resident",
+        "image": "rgb",
+        "tag": "final",
+        "width": 890,
+        "height": 580,
+        "max_channel_difference": 182,
+        "different_pixels": 51325,
+        "png_sha256": "535df5c7764d4f5286e4826c8909517b065803718c442a7fd57944c6a36a2625"
+      },
+      {
+        "mode": "resident",
+        "image": "intensity",
+        "tag": "b2",
+        "width": 890,
+        "height": 580,
+        "max_channel_difference": 182,
+        "different_pixels": 66533,
+        "png_sha256": "8ed1f3af1037964884ef728af3fa571bea2d364fa8724f691e49bd160b67585b"
+      },
+      {
+        "mode": "resident",
+        "image": "intensity",
+        "tag": "b3",
+        "width": 890,
+        "height": 580,
+        "max_channel_difference": 0,
+        "different_pixels": 0,
+        "png_sha256": "18120938361265abef4870d2e4c20ee999516c9226e66c5aca24ce896afc8d4e"
+      },
+      {
+        "mode": "resident",
+        "image": "intensity",
+        "tag": "final",
+        "width": 890,
+        "height": 580,
+        "max_channel_difference": 182,
+        "different_pixels": 51313,
+        "png_sha256": "06ca7f6bdc0546a88f2c4d6d9309c0320e2ff2328c5a8a3574df4c9f726b1f6c"
+      },
+      {
+        "mode": "resident",
+        "image": "column-mapping",
+        "tag": "b2",
+        "width": 760,
+        "height": 530,
+        "max_channel_difference": 0,
+        "different_pixels": 0,
+        "png_sha256": "6499a70122bd8e0e6df17cc67a448e5101d290056534fa3bf444b1fdce60c3ea"
+      },
+      {
+        "mode": "resident",
+        "image": "column-mapping",
+        "tag": "b3",
+        "width": 760,
+        "height": 530,
+        "max_channel_difference": 0,
+        "different_pixels": 0,
+        "png_sha256": "6499a70122bd8e0e6df17cc67a448e5101d290056534fa3bf444b1fdce60c3ea"
+      },
+      {
+        "mode": "resident",
+        "image": "column-mapping",
+        "tag": "final",
+        "width": 760,
+        "height": 530,
+        "max_channel_difference": 0,
+        "different_pixels": 0,
+        "png_sha256": "6499a70122bd8e0e6df17cc67a448e5101d290056534fa3bf444b1fdce60c3ea"
+      },
+      {
+        "mode": "paged",
+        "image": "rgb",
+        "tag": "final",
+        "width": 890,
+        "height": 580,
+        "max_channel_difference": 0,
+        "different_pixels": 0,
+        "png_sha256": "27d8c8ec607bf48ed535811f719827f0652ed7913a2fbd35220a3ec198fd920a"
+      },
+      {
+        "mode": "paged",
+        "image": "intensity",
+        "tag": "final",
+        "width": 890,
+        "height": 580,
+        "max_channel_difference": 0,
+        "different_pixels": 0,
+        "png_sha256": "5146d11cda0524a6b6af763a707769eaeee86881608b103e3cca802ee5ed6202"
+      },
+      {
+        "mode": "paged",
+        "image": "column-mapping",
+        "tag": "final",
+        "width": 760,
+        "height": 530,
+        "max_channel_difference": 0,
+        "different_pixels": 0,
+        "png_sha256": "6499a70122bd8e0e6df17cc67a448e5101d290056534fa3bf444b1fdce60c3ea"
+      }
+    ],
+    "supplemental_resident_captures": {
+      "later-base": {
+        "pitch_degrees": [
+          "EXTRA SAMPLE start \"after-rgb.png\" \"90.0000000\"",
+          "EXTRA SAMPLE later \"after-rgb.png\" \"90.0000000\"",
+          "EXTRA SAMPLE start \"after-intensity.png\" \"90.0000000\"",
+          "EXTRA SAMPLE later \"after-intensity.png\" \"90.0000000\""
+        ],
+        "after_1100_ms_sha256": {
+          "rgb": "2fd4035bef6daaa50edb656ab19dd27fece36ed6361462fbd78a6e259cab0677",
+          "intensity": "18120938361265abef4870d2e4c20ee999516c9226e66c5aca24ce896afc8d4e"
+        }
+      },
+      "later-final": {
+        "pitch_degrees": [
+          "EXTRA SAMPLE start \"after-rgb.png\" \"89.9954834\"",
+          "EXTRA SAMPLE later \"after-rgb.png\" \"90.0000000\"",
+          "EXTRA SAMPLE start \"after-intensity.png\" \"90.0000000\"",
+          "EXTRA SAMPLE later \"after-intensity.png\" \"90.0000000\""
+        ],
+        "after_1100_ms_sha256": {
+          "rgb": "2fd4035bef6daaa50edb656ab19dd27fece36ed6361462fbd78a6e259cab0677",
+          "intensity": "18120938361265abef4870d2e4c20ee999516c9226e66c5aca24ce896afc8d4e"
+        }
+      }
+    }
+  },
+  "limitations": [
+    "Xvfb local display sockets unavailable. XCB confirmation not run.",
+    "No live cgroup mount. Parser fixtures only for hierarchy and strict overcommit.",
+    "No hardware GPU, Windows, CI, training, installer or release."
+  ]
+}

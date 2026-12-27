@@ -6670,6 +6670,12 @@ void NativeViewport::requestMissingPointCachePages() {
 }
 
 void NativeViewport::evictPointCacheUntilFits(const qsizetype requiredBytes) {
+  // No victim is needed when the page already fits. Computing the protected
+  // set walks every desired node and searches the resident chunks.
+  if (mScene->mFullResolutionPointGpuChunks.isEmpty() ||
+      requiredBytes <= sharedPageGpuBudget() - mScene->mPointCacheResidentBytes)
+    return;
+
   const auto isResident = [this](const int nodeId) {
     return std::any_of(mScene->mFullResolutionPointGpuChunks.cbegin(),
                        mScene->mFullResolutionPointGpuChunks.cend(),
@@ -7465,6 +7471,10 @@ void NativeViewport::drawPointCloud(const QMatrix4x4 &viewProjection, const Phot
     return iterator == mScene->mFullResolutionPointGpuChunks.end() ? nullptr
                                                             : &(*iterator);
   };
+  // isValid() checks the backing file and the entire octree. The index is
+  // fixed for this draw pass. Revalidate on the next pass and on each read.
+  const bool cacheValid = !mScene->mDesiredPointCacheNodes.isEmpty() &&
+                          mScene->mPointCache.isValid();
   QSet<int> drawNodes;
   bool desiredMissing = false;
   for (const int desired : std::as_const(mScene->mDesiredPointCacheNodes)) {
@@ -7473,7 +7483,7 @@ void NativeViewport::drawPointCloud(const QMatrix4x4 &viewProjection, const Phot
     if (chunk == nullptr) {
       desiredMissing = true;
     }
-    while (chunk == nullptr && nodeId >= 0 && mScene->mPointCache.isValid()) {
+    while (chunk == nullptr && nodeId >= 0 && cacheValid) {
       nodeId = mScene->mPointCache.nodes.at(nodeId).parent;
       chunk = nodeId >= 0 ? residentChunk(nodeId) : nullptr;
     }
@@ -7491,7 +7501,7 @@ void NativeViewport::drawPointCloud(const QMatrix4x4 &viewProjection, const Phot
     chunk->lastUsedFrame = mScene->mPointCacheFrameSerial;
     hierarchicalLod =
         hierarchicalLod ||
-        (mScene->mPointCache.isValid() &&
+        (cacheValid &&
          mScene->mPointCache.nodes.at(nodeId).depth < PointCloudCacheIndex::OctreeDepth);
     glBindVertexArray(chunk->vertexArray);
     if (!depthOnly) noteRenderDiagnosticDraw("draw-points-chunk", chunk->pointCount);
