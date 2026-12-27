@@ -187,6 +187,8 @@ def main(argv=None):
         if arguments.operation == "create-version":
             if not arguments.output_directory:
                 raise InitializationError("initialization_output_required")
+            if _fresh_path(arguments.output_directory, root) == report_path:
+                raise InitializationError("initialization_unsafe_output", "--report == --output-directory")
             output = create_initialized_dataset_version(arguments.dataset, request, arguments.output_directory,
                 admission["dataset"]["data_identity"], cancelled)
             report = output.pop("report")
