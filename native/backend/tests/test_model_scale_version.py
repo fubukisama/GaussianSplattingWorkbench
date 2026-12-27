@@ -36,6 +36,39 @@ class ModelScaleVersionTests(unittest.TestCase):
         self.assertNotIn("output_crs", sidecar)
         self.assertEqual(self.model.read_bytes(), before)
 
+    def test_metric_version_keeps_obj_info_crs_only_as_input_provenance(self):
+        cases = (
+            ("ascii", True, "<", [], ["CRS: EPSG:32654"], "EPSG:32654"),
+            ("little", False, "<", [], ["EPSG:32654"], "EPSG:32654"),
+            ("big", False, ">", [], ["coordinate_system=site-grid"], "coordinate_system=site-grid"),
+            ("duplicate", False, ">", ["CRS: EPSG:32654"], ["EPSG:32654"], "EPSG:32654"),
+            ("distinct", False, "<", ["CRS: EPSG:32654"], ["EPSG:32653"], "EPSG:32654; EPSG:32653"),
+            ("undeclared", True, "<", [], [], ""),
+        )
+        vertices = PlyData.read(self.model, mmap=False)["vertex"].data.copy()
+        for name, text, order, comments, info, expected in cases:
+            with self.subTest(name=name):
+                PlyData([PlyElement.describe(vertices, "vertex")], text=text, byte_order=order,
+                        comments=comments, obj_info=info + ["units cm", "keep object note"]).write(self.model)
+                original = self.model.read_bytes()
+                code, inspected, log = self.cli("inspect")
+                self.assertEqual(code, 0, log)
+                destination = self.root / name
+                code, result, log = self.cli("create-version", identity=inspected["inputDataIdentity"],
+                                             destination=destination)
+                self.assertEqual(code, 0, log)
+                path = Path(result["modelPath"])
+                ply = PlyData.read(path, mmap=False)
+                self.assertEqual(ply.obj_info, ["keep object note"])
+                self.assertEqual(ply.comments, ["units m", "gsw_coordinate_frame metric"])
+                np.testing.assert_array_equal(ply["vertex"]["x"], 3 * vertices["x"])
+                np.testing.assert_array_equal(ply["vertex"]["red"], vertices["red"])
+                self.assertEqual(self.model.read_bytes(), original)
+                self.assertEqual((destination / "source/original.ply").read_bytes(), original)
+                sidecar = json.loads(path.with_suffix(".camera-scale.json").read_text(encoding="utf-8"))
+                self.assertNotIn("output_crs", sidecar)
+                self.assertEqual(sidecar["input_declared_crs"], expected)
+
     def setUp(self):
         base = Path(os.environ.get("GSW_CAMERA_P1_TEST_ROOT", tempfile.gettempdir())) / "gsw-model-scale-p1"
         base.mkdir(parents=True, exist_ok=True)

@@ -431,10 +431,14 @@ def _transform_metadata_comment(value):
             or value.lower().startswith(("gsw_coordinate_frame", "gsw_scale_status")))
 
 
-def _input_declared_crs(envelope):
+def _input_declared_crs(envelope, obj_info):
     """Retain input declarations only; a local Sim3 never establishes an output CRS."""
+    # Use the archived PLY, without adding obj_info to the identity-bound
+    # header or to the indexed texture comments. Ignore incidental mentions.
+    object_declarations = [line.strip() for line in obj_info
+                           if re.match(r"\s*(?:crs|coordinate[_ ]?system|epsg)\b", line, re.IGNORECASE)]
     declarations = []
-    for comment in envelope["model"]["header"]["comments"]:
+    for comment in envelope["model"]["header"]["comments"] + object_declarations:
         if not _CRS_COMMENT.search(comment):
             continue
         epsg = re.search(r"EPSG\s*[:=]?\s*(\d{3,8})", comment, re.IGNORECASE)
@@ -568,6 +572,7 @@ def _transformed_ply(source, destination, transform, envelope, texture_comments,
             PlyData(elements, text=False, byte_order="<", comments=comments,
                     obj_info=[value for value in ply.obj_info if not _transform_metadata_comment(value)]).write(stream)
     _cancel(cancelled)
+    return _input_declared_crs(envelope, ply.obj_info)
 
 
 def create_scaled_model_version(model, request, output_directory, expected_identity=None, cancelled=None, progress=None,
@@ -636,10 +641,10 @@ def create_scaled_model_version(model, request, output_directory, expected_ident
         if representation == "baked_model":
             # Bake exactly the verified bytes retained alongside this version.
             # The live source can change and revert between the two identity checks.
-            _transformed_ply(original, output, applied, envelope, texture_comments, scales, rotations,
-                             cancelled, progress)
+            input_crs = _transformed_ply(original, output, applied, envelope, texture_comments, scales, rotations,
+                                         cancelled, progress)
             sidecar = {"schema": "gsw.model_scale_export/1", "ply_sha256": _hash(output, cancelled),
-                "input_declared_crs": _input_declared_crs(envelope),
+                "input_declared_crs": input_crs,
                 "coordinate_frame": "metric", "input_model": {"sha256": envelope["model"]["sha256"],
                     "path": "source/original.ply", "coordinate_frame": "source", "data_identity": envelope["data_identity"]},
                 "scale": scale, "solution_sha256": solution["solution_sha256"], "applied_transform": applied,
