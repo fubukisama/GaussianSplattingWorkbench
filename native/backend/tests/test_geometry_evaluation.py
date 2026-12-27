@@ -212,6 +212,163 @@ class GeometryEvaluationTests(unittest.TestCase):
                 self.assertEqual(report["completeness"]["missing_count"], 16)
                 self.assertEqual(report["candidate"]["transform"]["scale_relative_to_unit_conversion"], 1.)
 
+    def _measure_fixture(self, root, request):
+        def digest(path):
+            return hashlib.sha256(path.read_bytes()).hexdigest()
+
+        config = root / "request.json"
+        config.write_text(json.dumps(request), encoding="utf-8")
+        inputs = {p: digest(p) for p in [config, *root.glob("*.ply")]}
+        worker = Path(__file__).resolve().parents[2] / "worker/geometry_evaluation.py"
+        result = subprocess.run([sys.executable, "-B", str(worker), "--config", str(config),
+                                 "--output-directory", str(root / "result")],
+                                input=b"", capture_output=True, timeout=15)
+        self.assertEqual(result.returncode, 0, (result.stdout, result.stderr))
+        self.assertEqual(inputs, {p: digest(p) for p in inputs})
+        report = json.loads((root / "result/report.json").read_bytes())
+        arrays = root / "result/distances.npz"
+        self.assertEqual(digest(arrays), report["artifacts"]["distances"]["sha256"])
+        with np.load(arrays, allow_pickle=False) as data:
+            return report, dict(data)
+
+    def test_oblique_patch_threshold_survives_shared_rigid_transform(self):
+        # A displacement along x has normal component 4/5 x. All input
+        # displacements, offsets and the threshold are exactly representable.
+        axes = identity()["R"]
+        turn = [[0, -1, 0], [1, 0, 0], [0, 0, 1]]
+        cases = (("m", 1, axes, [0, 0, 0]), ("cm", 100, axes, [500000, 5500000, 100]),
+                 ("mm", 1000, axes, [100000, 200000, 30]), ("mm", 1000, turn, [500000, 5500000, 100]))
+        expected = np.array([1., 2., 4.]) / 64
+        for unit, factor, rotation, offset in cases:
+            for limit in (np.nextafter(1/32, 0.), 1/32, np.nextafter(1/32, 1.)):
+                with self.subTest(unit=unit, t=offset, threshold=limit), tempfile.TemporaryDirectory() as temp:
+                    root = Path(temp)
+                    write_ply(root / "ref.ply", [(x * factor, 0, 0) for x in (5/256, 5/128, 5/64)])
+                    request = self._review_request("", "ref.ply")
+                    del request["candidate"]["path"]
+                    request["candidate"].update(kind="plane_patch", origin=[0, 0, 0],
+                        axis_u=[.6, 0, .8], axis_v=[0, 1, 0], range_u=[-factor, factor], range_v=[-factor, factor])
+                    for role in ("candidate", "reference"):
+                        request[role]["unit"] = unit
+                        request[role]["to_evaluation"].update(s=1/factor, R=rotation, t=offset)
+                    request.update(coverage_threshold=float(limit), quantiles=[.25, .5, .75])
+                    report, data = self._measure_fixture(root, request)
+                    self.assertEqual(report["completeness"]["covered_count"], 1 if limit < 1/32 else 2)
+                    np.testing.assert_array_equal(data["reference_covered"], expected <= limit)
+                    np.testing.assert_array_equal(data["reference_distances"], expected)
+                    stats = report["reference_to_candidate"]["statistics"]
+                    self.assertEqual((stats["finite_count"], stats["missing_or_nonfinite_count"]), (3, 0))
+                    self.assertEqual((stats["mean"], stats["median"], stats["rmse"]), (7/192, 1/32, float(np.sqrt(7))/64))
+                    self.assertEqual([q["value"] for q in stats["quantiles"]], [3/128, 1/32, 3/64])
+
+    def test_scaled_rotated_plane_centre_matches_identical_ply_point(self):
+        for unit, factor in (("m", 1), ("cm", 100), ("mm", 1000)):
+            with self.subTest(unit=unit), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                origin = [500000 * factor, 5000000 * factor, 100 * factor]
+                write_ply(root / "point.ply", [origin])
+                request = self._review_request("point.ply", "")
+                del request["reference"]["path"]
+                request["reference"].update(kind="plane_patch", origin=origin,
+                    axis_u=[1, 0, 0], axis_v=[0, 0, 1], range_u=[-factor, factor], range_v=[-factor, factor])
+                for role in ("candidate", "reference"):
+                    request[role]["unit"] = unit
+                    request[role]["to_evaluation"].update(s=1/factor,
+                        R=[[.6, -.8, 0], [.8, .6, 0], [0, 0, 1]], t=[3700000, -3400000, -100])
+                request["sampling"].update(count=1, reference_grid_shape=[1, 1])
+                report, data = self._measure_fixture(root, request)
+                np.testing.assert_array_equal(data["candidate_points"], data["reference_points"])
+                for role in ("candidate", "reference"):
+                    np.testing.assert_array_equal(data[role + "_distances"], [0.])
+                self.assertEqual(report["completeness"]["covered_count"], 1)
+
+    def test_point_pairs_use_the_same_closed_threshold_in_all_units(self):
+        distances = np.array([1., 2., 4.]) / 64
+        for unit, factor in (("m", 1), ("cm", 100), ("mm", 1000)):
+            with self.subTest(unit=unit), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                write_ply(root / "a.ply", [(0, i * factor, 0) for i in range(3)])
+                write_ply(root / "b.ply", [(float(d * factor), i * factor, 0) for i, d in enumerate(distances)])
+                request = self._review_request("a.ply", "b.ply")
+                for role in ("candidate", "reference"):
+                    request[role]["unit"] = unit
+                    request[role]["to_evaluation"].update(s=1/factor,
+                        R=[[0, -1, 0], [1, 0, 0], [0, 0, 1]], t=[500000, 5500000, 100])
+                request["coverage_threshold"] = 1/32
+                report, data = self._measure_fixture(root, request)
+                for role in ("candidate", "reference"):
+                    np.testing.assert_array_equal(data[role + "_distances"], distances)
+                np.testing.assert_array_equal(data["reference_covered"], [True, True, False])
+                self.assertEqual(report["completeness"]["covered_count"], 2)
+
+    def test_translated_patch_still_clamps_edge_and_corner(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            write_ply(root / "ref.ply", [(1.5, 0, 2), (1.5, 2, 2), (-1.5, -2, -2), (0, 0, 0)])
+            request = self._review_request("", "ref.ply")
+            del request["candidate"]["path"]
+            request["candidate"].update(kind="plane_patch", origin=[0, 0, 0],
+                axis_u=[.6, 0, .8], axis_v=[0, 1, 0], range_u=[-1, 1], range_v=[-1, 1])
+            for role in ("candidate", "reference"):
+                request[role]["to_evaluation"]["t"] = [500000, 5500000, 100]
+            request["coverage_threshold"] = 1.5
+            report, data = self._measure_fixture(root, request)
+            np.testing.assert_array_equal(data["reference_distances"], [1.5, np.sqrt(3.25), np.sqrt(3.25), 0.])
+            self.assertEqual(report["completeness"]["covered_count"], 2)
+
+    def test_patch_transform_requires_finite_geometry_before_publication(self):
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "result"
+            request = self._review_request("", "")
+            for role in ("candidate", "reference"):
+                del request[role]["path"]
+                request[role].update(kind="plane_patch", origin=[0, 0, 0],
+                    axis_u=[1, 0, 0], axis_v=[0, 1, 0], range_u=[-1, 1], range_v=[-1, 1])
+            patch = request["candidate"]
+            patch["to_evaluation"]["s"] = 2
+            large = 2.**1023
+            for field, values in (("origin", [large, 0, 0]), ("range_u", [0, large])):
+                with self.subTest(field=field):
+                    bad = copy.deepcopy(request)
+                    bad["candidate"][field] = values
+                    rejected = output.parent / field
+                    with self.assertRaises(GeometryEvaluationError) as caught:
+                        evaluate_geometry(bad, rejected)
+                    self.assertEqual(caught.exception.code, "geometry_transform_numeric_range")
+                    self.assertFalse(rejected.exists())
+            # Rotation can still give finite components when the intermediate
+            # scaled x alone would overflow. Keep that previously valid input.
+            patch["origin"] = [large, 0, 0]
+            patch["to_evaluation"].update(R=[[.6, -.8, 0], [.8, .6, 0], [0, 0, 1]],
+                                          t=[-1.2 * large, -1.6 * large, 0])
+            request["sampling"].update(count=1, reference_grid_shape=[1, 1])
+            result = evaluate_geometry(request, output)
+            with np.load(result["distancesPath"], allow_pickle=False) as data:
+                np.testing.assert_array_equal(data["reference_distances"], [0.])
+
+    def test_rmse_stays_finite_for_extreme_finite_distances(self):
+        tiny = 2.**-537
+        for pair, expected in (((1.e154, 1.e154), 1.e154), ((tiny, 0.), tiny * np.sqrt(.5))):
+            with self.subTest(pair=pair):
+                stats = evaluation._statistics(np.array([*pair, np.inf]), [.5])
+                self.assertEqual((stats["finite_count"], stats["missing_or_nonfinite_count"]), (2, 1))
+                self.assertEqual(stats["rmse"], expected)
+
+    def test_distant_plane_origin_preserves_edge_near_zero(self):
+        # This patch spans x = [-1, 0]. Subtracting its faraway origin
+        # first would make these two distinct x coordinates identical.
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            write_ply(root / "ref.ply", [(.01, 0, 0), (float(np.nextafter(.01, 1.)), 0, 0)])
+            request = self._review_request("", "ref.ply")
+            del request["candidate"]["path"]
+            request["candidate"].update(kind="plane_patch", origin=[500000, 0, 0],
+                axis_u=[1, 0, 0], axis_v=[0, 1, 0], range_u=[-500001, -500000], range_v=[-1, 1])
+            report, data = self._measure_fixture(root, request)
+            np.testing.assert_array_equal(data["reference_distances"], [.01, np.nextafter(.01, 1.)])
+            np.testing.assert_array_equal(data["reference_covered"], [True, False])
+            self.assertEqual(report["completeness"]["covered_count"], 1)
+
     def test_empty_reconstruction_reports_all_reference_samples_missing_not_zero_error(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
