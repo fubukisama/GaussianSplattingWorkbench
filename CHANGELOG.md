@@ -22,6 +22,7 @@ separate claims.
 
 ## 2026-12-27
 
+- **[Fixed-camera lens declarations](docs/validation/rc61-camera-lens-2026-12-27.zh-CN.md)** Metric camera JSON import stops when a view explicitly declares uncorrected distortion, nonzero coefficients or an unsupported projection. Use matching undistorted photos and pinhole calibration. Existing datasets are unchanged. Verified on Linux CPU only.
 - **[Recorded PLY mesh crops](docs/validation/rc60-mesh-crop-2026-12-27.zh-CN.md)** If deleting vertices removes every polygon, the coordinate exporter stops before writing any files. Keep at least one complete polygon and retry with the same output name. Existing files are unchanged. Linux CPU CLI checks only. Unreleased and uninstalled.
 - **[Initialization CLI output conflict](docs/validation/rc58-output-recovery-2026-12-27.zh-CN.md)** `create-version` now rejects a report path that resolves to the same location as the new version directory before publishing anything. Correct the report path and retry with the same directory name. Existing versions and training settings are unchanged. Linux CPU CLI checks only. Unreleased and uninstalled.
 - **[Mesh evaluation](docs/validation/rc57-evaluation-collinearity-2026-12-27.zh-CN.md)** Geometry evaluation now rejects collinear source triangles even when rotation produces a tiny apparent area. Existing reports are unchanged.

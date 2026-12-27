@@ -233,6 +233,22 @@ def _selected_adapter(source, adapter):
     return "blender_transforms"
 
 
+def _check_metric_lens(archive, cancelled):
+    # The metric JSON adapter reads K and poses, but its normalized views
+    # no longer carry explicit lens restrictions. Check the verified copy
+    # before publishing it as an undistorted pinhole dataset.
+    from native.backend import camera_dataset
+    for camera in camera_dataset._read_json(archive).get("cameras", ()):
+        if cancelled():
+            raise camera_dataset.CameraDatasetError("camera_import_cancelled")
+        if camera.get("projection_model", "PINHOLE") not in ("PINHOLE", "SIMPLE_PINHOLE"):
+            raise camera_dataset.CameraDatasetError("camera_unsupported_projection", archive.name)
+        distortion = camera.get("distortion", [])
+        if (camera.get("undistorted", True) is not True or not isinstance(distortion, list)
+                or any(camera_dataset._number(x, "distortion") != 0. for x in distortion)):
+            raise camera_dataset.CameraDatasetError("camera_unsupported_distortion", archive.name)
+
+
 def _image_advisories(path, check_orientation):
     """Read the verified copy's header without decoding or changing pixels."""
     from PIL import Image
@@ -413,7 +429,11 @@ class CameraImportService:
                         source_file.lstat()
                     except FileNotFoundError:
                         source_file = _reference(source_root, archived)
-                _copy_verified(source_file, output(archived), record["sha256"], self._cancel)
+                target = output(archived)
+                _copy_verified(source_file, target, record["sha256"], self._cancel)
+                if (adapter == "research_json" or (adapter == "auto" and relative == selected_relative
+                        and dataset["source"].get("adapter") == "research_json")):
+                    _check_metric_lens(target, self._cancel)
                 calibration_records.append(dict(record, archivePath=archived))
             # Re-read the copied images/point cloud using the same protocol and
             # verify exact semantic identity before publishing the transaction.

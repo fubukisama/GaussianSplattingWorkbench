@@ -351,6 +351,43 @@ class CameraImportTests(unittest.TestCase):
     def test_reimport_managed_blender_splits_without_original_calibration_directory(self):
         self._check_managed_reimport(self.source / "transforms_train.json", "blender_transforms")
 
+    def test_metric_camera_lens_declarations_before_publication(self):
+        source = self.source / "cameras_metric.json"
+        image = self.source / "train/same.png"
+        original = image.read_bytes()
+        view = {"file_name": "train/same.png", "K": [[20, 0, 6], [0, 21, 4], [0, 0, 1]],
+                "camera_to_world_blender_m": [[1, 0, 0, 0], [0, 1, 0, 0],
+                                              [0, 0, 1, 0], [0, 0, 0, 1]]}
+        self.final.mkdir(parents=True)
+        marker = self.final / "previous.txt"
+        marker.write_bytes(b"keep")
+        for adapter, selected in (("auto", source), ("research_json", self.source)):
+            for lens, error in (({"undistorted": False}, "camera_unsupported_distortion"),
+                                ({"distortion": [.125, 0, 0, 0, 0]}, "camera_unsupported_distortion"),
+                                ({"projection_model": "OPENCV"}, "camera_unsupported_projection"),
+                                ({"projection_model": "PINHOLE", "undistorted": True,
+                                  "distortion": [0, 0, 0, 0, 0]}, None), ({}, None)):
+                with self.subTest(adapter=adapter, lens=lens):
+                    raw = json.dumps({"conventions": {"units": "meters", "pixels": "pixel_border"},
+                                      "cameras": [dict(view, **lens)]}).encode()
+                    source.write_bytes(raw)
+                    scene = "capture" if error else adapter + ("-zero" if lens else "-legacy")
+                    code, log = self.worker(self.config(scene=scene, overwrite=bool(error), cameraInput={
+                        "adapter": adapter, "posePolicy": "locked", "sourcePath": str(selected)}))
+                    self.assertEqual(source.read_bytes(), raw)
+                    self.assertEqual(image.read_bytes(), original)
+                    self.assertEqual(code, 1 if error else 0, log)
+                    if error:
+                        self.assertIn(error, log)
+                        self.assertEqual(list(self.final.iterdir()), [marker])
+                        self.assertEqual(marker.read_bytes(), b"keep")
+                    else:
+                        target = self.final.parent / scene
+                        expected = load_camera_dataset(source, adapter="research_json")
+                        self.assertEqual(load_camera_dataset(target), expected)
+                        self.assertEqual((target / "source/camera_input" / source.name).read_bytes(), raw)
+                        self.assertEqual((target / "train/same.png").read_bytes(), original)
+
     def test_reimport_managed_camera_export_without_original_calibration_directory(self):
         source = self.source / "相机 外部.json"
         source.write_text(json.dumps({

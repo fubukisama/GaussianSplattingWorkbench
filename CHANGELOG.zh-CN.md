@@ -19,6 +19,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-27
 
+- **[固定相机镜头声明](docs/validation/rc61-camera-lens-2026-12-27.zh-CN.md)** 米制相机 JSON 中有视图明确标为未去畸变、含非零畸变系数或使用不支持的投影时，导入会停止。请使用配套的去畸变照片和针孔标定。已有数据集不变，仅验证 Linux CPU。
 - **[记录坐标的 PLY 网格裁剪](docs/validation/rc60-mesh-crop-2026-12-27.zh-CN.md)** 删除顶点后若没有完整多边形，坐标导出会在写文件前停止。请保留至少一个完整面，再用原输出名重试。已有文件不变。仅验证 Linux CPU 命令行，未发布或安装。
 - **[初始化命令的输出路径冲突](docs/validation/rc58-output-recovery-2026-12-27.zh-CN.md)** `create-version` 发现报告文件与版本目录指向同一位置时，会在写出版本前停止。改正报告路径即可用原目录名重试。既有版本及训练设置不变。仅验证 Linux CPU 命令行，未发布或安装。
 - **[网格几何评价](docs/validation/rc57-evaluation-collinearity-2026-12-27.zh-CN.md)** 源三角形三个顶点共线时，即使旋转舍入产生微小面积，评价也会拒绝该网格。已有报告不变。
