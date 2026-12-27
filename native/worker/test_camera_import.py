@@ -131,6 +131,50 @@ class CameraImportTests(unittest.TestCase):
                                        for path in self.source.rglob("*") if path.is_file()})
         self.assertFalse((self.final / "sparse").exists())
 
+    def test_orientation_warning_is_once_per_import_and_only_in_summary(self):
+        warning = "camera_exif_orientation_check_decoded_pixels"
+        for scene, tags in (("upright", (1, None, None)), ("mixed", (1, 3, 6))):
+            with self.subTest(scene=scene):
+                images = {}
+                for index, (split, tag) in enumerate(zip(("train", "val", "test"), tags)):
+                    path = self.source / split / "same.png"
+                    if tag:
+                        exif = Image.Exif()
+                        exif[274] = tag
+                        Image.new("RGB", (12 + index, 8 + index), (index, 20, 30)).save(path, exif=exif)
+                    images[path.relative_to(self.source)] = path.read_bytes()
+                code, log = self.worker(self.config(scene=scene))
+                self.assertEqual(code, 0, log)
+                final = self.final.parent / scene
+                info = json.loads((final / "camera_dataset_info.json").read_bytes())
+                dataset = load_camera_dataset(final)
+                expected = [warning] if scene == "mixed" else []
+                self.assertEqual(info["warnings"], expected)
+                self.assertEqual(log.count(warning), len(expected))
+                self.assertEqual(log.count("Warning: Check EXIF orientation"), len(expected))
+                self.assertEqual(dataset["warnings"], [])
+                self.assertTrue(info["independentTest"])
+                self.assertEqual(info["dataIdentity"], dataset["data_identity"])
+                for name, original in images.items():
+                    self.assertEqual((self.source / name).read_bytes(), original)
+                    self.assertEqual((final / name).read_bytes(), original)
+
+    def test_orientation_advisory_preserves_duplicate_holdout_diagnostic(self):
+        exif = Image.Exif()
+        exif[274] = 3
+        image = self.source / "train/same.png"
+        Image.new("RGB", (12, 8)).save(image, exif=exif)
+        (self.source / "test/same.png").write_bytes(image.read_bytes())
+        code, log = self.worker(self.config())
+        self.assertEqual(code, 0, log)
+        dataset = load_camera_dataset(self.final)
+        info = json.loads((self.final / "camera_dataset_info.json").read_bytes())
+        duplicate = "camera_cross_split_duplicate_content"
+        self.assertEqual([item["code"] for item in dataset["warnings"]], [duplicate])
+        self.assertEqual(info["warnings"], [duplicate, "camera_exif_orientation_check_decoded_pixels"])
+        self.assertFalse(info["independentTest"])
+        self.assertFalse(dataset["independent_test"])
+
     def calibrated_json(self, name, width=12):
         source = self.source / name
         view = {"image_path": "train/same.png", "width": width, "height": 8,

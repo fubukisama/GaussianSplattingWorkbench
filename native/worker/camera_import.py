@@ -12,6 +12,7 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import stat
+import struct
 import sys
 import threading
 import unicodedata
@@ -231,6 +232,22 @@ def _selected_adapter(source, adapter):
     return "blender_transforms"
 
 
+def _check_exif_orientation(path):
+    """Inspect the header of a verified copy before TIFF decoding can remove tag 274."""
+    from PIL import Image
+    with Image.open(path) as image:
+        if image.format == "TIFF":
+            return image.tag_v2.get(274, 1) != 1
+        # Without a header eXIf chunk, PNG getexif() can decode the full raster.
+        if not image.info.get("exif"):
+            return False
+        try:
+            return image.getexif().get(274, 1) != 1
+        except (OSError, ValueError, TypeError, SyntaxError, EOFError, struct.error):
+            # Optional metadata is inconclusive. Keep the usual dataset validation.
+            return True
+
+
 def camera_dataset_info(dataset, metadata_path="camera_dataset.json"):
     """Presentation-only summary; no preview or metric-accuracy claim."""
     from native.backend.camera_admission import camera_dataset_summary
@@ -310,6 +327,7 @@ class CameraImportService:
                 return _output(destination, relative)
 
             records, copied = [], set()
+            check_orientation = False
             final = (self.DATASETS_DIR / self.config["scene"]).resolve()
             self._update(stage="copying_images", total_files=len(dataset["views"]))
             for view in dataset["views"]:
@@ -320,6 +338,8 @@ class CameraImportService:
                     raise camera_dataset.CameraDatasetError("camera_invalid_output_path")
                 target = output(relative)
                 byte_size = _copy_verified(source_image, target, view["sha256"], self._cancel)
+                if not check_orientation and adapter not in _XML_ADAPTERS:
+                    check_orientation = _check_exif_orientation(target)
                 copied.add(relative)
                 records.append({"kind": "image", "viewId": view["view_id"], "split": view["split"],
                                 "relativePath": relative, "trainingPath": relative,
@@ -390,6 +410,9 @@ class CameraImportService:
                     raise camera_dataset.CameraDatasetError(path_error, name)
             camera_dataset.write_camera_dataset(verified, destination / camera_dataset.MANIFEST_NAME)
             info = camera_dataset_info(verified)
+            if check_orientation:
+                # Canonical warnings affect split independence. This is an import advisory only.
+                info["warnings"].append("camera_exif_orientation_check_decoded_pixels")
             camera_dataset.write_camera_dataset(info, destination / "camera_dataset_info.json")
             manifest = {"version": 2, "kind": "fixed_camera_dataset", "files": records,
                         "cameraSources": calibration_records, "dataIdentity": verified["data_identity"],
@@ -398,6 +421,9 @@ class CameraImportService:
             camera_dataset.write_camera_dataset(manifest, destination / "source/metadata_manifest.json")
             if self._cancel():
                 raise camera_dataset.CameraDatasetError("camera_import_cancelled")
+            if check_orientation:
+                print("[worker] Warning: Check EXIF orientation and verify calibration against decoded pixels "
+                      "before training. Camera parameters are not adjusted for EXIF.", flush=True)
             result = {"image_count": len(dataset["views"]), "cameraDatasetInfo": info}
             self._update(status="done", stage="done", current_file="", **result)
             return result
