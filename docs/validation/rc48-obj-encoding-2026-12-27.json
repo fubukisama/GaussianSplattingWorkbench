@@ -1,0 +1,90 @@
+{
+  "all_negative": {
+    "atlasPNG": "ab4cf5e654f57d4f9cbe611dda71b243dd83014997672c7107f3fb9051df2fef",
+    "corners": 12,
+    "geometryPLY": "1ad0f07e7b7d517497d8042aa5228b1aaf331a6db76a30e117f085696638e296",
+    "normalsInCollectedOBJ": 12,
+    "previewPLY": "9b398b6370c32471de33de6da14e5ba0dd86363458d1f1a41ab2b441ef5691f4",
+    "sourceOBJ": "1e95baa8391d7fe432ef897fb4e9f56fe8c434c28b211ec48a55d3a576f02917",
+    "stage": "done",
+    "state": "done"
+  },
+  "flat": {
+    "atlasPNG": "ab4cf5e654f57d4f9cbe611dda71b243dd83014997672c7107f3fb9051df2fef",
+    "corners": 12,
+    "geometryPLY": "1ad0f07e7b7d517497d8042aa5228b1aaf331a6db76a30e117f085696638e296",
+    "normalsInCollectedOBJ": 12,
+    "previewPLY": "9b398b6370c32471de33de6da14e5ba0dd86363458d1f1a41ab2b441ef5691f4",
+    "sourceOBJ": "a5e9f3434c575cf95ce1adaa2a1ffa5ddbee74ebe9cd34c7c644cb96488474b3",
+    "stage": "done",
+    "state": "done"
+  },
+  "mixed": {
+    "atlasPNG": "ab4cf5e654f57d4f9cbe611dda71b243dd83014997672c7107f3fb9051df2fef",
+    "corners": 12,
+    "geometryPLY": "1ad0f07e7b7d517497d8042aa5228b1aaf331a6db76a30e117f085696638e296",
+    "normalsInCollectedOBJ": 12,
+    "previewPLY": "9b398b6370c32471de33de6da14e5ba0dd86363458d1f1a41ab2b441ef5691f4",
+    "sourceOBJ": "77bceeab9252e4d6f31fdb6514979864ee45bebb5a54bc24190d76a6f3cd86bf",
+    "stage": "done",
+    "state": "done"
+  },
+  "negative_v": {
+    "atlasPNG": "ab4cf5e654f57d4f9cbe611dda71b243dd83014997672c7107f3fb9051df2fef",
+    "corners": 12,
+    "geometryPLY": "1ad0f07e7b7d517497d8042aa5228b1aaf331a6db76a30e117f085696638e296",
+    "normalsInCollectedOBJ": 12,
+    "previewPLY": "9b398b6370c32471de33de6da14e5ba0dd86363458d1f1a41ab2b441ef5691f4",
+    "sourceOBJ": "369ab7e9d692e97025c9a316d64a6c31a95b4141d629b702525e6b558a759a9a",
+    "stage": "done",
+    "state": "done"
+  },
+  "negative_vn": {
+    "atlasPNG": "ab4cf5e654f57d4f9cbe611dda71b243dd83014997672c7107f3fb9051df2fef",
+    "corners": 12,
+    "geometryPLY": "1ad0f07e7b7d517497d8042aa5228b1aaf331a6db76a30e117f085696638e296",
+    "normalsInCollectedOBJ": 12,
+    "previewPLY": "9b398b6370c32471de33de6da14e5ba0dd86363458d1f1a41ab2b441ef5691f4",
+    "sourceOBJ": "1a241aa5bda227b0752b4aef6775007204d99ab680c9e941d697e0b6d012d633",
+    "stage": "done",
+    "state": "done"
+  },
+  "negative_vt": {
+    "atlasPNG": "ab4cf5e654f57d4f9cbe611dda71b243dd83014997672c7107f3fb9051df2fef",
+    "corners": 12,
+    "geometryPLY": "1ad0f07e7b7d517497d8042aa5228b1aaf331a6db76a30e117f085696638e296",
+    "normalsInCollectedOBJ": 12,
+    "previewPLY": "9b398b6370c32471de33de6da14e5ba0dd86363458d1f1a41ab2b441ef5691f4",
+    "sourceOBJ": "5e0d973618ed42f18bb80ea236e786b005038e344ef13e8d87dd730dd576cf77",
+    "stage": "done",
+    "state": "done"
+  },
+  "normals_only": {
+    "geometryPLY": "1ad0f07e7b7d517497d8042aa5228b1aaf331a6db76a30e117f085696638e296",
+    "normalsInCollectedOBJ": 12,
+    "reason": "Every OBJ face corner must have a vertex and UV index",
+    "sourceOBJ": "45b74c4582aacd871461bed4342f2a86f93240a7bb7e4497166ada2b3afefe01",
+    "stage": "texture_preview",
+    "state": "failed"
+  },
+  "positive": {
+    "atlasPNG": "ab4cf5e654f57d4f9cbe611dda71b243dd83014997672c7107f3fb9051df2fef",
+    "corners": 12,
+    "geometryPLY": "1ad0f07e7b7d517497d8042aa5228b1aaf331a6db76a30e117f085696638e296",
+    "normalsInCollectedOBJ": 12,
+    "previewPLY": "9b398b6370c32471de33de6da14e5ba0dd86363458d1f1a41ab2b441ef5691f4",
+    "sourceOBJ": "1f507cd952ac81bb4ba1c22266a51148f5270af63566d1bdccc667028f7eeea2",
+    "stage": "done",
+    "state": "done"
+  },
+  "uv_only": {
+    "atlasPNG": "ab4cf5e654f57d4f9cbe611dda71b243dd83014997672c7107f3fb9051df2fef",
+    "corners": 12,
+    "geometryPLY": "1ad0f07e7b7d517497d8042aa5228b1aaf331a6db76a30e117f085696638e296",
+    "normalsInCollectedOBJ": 0,
+    "previewPLY": "9b398b6370c32471de33de6da14e5ba0dd86363458d1f1a41ab2b441ef5691f4",
+    "sourceOBJ": "87018ec119d535334850bd3ff735100fa36124f157e071a07b9be9a1041d36c4",
+    "stage": "done",
+    "state": "done"
+  }
+}
