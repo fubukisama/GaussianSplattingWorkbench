@@ -58,8 +58,12 @@ def summary(label="A", distance=.125, seed=0, vertices=4):
     return report
 
 
+def declarations(*rows, **fields):
+    return {f"M{i}": dict(report_sha256=digest(json.dumps(row)), **fields) for i, row in enumerate(rows)}
+
+
 class ComparisonTests(unittest.TestCase):
-    def review(self, *rows, code=0, language=None):
+    def review(self, *rows, code=0, language=None, records=None):
         with tempfile.TemporaryDirectory() as folder:
             args = ["--json"] if language is None else ["--language", language]
             originals = {}
@@ -68,6 +72,11 @@ class ComparisonTests(unittest.TestCase):
                 originals[path] = json.dumps(data).encode()
                 path.write_bytes(originals[path])
                 args.extend(["--report", f"M{i}", str(path)])
+            if records is not None:
+                path = Path(folder) / "声明.json"
+                originals[path] = json.dumps(records).encode()
+                path.write_bytes(originals[path])
+                args.extend(["--evaluator-records", str(path)])
             out = io.StringIO()
             with redirect_stdout(out), redirect_stderr(io.StringIO()):
                 self.assertEqual(main(args), code, out.getvalue())
@@ -153,6 +162,66 @@ class ComparisonTests(unittest.TestCase):
             self.review(x, x, code=3)
         del a["sampling"]["by_role"]
         self.review(a, a, code=3)
+
+    def test_explicit_evaluator_records_do_not_verify_builds(self):
+        rows = summary(), summary("B", .25), summary("C", 0)
+        old = self.review(*rows)
+        self.assertNotIn("evaluator_declarations", old)
+        for fields in (dict(version="fiction-1"), dict(source_sha256=digest("fiction")),
+                       dict(version="fiction-1", source_sha256=digest("fiction"), environment="test-A")):
+            records = declarations(*rows, **fields)
+            result = self.review(*rows, records=records)
+            self.assertEqual(result["evaluator_declarations"],
+                             dict(status="same", verified=False, fields=sorted(fields),
+                                  records_sha256=digest(json.dumps(records))))
+            self.assertEqual(result["conditions"].pop("evaluator_declaration"), fields)
+            del result["evaluator_declarations"]
+            self.assertEqual(result, old)
+
+    def test_evaluator_disagreement_even_for_identical_reports(self):
+        rows = summary(), summary()
+        for key, value in (("version", "fiction-2"), ("source_sha256", digest("other")), ("environment", "test-B")):
+            records = declarations(*rows, version="fiction-1", source_sha256=digest("fiction"), environment="test-A")
+            records["M1"][key] = value
+            result = self.review(*rows, records=records, code=4)
+            self.assertEqual(result["evaluator_declarations"]["status"], "different")
+            self.assertEqual(result["mismatches"], ["evaluator_declaration"])
+            self.assertEqual(result["reports"][1]["conditions"]["evaluator_declaration"][key], value)
+
+    def test_incomplete_or_stale_evaluator_records(self):
+        rows = summary(), summary("B")
+        records = declarations(*rows, version="fiction-1")
+        second = records["M1"]
+        for item, index, issue in (
+            (None, 1, "missing_declaration"), (dict(version="fiction-1"), 1, "missing_report_sha256"),
+            (records["M0"], 1, "report_sha256_mismatch"), (dict(second, version=None), 1, "incomplete_declaration"),
+            (dict(second, environment="test-A"), 0, "incomplete_declaration")
+        ):
+            result = self.review(*rows, records=dict(records, M1=item), code=3)
+            self.assertEqual(result["evaluator_declarations"]["status"], "unknown")
+            self.assertEqual(result["reports"][index]["evaluator_issue"], issue)
+        for fields in (dict(environment="test-A"), dict(version="unknown"), dict(version="未知"), dict(version="不明")):
+            self.review(*rows, records=declarations(*rows, **fields), code=3)
+        self.review(*rows, records={}, code=3)
+
+    def test_explicit_records_never_override_report_checks(self):
+        a, b = summary(), summary("B")
+        b["request"]["coverage_threshold"] = b["completeness"]["threshold"] = .2
+        result = self.review(a, b, records=declarations(a, b, version="fiction-1"), code=4)
+        self.assertEqual(result["mismatches"], ["threshold"])
+        del b["sampling"]["by_role"]
+        result = self.review(a, b, records=declarations(a, b, version="fiction-1"), code=3)
+        self.assertEqual(result["reports"][1]["unknown"], "missing_by_role")
+
+    def test_evaluator_table_and_input_errors(self):
+        rows = summary(), summary("B")
+        records = declarations(*rows, version="fiction-1")
+        for lang, word in (("zh_CN", "实际版本未核实"), ("en_US", "Actual build unverified"), ("ja_JP", "実際の版は未確認")):
+            self.assertIn(word, self.review(*rows, records=records, language=lang))
+            self.assertIn("missing_declaration", self.review(*rows, records={}, language=lang, code=3))
+        for bad in (dict(records, M2={}), dict(records, M1=dict(records["M1"], source_sha256="short")),
+                    dict(records, M0=dict(records["M0"], verified=True)), []):
+            self.review(*rows, language="en_US", records=bad, code=2)
 
     def test_table_languages_and_failure(self):
         for lang, word in (("zh_CN", "缺测"), ("en_US", "missing"), ("ja_JP", "欠測")):

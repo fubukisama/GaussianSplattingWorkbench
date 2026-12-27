@@ -240,7 +240,54 @@ def _object(items):
     return data
 
 
-def compare(reports):
+def _evaluator_records(filename, rows):
+    """Compare user declarations only. Never infer a build from the schema or this checkout."""
+    path = Path(filename)
+    _require(path.is_file(), "evaluator_records_file_required")
+    with path.open("rb") as stream:
+        raw = stream.read(65536 + 1)
+    _require(len(raw) <= 65536, "evaluator_records_too_large")
+    records = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=_object)
+    json.dumps(records, allow_nan=False)
+    _require(isinstance(records, dict) and records.keys() <= {r["label"] for r in rows}, "invalid_evaluator_labels")
+    fields = set()
+    declarations = []
+    for row in rows:
+        record = records.get(row["label"])
+        if record is None:
+            row["evaluator_issue"] = "missing_declaration"
+            continue
+        _require(isinstance(record, dict) and record.keys() <=
+                 {"report_sha256", "version", "source_sha256", "environment"}, "invalid_evaluator_record")
+        bound = record.get("report_sha256")
+        if bound is None or _digest(bound) != row["report_sha256"]:
+            row["evaluator_issue"] = "missing_report_sha256" if bound is None else "report_sha256_mismatch"
+            continue
+        declared = {}
+        for key in ("version", "source_sha256", "environment"):
+            if key not in record:
+                continue
+            fields.add(key)
+            value = record[key]
+            if value is None:
+                continue
+            _require(isinstance(value, str) and len(value) <= 256 and value.isprintable(), "invalid_evaluator_field")
+            if value.strip().casefold() in {"", "?", "-", "unknown", "n/a", "未知", "不明"}:
+                continue
+            declared[key] = _digest(value) if key == "source_sha256" else value
+        if "conditions" in row:
+            row["conditions"]["evaluator_declaration"] = declared
+        declarations.append((row, declared))
+    for row, declared in declarations:
+        if declared.keys() != fields or not fields.intersection({"version", "source_sha256"}):
+            row["evaluator_issue"] = "incomplete_declaration"
+    status = "unknown"
+    if not any("evaluator_issue" in row for row in rows):
+        status = "same" if all(d == declarations[0][1] for _, d in declarations) else "different"
+    return dict(status=status, verified=False, fields=sorted(fields), records_sha256=hashlib.sha256(raw).hexdigest())
+
+
+def compare(reports, *, evaluator_records=None):
     """Suppress all scores if any summary is incomplete or protocols differ."""
     rows, measurements = [], []
     _require(2 <= len(reports) <= 64, "expected_2_to_64_reports")
@@ -266,6 +313,10 @@ def compare(reports):
     result = dict(schema="gsw.geometry_comparison/1", status="unknown", reports=rows,
                   paired_queries_verified=False, source_files_verified=False,
                   reference_independence_verified=False, scope="reported_main_summaries_only")
+    if evaluator_records is not None:
+        result["evaluator_declarations"] = _evaluator_records(evaluator_records, rows)
+        if result["evaluator_declarations"]["status"] == "unknown":
+            return result
     if len(measurements) == len(rows):
         first = rows[0]["conditions"]
         mismatches = [key for key in first if any(row["conditions"][key] != first[key] for row in rows[1:])]
@@ -297,13 +348,27 @@ _TEXT = {
 }
 
 
+_EVALUATOR_TEXT = {
+    "zh_CN": ("评价器声明{}，实际版本未核实。", "一致", "不同", "未知"),
+    "en_US": ("Evaluator declarations {}. Actual build unverified.", "match", "differ", "unknown"),
+    "ja_JP": ("評価プログラムの申告内容は{}。実際の版は未確認です。", "一致", "不一致", "不明"),
+}
+
+
 def _table(result, language):
     t = _TEXT[language]
     status = result["status"]
     lines = [t[{"comparable": 0, "unknown": 1, "not_comparable": 2}[status]], t[3]]
+    if "evaluator_declarations" in result:
+        e = _EVALUATOR_TEXT[language]
+        info = result["evaluator_declarations"]
+        index = {"same": 1, "different": 2, "unknown": 3}[info["status"]]
+        lines.append(e[0].format(e[index]) + " | " + (", ".join(info["fields"]) or "-"))
     if status != "comparable":
         for row in result["reports"]:
             reason = row.get("unknown") or ", ".join(row.get("differs_from_first", []))
+            if "evaluator_issue" in row:
+                reason = ", ".join(filter(None, (reason, row["evaluator_issue"])))
             lines.append(f"{row['label']} | {row['reported_status']} | {reason or '-'}")
         return "\n".join(lines)
     c = result["conditions"]
@@ -331,9 +396,13 @@ def main(argv=None):
                         help="Table language / 表格语言 / 表の言語")
     parser.add_argument("--json", action="store_true",
                         help="Details on stdout / 标准输出详细 JSON / 詳細を標準出力に表示")
+    parser.add_argument("--evaluator-records", metavar="FILE",
+                        help="Compare unverified evaluator declarations by label and report SHA-256 / "
+                             "按标签和报告 SHA-256 对照未核实的评价器声明 / "
+                             "ラベルとレポートの SHA-256 で未検証の評価プログラム申告を照合")
     args = parser.parse_args(argv)
     try:
-        result = compare(args.report)
+        result = compare(args.report, evaluator_records=args.evaluator_records)
         print(json.dumps(result, indent=2, allow_nan=False) if args.json else _table(result, args.language))
         return {"comparable": 0, "unknown": 3, "not_comparable": 4}[result["status"]]
     except (ValueError, OSError, RecursionError) as error:

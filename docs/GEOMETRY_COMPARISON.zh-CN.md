@@ -82,6 +82,30 @@ def comparison_rows(returncode, stdout):
 
 Linux CPU 上用下方三份合成报告实跑示例，得到 3 行 × 30 列。相同输入、顺序和标签下，默认语言连续运行两次及切换英文、日文共 4 次，JSON 字节一致。更换参考或阈值、旧报告缺少分侧记录时均得到 0 行。仅传一份报告返回 2，标准输出为空。未验证具体表格软件或跨平台字节一致性。
 
+## 可选核对评价器声明
+
+v1 标识报告结构。即使 NumPy 版本与距离算法名称相同，[RC36 的阈值舍入修复](validation/rc36-2026-12-27.zh-CN.md)也可能改变边界覆盖计数，[RC41 的分类修复](validation/rc41-2026-12-27.zh-CN.md)会拒绝曾被当作普通点的高斯中心。要复算，请保留运行时的评价器版本、实际使用的源码、环境记录和原始报告。不要拿当前工作目录的版本补填历史报告。
+
+有运行记录时，可另备 UTF-8 JSON 清单，执行下面的命令。清单最多 64 KiB。省略 `--evaluator-records` 时沿用原检查，不会查找清单。
+
+```sh
+python3 -B scripts/compare_geometry_reports.py --report A A/report.json --report B B/report.json --evaluator-records records.json --json
+```
+
+下例中的 `fiction-1` 和 `lab-demo` 均为虚构值。将占位符换成各报告原始字节的 SHA-256，可先从未带清单的 `--json` 输出中核对 `reports[].report_sha256`。只有当运行记录确实对应这些字节时才填写声明。缺少依据的条目留作 `null`。
+
+```json
+{
+  "A": {"report_sha256": "<A 的 64 位小写十六进制摘要>", "version": "fiction-1", "environment": "lab-demo"},
+  "B": {"report_sha256": "<B 的 64 位小写十六进制摘要>", "version": "fiction-1", "environment": "lab-demo"}
+}
+```
+
+- 标签须与本次输入逐字一致。每项至少提供 `version` 或 `source_sha256`，后者约定为运行时归档的 `native/backend/geometry_evaluation.py` 文件原始字节的 64 位小写十六进制摘要。单个文件无法代表整个程序及依赖。
+- 可附 `environment` 作为另行保存的环境记录编号。版本和环境编号均为最多 256 字符的可打印文本，逐字比较。不要填入私密资料。任一项声明的字段，其余项也须具备。多余标签、未知字段、重复键或无效摘要格式属于输入错误，退出 2。
+- `evaluator_declarations` 在详细输出中列出核对字段、清单原始字节摘要及 `status`。工具没有核验实际运行版本，`verified` 始终为 `false`。仅填版本时，`same` 只表示版本字符串相同。它不会解除原有的条件冲突或缺项。
+- 报告资料完整时，声明不同为 `different`，整组退出 4。缺条目、报告摘要不匹配、字段缺失或仅有环境编号时为 `unknown`，退出 3，查看各行 `evaluator_issue`。资料不足时优先保留未知状态。两种情形均不显示任何测量值。清单不会改变历史报告或触发复算。
+
 ## 合成验证与来源
 
 基于 [RC48](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/bec24667a92107fa0fdb691f66d7b4a5e6656959)，改编自[既有独立预检](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/fdc8deed5fe27ea3ed5fdad6fde96029adc0455e/scripts/compare_geometry_reports.py)。RC48 的[原验证器](../native/tests/verify_geometry_report.py)比较两个版本的合成复算结果。此次入口复用预检逻辑，补充分侧校验、三语表格与标准库支持。旧工具使用 `--output`，本入口只写标准输出，使用 `--json` 查看详情。
@@ -96,4 +120,12 @@ Linux CPU 上用下方三份合成报告实跑示例，得到 3 行 × 30 列。
 
 同组 3/3 行符合手算。另把参考移至 z = 0.125 m、单独把 B 的阈值改为 0.25 m，分别得到 `reference` 和 `threshold` 差异。将候选移至 z = 2 m 后，ROI 内没有候选样本，结果为 `unknown`。3/3 对照均隐藏整组数值，6/6 原报告文件摘要未变。
 
-运行 `python3 -ISB scripts/test_compare_geometry_reports.py -v` 可复验[标准库测试](../scripts/test_compare_geometry_reports.py)。7/7 通过，含手制点云摘要、部分缺测、种子、条件差异、旧记录和三语输出。实际评价器用已有 NumPy 生成解析平面报告，对照命令与单测均在禁用第三方包的环境执行。未实测真实点云、网格、深度产品、桌面 UI、Windows、GPU 或训练。没有改动既有报告、指标、训练或安装设置，未发布。
+运行 `python3 -ISB scripts/test_compare_geometry_reports.py -v` 可复验[标准库测试](../scripts/test_compare_geometry_reports.py)。RC48 的原有 7/7 项通过，含手制点云摘要、部分缺测、种子、条件差异、旧记录和三语输出。实际评价器用已有 NumPy 生成解析平面报告，对照命令与单测均在禁用第三方包的环境执行。未实测真实点云、网格、深度产品、桌面 UI、Windows、GPU 或训练。没有改动既有报告、指标、训练或安装设置，未发布。
+
+在 [RC49](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/8876496c8a8cb84d883ac7636534fd7a3f7ca12c) 上增加声明核对后，上述标准库测试 12/12 通过，含 5 项新增测试。另用上表的合成报告及虚构声明运行命令行，9/9 组符合预期。相同声明保留表中数值。不同版本、缺记录、摘要过期、仅一方提供环境编号都隐藏数值。同一声明仍保留阈值不同、参考不同、旧版缺分侧记录、ROI 内无样本四种限制。6 份原报告、1 份模拟旧报告与 9 份清单的字节均保持不变。不带清单时，对正常、阈值冲突和模拟旧报告分别核对三语表格及 JSON，12/12 组标准输出、错误输出和退出码与 RC49 相同。
+
+## RC51 合并复核
+
+[RC50](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/6407bf368cade5c2311d5e8b9c0add572e98a894) 的表格示例可直接读取[评价器声明分支](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/af38fdc631ddf9f0a1ea31ac532cb403b4675b93)的输出。启用声明时，请保留原始 JSON 中的 `evaluator_declarations` 和清单。表格本身没有声明列，声明相同也无法证明实际运行版本。
+
+Linux CPU 合成复核中，默认表格、默认 JSON、阈值冲突、模拟旧报告缺项和仅传一份报告共 5/5 组标准输出、错误流与退出码均与 RC50 相同。虚构声明 4/4 组符合预期。相同声明沿用 3 行 × 30 列，声明不同、缺一条记录、报告摘要过期均为 0 行，退出码分别为 4、3、3。5 份报告和 4 份清单原字节均保留。未认证历史报告的运行环境、第三方严格解析器兼容性或真实精度。[RC50 历史失败与跳过](validation/rc50-2026-12-27.zh-CN.md)继续保留。原生代码、训练来源和锁定检查点均未修改，未安装或发布。
