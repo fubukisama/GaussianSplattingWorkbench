@@ -285,7 +285,13 @@ def _load(record, evaluation, base, cancelled, mesh_search="numpy", expected=Non
             "manifest_input": manifest_input}
 
 
-def _sample(geometry, count, rng, grid_shape=None):
+_MESH_SAMPLING = "triangle_area_weighted_uniform_barycentric"
+_GRID_SAMPLING = "analytic_patch_cell_centres"
+
+
+def _sample(geometry, count, seed, grid_shape=None):
+    """Return query coordinates and the selection actually made before ROI filtering."""
+    rng = np.random.RandomState(seed)
     points = geometry["points"]
     if geometry["kind"] == "plane":
         if grid_shape is not None:
@@ -298,10 +304,12 @@ def _sample(geometry, count, rng, grid_shape=None):
             coords = np.column_stack((a.ravel(), b.ravel()))
             coords *= [np.ptp(geometry["range_u"]), np.ptp(geometry["range_v"])]
             coords += [geometry["range_u"][0], geometry["range_v"][0]]
+            details = {"method": _GRID_SAMPLING, "seed_used": None}
         else:
             coords = rng.uniform([geometry["range_u"][0], geometry["range_v"][0]],
                                  [geometry["range_u"][1], geometry["range_v"][1]], size=(count, 2))
-        return geometry["origin"] + coords[:, :1] * geometry["u"] + coords[:, 1:] * geometry["v"]
+            details = {"method": "uniform_analytic_patch", "seed_used": seed}
+        return geometry["origin"] + coords[:, :1] * geometry["u"] + coords[:, 1:] * geometry["v"], details
     if grid_shape is not None:
         _fail("geometry_reference_grid_requires_analytic_plane")
     if geometry["kind"] == "mesh":
@@ -309,10 +317,13 @@ def _sample(geometry, count, rng, grid_shape=None):
         area = np.linalg.norm(np.cross(triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0]), axis=1)
         selected = triangles[rng.choice(len(triangles), count, p=area / area.sum())]
         u, v = np.sqrt(rng.uniform(size=(count, 1))), rng.uniform(size=(count, 1))
-        return (1. - u) * selected[:, 0] + u * (1. - v) * selected[:, 1] + u * v * selected[:, 2]
+        samples = (1. - u) * selected[:, 0] + u * (1. - v) * selected[:, 1] + u * v * selected[:, 2]
+        return samples, {"method": _MESH_SAMPLING, "seed_used": seed}
+    weighting = "equal_per_selected_row_including_duplicate_coordinates"
     if len(points) <= count:
-        return points.copy()
-    return points[rng.choice(len(points), count, replace=False)]
+        return points.copy(), {"method": "all_point_rows", "seed_used": None, "weighting": weighting}
+    samples = points[rng.choice(len(points), count, replace=False)]
+    return samples, {"method": "point_rows_without_replacement", "seed_used": seed, "weighting": weighting}
 
 
 def _triangle_squared(p, block):
@@ -730,8 +741,8 @@ def evaluate_geometry(request, output_directory, base_directory=None, cancelled=
         _fail("geometry_empty_reference")
     if progress:
         progress({"stage": "independent_geometry_loaded", "progressPercent": 10})
-    a = _sample(candidate, count, np.random.RandomState(seed))
-    b = _sample(reference, count, np.random.RandomState(seed ^ 0x6A09E667), sampling.get("reference_grid_shape"))
+    a, a_sampling = _sample(candidate, count, seed)
+    b, b_sampling = _sample(reference, count, seed ^ 0x6A09E667, sampling.get("reference_grid_shape"))
     roi = _roi(request.get("roi"), evaluation)
     a_mask, b_mask = _in_roi(a, roi), _in_roi(b, roi)
     a_outside, b_outside = int((~a_mask).sum()), int((~b_mask).sum())
@@ -747,9 +758,10 @@ def evaluate_geometry(request, output_directory, base_directory=None, cancelled=
         "evaluation_frame": copy.deepcopy(evaluation), "request": copy.deepcopy(request),
         "candidate": candidate["source"], "reference": reference["source"],
         "sampling": {"requested_count": count, "seed": seed, "generator": "numpy.RandomState.MT19937",
-            "numpy_version": np.__version__, "mesh_sampling": "triangle_area_weighted_uniform_barycentric",
+            "by_role": {"candidate": a_sampling, "reference": b_sampling},
+            "numpy_version": np.__version__, "mesh_sampling": _MESH_SAMPLING,
             "reference_grid_shape": copy.deepcopy(sampling.get("reference_grid_shape")),
-            "reference_grid_definition": "analytic_patch_cell_centres" if sampling.get("reference_grid_shape") else None,
+            "reference_grid_definition": _GRID_SAMPLING if sampling.get("reference_grid_shape") else None,
             "candidate_outside_roi": a_outside, "reference_outside_roi": b_outside,
             "point_sampling": "all_points_or_seeded_without_replacement", "filters": "none"},
         "roi": {"bounds": copy.deepcopy(request.get("roi")),

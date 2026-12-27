@@ -231,6 +231,68 @@ class GeometryEvaluationTests(unittest.TestCase):
         with np.load(arrays, allow_pickle=False) as data:
             return report, dict(data)
 
+    def test_sampling_roles_keep_repeated_rows_and_distinct_denominators(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            candidate, reference = root / "one.ply", root / "four.ply"
+            write_ply(candidate, [(0, 0, 0)])
+            write_ply(reference, [(0, 0, 0)] * 3 + [(0, 0, 2)])
+            report, arrays = self._measure_fixture(root, self._review_request(candidate, reference))
+            self.assertEqual(report["candidate_to_reference"]["statistics"]["sample_count"], 1)
+            self.assertEqual(report["reference_to_candidate"]["statistics"]["sample_count"], 4)
+            self.assertEqual(report["completeness"]["reference_sample_count"], 4)
+            self.assertEqual(report["completeness"]["coverage_fraction"], .75)
+            np.testing.assert_array_equal(arrays["reference_distances"], [0., 0., 0., 2.])
+            for role in ("candidate", "reference"):
+                details = report["sampling"]["by_role"][role]
+                self.assertEqual(details["method"], "all_point_rows")
+                self.assertEqual(details["weighting"], "equal_per_selected_row_including_duplicate_coordinates")
+                self.assertIsNone(details["seed_used"])
+
+    def test_sampling_roles_record_actual_seeds_before_roi(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            candidate, reference = root / "forward.ply", root / "backward.ply"
+            rows = [(i, 0, 0) for i in range(8)]
+            write_ply(candidate, rows)
+            write_ply(reference, rows[::-1])
+            request = self._review_request(candidate, reference)
+            request["sampling"]["count"] = 3
+            request["roi"] = {"frame": "survey", "unit": "m", "min": [1, -1, -1], "max": [5, 1, 1]}
+            report, arrays = self._measure_fixture(root, request)
+            # Drawn row indices [6, 2, 1] and [1, 0, 5] precede the closed ROI filter.
+            np.testing.assert_array_equal(arrays["candidate_points"][:, 0], [2, 1])
+            np.testing.assert_array_equal(arrays["reference_points"][:, 0], [2])
+            self.assertEqual(report["completeness"]["reference_sample_count"], 1)
+            for role, seed in (("candidate", 0), ("reference", 0x6A09E667)):
+                details = report["sampling"]["by_role"][role]
+                self.assertEqual(details["method"], "point_rows_without_replacement")
+                self.assertEqual(details["weighting"], "equal_per_selected_row_including_duplicate_coordinates")
+                self.assertEqual(details["seed_used"], seed)
+
+    def test_sampling_roles_distinguish_mesh_random_patch_and_fixed_grid(self):
+        for grid in (False, True):
+            with self.subTest(grid=grid), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                triangle = root / "triangle.ply"
+                write_ply(triangle, [(0, 0, 0), (1, 0, 0), (0, 1, 0)], [(0, 1, 2)])
+                request = self._review_request(triangle, None)
+                reference = request["reference"]
+                del reference["path"]
+                reference.update(kind="plane_patch", origin=[0, 0, 0], axis_u=[1, 0, 0], axis_v=[0, 1, 0],
+                                 range_u=[0, 1], range_v=[0, 1])
+                seed = 2**32 - 1
+                request["sampling"]["seed"] = seed
+                if grid:
+                    request["sampling"]["reference_grid_shape"] = [2, 2]
+                report, _ = self._measure_fixture(root, request)
+                roles = report["sampling"]["by_role"]
+                self.assertEqual(roles["candidate"]["method"], "triangle_area_weighted_uniform_barycentric")
+                self.assertEqual(roles["candidate"]["seed_used"], seed)
+                self.assertEqual(roles["reference"]["method"],
+                                 "analytic_patch_cell_centres" if grid else "uniform_analytic_patch")
+                self.assertEqual(roles["reference"]["seed_used"], None if grid else seed ^ 0x6A09E667)
+
     def test_oblique_patch_threshold_survives_shared_rigid_transform(self):
         # A displacement along x has normal component 4/5 x. All input
         # displacements, offsets and the threshold are exactly representable.
