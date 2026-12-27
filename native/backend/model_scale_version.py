@@ -188,11 +188,16 @@ def _header(path, cancelled=None):
         _fail("model_scale_missing_xyz")
     scales = sorted(name for name in scalar_names if name.startswith("scale_") and name[6:].isdigit())
     gaussian = "opacity" in scalar_names and bool(scales)
+    face_count = next((item["count"] for item in elements if item["name"] == "face"), 0)
     if gaussian and scales not in (["scale_0", "scale_1"], ["scale_0", "scale_1", "scale_2"]):
-        _fail("model_scale_invalid_gaussian_scales")
+        # A valid mixed group can look gapped when only lowercase axes are counted.
+        mixed = _mixed_gaussian_fields(vertices) if not face_count else None
+        if not mixed:
+            _fail("model_scale_invalid_gaussian_scales")
+        scales = [k for k in mixed if k.startswith("scale_")]
     return {"format": format_name, "elements": elements, "comments": comments,
             "vertex_count": vertices["count"],
-            "face_count": next((item["count"] for item in elements if item["name"] == "face"), 0),
+            "face_count": face_count,
             "gaussian_dimensions": len(scales) if gaussian else 0,
             "has_directional_sh": any(name.startswith("f_rest_") for name in scalar_names)}, object_units
 
@@ -269,12 +274,51 @@ def inspect_model_scale_input(model, expected_identity=None, cancelled=None, pro
     return result
 
 
+def _mixed_gaussian_fields(vertex, *, for_export=False):
+    # None preserves the exact-name path, including older lowercase layouts.
+    fields = [p for p in vertex["properties"]
+              if re.fullmatch(r"opacity|(?:scale|rot)_[0-9]+", p["name"].lower())]
+    if all(p["name"].islower() for p in fields):
+        return None
+    names = {p["name"].lower(): p["name"] for p in fields}
+    axes = {"opacity", "scale_0", "scale_1"}
+    rotation = {"rot_0", "rot_1", "rot_2", "rot_3"}
+    required = axes | rotation
+    if (len(names) == len(fields) and all(p["kind"] == "scalar" for p in fields)
+            and names.keys() in (required, required | {"scale_2"})):
+        return names
+    # A partial or conflicting group must not silently produce a model with
+    # scaled centres and unchanged radii. Ignore isolated survey attributes.
+    if for_export and (axes <= names.keys() or
+                       (rotation <= names.keys() and any(k.startswith("scale_") for k in names))):
+        _fail("model_scale_invalid_gaussian_scales")
+    return {}
+
+
+def _gaussian_layout(model, *, for_export=False):
+    # Resolve original property names without changing identity-bound headers.
+    vertex = next(e for e in model["header"]["elements"] if e["name"] == "vertex")
+    names = None if model["face_count"] else _mixed_gaussian_fields(vertex, for_export=for_export)
+    if names is None:
+        scales = [f"scale_{i}" for i in range(model["gaussian_dimensions"])]
+        rotations = [f"rot_{i}" for i in range(4)]
+    else:
+        scales = [names[k] for k in ("scale_0", "scale_1", "scale_2") if k in names]
+        rotations = [names[f"rot_{i}"] for i in range(4)] if names else []
+    directional = model["has_directional_sh"]
+    if scales and not model["face_count"]:
+        directional = directional or any(re.fullmatch(r"f_rest_[0-9]+", p["name"].lower())
+                                         for p in vertex["properties"])
+    return scales, rotations, directional
+
+
 def model_scale_input_summary(envelope):
     model = envelope["model"]
+    scales, _, directional = _gaussian_layout(model)
     return {"sourceKind": "model", "inputDataIdentity": envelope["data_identity"],
             "modelSha256": model["sha256"], "modelFileName": model["file_name"],
             "vertexCount": model["vertex_count"], "faceCount": model["face_count"],
-            "gaussianDimensions": model["gaussian_dimensions"], "hasDirectionalSH": model["has_directional_sh"],
+            "gaussianDimensions": len(scales), "hasDirectionalSH": directional,
             "textureCount": len(model["textures"]), "modelGeometryAccuracy": "not_measured"}
 
 
@@ -398,7 +442,8 @@ def _input_declared_crs(envelope):
     return "; ".join(dict.fromkeys(declarations))
 
 
-def _transformed_ply(source, destination, transform, envelope, texture_comments, cancelled=None, progress=None):
+def _transformed_ply(source, destination, transform, envelope, texture_comments, scales, rotations,
+                     cancelled=None, progress=None):
     _cancel(cancelled)
     try:
         with _CancellableIO(source, "rb", cancelled) as raw:
@@ -410,7 +455,7 @@ def _transformed_ply(source, destination, transform, envelope, texture_comments,
     transform = _similarity(transform)
     scale, rotation, translation = transform["s"], np.asarray(transform["R"]), np.asarray(transform["t"])
     rotated = not np.allclose(rotation, np.eye(3), rtol=0., atol=1e-12)
-    gaussian = bool(envelope["model"]["gaussian_dimensions"])
+    gaussian = bool(scales)
     # Header inspection records all comments in file order, whereas plyfile
     # stores global and element-local comments separately. Keep that order for
     # the already-hashed texture comment indexes; never guess a replacement.
@@ -454,9 +499,7 @@ def _transformed_ply(source, destination, transform, envelope, texture_comments,
         if not is_vertex and not directions:
             elements.append(element)
             continue
-        scales = ["scale_" + str(index) for index in range(envelope["model"]["gaussian_dimensions"])] if is_vertex else []
         covariance = _covariance_fields(names) if is_vertex else None
-        rotations = ["rot_" + str(index) for index in range(4)]
         if is_vertex and gaussian:
             if any(data.dtype.fields[name][0].kind != "f" for name in scales):
                 _fail("model_scale_invalid_gaussian_scales")
@@ -539,7 +582,8 @@ def create_scaled_model_version(model, request, output_directory, expected_ident
     if solution["independent_checks"]["status"] == "fail":
         _fail("model_scale_independent_checks_failed")
     rotated = not np.allclose(solution["source_to_metric"]["R"], np.eye(3), rtol=0., atol=1e-12)
-    representation = "transform_manifest" if rotated and envelope["model"]["has_directional_sh"] else "baked_model"
+    scales, rotations, directional = _gaussian_layout(envelope["model"], for_export=True)
+    representation = "transform_manifest" if rotated and directional else "baked_model"
     with atomic_sibling_directory(destination) as temporary:
         original = temporary / "source/original.ply"
         _copy_file(source, original, envelope["model"]["sha256"], cancelled, progress)
@@ -592,7 +636,8 @@ def create_scaled_model_version(model, request, output_directory, expected_ident
         if representation == "baked_model":
             # Bake exactly the verified bytes retained alongside this version.
             # The live source can change and revert between the two identity checks.
-            _transformed_ply(original, output, applied, envelope, texture_comments, cancelled, progress)
+            _transformed_ply(original, output, applied, envelope, texture_comments, scales, rotations,
+                             cancelled, progress)
             sidecar = {"schema": "gsw.model_scale_export/1", "ply_sha256": _hash(output, cancelled),
                 "input_declared_crs": _input_declared_crs(envelope),
                 "coordinate_frame": "metric", "input_model": {"sha256": envelope["model"]["sha256"],
