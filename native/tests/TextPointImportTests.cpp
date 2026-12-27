@@ -62,6 +62,14 @@ int main(int argc,char **argv){
     QFile file(converted.path);
     return converted.stage&&file.open(QIODevice::ReadOnly)?file.readAll():QByteArray{};
   };
+  const auto repeated=working("// X[cm],Y[cm],Z[cm],id\nZ[mm],X[mm],Y[mm],id");
+  if(!ok(repeated.contains("\ncomment unit mm\n")&&value(repeated.right(24),0)==1000.&&
+         value(repeated.right(24),16)==3000.,"real header takes priority over commented column hints"))return 2;
+  if(!put(p,"# X,Y,Z,note1,note2,note3\n1,2,3,X,Y,Z\n4,5,6,A,B,C\n"))return 2;
+  const auto labelled=inspect(p);
+  if(!ok(labelled.headerLine==0&&labelled.rows.size()==2&&
+         convert(labelled,labelled.suggested,root.path()).metadata["pointCount"].toInteger()==2,
+         "axis-like labels do not hide the first point under a comment mapping"))return 2;
   const auto millimetres=working("Z[mm],X (mm),Y[mm],id");
   if(!ok(millimetres.contains("\ncomment unit mm\n")&&
       value(millimetres.right(24),0)==1000.&&value(millimetres.right(24),16)==3000.,

@@ -112,11 +112,15 @@ Preview inspect(const QString &path,Options options){
     for(qsizetype i=0;i<lines.size();++i){QStringList f;if(!fields(lines[i],p.delimiter,f))throw Failure{invalidLine(nums[i])};
       p.rows<<f;p.lineNumbers<<nums[i];}
     p.width=int(p.rows.front().size());
-    if(options.header==Header::Auto)for(auto i=comments.crbegin();i!=comments.crend();++i){
+    // A real axis header takes priority over a comment with column hints.
+    // Keep numeric point rows even when their extra labels spell X, Y and Z.
+    const bool namesAxes=options.header==Header::Auto&&allAxes(named(p.rows.front()));
+    const bool explicitHeader=namesAxes&&numericCells(p.rows.front())==0;
+    if(options.header==Header::Auto&&!explicitHeader)for(auto i=comments.crbegin();i!=comments.crend();++i){
       QStringList h;if(fields(*i,p.delimiter,h)&&h.size()==p.width&&allAxes(named(h))){p.names=h;break;}
     }
     const bool header=options.header==Header::First||(options.header==Header::Auto&&p.names.isEmpty()&&
-      (allAxes(named(p.rows.front()))||(p.rows.size()>1&&numericCells(p.rows.front())==0&&numericCells(p.rows[1])>=3)));
+      (namesAxes||(p.rows.size()>1&&numericCells(p.rows.front())==0&&numericCells(p.rows[1])>=3)));
     if(header){p.names=p.rows.takeFirst();p.headerLine=p.lineNumbers.takeFirst();}
     if(p.rows.isEmpty()||p.width<3)throw Failure{QCoreApplication::translate("Workbench","至少需要三个坐标列和一行点数据，请检查分隔符与表头。")};
     for(qsizetype i=0;i<p.rows.size();++i)if(p.rows[i].size()!=p.width)throw Failure{widthError(p.lineNumbers[i],int(p.rows[i].size()),p.width)};
