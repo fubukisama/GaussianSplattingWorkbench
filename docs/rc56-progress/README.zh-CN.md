@@ -27,3 +27,8 @@
 [报告写出性能诊断](https://github.com/fubukisama/GaussianSplattingWorkbench/tree/cloud/gsw-rc55-report-performance-20261227) [`1cdad9e8f`](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/1cdad9e8f554f255e50ea0e71cd37bac1b1cd722) 保持独立。[默认配置的完整评价后端](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/1cdad9e8f554f255e50ea0e71cd37bac1b1cd722/docs/validation/rc55-report-performance-2026-12-27.zh-CN.md)采用分批写出后，四轮有一轮耗时中位数增加 **5.42%**，其余三轮下降 1.42%–2.54%。收益不稳定，RC56 保留原写法，不能据此声称整体提速。
 
 本页整理已有公开记录，未重复计算。RC56 未发布、未安装，未验证 Windows、Excel、GPU 或真实测量精度。
+
+## 附录 · RC56 独立复核
+
+- [合成报告与 CSV 回读](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/022ca35a14120e832205fbeca024f71c3b23de7a/docs/examples/geometry_comparison_csv.py)。在该示例分支根目录运行 `python3 -B docs/examples/geometry_comparison_csv.py`，结果保留在新目录。Linux CPU 实测三份运行记录匹配时回读 3 行 × 30 列，覆盖分别为 4/4、0/4、2/4。缺记录（退出码 3）和阈值不同（4）均只有表头。声明一致不认证实际精度。
+- [文本点云导入计时](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/efed75f11776b7f147c499358014a6101b6fbe5c/docs/validation/rc56-text-import-performance-2026-12-27.zh-CN.md)。同进程连续导入 512 行 CSV 时有一轮中位耗时增加 7.39%，各组采样堆增量多约 256–280 KiB，未采用缓冲区改动。
