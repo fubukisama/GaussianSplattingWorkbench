@@ -191,8 +191,17 @@ def _load(record, evaluation, base, cancelled, mesh_search="numpy", expected=Non
         rv = _array(record.get("range_v"), (2,), "plane range v")
         if ru[1] <= ru[0] or rv[1] <= rv[0]:
             _fail("geometry_degenerate_plane_patch")
-        origin, u, v, ru, rv = scale * rotation @ origin + translation, rotation @ u, rotation @ v, ru * scale, rv * scale
-        points = np.asarray([origin + a * u + b * v for a, b in ((ru[0], rv[0]), (ru[1], rv[0]), (ru[1], rv[1]), (ru[0], rv[1]))])
+        # Match the PLY operation order. If scaling first overflows, the
+        # original order can still yield a finite rotated position.
+        with np.errstate(over="ignore", invalid="ignore"):
+            placed = (scale * origin) @ rotation.T + translation
+            if not np.isfinite(placed).all():
+                placed = (scale * rotation) @ origin + translation
+            origin, u, v, ru, rv = placed, rotation @ u, rotation @ v, ru * scale, rv * scale
+            points = np.asarray([origin + a * u + b * v for a, b in
+                                 ((ru[0], rv[0]), (ru[1], rv[0]), (ru[1], rv[1]), (ru[0], rv[1]))])
+        if not np.isfinite(points).all():
+            _fail("geometry_transform_numeric_range")
         source.update(kind="bounded_analytic_plane", definition=copy.deepcopy(record))
         return {"kind": "plane", "points": points, "origin": origin, "u": u, "v": v,
                 "range_u": ru, "range_v": rv, "source": source, "input": None}
@@ -463,8 +472,14 @@ def _distances(query, geometry, cancelled, mesh_search="numpy"):
         offset = query - geometry["origin"]
         u = np.clip(offset @ geometry["u"], *geometry["range_u"])
         v = np.clip(offset @ geometry["v"], *geometry["range_v"])
-        nearest = geometry["origin"] + u[:, None] * geometry["u"] + v[:, None] * geometry["v"]
-        return np.linalg.norm(query - nearest, axis=1), "point_to_bounded_analytic_plane"
+        nearest_offset = u[:, None] * geometry["u"] + v[:, None] * geometry["v"]
+        # Avoid restoring a large origin just to subtract it. Where the
+        # projection cancels the origin instead, keep the smaller world
+        # query component intact until the final subtraction.
+        use_world = np.abs(query) < np.abs(nearest_offset)
+        np.add(nearest_offset, geometry["origin"], out=nearest_offset, where=use_world)
+        np.copyto(offset, query, where=use_world)
+        return np.linalg.norm(offset - nearest_offset, axis=1), "point_to_bounded_analytic_plane"
     if geometry["kind"] == "points":
         try:
             from scipy.spatial import cKDTree
@@ -500,13 +515,27 @@ def _distances(query, geometry, cancelled, mesh_search="numpy"):
     return result, "nearest_point_euclidean_numpy" if geometry["kind"] == "points" else "point_to_triangle_surface_unsigned_float64"
 
 
+def _finite_rmse(finite):
+    if not len(finite):
+        return None
+    with np.errstate(over="ignore", under="ignore"):
+        mean_square = np.mean(finite ** 2)
+        # Preserve the ordinary reduction. Rescale only when squaring,
+        # summing or dividing has exhausted the float64 exponent range.
+        if not np.isfinite(mean_square) or mean_square < np.finfo(np.float64).tiny:
+            peak = finite.max()
+            if peak:
+                return float(peak * np.sqrt(np.mean((finite / peak) ** 2)))
+    return float(np.sqrt(mean_square))
+
+
 def _statistics(values, quantiles):
     finite = values[np.isfinite(values)]
     return {"sample_count": len(values), "finite_count": len(finite),
         "missing_or_nonfinite_count": len(values) - len(finite),
         "mean": float(finite.mean()) if len(finite) else None,
         "median": float(np.median(finite)) if len(finite) else None,
-        "rmse": float(np.sqrt(np.mean(finite ** 2))) if len(finite) else None,
+        "rmse": _finite_rmse(finite),
         "quantiles": [{"probability": q, "value": float(np.quantile(finite, q)) if len(finite) else None} for q in quantiles],
         "aggregation": "finite_distances_only_missing_count_and_completeness_reported_separately"}
 

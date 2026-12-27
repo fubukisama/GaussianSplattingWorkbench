@@ -12,7 +12,7 @@ import unittest
 
 from PIL import Image
 
-from native.backend.camera_dataset import load_camera_dataset
+from native.backend.camera_dataset import load_camera_dataset, project_points
 
 
 class CameraImportTests(unittest.TestCase):
@@ -130,6 +130,71 @@ class CameraImportTests(unittest.TestCase):
         self.assertEqual(source_hashes, {path.relative_to(self.source).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
                                        for path in self.source.rglob("*") if path.is_file()})
         self.assertFalse((self.final / "sparse").exists())
+
+    def calibrated_json(self, name, width=12):
+        source = self.source / name
+        view = {"image_path": "train/same.png", "width": width, "height": 8,
+                "K": [[8., 0., 2.5], [0., 12., 1.5], [0., 0., 1.]],
+                "pixel_coordinates": "opencv_integer",
+                "w2c_opencv": [[0., -1., 0., 4.], [1., 0., 0., -2.],
+                               [0., 0., 1., -6.], [0., 0., 0., 1.]]}
+        source.write_text(json.dumps({"schema": "gsw.camera_dataset/1", "views": [view]}), encoding="utf-8")
+        return source
+
+    def test_auto_uses_selected_camera_schema_before_blender_names(self):
+        for scene in ("calibrated", "train"):
+            with self.subTest(scene=scene):
+                source = self.calibrated_json("transforms_" + scene + ".json")
+                raw = source.read_bytes()
+                code, log = self.worker(self.config(scene=scene, cameraInput={
+                    "adapter": "auto", "posePolicy": "locked", "sourcePath": str(source)}))
+                self.assertEqual(code, 0, log)
+                final = self.final.parent / scene
+                reopened = load_camera_dataset(final)
+                self.assertEqual(reopened["source"]["adapter"], "generic_json")
+                self.assertEqual(len(reopened["views"]), 1)
+                view = reopened["views"][0]
+                self.assertEqual(view["K"], [[8., 0., 3.], [0., 12., 2.], [0., 0., 1.]])
+                self.assertEqual(view["c2w_opencv"], [[0., 1., 0., 2.], [-1., 0., 0., 4.],
+                                                       [0., 0., 1., 6.], [0., 0., 0., 1.]])
+                self.assertEqual(project_points(view, [[3., 3., 10.]]), [[5., 5., 4.]])
+                archive = final / "source/camera_input"
+                self.assertEqual([p.name for p in archive.iterdir()], [source.name])
+                self.assertEqual((archive / source.name).read_bytes(), raw)
+                self.assertEqual(source.read_bytes(), raw)
+
+    def test_invalid_selected_calibration_cannot_replace_dataset_with_neighboring_views(self):
+        source = self.calibrated_json("transforms_calibrated.json", width=15)
+        self.final.mkdir(parents=True)
+        marker = self.final / "old.txt"
+        marker.write_bytes(b"keep")
+        code, log = self.worker(self.config(overwrite=True, cameraInput={
+            "adapter": "auto", "posePolicy": "locked", "sourcePath": str(source)}))
+        self.assertEqual(code, 1, log)
+        self.assertIn("camera_image_dimensions_mismatch", log)
+        self.assertEqual(marker.read_bytes(), b"keep")
+        self.assertFalse((self.final / "camera_dataset.json").exists())
+
+    def test_unrelated_json_cannot_select_neighboring_blender_splits(self):
+        source = self.source / "transforms_backup.json"
+        source.write_text('{"frames":[]}', encoding="utf-8")
+        for adapter in ("auto", "blender_transforms"):
+            with self.subTest(adapter=adapter):
+                code, log = self.worker(self.config(scene=adapter, cameraInput={
+                    "adapter": adapter, "posePolicy": "locked", "sourcePath": str(source)}))
+                self.assertEqual(code, 1, log)
+                self.assertIn("camera_invalid_manifest", log)
+                self.assertFalse((self.final.parent / adapter).exists())
+
+    def test_auto_recognizes_the_three_real_blender_splits(self):
+        expected = load_camera_dataset(self.source, adapter="blender_transforms")
+        for split in ("train", "val", "test"):
+            with self.subTest(split=split):
+                source = self.source / ("transforms_" + split + ".json")
+                code, log = self.worker(self.config(scene=split, cameraInput={
+                    "adapter": "auto", "posePolicy": "locked", "sourcePath": str(source)}))
+                self.assertEqual(code, 0, log)
+                self.assertEqual(load_camera_dataset(self.final.parent / split)["views"], expected["views"])
 
     def test_selected_generic_manifest_is_archived_byte_for_byte(self):
         source = self.source / "selected.json"
