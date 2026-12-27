@@ -4,6 +4,14 @@
 #include <QOpenGLContext>
 #include <QOpenGLFunctions>
 
+#ifdef Q_OS_LINUX
+#include "LinuxMemoryProbe.h"
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <algorithm>
+#endif
+
 #include <array>
 #include <bit>
 #include <cstring>
@@ -22,13 +30,148 @@
 #endif
 
 namespace gsw {
+#ifdef Q_OS_LINUX
+namespace {
+QByteArray kernelFile(const QString &path) {
+  QFile file(path);
+  if (!file.open(QIODevice::ReadOnly)) return {};
+  const QByteArray bytes = file.readAll();
+  return file.error() == QFileDevice::NoError ? bytes : QByteArray{};
+}
+
+qint64 nonnegativeNumber(const QByteArray &value) {
+  bool ok = false;
+  const qint64 number = value.toLongLong(&ok);
+  return ok && number >= 0 ? number : -1;
+}
+
+qint64 meminfoBytes(const QList<QByteArray> &lines, const QByteArray &key) {
+  for (const auto &line : lines) {
+    if (!line.startsWith(key)) continue;
+    const auto words = line.simplified().split(' ');
+    if (words.size() != 3 || words[0] != key || words[2] != "kB") return -1;
+    const auto kib = nonnegativeNumber(words[1]);
+    if (kib < 0 || kib > std::numeric_limits<qint64>::max() / 1024) return -1;
+    return kib * 1024;
+  }
+  return -1;
+}
+
+QString mountPath(QByteArray field) {
+  // mountinfo escapes these characters, including literal backslashes.
+  return QFile::decodeName(field.replace("\\040", " ").replace("\\011", "\t")
+                               .replace("\\012", "\n").replace("\\134", "\\"));
+}
+
+bool applyMemoryLimits(const QByteArray &membership, const QByteArray &mountinfo,
+                       qint64 &available) {
+  QString group;
+  bool unified = true;
+  for (const auto &line : membership.split('\n')) {
+    const auto first = line.indexOf(':');
+    const auto separator = line.indexOf(':', first + 1);
+    if (separator < 0) continue;
+    const bool legacy = line.mid(first + 1, separator - first - 1)
+                            .split(',').contains("memory");
+    if (!legacy && !line.startsWith("0::")) continue;
+    group = QFile::decodeName(line.mid(separator + 1));
+    if (legacy) { // A hybrid hierarchy can have v1 memory and a v2 entry.
+      unified = false;
+      break;
+    }
+  }
+  if (group.isEmpty()) return true;
+  if (!group.startsWith('/') || QDir::cleanPath(group) != group) return false;
+  const auto type = unified ? "cgroup2" : "cgroup";
+  const auto limitFile = unified ? "/memory.max" : "/memory.limit_in_bytes";
+  const auto usageFile = unified ? "/memory.current" : "/memory.usage_in_bytes";
+  QString mount;
+  QString path;
+  qsizetype shortestRoot = std::numeric_limits<qsizetype>::max();
+  for (const auto &line : mountinfo.split('\n')) {
+    const auto fields = line.split(' ');
+    const auto sep = fields.indexOf("-", 6);
+    if (sep < 6 || fields.size() <= sep + 3 || fields[sep + 1] != type ||
+        (!unified && !fields[sep + 3].split(',').contains("memory")))
+      continue;
+    const QString root = mountPath(fields[3]);
+    const QString target = mountPath(fields[4]);
+    if (!target.startsWith('/') || QDir::cleanPath(target) != target ||
+        !root.startsWith('/') || root.size() >= shortestRoot) continue;
+    // A bind mount can hide a stricter parent. Prefer the matching mount
+    // exposing the most ancestors, independent of the mount table order.
+    QString relative = group;
+    if (root != "/" && group != "/") {
+      if (group != root && !group.startsWith(root + '/')) continue;
+      relative = group.mid(root.size());
+    }
+    const QString candidate = QDir::cleanPath(target + relative);
+    if (!QFileInfo(candidate).isDir()) continue;
+    mount = target;
+    path = candidate;
+    shortestRoot = root.size();
+    if (root == "/") break;
+  }
+  // A root-only namespace can expose procfs without a cgroup filesystem.
+  // Never use host headroom for a known non-root group we cannot resolve.
+  if (mount.isEmpty()) return group == "/";
+  // Charges at an ancestor also include siblings. Take the minimum across
+  // all visible levels. An unlimited leaf may have a constrained parent.
+  for (;;) {
+    const QString limitPath = path + limitFile;
+    if (QFileInfo::exists(limitPath)) {
+      const auto raw = kernelFile(limitPath).trimmed();
+      if (!(unified && raw == "max")) {
+        const auto limit = nonnegativeNumber(raw);
+        const auto usage = nonnegativeNumber(kernelFile(path + usageFile));
+        if (limit < 0 || usage < 0) return false;
+        available = std::min(available, std::max<qint64>(0, limit - usage));
+      }
+    }
+    if (path == mount) return true;
+    path = QFileInfo(path).path();
+  }
+}
+} // namespace
+
+SystemResourceSnapshot detail::linuxMemory(
+    const QByteArray &meminfo, const QByteArray &overcommitMode,
+    const QByteArray &membership, const QByteArray &mountinfo) {
+  const auto lines = meminfo.split('\n');
+  const auto total = meminfoBytes(lines, "MemTotal:");
+  auto available = meminfoBytes(lines, "MemAvailable:");
+  const auto mode = nonnegativeNumber(overcommitMode);
+  if (total <= 0 || available < 0 || available > total || mode < 0 || mode > 2 ||
+      !applyMemoryLimits(membership, mountinfo, available)) return {};
+
+  // Only strict overcommit enforces CommitLimit. In modes 0/1 the ledger
+  // uses available RAM as its bound, without crediting swap or reporting a
+  // separate process commit allowance in the dialog.
+  qint64 headroom = available;
+  if (mode == 2) {
+    const auto limit = meminfoBytes(lines, "CommitLimit:");
+    const auto used = meminfoBytes(lines, "Committed_AS:");
+    if (limit < 0 || used < 0) return {};
+    headroom = std::min(available, std::max<qint64>(0, limit - used));
+  }
+  SystemResourceSnapshot result;
+  result.physicalTotalBytes = total;
+  result.physicalAvailableBytes = available;
+  result.commitAvailableBytes = headroom;
+  result.systemMemoryKnown = true;
+  return result;
+}
+#endif
+
 namespace {
 
+#ifdef Q_OS_WIN
 qint64 boundedBytes(const quint64 bytes) {
   constexpr auto maximum =
       static_cast<quint64>(std::numeric_limits<qint64>::max());
   return static_cast<qint64>(bytes > maximum ? maximum : bytes);
 }
+#endif
 
 void probeSystemMemory(SystemResourceSnapshot &snapshot) {
 #ifdef Q_OS_WIN
@@ -42,6 +185,12 @@ void probeSystemMemory(SystemResourceSnapshot &snapshot) {
     snapshot.commitAvailableBytes = boundedBytes(memory.ullAvailPageFile);
     snapshot.systemMemoryKnown = true;
   }
+#elif defined(Q_OS_LINUX)
+  snapshot = detail::linuxMemory(
+      kernelFile(QStringLiteral("/proc/meminfo")),
+      kernelFile(QStringLiteral("/proc/sys/vm/overcommit_memory")),
+      kernelFile(QStringLiteral("/proc/self/cgroup")),
+      kernelFile(QStringLiteral("/proc/self/mountinfo")));
 #else
   Q_UNUSED(snapshot);
 #endif

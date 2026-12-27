@@ -22,6 +22,7 @@ separate claims.
 
 ## 2026-12-27
 
+- **[RC31 point paging and Linux RAM](docs/validation/rc31-point-budget-2026-12-27.zh-CN.md)** The viewport checks the full point index once per draw pass and skips eviction scans when a page fits. On Linux the budget dialog now uses available memory and visible cgroup limits. Point detail, user limits and safety reserves are unchanged. Synthetic Linux software rendering only. No release or installation.
 - **[RC31 source candidate](docs/validation/rc31-2026-12-27.zh-CN.md)** Combines RC30 history and navigation with scan import checks. Truncated PLY records fail before the layer is added. If a replacement disappears during confirmation, unsaved point deletions stay intact. Dropping multiple files keeps completed layers and reports where import stopped. Project format and defaults are unchanged. Linux synthetic checks only. No release or installation.
 - **[Scan import and replacement](docs/validation/rc28-scan-batch-2026-12-27.zh-CN.md)** The RC28 candidate checks PLY record lengths before adding a layer. A missing replacement file leaves unsaved point deletions intact. A multi-file drop stops at the first failure or cancellation, keeps completed files and reports the stopping position by file. Larger ASCII and list-based PLY files may take longer to check. Linux Qt tests used synthetic scans. A timed PTX cancellation test intermittently missed the button on a memory disk. Windows is unverified. No release or installation.
 

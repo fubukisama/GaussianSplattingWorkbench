@@ -229,8 +229,14 @@ void ResourceBudgetDialog::refreshStatus() {
     return QCoreApplication::translate("Workbench", "未知，回退预算 %1").arg(memorySize(bytes));
   };
   mRamAvailable->setText(snapshot.systemMemoryKnown
+#ifdef Q_OS_LINUX
+      // The Linux probe supplies a combined estimate under the existing
+      // available-RAM caption. There is no Windows process commit counter.
+      ? memorySize(std::min(snapshot.physicalAvailableBytes, snapshot.commitAvailableBytes))
+#else
       ? QCoreApplication::translate("Workbench", "物理可用 %1 · 可提交 %2")
             .arg(memorySize(snapshot.physicalAvailableBytes), memorySize(snapshot.commitAvailableBytes))
+#endif
       : fallback(status.effectiveRamBudgetBytes));
   switch (snapshot.gpuSource) {
   case GpuProbeSource::DxgiProcessBudget:
