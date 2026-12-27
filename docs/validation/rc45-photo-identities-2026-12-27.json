@@ -1,0 +1,272 @@
+{
+  "locked": {
+    "crossSplit": {
+      "dataIdentity": "1d28e114c397226cbfa346eb12919c816afcf5952add2e8c45e3a2185da960d1",
+      "distinctFileDigests": 1,
+      "firstTwoDecodedEqual": true,
+      "ids": [
+        "v-28815d212004fb148a725a98",
+        "v-ff5a4ae3f46acdda81f563e8"
+      ],
+      "independentTest": false,
+      "paths": [
+        "north/IMG_0001.JPG",
+        "south/IMG_0001.JPG"
+      ],
+      "previousRejected": true,
+      "sourceSHA256": [
+        "76a27c0d2bcb872840e96aae22d1f338aea03e01f59f60bf6b5c6b8824943aca",
+        "76a27c0d2bcb872840e96aae22d1f338aea03e01f59f60bf6b5c6b8824943aca"
+      ],
+      "splitOrder": [
+        "train",
+        "test"
+      ],
+      "warnings": [
+        "camera_cross_split_duplicate_content"
+      ]
+    },
+    "newRoot": {
+      "dataIdentity": "17f63d13e0d1dfc40b28f26cf69b9be86efcf4e626526e990d869c082e7cb290",
+      "distinctFileDigests": 2,
+      "firstTwoDecodedEqual": false,
+      "ids": [
+        "v-28815d212004fb148a725a98",
+        "v-ff5a4ae3f46acdda81f563e8"
+      ],
+      "independentTest": true,
+      "paths": [
+        "north/IMG_0001.JPG",
+        "south/IMG_0001.JPG"
+      ],
+      "previousRejected": false,
+      "sourceSHA256": [
+        "76a27c0d2bcb872840e96aae22d1f338aea03e01f59f60bf6b5c6b8824943aca",
+        "257b2a46bece82c65e890b262e49da46b1441f51b047670f4ed1d0bcc730d2c7"
+      ],
+      "splitOrder": [
+        "train",
+        "test"
+      ],
+      "warnings": []
+    },
+    "original": {
+      "dataIdentity": "17f63d13e0d1dfc40b28f26cf69b9be86efcf4e626526e990d869c082e7cb290",
+      "distinctFileDigests": 2,
+      "firstTwoDecodedEqual": false,
+      "ids": [
+        "v-28815d212004fb148a725a98",
+        "v-ff5a4ae3f46acdda81f563e8"
+      ],
+      "independentTest": true,
+      "paths": [
+        "north/IMG_0001.JPG",
+        "south/IMG_0001.JPG"
+      ],
+      "previousRejected": false,
+      "sourceSHA256": [
+        "76a27c0d2bcb872840e96aae22d1f338aea03e01f59f60bf6b5c6b8824943aca",
+        "257b2a46bece82c65e890b262e49da46b1441f51b047670f4ed1d0bcc730d2c7"
+      ],
+      "splitOrder": [
+        "train",
+        "test"
+      ],
+      "warnings": []
+    },
+    "samePixels": {
+      "dataIdentity": "5c7c6123f85083fd4c34196da3416a650be6522cbc208034258c103e8f540809",
+      "distinctFileDigests": 2,
+      "firstTwoDecodedEqual": true,
+      "ids": [
+        "v-28815d212004fb148a725a98",
+        "v-ff5a4ae3f46acdda81f563e8"
+      ],
+      "independentTest": true,
+      "paths": [
+        "north/IMG_0001.JPG",
+        "south/IMG_0001.JPG"
+      ],
+      "previousRejected": true,
+      "sourceSHA256": [
+        "76a27c0d2bcb872840e96aae22d1f338aea03e01f59f60bf6b5c6b8824943aca",
+        "5ebc626312f16d73e7c791f3da1985e54ce77582a63ea846b5eb734db2099226"
+      ],
+      "splitOrder": [
+        "train",
+        "test"
+      ],
+      "warnings": []
+    },
+    "swappedFiles": {
+      "dataIdentity": "6a664c85e5cc95e96e34c17febe199cf0e0023e0403bad91f4f1cf240052c929",
+      "distinctFileDigests": 2,
+      "firstTwoDecodedEqual": false,
+      "ids": [
+        "v-28815d212004fb148a725a98",
+        "v-ff5a4ae3f46acdda81f563e8"
+      ],
+      "independentTest": true,
+      "paths": [
+        "north/IMG_0001.JPG",
+        "south/IMG_0001.JPG"
+      ],
+      "previousRejected": true,
+      "sourceSHA256": [
+        "257b2a46bece82c65e890b262e49da46b1441f51b047670f4ed1d0bcc730d2c7",
+        "76a27c0d2bcb872840e96aae22d1f338aea03e01f59f60bf6b5c6b8824943aca"
+      ],
+      "splitOrder": [
+        "train",
+        "test"
+      ],
+      "warnings": []
+    },
+    "updatedPaths": {
+      "dataIdentity": "a4e922f41c1e6412dbffe08f8a5eeb07b9587cd9f75499984284bac1e1395e0e",
+      "distinctFileDigests": 2,
+      "firstTwoDecodedEqual": false,
+      "ids": [
+        "v-5fa64658e338483e9ddcc637",
+        "v-3f430d7772396e657cbd5063"
+      ],
+      "independentTest": true,
+      "paths": [
+        "sorted/north/IMG_0001.JPG",
+        "sorted/south/IMG_0001.JPG"
+      ],
+      "previousRejected": true,
+      "sourceSHA256": [
+        "76a27c0d2bcb872840e96aae22d1f338aea03e01f59f60bf6b5c6b8824943aca",
+        "257b2a46bece82c65e890b262e49da46b1441f51b047670f4ed1d0bcc730d2c7"
+      ],
+      "splitOrder": [
+        "train",
+        "test"
+      ],
+      "warnings": []
+    },
+    "withinTrain": {
+      "dataIdentity": "1033ad5efc5defeb2feb09615c488002f3b268e275286745107879903deb7ec1",
+      "distinctFileDigests": 2,
+      "firstTwoDecodedEqual": true,
+      "ids": [
+        "v-28815d212004fb148a725a98",
+        "v-ff5a4ae3f46acdda81f563e8",
+        "v-bdfed407b29c034c7f7e84ee"
+      ],
+      "independentTest": true,
+      "paths": [
+        "north/IMG_0001.JPG",
+        "south/IMG_0001.JPG",
+        "east/IMG_0001.JPG"
+      ],
+      "previousRejected": false,
+      "sourceSHA256": [
+        "76a27c0d2bcb872840e96aae22d1f338aea03e01f59f60bf6b5c6b8824943aca",
+        "76a27c0d2bcb872840e96aae22d1f338aea03e01f59f60bf6b5c6b8824943aca",
+        "34a9ec0c64051acea292a4a0483d50e9117186ab4d5efd879175c80090052428"
+      ],
+      "splitOrder": [
+        "train",
+        "train",
+        "test"
+      ],
+      "warnings": []
+    }
+  },
+  "ordinary": {
+    "copies": {
+      "archives": [
+        "hardlink",
+        "hardlink"
+      ],
+      "distinctFileDigests": 1,
+      "firstTwoDecodedEqual": true,
+      "hasManifestSHA": [
+        false,
+        false
+      ],
+      "relativePaths": [
+        "north/IMG_0001.JPG",
+        "south/IMG_0001.JPG"
+      ],
+      "views": 2
+    },
+    "dpiFolders": {
+      "archives": [
+        "hardlink",
+        "hardlink"
+      ],
+      "distinctFileDigests": 2,
+      "firstTwoDecodedEqual": true,
+      "hasManifestSHA": [
+        false,
+        false
+      ],
+      "relativePaths": [
+        "north/IMG_0001.JPG",
+        "south/IMG_0001.JPG"
+      ],
+      "views": 2
+    },
+    "filesReversed": {
+      "archives": [
+        "hardlink",
+        "hardlink"
+      ],
+      "distinctFileDigests": 2,
+      "firstTwoDecodedEqual": false,
+      "hasManifestSHA": [
+        false,
+        false
+      ],
+      "relativePaths": [
+        "IMG_0001.JPG",
+        "IMG_0001.JPG"
+      ],
+      "views": 2
+    },
+    "folders": {
+      "archives": [
+        "hardlink",
+        "hardlink"
+      ],
+      "distinctFileDigests": 2,
+      "firstTwoDecodedEqual": false,
+      "hasManifestSHA": [
+        false,
+        false
+      ],
+      "relativePaths": [
+        "north/IMG_0001.JPG",
+        "south/IMG_0001.JPG"
+      ],
+      "views": 2
+    },
+    "twoDirectoriesNamedDCIM": {
+      "archives": [
+        "hardlink",
+        "hardlink"
+      ],
+      "distinctFileDigests": 2,
+      "firstTwoDecodedEqual": false,
+      "hasManifestSHA": [
+        false,
+        false
+      ],
+      "relativePaths": [
+        "DCIM/IMG_0001.JPG",
+        "DCIM_2/IMG_0001.JPG"
+      ],
+      "views": 2
+    }
+  },
+  "rejected": {
+    "basename": "camera_missing_image",
+    "existing": "Dataset already exists",
+    "noExtension": "camera_ambiguous_image_path",
+    "sameReference": "camera_duplicate_view",
+    "stalePaths": "camera_missing_image"
+  }
+}
