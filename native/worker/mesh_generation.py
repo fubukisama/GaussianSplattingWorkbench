@@ -6,6 +6,7 @@ later texture stage fails; this is an artifact, not an optimizer checkpoint.
 """
 
 import ast
+import hashlib
 import json
 import math
 import sys
@@ -82,8 +83,8 @@ def _within(path, root):
         return False
 
 
-def validate_mesh(path, cancel=None, textured=False):
-    """Check complete triangle payload, finite positions and index ranges."""
+def validate_mesh(path, cancel=None, textured=False, *, xyz_signature=None):
+    """Check geometry and optionally compare ordered XYZ across storage types."""
     import numpy as np
     from plyfile import PlyData
 
@@ -103,12 +104,20 @@ def validate_mesh(path, cancel=None, textured=False):
         raise ValueError("Mesh output has no XYZ coordinates")
     if "vertex_indices" not in faces.dtype.names:
         raise ValueError("Mesh output has no face indices")
+    digests = {axis: hashlib.sha256() for axis in "xyz"} if xyz_signature is not None else {}
     for start in range(0, len(vertices), 65536):
         if cancel and cancel.is_set():
             raise InterruptedError("Mesh validation cancelled")
         chunk = vertices[start:start + 65536]
         if not all(np.isfinite(chunk[name]).all() for name in ("x", "y", "z")):
             raise ValueError("Mesh output contains non-finite positions")
+        # SuGaR derives both PLYs from the same ordered OBJ. Compare decoded
+        # numbers, not file bytes. Do not modify a mapped or shared array.
+        for axis, digest in digests.items():
+            values = np.array(chunk[axis], dtype="<f8", copy=True)
+            values[values == 0.] = 0.  # +0 and -0 describe the same coordinate
+            digest.update(values)
+            del values
     for start in range(0, len(faces), 65536):
         if cancel and cancel.is_set():
             raise InterruptedError("Mesh validation cancelled")
@@ -116,6 +125,8 @@ def validate_mesh(path, cancel=None, textured=False):
         if (indices.dtype.kind not in "iu" or indices.ndim != 2 or indices.shape[1] != 3
                 or indices.min() < 0 or indices.max() >= len(vertices)):
             raise ValueError("Mesh output contains invalid triangle indices")
+    if xyz_signature is not None:
+        xyz_signature.update({k: (vertices.dtype[k].name, h.digest()) for k, h in digests.items()})
     return {"vertices": len(vertices), "faces": len(faces)}
 
 
@@ -413,7 +424,8 @@ def run(config, server, emit):
         if not _within(mesh, model.resolve()) or not mesh.is_file():
             raise ValueError("Mesh result is outside the current job directory")
         stage("mesh_validation")
-        geometry = validate_mesh(mesh, cancel)
+        mesh_xyz = {} if mode == "sugar" else None
+        geometry = validate_mesh(mesh, cancel, xyz_signature=mesh_xyz)
         record.update(meshPath=str(mesh), geometry=geometry)
         record["completedStages"].append("mesh")
         preview = {"previewPath": str(mesh), "previewKind": "mesh", "previewIteration": 1}
@@ -439,8 +451,20 @@ def run(config, server, emit):
             record["completedStages"].append("texture")
             stage("texture_preview", None, preview)
             material = prepare_material_preview(files, model / "native-material", model, cancel)
-            validate_mesh(material["ply"], cancel, textured=True)
+            preview_xyz = {} if mesh_xyz is not None else None
+            checked = validate_mesh(material["ply"], cancel, textured=True, xyz_signature=preview_xyz)
             record["materialPreview"] = material
+            if mesh_xyz is not None and checked["vertices"] == geometry["vertices"]:
+                axes = [k for k in "xyz" if mesh_xyz[k][1] != preview_xyz[k][1]]
+                if axes:
+                    mesh_types = [mesh_xyz[k][0] for k in axes]
+                    preview_types = [preview_xyz[k][0] for k in axes]
+                    record["coordinateStorageWarning"] = {
+                        "code": "sugar_xyz_values_differ", "axes": axes,
+                        "meshTypes": mesh_types, "materialPreviewTypes": preview_types,
+                        "sourceField": "texture.obj"}
+                    print("[worker] WARNING: SuGaR XYZ [{}] meshPath ({}) != materialPreview.ply ({}) <- texture.obj"
+                          .format(",".join(axes), ",".join(mesh_types), ",".join(preview_types)), flush=True)
             record["completedStages"].append("texture_preview")
             preview = {"previewPath": material["ply"], "previewKind": "mesh", "previewIteration": 2}
             stage("texture_ready", None, preview)

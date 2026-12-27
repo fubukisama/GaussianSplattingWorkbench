@@ -254,6 +254,46 @@ class MeshJobTests(unittest.TestCase):
         self.assertIn("openmvs", backend.calls)
         self.assertFalse((self.root / "output/mesh-owned-test/.gsw-resume").exists())
 
+    def test_sugar_reports_only_changed_xyz_axes_and_keeps_the_owned_obj(self):
+        from native.backend import compute
+        from plyfile import PlyData
+
+        # Stand in for external generation only. Use the real conversion,
+        # validation, material adapter, log stream and result writer.
+        class OffsetModel(Backend):
+            def start_mesh_export(self, scene, iteration, options):
+                directory = self.OUTPUT_DIR / scene
+                files = texture_fixture(directory)
+                obj = Path(files["obj"])
+                obj.write_text(obj.read_text().replace("v 0 0 0", "v 2000000 0 0")
+                               .replace("v 1 0 0", "v 2000000.001 0 0")
+                               .replace("v 0 1 0", "v 2000001 1 0"))
+                self.original = obj.read_bytes()
+                mesh = compute.obj_to_ascii_ply(obj, directory / "mesh.ply")
+                self.MESH_JOBS["mesh"] = {"status": "done", "output_mesh": str(mesh), "texture": files}
+                return {"id": "mesh"}
+
+        self.config["mode"] = "sugar"
+        backend = OffsetModel("3dgs", own_texture=True)
+        log = io.StringIO()
+        with mock.patch("sys.stdin", io.StringIO()), contextlib.redirect_stdout(log):
+            self.assertEqual(mesh_generation.run(self.config, backend, lambda *args: self.events.append(args)), 0)
+        record = self.record()
+        self.assertEqual(record["state"], "done")
+        self.assertEqual(Path(record["texture"]["obj"]).read_bytes(), backend.original)
+        mesh_x = PlyData.read(record["meshPath"], mmap=False)["vertex"]["x"]
+        preview_x = PlyData.read(record["materialPreview"]["ply"], mmap=False)["vertex"]["x"]
+        self.assertEqual(mesh_x[0], mesh_x[1])
+        self.assertAlmostEqual(preview_x[1] - preview_x[0], .001, places=9)
+        self.assertEqual(self.events[-1][3]["previewPath"], record["materialPreview"]["ply"])
+        self.assertIn("coordinateStorageWarning", record)
+        warning = record["coordinateStorageWarning"]
+        self.assertEqual(warning["axes"], ["x"])
+        self.assertEqual(warning["meshTypes"], ["float32"])
+        self.assertEqual(warning["materialPreviewTypes"], ["float64"])
+        self.assertIn("SuGaR XYZ", log.getvalue())
+        self.assertIn("texture.obj", log.getvalue())
+
     def test_shared_material_preview_covers_every_mesh_backend(self):
         for index, (mode, backend_name) in enumerate(mesh_generation.MODES.items()):
             with self.subTest(mode=mode):
@@ -262,6 +302,7 @@ class MeshJobTests(unittest.TestCase):
                 self.assertEqual(self.run_job(backend), 0)
                 record = json.loads((self.root / "output" / self.config["runName"] / "result.json").read_text())
                 self.assertEqual(record["completedStages"], ["mesh", "texture", "texture_preview"])
+                self.assertNotIn("coordinateStorageWarning", record)
                 self.assertEqual(self.events[-1][3]["previewPath"], record["materialPreview"]["ply"])
                 self.assertEqual((self.source / "point_cloud/iteration_7/point_cloud.ply").read_bytes(), b"training input is immutable")
 
