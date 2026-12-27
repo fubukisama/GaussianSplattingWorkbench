@@ -269,12 +269,31 @@ def inspect_model_scale_input(model, expected_identity=None, cancelled=None, pro
     return result
 
 
+def _summary_gaussian_dimensions(model):
+    # Keep the identity-bound header and the transform's exact field names
+    # unchanged. This reports a layout, not permission to bake or train it.
+    if model["face_count"]:
+        return model["gaussian_dimensions"]
+    vertex = next(e for e in model["header"]["elements"] if e["name"] == "vertex")
+    fields = [p for p in vertex["properties"]
+              if re.fullmatch(r"opacity|(?:scale|rot)_[0-9]+", p["name"].lower())]
+    if all(p["name"].islower() for p in fields):
+        return model["gaussian_dimensions"]
+    keys = {p["name"].lower() for p in fields}
+    if len(keys) != len(fields) or any(p["kind"] != "scalar" for p in fields):
+        return 0
+    required = {"opacity", "scale_0", "scale_1", "rot_0", "rot_1", "rot_2", "rot_3"}
+    if keys == required:
+        return 2
+    return 3 if keys == (required | {"scale_2"}) else 0
+
+
 def model_scale_input_summary(envelope):
     model = envelope["model"]
     return {"sourceKind": "model", "inputDataIdentity": envelope["data_identity"],
             "modelSha256": model["sha256"], "modelFileName": model["file_name"],
             "vertexCount": model["vertex_count"], "faceCount": model["face_count"],
-            "gaussianDimensions": model["gaussian_dimensions"], "hasDirectionalSH": model["has_directional_sh"],
+            "gaussianDimensions": _summary_gaussian_dimensions(model), "hasDirectionalSH": model["has_directional_sh"],
             "textureCount": len(model["textures"]), "modelGeometryAccuracy": "not_measured"}
 
 

@@ -102,6 +102,50 @@ class ModelScaleVersionTests(unittest.TestCase):
         PlyData([PlyElement.describe(vertices, "vertex")]).write(path)
         return path, vertices
 
+    def test_mixed_case_gaussian_summary_keeps_raw_header_and_inspection_identity(self):
+        from native.backend import model_scale_version as versions
+        for dimensions, text in ((2, True), (3, False)):
+            with self.subTest(dimensions=dimensions):
+                model, data = self.gaussian(dimensions, sh=True)
+                code, lower, log = self.cli("inspect", model)
+                self.assertEqual(code, 0, log)
+                self.assertEqual(lower["summary"]["gaussianDimensions"], dimensions)
+                spellings = {"opacity": "Opacity"}
+                if dimensions == 3:
+                    spellings.update({k: k.upper() for k in data.dtype.names if k.startswith(("scale_", "rot_"))})
+                data.dtype.names = tuple(spellings.get(k, k) for k in data.dtype.names)
+                mixed = self.root / ("mixed-" + str(dimensions) + ".ply")
+                PlyData([PlyElement.describe(data, "vertex")], text=text, byte_order=">").write(mixed)
+                before = mixed.read_bytes()
+                raw = versions.inspect_model_scale_input(mixed)
+                code, actual, log = self.cli("inspect", mixed)
+                self.assertEqual(code, 0, log)
+                self.assertEqual(actual["summary"]["gaussianDimensions"], dimensions)
+                self.assertEqual(actual["summary"]["modelGeometryAccuracy"], "not_measured")
+                self.assertNotEqual(actual["inputDataIdentity"], lower["inputDataIdentity"])
+                self.assertEqual(actual["inputDataIdentity"], raw["data_identity"])
+                self.assertEqual(raw["model"]["header"]["gaussian_dimensions"], 0)
+                self.assertEqual(json.loads(Path(actual["reportPath"]).read_bytes()), raw)
+                self.assertEqual(mixed.read_bytes(), before)
+
+    def test_summary_does_not_infer_gaussian_axes_from_ambiguous_mixed_fields(self):
+        from native.backend import model_scale_version as versions
+        fields = ["x", "y", "z", "Opacity", "scale_0", "Scale_1", "rot_0", "rot_1", "rot_2", "rot_3"]
+        for index, (names, listed) in enumerate((
+                (fields[:3] + ["Opacity", "scale_confidence", "rot_error", "scale_0"], None),
+                (fields[:-1], None), (fields + ["ROT_0"], None), (fields + ["SCALE_3"], None),
+                (fields, "rot_3"), (fields + ["SCALE_2"], "SCALE_2"))):
+            with self.subTest(fields=names, listed=listed):
+                model = self.root / ("unknown-" + str(index) + ".ply")
+                data = np.zeros(1, dtype=[(k, "O" if k == listed else "f4") for k in names])
+                if listed:
+                    data[listed][0] = np.array([1], dtype=np.int32)
+                PlyData([PlyElement.describe(data, "vertex")]).write(model)
+                before = model.read_bytes()
+                summary = versions.model_scale_input_summary(versions.inspect_model_scale_input(model))
+                self.assertEqual(summary["gaussianDimensions"], 0)
+                self.assertEqual(before, model.read_bytes())
+
     def test_model_only_inspection_and_scale_version_need_no_fake_cameras_and_preserve_input(self):
         before = self.model.read_bytes()
         code, inspection, log = self.cli("inspect")
