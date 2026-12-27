@@ -106,6 +106,39 @@ python3 -B scripts/compare_geometry_reports.py --report A A/report.json --report
 - `evaluator_declarations` 在详细输出中列出核对字段、清单原始字节摘要及 `status`。工具没有核验实际运行版本，`verified` 始终为 `false`。仅填版本时，`same` 只表示版本字符串相同。它不会解除原有的条件冲突或缺项。
 - 报告资料完整时，声明不同为 `different`，整组退出 4。缺条目、报告摘要不匹配、字段缺失或仅有环境编号时为 `unknown`，退出 3，查看各行 `evaluator_issue`。资料不足时优先保留未知状态。两种情形均不显示任何测量值。清单不会改变历史报告或触发复算。
 
+## 运行时生成一条声明
+
+在源码仓库根目录使用[可选命令](../scripts/run_geometry_with_record.py)，把简短的非敏感标签放在原有[评价或复算参数](../native/worker/geometry_evaluation.py)之前。例如已有两份请求时，分别指定新的结果目录。
+
+```sh
+python3 -B scripts/run_geometry_with_record.py A --config A.json --output-directory A
+python3 -B scripts/run_geometry_with_record.py B --config B.json --output-directory B
+```
+
+每次成功在标准输出给出一个以标签为键的 JSON 对象。将各次对象原样保留，用下例在内存中合成清单。`outputs` 是每次命令捕获的退出码和标准输出字节。将打印的 JSON 另存为全新的 `records.json`，供上方 `--evaluator-records` 使用。不要重定向到已有文件。
+
+```python
+import json
+
+def collect_records(outputs):
+    records = {}
+    for code, raw in outputs:
+        if code != 0:
+            raise ValueError("Incomplete run")
+        item = json.loads(raw)
+        if len(item) != 1 or records.keys() & item.keys():
+            raise ValueError("Expected one distinct label per run")
+        records.update(item)
+    print(json.dumps(records, ensure_ascii=True))
+```
+
+- 退出 0 表示本次运行记录齐全。测量状态和能否比较仍须检查原报告。参数或评价失败退出 2，取消沿用 130，不输出记录。已生成评价结果但有记录字段无法确认时退出 3，字段为 `null`，保留本次结果目录。不要据此补填旧报告。
+- `report_sha256` 取自本次生成的报告原始字节。`source_sha256` 取自导入前读取的 `native/backend/geometry_evaluation.py`，完成后核对文件字节及实际入口函数的代码对象。没有推断产品发布版本，省略手填的 `version`。运行记录不能证明作者身份、部署环境、全部依赖、逐点等价或真实精度。
+- `environment` 仅列出 Python、NumPy、SciPy 和 plyfile 的版本。未加载写作 `not-loaded`。plyfile 未公开版本时只查对应模块旁的发行包元数据。不同依赖记录会保守判为不同，哪怕部分差异仅由输入类型引起。记录不含原始路径、环境变量或输入内容。原报告仍可能包含路径，分享前请复核。
+- 该入口在当前进程调用原工作程序，仍只向新目录写入原有评价文件。原 CLI 不加此脚本时保留原回执和退出码。复算时使用原有 `--replay-report`、`--report-sha256` 与必要的显式输入参数，记录对应新报告。
+
+[Linux CPU 合成测试](../scripts/test_run_geometry_with_record.py) 2/2 通过，覆盖新评价、复算、比较器读取、已有目录拒绝和源码不一致时返回未知。另对解析平面及四点 PLY 各运行默认和记录命令，2/2 组报告与距离归档逐字节相同，摘要均与生成文件相符。Python 3.12.16、NumPy 2.3.5，四点组另加载 SciPy 1.17.0 和 plyfile 1.0.3。本轮未验证历史运行环境、第三方读取器、Windows、桌面、GPU 或真实模型。
+
 ## 合成验证与来源
 
 基于 [RC48](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/bec24667a92107fa0fdb691f66d7b4a5e6656959)，改编自[既有独立预检](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/fdc8deed5fe27ea3ed5fdad6fde96029adc0455e/scripts/compare_geometry_reports.py)。RC48 的[原验证器](../native/tests/verify_geometry_report.py)比较两个版本的合成复算结果。此次入口复用预检逻辑，补充分侧校验、三语表格与标准库支持。旧工具使用 `--output`，本入口只写标准输出，使用 `--json` 查看详情。
