@@ -241,6 +241,11 @@ bool askClose(MainWindow &win,bool accept) {
 QStringList stages(const WorkspaceDocument &doc) {
   return QDir(doc.rootPath()).entryList({"e57-stations-*","ptx-stations-*"},QDir::Dirs|QDir::NoDotAndDotDot);
 }
+#ifdef GSW_SCAN_CANCEL_QA
+} // namespace
+#include "ScanCancelProbe.h"
+namespace {
+#endif
 QJsonObject exercise(const QDir &assets,const QString &profile,const QString &fmt,const QString &mode,const QString &language) {
   QTemporaryDir temp;
   QDir home(temp.path());
@@ -281,6 +286,14 @@ QJsonObject exercise(const QDir &assets,const QString &profile,const QString &fm
   const auto renderer=QString::fromLatin1(reinterpret_cast<const char *>(
     viewport->context()->functions()->glGetString(GL_RENDERER)));
   viewport->doneCurrent();
+#ifdef GSW_SCAN_CANCEL_QA
+  if(mode=="checkpoint"||mode=="handoff"||mode=="finished") {
+    auto result=checkCancellation(win,*doc,*viewport,open,home,model,path,fmt,mode,profile=="late");
+    result["language"]=language;
+    result["renderer"]=renderer;
+    return result;
+  }
+#endif
   const auto before=doc->sceneCollectionJson();
   const auto first=doc->sceneObjects().first();
   const auto root=doc->rootPath();
@@ -434,6 +447,17 @@ int main(int argc,char **argv) {
   const auto args=app.arguments();
   require(args.size()>=3,"arguments");
   const QDir assets(args[1]);
+#ifdef GSW_SCAN_CANCEL_QA
+  if(args[2]=="--generate-cancel") {
+    require(!assets.exists()&&QDir().mkpath(assets.path()),"new cancellation fixtures");
+    generate(assets,"small",2,32);
+    generate(assets,"empty-last",2,32,true);
+    generate(assets,"gate",16,16);
+    generate(assets,"late",1024,16);
+    put(assets.filePath(".synthetic"),"scan checks\n");
+    return 0;
+  }
+#endif
   if(args[2]=="--generate") {
     require(!assets.exists()&&QDir().mkpath(assets.path()),"fresh synthetic root");
     generate(assets,"small",2,32);
@@ -445,7 +469,12 @@ int main(int argc,char **argv) {
     return 0;
   }
   require(args.size()==6&&assets.exists(".synthetic")&&gsw::AppLanguage::initialize(args[5]),"synthetic inputs and locale");
-  const bool valid=(args[2]=="late"&&args[4]=="cancel")||(args[2]=="many"&&args[4]=="drop")||
+  const bool valid=
+#ifdef GSW_SCAN_CANCEL_QA
+                   (args[2]=="gate"&&(args[4]=="checkpoint"||args[4]=="handoff"||args[4]=="finished"))||
+                   (args[2]=="late"&&args[4]=="checkpoint")||
+#endif
+                   (args[2]=="late"&&args[4]=="cancel")||(args[2]=="many"&&args[4]=="drop")||
                    (args[2]=="dense"&&(args[4]=="menu"||args[4]=="retry"))||(args[2]=="small"&&args[4]=="batch");
   require(valid&&(args[3]=="ptx"||args[3]=="e57"),"known synthetic test case");
   auto result=exercise(assets,args[2],args[3],args[4],args[5]);
