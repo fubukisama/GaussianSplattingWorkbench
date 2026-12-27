@@ -77,3 +77,31 @@ RC61 直接指向第六项修复的已测提交。以下为各阶段的 Linux CP
 - **网格在裁剪后失去全部面**。五顶点三多边形样本删除共享顶点 0。ASCII 和大端二进制分别用 `mesh`、`auto`，4/4 拒绝。小端二进制和仍保留完整面的属性、重试与重导出沿用第六项报告。
 
 Windows、桌面 GUI、硬件 GPU 及真实训练未验收。未发布或安装。
+
+## RC62 推荐源码候选
+
+[固定源码 `682e83863c9ed8a8ce1d01298c4417940a4faa44`](https://github.com/fubukisama/GaussianSplattingWorkbench/tree/682e83863c9ed8a8ce1d01298c4417940a4faa44) · `cloud/gsw-rc62-20261227` · [本轮 Windows 交接修订](#rc62-windows-交接修订)
+
+推荐用于下一轮构建验收。RC62 直接指向经过验证的相机导入修复，继承 RC61。累计七项如下。
+
+1. [定尺度保留 PLY 来源坐标系](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/682e83863c9ed8a8ce1d01298c4417940a4faa44/docs/validation/rc56-obj-info-crs-2026-12-27.zh-CN.md)
+2. [迁移工程时更新相机清单路径](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/682e83863c9ed8a8ce1d01298c4417940a4faa44/docs/validation/rc56-camera-history-2026-12-27.zh-CN.md)
+3. [托管相机数据集再次导入](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/682e83863c9ed8a8ce1d01298c4417940a4faa44/docs/validation/rc56-camera-reimport-2026-12-27.zh-CN.md)
+4. [拒绝旋转前已共线的网格面](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/682e83863c9ed8a8ce1d01298c4417940a4faa44/docs/validation/rc57-evaluation-collinearity-2026-12-27.zh-CN.md)
+5. [初始化输出冲突后可重试](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/682e83863c9ed8a8ce1d01298c4417940a4faa44/docs/validation/rc58-output-recovery-2026-12-27.zh-CN.md)
+6. [网格裁剪无完整面时停止](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/682e83863c9ed8a8ce1d01298c4417940a4faa44/docs/validation/rc60-mesh-crop-2026-12-27.zh-CN.md)
+7. [导入米制相机 JSON 时核对镜头声明](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/682e83863c9ed8a8ce1d01298c4417940a4faa44/docs/validation/rc61-camera-lens-2026-12-27.zh-CN.md)
+
+**本轮 Linux CPU 合成回归**。运行 `python3 -B -m unittest -v native.worker.test_camera_import`，19/19 通过，包含托管相机数据集再次导入、旧目标保护和镜头声明。新增方法的 10 个子例已包含在内。其余专项沿用前文各版本记录。第七项检查位于固定相机导入事务，底层直接读取和旧数据集不会自动修正。
+
+**锁定批次**。用 RC61 新建一份合成计划（3DGS、2DGS 各两个种子），用 RC62 的 `load_training_batch_plan` 重开。18/18 个来源指纹、4/4 个运行标识、计划摘要和合成相机训练身份一致。状态保持 `ready`，尝试次数为零。未加载实际检查点，未运行或恢复训练，不能据此保证所有历史批次兼容。
+
+### 控制点漏检风险仍在
+
+`scale_only` 中带冒号的控制点编号可能拼出相同的点对标签，漏计超差。合成例中 16 毫米超出 10 毫米容差却被旧版判为通过。用[独立修复](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/32fdbf69784db70d4f8eaf27e0469b4828684f18/docs/validation/rc61-control-pairs-2026-12-27.zh-CN.md)的源码重开上述 RC61 计划，实际返回 `batch_source_fingerprint_changed`。求解器来源发生变化，该修复暂不合入 RC62。重开对照前后 10 个合成文件的摘要均未变。
+
+请保留有效旧版本、原始观测、配套软件、报告、批计划与检查点。按[只读复核说明](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/4c4fe6952834b952e4080f68e8512d46c85e98b6/docs/validation/rc61-control-review-2026-12-27.zh-CN.md)在其独立版本使用[复核脚本](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/4c4fe6952834b952e4080f68e8512d46c85e98b6/scripts/review_scale_control_pairs.py)，逐份核对原始编号和点对。只有旧记录时可定位重名，严格复算另需当时的原始锁定相机数据集。不要绕过来源检查或覆盖旧版。本轮未查看真实项目数据。
+
+### RC62 Windows 交接修订
+
+沿用[原有交接清单](rc61-windows-handoff.zh-CN.md)中的备份、签名、回退及正常快捷方式核验步骤。本轮分支与 `git rev-parse HEAD` 的预期值以本节 RC62 固定源码为准。另用合成资料核验米制相机 JSON 的明确镜头冲突能否停止导入、保留旧目标，换用配套针孔标定后能否重试。未经授权不得安装或切换版本。需核对构建产物和正常入口实际启动的主程序路径、SHA-256。完整构建、Windows、GUI、硬件 GPU 和实际训练均未验收，未发布或安装。
