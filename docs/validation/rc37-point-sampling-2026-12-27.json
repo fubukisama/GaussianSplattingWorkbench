@@ -1,0 +1,239 @@
+{
+  "baseCommit": "6ca68e016bcb9168ab1bb3419faaa094fe4be1e8",
+  "baseTree": "21bf6caabf535b82ce8430026d5137bd1f94595b",
+  "probeSha256": "f14b62a436ad52a40b8484441f9eb6d48b5e3b6a9da576f6109398ac12a0c626",
+  "testSha256": "1af6626fbfa3149bd1ea7fea4b3caedcb4dc67cf96d398a6ec03586c908755d4",
+  "entry": "gsw::crop::cropPly with gsw::crop::Partition",
+  "fullCliRun": false,
+  "sourceVerificationEnabled": true,
+  "mismatchFields": [
+    "format",
+    "channels",
+    "validityProperty",
+    "mode",
+    "cell",
+    "observed",
+    "expected"
+  ],
+  "builds": [
+    "matched existing partition object",
+    "direct partition source"
+  ],
+  "stdoutIdenticalBetweenBuilds": true,
+  "base": {
+    "readerBlob": "7a5ffe0dd81ff979e40741a4eda6a357bf67c245",
+    "exit": 1,
+    "stdoutSha256": "44c7c5e5504d15c28d028092268e193e01fe13c3b8f868e43e28fee94e3b8118",
+    "stdout": {
+      "entry": "buckets",
+      "checks": 78,
+      "tiles": 174,
+      "outputRows": 618,
+      "identicalRepeats": 12,
+      "colorMismatches": [
+        [
+          "ascii",
+          "red",
+          "",
+          "inside",
+          0,
+          9,
+          0
+        ],
+        [
+          "ascii",
+          "red green",
+          "",
+          "inside",
+          0,
+          9,
+          0
+        ],
+        [
+          "ascii",
+          "r",
+          "",
+          "inside",
+          0,
+          9,
+          0
+        ],
+        [
+          "ascii",
+          "diffuse_red diffuse_blue",
+          "",
+          "inside",
+          0,
+          9,
+          0
+        ],
+        [
+          "ascii",
+          "Red Green Blue",
+          "",
+          "inside",
+          0,
+          0,
+          9
+        ],
+        [
+          "ascii",
+          "R green diffuse_blue",
+          "",
+          "inside",
+          0,
+          0,
+          9
+        ],
+        [
+          "ascii",
+          "red r diffuse_red",
+          "",
+          "inside",
+          0,
+          9,
+          0
+        ],
+        [
+          "binary_little_endian",
+          "red",
+          "",
+          "inside",
+          0,
+          9,
+          0
+        ],
+        [
+          "binary_little_endian",
+          "red green",
+          "",
+          "inside",
+          0,
+          9,
+          0
+        ],
+        [
+          "binary_little_endian",
+          "r",
+          "",
+          "inside",
+          0,
+          9,
+          0
+        ],
+        [
+          "binary_little_endian",
+          "diffuse_red diffuse_blue",
+          "",
+          "inside",
+          0,
+          9,
+          0
+        ],
+        [
+          "binary_little_endian",
+          "Red Green Blue",
+          "",
+          "inside",
+          0,
+          0,
+          9
+        ],
+        [
+          "binary_little_endian",
+          "R green diffuse_blue",
+          "",
+          "inside",
+          0,
+          0,
+          9
+        ],
+        [
+          "binary_little_endian",
+          "red r diffuse_red",
+          "",
+          "inside",
+          0,
+          9,
+          0
+        ],
+        [
+          "binary_big_endian",
+          "red",
+          "",
+          "inside",
+          0,
+          9,
+          0
+        ],
+        [
+          "binary_big_endian",
+          "red green",
+          "",
+          "inside",
+          0,
+          9,
+          0
+        ],
+        [
+          "binary_big_endian",
+          "r",
+          "",
+          "inside",
+          0,
+          9,
+          0
+        ],
+        [
+          "binary_big_endian",
+          "diffuse_red diffuse_blue",
+          "",
+          "inside",
+          0,
+          9,
+          0
+        ],
+        [
+          "binary_big_endian",
+          "Red Green Blue",
+          "",
+          "inside",
+          0,
+          0,
+          9
+        ],
+        [
+          "binary_big_endian",
+          "R green diffuse_blue",
+          "",
+          "inside",
+          0,
+          0,
+          9
+        ],
+        [
+          "binary_big_endian",
+          "red r diffuse_red",
+          "",
+          "inside",
+          0,
+          9,
+          0
+        ]
+      ]
+    }
+  },
+  "fixed": {
+    "readerBlob": "fbaad092a9c58263290882054bf1b8ed486d0e67",
+    "exit": 0,
+    "stdoutSha256": "90c92e36da404d481adf9544d989cdda8954dc25e4273699a54117232ec36de1",
+    "stdout": {
+      "entry": "buckets",
+      "checks": 78,
+      "tiles": 174,
+      "outputRows": 618,
+      "identicalRepeats": 12,
+      "colorMismatches": []
+    }
+  }
+}
