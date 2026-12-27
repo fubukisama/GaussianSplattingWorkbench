@@ -61,6 +61,7 @@ private slots:
   void loadsOversizedAsciiMeshIntoDiskCache();
   void preservesResidentMeshUvSeams();
   void loadsModelScaleVersionWithElementLocalTextureAndRewrittenUnits();
+  void pagedMeshReusesBucketBudgetForPageAssembly();
   void buildsPagesAndInvalidatesDiskResidentMesh();
   void loadsConfiguredRealMeshFixture();
   void loadsConfiguredRealCoordinateFixture();
@@ -1877,6 +1878,65 @@ void WorkspaceDocumentTests::preservesResidentMeshUvSeams() {
   QCOMPARE(originTextureCoordinates.size(), qsizetype(2));
   QVERIFY(originTextureCoordinates.contains(QVector2D(0.0F, 0.0F)));
   QVERIFY(originTextureCoordinates.contains(QVector2D(0.25F, 0.25F)));
+}
+
+void WorkspaceDocumentTests::pagedMeshReusesBucketBudgetForPageAssembly() {
+  QTemporaryDir temporary;
+  QVERIFY(temporary.isValid());
+  const QString path = temporary.filePath(QStringLiteral("bucket-reuse.ply"));
+  QFile file(path);
+  QVERIFY(file.open(QIODevice::WriteOnly));
+  // Repeated faces exercise multiple flushes and a partial final bucket.
+  // Force paging independently of the machine's available graphics memory.
+  constexpr int faces = 37'000;
+  const QByteArray payload = QByteArray("ply\nformat ascii 1.0\nelement vertex 3\n"
+      "property float x\nproperty float y\nproperty float z\nelement face ") +
+      QByteArray::number(faces) +
+      "\nproperty list uchar int vertex_indices\nend_header\n0 0 0\n1 0 0\n0 1 0\n" +
+      QByteArray("3 0 1 2\n").repeated(faces);
+  QCOMPARE(file.write(payload), payload.size());
+  file.close();
+
+  gsw::ResourceBudgetController budget;
+  gsw::ResourceBudgetPolicy policy;
+  policy.mode = gsw::ResourceBudgetPolicy::Mode::Manual;
+  policy.ramLimitMiB = 64;
+  policy.gpuLimitMiB = 64;
+  budget.setPolicy(policy);
+  const auto load = [&]() {
+    gsw::LoaderResourcePolicy loading;
+    loading.forcePaged = true;
+    loading.reservation = budget.createReservation();
+    using Loader = gsw::PlyPointCloudLoader;
+    return Loader::load(path, Loader::DefaultMaximumPreviewPoints,
+        Loader::DefaultMaximumEditablePoints, Loader::DefaultMaximumResidentMeshVertices,
+        Loader::DefaultMaximumResidentMeshFaces, Loader::DefaultMaximumResidentMeshBytes, loading);
+  };
+
+  // At the same cap, pressure must still reject a cold build without
+  // publishing a partial cache. Release the peer, then retry the same file.
+  auto peer = budget.createReservation();
+  QVERIFY(peer->tryResize(8LL * 1024 * 1024, 0));
+  QVERIFY(!load().isValid());
+  QVERIFY(!gsw::MeshCache::loadForSource(path).isValid());
+  QCOMPARE(budget.status().reservedRamBytes, 8LL * 1024 * 1024);
+  peer.reset();
+  const auto loaded = load();
+  QVERIFY2(loaded.isValid(), qPrintable(loaded.error));
+  QVERIFY(loaded.meshCache.isValid());
+  QCOMPARE(loaded.meshCache.fullFaceCount, qint64(faces));
+  qint64 exact = 0;
+  for (const auto &node : loaded.meshCache.nodes) {
+    if (!node.isLeaf() || !node.isValid()) continue;
+    const auto page = gsw::MeshCache::readNode(loaded.meshCache, node.id);
+    QVERIFY2(page.isValid(), qPrintable(page.error));
+    exact += page.indices.size() / 3;
+  }
+  QCOMPARE(exact, qint64(faces));
+  QCOMPARE(budget.status().reservedRamBytes, qint64(0));
+  QCOMPARE(budget.status().reservedGpuBytes, qint64(0));
+  QVERIFY(file.open(QIODevice::ReadOnly));
+  QCOMPARE(file.readAll(), payload);
 }
 
 void WorkspaceDocumentTests::buildsPagesAndInvalidatesDiskResidentMesh() {
