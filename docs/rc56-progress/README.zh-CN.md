@@ -33,3 +33,9 @@
 - [合成报告与 CSV 回读](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/022ca35a14120e832205fbeca024f71c3b23de7a/docs/examples/geometry_comparison_csv.py)。在该示例分支根目录运行 `python3 -B docs/examples/geometry_comparison_csv.py`，结果保留在新目录。Linux CPU 实测三份运行记录匹配时回读 3 行 × 30 列，覆盖分别为 4/4、0/4、2/4。缺记录（退出码 3）和阈值不同（4）均只有表头。声明一致不认证实际精度。
 - [文本点云导入计时](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/efed75f11776b7f147c499358014a6101b6fbe5c/docs/validation/rc56-text-import-performance-2026-12-27.zh-CN.md)。同进程连续导入 512 行 CSV 时有一轮中位耗时增加 7.39%，各组采样堆增量多约 256–280 KiB，未采用缓冲区改动。
 - [高斯与 PLY 导出补测](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/05cd5b58321d5e99d43b48aed033b1194c859078/docs/validation/rc56-gaussian-cpu-final-2026-12-27.zh-CN.md)。RC56 Linux CPU 合成测试新增 46/46 通过（相机尺度 18、模型定尺度 10、Full Mip 15、记录坐标 3），与此前 58 项及 14 + 3 项无重复。未测 Windows 或 GPU 渲染。
+
+## RC57 源码候选
+
+[固定源码 `a18363cc`](https://github.com/fubukisama/GaussianSplattingWorkbench/tree/a18363cca79b622acf60aa68de133b31bcb828b0) 已纳入 [PLY 定尺度的来源坐标系记录](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/a18363cca79b622acf60aa68de133b31bcb828b0/docs/validation/rc56-obj-info-crs-2026-12-27.zh-CN.md) 和 [工程迁移后实验档案的相机清单路径修复](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/a18363cca79b622acf60aa68de133b31bcb828b0/docs/validation/rc56-camera-history-2026-12-27.zh-CN.md)。仅做 Linux CPU 合成验证，Windows、GUI 和 GPU 待验，未发布或安装。
+
+[旋转后共线网格误报覆盖的修复与验证](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/27b6dcff77cd7936237165427eb03ac9b6ffd884/docs/validation/rc57-evaluation-collinearity-2026-12-27.zh-CN.md) 在独立分支，待集成，未计入 RC57。
