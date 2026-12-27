@@ -44,3 +44,11 @@
 
 - [RC58 固定源码 `97366559`](https://github.com/fubukisama/GaussianSplattingWorkbench/tree/9736655993399207e55f4294e7f5fadb9e6e2c9b) 纳入第三项修复，[移动托管相机数据集后再次导入](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/9736655993399207e55f4294e7f5fadb9e6e2c9b/docs/validation/rc56-camera-reimport-2026-12-27.zh-CN.md)。RC58 的 4 项导入测试通过，RC59 沿用该结果。
 - [RC59 固定源码 `0f8c5b80`](https://github.com/fubukisama/GaussianSplattingWorkbench/tree/0f8c5b807daed77aba7e344522823227e20bab07) 在 RC58 上合入第四项修复，[旋转后仍拒绝共线源面](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/0f8c5b807daed77aba7e344522823227e20bab07/docs/validation/rc57-evaluation-collinearity-2026-12-27.zh-CN.md)。Linux CPU 几何模块实跑 35/35 通过。与 RC58 对照，12 组合法输入的 JSON、NPZ 逐字节一致。另有 4 组未缩放的极端坐标，两版都在变换后拒绝。未做完整构建、Windows、GUI 或 GPU 验收，未安装或发布。
+
+## RC60 源码候选
+
+[RC60 固定源码 `2d4717f4`](https://github.com/fubukisama/GaussianSplattingWorkbench/tree/2d4717f4a603bb2779839858973562312f6ed316) 在 RC59 上合入第五项修复，[初始化命令的输出路径冲突与重试](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/2d4717f4a603bb2779839858973562312f6ed316/docs/validation/rc58-output-recovery-2026-12-27.zh-CN.md)。当版本目录和报告指向同一个新路径时，`create-version` 会在写入前拒绝。只改报告路径即可重试。旧版本仍保留。
+
+- 本次在 Linux CPU 上运行 [初始化模块](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/2d4717f4a603bb2779839858973562312f6ed316/native/worker/test_initialization.py) 的 9 项定向测试，9/9 通过，包括正常创建和管道取消（退出码 130，无新版本或报告）。
+- 另用 3DGS、2DGS 合成请求各调用 6 次 CLI。父目录缺失、报告已存在、目标目录非空、输出同名及重复使用已创建的版本目录共 10 次均按预期拒绝。改正报告路径后 2/2 成功，报告与重读版本的身份一致。源文件、请求、已有报告和目录内容未变。
+- RC59 几何 35/35 和此前结果沿用，本次未重跑。仅检查 Linux 普通路径、中文及日文名称和空格。未验证其他系统的大小写规则、路径别名或任意磁盘故障下两个输出的原子性。沿用原交接说明，完整构建、Windows、GUI、GPU 及真实训练待验，未安装或发布。
