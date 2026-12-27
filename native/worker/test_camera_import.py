@@ -288,6 +288,93 @@ class CameraImportTests(unittest.TestCase):
         metadata = json.loads((self.final / "source/metadata_manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(metadata["cameraSources"][0]["sha256"], hashlib.sha256(raw).hexdigest())
 
+    def _check_managed_reimport(self, source, adapter):
+        from native.backend.camera_admission import admit_locked_dataset
+
+        def contents(root):
+            return {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+
+        inputs = contents(self.source)
+        code, log = self.worker(self.config(cameraInput={
+            "adapter": adapter, "posePolicy": "locked", "sourcePath": str(source)}))
+        self.assertEqual(code, 0, log)
+        self.assertEqual(contents(self.source), inputs)
+        self.source.rename(self.root / "offline")
+        managed = self.root / "移動 先"
+        self.final.rename(managed)
+        before = contents(managed)
+        expected = load_camera_dataset(managed)
+        self.assertEqual(expected["source"]["adapter"], adapter)
+        calibration = expected["source"]["files"]
+        self.assertTrue(calibration)
+        for selection, mode in ((managed / "camera_dataset.json", "auto"), (managed, "generic_json")):
+            with self.subTest(mode=mode):
+                code, log = self.worker(self.config(scene=mode, cameraInput={
+                    "adapter": mode, "posePolicy": "locked", "sourcePath": str(selection)}))
+                self.assertEqual(code, 0, log)
+                copy = self.final.parent / mode
+                self.assertEqual(admit_locked_dataset(copy, expected["data_identity"])["dataset"], expected)
+                for entry in calibration:
+                    archived = Path("source/camera_input") / entry["path"]
+                    self.assertEqual((copy / archived).read_bytes(), inputs[Path(entry["path"])])
+                    self.assertFalse(os.path.samefile(managed / archived, copy / archived))
+                for view in expected["views"]:
+                    image = Path(view["image_path"])
+                    self.assertEqual((copy / image).read_bytes(), inputs[image])
+                    self.assertFalse(os.path.samefile(managed / image, copy / image))
+                self.assertEqual(contents(managed), before)
+
+        # A present but changed primary must not be masked by a good archive.
+        # A missing primary still requires the archive's original byte digest.
+        primary = managed / calibration[0]["path"]
+        archived = managed / "source/camera_input" / calibration[0]["path"]
+        raw = archived.read_bytes()
+        self.final.mkdir()
+        marker = self.final / "previous.txt"
+        marker.write_bytes(b"keep")
+        for conflict in (primary, archived):
+            with self.subTest(conflict=conflict.relative_to(managed)):
+                conflict.write_bytes(raw + b"\n")
+                code, log = self.worker(self.config(overwrite=True, cameraInput={
+                    "adapter": "auto", "posePolicy": "locked", "sourcePath": str(managed / "camera_dataset.json")}))
+                self.assertEqual(code, 1, log)
+                self.assertIn("Source bytes changed", log)
+                self.assertEqual(contents(self.final), {Path("previous.txt"): b"keep"})
+                self.assertEqual(conflict.read_bytes(), raw + b"\n")
+            if conflict == primary:
+                primary.unlink()
+            else:
+                archived.write_bytes(raw)
+        self.assertEqual(contents(managed), before)
+        self.assertEqual(contents(self.root / "offline"), inputs)
+
+    def test_reimport_managed_blender_splits_without_original_calibration_directory(self):
+        self._check_managed_reimport(self.source / "transforms_train.json", "blender_transforms")
+
+    def test_reimport_managed_camera_export_without_original_calibration_directory(self):
+        source = self.source / "相机 外部.json"
+        source.write_text(json.dumps({
+            "conventions": {"units": "meters", "pixels": "pixel_border"},
+            "cameras": [{"file_name": "train/same.png", "split": "train",
+                         "K": [[20., 0., 6.], [0., 21., 4.], [0., 0., 1.]],
+                         "camera_to_world_blender_m": [[1., 0., 0., 0.], [0., 1., 0., 0.],
+                                                       [0., 0., 1., 0.], [0., 0., 0., 1.]]}]}), encoding="utf-8")
+        self._check_managed_reimport(source, "research_json")
+
+    def test_reimport_managed_trajectory_and_pose_table_without_original_directory(self):
+        source = self.source / "trajectory_dataset.json"
+        (self.source / "poses.txt").write_text("1 1 2 3 0 0 0 1\n", encoding="utf-8")
+        source.write_text(json.dumps({
+            "schema": "gsw.trajectory_dataset/1",
+            "trajectory": {"path": "poses.txt", "format": "tum", "pose_convention": "c2w",
+                           "camera_axes": "opencv", "source_unit": "m", "quaternion_norm_tolerance": .0001},
+            "images": [{"image_path": "train/same.png", "timestamp_s": "1", "view_id": "a", "split": "train"}],
+            "association": {"mode": "exact", "max_difference_s": "0", "missing": "reject"},
+            "calibration": {"K": [[20., 0., 3.], [0., 30., 2.], [0., 0., 1.]],
+                            "width": 12, "height": 8, "pixel_coordinates": "opencv_integer",
+                            "projection_model": "PINHOLE", "undistorted": True, "distortion": []}}), encoding="utf-8")
+        self._check_managed_reimport(source, "trajectory_dataset")
+
     def test_managed_copy_can_move_roots_without_changing_camera_identity(self):
         code, log = self.worker(self.config())
         self.assertEqual(code, 0, log)

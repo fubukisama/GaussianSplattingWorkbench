@@ -22,6 +22,7 @@ separate claims.
 
 ## 2026-12-27
 
+- **[Reimporting a managed camera dataset](docs/validation/rc56-camera-reimport-2026-12-27.zh-CN.md)** Blender splits, metric camera JSON and trajectory datasets can reuse the calibration files archived with the managed copy when the original relative files are absent. A conflicting file or digest still stops import. Training and checkpoint checks are unchanged. Linux CPU worker tests only. No release or installation.
 - **[Geometry comparison CSV](docs/GEOMETRY_COMPARISON.zh-CN.md)** Add `--csv` for UTF-8 spreadsheet rows. Incomplete or incompatible groups return only the header. Default tables, JSON, metrics and exit codes are unchanged. Synthetic Linux CPU checks only. No Excel or Windows test, release or installation.
 - **[Fixed-camera dataset summary](native/src/CameraDatasetInfo.cpp)** The summary explains existing EXIF orientation and high bit depth warnings in all three languages and keeps the original codes. Import, calibration and training are unchanged. Checked with synthetic Linux QtCore summaries only. No release or installation.
 - **[Geometry comparison output](docs/GEOMETRY_COMPARISON.zh-CN.md)** The CLI now writes UTF-8 to redirected output and error streams. Inherited CP932 no longer turns valid tables into input errors. JSON fields and metrics are unchanged. Tested on synthetic Linux CPU inputs only. No release or installation.

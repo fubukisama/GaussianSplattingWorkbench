@@ -19,6 +19,7 @@ import unicodedata
 
 
 _XML_ADAPTERS = ("metashape_xml", "metashape_xml_local")
+_MANAGED_EXCHANGE_ADAPTERS = ("colmap", "blender_transforms", "research_json", "trajectory_dataset") + _XML_ADAPTERS
 
 
 class _InputCancellation:
@@ -399,7 +400,7 @@ class CameraImportService:
             # A managed copy keeps the original relative paths in its identity,
             # but the actual calibration bytes live under source/camera_input.
             # Prefer a present input (even if stale: a mismatch must fail).
-            managed_exchange = (dataset["source"].get("adapter") in ("colmap",) + _XML_ADAPTERS
+            managed_exchange = (dataset["source"].get("adapter") in _MANAGED_EXCHANGE_ADAPTERS
                                 and adapter in ("auto", "generic_json")
                                 and (source.is_dir() or source.name == camera_dataset.MANIFEST_NAME)
                                 and (source_root / camera_dataset.MANIFEST_NAME).is_file())

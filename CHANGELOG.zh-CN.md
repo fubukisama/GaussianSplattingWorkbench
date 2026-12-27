@@ -19,6 +19,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-27
 
+- **[再次导入托管相机数据集](docs/validation/rc56-camera-reimport-2026-12-27.zh-CN.md)** 对于 Blender 分组、米制相机 JSON 和轨迹数据，原相对位置缺少标定文件时，可读取托管副本中的归档并核对摘要。同名文件冲突或摘要不符仍停止导入。训练和检查点校验不变。仅验证 Linux CPU 导入命令，未发布或安装。
 - **[几何对照 CSV](docs/GEOMETRY_COMPARISON.zh-CN.md)** 可加 `--csv` 输出 UTF-8 表格。记录不全或条件冲突时仅输出列名。默认表格、JSON、指标和退出码不变。仅用 Linux CPU 合成数据验证，未测 Excel 或 Windows，未发布或安装。
 - **[固定相机数据摘要](native/src/CameraDatasetInfo.cpp)** 为已有的 EXIF 方向和高位深警告补充三语说明，保留原始代码。导入、标定和训练行为不变。仅用 Linux QtCore 合成摘要验证，未发布或安装。
 - **[几何报告对照输出](docs/GEOMETRY_COMPARISON.zh-CN.md)** 命令行重定向的标准输出和标准错误使用 UTF-8，避免继承 CP932 时把正常表格误报为输入错误。JSON 字段和指标保持不变。仅用 Linux CPU 合成样本验证，未发布或安装。
