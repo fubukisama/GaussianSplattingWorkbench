@@ -22,6 +22,7 @@ separate claims.
 
 ## 2026-12-27
 
+- **[Mesh evaluation](docs/validation/rc57-evaluation-collinearity-2026-12-27.zh-CN.md)** Geometry evaluation now rejects collinear source triangles even when rotation produces a tiny apparent area. Existing reports are unchanged.
 - **[PLY source CRS on model scaling](docs/validation/rc56-obj-info-crs-2026-12-27.zh-CN.md)** New baked metric versions retain explicit `obj_info` CRS declarations in the input provenance field of the sidecar. The output stays in a local metric frame. Existing files remain unchanged. Verified on synthetic data with Linux CPU only. Unreleased and uninstalled.
 - **[Camera paths in experiment history](docs/validation/rc56-camera-history-2026-12-27.zh-CN.md)** Moving a newly saved project now keeps its managed camera manifest with the dataset. Saving a portable project also maps the manifest of a linked dataset included in the package. Existing data identities and checkpoint checks are unchanged. Linux CPU storage tests only. No release or installation.
 - **[Geometry comparison CSV](docs/GEOMETRY_COMPARISON.zh-CN.md)** Add `--csv` for UTF-8 spreadsheet rows. Incomplete or incompatible groups return only the header. Default tables, JSON, metrics and exit codes are unchanged. Synthetic Linux CPU checks only. No Excel or Windows test, release or installation.
