@@ -1,0 +1,1094 @@
+{
+  "schema": "gsw.public-progress/5",
+  "asOf": "2026-12-27T01:25:28Z",
+  "repository": "fubukisama/GaussianSplattingWorkbench",
+  "indexBranch": "cloud/gsw-progress-20261227",
+  "previous": {
+    "branch": "cloud/gsw-progress-20261226",
+    "commit": "ce21ba44e1484b3fc58094cce8d599f6d05a6c03",
+    "tree": "34d1d25b3171bfa14341d0cc5dc68f017e5f0776",
+    "source": "docs/rc28-progress/README.zh-CN.md",
+    "reportUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/ce21ba44e1484b3fc58094cce8d599f6d05a6c03/docs/rc28-progress/README.zh-CN.md",
+    "parents": [
+      "e7e988d3eafff0da3c77f7ec60da2fdd70228476"
+    ]
+  },
+  "main": "8ef45bb5b224fb339f3739cac0c34e308ebe1166",
+  "product": "a23a1473cb8b7ccd1f2d0b55becfa9e3b948e787",
+  "productBranch": "cloud/gsw-rc34-20261227",
+  "productTree": "b7ecd0860cba68713fcb7b63f9ff73c050e27e2a",
+  "productLabel": "RC34",
+  "productUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/tree/a23a1473cb8b7ccd1f2d0b55becfa9e3b948e787",
+  "scope": "Public source snapshot. Existing reports only. No application rerun for this index.",
+  "next": {
+    "label": "RC35",
+    "status": "in_progress_at_snapshot",
+    "included": false
+  },
+  "extraParent": {
+    "commit": "aba4ad1540495ed7a01639a99a4bb69d1b725729",
+    "tree": "f8c3c37128699f84707cd5cddea4a23d908e151e",
+    "parents": [
+      "ebc6a53e8b879afbd5f424d092e344c7698827f4",
+      "8a4d415f5de7d2e70a2e85d36e769b79d07f61fe"
+    ]
+  },
+  "linux": "Synthetic data. Qt desktop or offscreen controls. Software rendering where applicable.",
+  "windows": "unverified",
+  "physicalGPU": "unverified",
+  "fieldAccuracy": "unverified",
+  "installation": "unverified",
+  "authorizesUpdate": false,
+  "notes": {
+    "inRC34": "True only for RC34 and Git ancestors. The selected F11 source file is represented by inclusion=partial.",
+    "comparison": "GitHub compare with the pinned RC34 commit as base and the entry commit as head.",
+    "counts": "counted = passed + failed + skipped. notRun is outside counted. Counts can overlap across suites. Do not add them. A number pair for stableMedianMs or largeShowToStableMs compares baseline and candidate in order.",
+    "mesh": "O0 uses -O0 -DNDEBUG. Two-file -O2 applies only to MeshCache.cpp and PlyPointCloudLoader.cpp.",
+    "actions": "Not an installer, release or installation check.",
+    "progressNativeTree": "Retained from the prior documentation branch. Use productUrl for the RC34 source."
+  },
+  "entries": [
+    {
+      "id": "rc29",
+      "label": "RC29 · 工程历史",
+      "kind": "cumulative",
+      "branch": "cloud/gsw-rc29-20261227",
+      "commit": "1b101c3050b0c41971c9e29f0f47b28a7b77e063",
+      "tree": "2587e7c8d05e644baf277043db436bd087e1ac3f",
+      "parents": [
+        "aba4ad1540495ed7a01639a99a4bb69d1b725729"
+      ],
+      "commitUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/commit/1b101c3050b0c41971c9e29f0f47b28a7b77e063",
+      "source": "docs/validation/rc29-2026-12-27.zh-CN.md",
+      "reportUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/1b101c3050b0c41971c9e29f0f47b28a7b77e063/docs/validation/rc29-2026-12-27.zh-CN.md",
+      "reportBlob": "6fe212cde130fd32d26b3c9f508295e78801762b",
+      "inRC34": true,
+      "inclusion": "ancestor",
+      "comparison": {
+        "status": "behind",
+        "mergeBase": "1b101c3050b0c41971c9e29f0f47b28a7b77e063",
+        "ahead": 0,
+        "behind": 9
+      },
+      "environment": "XCB / Xvfb",
+      "change": "单文件工程优先标明未打包的模型，选择历史时提示缺失的工作 PLY，恢复时核对内容。",
+      "checks": "CTest 选跑 6/6，另 184 项未跑。6 个桌面会话完成目标，其中 2 次验证正常退出，其余由驱动结束。",
+      "limits": "未跑照片审查。选中记录只检查元数据，无法找回缺失原件。",
+      "metrics": {
+        "ctest": {
+          "passed": 6,
+          "counted": 6,
+          "failed": 0,
+          "skipped": 0,
+          "notRun": 184
+        },
+        "desktopObjectives": {
+          "passed": 6,
+          "counted": 6,
+          "failed": 0,
+          "skipped": 0
+        },
+        "confirmedNormalExits": 2
+      },
+      "branchUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/tree/cloud/gsw-rc29-20261227"
+    },
+    {
+      "id": "regression",
+      "label": "RC29 · 广泛回归",
+      "kind": "tests_only",
+      "branch": "cloud/gsw-rc29-native-regression-20261227",
+      "commit": "27b112ab7ec9e43e243211d0c4698567be89e3ea",
+      "tree": "328a64991be28cda1ca33cad43a88813bc7f6b0f",
+      "parents": [
+        "1b101c3050b0c41971c9e29f0f47b28a7b77e063"
+      ],
+      "commitUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/commit/27b112ab7ec9e43e243211d0c4698567be89e3ea",
+      "source": "docs/validation/rc29-native-regression-2026-12-27.zh-CN.md",
+      "reportUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/27b112ab7ec9e43e243211d0c4698567be89e3ea/docs/validation/rc29-native-regression-2026-12-27.zh-CN.md",
+      "reportBlob": "5c7f20401d66946ab4fe89ba5b1ff2788f89cedd",
+      "inRC34": false,
+      "inclusion": "excluded",
+      "comparison": {
+        "status": "diverged",
+        "mergeBase": "1b101c3050b0c41971c9e29f0f47b28a7b77e063",
+        "ahead": 1,
+        "behind": 9
+      },
+      "environment": "XCB / Xvfb",
+      "change": "独立测试程序调整平台探针、照片审查和文本测试。",
+      "checks": "注册 194 项，执行 190 项。末次 182 项通过、8 项失败、4 项未跑。通过数含 3 个新增探针。",
+      "limits": "原版照片对照第二轮 10/12，测试版 12/12。#43 在 Linux 返回成功，未执行 Windows 标题栏操作。",
+      "metrics": {
+        "registered": 194,
+        "lastAttempts": {
+          "passed": 182,
+          "counted": 190,
+          "failed": 8,
+          "skipped": 0,
+          "notRun": 4
+        },
+        "addedProbes": {
+          "passed": 3,
+          "counted": 3,
+          "failed": 0,
+          "skipped": 0
+        },
+        "originalRegistrations": {
+          "passed": 179,
+          "counted": 187,
+          "failed": 8,
+          "skipped": 0,
+          "notRun": 4
+        },
+        "originalPhotoSecondRun": {
+          "passed": 10,
+          "counted": 12,
+          "failed": 2,
+          "skipped": 0
+        },
+        "harnessPhoto": {
+          "passed": 12,
+          "counted": 12,
+          "failed": 0,
+          "skipped": 0
+        },
+        "qtTestSubcases": {
+          "passed": 900,
+          "failed": 8,
+          "skipped": 22
+        },
+        "pythonSubcases": {
+          "total": 701,
+          "skipped": 56
+        },
+        "failedMain": [
+          45,
+          60,
+          76,
+          79,
+          118,
+          126,
+          160
+        ],
+        "failedUpdater": [
+          1
+        ],
+        "notRunMain": [
+          50,
+          114,
+          119,
+          120
+        ]
+      },
+      "branchUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/tree/cloud/gsw-rc29-native-regression-20261227"
+    },
+    {
+      "id": "nav",
+      "label": "RC28 专项 · 透视导航",
+      "kind": "merged",
+      "branch": "cloud/gsw-rc28-nav-unit-20261227",
+      "commit": "9be3938928600cbb3ceefe9439391df97e0f15a2",
+      "tree": "23fd097d16ab64197ab22f35ea4c94715980e61c",
+      "parents": [
+        "aba4ad1540495ed7a01639a99a4bb69d1b725729"
+      ],
+      "commitUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/commit/9be3938928600cbb3ceefe9439391df97e0f15a2",
+      "source": "docs/validation/rc28-nav-unit-2026-12-27.zh-CN.md",
+      "reportUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/9be3938928600cbb3ceefe9439391df97e0f15a2/docs/validation/rc28-nav-unit-2026-12-27.zh-CN.md",
+      "reportBlob": "29f9e0a48f32d1c46d6aa56a569e8aa5d5ca1afc",
+      "inRC34": true,
+      "inclusion": "ancestor",
+      "comparison": {
+        "status": "behind",
+        "mergeBase": "9be3938928600cbb3ceefe9439391df97e0f15a2",
+        "ahead": 0,
+        "behind": 9
+      },
+      "environment": "EGL",
+      "change": "在 100 米合成后墙上，米与厘米场景的导航支点局部 Y 差从 48.817698 毫米降为这次读数的 0。",
+      "checks": "两版各 24 个主窗口进程、64 次双击，候选视口检查 4/4，翻译测试 17/17。",
+      "limits": "同相机的 36 对诊断一致。连续转动后有 6 对诊断不同。RC30 另补浮点目标绑定失败回退，支点差不能代表现场测量精度。",
+      "metrics": {
+        "processesPerBuild": 24,
+        "doubleClicksPerBuild": 64,
+        "viewport": {
+          "passed": 4,
+          "counted": 4,
+          "failed": 0,
+          "skipped": 0
+        },
+        "i18n": {
+          "passed": 17,
+          "counted": 17,
+          "failed": 0,
+          "skipped": 0
+        },
+        "sameCameraDiagnostics": {
+          "passed": 36,
+          "counted": 36,
+          "failed": 0,
+          "skipped": 0
+        },
+        "differentDiagnosticsAfterOrbit": 6
+      },
+      "branchUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/tree/cloud/gsw-rc28-nav-unit-20261227"
+    },
+    {
+      "id": "rc30",
+      "label": "RC30 · 恢复与导航",
+      "kind": "cumulative",
+      "branch": "cloud/gsw-rc30-20261227",
+      "commit": "4de121350c18082cfe599fcac4ee932547a2ac3c",
+      "tree": "4766cd6c2f7df38cf3e11dbdcda019cc56692e59",
+      "parents": [
+        "1b101c3050b0c41971c9e29f0f47b28a7b77e063",
+        "9be3938928600cbb3ceefe9439391df97e0f15a2"
+      ],
+      "commitUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/commit/4de121350c18082cfe599fcac4ee932547a2ac3c",
+      "source": "docs/validation/rc30-2026-12-27.zh-CN.md",
+      "reportUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/4de121350c18082cfe599fcac4ee932547a2ac3c/docs/validation/rc30-2026-12-27.zh-CN.md",
+      "reportBlob": "194f34778944f9756a6603f3ca5f2f5876719c57",
+      "inRC34": true,
+      "inclusion": "ancestor",
+      "comparison": {
+        "status": "behind",
+        "mergeBase": "4de121350c18082cfe599fcac4ee932547a2ac3c",
+        "ahead": 0,
+        "behind": 7
+      },
+      "environment": "EGL",
+      "change": "合并 RC29 和导航专项，增加浮点资源不可用时的回退。",
+      "checks": "工程包 29/29，视口 5/5，固定点云探针 8/8，模拟回退 10/10，标定网格 42/42。",
+      "limits": "23 对帧中 22 对一致。首轮 2DGS 有一帧差异。测试程序直接跨顶层窗口迁移已加载视口时，RC29、RC30 均退出 139，普通菜单没有这个入口。",
+      "metrics": {
+        "portableProject": {
+          "passed": 29,
+          "counted": 29,
+          "failed": 0,
+          "skipped": 0
+        },
+        "viewport": {
+          "passed": 5,
+          "counted": 5,
+          "failed": 0,
+          "skipped": 0
+        },
+        "pointProbe": {
+          "passed": 8,
+          "counted": 8,
+          "failed": 0,
+          "skipped": 0
+        },
+        "simulatedFallback": {
+          "passed": 10,
+          "counted": 10,
+          "failed": 0,
+          "skipped": 0
+        },
+        "calibratedGrid": {
+          "passed": 42,
+          "counted": 42,
+          "failed": 0,
+          "skipped": 0
+        },
+        "matchingFramePairs": 22,
+        "comparedFramePairs": 23,
+        "directReparentExit": 139
+      },
+      "branchUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/tree/cloud/gsw-rc30-20261227"
+    },
+    {
+      "id": "batch",
+      "label": "RC28 专项 · 批量扫描",
+      "kind": "merged",
+      "branch": "cloud/gsw-rc28-scan-batch-20261227",
+      "commit": "b15879b6d1b5237e4579d32971d65aa7f8aa07e2",
+      "tree": "084454fb5132115b7abe616d67f89f55f258f738",
+      "parents": [
+        "aba4ad1540495ed7a01639a99a4bb69d1b725729"
+      ],
+      "commitUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/commit/b15879b6d1b5237e4579d32971d65aa7f8aa07e2",
+      "source": "docs/validation/rc28-scan-batch-2026-12-27.zh-CN.md",
+      "reportUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/b15879b6d1b5237e4579d32971d65aa7f8aa07e2/docs/validation/rc28-scan-batch-2026-12-27.zh-CN.md",
+      "reportBlob": "db850ce6f49da65c6828096020b6ebda465a1904",
+      "inRC34": true,
+      "inclusion": "ancestor",
+      "comparison": {
+        "status": "behind",
+        "mergeBase": "b15879b6d1b5237e4579d32971d65aa7f8aa07e2",
+        "ahead": 0,
+        "behind": 9
+      },
+      "environment": "Qt / llvmpipe",
+      "change": "按文件顺序导入，截断的 PLY 不加入图层。替换确认期间源文件消失时保留未保存的删点。",
+      "checks": "拖放检查点 211/211，混合场景 22/22，扫描工作盘 10/10，内存盘 9/10。四套测试 137 通过、2 跳过。",
+      "limits": "PTX 后段取消在内存盘单独复测 2/6。未提供真实网格和坐标文件的两项跳过。",
+      "metrics": {
+        "dropChecks": {
+          "passed": 211,
+          "counted": 211,
+          "failed": 0,
+          "skipped": 0
+        },
+        "mixed": {
+          "passed": 22,
+          "counted": 22,
+          "failed": 0,
+          "skipped": 0
+        },
+        "workDisk": {
+          "passed": 10,
+          "counted": 10,
+          "failed": 0,
+          "skipped": 0
+        },
+        "memoryDisk": {
+          "passed": 9,
+          "counted": 10,
+          "failed": 1,
+          "skipped": 0
+        },
+        "ptxMemoryRerun": {
+          "passed": 2,
+          "counted": 6,
+          "failed": 4,
+          "skipped": 0
+        },
+        "suites": {
+          "passed": 137,
+          "counted": 139,
+          "failed": 0,
+          "skipped": 2
+        }
+      },
+      "branchUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/tree/cloud/gsw-rc28-scan-batch-20261227"
+    },
+    {
+      "id": "cancel",
+      "label": "扫描取消时序",
+      "kind": "tests_only",
+      "branch": "cloud/gsw-rc28-scan-cancel-20261227",
+      "commit": "0db11dab506dd800152d562d4cc23b67460de464",
+      "tree": "daa5998de31d2f0bb20d3461d4fa8a2d29ae0256",
+      "parents": [
+        "b15879b6d1b5237e4579d32971d65aa7f8aa07e2"
+      ],
+      "commitUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/commit/0db11dab506dd800152d562d4cc23b67460de464",
+      "source": "docs/validation/rc28-scan-cancel-2026-12-27.zh-CN.md",
+      "reportUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/0db11dab506dd800152d562d4cc23b67460de464/docs/validation/rc28-scan-cancel-2026-12-27.zh-CN.md",
+      "reportBlob": "80b54a3bc7f5939cb5f8e67de3a797cc65ed9d1f",
+      "inRC34": false,
+      "inclusion": "excluded",
+      "comparison": {
+        "status": "diverged",
+        "mergeBase": "b15879b6d1b5237e4579d32971d65aa7f8aa07e2",
+        "ahead": 1,
+        "behind": 9
+      },
+      "environment": "Qt / llvmpipe",
+      "change": "分开记录实际点击取消、读完尚未接纳以及按钮消失的时机。",
+      "checks": "正式进程 64/66，通过受控检查 54/54，原计时检查 10/12，0 跳过。",
+      "limits": "两次内存盘试验在点击前已完成，仍计失败。早期三次联合断言缺少点击证据。受控边界不能估计自然发生率。",
+      "metrics": {
+        "formal": {
+          "passed": 64,
+          "counted": 66,
+          "failed": 2,
+          "skipped": 0
+        },
+        "controlled": {
+          "passed": 54,
+          "counted": 54,
+          "failed": 0,
+          "skipped": 0
+        },
+        "timing": {
+          "passed": 10,
+          "counted": 12,
+          "failed": 2,
+          "skipped": 0
+        },
+        "missedClick": 2
+      },
+      "branchUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/tree/cloud/gsw-rc28-scan-cancel-20261227"
+    },
+    {
+      "id": "rc31",
+      "label": "RC31 · 合并扫描保护",
+      "kind": "cumulative",
+      "branch": "cloud/gsw-rc31-20261227",
+      "commit": "6b83014b10350ba54ec0b7fb6e627d968342ed37",
+      "tree": "e466102b2e3b2831aae11e5e84568c9e856a739b",
+      "parents": [
+        "4de121350c18082cfe599fcac4ee932547a2ac3c",
+        "b15879b6d1b5237e4579d32971d65aa7f8aa07e2"
+      ],
+      "commitUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/commit/6b83014b10350ba54ec0b7fb6e627d968342ed37",
+      "source": "docs/validation/rc31-2026-12-27.zh-CN.md",
+      "reportUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/6b83014b10350ba54ec0b7fb6e627d968342ed37/docs/validation/rc31-2026-12-27.zh-CN.md",
+      "reportBlob": "e6a5144dc30bf52bbd6799018ec8c3578bd827c9",
+      "inRC34": true,
+      "inclusion": "ancestor",
+      "comparison": {
+        "status": "behind",
+        "mergeBase": "6b83014b10350ba54ec0b7fb6e627d968342ed37",
+        "ahead": 0,
+        "behind": 5
+      },
+      "environment": "EGL",
+      "change": "在历史恢复和导航基础上合入批量导入保护。单个 PTX 或 E57 的各站一起加入。",
+      "checks": "拖放检查点 211/211，视口 5/5，扫描场景 22/22，导航 8/8，截断追加后的导出核对 7,408/7,408 行。",
+      "limits": "工程相关测试 139 通过、0 失败、2 跳过，缺真实网格与已知坐标 PLY。取消时序测试分支未合入。",
+      "metrics": {
+        "dropChecks": {
+          "passed": 211,
+          "counted": 211,
+          "failed": 0,
+          "skipped": 0
+        },
+        "viewport": {
+          "passed": 5,
+          "counted": 5,
+          "failed": 0,
+          "skipped": 0
+        },
+        "mixed": {
+          "passed": 22,
+          "counted": 22,
+          "failed": 0,
+          "skipped": 0
+        },
+        "navigation": {
+          "passed": 8,
+          "counted": 8,
+          "failed": 0,
+          "skipped": 0
+        },
+        "exportRows": {
+          "passed": 7408,
+          "counted": 7408,
+          "failed": 0,
+          "skipped": 0
+        },
+        "suites": {
+          "passed": 139,
+          "counted": 141,
+          "failed": 0,
+          "skipped": 2
+        }
+      },
+      "branchUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/tree/cloud/gsw-rc31-20261227"
+    },
+    {
+      "id": "focus",
+      "label": "RC30 专项 · F11 焦点",
+      "kind": "selected_change",
+      "branch": "cloud/gsw-rc30-viewport-lifecycle-20261227",
+      "commit": "18a26a4f55b0e3494f354fec3f5b6084da24d3d5",
+      "tree": "6b3615218c2c029b80e06993cee96a2fed03c13e",
+      "parents": [
+        "4de121350c18082cfe599fcac4ee932547a2ac3c"
+      ],
+      "commitUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/commit/18a26a4f55b0e3494f354fec3f5b6084da24d3d5",
+      "source": "docs/validation/rc30-lifecycle-2026-12-27.zh-CN.md",
+      "reportUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/18a26a4f55b0e3494f354fec3f5b6084da24d3d5/docs/validation/rc30-lifecycle-2026-12-27.zh-CN.md",
+      "reportBlob": "51f39b79adf39f0ed1b3e775cd0a3c29c585e212",
+      "inRC34": false,
+      "inclusion": "partial",
+      "comparison": {
+        "status": "diverged",
+        "mergeBase": "4de121350c18082cfe599fcac4ee932547a2ac3c",
+        "ahead": 1,
+        "behind": 7
+      },
+      "selectedPath": "native/src/WindowUi.cpp",
+      "selectedBlob": "9fcae5a6f7207540b9b4ac2be767516a46d4f488",
+      "appliedIn": "72353a3d205f181fbce1e076b4aca471b2c625a3",
+      "environment": "EGL",
+      "change": "只移植 WindowUi.cpp 到 RC32，原专项提交及测试探针不在 RC34 父链中。",
+      "checks": "候选 13 个桌面会话、358 步。三档窗口按键 36/36、射线检查 68/68，补齐桌面目录后入口 7/7。",
+      "limits": "缺少桌面目录时基线和候选各一次失败。RC30 初测面板焦点 0/2。直接迁移视口的退出 139 未修复。",
+      "metrics": {
+        "sessions": 13,
+        "steps": 358,
+        "windowKeys": {
+          "passed": 36,
+          "counted": 36,
+          "failed": 0,
+          "skipped": 0
+        },
+        "rayChecks": {
+          "passed": 68,
+          "counted": 68,
+          "failed": 0,
+          "skipped": 0
+        },
+        "configuredSmoke": {
+          "passed": 7,
+          "counted": 7,
+          "failed": 0,
+          "skipped": 0
+        },
+        "unconfiguredFailures": 2
+      },
+      "branchUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/tree/cloud/gsw-rc30-viewport-lifecycle-20261227"
+    },
+    {
+      "id": "rc32",
+      "label": "RC32 · 浮动面板",
+      "kind": "cumulative",
+      "branch": "cloud/gsw-rc32-20261227",
+      "commit": "72353a3d205f181fbce1e076b4aca471b2c625a3",
+      "tree": "cb962594bf3a1a15149d6e57576309374945f07e",
+      "parents": [
+        "6b83014b10350ba54ec0b7fb6e627d968342ed37"
+      ],
+      "commitUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/commit/72353a3d205f181fbce1e076b4aca471b2c625a3",
+      "source": "docs/validation/rc32-2026-12-27.zh-CN.md",
+      "reportUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/72353a3d205f181fbce1e076b4aca471b2c625a3/docs/validation/rc32-2026-12-27.zh-CN.md",
+      "reportBlob": "28f0084d5204d7be5f830f25ae1aa3d5148968c7",
+      "inRC34": true,
+      "inclusion": "ancestor",
+      "comparison": {
+        "status": "behind",
+        "mergeBase": "72353a3d205f181fbce1e076b4aca471b2c625a3",
+        "ahead": 0,
+        "behind": 4
+      },
+      "environment": "EGL",
+      "change": "F11 只切换当前焦点所在的窗口，Esc 退出全屏。",
+      "checks": "桌面 26/26，551 步、167 帧，含 31 次 F11。扫描 22/22，导航 8/8，拖放检查点 211/211。",
+      "limits": "语言检查首次被 120 秒外层上限中断，按原 300 秒限制复跑通过。未复测直接迁移已加载视口。",
+      "metrics": {
+        "desktop": {
+          "passed": 26,
+          "counted": 26,
+          "failed": 0,
+          "skipped": 0
+        },
+        "steps": 551,
+        "frames": 167,
+        "f11": 31,
+        "mixed": {
+          "passed": 22,
+          "counted": 22,
+          "failed": 0,
+          "skipped": 0
+        },
+        "navigation": {
+          "passed": 8,
+          "counted": 8,
+          "failed": 0,
+          "skipped": 0
+        },
+        "dropChecks": {
+          "passed": 211,
+          "counted": 211,
+          "failed": 0,
+          "skipped": 0
+        },
+        "languageFirstExit": 124,
+        "languageRerun": {
+          "passed": 1,
+          "counted": 1,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "branchUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/tree/cloud/gsw-rc32-20261227"
+    },
+    {
+      "id": "mesh",
+      "label": "RC31 专项 · 网格内存",
+      "kind": "merged",
+      "branch": "cloud/gsw-rc31-mesh-regression-20261227",
+      "commit": "1fd500a680f359a8ff27ea83fc89c9dfeb488782",
+      "tree": "a2b03a6e8bd3e9e6fad9a88191a16dd2b010979c",
+      "parents": [
+        "6b83014b10350ba54ec0b7fb6e627d968342ed37"
+      ],
+      "commitUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/commit/1fd500a680f359a8ff27ea83fc89c9dfeb488782",
+      "source": "docs/validation/rc31-mesh-2026-12-27.zh-CN.md",
+      "reportUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/1fd500a680f359a8ff27ea83fc89c9dfeb488782/docs/validation/rc31-mesh-2026-12-27.zh-CN.md",
+      "reportBlob": "c1c8999a0415a370eef959e2ccea5eed4481e690",
+      "inRC34": true,
+      "inclusion": "ancestor",
+      "comparison": {
+        "status": "behind",
+        "mergeBase": "1fd500a680f359a8ff27ea83fc89c9dfeb488782",
+        "ahead": 0,
+        "behind": 4
+      },
+      "environment": "XCB / Xvfb",
+      "change": "分阶段回收分桶暂存与上传缓冲，保留原预算和几何质量。",
+      "checks": "未优化时两版均 0/3。仅优化两文件时由 1/3 到 3/3，候选关联入口 2/2。几何 9/9、账本 12/12，均不含初始化和清理。",
+      "limits": "未优化时 #45、#118、#126 仍失败。诊断程序的另一次通过不替代原结果。",
+      "metrics": {
+        "baselineO0": {
+          "passed": 0,
+          "counted": 3,
+          "failed": 3,
+          "skipped": 0
+        },
+        "candidateO0": {
+          "passed": 0,
+          "counted": 3,
+          "failed": 3,
+          "skipped": 0
+        },
+        "baselineTwoFileO2": {
+          "passed": 1,
+          "counted": 3,
+          "failed": 2,
+          "skipped": 0
+        },
+        "candidateTwoFileO2": {
+          "passed": 3,
+          "counted": 3,
+          "failed": 0,
+          "skipped": 0
+        },
+        "relatedTwoFileO2": {
+          "passed": 2,
+          "counted": 2,
+          "failed": 0,
+          "skipped": 0
+        },
+        "geometry": {
+          "passed": 9,
+          "counted": 9,
+          "failed": 0,
+          "skipped": 0
+        },
+        "ledger": {
+          "passed": 12,
+          "counted": 12,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "branchUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/tree/cloud/gsw-rc31-mesh-regression-20261227"
+    },
+    {
+      "id": "rc33",
+      "label": "RC33 · 合并网格内存修复",
+      "kind": "cumulative",
+      "branch": "cloud/gsw-rc33-20261227",
+      "commit": "fe580c10dfe2ae12e742875ecd9b7ceb5d6a22c1",
+      "tree": "5e339b3b2e3accf5862d889028292fccc178c164",
+      "parents": [
+        "72353a3d205f181fbce1e076b4aca471b2c625a3",
+        "1fd500a680f359a8ff27ea83fc89c9dfeb488782"
+      ],
+      "commitUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/commit/fe580c10dfe2ae12e742875ecd9b7ceb5d6a22c1",
+      "source": "docs/validation/rc33-2026-12-27.zh-CN.md",
+      "reportUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/fe580c10dfe2ae12e742875ecd9b7ceb5d6a22c1/docs/validation/rc33-2026-12-27.zh-CN.md",
+      "reportBlob": "7d3210b1c5960baf56ffd96bd10fb9e8b595d28e",
+      "inRC34": true,
+      "inclusion": "ancestor",
+      "comparison": {
+        "status": "behind",
+        "mergeBase": "fe580c10dfe2ae12e742875ecd9b7ceb5d6a22c1",
+        "ahead": 0,
+        "behind": 2
+      },
+      "environment": "XCB / Xvfb",
+      "change": "组合 RC32 焦点处理与网格分页。",
+      "checks": "11 个应用入口，跨配置及复跑共 15 次，通过 11 次。网格未优化 0/3，局部优化 5/5。历史 3/3，扫描 4/4，导航 8/8。",
+      "limits": "另 179 个注册项未纳入。核心入口首轮 5/6，#136 英文坐标提示原样复跑通过，首次失败原因未定。",
+      "metrics": {
+        "applicationEntries": 11,
+        "applicationRuns": {
+          "passed": 11,
+          "counted": 15,
+          "failed": 4,
+          "skipped": 0
+        },
+        "otherRegistrations": 179,
+        "meshO0": {
+          "passed": 0,
+          "counted": 3,
+          "failed": 3,
+          "skipped": 0
+        },
+        "meshTwoFileO2": {
+          "passed": 5,
+          "counted": 5,
+          "failed": 0,
+          "skipped": 0
+        },
+        "initialCore": {
+          "passed": 5,
+          "counted": 6,
+          "failed": 1,
+          "skipped": 0
+        },
+        "coordinateRerun": {
+          "passed": 1,
+          "counted": 1,
+          "failed": 0,
+          "skipped": 0
+        },
+        "history": {
+          "passed": 3,
+          "counted": 3,
+          "failed": 0,
+          "skipped": 0
+        },
+        "scan": {
+          "passed": 4,
+          "counted": 4,
+          "failed": 0,
+          "skipped": 0
+        },
+        "navigation": {
+          "passed": 8,
+          "counted": 8,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "branchUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/tree/cloud/gsw-rc33-20261227"
+    },
+    {
+      "id": "point",
+      "label": "RC31 专项 · 点云和 Linux 内存",
+      "kind": "merged",
+      "branch": "cloud/gsw-rc31-point-budget-20261227",
+      "commit": "8c66b09dbc663a149456cd2114defbe53536ed1b",
+      "tree": "d504c0ef6901a724c363848dbdb65e199d0f20b9",
+      "parents": [
+        "6b83014b10350ba54ec0b7fb6e627d968342ed37"
+      ],
+      "commitUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/commit/8c66b09dbc663a149456cd2114defbe53536ed1b",
+      "source": "docs/validation/rc31-point-budget-2026-12-27.zh-CN.md",
+      "reportUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/8c66b09dbc663a149456cd2114defbe53536ed1b/docs/validation/rc31-point-budget-2026-12-27.zh-CN.md",
+      "reportBlob": "68fda19d373cc8cfba5cacfea195babc4d9854dd",
+      "inRC34": true,
+      "inclusion": "ancestor",
+      "comparison": {
+        "status": "behind",
+        "mergeBase": "8c66b09dbc663a149456cd2114defbe53536ed1b",
+        "ahead": 0,
+        "behind": 4
+      },
+      "environment": "EGL / cloudmesa",
+      "change": "同次绘制复用索引校验，页面放得下时略过淘汰扫描。Linux 读取可用内存及可见的 cgroup 限制。",
+      "checks": "原入口从 6/7 到 7/7。普通点云两版各 3/3，稳定中位数从 16.751 秒降到 6.223 秒。原探针 2/4 到 4/4，扩展后 9/9。",
+      "limits": "千万点样本各一次，18.330 秒与 18.510 秒，无速度收益。仅验证 cgroup 解析样例，XCB 启动失败。",
+      "metrics": {
+        "baseline": {
+          "passed": 6,
+          "counted": 7,
+          "failed": 1,
+          "skipped": 0
+        },
+        "candidate": {
+          "passed": 7,
+          "counted": 7,
+          "failed": 0,
+          "skipped": 0
+        },
+        "ordinaryEach": {
+          "passed": 3,
+          "counted": 3,
+          "failed": 0,
+          "skipped": 0
+        },
+        "stableMedianMs": [
+          16751,
+          6223
+        ],
+        "largeShowToStableMs": [
+          18330,
+          18510
+        ],
+        "probeControl": {
+          "passed": 2,
+          "counted": 4,
+          "failed": 2,
+          "skipped": 0
+        },
+        "probeOriginal": {
+          "passed": 4,
+          "counted": 4,
+          "failed": 0,
+          "skipped": 0
+        },
+        "probeExtended": {
+          "passed": 9,
+          "counted": 9,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "branchUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/tree/cloud/gsw-rc31-point-budget-20261227"
+    },
+    {
+      "id": "layout",
+      "label": "RC32 专项 · 小屏布局",
+      "kind": "independent",
+      "branch": "cloud/gsw-rc32-layout-20261227",
+      "commit": "02225085ecd4b7e316d44d298f9c551d94d4a01c",
+      "tree": "5819c6a31d2636ca25fdeba337786390d8da85cc",
+      "parents": [
+        "72353a3d205f181fbce1e076b4aca471b2c625a3"
+      ],
+      "commitUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/commit/02225085ecd4b7e316d44d298f9c551d94d4a01c",
+      "source": "docs/validation/rc32-layout-2026-12-27.zh-CN.md",
+      "reportUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/02225085ecd4b7e316d44d298f9c551d94d4a01c/docs/validation/rc32-layout-2026-12-27.zh-CN.md",
+      "reportBlob": "1b29e7218778b455d59623957c6458b8630871e1",
+      "inRC34": false,
+      "inclusion": "excluded",
+      "comparison": {
+        "status": "diverged",
+        "mergeBase": "72353a3d205f181fbce1e076b4aca471b2c625a3",
+        "ahead": 1,
+        "behind": 4
+      },
+      "environment": "Qt 离屏 / llvmpipe",
+      "change": "调整日文提示换行、停靠标题高度和编辑历史滚动区域。",
+      "checks": "报告中的候选外观 4/4，内置布局 12/12，窄屏编辑 3/3，双倍缩放提示 9/9，自动比例面板 3/3。",
+      "limits": "800×500 逻辑屏幕、日文手动 150% 的面板检查 0/1，任务表仅 4 像素，工程树为 0。额外 GUI 验证未完成。未重试。",
+      "metrics": {
+        "appearance": {
+          "passed": 4,
+          "counted": 4,
+          "failed": 0,
+          "skipped": 0
+        },
+        "layout": {
+          "passed": 12,
+          "counted": 12,
+          "failed": 0,
+          "skipped": 0
+        },
+        "narrowEdit": {
+          "passed": 3,
+          "counted": 3,
+          "failed": 0,
+          "skipped": 0
+        },
+        "highDpiTips": {
+          "passed": 9,
+          "counted": 9,
+          "failed": 0,
+          "skipped": 0
+        },
+        "autoPanels": {
+          "passed": 3,
+          "counted": 3,
+          "failed": 0,
+          "skipped": 0
+        },
+        "manualJapanese150": {
+          "passed": 0,
+          "counted": 1,
+          "failed": 1,
+          "skipped": 0
+        },
+        "extraGui": "incomplete"
+      },
+      "branchUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/tree/cloud/gsw-rc32-layout-20261227"
+    },
+    {
+      "id": "training",
+      "label": "RC33 专项 · 任务状态与日志",
+      "kind": "independent",
+      "branch": "cloud/gsw-rc33-training-log-20261227",
+      "commit": "181a3e00f984b1d89d17f5f7f0c95b7302b27d5f",
+      "tree": "58a39d33c9ef91fdcfcaeb8ce74fd4bc72421ef2",
+      "parents": [
+        "fe580c10dfe2ae12e742875ecd9b7ceb5d6a22c1"
+      ],
+      "commitUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/commit/181a3e00f984b1d89d17f5f7f0c95b7302b27d5f",
+      "source": "docs/validation/rc33-training-log-2026-12-27.zh-CN.md",
+      "reportUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/181a3e00f984b1d89d17f5f7f0c95b7302b27d5f/docs/validation/rc33-training-log-2026-12-27.zh-CN.md",
+      "reportBlob": "b3cbaa8a7ee8df5ae72220f20c06959158159e10",
+      "inRC34": false,
+      "inclusion": "excluded",
+      "comparison": {
+        "status": "diverged",
+        "mergeBase": "fe580c10dfe2ae12e742875ecd9b7ceb5d6a22c1",
+        "ahead": 1,
+        "behind": 2
+      },
+      "environment": "Qt 离屏控件",
+      "change": "防止同步回调重复启动任务，修正日志在 CR 与 LF 之间截断时的选择偏移。",
+      "checks": "进程监控 29 通过、0 失败、15 跳过。任务记录 10/10，详情选区从 5/9 到 9/9，三语片段各 8/8，合成子进程 5/5。",
+      "limits": "跳过项涉及 Windows 进程树、持久身份及批处理控制。未跑完整任务窗口、工程关闭恢复或训练。",
+      "metrics": {
+        "supervisor": {
+          "passed": 29,
+          "counted": 44,
+          "failed": 0,
+          "skipped": 15
+        },
+        "taskRecord": {
+          "passed": 10,
+          "counted": 10,
+          "failed": 0,
+          "skipped": 0
+        },
+        "selectionControl": {
+          "passed": 5,
+          "counted": 9,
+          "failed": 4,
+          "skipped": 0
+        },
+        "selection": {
+          "passed": 9,
+          "counted": 9,
+          "failed": 0,
+          "skipped": 0
+        },
+        "perLocaleExcerpt": {
+          "passed": 8,
+          "counted": 8,
+          "failed": 0,
+          "skipped": 0
+        },
+        "syntheticProcesses": {
+          "passed": 5,
+          "counted": 5,
+          "failed": 0,
+          "skipped": 0
+        },
+        "fullDesktop": false
+      },
+      "branchUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/tree/cloud/gsw-rc33-training-log-20261227"
+    },
+    {
+      "id": "rc34",
+      "label": "RC34 · 当前累计源码",
+      "kind": "current",
+      "branch": "cloud/gsw-rc34-20261227",
+      "commit": "a23a1473cb8b7ccd1f2d0b55becfa9e3b948e787",
+      "tree": "b7ecd0860cba68713fcb7b63f9ff73c050e27e2a",
+      "parents": [
+        "fe580c10dfe2ae12e742875ecd9b7ceb5d6a22c1",
+        "8c66b09dbc663a149456cd2114defbe53536ed1b"
+      ],
+      "commitUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/commit/a23a1473cb8b7ccd1f2d0b55becfa9e3b948e787",
+      "source": "docs/validation/rc34-2026-12-27.zh-CN.md",
+      "reportUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/a23a1473cb8b7ccd1f2d0b55becfa9e3b948e787/docs/validation/rc34-2026-12-27.zh-CN.md",
+      "reportBlob": "0d09c6ae77d99bcc8070ab41ab44bc5390eca3c9",
+      "inRC34": true,
+      "inclusion": "current",
+      "comparison": {
+        "status": "identical",
+        "mergeBase": "a23a1473cb8b7ccd1f2d0b55becfa9e3b948e787",
+        "ahead": 0,
+        "behind": 0
+      },
+      "environment": "EGL / cloudmesa / unitsoft",
+      "change": "合并 RC33 与点云修复，保留工程历史、导航、扫描导入、F11 和网格修复。",
+      "checks": "14 个应用入口，跨配置与复跑共 23 次，通过 20 次。网格未优化 2/3、局部优化 5/5，分页 3/3。桌面 9/9、扫描 7/7 和 4/4、导航 8/8。",
+      "limits": "未优化网格超过完整显示时限，含符号链接的临时路径保存两次失败。未跑完整 CTest。常驻点云两张初始截图有差异，独立补拍一致，临时锁警告仍在。",
+      "metrics": {
+        "applicationEntries": 14,
+        "applicationRuns": {
+          "passed": 20,
+          "counted": 23,
+          "failed": 3,
+          "skipped": 0
+        },
+        "meshO0": {
+          "passed": 2,
+          "counted": 3,
+          "failed": 1,
+          "skipped": 0
+        },
+        "meshTwoFileO2": {
+          "passed": 5,
+          "counted": 5,
+          "failed": 0,
+          "skipped": 0
+        },
+        "ordinary": {
+          "passed": 3,
+          "counted": 3,
+          "failed": 0,
+          "skipped": 0
+        },
+        "stableMedianMs": 5834,
+        "largeDrop": {
+          "passed": 1,
+          "counted": 1,
+          "failed": 0,
+          "skipped": 0
+        },
+        "largeShowToStableMs": 19878,
+        "saveDirect": {
+          "passed": 3,
+          "counted": 3,
+          "failed": 0,
+          "skipped": 0
+        },
+        "saveSymlink": {
+          "passed": 0,
+          "counted": 2,
+          "failed": 2,
+          "skipped": 0
+        },
+        "desktop": {
+          "passed": 9,
+          "counted": 9,
+          "failed": 0,
+          "skipped": 0
+        },
+        "scanMixed": {
+          "passed": 7,
+          "counted": 7,
+          "failed": 0,
+          "skipped": 0
+        },
+        "scanRepository": {
+          "passed": 4,
+          "counted": 4,
+          "failed": 0,
+          "skipped": 0
+        },
+        "navigation": {
+          "passed": 8,
+          "counted": 8,
+          "failed": 0,
+          "skipped": 0
+        },
+        "geometryWithLifecycle": {
+          "passed": 11,
+          "counted": 11,
+          "failed": 0,
+          "skipped": 0
+        },
+        "ledgerWithLifecycle": {
+          "passed": 14,
+          "counted": 14,
+          "failed": 0,
+          "skipped": 0
+        },
+        "probeWithLifecycle": {
+          "passed": 9,
+          "counted": 9,
+          "failed": 0,
+          "skipped": 0
+        },
+        "i18n": {
+          "passed": 17,
+          "counted": 17,
+          "failed": 0,
+          "skipped": 0
+        },
+        "matchingDataFiles": {
+          "passed": 12,
+          "counted": 12,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "branchUrl": "https://github.com/fubukisama/GaussianSplattingWorkbench/tree/cloud/gsw-rc34-20261227"
+    }
+  ],
+  "progressNativeTree": "7b92c07993c3f061542209fb4218014006cea119",
+  "productNativeTree": "2f87c4392f887f4c203e7da157d14ae2e540e524"
+}
