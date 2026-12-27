@@ -155,6 +155,55 @@ class ModelScaleVersionTests(unittest.TestCase):
                 for name in ("opacity", "f_dc_0", "f_dc_1", "f_dc_2"):
                     self.assertEqual(vertices[name].tobytes(), original[name].tobytes())
 
+    def test_model_rotation_does_not_truncate_integral_quaternions(self):
+        for dimensions in (2, 3):
+            with self.subTest(dimensions=dimensions):
+                path, base = self.gaussian(dimensions)
+                data = np.empty(1, dtype=[(k, "i2" if k.startswith("rot_") else "f4") for k in base.dtype.names])
+                for name in data.dtype.names:
+                    data[name] = base[name]
+                PlyData([PlyElement.describe(data, "vertex")], byte_order=">").write(path)
+                original = path.read_bytes()
+                code, inspected, log = self.cli("inspect", path)
+                self.assertEqual(code, 0, log)
+                identity = inspected["inputDataIdentity"]
+                for rotate in (False, True):
+                    dest = self.root / f"integral-{dimensions}-{rotate}"
+                    request = self.alignment_request(identity) if rotate else None
+                    code, result, log = self.cli("create-version", path, identity, dest, request=request)
+                    self.assertEqual(code, 0, log)
+                    values = PlyData.read(result["modelPath"], mmap=False)["vertex"].data
+                    keys = ["rot_" + str(i) for i in range(4)]
+                    expected = [math.sqrt(.5), 0., 0., math.sqrt(.5)] if rotate else [1, 0, 0, 0]
+                    np.testing.assert_allclose([values[k][0] for k in keys], expected, rtol=0, atol=1e-12)
+                    for k in keys:
+                        self.assertEqual(values.dtype[k].kind, "f" if rotate else "i")
+                    self.assertEqual(values.dtype.names, data.dtype.names)
+                    self.assertEqual((dest / "source/original.ply").read_bytes(), original)
+                    self.assertEqual(path.read_bytes(), original)
+
+    def test_model_scale_uses_full_precision_before_storing_log_scales(self):
+        for dimensions in (2, 3):
+            with self.subTest(dimensions=dimensions):
+                path, data = self.gaussian(dimensions)
+                data["scale_0"] = -math.log(2.)
+                for i in range(4):
+                    data["rot_" + str(i)] = i + 1
+                PlyData([PlyElement.describe(data, "vertex")]).write(path)
+                code, inspected, log = self.cli("inspect", path)
+                self.assertEqual(code, 0, log)
+                identity = inspected["inputDataIdentity"]
+                dest = self.root / f"scale-{dimensions}"
+                code, result, log = self.cli("create-version", path, identity, dest,
+                                             request=self.alignment_request(identity))
+                self.assertEqual(code, 0, log)
+                values = PlyData.read(result["modelPath"], mmap=False)["vertex"].data
+                scale = json.loads((dest / "transform.json").read_bytes())["transform"]["s"]
+                expected = np.float32(float(data["scale_0"][0]) + math.log(scale))
+                self.assertEqual(values["scale_0"][0], expected)
+                expected_q = (np.array([-3., -1., 5., 5.]) / math.sqrt(60.)).astype("f4")
+                np.testing.assert_array_equal([values["rot_" + str(i)][0] for i in range(4)], expected_q)
+
     def test_directional_sh_rotation_is_an_explicit_unbaked_manifest_not_a_model(self):
         model, _ = self.gaussian(sh=True)
         before = model.read_bytes()

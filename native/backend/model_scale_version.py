@@ -455,6 +455,10 @@ def _transformed_ply(source, destination, transform, envelope, texture_comments,
             if rotated and not all(name in names for name in rotations):
                 _fail("model_scale_missing_gaussian_rotation")
         promoted = set(("x", "y", "z") if is_vertex else ())
+        if is_vertex and gaussian and rotated:
+            # A valid integral identity quaternion needs fractional components
+            # after rotation. Integer storage would truncate them to zero.
+            promoted.update(name for name in rotations if data.dtype[name].kind in "iu")
         if rotated and normals:
             promoted.update(("nx", "ny", "nz"))
         if covariance:
@@ -475,7 +479,7 @@ def _transformed_ply(source, destination, transform, envelope, texture_comments,
                 for name in scales:
                     if not np.isfinite(block[name]).all():
                         _fail("model_scale_nonfinite_gaussian")
-                    block[name] += math.log(scale)
+                    np.add(block[name], math.log(scale), out=block[name], dtype=np.float64)
                 if rotated and gaussian:
                     values = _rotate_quaternions(np.stack([block[name] for name in rotations], axis=1), rotation)
                     for index, name in enumerate(rotations):

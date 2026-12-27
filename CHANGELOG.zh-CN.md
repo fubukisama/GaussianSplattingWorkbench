@@ -19,6 +19,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-27
 
+- **[RC36 高斯 PLY 属性修复](docs/validation/rc36-splat-attributes-2026-12-27.zh-CN.md)** 已有 2DGS 或 3DGS 模型定尺度并旋转时，新 PLY 将整数四元数分量写成双精度浮点数，避免截断成全零。记录坐标导出和模型定尺度均以双精度计算对数尺度增量和四元数旋转。原件、不透明度与尺度轴数保留。仅用 Linux CPU 合成样本核验，未发布或安装。
 - **[RC36 累计源码候选](docs/validation/rc36-2026-12-27.zh-CN.md)** 独立几何评价减少大坐标下阈值附近的距离误判。自动导入相机时，文件名以 `transforms_` 开头的 GSW JSON 也会按所选清单读取。旧托管相机文件和几何报告可读，复算距离可能更正。工程格式与训练默认值不变。仅用 Linux CPU 和合成样本验证，未发布或安装。
 - **[已知相机文件选择](docs/validation/rc35-camera-consistency-2026-12-27.zh-CN.md)** 自动识别会按所选 GSW 相机 JSON 的格式导入，即使文件名以 `transforms_` 开头。按文件导入 Blender 相机时，请选择 `transforms_train.json`、`transforms_val.json` 或 `transforms_test.json`。误选备份文件不会再导入旁边的视图。
 - **[RC34 独立几何评价修复](docs/validation/rc34-geometry-invariance-2026-12-27.zh-CN.md)** 修正大坐标下有限平面片的距离舍入，减少阈值附近的覆盖误判。拒绝变换后坐标非有限的平面片，计算极端距离的均方根误差时按需缩放。阈值、采样和文件格式保持不变。按旧报告复算时，受影响的数值可能更正。仅在 Linux CPU 上用合成数据验证，未发布或安装。

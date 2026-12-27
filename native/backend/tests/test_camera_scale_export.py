@@ -317,6 +317,63 @@ class CameraScaleExportTests(unittest.TestCase):
                                 np.testing.assert_allclose(xyz, original, rtol=0, atol=2e-7 / meters if large else 1e-10)
                                 self.assertEqual(source.read_bytes(), before)
 
+    def test_cli_rotated_splats_round_once_and_keep_encoded_attributes(self):
+        # The recorded inverse maps training to source by +90 degrees about
+        # z and scale 5. For p = (1,2,3,4), q_z * normalized(p) is known.
+        rotation = [[0., 1., 0.], [-1., 0., 0.], [0., 0., 1.]]
+        expected_q = (np.array([-3., -1., 5., 5.]) / math.sqrt(60.)).astype("f4")
+        for backend in ("2dgs", "3dgs"):
+            with self.subTest(backend=backend):
+                source, base, contract = self.fixture(backend, rotation=rotation, sh=True)
+                fields = [(k, "f4") for k in base.dtype.names if not k.startswith("cov_")]
+                data = np.empty(3, dtype=fields + [("red", "u1"), ("green", "u1"), ("blue", "u1"), ("label", "u4")])
+                for name, _ in fields:
+                    data[name] = base[name]
+                data["scale_0"] = -math.log(5.)
+                data["opacity"] = [-80., 0., 80.]
+                data["red"], data["green"], data["blue"], data["label"] = 17, 32, 251, 4000000123
+                data["f_rest_0"], data["f_rest_4"], data["f_rest_8"] = 1., 2., 3.
+                for i in range(4):
+                    data["rot_" + str(i)] = (i + 1) * np.array([1., 2.**-90, 2.**90])
+                PlyData([PlyElement.describe(data, "vertex", comments=["row note"])],
+                        text=backend == "2dgs", byte_order=">", comments=["model note"]).write(source)
+                original = source.read_bytes()
+                sidecar = source.with_suffix(".camera-scale.json")
+                contract["ply_sha256"] = hashlib.sha256(original).hexdigest()
+                sidecar.write_text(json.dumps(contract), encoding="utf-8")
+                metadata = sidecar.read_bytes()
+                current = source
+                for frame in ("source", "training"):
+                    target = self.root / f"{backend}-{frame}.ply"
+                    run, out, err = self.run_cli_with_legacy_encoding(
+                        ["--input", str(current.resolve()), "--output", str(target.resolve()),
+                         "--coordinates", frame, "--representation", "gaussian", "--progress-json"], "utf-8")
+                    self.assertEqual(run.returncode, 0, (out, err))
+                    exported = PlyData.read(target, mmap=False)
+                    values = exported["vertex"].data
+                    self.assertEqual(values.dtype.names, data.dtype.names)
+                    self.assertIn("model note", exported.comments)
+                    self.assertIn("row note", exported["vertex"].comments)
+                    for field in ("opacity", "f_dc_0", "f_dc_1", "f_dc_2", "red", "green", "blue", "label"):
+                        np.testing.assert_array_equal(values[field], data[field])
+                    self.assertEqual(camera_scale_export.inspect_coordinate_metadata(target)["model_sha256"],
+                                     hashlib.sha256(target.read_bytes()).hexdigest())
+                    if frame == "source":
+                        for i, value in enumerate(expected_q):
+                            np.testing.assert_array_equal(values["rot_" + str(i)], value)
+                        # Channel-major degree-one basis is proportional to (-y, z, -x).
+                        for i, value in enumerate((0., 0., -1., 0., 2., 0., 3., 0., 0.)):
+                            np.testing.assert_allclose(values["f_rest_" + str(i)], value, rtol=0, atol=1e-12)
+                        expected = np.float32(float(data["scale_0"][0]) + math.log(5.))
+                        np.testing.assert_array_equal(values["scale_0"], expected)
+                    else:
+                        np.testing.assert_array_equal(values["scale_0"], data["scale_0"])
+                        for i in range(9):
+                            key = "f_rest_" + str(i)
+                            np.testing.assert_allclose(values[key], data[key], rtol=0, atol=1e-12)
+                    current = target
+                self.assertEqual((source.read_bytes(), sidecar.read_bytes()), (original, metadata))
+
     def test_rotation_of_all_supported_sh_bands_preserves_upstream_direction_function(self):
         # Independent renderer reference: the existing BSD PlenOctree evaluator,
         # loaded without its unrelated Torch import (eval_sh accepts NumPy).

@@ -86,7 +86,9 @@ def _quaternion_from_rotation(matrix):
 def _normalized_quaternions(values):
     # Quaternion magnitude carries no orientation. Scale each row before its
     # squared norm, so valid finite double values neither overflow to infinity
-    # nor underflow to zero during normalization.
+    # nor underflow to zero during normalization. Keep the full precision
+    # through the Hamilton product, rounding only on assignment to the PLY.
+    values = np.asarray(values, dtype=np.float64)
     if not np.isfinite(values).all():
         _fail("camera_scale_export_invalid_quaternion")
     largest = np.max(np.abs(values), axis=1, keepdims=True)
@@ -1039,8 +1041,9 @@ def _export_recorded_ply(input_ply, output_ply, mode, sidecar, cancelled, delete
         if not np.isfinite(xyz).all() or any(not np.isfinite(block[name]).all() for name in scale_fields):
             _fail("camera_scale_export_nonfinite_gaussian")
         if gaussian:
-            quaternions = np.stack([block[name] for name in rotations], axis=1).astype(np.float64)
-            _normalized_quaternions(quaternions)
+            quaternions = np.stack([block[name] for name in rotations], axis=1)
+            if not rotated:
+                _normalized_quaternions(quaternions)
         if s != 1. or rotated or bool(np.any(translation != 0.)):
             xyz = s * (xyz @ rotation.T) + translation
         if not np.isfinite(xyz).all():
@@ -1049,10 +1052,11 @@ def _export_recorded_ply(input_ply, output_ply, mode, sidecar, cancelled, delete
             block[name] = xyz[:, index]
         if s != 1.:
             for name in scale_fields:
-                block[name] += math.log(s)
+                # A float32 add can round log(s) to exactly -block[name].
+                np.add(block[name], math.log(s), out=block[name], dtype=np.float64)
         if rotated:
             if gaussian:
-                q = _rotate_quaternions(np.stack([block[name] for name in rotations], axis=1), rotation)
+                q = _rotate_quaternions(quaternions, rotation)
                 for index, name in enumerate(rotations):
                     block[name] = q[:, index]
             for fields in direction_fields:
