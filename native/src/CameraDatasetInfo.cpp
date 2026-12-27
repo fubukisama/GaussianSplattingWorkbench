@@ -173,8 +173,14 @@ QString CameraDatasetInfo::summaryText(const QJsonObject &summary) {
   lines.append(QCoreApplication::translate("Workbench", "数据身份：%1").arg(summary.value(QStringLiteral("dataIdentity")).toString()));
   const QString version = summary.value(QStringLiteral("dataVersion")).toVariant().toString();
   if (!version.isEmpty()) lines.append(QCoreApplication::translate("Workbench", "数据版本：%1").arg(version));
-  for (const auto &warning : summary.value(QStringLiteral("warnings")).toArray())
-    lines.append(QCoreApplication::translate("Workbench", "数据警告：%1").arg(warning.toString()));
+  for (const auto &warning : summary.value(QStringLiteral("warnings")).toArray()) {
+    const auto code = warning.toString();
+    lines.append(QCoreApplication::translate("Workbench", "数据警告：%1").arg(code));
+    if (code == QStringLiteral("camera_exif_orientation_check_decoded_pixels"))
+      lines.append(QCoreApplication::translate("Workbench", "训练前请核对解码后照片的方向与相机标定是否一致。程序不会根据 EXIF 方向自动调整相机参数。"));
+    else if (code == QStringLiteral("camera_high_bit_depth_check_training_pixels"))
+      lines.append(QCoreApplication::translate("Workbench", "检测到高位深 PNG 或 TIFF。固定相机训练使用 8 位图像。解码可能损失精度或产生不支持的图像模式，请在训练前核对解码后的像素。"));
+  }
   const QString metadata = summary.value(QStringLiteral("metadataPath")).toString();
   if (!metadata.isEmpty()) lines.append(QCoreApplication::translate("Workbench", "规范元数据：%1").arg(QDir::toNativeSeparators(metadata)));
   if (blocked(summary)) lines.append(decisionText(summary));

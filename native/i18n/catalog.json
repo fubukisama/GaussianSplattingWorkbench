@@ -981,6 +981,8 @@
   "数据身份：%1": {"zh_CN":"数据身份：%1","en_US":"Dataset identity: %1","ja_JP":"データセット ID：%1"},
   "数据版本：%1": {"zh_CN":"数据版本：%1","en_US":"Dataset version: %1","ja_JP":"データセットのバージョン：%1"},
   "数据警告：%1": {"zh_CN":"数据警告：%1","en_US":"Dataset warning: %1","ja_JP":"データセットの警告：%1"},
+  "训练前请核对解码后照片的方向与相机标定是否一致。程序不会根据 EXIF 方向自动调整相机参数。": {"zh_CN":"训练前请核对解码后照片的方向与相机标定是否一致。程序不会根据 EXIF 方向自动调整相机参数。","en_US":"Before training, check that decoded photo orientation matches the camera calibration. The app does not adjust camera parameters for EXIF orientation.","ja_JP":"学習前に、デコード後の写真の向きがカメラキャリブレーションと一致するか確認してください。EXIF の向きに合わせてカメラパラメーターを自動調整することはありません。"},
+  "检测到高位深 PNG 或 TIFF。固定相机训练使用 8 位图像。解码可能损失精度或产生不支持的图像模式，请在训练前核对解码后的像素。": {"zh_CN":"检测到高位深 PNG 或 TIFF。固定相机训练使用 8 位图像。解码可能损失精度或产生不支持的图像模式，请在训练前核对解码后的像素。","en_US":"High bit depth PNG or TIFF detected. Fixed-camera training uses 8-bit images. Decoding may reduce precision or produce an unsupported image mode. Check the decoded pixels before training.","ja_JP":"高ビット深度の PNG または TIFF を検出しました。カメラを固定した学習では 8 ビット画像を使用します。デコードで精度が低下したり、非対応の画像モードになったりする場合があります。学習前にデコード後の画素を確認してください。"},
   "规范元数据：%1": {"zh_CN":"规范元数据：%1","en_US":"Canonical metadata: %1","ja_JP":"正規メタデータ：%1"},
   "锁定相机准入失败：%1。已停止，不会回退运行 COLMAP。": {"zh_CN":"锁定相机准入失败：%1。已停止，不会回退运行 COLMAP。","en_US":"Locked-camera admission failed: %1. Stopped; COLMAP will not run as a fallback.","ja_JP":"固定カメラの受入検証に失敗：%1。停止しました。代わりに COLMAP を実行することはありません。"},
   "规范数据不可用": {"zh_CN":"规范数据不可用","en_US":"Canonical dataset unavailable","ja_JP":"正規データセットを使用できません"},
