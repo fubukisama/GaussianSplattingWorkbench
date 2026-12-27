@@ -52,3 +52,28 @@
 - 本次在 Linux CPU 上运行 [初始化模块](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/2d4717f4a603bb2779839858973562312f6ed316/native/worker/test_initialization.py) 的 9 项定向测试，9/9 通过，包括正常创建和管道取消（退出码 130，无新版本或报告）。
 - 另用 3DGS、2DGS 合成请求各调用 6 次 CLI。父目录缺失、报告已存在、目标目录非空、输出同名及重复使用已创建的版本目录共 10 次均按预期拒绝。改正报告路径后 2/2 成功，报告与重读版本的身份一致。源文件、请求、已有报告和目录内容未变。
 - RC59 几何 35/35 和此前结果沿用，本次未重跑。仅检查 Linux 普通路径、中文及日文名称和空格。未验证其他系统的大小写规则、路径别名或任意磁盘故障下两个输出的原子性。沿用原交接说明，完整构建、Windows、GUI、GPU 及真实训练待验，未安装或发布。
+
+## RC61 源码候选
+
+[固定源码 `01c99a646861bb0da2f11acefc7a77347c847558`](https://github.com/fubukisama/GaussianSplattingWorkbench/tree/01c99a646861bb0da2f11acefc7a77347c847558) · [Windows 交接清单（待验）](rc61-windows-handoff.zh-CN.md)
+
+RC61 直接指向第六项修复的已测提交。以下为各阶段的 Linux CPU 合成验证，沿用各自的记录，未重复运行或合计。
+
+| 六项累计修复与验证报告 | 已有证据 |
+| --- | --- |
+| [定尺度保留 PLY 的输入坐标参考系记录](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/01c99a646861bb0da2f11acefc7a77347c847558/docs/validation/rc56-obj-info-crs-2026-12-27.zh-CN.md) | 独立回归 5/5 项 |
+| [工程迁移后更新实验档案的相机清单路径](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/01c99a646861bb0da2f11acefc7a77347c847558/docs/validation/rc56-camera-history-2026-12-27.zh-CN.md) | Qt 存储层 5/5 组 |
+| [托管相机数据集移动后可重新导入](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/01c99a646861bb0da2f11acefc7a77347c847558/docs/validation/rc56-camera-reimport-2026-12-27.zh-CN.md) | RC58 导入 4/4 项 |
+| [旋转前检查源网格的共线三角形](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/01c99a646861bb0da2f11acefc7a77347c847558/docs/validation/rc57-evaluation-collinearity-2026-12-27.zh-CN.md) | RC59 几何 35/35 项 |
+| [初始化报告与版本目录重名时允许更正后重试](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/01c99a646861bb0da2f11acefc7a77347c847558/docs/validation/rc58-output-recovery-2026-12-27.zh-CN.md) | RC60 初始化 9/9 项 |
+| [网格裁剪未留下完整面时停止写出](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/01c99a646861bb0da2f11acefc7a77347c847558/docs/validation/rc60-mesh-crop-2026-12-27.zh-CN.md) | 当前源码导出 11/11 项 |
+
+### RC61 裁剪补测
+
+在相同提交上用 [记录坐标导出 CLI](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/01c99a646861bb0da2f11acefc7a77347c847558/native/backend/camera_scale_export.py) 和[合成样本](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/01c99a646861bb0da2f11acefc7a77347c847558/native/backend/tests/test_recorded_ply_export.py)补测 16 次，9 次成功，7 次按预期拒绝且未写出文件。每次均核对输入文件摘要。只选米制输出，以下次数单独统计。
+
+- **普通点云**。ASCII、小端和大端二进制各用 `point_cloud` 与 `auto` 删除点 1。6/6 保留点 0 和 2，米制 XYZ、法线、标签和置信度均与预期一致。
+- **输入本来就没有面**。给三点样本声明 `element face 0`，同样三种编码。显式 `mesh` 3/3 拒绝，`auto` 3/3 识别为点云。
+- **网格在裁剪后失去全部面**。五顶点三多边形样本删除共享顶点 0。ASCII 和大端二进制分别用 `mesh`、`auto`，4/4 拒绝。小端二进制和仍保留完整面的属性、重试与重导出沿用第六项报告。
+
+Windows、桌面 GUI、硬件 GPU 及真实训练未验收。未发布或安装。
