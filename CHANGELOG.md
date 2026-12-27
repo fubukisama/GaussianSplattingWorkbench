@@ -22,6 +22,7 @@ separate claims.
 
 ## 2026-12-27
 
+- **[Evaluator declarations](docs/GEOMETRY_COMPARISON.zh-CN.md)** The optional `--evaluator-records` file matches user declarations to report labels and SHA-256 digests. Different or incomplete records suppress measurements. Actual builds remain unverified. Existing reports and default comparisons are unchanged. Synthetic Linux CPU tests only. No release or installation.
 - **[Compare geometry reports](docs/GEOMETRY_COMPARISON.zh-CN.md)** The RC48 source candidate adds a read-only Python CLI for selected v1 summaries. It checks the reference, transforms, sampling records and coverage denominator before showing both directions. Incomplete or differing protocols suppress group scores. No evaluation or training defaults changed. Linux CPU synthetic checks only. No release or installation.
 - **[RC47 geometry statistics](docs/validation/rc47-2026-12-27.zh-CN.md)** RC46 now batches distance quantiles and reuses contiguous, finite arrays read-only. Reports, distance order, input checks and UTF-8 scale receipts are preserved. Synthetic Linux CPU checks with NumPy 2.3.5 only. Whole-task speed on large models is untested. No release or installation.
 - **[RC45 geometry report performance](docs/validation/rc45-cpu-io-efficiency-2026-12-27.zh-CN.md)** Computing several distance percentiles now shares work. Contiguous distance arrays with no missing values avoid a filtering copy. Existing reports, thresholds, sample order and source checks stay unchanged. The measurements cover CPU statistics on synthetic data only.
