@@ -291,6 +291,32 @@ class ScaleConstraintsTests(unittest.TestCase):
             solver.solve_scale_constraints(data, request(data, [complete]))
         self.assertEqual(raised.exception.code, "scale_constraints_no_fit_constraints")
 
+    def test_scale_only_checks_keep_distinct_control_pairs_with_the_same_label(self):
+        data = dataset()
+        # The fitted scale is 0.25 m per source unit. Only the second and
+        # fourth points differ by more than 10 mm (2000 - 1984 = 16 mm).
+        ids = ("A", "A:1", "1:B", "B")
+        checks = [control(name, [4 * i, 1, 0], [x, 0, 0], reference_unit="mm",
+                          role="check", independent_of_fit=True, tolerance_m=.010,
+                          provenance={"source": "synthetic", "measurement_id": "obs-" + str(i)})
+                  for i, (name, x) in enumerate(zip(ids, (0, 1008, 2000, 2992)))]
+        expected = {(ids[i], ids[j]) for i in range(4) for j in range(i + 1, 4)}
+        for order in (checks, list(reversed(checks))):
+            with self.subTest(first=order[0]["id"]):
+                value = request(data, [distance()] + order)
+                result = solver.solve_scale_constraints(data, value)
+                self.assertEqual(result["source_to_metric"]["s"], .25)
+                report = result["independent_checks"]
+                self.assertEqual(report["status"], "fail")
+                pairs = report["derived_pairs"]
+                self.assertEqual(len(pairs), 6)
+                self.assertEqual({frozenset(p["control_ids"]) for p in pairs},
+                                 {frozenset(pair) for pair in expected})
+                residuals = {p["id"]: p["residual_m"] for p in report["per_constraint"]}
+                for name, mm in zip(ids, (8, 16, 8, 16)):
+                    self.assertAlmostEqual(residuals[name], mm / 1000.)
+                solver.validate_scale_solution(data, value, json.loads(json.dumps(result)))
+
     def test_partial_check_set_cannot_hide_failed_independent_pair_or_invent_failure(self):
         data = dataset()
         def held(identifier, x, reference):
