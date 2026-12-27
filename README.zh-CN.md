@@ -158,6 +158,8 @@ GSW 面向通用场景：小物体、室内和建筑是不同的应用流程，�
 
 ## 选择你的起点
 
+导入照片前，请先了解[如何备份原图和核验测试集独立性](native/README.md#photo-backups-and-test-splits)。
+
 ### 照片或视频
 
 添加媒体或关联数据集，通过 COLMAP 重建相机，再训练 3DGS 或 2DGS。从稀疏重建、初始化到训练预览和最终结果，按阶段查看进度。[导入与重建](docs/WORKSPACE_DROP.md) · [训练与完整状态续训](docs/TRAINING_RESUME.md)
