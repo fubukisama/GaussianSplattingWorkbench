@@ -105,6 +105,35 @@ s > 0, RᵀR = I, det(R) = +1
 
 用户阈值与浮点数值裕量分别保存；原始残差不被静默四舍五入成 0。参考／检核数据一旦改变，旧结果身份与续训合同不能继续沿用。
 
+### 用一条拟合距离和一条检查距离核对读数
+
+在[距离模板](examples/camera-scale-p1/constraints-distance.json)中，`fit-length-01` 的 4 个源单位对应 1 m，得到 `source_to_metric.s = 0.25`。另一个线段 `check-length-01` 长 8 个源单位，预测距离为 2 m。这一行只用于检核。设置 `role=check` 后再填写独立来源声明，单独填写 `independent_of_fit` 不会把 `fit` 行移出拟合。
+
+1. 按下方命令检查输入并估计，或使用窗口里的「估计并独立检核」。在 `fit.per_constraint` 和 `independent_checks.per_constraint` 分别查找相应 `id`。CSV 用 `constraint_id` 和 `role` 对应，勿靠行序推断角色。
+2. 对 `kind=distance`，`signed_residual_m = predicted_distance_m - reference_distance_m`，正值表示预测偏长，`residual_m` 为绝对值。参考值按行单位换算为米。下表以毫米显示，原始报告数值不变。
+3. 若只在已冻结的解上手算另一个源坐标线段，用两端点的欧氏距离乘已保存的 `source_to_metric.s`。若距离已经在该解的米制输出中测得，直接使用米值。另存检查记录及原报告摘要，缺少距离、坐标框架或换算依据时留作未知，勿填零。向请求追加检查行后再运行 `solve` 会生成一份新解报告，即使变换相同也不能沿用旧解摘要。
+
+| 合成检查条件 | 带符号差 / 绝对差（mm） | 报告状态 |
+|---|---:|---|
+| 仅拟合，无检查行 | 无 / 无 | `not_provided` |
+| 模板原值 200 cm | 0 / 0 | `pass` |
+| 仅把检查参考改为 199.8 cm | +2 / 2 | `pass` |
+| 仅把检查参考改为 201 cm | −10 / 10 | `fail` |
+| 200 cm，分别省去独立声明或检查容差 | 0 / 0 | 两例均为 `unverified`，`accepted=null` |
+| 200 cm，仅把来源说明文字改成与拟合行相同，保留不同观测编号和不同端点 | 0 / 0 | `pass`，未核实真实独立性 |
+
+表中使用模板的 5 mm 检查容差。相同的来源说明文字不会触发重叠拒绝。若观测实际同源，不能仅凭编号不同声明独立。另两例分别跨角色复用 `provenance.measurement_id` 和反向复用拟合线段，均返回 `scale_constraints_fit_check_overlap`，退出 2，未生成解报告。检查超差时仍可成功写出失败报告，务必查看检核状态，不能只看进程退出码。
+
+在 [RC52](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/c90719e98f5ff0736ee1062a830d3e18566e2c76) 用模板的四个端点构造微型 ASCII PLY，通过 [CLI](../native/worker/scale_constraints.py) 的 `--model`、`inspect` 和 `solve` 核对上表。7/7 份解的 `fit` 和 `source_to_metric` 完全相同，7 个解摘要各不相同。复用 [QtCore 探针](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/7ec9a43c656c49aad4faf0a826b6aec06e6a56d0/docs/validation/rc45-numeric-export-2026-12-27.cpp)调用[原 CSV 写出器](../native/src/ScaleObservationCsv.h)，+2 mm、−10 mm 和缺独立声明三例的角色、状态、残差及报告文件摘要均与 JSON 一致。仅 Linux CPU 合成验证，未测试桌面或 Windows。该结果不认证实物精度或工程合规性。
+
+在具备 NumPy 的仓库根目录可复跑以下三项[现有求解测试](../native/backend/tests/test_scale_constraints.py)，本轮 3/3 通过。它们分别检查无检核、检核失败不改变拟合和跨角色重叠，与上表 CLI 和 CSV 实验分别计数。
+
+```sh
+python3 -B -m unittest native.backend.tests.test_scale_constraints.ScaleConstraintsTests.test_one_known_distance_only_sets_scale_and_never_model_accuracy
+python3 -B -m unittest native.backend.tests.test_scale_constraints.ScaleConstraintsTests.test_heldout_check_failure_never_changes_the_fitted_transform
+python3 -B -m unittest native.backend.tests.test_scale_constraints.ScaleConstraintsTests.test_reversed_or_reidentified_fit_geometry_cannot_be_an_independent_check
+```
+
 ## 4. 报告、版本与恢复
 
 解报告 `gsw.scale_solution/1` 保存原始请求、规范化请求、各自 SHA256、求解器版本、输入身份、正 Sim3 及逆变换、逐行残差、不确定度、秩／分布诊断、检查状态和范围。报告的 `solution_sha256` 只排除它自身字段；没有影响重放身份的运行时时间戳。
