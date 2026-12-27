@@ -22,6 +22,7 @@ separate claims.
 
 ## 2026-12-27
 
+- **[Geometry comparison output](docs/GEOMETRY_COMPARISON.zh-CN.md)** The CLI now writes UTF-8 to redirected output and error streams. Inherited CP932 no longer turns valid tables into input errors. JSON fields and metrics are unchanged. Tested on synthetic Linux CPU inputs only. No release or installation.
 - **[Geometry run records](docs/GEOMETRY_COMPARISON.zh-CN.md)** An optional command runs the evaluation or replay worker and prints a report digest, evaluator source digest and selected runtime versions. Incomplete records are marked unknown. The default worker, metrics and output files are unchanged. Synthetic Linux CPU checks only. No release or installation.
 - **[Evaluator declarations](docs/GEOMETRY_COMPARISON.zh-CN.md)** The optional `--evaluator-records` file matches user declarations to report labels and SHA-256 digests. Different or incomplete records suppress measurements. Actual builds remain unverified. Existing reports and default comparisons are unchanged. Synthetic Linux CPU tests only. No release or installation.
 - **[XYZ/CSV header detection](docs/validation/rc49-text-cloud-2026-12-27.zh-CN.md)** When a comment lists columns, automatic import now recognizes a following nonnumeric header with unambiguous X, Y and Z names. Numeric points keep their original values. Comment-only units remain unknown. Independent RC49 candidate checked with synthetic Linux QtCore inputs. No release or installation.

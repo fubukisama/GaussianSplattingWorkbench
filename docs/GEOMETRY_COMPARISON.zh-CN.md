@@ -38,6 +38,10 @@ python3 -B scripts/compare_geometry_reports.py --report A A/report.json --report
 
 每个 `--report` 后写一个不重复的标签和一个文件路径。带空格的路径请加引号。可选 2 至 64 份，每份上限 16 MiB。默认显示中文表格，可加 `--language en_US` 或 `--language ja_JP`。加 `--json` 可在标准输出查看详细条件、摘要和分母。工具不创建文件，不扫描目录，不读取报告指向的原件或距离归档。
 
+捕获 `compare_geometry_reports.py` 的输出时，请分别按 UTF-8 解码标准输出和标准错误，例如使用 `subprocess.run(..., capture_output=True, encoding="utf-8")`。本命令只对重定向的流指定 UTF-8，保留交互终端和导入调用方的编码设置。
+
+在 [RC53](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/2531c9bc3365110a8b5701a634a1fe36fa1ddbd5) 上，Linux 子进程继承 CP932 时，三语表格会因中文或 `≤` 无法编码而误报退出码 2。JSON 与运行记录原本正常。用 `建筑 甲`、`測量 乙` 两个合成样本[复验](../scripts/test_run_geometry_with_record.py)后，两种编码下捕获的三语表格、JSON 和输入错误提示分别一致。未验证 Windows 控制台和第三方本地化读取器。
+
 | 退出码 | 结果 | 处理 |
 |---|---|---|
 | 0 | `comparable` | 记录条件一致。按下表读双向结果。 |

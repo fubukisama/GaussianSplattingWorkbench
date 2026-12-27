@@ -411,4 +411,8 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    # Piped CLI output is read as UTF-8. Leave terminals and imported main() alone.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure") and not stream.isatty():
+            stream.reconfigure(encoding="utf-8", errors=stream.errors)
     sys.exit(main())

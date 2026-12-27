@@ -2,6 +2,7 @@
 """CPU-only integration checks for the opt-in geometry command."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -77,6 +78,44 @@ class RunRecordTests(unittest.TestCase):
             before = [digest(p) for p in saved]
             self.assertEqual(invoke(LAUNCH, "甲", "--config", request, "--output-directory", first, code=2), b"")
             self.assertEqual([digest(p) for p in saved], before)
+
+    def test_redirected_comparison_encoding(self):
+        def capture(encoding, *args):
+            return subprocess.run([sys.executable, "-B", *args], cwd=ROOT, stdin=subprocess.DEVNULL,
+                                  env=dict(os.environ, PYTHONIOENCODING=encoding), capture_output=True, timeout=30)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            labels = ("建筑 甲", "測量 乙")
+            args = []
+            for i, label in enumerate(labels):
+                folder = Path(tmp) / label
+                request = folder.with_suffix(".json")
+                data = config()
+                data["candidate"]["origin"][2] = .125 * (i + 1)
+                request.write_text(json.dumps(data), encoding="utf-8")
+                run = capture("cp932", LAUNCH, label, "--config", request, "--output-directory", folder)
+                self.assertEqual((run.returncode, run.stderr), (0, b""))
+                report = folder / "report.json"
+                self.assertEqual(json.loads(run.stdout.decode("utf-8"))[label]["report_sha256"], digest(report))
+                args.extend(["--report", label, report])
+
+            for flags, code in (([], 0), (["--language", "en_US"], 0), (["--language", "ja_JP"], 0),
+                                (["--json"], 0), (["--json"], 2)):
+                with self.subTest(flags=flags, code=code):
+                    cmd = ["scripts/compare_geometry_reports.py", *(args if not code else args[:3]), *flags]
+                    expected = capture("utf-8", *cmd)
+                    actual = capture("cp932", *cmd)
+                    self.assertEqual((actual.returncode, actual.stdout, actual.stderr),
+                                     (code, expected.stdout, expected.stderr))
+                    if code:
+                        self.assertEqual(actual.stdout, b"")
+                        self.assertIn("对照失败", actual.stderr.decode("utf-8"))
+                    elif "--json" in flags:
+                        doc = json.loads(actual.stdout.decode("utf-8"))
+                        self.assertEqual([row["label"] for row in doc["reports"]], list(labels))
+                    else:
+                        for label in labels:
+                            self.assertIn(label, actual.stdout.decode("utf-8"))
 
     def test_unknown_source(self):
         sys.path.insert(0, str(ROOT))
