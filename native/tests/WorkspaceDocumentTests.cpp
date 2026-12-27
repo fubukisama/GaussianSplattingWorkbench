@@ -67,6 +67,7 @@ private slots:
   void loadsBinaryGaussianSphericalHarmonicColors();
   void rejectsTruncatedBinarySplatsWithoutRetainingPreviewBuffers();
   void shortBinaryPlyKeepsActiveSceneAndTransform();
+  void incompletePlyKeepsSceneOnAppendAndReplace();
   void truncatedLastCropTileKeepsEntireScene();
   void retainsFullSphericalHarmonics();
   void activatesGaussianScaleRotationAndOpacity();
@@ -318,6 +319,54 @@ void WorkspaceDocumentTests::truncatedLastCropTileKeepsEntireScene() {
   QCOMPARE(doc.sceneObjects().size(), 3);
   QCOMPARE(changed.count(), 1);
   QCOMPARE(doc.sceneTranslation(), QVector3D(1, 2, 3));
+}
+
+void WorkspaceDocumentTests::incompletePlyKeepsSceneOnAppendAndReplace() {
+  QTemporaryDir root;
+  QVERIFY(root.isValid());
+  const QByteArray ascii(
+      "ply\nformat ascii 1.0\nelement vertex 3\nproperty double x\nproperty double y\n"
+      "property double z\nproperty ushort survey_code\nend_header\n"
+      "1 0 0 123\n\n0 1 0 456\n0 0 1 789");
+  const QByteArray mesh = QByteArray(
+      "ply\nformat binary_little_endian 1.0\nelement vertex 3\nproperty float x\n"
+      "property float y\nproperty float z\nelement face 1\nproperty list uchar int vertex_indices\n"
+      "end_header\n") + QByteArray(36, 0) + QByteArray::fromHex("03000000000100000002000000");
+  const auto write = [](const QString &path, const QByteArray &data) {
+    QFile file(path);
+    return file.open(QIODevice::WriteOnly) && file.write(data) == data.size();
+  };
+  const auto original = root.filePath("current.ply");
+  const auto candidate = root.filePath("incoming.ply");
+  QVERIFY(write(original, ascii));
+  gsw::WorkspaceDocument doc;
+  QString error;
+  QVERIFY(doc.createUntitled(root.path(), "Scene", &error));
+  QVERIFY(doc.addScenePath(original, &error));
+  QVERIFY(doc.setSceneTranslation({3, 2, 1}, &error));
+  const auto before = doc.sceneCollectionJson();
+  QSignalSpy changed(&doc, &gsw::WorkspaceDocument::changed);
+  for (const auto &bytes : {ascii.chopped(4), mesh.chopped(1)}) {
+    QVERIFY(write(candidate, bytes));
+    QVERIFY(gsw::WorkspaceDocument::inspectPly(candidate).valid);
+    QVERIFY(!gsw::WorkspaceDocument::inspectPlyForImport(candidate).valid);
+    QVERIFY(!doc.addScenePath(candidate, &error));
+    QVERIFY(!doc.setScenePath(candidate, &error));
+    QCOMPARE(doc.sceneCollectionJson(), before);
+    QCOMPARE(changed.size(), 0);
+  }
+  // A file can change during the replacement confirmation.
+  QVERIFY(write(candidate, mesh));
+  const auto checked = gsw::WorkspaceDocument::preparePly(candidate, &error);
+  QVERIFY(checked.valid());
+  QVERIFY(write(candidate, mesh.chopped(1)));
+  QVERIFY(!doc.adoptPly(checked, false, true, &error));
+  QCOMPARE(doc.sceneCollectionJson(), before);
+  QCOMPARE(changed.size(), 0);
+  QVERIFY(write(candidate, mesh));
+  QVERIFY(doc.addScenePath(candidate, &error));
+  QCOMPARE(doc.sceneObjects().size(), 2);
+  QCOMPARE(changed.size(), 1);
 }
 
 void WorkspaceDocumentTests::shortBinaryPlyKeepsActiveSceneAndTransform() {

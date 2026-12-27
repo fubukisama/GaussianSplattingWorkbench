@@ -801,8 +801,10 @@ void MainWindow::refreshWorkspaceDropFeedback() {
 void MainWindow::showWorkspaceDropSummary(const int completed, const int total) {
   mWorkspaceDropCompleted = completed;
   mWorkspaceDropTotal = total;
-  mWorkspaceDropSummary = QCoreApplication::translate("Workbench", "已追加 %1 / %2 个模型").arg(completed).arg(total)
-      + QStringLiteral(" · ") + QCoreApplication::translate("Workbench", "原有对象与原文件保持不变。");
+  mWorkspaceDropSummary = QCoreApplication::translate("Workbench", "已追加 %1 / %2 个模型文件").arg(completed).arg(total)
+      + QStringLiteral(" · ") + (completed == total
+          ? QCoreApplication::translate("Workbench", "原有对象与原文件保持不变。")
+          : QCoreApplication::translate("Workbench", "第 %1 个文件未导入。已保留此前的图层，后续文件未处理。").arg(completed + 1));
   statusBar()->showMessage(mWorkspaceDropSummary, 8000);
 }
 

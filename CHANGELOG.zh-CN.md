@@ -19,6 +19,9 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-27
 
+- **[RC31 累计源码候选](docs/validation/rc31-2026-12-27.zh-CN.md)** 保留 RC30 的历史恢复与透视导航，扫描导入时在加入图层前拒绝截断的 PLY 记录。确认期间替换文件消失时保留未保存的删点。多文件拖放保留已完成图层，显示停止位置。工程格式和默认设置不变。仅在 Linux 验证合成数据，未发布或安装。
+- **[扫描导入与替换](docs/validation/rc28-scan-batch-2026-12-27.zh-CN.md)** 基于 RC28 的候选在追加图层前核对 PLY 记录。替换文件临时移走时保留未保存的删点。多文件拖放遇到失败或取消时停止，保留先前导入的图层，并按文件显示停止位置。大型 ASCII 或含列表的 PLY 可能需要较长的检查时间。Linux Qt 合成扫描已核验，内存盘 PTX 定时取消用例偶尔未能点击。Windows 待验，未发布、未安装。
+
 - **[RC30 累计源码候选](docs/validation/rc30-2026-12-27.zh-CN.md)** 合并 RC29 历史恢复检查和透视导航。可选浮点目标或读回缓冲不可用时，导航改用原方法，保留原精度限制。默认设置和画质选项不变。仅在 Linux 软件渲染环境验证合成场景，保留已加载网格直接跨窗口迁移的问题仍存在。未发布或安装。
 - **[RC29 源码候选](docs/validation/rc29-2026-12-27.zh-CN.md)** 选择单文件工程快照时，若工作 PLY 缺失，窗口会提示放回原件并重新选择。若有模型从未打包，则优先提示打开包含该模型的已存工程。恢复时仍核对已记录的 SHA-256 摘要。工程格式未变，未发布安装包。 基于 [RC28](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/aba4ad1540495ed7a01639a99a4bb69d1b725729) 和 [e1a31478](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/e1a31478222f0d39a6a44b535f06f96628ba2188)，已用 Linux 合成工程验证。
 

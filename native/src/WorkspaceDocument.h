@@ -161,7 +161,21 @@ public:
 
   static PlyMetadata inspectPly(const QString &filePath,
                                 QString *errorMessage = nullptr);
-  // Reject provably incomplete binary vertices before modifying a scene.
+  // Check the record layout once before asking to discard edits. Preparing
+  // reads only the source file and can run on a worker thread.
+  class PreparedPly {
+    friend class WorkspaceDocument;
+    QString path, canonicalPath;
+    qint64 modified = 0;
+    PlyMetadata metadata;
+    QJsonObject station;
+  public:
+    [[nodiscard]] bool valid() const { return metadata.valid; }
+  };
+  static PreparedPly preparePly(const QString &path, QString *error,
+                                const std::function<void()> &poll = {});
+  bool adoptPly(const PreparedPly &source, bool append, bool activateNew, QString *error,
+                const std::function<bool()> &beforeReplace = {});
   static PlyMetadata inspectPlyForImport(const QString &filePath,
                                          QString *errorMessage = nullptr);
   static qint64 countDatasetImages(const QString &directoryPath);

@@ -335,7 +335,7 @@ QJsonObject exercise(const QDir &assets,const QString &profile,const QString &fm
   QCoreApplication::sendPostedEvents(&win,QEvent::KeyRelease);
   qApp->removeEventFilter(&m);
   if(mode=="batch")require(win.statusBar()->currentMessage().contains(
-      QCoreApplication::translate("Workbench","已追加 %1 / %2 个模型").arg(1).arg(2)),"correct file count in drop summary");
+      QCoreApplication::translate("Workbench","已追加 %1 / %2 个模型文件").arg(1).arg(2)),"correct file count in drop summary");
   require(m.start&&m.hidden&&m.shown==(mode=="batch"?2:1),"actual import dialog lifecycle");
   const QStringList titles=fmt=="ptx"?
     QStringList{"导入 Cyclone PTX","Import Cyclone PTX","Cyclone PTX のインポート"}:
@@ -350,7 +350,17 @@ QJsonObject exercise(const QDir &assets,const QString &profile,const QString &fm
   require(m.errors==(mode=="batch"?1:0),"expected file errors");
   const bool clean=doc->sceneCollectionJson()==before&&!doc->isModified()&&
                    manifest==digest(doc->workingManifestPath())&&originalStages==stages(*doc);
-  if(mode=="cancel"||mode=="retry")require(m.clicked&&clean,"cancel with no layers, manifest edits or staging");
+  if(mode=="cancel"||mode=="retry") {
+    if (!m.clicked || !clean) {
+      std::fprintf(stderr, "Cancel observation: clicked=%d added=%lld stages=%lld modified=%d events=%s progress=%s\n",
+          int(bool(m.clicked)), static_cast<long long>(layers.size() - 1),
+          static_cast<long long>(stages(*doc).size() - originalStages.size()), int(doc->isModified()),
+          QJsonDocument(m.events).toJson(QJsonDocument::Compact).constData(),
+          QJsonDocument(m.values).toJson(QJsonDocument::Compact).constData());
+    }
+    require(m.clicked, "cancel button clicked before import finished");
+    require(clean, "cancel with no layers, manifest edits or staging");
+  }
   else {
     const int count=profile=="many"?384:profile=="small"?2:8;
     require(layers.size()==count+1&&doc->isModified()&&stages(*doc).size()==originalStages.size()+1,"whole file published once");
