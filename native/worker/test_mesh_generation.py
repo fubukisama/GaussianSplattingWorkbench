@@ -254,6 +254,34 @@ class MeshJobTests(unittest.TestCase):
         self.assertIn("openmvs", backend.calls)
         self.assertFalse((self.root / "output/mesh-owned-test/.gsw-resume").exists())
 
+    def test_sugar_rejects_lost_obj_triangle_before_publishing_geometry(self):
+        from native.backend import compute
+
+        class Generated(Backend):
+            def start_mesh_export(self, scene, iteration, options):
+                directory = self.OUTPUT_DIR / scene
+                files = texture_fixture(directory)
+                obj = Path(files["obj"])
+                text = obj.read_text().replace("vt 0 0", "v 0 0 1\nvt 0 0")
+                obj.write_text(text + "f\t1/1 3/2 4/3\n")
+                self.original = obj.read_bytes()
+                mesh = compute.obj_to_ascii_ply(obj, directory / "mesh.ply")
+                self.MESH_JOBS["mesh"] = {"status": "done", "output_mesh": str(mesh), "texture": files}
+                return {"id": "mesh"}
+
+        self.config["mode"] = "sugar"
+        backend = Generated("3dgs")
+        self.assertEqual(self.run_job(backend), 1)
+        record = self.record()
+        self.assertEqual((record["state"], record["stage"]), ("failed", "mesh_validation"))
+        self.assertIn("SuGaR OBJ", record["error"])
+        self.assertEqual(record["completedStages"], [])
+        self.assertNotIn("meshPath", record)
+        self.assertNotIn("materialPreview", record)
+        files = backend.MESH_JOBS["mesh"]["texture"]
+        self.assertEqual(Path(files["obj"]).read_bytes(), backend.original)
+        self.assertFalse(any(event[1] in ("mesh_ready", "texture_ready", "done") for event in self.events))
+
     def test_sugar_reports_only_changed_xyz_axes_and_keeps_the_owned_obj(self):
         from native.backend import compute
         from plyfile import PlyData

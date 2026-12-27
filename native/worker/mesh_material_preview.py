@@ -88,6 +88,28 @@ def _lines(path, cancel):
             yield parts[0], parts[1].strip() if len(parts) > 1 else ""
 
 
+def validate_sugar_geometry_counts(files, asset_root, geometry, cancel=None):
+    """Check the two views of a generated OBJ before publishing the first mesh."""
+    value = files.get("obj") if isinstance(files, dict) else None
+    if not value:
+        return  # Missing material assets still follow the normal texture failure path.
+    obj = Path(value).resolve()
+    if not _inside(obj, Path(asset_root).resolve()) or not obj.is_file():
+        return  # Never inspect unowned assets. The texture stage validates ownership.
+    vertices = triangles = 0
+    for key, value in _lines(obj, cancel):
+        if key == "v":
+            vertices += 1
+        elif key == "f":
+            # The geometry converter uses a fan even for non-triangles. Leave
+            # the stricter diffuse preview rules to the material stage.
+            triangles += max(0, len(value.split()) - 2)
+    if (vertices, triangles) != (geometry["vertices"], geometry["faces"]):
+        raise ValueError(f"SuGaR OBJ has {vertices} vertices and {triangles} triangles, "
+                         f"but the geometry PLY has {geometry['vertices']} vertices and {geometry['faces']} triangles. "
+                         "Check the retained OBJ before using this mesh.")
+
+
 def _load_materials(path, root, materials, signatures, cancel):
     signatures[path] = path.stat()
     current = None

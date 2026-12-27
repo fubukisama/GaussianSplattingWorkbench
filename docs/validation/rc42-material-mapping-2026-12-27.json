@@ -1,0 +1,189 @@
+{
+  "base": "6c2e2c21cda28f3a5edefc0df8677025304ae13a",
+  "platform": "Linux CPU",
+  "python": "3.12.16",
+  "pillow": "13.0.0",
+  "numpy": "2.3.5",
+  "plyfile": "1.0.3",
+  "rc42": [
+    {
+      "case": "ordinary",
+      "code": 0,
+      "state": "done",
+      "stage": "done",
+      "vertices": 5,
+      "faces": 4,
+      "preview": 4
+    },
+    {
+      "case": "aligned",
+      "code": 0,
+      "state": "done",
+      "stage": "done",
+      "vertices": 5,
+      "faces": 4,
+      "preview": 4
+    },
+    {
+      "case": "tab",
+      "code": 0,
+      "state": "done",
+      "stage": "done",
+      "vertices": 5,
+      "faces": 3,
+      "preview": 4
+    },
+    {
+      "case": "indent",
+      "code": 0,
+      "state": "done",
+      "stage": "done",
+      "vertices": 5,
+      "faces": 3,
+      "preview": 4
+    },
+    {
+      "case": "vertex",
+      "code": 0,
+      "state": "done",
+      "stage": "done",
+      "vertices": 4,
+      "faces": 4,
+      "preview": 4
+    },
+    {
+      "case": "no_uv",
+      "code": 1,
+      "state": "failed",
+      "stage": "texture_preview",
+      "vertices": 5,
+      "faces": 4,
+      "preview": null
+    },
+    {
+      "case": "no_map",
+      "code": 1,
+      "state": "failed",
+      "stage": "texture_preview",
+      "vertices": 5,
+      "faces": 4,
+      "preview": null
+    },
+    {
+      "cases": 7,
+      "failures": [
+        "tab",
+        "indent",
+        "vertex"
+      ]
+    }
+  ],
+  "candidate": [
+    {
+      "case": "ordinary",
+      "code": 0,
+      "state": "done",
+      "stage": "done",
+      "vertices": 5,
+      "faces": 4,
+      "preview": 4
+    },
+    {
+      "case": "aligned",
+      "code": 0,
+      "state": "done",
+      "stage": "done",
+      "vertices": 5,
+      "faces": 4,
+      "preview": 4
+    },
+    {
+      "case": "tab",
+      "code": 1,
+      "state": "failed",
+      "stage": "mesh_validation",
+      "vertices": 5,
+      "faces": 3,
+      "preview": null
+    },
+    {
+      "case": "indent",
+      "code": 1,
+      "state": "failed",
+      "stage": "mesh_validation",
+      "vertices": 5,
+      "faces": 3,
+      "preview": null
+    },
+    {
+      "case": "vertex",
+      "code": 1,
+      "state": "failed",
+      "stage": "mesh_validation",
+      "vertices": 4,
+      "faces": 4,
+      "preview": null
+    },
+    {
+      "case": "no_uv",
+      "code": 1,
+      "state": "failed",
+      "stage": "texture_preview",
+      "vertices": 5,
+      "faces": 4,
+      "preview": null
+    },
+    {
+      "case": "no_map",
+      "code": 1,
+      "state": "failed",
+      "stage": "texture_preview",
+      "vertices": 5,
+      "faces": 4,
+      "preview": null
+    },
+    {
+      "cases": 7,
+      "failures": []
+    }
+  ],
+  "repeatIdentical": true,
+  "selectedTests": {
+    "passed": 30,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "ids": [
+      "native.backend.tests.test_texture_collection.TextureCollectionTests.test_openmvs_preserves_multi_material_maps_and_all_images",
+      "native.backend.tests.test_texture_collection.TextureCollectionTests.test_sugar_preserves_multi_material_maps_source_and_geometry",
+      "native.backend.tests.test_texture_collection.TextureCollectionTests.test_missing_texture_does_not_fall_back_to_unrelated_image",
+      "native.backend.tests.test_texture_collection.TextureCollectionTests.test_glb_failure_preserves_complete_obj_bundle",
+      "native.backend.tests.test_texture_collection.TextureCollectionTests.test_primary_png_is_diffuse_not_an_earlier_auxiliary_map",
+      "native.backend.tests.test_texture_collection.TextureCollectionTests.test_additional_non_png_page_is_converted_and_packaged",
+      "native.backend.tests.test_texture_collection.TextureCollectionTests.test_openmvs_official_opaque_material_is_normalized_only_in_owned_copy",
+      "native.backend.tests.test_texture_collection.TextureCollectionTests.test_sugar_and_generic_material_opacity_are_not_reinterpreted",
+      "native.worker.test_mesh_material_preview.MaterialPreviewTests.test_single_page_pixels_orientation_precision_and_unchanged_sources",
+      "native.worker.test_mesh_material_preview.MaterialPreviewTests.test_per_corner_uv_seam_not_welded",
+      "native.worker.test_mesh_material_preview.MaterialPreviewTests.test_multiple_pages_keep_each_material_original_resolution_and_gutters",
+      "native.worker.test_mesh_material_preview.MaterialPreviewTests.test_negative_obj_indices",
+      "native.worker.test_mesh_material_preview.MaterialPreviewTests.test_forward_positive_vertex_and_uv_indices",
+      "native.worker.test_mesh_material_preview.MaterialPreviewTests.test_normalized_openmvs_material_uses_owned_copy_not_raw_legacy_Tr",
+      "native.worker.test_mesh_material_preview.MaterialPreviewTests.test_relative_subfolder_and_spaces",
+      "native.worker.test_mesh_material_preview.MaterialPreviewTests.test_duplicate_page_shared_by_multiple_materials",
+      "native.worker.test_mesh_material_preview.MaterialPreviewTests.test_cancel_before_and_during_conversion_publishes_nothing",
+      "native.worker.test_mesh_material_preview.MaterialPreviewTests.test_exclusive_output_never_overwrites_existing_preview",
+      "native.worker.test_mesh_generation.MeshJobTests.test_all_mesh_methods_have_isolated_typed_jobs",
+      "native.worker.test_mesh_generation.MeshJobTests.test_texture_failure_keeps_validated_mesh_but_is_not_success",
+      "native.worker.test_mesh_generation.MeshJobTests.test_texture_finishes_after_mesh_without_training_checkpoint_claim",
+      "native.worker.test_mesh_generation.MeshJobTests.test_sugar_rejects_lost_obj_triangle_before_publishing_geometry",
+      "native.worker.test_mesh_generation.MeshJobTests.test_sugar_reports_only_changed_xyz_axes_and_keeps_the_owned_obj",
+      "native.worker.test_mesh_generation.MeshJobTests.test_shared_material_preview_covers_every_mesh_backend",
+      "native.worker.test_mesh_generation.MeshJobTests.test_material_adapter_failure_retains_completed_mesh_and_texture",
+      "native.worker.test_mesh_generation.MeshJobTests.test_material_conversion_cancellation_retains_prior_stages",
+      "native.worker.test_mesh_generation.MeshJobTests.test_empty_successful_texture_bundle_is_not_success",
+      "native.worker.test_mesh_generation.MeshJobTests.test_sugar_missing_owned_materials_keeps_only_validated_geometry",
+      "native.worker.test_mesh_generation.MeshJobTests.test_texture_cancel_preserves_completed_geometry",
+      "native.worker.test_mesh_generation.MeshJobTests.test_missing_texture_asset_is_not_published_as_success"
+    ]
+  }
+}

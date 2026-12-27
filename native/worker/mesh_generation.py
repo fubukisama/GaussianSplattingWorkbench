@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 from native.worker.training_checkpoint import atomic_json
-from native.worker.mesh_material_preview import prepare_material_preview
+from native.worker.mesh_material_preview import prepare_material_preview, validate_sugar_geometry_counts
 
 
 MODES = {"bounded": "2dgs", "unbounded": "2dgs", "sugar": "3dgs", "gs2mesh": "3dgs"}
@@ -426,6 +426,8 @@ def run(config, server, emit):
         stage("mesh_validation")
         mesh_xyz = {} if mode == "sugar" else None
         geometry = validate_mesh(mesh, cancel, xyz_signature=mesh_xyz)
+        if mode == "sugar":
+            validate_sugar_geometry_counts(result.get("texture"), model, geometry, cancel)
         record.update(meshPath=str(mesh), geometry=geometry)
         record["completedStages"].append("mesh")
         preview = {"previewPath": str(mesh), "previewKind": "mesh", "previewIteration": 1}
