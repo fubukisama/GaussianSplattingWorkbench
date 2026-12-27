@@ -1,0 +1,65 @@
+{
+  "locales": [
+    "en_US",
+    "zh_CN",
+    "ja_JP",
+    "de_DE"
+  ],
+  "cases": [
+    {
+      "case": "one",
+      "source": "6f4e98f2ac0dc065d5cb3bfbf35b2fdeb88cbf3c95ba2e522bdc34918497666e",
+      "input_unit": "cm",
+      "check": "pass",
+      "rows": 3,
+      "report_sha256": "11b7a35397445ca66a644abe19e2d04c566e90770d4d60c99c8a11cb3ba7cb3b",
+      "csv_sha256": "9dd8dbdd1a5f11b8673cb9f555608ad2cabc94a77bf795de91fea9cae28bb884",
+      "coordinates_csv_sha256": "76c1f88406f034f5a256881d902a0fcd4fe8f5220219fed216fa48545de68bbf",
+      "coordinates_json_sha256": "c87b4b1fb3432d7db41a36db17e72858426a9a3b503715a50ac856e6846876ef"
+    },
+    {
+      "case": "two",
+      "source": "7a0409658a37ba5008d3de126360dd2ee6d835ed1cfc238c9bbc637495a180fd",
+      "input_unit": "mm",
+      "check": "fail",
+      "rows": 3,
+      "report_sha256": "bce96eb1ec04386f0222d1db538d3031ac8c3dbb9499d0b8f52440d71deb90ef",
+      "csv_sha256": "4d2351773f4113b8ea05d9bff268b110b0a7bf72f0937078423c5eb7660f2843",
+      "coordinates_csv_sha256": "2b2659e51964370ee5bdccf0afc6ae5426265702f64a04c7e29a23c5d928b81c",
+      "coordinates_json_sha256": "208340ac8a69ef42e34d9f55aa6ab168ba7e3aca3c490451a1dfa2fb50635691"
+    },
+    {
+      "case": "three",
+      "source": "f668c39c39a5d67a1763b9019bfd677c5a2c3b1d046a382b7931860d648cedca",
+      "input_unit": "unknown",
+      "check": "unverified",
+      "rows": 3,
+      "report_sha256": "00e6aa4df230dd2881f768e89130d9c22d96a4948fde72ec16e3a67426e396f2",
+      "csv_sha256": "69ad940cac071f9622dbeb3ab82a1836ab73b0316ee17acfba0e7293c103c5bb",
+      "coordinates_csv_sha256": "c59481aaa9786374ae9c2470d586236a755919a98526b8e39255c9e1f86135e1",
+      "coordinates_json_sha256": "c473cda7634235e3512dc219bd487c58cfefbc9636de407eab9a90df59221d3f"
+    },
+    {
+      "case": "model",
+      "source": "9372c470eeadd5ecd9c3c74c2b3cb633f8e2f2fad799250a0f70d652b6b825e4",
+      "input_unit": "cm",
+      "check": "not_provided",
+      "rows": 3,
+      "report_sha256": "354092aa2c23b6e9e313a408f471157485c71c2075f63236ef79d10c58fd31d1",
+      "csv_sha256": "0a234de739f3c5f9ba3c63c52a56c09ca5ac91a301f847f8a038442730a181f4",
+      "coordinates_csv_sha256": "75c5d8f47e7a921c9377ab36a360701dd58324171ff7b43c09e5f71661436f07",
+      "coordinates_json_sha256": "a2068e94fbc04efd9c6f05fbc243c7819f90107b7717eb51913efc7eeb6b5660"
+    },
+    {
+      "case": "conflict",
+      "source": "fa9e1d22205ad852b0dc9509ec4e31644e88742c4dfce93c08f011fee1cd8a1a",
+      "input_unit": "unknown",
+      "check": "not_provided",
+      "rows": 3,
+      "report_sha256": "cdf7496d12c5c506886922960d3f8951b06c6bcd8b689c3a6cd7a1030302e3fb",
+      "csv_sha256": "85f3b4c6d09cb3021d039f0dd085d0235a621a11c8e994197c3f15a04c0cf4e2",
+      "coordinates_csv_sha256": "b1cac4b1ca0b43073ce129e203cb4725d33d095b93fbebc1c30c7a4c88faedde",
+      "coordinates_json_sha256": "c02e647785f9e6a4fd81ef6d6559b11860611ecc38b977f3ad7804baff0aea1d"
+    }
+  ]
+}
