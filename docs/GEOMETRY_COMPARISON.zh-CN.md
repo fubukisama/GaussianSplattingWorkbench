@@ -1,5 +1,35 @@
 # 对照同一参考下的几何评价报告
 
+## 先用三个虚构表面试跑
+
+在带有 NumPy 的 Python 3 环境中，从仓库根目录运行[固定示例](examples/geometry_comparison.py)。无需模型、训练、GPU 或其他命令行参数。
+
+```sh
+python3 -B docs/examples/geometry_comparison.py
+```
+
+示例在自己的临时目录里构造三份新请求，均以同一个单位方形为参考。它逐一调用 `run_geometry_with_record.py`，核对每份报告和评价器源码的 SHA-256，将本轮真实返回的声明按标签合成清单，再调用 `compare_geometry_reports.py --evaluator-records … --json`。下文的 `comparison_rows` 将结果整理成 3 行 × 30 列。终端只显示双向 RMSE（米）、覆盖分子和分母、摘要及版本信息。示例退出时清除自己的临时文件。
+
+- A 和 B 分别平移 0.125 m 和 0.25 m，覆盖阈值为 ≤ 0.125 m。C 只保留左半面，因此候选到参考的距离为零，反向仍有两个网格中心相距 0.25 m，反向 RMSE 为 √((2 × 0.25²) / 4) m。
+- `different_threshold` 用 0.25 m 阈值重新评价 B，仅回用 A 和 C 的原结果。`missing_C_record` 保留全部三份原报告，只在另一个清单中省去 C 的声明。退出码 4 和 3 分别来自两次条件检查，两个表格均应为空。示例本身正常完成返回 0。
+- 这里检查的是合成几何与声明的对应关系，不能据此评价真实 3DGS、2DGS 或 SfM 的精度。四个参考查询点的覆盖不代表物理面积。
+
+以下是 [RC52](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/c90719e98f5ff0736ee1062a830d3e18566e2c76) 在 Linux CPU 上的一次实际输出。摘要和依赖版本随运行环境或源码变化，勿复制成其他实验的记录。
+
+```text
+fixed comparable exit 0 rows 3
+synthetic | m | threshold 0.125 | verified=false
+source_sha256 560705aeec017122a965005a0df363d54d028439b493883ed43b4fa463e7eed8 Python=3.12.16 numpy=2.3.5 scipy=not-loaded plyfile=not-loaded
+label | RMSE candidate->reference | RMSE reference->candidate | covered/total | report_sha256
+A | 0.125 | 0.125 | 4/4 | 1d50b50b8fad3b61656503084f66a267735ad9585ae57cb49aace5e83e3beba1
+B | 0.25 | 0.25 | 0/4 | ddde6c5967acb5f33266047d907aab700c5109bce8e92a2ae6284e8309219874
+C | 0.0 | 0.1767766952966369 | 2/4 | 748ad0e932d0762cf66c525b590c5af0a446a59b49ca2b7dabc1dc88922bffca
+different_threshold not_comparable exit 4 rows 0
+missing_C_record unknown exit 3 rows 0
+```
+
+## 对照自己的已有报告
+
 在工作台中用同一份独立参考分别评价各方法。拿到每份结果目录中的 `report.json` 后，在仓库根目录运行下面的[只读命令](../scripts/compare_geometry_reports.py)。只需 Python 标准库。标签由用户指定，输出按输入顺序排列，不做排名。
 
 ```sh
