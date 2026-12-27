@@ -20,6 +20,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 ## 2026-12-27
 
 - **[模型定尺度时的 PLY 来源记录](docs/validation/rc56-obj-info-crs-2026-12-27.zh-CN.md)** 新建米制模型版本时，附属文件会保留 `obj_info` 明确声明的输入坐标参考系。输出仍是局部米制坐标，旧文件不变。仅用 Linux CPU 合成数据验证，未发布或安装。
+- **[实验档案中的相机路径](docs/validation/rc56-camera-history-2026-12-27.zh-CN.md)** 移动新保存的工程时，实验档案里的相机清单路径随工程内数据集迁移。另存为单文件工程时，也会对应到包内已收录的外部数据集。数据身份和检查点校验不变。仅通过 Linux CPU 存储层测试，未发布或安装。
 - **[几何对照 CSV](docs/GEOMETRY_COMPARISON.zh-CN.md)** 可加 `--csv` 输出 UTF-8 表格。记录不全或条件冲突时仅输出列名。默认表格、JSON、指标和退出码不变。仅用 Linux CPU 合成数据验证，未测 Excel 或 Windows，未发布或安装。
 - **[固定相机数据摘要](native/src/CameraDatasetInfo.cpp)** 为已有的 EXIF 方向和高位深警告补充三语说明，保留原始代码。导入、标定和训练行为不变。仅用 Linux QtCore 合成摘要验证，未发布或安装。
 - **[几何报告对照输出](docs/GEOMETRY_COMPARISON.zh-CN.md)** 命令行重定向的标准输出和标准错误使用 UTF-8，避免继承 CP932 时把正常表格误报为输入错误。JSON 字段和指标保持不变。仅用 Linux CPU 合成样本验证，未发布或安装。
