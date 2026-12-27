@@ -339,6 +339,18 @@ English · `--mesh-search bvh` enables bounded, exact CPU triangle search for th
 
 未知物理单位可在双方明确 `unknown` 的共同数值框架下生成 `measured_unknown_units`，不能报告毫米／米误差；未知与已知物理单位混用时拒绝。
 
+### 6.1 多份报告对照 · Compare saved reports · 保存済みレポートの照合
+
+```sh
+python -B scripts/compare_geometry_reports.py --report A A/report.json --report B B/report.json --report C C/report.json --language zh_CN
+```
+
+**中文**　从源码根目录运行[只读脚本](../scripts/compare_geometry_reports.py)，只需 Python 3 标准库。把示例路径换成用同一独立参考评价的各份 `report.json`。命令只检查指定报告中的声明，按输入顺序列出双向 RMSE、覆盖和缺测，不排名。条件不一致或旧报告缺少 `sampling.by_role` 时整组隐藏数值，不补填。结果无法证明参考独立性、逐点配对或实际精度。加 `--json` 查看详细条件。另见[字段和退出码说明](GEOMETRY_COMPARISON.zh-CN.md)。
+
+**English**　Run the read-only command from the source root with Python 3’s standard library. Use `--language en_US` and replace the paths with reports evaluated against the same independent reference. It checks only the selected reports’ declarations and lists bidirectional RMSE, coverage and missing samples in input order, without ranking. Conflicting conditions or missing details such as `sampling.by_role` suppress all scores. It never fills gaps or certifies reference independence, point pairing or physical accuracy. Add `--json` for details.
+
+**日本語**　ソースのルートで Python 3 の標準ライブラリだけで実行できます。`--language ja_JP` を指定し、同じ独立参照で評価した各レポートのパスに置き換えます。指定したレポートの記録だけを読み取り、双方向の RMSE、被覆数、欠測数を入力順に表示します。順位付けはしません。条件が異なる場合や `sampling.by_role` などの記録が欠けている場合は、補完せず全件の数値を非表示にします。参照の独立性、点ごとの対応、実際の精度は保証できません。詳細には `--json` を追加してください。
+
 ## 7. 导出和核对任意比较 recipe
 
 recipe 记录任意命名条件，而不是预设固定 A/B 实验。每个条件都绑定实际规范初始化点身份、数据／相机／划分、分辨率、种子、训练参数、提取参数及仓库关键源码哈希。
