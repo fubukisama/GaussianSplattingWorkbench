@@ -1,0 +1,143 @@
+{
+  "expectedOffsetMetres": 0.032,
+  "profiles": [
+    {
+      "archiveSHA256": "8387ebeb11cc0e04f7217800fc24348a9311d79899a230c60acb9be6d85e418d",
+      "cases": {
+        "ascii": {
+          "inputIdentity": "b25e9186422286e76ddf48d1de9212455302e091aa545fdcd1b9418fd7c3e50c",
+          "inputSHA256": "aec5d16cd69b0a30750d24a50c610de6e714754f92f109a8977f9469181ff3d7"
+        },
+        "binary_big_endian": {
+          "inputIdentity": "fb22e9e6b41d74c17569fafeb4084a4a1590b510181049e8852d6f2cd1e456d6",
+          "inputSHA256": "3186b971874b3ab0483728f8a267abc6e396f85eb940ed378fc611dcd89172d3"
+        },
+        "binary_little_endian": {
+          "inputIdentity": "b41c722023229d1a893e0f4e8fe997d6240ca7f3220b2096e4cddf5adba5d30d",
+          "inputSHA256": "0639e757dc72e4a64ffe8eb64174ce2222204134906a4e00f84bf763bf658888"
+        }
+      },
+      "exportedSHA256": "ffb5f532fe597aeaacc0551a9904c006c24f190415f5419e5422487b0cb14da5",
+      "firstRGB": [
+        0,
+        127,
+        253
+      ],
+      "indexProperty": null,
+      "kind": "points",
+      "meansMetres": [
+        0.032,
+        0.032
+      ],
+      "rgb": "uchar",
+      "samplesPerDirection": 4,
+      "x0Metres": 1.024,
+      "xyz": "float"
+    },
+    {
+      "archiveSHA256": "e6cf4a33bd80302e27178ddce31765ca6fe15b93e31689757f6f67b3124483ee",
+      "cases": {
+        "ascii": {
+          "inputIdentity": "fb2580b830c51889f2fb48e052d8a09b4921911f6237b6925c891407a17ad379",
+          "inputSHA256": "4a54bf44c88f5688e67cd732f37ab1f4b6633d900d5d19b9e063436323f2ad44"
+        },
+        "binary_big_endian": {
+          "inputIdentity": "59a0f6707b4250f878efe94ddad190e837e7babb375b8e789c393e62e60a072e",
+          "inputSHA256": "3b04f63a0625485867e095624964f94be1353972cc095c768d1ba3ae17722319"
+        },
+        "binary_little_endian": {
+          "inputIdentity": "52c47b8660730b653c953635c7bd6bfe558697f577ea5b3ab4f475dacced978b",
+          "inputSHA256": "e2809f0fed776e83b3639214fef7ff8bbdb0454a0ac022256dffe10ff72a748f"
+        }
+      },
+      "exportedSHA256": "c89dd1625aaec43a9a828e5ebc948817df297f483df232d7a875bcc7cb70ec2a",
+      "firstRGB": [
+        0,
+        127,
+        253
+      ],
+      "indexProperty": "vertex_indices",
+      "kind": "mesh",
+      "meansMetres": [
+        0.032,
+        0.032
+      ],
+      "rgb": "uchar",
+      "samplesPerDirection": 8,
+      "x0Metres": 1.024,
+      "xyz": "float"
+    },
+    {
+      "archiveSHA256": "454ed659572f1d56de691b35dcfc08b1781ed782ca1f2757bd0814fcd12dcc38",
+      "cases": {
+        "ascii": {
+          "inputIdentity": "b860463a4bb184187c396c3f9814bf0428e5b55941cd8d3ce9d513b735d9c7d1",
+          "inputSHA256": "eeee134dde34f7b95abd47c8e88f529003a2a38ea0fcebadd062dfc0d6a8f198"
+        },
+        "binary_big_endian": {
+          "inputIdentity": "88bd0f87ddf64d973dd3884a9ef9389fcac58ef3698c9ff20d9720f0be135681",
+          "inputSHA256": "f1fd7c60d7082e784f8ed88ad7ffc3a1497e3748f19c5cea547b00643d8ee882"
+        },
+        "binary_little_endian": {
+          "inputIdentity": "e64e4075acd26a571b64392612538c1009af5f9e56a3eb848f47f799d96245d2",
+          "inputSHA256": "efac006cc1a9c1723f0ff8e397f580d2a6964c850ccfad91cc88a2de8b95d976"
+        }
+      },
+      "exportedSHA256": "921d21cd8862c2b571015aad33a901baba7c03d9f157799548e0a4b169891f3b",
+      "firstRGB": [
+        0,
+        4660,
+        65281
+      ],
+      "indexProperty": null,
+      "kind": "points",
+      "meansMetres": [
+        0.032,
+        0.032
+      ],
+      "rgb": "ushort",
+      "samplesPerDirection": 4,
+      "x0Metres": 1.024000030517578,
+      "xyz": "double"
+    },
+    {
+      "archiveSHA256": "e9a49e370ea6095bb964d64b625a0ace13099385b8596263e57a051667399441",
+      "cases": {
+        "ascii": {
+          "inputIdentity": "cc2af1bd04e40fe305803d900a139d80e200add080530f145687363664b72b8a",
+          "inputSHA256": "07444f70a399313297bf808b9730b4660fe678a68b89d2755ddcb0bb7adbb426"
+        },
+        "binary_big_endian": {
+          "inputIdentity": "91391c10e737b47b213aa01b5f7d6bbe0262fd6b8585c33f7cf59e30e638106b",
+          "inputSHA256": "d7a3e60209cd55d77757c3ff05bbc1f00bbe7aff5b9002040c418f94438dc0b4"
+        },
+        "binary_little_endian": {
+          "inputIdentity": "41532a20bed3e86afa99d39fa7f970c0500ff31c8a587080a27cc01dd1ab5975",
+          "inputSHA256": "a7fd5e09a02a9023b04e8bba7fb05cf72ba7954817770d790de0fe4ddb57b185"
+        }
+      },
+      "exportedSHA256": "d154e1ab8d57764459982a58e259fcd671e18dd7d175ec6135092d231695c37e",
+      "firstRGB": [
+        0,
+        4660,
+        65281
+      ],
+      "indexProperty": "vertex_index",
+      "kind": "mesh",
+      "meansMetres": [
+        0.032,
+        0.032
+      ],
+      "rgb": "ushort",
+      "samplesPerDirection": 8,
+      "x0Metres": 1.024000030517578,
+      "xyz": "double"
+    }
+  ],
+  "refusals": {
+    "differentFileIdentity": "model_scale_input_identity_mismatch",
+    "equivalentEncoding": "geometry_replay_input_mismatch",
+    "ordinaryQuad": "geometry_triangle_mesh_required",
+    "wrongKind": "geometry_declared_input_kind_mismatch"
+  }
+}
