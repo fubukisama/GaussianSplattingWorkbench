@@ -1,0 +1,584 @@
+[
+  {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "entry": {
+      "rc45": {
+        "quantile_calls": 12,
+        "candidate_hashes": 2,
+        "reference_hashes": 2,
+        "hashes": 5
+      },
+      "new": {
+        "quantile_calls": 2,
+        "candidate_hashes": 2,
+        "reference_hashes": 2,
+        "hashes": 5
+      },
+      "identical_pairs": 6,
+      "npz_sha256": "c81e4e1951c63a15a94642b65e6f24ed50e2cbfd384d08535420ae929d114086"
+    },
+    "sources": {
+      "rc45": "d470bcea6a6a438c4ac22f91fc49dc24f1f6fd47ef9f65d15decec0ddb9a431b",
+      "new": "560705aeec017122a965005a0df363d54d028439b493883ed43b4fa463e7eed8"
+    },
+    "aggregation": [
+      {
+        "case": "default",
+        "count": 17,
+        "probabilities": 6,
+        "rc45": {
+          "quantile_calls": 6,
+          "shares_input": false,
+          "median_traced_peak_bytes": 5116,
+          "median_us": 222.101,
+          "timings_ns": [
+            250647,
+            250818,
+            217309,
+            207624,
+            210039,
+            240053,
+            312979,
+            213934,
+            260472,
+            241895,
+            209457,
+            236307,
+            204350,
+            205191,
+            200394,
+            226893
+          ]
+        },
+        "new": {
+          "quantile_calls": 1,
+          "shares_input": true,
+          "median_traced_peak_bytes": 4852,
+          "median_us": 61.0095,
+          "timings_ns": [
+            71795,
+            66357,
+            62913,
+            59667,
+            63093,
+            60469,
+            78134,
+            64795,
+            70523,
+            59437,
+            61550,
+            56442,
+            57895,
+            55171,
+            56493,
+            54440
+          ]
+        }
+      },
+      {
+        "case": "default",
+        "count": 4096,
+        "probabilities": 6,
+        "rc45": {
+          "quantile_calls": 6,
+          "shares_input": false,
+          "median_traced_peak_bytes": 70088,
+          "median_us": 434.4475,
+          "timings_ns": [
+            477000,
+            391054,
+            480475,
+            533683,
+            364735,
+            540563,
+            367379,
+            411524,
+            403402,
+            457371,
+            461237,
+            466364,
+            509868,
+            368951,
+            370965,
+            339388
+          ]
+        },
+        "new": {
+          "quantile_calls": 1,
+          "shares_input": true,
+          "median_traced_peak_bytes": 37596,
+          "median_us": 187.265,
+          "timings_ns": [
+            278078,
+            179263,
+            191411,
+            164712,
+            178892,
+            187856,
+            205531,
+            283506,
+            164491,
+            406337,
+            176098,
+            204951,
+            221855,
+            150661,
+            186674,
+            134117
+          ]
+        }
+      },
+      {
+        "case": "default",
+        "count": 65536,
+        "probabilities": 6,
+        "rc45": {
+          "quantile_calls": 6,
+          "shares_input": false,
+          "median_traced_peak_bytes": 1053260,
+          "median_us": 3137.7435,
+          "timings_ns": [
+            3121039,
+            3127188,
+            3405366,
+            3112387,
+            3134890,
+            3129802,
+            3072778,
+            3319161,
+            3240615,
+            3438565,
+            3089393,
+            7936251,
+            3152836,
+            3137063,
+            3224121,
+            3138424
+          ]
+        },
+        "new": {
+          "quantile_calls": 1,
+          "shares_input": true,
+          "median_traced_peak_bytes": 529116,
+          "median_us": 1973.075,
+          "timings_ns": [
+            1956962,
+            1938285,
+            2055406,
+            1946356,
+            1995468,
+            1976089,
+            2138177,
+            2231885,
+            1942090,
+            1986224,
+            1956901,
+            1930352,
+            1976781,
+            1930713,
+            1970061,
+            2268279
+          ]
+        }
+      },
+      {
+        "case": "single",
+        "count": 65536,
+        "probabilities": 1,
+        "rc45": {
+          "quantile_calls": 1,
+          "shares_input": false,
+          "median_traced_peak_bytes": 1053080,
+          "median_us": 1117.615,
+          "timings_ns": [
+            1167033,
+            1107725,
+            1127755,
+            1134585,
+            1155997,
+            1166992,
+            1129268,
+            1117750,
+            1099593,
+            1116839,
+            1117480,
+            1108206,
+            1104942,
+            1120574,
+            1101276,
+            1105922
+          ]
+        },
+        "new": {
+          "quantile_calls": 1,
+          "shares_input": true,
+          "median_traced_peak_bytes": 528700,
+          "median_us": 1083.324,
+          "timings_ns": [
+            1101285,
+            1066024,
+            1085292,
+            1075538,
+            1071933,
+            1065643,
+            1068027,
+            1095828,
+            1081356,
+            1091802,
+            1105442,
+            1123939,
+            1101106,
+            1079965,
+            1111531,
+            1079574
+          ]
+        }
+      },
+      {
+        "case": "missing",
+        "count": 65536,
+        "probabilities": 6,
+        "rc45": {
+          "quantile_calls": 6,
+          "shares_input": false,
+          "median_traced_peak_bytes": 922088,
+          "median_us": 3517.3755,
+          "timings_ns": [
+            3706989,
+            3506596,
+            3520525,
+            3514226,
+            3468249,
+            3627082,
+            3572551,
+            3503281,
+            3552563,
+            3956014,
+            3849689,
+            3485625,
+            3489210,
+            3507387,
+            3468981,
+            3523169
+          ]
+        },
+        "new": {
+          "quantile_calls": 1,
+          "shares_input": false,
+          "median_traced_peak_bytes": 922476,
+          "median_us": 1737.1795,
+          "timings_ns": [
+            1733354,
+            1741375,
+            1718962,
+            1688497,
+            1937463,
+            1741005,
+            1732752,
+            1747014,
+            1742607,
+            1995077,
+            1771129,
+            1722257,
+            1702208,
+            1741285,
+            1718642,
+            1717831
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "entry": {
+      "rc45": {
+        "quantile_calls": 12,
+        "candidate_hashes": 2,
+        "reference_hashes": 2,
+        "hashes": 5
+      },
+      "new": {
+        "quantile_calls": 2,
+        "candidate_hashes": 2,
+        "reference_hashes": 2,
+        "hashes": 5
+      },
+      "identical_pairs": 6,
+      "npz_sha256": "c81e4e1951c63a15a94642b65e6f24ed50e2cbfd384d08535420ae929d114086"
+    },
+    "sources": {
+      "rc45": "d470bcea6a6a438c4ac22f91fc49dc24f1f6fd47ef9f65d15decec0ddb9a431b",
+      "new": "560705aeec017122a965005a0df363d54d028439b493883ed43b4fa463e7eed8"
+    },
+    "aggregation": [
+      {
+        "case": "default",
+        "count": 17,
+        "probabilities": 6,
+        "rc45": {
+          "quantile_calls": 6,
+          "shares_input": false,
+          "median_traced_peak_bytes": 4736,
+          "median_us": 207.5195,
+          "timings_ns": [
+            276766,
+            218821,
+            211360,
+            236697,
+            241845,
+            208516,
+            204439,
+            206303,
+            196849,
+            206523,
+            244419,
+            205902,
+            198331,
+            200374,
+            223117,
+            201685
+          ]
+        },
+        "new": {
+          "quantile_calls": 1,
+          "shares_input": true,
+          "median_traced_peak_bytes": 4852,
+          "median_us": 60.9095,
+          "timings_ns": [
+            75030,
+            66347,
+            61390,
+            59608,
+            66678,
+            60429,
+            56663,
+            88570,
+            76693,
+            67038,
+            63122,
+            56453,
+            55662,
+            54370,
+            59938,
+            55371
+          ]
+        }
+      },
+      {
+        "case": "default",
+        "count": 4096,
+        "probabilities": 6,
+        "rc45": {
+          "quantile_calls": 6,
+          "shares_input": false,
+          "median_traced_peak_bytes": 70572,
+          "median_us": 314.4665,
+          "timings_ns": [
+            423792,
+            379366,
+            321652,
+            334991,
+            306060,
+            421008,
+            304197,
+            311888,
+            295173,
+            333829,
+            294902,
+            334872,
+            297917,
+            297287,
+            317045,
+            308272
+          ]
+        },
+        "new": {
+          "quantile_calls": 1,
+          "shares_input": true,
+          "median_traced_peak_bytes": 37596,
+          "median_us": 125.765,
+          "timings_ns": [
+            249997,
+            187865,
+            178703,
+            132734,
+            131593,
+            122380,
+            129150,
+            141718,
+            117212,
+            107538,
+            115349,
+            103432,
+            120798,
+            105595,
+            205632,
+            113666
+          ]
+        }
+      },
+      {
+        "case": "default",
+        "count": 65536,
+        "probabilities": 6,
+        "rc45": {
+          "quantile_calls": 6,
+          "shares_input": false,
+          "median_traced_peak_bytes": 1053128,
+          "median_us": 3191.5025,
+          "timings_ns": [
+            3181428,
+            6688004,
+            7194110,
+            3118776,
+            3103845,
+            3124394,
+            3079298,
+            3154177,
+            3045259,
+            3201577,
+            3333642,
+            4580170,
+            3248457,
+            3851721,
+            3203791,
+            3088351
+          ]
+        },
+        "new": {
+          "quantile_calls": 1,
+          "shares_input": true,
+          "median_traced_peak_bytes": 529116,
+          "median_us": 1968.644,
+          "timings_ns": [
+            1960086,
+            1952626,
+            2053863,
+            2011551,
+            1973476,
+            1956661,
+            1930232,
+            1963812,
+            1973717,
+            2015448,
+            2033474,
+            2024780,
+            1929902,
+            2066152,
+            1945074,
+            1958433
+          ]
+        }
+      },
+      {
+        "case": "single",
+        "count": 65536,
+        "probabilities": 1,
+        "rc45": {
+          "quantile_calls": 1,
+          "shares_input": false,
+          "median_traced_peak_bytes": 1053080,
+          "median_us": 1115.7815,
+          "timings_ns": [
+            1181053,
+            1157528,
+            1120194,
+            1136007,
+            1116848,
+            1126173,
+            1105793,
+            1136989,
+            1109138,
+            1111401,
+            1102547,
+            1114715,
+            1097240,
+            1099242,
+            1123628,
+            1101396
+          ]
+        },
+        "new": {
+          "quantile_calls": 1,
+          "shares_input": true,
+          "median_traced_peak_bytes": 528700,
+          "median_us": 1077.962,
+          "timings_ns": [
+            1085793,
+            1084441,
+            1076660,
+            1060356,
+            1078222,
+            1113554,
+            1062078,
+            1084131,
+            1066195,
+            1093534,
+            1096228,
+            1072003,
+            1111010,
+            1058172,
+            1075708,
+            1077702
+          ]
+        }
+      },
+      {
+        "case": "missing",
+        "count": 65536,
+        "probabilities": 6,
+        "rc45": {
+          "quantile_calls": 6,
+          "shares_input": false,
+          "median_traced_peak_bytes": 922792,
+          "median_us": 3504.632,
+          "timings_ns": [
+            3661733,
+            3486285,
+            3551942,
+            3511903,
+            3486306,
+            3477262,
+            3497361,
+            3555076,
+            3486566,
+            3496029,
+            3438305,
+            3464483,
+            3591510,
+            3531923,
+            3562827,
+            3536849
+          ]
+        },
+        "new": {
+          "quantile_calls": 1,
+          "shares_input": false,
+          "median_traced_peak_bytes": 922476,
+          "median_us": 1724.996,
+          "timings_ns": [
+            1849955,
+            1732883,
+            1739432,
+            1722247,
+            1710740,
+            1701487,
+            1708707,
+            1708988,
+            1712472,
+            1727745,
+            1756177,
+            1705742,
+            1756978,
+            1795885,
+            1708887,
+            1782595
+          ]
+        }
+      }
+    ]
+  }
+]
