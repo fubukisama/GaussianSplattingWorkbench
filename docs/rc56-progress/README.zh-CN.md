@@ -39,3 +39,8 @@
 [固定源码 `a18363cc`](https://github.com/fubukisama/GaussianSplattingWorkbench/tree/a18363cca79b622acf60aa68de133b31bcb828b0) 已纳入 [PLY 定尺度的来源坐标系记录](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/a18363cca79b622acf60aa68de133b31bcb828b0/docs/validation/rc56-obj-info-crs-2026-12-27.zh-CN.md) 和 [工程迁移后实验档案的相机清单路径修复](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/a18363cca79b622acf60aa68de133b31bcb828b0/docs/validation/rc56-camera-history-2026-12-27.zh-CN.md)。仅做 Linux CPU 合成验证，Windows、GUI 和 GPU 待验，未发布或安装。
 
 [旋转后共线网格误报覆盖的修复与验证](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/27b6dcff77cd7936237165427eb03ac9b6ffd884/docs/validation/rc57-evaluation-collinearity-2026-12-27.zh-CN.md) 在独立分支，待集成，未计入 RC57。
+
+## RC58 与 RC59 源码候选
+
+- [RC58 固定源码 `97366559`](https://github.com/fubukisama/GaussianSplattingWorkbench/tree/9736655993399207e55f4294e7f5fadb9e6e2c9b) 纳入第三项修复，[移动托管相机数据集后再次导入](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/9736655993399207e55f4294e7f5fadb9e6e2c9b/docs/validation/rc56-camera-reimport-2026-12-27.zh-CN.md)。RC58 的 4 项导入测试通过，RC59 沿用该结果。
+- [RC59 固定源码 `0f8c5b80`](https://github.com/fubukisama/GaussianSplattingWorkbench/tree/0f8c5b807daed77aba7e344522823227e20bab07) 在 RC58 上合入第四项修复，[旋转后仍拒绝共线源面](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/0f8c5b807daed77aba7e344522823227e20bab07/docs/validation/rc57-evaluation-collinearity-2026-12-27.zh-CN.md)。Linux CPU 几何模块实跑 35/35 通过。与 RC58 对照，12 组合法输入的 JSON、NPZ 逐字节一致。另有 4 组未缩放的极端坐标，两版都在变换后拒绝。未做完整构建、Windows、GUI 或 GPU 验收，未安装或发布。
