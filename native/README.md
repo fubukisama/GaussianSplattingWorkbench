@@ -164,6 +164,23 @@ Python discovery prefers `GAUSSIAN_SPLATTING_CONDA_PREFIX`, then `GS_CONDA_PREFI
 
 The desktop application only auto-discovers a backend beside its executable. Source-tree development can explicitly select another trusted checkout with `GSW_BACKEND_ROOT`; the current working directory is never treated as a backend implicitly.
 
+## Photo backups and test splits
+
+**English**
+
+- Back up originals separately before importing ordinary photos. If a photo has `archiveMode` set to `hardlink` in `source/metadata_manifest.json`, the archive is a hard link to the original. In-place edits affect both. Import creates a separate training copy.
+- For locked cameras, `independentTest=true` in `camera_dataset_info.json` means a test split exists and the file hash check found no duplicates across splits. Changing only JPEG DPI can change the hash while leaving decoded pixels identical. File hashes cannot establish independent capture. Check the capture records. Save the decoded images you used and the train, validation and test assignments. Keep both fixed for comparisons.
+
+**<span lang="zh-CN">简体中文</span>**
+
+- 导入普通照片前，请另存独立的原图备份。若 `source/metadata_manifest.json` 中该照片的 `archiveMode` 为 `hardlink`，归档通过硬链接与原图共享同一文件，原位编辑会同时改变两者。训练用图像另有副本。
+- 锁定相机时，`camera_dataset_info.json` 中的 `independentTest=true` 表示存在测试集，且文件哈希检查未发现跨组重复。仅修改 JPEG 的 DPI 就可能改变哈希，解码后的像素仍完全相同。哈希不同无法证明采集独立，请核对拍摄记录。保存实际使用的解码图像和训练、验证、测试划分，比较时保持两者不变。
+
+**<span lang="ja">日本語</span>**
+
+- 通常の写真を取り込む前に、原本を別にバックアップしてください。`source/metadata_manifest.json` で写真の `archiveMode` が `hardlink` の場合、アーカイブは原本へのハードリンクです。元ファイルを直接書き換えると両方が変わります。学習用の画像は別のコピーです。
+- カメラを固定した場合、`camera_dataset_info.json` の `independentTest=true` は、テスト用の画像があり、ファイルのハッシュ照合で分割間の重複が見つからなかったことを示します。JPEG の DPI だけを変えると、デコード後の画素が同じでもハッシュが変わることがあります。ハッシュの違いだけでは独立した撮影かどうかは分かりません。撮影記録を確認してください。実際に使ったデコード後の画像と学習・検証・テストの割り当てを保存し、比較中は両方とも固定してください。
+
 ## Local Windows build
 
 The build script discovers Qt/CMake/Ninja from `GSW_NATIVE_QT_ROOT`, the active Conda environment, common Miniforge/Miniconda locations, and the repository drive. Visual Studio 2022 C++ Build Tools are discovered automatically. Python 3.10 or newer is required for the worker test and staged-source syntax gates; these checks run for normal builds and `-Package` builds.
