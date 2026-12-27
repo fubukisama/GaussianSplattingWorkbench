@@ -19,6 +19,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-27
 
+- **[RC38 坐标存储提示](docs/validation/rc38-coordinate-storage-2026-12-27.zh-CN.md)** SuGaR 任务中，若几何 PLY 与同源材质预览 PLY 读回的坐标不同，工作进程日志和 `result.json` 会列出差异轴和字段类型。需要原始写出值时，请保留 `texture.obj` 指向的 OBJ。提示不改变格式、单位或坐标，不恢复已丢失的细节。仅用 Linux CPU 合成文件验证，未发布或安装。
 - **[RC37 PLY 切向量修复](docs/validation/rc37-mesh-export-invariance-2026-12-27.zh-CN.md)** 对已有模型定尺度并旋转时，新 PLY 中顶点和面的完整浮点切向量与副切向量随表面一起旋转，方向与法向量保持一致。仅缩放时保留原值，原模型保留。仅用 Linux CPU 合成样本验证，未发布或安装。
 - **[RC36 高斯 PLY 属性修复](docs/validation/rc36-splat-attributes-2026-12-27.zh-CN.md)** 已有 2DGS 或 3DGS 模型定尺度并旋转时，新 PLY 将整数四元数分量写成双精度浮点数，避免截断成全零。记录坐标导出和模型定尺度均以双精度计算对数尺度增量和四元数旋转。原件、不透明度与尺度轴数保留。仅用 Linux CPU 合成样本核验，未发布或安装。
 - **[RC36 累计源码候选](docs/validation/rc36-2026-12-27.zh-CN.md)** 独立几何评价减少大坐标下阈值附近的距离误判。自动导入相机时，文件名以 `transforms_` 开头的 GSW JSON 也会按所选清单读取。旧托管相机文件和几何报告可读，复算距离可能更正。工程格式与训练默认值不变。仅用 Linux CPU 和合成样本验证，未发布或安装。
