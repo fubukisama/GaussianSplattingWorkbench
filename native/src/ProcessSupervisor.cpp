@@ -689,14 +689,14 @@ ProcessSupervisor::ProcessSupervisor(QObject *parent) : QObject(parent) {
           QCoreApplication::translate("Workbench", "Warning: the task could not be attached to the shutdown job; "
              "process-tree cleanup will use the PID fallback.\n"));
     }
-    emit taskStarted(mActiveTask);
+    emit taskStarted(activeTask());
     emit runningChanged(true);
   });
   connect(&mProcess, &QProcess::errorOccurred, this, [this](const QProcess::ProcessError error) {
     if (error == QProcess::FailedToStart) {
       emit outputReady(QCoreApplication::translate("Workbench", "Failed to start process: %1\n").arg(mProcess.errorString()));
-      const QString failedTask = mActiveTask;
-      mActiveTask.clear();
+      const QString failedTask = activeTask();
+      mActiveTask.reset();
       mAcceptsCancelCommand = false;
       terminateAndReleaseProcessJob();
       emit taskFinished(failedTask, -1, false);
@@ -707,9 +707,9 @@ ProcessSupervisor::ProcessSupervisor(QObject *parent) : QObject(parent) {
           [this](const int exitCode, const QProcess::ExitStatus exitStatus) {
             drainOutput();
             processBufferedOutput(true);
-            const QString finishedTask = mActiveTask;
+            const QString finishedTask = activeTask();
             const bool succeeded = exitStatus == QProcess::NormalExit && successfulExit(exitCode);
-            mActiveTask.clear();
+            mActiveTask.reset();
             mAcceptsCancelCommand = false;
             terminateAndReleaseProcessJob();
             emit taskFinished(finishedTask, exitCode, succeeded);
@@ -721,11 +721,20 @@ ProcessSupervisor::~ProcessSupervisor() {
   shutdown();
 }
 
-bool ProcessSupervisor::isRunning() const { return mPersistentTraining || mProcess.state() != QProcess::NotRunning; }
+bool ProcessSupervisor::hasRunningProcess() const {
+  return mPersistentTraining || mProcess.state() != QProcess::NotRunning;
+}
+
+bool ProcessSupervisor::isRunning() const {
+  // Synchronous launch, error and final-output slots can run with QProcess
+  // already idle. Keep even an unnamed attempt reserved until taskFinished.
+  return mActiveTask.has_value() || hasRunningProcess();
+}
+
 bool ProcessSupervisor::isPersistentTraining() const { return mPersistentTraining && !mPersistentBatch; }
 bool ProcessSupervisor::isPersistentBatch() const { return mPersistentTraining && mPersistentBatch; }
 bool ProcessSupervisor::isPersistentTask() const { return mPersistentTraining; }
-QString ProcessSupervisor::activeTask() const { return mActiveTask; }
+QString ProcessSupervisor::activeTask() const { return mActiveTask.value_or(QString{}); }
 bool ProcessSupervisor::wasStopRequested() const { return mStopRequested; }
 
 void ProcessSupervisor::resetAttempt() {
@@ -758,7 +767,12 @@ bool ProcessSupervisor::start(const QString &taskName, const QString &program,
   mProcess.setProcessEnvironment(environment.isEmpty()
                                      ? QProcessEnvironment::systemEnvironment()
                                      : environment);
-  emit taskLaunchRequested(mActiveTask, mProcess.workingDirectory());
+  emit taskLaunchRequested(activeTask(), mProcess.workingDirectory());
+  if (mShutdownStarted) {
+    mActiveTask.reset();
+    mAcceptsCancelCommand = false;
+    return true; // Accepted, then synchronously shut down by the launch observer.
+  }
   mProcess.start(program, arguments,
                  acceptsCancelCommand ? QIODevice::ReadWrite : QIODevice::ReadOnly);
   return true;
@@ -829,13 +843,17 @@ bool ProcessSupervisor::launchPersistent(const QString &taskName,const QString &
   });
   emit taskLaunchRequested(taskName,workingDirectory);
   qint64 pid=0;
-  if(!launcher.startDetached(&pid)) {
+  if(mShutdownStarted || !launcher.startDetached(&pid)) {
     owner.insert(QStringLiteral("closed"),true);
     writePersistentObject(ownerPath,owner);
+    if (mShutdownStarted) {
+      mActiveTask.reset();
+      return true;
+    }
     const QString error=launcher.errorString();
-    mActiveTask.clear();
     emit outputReady(QCoreApplication::translate("Workbench","Persistent training could not be started: %1\n").arg(error));
     QTimer::singleShot(0,this,[this,taskName] {
+      mActiveTask.reset();
       emit taskFinished(taskName,-1,false);
       if (!isRunning()) emit runningChanged(false);
     });
@@ -1045,7 +1063,7 @@ void ProcessSupervisor::pollPersistentTraining() {
 #endif
   if(mPersistentLog.isOpen() && !mPersistentLog.atEnd()) return;
   processBufferedOutput(true);
-  const QString task=mActiveTask;
+  const QString task=activeTask();
   const bool succeeded=successfulExit(exitCode);
   if(mFinalState.isEmpty() && exitCode!=0)
     emit outputReady(QCoreApplication::translate("Workbench","Training worker ended; its final status is unavailable.\n"));
@@ -1060,17 +1078,17 @@ void ProcessSupervisor::detachPersistentTraining() {
   if(mPersistentQueryHandle) CloseHandle(reinterpret_cast<HANDLE>(mPersistentQueryHandle));
 #endif
   mPersistentQueryHandle=0; mPersistentTraining=false; mPersistentBatch=false;mPersistentPlanPath.clear();mPersistentProcessId=0;
-  mPersistentStartToken.clear(); mPersistentLog.close(); mActiveTask.clear(); mOutputBuffer.clear();
+  mPersistentStartToken.clear(); mPersistentLog.close(); mActiveTask.reset(); mOutputBuffer.clear();
 }
 
 bool ProcessSupervisor::requestPause() {
   if (mPersistentTraining) return requestPersistentCommand(QStringLiteral("pause"));
-  return isRunning() && mAcceptsCancelCommand && !mStopRequested &&
+  return hasRunningProcess() && mAcceptsCancelCommand && !mStopRequested &&
          mProcess.write("pause\n") == 6;
 }
 
 void ProcessSupervisor::stop() {
-  if (mShutdownStarted || !isRunning()) {
+  if (mShutdownStarted || !hasRunningProcess()) {
     return;
   }
   if (mPersistentTraining) {
@@ -1142,9 +1160,9 @@ void ProcessSupervisor::shutdown() {
     detachPersistentTraining();
     return;
   }
-  mStopRequested = mStopRequested || isRunning();
+  mStopRequested = mStopRequested || hasRunningProcess();
 
-  if (!isRunning()) {
+  if (!hasRunningProcess()) {
     terminateAndReleaseProcessJob();
     return;
   }
@@ -1175,7 +1193,7 @@ void ProcessSupervisor::shutdown() {
     mProcess.kill();
     mProcess.waitForFinished(2000);
   }
-  mActiveTask.clear();
+  mActiveTask.reset();
   mAcceptsCancelCommand = false;
   mOutputBuffer.clear();
 }

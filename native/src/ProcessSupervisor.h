@@ -103,6 +103,7 @@ signals:
   void runningChanged(bool running);
 
 private:
+  [[nodiscard]] bool hasRunningProcess() const;
   void resetAttempt();
   [[nodiscard]] bool successfulExit(int code) const;
   void prepareProcessJob();
@@ -123,7 +124,7 @@ private:
 
   QProcess mProcess;
   QByteArray mOutputBuffer;
-  QString mActiveTask;
+  std::optional<QString> mActiveTask;
   bool mAcceptsCancelCommand = false;
   bool mStopRequested = false;
   bool mShutdownStarted = false;
