@@ -1,0 +1,668 @@
+{
+  "rc31_parent": "6b83014b10350ba54ec0b7fb6e627d968342ed37",
+  "prior_rc29_matrix_unchanged": "27b112ab7ec9e43e243211d0c4698567be89e3ea",
+  "platform": "Debian 13 x86_64 Qt 6.8.2 XCB Xvfb Mesa llvmpipe 25.0.7, 4 CPU quota, 16 GiB limit",
+  "builds": {
+    "stock": "RC31 -O0",
+    "build": "candidate -O0",
+    "stockO2": "RC31 -O0 except PlyPointCloudLoader and MeshCache -O2",
+    "candidateO2": "candidate -O0 except PlyPointCloudLoader and MeshCache -O2",
+    "diag": "stock with separate QA observation points",
+    "diag-after": "build with same QA observation points"
+  },
+  "application_sha256": {
+    "stock": "fe0ef2a5cb32e089531bfeaeb224997a6f0653149eb8829c031d265d8a3a5ca0",
+    "build": "91a4c690742b8686075ddb5d559c29a332ab755e3fcc9b97e61add4e847e4caf",
+    "stockO2": "db56045427507f752bedbc13d28718490e832113fddb3208b7dee276e68b2dfc",
+    "candidateO2": "5fc1ae20fb062604971a4131a85fb668d604951cf485d148fb94ea431d540285",
+    "diag": "a69db4ee3998f664b56051c223d62e165a79a3c8f1d11e81308f5554aabe9f6a",
+    "diag-after": "47fd13b0e1f408d4c043f50e0078274e2a44c4390ea61505c78dfe2a7e9b815c"
+  },
+  "main_registrations": {
+    "45": "native_resource_budget_mesh_transition",
+    "47": "native_resource_budget_texture_page",
+    "48": "native_resource_budget_minimum_page",
+    "118": "native_resource_budget_hidden_mesh",
+    "126": "native_mesh_default_complete_surface"
+  },
+  "note": "Direct application calls with original smoke assertions. metered and metered-after are separate observations excluded from the matrix totals. Timings in seconds cover the entire process. #126 gate uses internal default_complete_ms.",
+  "observations": {
+    "stock": {
+      "45": {
+        "binary": "stock",
+        "exit": 2,
+        "result": "fail",
+        "seconds": 3.715,
+        "assertion": "RESOURCE_BUDGET_MESH FAIL: connected grid loads under controlled low GPU budget"
+      },
+      "118": {
+        "binary": "stock",
+        "exit": 2,
+        "result": "fail",
+        "seconds": 46.81,
+        "assertion": "RESOURCE_BUDGET_HIDDEN FAIL: revealing a cold mesh reacquires admission or normal paging without exceeding the real shared cap"
+      },
+      "126": {
+        "binary": "stock",
+        "exit": 2,
+        "result": "fail",
+        "seconds": 48.959,
+        "assertion": "Mesh load timing FAIL: default complete display milliseconds 21094 exceeds public performance gate 10000",
+        "default_parsed_ms": 17278,
+        "default_first_visible_ms": 21093,
+        "default_complete_ms": 21094,
+        "default_gate_ms": 10000,
+        "interior_pixels": 286296,
+        "coverage": 1.0,
+        "preview_triangles": 2097152
+      }
+    },
+    "candidate": {
+      "45": {
+        "binary": "build",
+        "exit": 2,
+        "result": "fail",
+        "seconds": 24.829,
+        "assertion": "RESOURCE_BUDGET_MESH FAIL: connected grid loads under controlled low GPU budget",
+        "fixture_cleanup_warning": true,
+        "fixture_cache_summary": {
+          "fullFaceCount": 2097152,
+          "fullTriangleCount": 2097152,
+          "fullVertexCount": 1050625,
+          "renderableTriangleCount": 2097152,
+          "sourceSize": 55630146,
+          "bytes": 114204672,
+          "cache_sha256": "6895806a79621d3e0762a42f53b4a40691ad9517a6fefb45bca38af0e18313cb"
+        }
+      },
+      "118": {
+        "binary": "build",
+        "exit": 2,
+        "result": "fail",
+        "seconds": 43.552,
+        "assertion": "RESOURCE_BUDGET_HIDDEN FAIL: revealing a cold mesh reacquires admission or normal paging without exceeding the real shared cap"
+      },
+      "126": {
+        "binary": "build",
+        "exit": 2,
+        "result": "fail",
+        "seconds": 45.422,
+        "assertion": "Mesh load timing FAIL: default complete display milliseconds 16547 exceeds public performance gate 10000",
+        "default_parsed_ms": 13808,
+        "default_first_visible_ms": 16547,
+        "default_complete_ms": 16547,
+        "default_gate_ms": 10000,
+        "interior_pixels": 286296,
+        "coverage": 1.0,
+        "preview_triangles": 2097152
+      }
+    },
+    "stockO2": {
+      "45": {
+        "binary": "stockO2",
+        "exit": 2,
+        "result": "fail",
+        "seconds": 3.819,
+        "assertion": "RESOURCE_BUDGET_MESH FAIL: connected grid loads under controlled low GPU budget"
+      },
+      "118": {
+        "binary": "stockO2",
+        "exit": 2,
+        "result": "fail",
+        "seconds": 30.328,
+        "assertion": "RESOURCE_BUDGET_HIDDEN FAIL: revealing a cold mesh reacquires admission or normal paging without exceeding the real shared cap"
+      },
+      "126": {
+        "binary": "stockO2",
+        "exit": 0,
+        "result": "pass",
+        "seconds": 21.661,
+        "default_parsed_ms": 4191,
+        "default_first_visible_ms": 6680,
+        "default_complete_ms": 6680,
+        "default_gate_ms": 10000,
+        "interior_pixels": 286296,
+        "coverage": 1.0,
+        "preview_triangles": 2097152
+      }
+    },
+    "candidateO2": {
+      "45": {
+        "binary": "candidateO2",
+        "exit": 0,
+        "result": "pass",
+        "seconds": 14.84
+      },
+      "118": {
+        "binary": "candidateO2",
+        "exit": 0,
+        "result": "pass",
+        "seconds": 62.499
+      },
+      "126": {
+        "binary": "candidateO2",
+        "exit": 0,
+        "result": "pass",
+        "seconds": 21.43,
+        "default_parsed_ms": 3742,
+        "default_first_visible_ms": 6439,
+        "default_complete_ms": 6440,
+        "default_gate_ms": 10000,
+        "interior_pixels": 286296,
+        "coverage": 1.0,
+        "preview_triangles": 2097152
+      }
+    },
+    "support": {
+      "47": {
+        "binary": "candidateO2",
+        "exit": 0,
+        "result": "pass",
+        "seconds": 8.417
+      },
+      "48": {
+        "binary": "candidateO2",
+        "exit": 0,
+        "result": "pass",
+        "seconds": 8.781
+      }
+    },
+    "metered": {
+      "45": {
+        "binary": "diag",
+        "exit": 2,
+        "result": "fail",
+        "seconds": 3.271,
+        "assertion": "RESOURCE_BUDGET_MESH FAIL: connected grid loads under controlled low GPU budget"
+      },
+      "118": {
+        "binary": "diag",
+        "exit": 2,
+        "result": "fail",
+        "seconds": 39.943,
+        "assertion": "RESOURCE_BUDGET_HIDDEN FAIL: revealing a cold mesh reacquires admission or normal paging without exceeding the real shared cap",
+        "reveal_samples_columns": [
+          "ms",
+          "red_pixels",
+          "blue_pixels",
+          "resident_count",
+          "paged_count",
+          "loads",
+          "reserved_ram",
+          "reserved_graphics",
+          "managed_ram",
+          "managed_graphics"
+        ],
+        "reveal_samples": [
+          [
+            375,
+            0,
+            116319,
+            2,
+            0,
+            0,
+            0,
+            0,
+            205921080,
+            42541104
+          ],
+          [
+            1945,
+            0,
+            116319,
+            2,
+            0,
+            0,
+            0,
+            0,
+            205921080,
+            42541104
+          ],
+          [
+            3114,
+            0,
+            116319,
+            2,
+            0,
+            0,
+            0,
+            0,
+            205921080,
+            42541104
+          ],
+          [
+            4272,
+            0,
+            116319,
+            2,
+            0,
+            0,
+            0,
+            0,
+            205921080,
+            42541104
+          ],
+          [
+            5438,
+            0,
+            116319,
+            2,
+            0,
+            0,
+            0,
+            0,
+            205921080,
+            42541104
+          ],
+          [
+            6624,
+            0,
+            116319,
+            2,
+            0,
+            0,
+            0,
+            0,
+            205921080,
+            42541104
+          ],
+          [
+            7844,
+            0,
+            116319,
+            2,
+            0,
+            0,
+            0,
+            0,
+            205921080,
+            42541104
+          ],
+          [
+            9183,
+            0,
+            116319,
+            2,
+            0,
+            0,
+            0,
+            0,
+            205921080,
+            42541104
+          ],
+          [
+            10352,
+            0,
+            116319,
+            2,
+            0,
+            0,
+            0,
+            0,
+            205921080,
+            42541104
+          ],
+          [
+            11517,
+            0,
+            116319,
+            2,
+            0,
+            1,
+            0,
+            0,
+            205921080,
+            42541104
+          ],
+          [
+            12633,
+            0,
+            116319,
+            2,
+            0,
+            0,
+            0,
+            0,
+            205921080,
+            42541104
+          ],
+          [
+            13645,
+            0,
+            116319,
+            2,
+            0,
+            0,
+            0,
+            0,
+            205921080,
+            42541104
+          ],
+          [
+            14762,
+            0,
+            116319,
+            2,
+            0,
+            0,
+            0,
+            0,
+            205921080,
+            42541104
+          ],
+          [
+            15836,
+            0,
+            116319,
+            2,
+            0,
+            0,
+            0,
+            0,
+            205921080,
+            42541104
+          ],
+          [
+            16928,
+            0,
+            116319,
+            2,
+            0,
+            0,
+            0,
+            0,
+            205921080,
+            42541104
+          ],
+          [
+            18161,
+            0,
+            116319,
+            2,
+            0,
+            0,
+            0,
+            0,
+            205921080,
+            42541104
+          ],
+          [
+            19496,
+            0,
+            116319,
+            2,
+            0,
+            0,
+            0,
+            0,
+            205921080,
+            42541104
+          ],
+          [
+            20853,
+            0,
+            116319,
+            2,
+            0,
+            0,
+            0,
+            0,
+            205921080,
+            42541104
+          ]
+        ]
+      }
+    },
+    "metered-after": {
+      "45": {
+        "binary": "diag-after",
+        "exit": 0,
+        "result": "pass",
+        "seconds": 40.88
+      },
+      "118": {
+        "binary": "diag-after",
+        "exit": 2,
+        "result": "fail",
+        "seconds": 44.403,
+        "assertion": "RESOURCE_BUDGET_HIDDEN FAIL: revealing a cold mesh reacquires admission or normal paging without exceeding the real shared cap",
+        "reveal_samples_columns": [
+          "ms",
+          "red_pixels",
+          "blue_pixels",
+          "resident_count",
+          "paged_count",
+          "loads",
+          "reserved_ram",
+          "reserved_graphics",
+          "managed_ram",
+          "managed_graphics"
+        ],
+        "reveal_samples": [
+          [
+            386,
+            0,
+            116319,
+            2,
+            0,
+            0,
+            0,
+            0,
+            163379976,
+            42541104
+          ],
+          [
+            1504,
+            0,
+            116319,
+            2,
+            0,
+            1,
+            345847844,
+            0,
+            42779220,
+            42541104
+          ],
+          [
+            2663,
+            0,
+            116319,
+            2,
+            0,
+            1,
+            345847844,
+            0,
+            42779220,
+            42541104
+          ],
+          [
+            4019,
+            0,
+            116319,
+            2,
+            0,
+            1,
+            345847844,
+            0,
+            42779220,
+            42541104
+          ],
+          [
+            5254,
+            0,
+            116319,
+            2,
+            0,
+            1,
+            345847844,
+            0,
+            42779220,
+            42541104
+          ],
+          [
+            6269,
+            0,
+            116319,
+            2,
+            0,
+            1,
+            345847844,
+            0,
+            42779220,
+            42541104
+          ],
+          [
+            7525,
+            0,
+            116319,
+            2,
+            0,
+            1,
+            345847844,
+            0,
+            42779220,
+            42541104
+          ],
+          [
+            9106,
+            0,
+            116319,
+            2,
+            0,
+            1,
+            345847844,
+            0,
+            42779220,
+            42541104
+          ],
+          [
+            10456,
+            0,
+            116319,
+            2,
+            0,
+            1,
+            345847844,
+            0,
+            42779220,
+            42541104
+          ],
+          [
+            11838,
+            0,
+            116319,
+            2,
+            0,
+            1,
+            345847844,
+            0,
+            42779220,
+            42541104
+          ],
+          [
+            13009,
+            0,
+            116319,
+            2,
+            0,
+            1,
+            345847844,
+            0,
+            42779220,
+            42541104
+          ],
+          [
+            14375,
+            178,
+            116295,
+            1,
+            1,
+            0,
+            26310240,
+            0,
+            42779220,
+            47337840
+          ],
+          [
+            15458,
+            496,
+            116281,
+            1,
+            1,
+            0,
+            23431680,
+            0,
+            45433140,
+            49072800
+          ],
+          [
+            17549,
+            1392,
+            116090,
+            1,
+            1,
+            0,
+            18328320,
+            0,
+            47693860,
+            52977072
+          ],
+          [
+            18610,
+            1842,
+            115841,
+            1,
+            1,
+            0,
+            18163152,
+            0,
+            48283620,
+            54396480
+          ],
+          [
+            20524,
+            2686,
+            115779,
+            1,
+            1,
+            0,
+            18395568,
+            0,
+            46907060,
+            58412064
+          ]
+        ]
+      }
+    }
+  },
+  "candidate_qt_cases_excluding_init_cleanup": {
+    "workspace": {
+      "passed": 9,
+      "failed": 0
+    },
+    "budget": {
+      "passed": 12,
+      "failed": 0
+    }
+  },
+  "new_case_on_stock": "failed on valid retry after releasing pressure",
+  "gui": {
+    "stock_first_attempt": "driver missed Confirm Exit after export and save; incomplete",
+    "complete_private_displays": [
+      "stock",
+      "candidate"
+    ],
+    "ply_sha256": "e8471a698c03914bc5da04ae67360c7c0dd1e802045e31b4a1abcd58e7a8c05b",
+    "paged_binary_sha256": "a4088c64acbba9a18050c3babb86426d98c56e1e2b548af2f7afe10176148ee6",
+    "frame_count": 4,
+    "matched_surface_pixels_each": 23030,
+    "changed_rgb_pixels_within_mask": 0
+  },
+  "not_tested": [
+    "Windows",
+    "hardware GPU",
+    "real user data",
+    "full regression suite",
+    "full optimized build"
+  ]
+}

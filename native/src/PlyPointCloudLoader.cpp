@@ -2548,12 +2548,15 @@ PointCloudData PlyPointCloudLoader::load(const QString &filePath,
         const long double exactPageScratch = static_cast<long double>(
             std::min<qint64>(projectedTriangles, 65'536)) *
             (40 + 3 * (sizeof(MeshVertex) + sizeof(quint32) + 64));
-        // MeshCacheBuilder maps XYZ/RGB and normal sums (36 B/V), retains five
-        // bounded reservoirs and buckets, and stages one exact output page.
-        // Capacity growth is covered separately; no full 60 B/V preview exists.
+        // MeshCacheBuilder maps XYZ/RGB and normal sums (36 B/V) and
+        // retains five reservoirs. Bucket vectors double up to 512 records
+        // per leaf. Allow one extra bucket during reallocation. finish()
+        // releases all buckets before building the first output page.
+        const long double stagePeak = std::max(
+            2 * bucketBytes + 512 * 40, 2 * exactPageScratch);
         ram += static_cast<long double>(vertexElement.count) * 36 +
             262'144LL * 24 + 8LL * 1024 * 1024 +
-            2 * (reservoirBytes + bucketBytes + exactPageScratch) + pagedRecordScratch;
+            2 * reservoirBytes + stagePeak + pagedRecordScratch;
       }
       ram += static_cast<long double>(result.vertices.size()) *
           sizeof(PointCloudVertex) * 2;

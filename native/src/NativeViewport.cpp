@@ -1117,11 +1117,13 @@ void NativeViewport::discardResidentMeshStorage() {
   if (!alreadyCurrent) makeCurrent();
   releaseSceneBuffers();
   if (!alreadyCurrent) doneCurrent();
-  mScene->mPreviewVertices = {};
-  mScene->mSourcePositions = {};
-  mScene->mPendingVertices = {};
-  mScene->mPendingMeshVertices = {};
-  mScene->mPendingMeshIndices = {};
+  // QList's initializer-list assignment can retain the old capacity.
+  // Release staging storage before the paged loader requests its RAM lease.
+  mScene->mPreviewVertices = QVector<PointCloudVertex>{};
+  mScene->mSourcePositions = QVector<PointPosition>{};
+  mScene->mPendingVertices = QVector<PointCloudVertex>{};
+  mScene->mPendingMeshVertices = QVector<MeshVertex>{};
+  mScene->mPendingMeshIndices = QVector<quint32>{};
   mScene->mPendingMeshTexture = {};
   mScene->mRenderedPointCount = 0;
   mScene->mRenderedMeshIndexCount = 0;
@@ -7397,8 +7399,8 @@ void NativeViewport::uploadPendingMesh() {
         "Workbench", "Insufficient memory for the mesh preview and texture.");
   }
 
-  mScene->mPendingMeshVertices = {};
-  mScene->mPendingMeshIndices = {};
+  mScene->mPendingMeshVertices = QVector<MeshVertex>{};
+  mScene->mPendingMeshIndices = QVector<quint32>{};
   mScene->mMeshUploadPending = false;
 }
 
