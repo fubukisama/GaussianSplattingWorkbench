@@ -5,6 +5,7 @@
 #include <QtTest/QTest>
 #include <QtWidgets>
 #include <QOpenGLFunctions>
+#include <QOpenGLFunctions_3_3_Core>
 #include <cmath>
 #include <cstdlib>
 
@@ -136,7 +137,20 @@ int main(int argc, char **argv) {
   require(v.viewTarget() == target, "empty pixel leaves pivot unchanged");
   frame();
   require(v.viewDistance() == eye && v.viewTarget() == initial, "repeat framing");
+  // A caller can request clamped colour reads. Check a non-unit clip W and
+  // require the navigation readback to leave the caller's state intact.
+  v.makeCurrent();
+  QOpenGLFunctions_3_3_Core desktopGl;
+  require(desktopGl.initializeOpenGLFunctions(), "desktop GL for state check");
+  GLint originalClamp = 0;
+  desktopGl.glGetIntegerv(GL_CLAMP_READ_COLOR, &originalClamp);
+  desktopGl.glClampColor(GL_CLAMP_READ_COLOR, GL_TRUE);
   doubleClick(QPoint(635, 279));
+  GLint clamp = 0;
+  desktopGl.glGetIntegerv(GL_CLAMP_READ_COLOR, &clamp);
+  require(clamp == GL_TRUE, "colour read clamp preserved");
+  desktopGl.glClampColor(GL_CLAMP_READ_COLOR, originalClamp);
+  v.doneCurrent();
   require(std::abs(v.viewTarget().y() / scale - distance * 0.15) < distance * 0.01,
           "near strip is independently pickable");
   QJsonObject summary{{"stripYLocal", v.viewTarget().y()}, {"unit", args[1]}, {"rangeMetres", distance}, {"eyeLocal", eye},

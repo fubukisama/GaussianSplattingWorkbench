@@ -97,6 +97,31 @@ float displayedBoundsRadius(const QVector<QVector3D> &corners, const QVector3D &
   return std::max(radius, 1.0e-4F);
 }
 
+// For navigationProjection(), clip W is the positive axial distance. Recover
+// the sampled pixel's ray (including lens shift and skew), not the point centre.
+// Inverting the rounded projection * view near depth 1 loses this precision.
+std::optional<QVector3D> perspectivePickPosition(
+    const QMatrix4x4 &projection, const QMatrix4x4 &view, const QSize &size,
+    double x, double y, double distance) {
+  if (!(distance > 0.0) || !std::isfinite(distance) || projection(3, 2) != -1.0F ||
+      projection(3, 3) != 0.0F || projection(0, 0) == 0.0F || projection(1, 1) == 0.0F)
+    return std::nullopt;
+  const double u = 2.0 * x / size.width() - 1.0;
+  const double v = 2.0 * y / size.height() - 1.0;
+  const double eyeY = distance * (v + projection(1, 2)) / projection(1, 1);
+  const double eyeX = (distance * (u + projection(0, 2)) - projection(0, 1) * eyeY)
+                      / projection(0, 0);
+  // navigationView() is a rigid lookAt. Undo translation before applying R^T.
+  QVector3D result;
+  for (int i = 0; i < 3; ++i) {
+    result[i] = float(view(0, i) * (eyeX - view(0, 3)) +
+                      view(1, i) * (eyeY - view(1, 3)) +
+                      view(2, i) * (-distance - view(2, 3)));
+    if (!std::isfinite(result[i])) return std::nullopt;
+  }
+  return result;
+}
+
 // Observe the winning GL_FLOAT readback only. No extra pick or camera update.
 void logNavigationPick(const QMatrix4x4 &projection, bool orthographic,
                        bool hit, float depth, int pixelDistanceSquared) {
@@ -4475,10 +4500,12 @@ void main() {
 in vec3 position;
 uniform mat4 viewProjection;
 uniform float pointSize;
+out float clipW;
 
 void main() {
   gl_Position = viewProjection * vec4(position, 1.0);
   gl_PointSize = pointSize;
+  clipW = gl_Position.w;
 }
 )GLSL");
   const bool modelPickFragmentCompiled =
@@ -4486,6 +4513,7 @@ void main() {
           QOpenGLShader::Fragment,
           R"GLSL(#version 130
 uniform bool pointPrimitive;
+in float clipW;
 out vec4 fragmentColor;
 
 void main() {
@@ -4493,7 +4521,8 @@ void main() {
       length(gl_PointCoord - vec2(0.5)) * 2.0 > 1.0) {
     discard;
   }
-  fragmentColor = vec4(1.0, 0.0, 0.0, 1.0);
+  // Smooth interpolation also yields the axial distance on triangle interiors.
+  fragmentColor = vec4(1.0, clipW, 0.0, 1.0);
 }
 )GLSL");
   mModelPickProgram->bindAttributeLocation("position", 0);
@@ -9467,10 +9496,31 @@ NativeViewport::modelGeometryHitAt(const QPointF &position, float *hitDepth,
     glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
     QOpenGLFramebufferObjectFormat format;
     format.setAttachment(QOpenGLFramebufferObject::Depth);
-    format.setInternalTextureFormat(GL_RGBA8);
     format.setSamples(0);
-    QOpenGLFramebufferObject framebuffer(mapping->framebufferSize, format);
-    if (framebuffer.isValid() && framebuffer.bind()) {
+    std::optional<QOpenGLFramebufferObject> framebuffer;
+    const auto bindTarget = [&](GLenum colorFormat) {
+      format.setInternalTextureFormat(colorFormat);
+      framebuffer.emplace(mapping->framebufferSize, format);
+      return framebuffer->isValid() &&
+             framebuffer->attachment() != QOpenGLFramebufferObject::NoAttachment &&
+             framebuffer->bind();
+    };
+    // Only perspective navigation needs a second channel. Prepare both
+    // resources before drawing so a failed attempt can use the original pass.
+    const auto sampleCount = static_cast<std::size_t>(mapping->framebufferSize.width()) *
+                             mapping->framebufferSize.height();
+    std::vector<float> maskAndDistance;
+    bool linearDepth = false;
+    if (hitWorldPosition && !mOrthographic) {
+      try {
+        maskAndDistance.resize(2 * sampleCount);
+        linearDepth = bindTarget(GL_RG32F);
+      } catch (const std::bad_alloc &) {
+        // The optional target or its larger readback buffer was unavailable.
+      }
+      if (!linearDepth) std::vector<float>().swap(maskAndDistance);
+    }
+    if (linearDepth || bindTarget(GL_RGBA8)) {
       glViewport(mapping->viewportOrigin.x(), mapping->viewportOrigin.y(),
                  mapping->sourceViewportSize.width(),
                  mapping->sourceViewportSize.height());
@@ -9489,8 +9539,10 @@ NativeViewport::modelGeometryHitAt(const QPointF &position, float *hitDepth,
       desktopGl.glClearDepth(1.0);
       glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
+      const QMatrix4x4 projection = projectionMatrix();
+      const QMatrix4x4 view = viewMatrix();
       const QMatrix4x4 modelViewProjection =
-          viewProjectionMatrix() * modelMatrix() *
+          projection * view * modelMatrix() *
           ((trainingGpuPreviewForScene() && mTrainingGpuPreview.hasFrame()) ? trainingPreviewCoordinateTransform() : QMatrix4x4());
       const float pointSize = std::max(
           3.0F, 3.0F * static_cast<float>(devicePixelRatioF()));
@@ -9576,13 +9628,10 @@ NativeViewport::modelGeometryHitAt(const QPointF &position, float *hitDepth,
       glBindVertexArray(0);
       mModelPickProgram->release();
       if (drewPrimitives) {
-        const qsizetype sampleCount =
-            static_cast<qsizetype>(mapping->framebufferSize.width()) *
-            mapping->framebufferSize.height();
-        std::vector<quint8> samples(static_cast<std::size_t>(sampleCount));
+        std::vector<quint8> samples(sampleCount);
         glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
         glPixelStorei(GL_PACK_ALIGNMENT, 1);
-        // Both vectors below are tightly packed W*H allocations. Inherited
+        // The buffers below contain tightly packed pixel data. Inherited
         // row strides/skips can overwrite them, and byte swapping corrupts
         // the float depth samples used for ordering and surface navigation.
         glPixelStorei(GL_PACK_ROW_LENGTH, 0);
@@ -9591,12 +9640,25 @@ NativeViewport::modelGeometryHitAt(const QPointF &position, float *hitDepth,
         glPixelStorei(GL_PACK_SWAP_BYTES, GL_FALSE);
         glPixelStorei(GL_PACK_LSB_FIRST, GL_FALSE);
         glReadBuffer(GL_COLOR_ATTACHMENT0);
-        glReadPixels(0, 0, mapping->framebufferSize.width(),
-                     mapping->framebufferSize.height(), GL_RED,
-                     GL_UNSIGNED_BYTE, samples.data());
+        if (linearDepth) {
+          // A caller may force colour reads into [0,1], even for a float FBO.
+          GLint clamp = GL_FIXED_ONLY;
+          glGetIntegerv(GL_CLAMP_READ_COLOR, &clamp);
+          if (clamp == GL_TRUE) desktopGl.glClampColor(GL_CLAMP_READ_COLOR, GL_FALSE);
+          glReadPixels(0, 0, mapping->framebufferSize.width(),
+                       mapping->framebufferSize.height(), GL_RG,
+                       GL_FLOAT, maskAndDistance.data());
+          if (clamp == GL_TRUE) desktopGl.glClampColor(GL_CLAMP_READ_COLOR, GL_TRUE);
+          for (std::size_t i = 0; i < samples.size(); ++i)
+            samples[i] = maskAndDistance[2 * i] > 0.0F;
+        } else {
+          glReadPixels(0, 0, mapping->framebufferSize.width(),
+                       mapping->framebufferSize.height(), GL_RED,
+                       GL_UNSIGNED_BYTE, samples.data());
+        }
         result = modelPickBufferHasCoverage(samples);
         if ((hitDepth != nullptr || hitWorldPosition != nullptr) && result.value_or(false)) {
-          std::vector<float> depths(static_cast<std::size_t>(sampleCount), 1.0F);
+          std::vector<float> depths(sampleCount, 1.0F);
           glReadPixels(0, 0, mapping->framebufferSize.width(),
                        mapping->framebufferSize.height(), GL_DEPTH_COMPONENT,
                        GL_FLOAT, depths.data());
@@ -9623,8 +9685,15 @@ NativeViewport::modelGeometryHitAt(const QPointF &position, float *hitDepth,
           if (hitWorldPosition && bestDepth < 1.0F) {
             const float x = static_cast<float>(bestIndex % mapping->framebufferSize.width()) - mapping->viewportOrigin.x() + 0.5F;
             const float y = static_cast<float>(bestIndex / mapping->framebufferSize.width()) - mapping->viewportOrigin.y() + 0.5F;
+            if (linearDepth) {
+              if (const auto pivot = perspectivePickPosition(
+                      projection, view, mapping->sourceViewportSize, x, y, maskAndDistance[2 * bestIndex + 1])) {
+                *hitWorldPosition = *pivot;
+                return result;
+              }
+            }
             bool invertible = false;
-            const auto inverse = viewProjectionMatrix().inverted(&invertible);
+            const auto inverse = (projection * view).inverted(&invertible);
             const QVector4D point = inverse * QVector4D(
                 2.0F * x / mapping->sourceViewportSize.width() - 1.0F,
                 2.0F * y / mapping->sourceViewportSize.height() - 1.0F,

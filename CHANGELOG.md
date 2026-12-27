@@ -22,7 +22,10 @@ separate claims.
 
 ## 2026-12-27
 
+- **[RC30 source candidate](docs/validation/rc30-2026-12-27.zh-CN.md)** Combines RC29 history checks with perspective navigation. If the optional floating-point target or its readback buffer is unavailable, navigation retries with the previous method and its precision limits. Defaults and display quality settings are unchanged. Synthetic Linux software tests only. Moving a viewport with a loaded mesh directly between windows still fails in a separate test. No release or installation.
 - **[RC29 source candidate](docs/validation/rc29-2026-12-27.zh-CN.md)** Selecting a snapshot in a single-file project warns if a working PLY is missing. Put the original back and reselect to check again. If a model was never packaged, the message directs you to a project that contains it. Restore still checks recorded SHA-256 digests. No package format change or installer release. Built from [RC28](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/aba4ad1540495ed7a01639a99a4bb69d1b725729) and [e1a31478](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/e1a31478222f0d39a6a44b535f06f96628ba2188). Tested on Linux with synthetic projects.
+
+- **[Perspective orbit pivot](docs/validation/rc28-nav-unit-2026-12-27.zh-CN.md)** Double-clicking a distant surface in locked inspection now uses the selected fragment’s linear camera depth when available. This reduces unit-dependent shifts for point clouds, meshes, 2DGS and 3DGS. Picking order, coordinates, measurements, display settings and project format are unchanged. Synthetic Linux software rendering checks only. No release or installation.
 
 ## 2026-12-26
 
