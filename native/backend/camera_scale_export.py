@@ -862,6 +862,9 @@ def _mesh_faces(element, vertex_count, rotation, retained):
             _fail("camera_scale_export_invalid_mesh_indices")
     if not retained.all():
         keep = np.array([bool(retained[polygon].all()) for polygon in faces[indices[0]]], dtype=bool)
+        # The recorded mesh must still be readable as a mesh on the next export.
+        if not keep.any():
+            _fail("camera_scale_export_invalid_mesh_indices", "no complete polygon remains after vertex deletion")
         faces = faces[keep].copy()
         remap = np.full(vertex_count, -1, dtype=np.int64)
         remap[retained] = np.arange(int(retained.sum()))

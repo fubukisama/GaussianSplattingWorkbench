@@ -22,6 +22,7 @@ separate claims.
 
 ## 2026-12-27
 
+- **[Recorded PLY mesh crops](docs/validation/rc60-mesh-crop-2026-12-27.zh-CN.md)** If deleting vertices removes every polygon, the coordinate exporter stops before writing any files. Keep at least one complete polygon and retry with the same output name. Existing files are unchanged. Linux CPU CLI checks only. Unreleased and uninstalled.
 - **[Initialization CLI output conflict](docs/validation/rc58-output-recovery-2026-12-27.zh-CN.md)** `create-version` now rejects a report path that resolves to the same location as the new version directory before publishing anything. Correct the report path and retry with the same directory name. Existing versions and training settings are unchanged. Linux CPU CLI checks only. Unreleased and uninstalled.
 - **[Mesh evaluation](docs/validation/rc57-evaluation-collinearity-2026-12-27.zh-CN.md)** Geometry evaluation now rejects collinear source triangles even when rotation produces a tiny apparent area. Existing reports are unchanged.
 - **[Reimporting a managed camera dataset](docs/validation/rc56-camera-reimport-2026-12-27.zh-CN.md)** Blender splits, metric camera JSON and trajectory datasets can reuse the calibration files archived with the managed copy when the original relative files are absent. A conflicting file or digest still stops import. Training and checkpoint checks are unchanged. Linux CPU worker tests only. No release or installation.

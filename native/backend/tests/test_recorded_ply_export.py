@@ -286,6 +286,28 @@ class RecordedPlyExportTests(unittest.TestCase):
         self.assertEqual(caught.exception.code, "camera_scale_export_unsupported_index_relation")
         self.assertFalse(rejected.exists())
 
+    def test_mesh_crop_with_no_surviving_polygon_leaves_the_target_available(self):
+        source, _, _, _, _ = self.mesh_fixture()
+        metadata = source.with_suffix(".camera-scale.json")
+        original = (self.hash(source), self.hash(metadata))
+        # Vertex 0 belongs to every polygon. Four vertices would survive alone.
+        for kind in ("mesh", "auto"):
+            with self.subTest(representation=kind):
+                output = self.root / ("retry-" + kind + ".ply")
+                before = set(self.root.iterdir())
+                with self.assertRaises(camera_scale_export.CameraScaleExportError) as caught:
+                    camera_scale_export.export_recorded_ply(source, output, mode="metric",
+                        representation=kind, deleted_indices=[0], deleted_vertex_count=5)
+                self.assertEqual(caught.exception.code, "camera_scale_export_invalid_mesh_indices")
+                self.assertEqual(set(self.root.iterdir()), before)
+                report = camera_scale_export.export_recorded_ply(source, output, mode="metric",
+                    representation=kind, deleted_indices=[1, 3], deleted_vertex_count=5)
+                self.assertEqual((report["representation"], report["face_count"]), ("mesh", 1))
+                again = camera_scale_export.export_recorded_ply(output, self.root / ("again-" + kind + ".ply"),
+                    mode="preserve", representation="mesh")
+                self.assertEqual(again["face_count"], 1)
+                self.assertEqual((self.hash(source), self.hash(metadata)), original)
+
     def test_textured_mesh_copies_and_binds_assets_and_reexport_remains_usable(self):
         source, _, _, _, contract = self.mesh_fixture()
         texture_root = self.root / "textures"
