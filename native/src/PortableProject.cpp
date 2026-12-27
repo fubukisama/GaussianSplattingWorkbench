@@ -474,7 +474,7 @@ struct Plan {
       for(const auto k:{"datasetPath","configurationPath","outputRoot","resultPath"})
         if(record.value(k).isString())record[k]=mapHistoryPath(record.value(k).toString());
       auto params=record.value("parameters").toObject();
-      for(const auto k:{"projectRoot","datasetPath","datasetRoot","outputRoot","jobStore","modelDirectory"})
+      for(const auto k:{"projectRoot","datasetPath","datasetRoot","outputRoot","jobStore","modelDirectory","cameraDatasetPath"})
         if(params.value(k).isString())params[k]=mapHistoryPath(params.value(k).toString());
       if(record.contains("parameters"))record["parameters"]=params;
       if(record!=old){entry.replacement=QJsonDocument(record).toJson(QJsonDocument::Indented);
