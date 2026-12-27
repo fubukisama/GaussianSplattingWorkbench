@@ -1,0 +1,1169 @@
+{
+  "cases": [
+    {
+      "case": "ties",
+      "completeness": {
+        "coverage_fraction": 0.75,
+        "covered_count": 3,
+        "missing_count": 1,
+        "point_cloud_limitation": "nearest_point_coverage_is_sampling_density_dependent_not_continuous_surface_certification",
+        "reference_sample_count": 4,
+        "threshold": 0.25,
+        "unit": "m"
+      },
+      "counts": {
+        "candidate": {
+          "box_masks": 0,
+          "bvh": 0,
+          "full_masks": 0,
+          "hashes": 5,
+          "queries": [
+            {
+              "count": 4,
+              "new_query_bytes": 0,
+              "same_object": true
+            },
+            {
+              "count": 4,
+              "new_query_bytes": 0,
+              "same_object": true
+            }
+          ],
+          "trees": 2
+        },
+        "rc48": {
+          "box_masks": 0,
+          "bvh": 0,
+          "full_masks": 2,
+          "hashes": 5,
+          "queries": [
+            {
+              "count": 4,
+              "new_query_bytes": 96,
+              "same_object": false
+            },
+            {
+              "count": 4,
+              "new_query_bytes": 96,
+              "same_object": false
+            }
+          ],
+          "trees": 2
+        }
+      },
+      "npz": "e947f5101f7eeb5a7dcc10771796789b0903d8258a046be1cc064b61983e5aac",
+      "pairs": 6,
+      "sources": [
+        "b8a1b72169566c3f6f5a31da2d361cbbe84877f47817050da171849ffdf3c4e4",
+        "e1eb2cfd62ac4a6230e0cd02dcf1db0fee0317d3f614634b84197e67aaa2bfb8"
+      ]
+    },
+    {
+      "case": "roi",
+      "completeness": {
+        "coverage_fraction": 1.0,
+        "covered_count": 2,
+        "missing_count": 0,
+        "point_cloud_limitation": "nearest_point_coverage_is_sampling_density_dependent_not_continuous_surface_certification",
+        "reference_sample_count": 2,
+        "threshold": 0.25,
+        "unit": "m"
+      },
+      "counts": {
+        "candidate": {
+          "box_masks": 2,
+          "bvh": 0,
+          "full_masks": 0,
+          "hashes": 5,
+          "queries": [
+            {
+              "count": 3,
+              "new_query_bytes": 72,
+              "same_object": false
+            },
+            {
+              "count": 2,
+              "new_query_bytes": 48,
+              "same_object": false
+            }
+          ],
+          "trees": 2
+        },
+        "rc48": {
+          "box_masks": 2,
+          "bvh": 0,
+          "full_masks": 0,
+          "hashes": 5,
+          "queries": [
+            {
+              "count": 3,
+              "new_query_bytes": 72,
+              "same_object": false
+            },
+            {
+              "count": 2,
+              "new_query_bytes": 48,
+              "same_object": false
+            }
+          ],
+          "trees": 2
+        }
+      },
+      "npz": "901d61dfbf045b6a65687be1b5f5c024b0af325fb7a128608e7910e65f0de67e",
+      "pairs": 6,
+      "sources": [
+        "b8a1b72169566c3f6f5a31da2d361cbbe84877f47817050da171849ffdf3c4e4",
+        "e1eb2cfd62ac4a6230e0cd02dcf1db0fee0317d3f614634b84197e67aaa2bfb8"
+      ]
+    },
+    {
+      "case": "seeded",
+      "completeness": {
+        "coverage_fraction": 1.0,
+        "covered_count": 17,
+        "missing_count": 0,
+        "point_cloud_limitation": "nearest_point_coverage_is_sampling_density_dependent_not_continuous_surface_certification",
+        "reference_sample_count": 17,
+        "threshold": 0.25,
+        "unit": "m"
+      },
+      "counts": {
+        "candidate": {
+          "box_masks": 0,
+          "bvh": 0,
+          "full_masks": 0,
+          "hashes": 5,
+          "queries": [
+            {
+              "count": 17,
+              "new_query_bytes": 0,
+              "same_object": true
+            },
+            {
+              "count": 17,
+              "new_query_bytes": 0,
+              "same_object": true
+            }
+          ],
+          "trees": 2
+        },
+        "rc48": {
+          "box_masks": 0,
+          "bvh": 0,
+          "full_masks": 2,
+          "hashes": 5,
+          "queries": [
+            {
+              "count": 17,
+              "new_query_bytes": 408,
+              "same_object": false
+            },
+            {
+              "count": 17,
+              "new_query_bytes": 408,
+              "same_object": false
+            }
+          ],
+          "trees": 2
+        }
+      },
+      "npz": "fd60e4b2a83cb3e4c5ad41bed46ba87e0d6536b8ba2877d7867266a57b37678b",
+      "pairs": 6,
+      "sources": [
+        "6276771c2bd27d7aee69bc2cd6beff7ec5cb31b6be5ed437ce10a6ba8b4a0f2e",
+        "79ee101602db00a9189dbc8e5d40805f192647881d4fd74fe2be5e5663ff45a6"
+      ]
+    },
+    {
+      "case": "empty",
+      "completeness": {
+        "coverage_fraction": 0.0,
+        "covered_count": 0,
+        "missing_count": 4,
+        "point_cloud_limitation": "nearest_point_coverage_is_sampling_density_dependent_not_continuous_surface_certification",
+        "reference_sample_count": 4,
+        "threshold": 0.25,
+        "unit": "m"
+      },
+      "counts": {
+        "candidate": {
+          "box_masks": 0,
+          "bvh": 0,
+          "full_masks": 0,
+          "hashes": 5,
+          "queries": [
+            {
+              "count": 0,
+              "new_query_bytes": 0,
+              "same_object": true
+            },
+            {
+              "count": 4,
+              "new_query_bytes": 0,
+              "same_object": true
+            }
+          ],
+          "trees": 0
+        },
+        "rc48": {
+          "box_masks": 0,
+          "bvh": 0,
+          "full_masks": 2,
+          "hashes": 5,
+          "queries": [
+            {
+              "count": 0,
+              "new_query_bytes": 0,
+              "same_object": false
+            },
+            {
+              "count": 4,
+              "new_query_bytes": 96,
+              "same_object": false
+            }
+          ],
+          "trees": 0
+        }
+      },
+      "npz": "c50ffb1150b52baf4f19f35c7e3652044e8146478e19d60ffac47d71430f4a80",
+      "pairs": 6,
+      "sources": [
+        "9fcdbce463367e70b25df83b47eac1adf56c5cc7065ec6d90ea38f55f22bf9ea",
+        "e1eb2cfd62ac4a6230e0cd02dcf1db0fee0317d3f614634b84197e67aaa2bfb8"
+      ]
+    },
+    {
+      "case": "mesh",
+      "completeness": {
+        "coverage_fraction": 0.06060606060606061,
+        "covered_count": 2,
+        "missing_count": 31,
+        "point_cloud_limitation": "nearest_point_coverage_is_sampling_density_dependent_not_continuous_surface_certification",
+        "reference_sample_count": 33,
+        "threshold": 0.25,
+        "unit": "m"
+      },
+      "counts": {
+        "candidate": {
+          "box_masks": 0,
+          "bvh": 0,
+          "full_masks": 0,
+          "hashes": 5,
+          "queries": [
+            {
+              "count": 4,
+              "new_query_bytes": 0,
+              "same_object": true
+            },
+            {
+              "count": 33,
+              "new_query_bytes": 0,
+              "same_object": true
+            }
+          ],
+          "trees": 1
+        },
+        "rc48": {
+          "box_masks": 0,
+          "bvh": 0,
+          "full_masks": 2,
+          "hashes": 5,
+          "queries": [
+            {
+              "count": 4,
+              "new_query_bytes": 96,
+              "same_object": false
+            },
+            {
+              "count": 33,
+              "new_query_bytes": 792,
+              "same_object": false
+            }
+          ],
+          "trees": 1
+        }
+      },
+      "npz": "4e5b44290b9aaee0297b71212ae16e1afab30391002fbdb520aa47bec51907e4",
+      "pairs": 6,
+      "sources": [
+        "a36bd485168bdb6b4faf70f43e48ad211c044749c1d82d3311fdc6e52d99c2f4",
+        "4f42af41c69bf854af7331a68483afb95957217c452b0b6e784ad4d5d9b22d27"
+      ]
+    },
+    {
+      "case": "bvh",
+      "completeness": {
+        "coverage_fraction": 0.06060606060606061,
+        "covered_count": 2,
+        "missing_count": 31,
+        "point_cloud_limitation": "nearest_point_coverage_is_sampling_density_dependent_not_continuous_surface_certification",
+        "reference_sample_count": 33,
+        "threshold": 0.25,
+        "unit": "m"
+      },
+      "counts": {
+        "candidate": {
+          "box_masks": 0,
+          "bvh": 1,
+          "full_masks": 0,
+          "hashes": 5,
+          "queries": [
+            {
+              "count": 4,
+              "new_query_bytes": 0,
+              "same_object": true
+            },
+            {
+              "count": 33,
+              "new_query_bytes": 0,
+              "same_object": true
+            }
+          ],
+          "trees": 1
+        },
+        "rc48": {
+          "box_masks": 0,
+          "bvh": 1,
+          "full_masks": 2,
+          "hashes": 5,
+          "queries": [
+            {
+              "count": 4,
+              "new_query_bytes": 96,
+              "same_object": false
+            },
+            {
+              "count": 33,
+              "new_query_bytes": 792,
+              "same_object": false
+            }
+          ],
+          "trees": 1
+        }
+      },
+      "npz": "4e5b44290b9aaee0297b71212ae16e1afab30391002fbdb520aa47bec51907e4",
+      "pairs": 6,
+      "sources": [
+        "a36bd485168bdb6b4faf70f43e48ad211c044749c1d82d3311fdc6e52d99c2f4",
+        "4f42af41c69bf854af7331a68483afb95957217c452b0b6e784ad4d5d9b22d27"
+      ]
+    },
+    {
+      "case": "diagnostic",
+      "completeness": {
+        "coverage_fraction": 0.0,
+        "covered_count": 0,
+        "missing_count": 4,
+        "point_cloud_limitation": "nearest_point_coverage_is_sampling_density_dependent_not_continuous_surface_certification",
+        "reference_sample_count": 4,
+        "threshold": 0.25,
+        "unit": "m"
+      },
+      "counts": {
+        "candidate": {
+          "box_masks": 2,
+          "bvh": 0,
+          "full_masks": 0,
+          "hashes": 5,
+          "queries": [
+            {
+              "count": 4,
+              "new_query_bytes": 0,
+              "same_object": true
+            },
+            {
+              "count": 4,
+              "new_query_bytes": 0,
+              "same_object": true
+            }
+          ],
+          "trees": 4
+        },
+        "rc48": {
+          "box_masks": 2,
+          "bvh": 0,
+          "full_masks": 2,
+          "hashes": 5,
+          "queries": [
+            {
+              "count": 4,
+              "new_query_bytes": 96,
+              "same_object": false
+            },
+            {
+              "count": 4,
+              "new_query_bytes": 96,
+              "same_object": false
+            }
+          ],
+          "trees": 4
+        }
+      },
+      "npz": "b48bae253806f5c522c45d684d7ba2e3a55ed661356b71b9499de8cc19136f1c",
+      "pairs": 6,
+      "sources": [
+        "ed3ca818bbb92e11acec8c85ca47aa5d8083737daac2ef5937362e358ed56398",
+        "5491432dbd69f5a5b80c842c8f3a5a6ad216ec700c391863869074a752ba9907"
+      ]
+    }
+  ],
+  "cpu_profile": {
+    "blocks": [
+      [
+        {
+          "backend_us": 15372.26,
+          "cpu_us": 15370.738,
+          "searches_cpu_us": 2571.516,
+          "version": "rc48"
+        },
+        {
+          "backend_us": 15352.321,
+          "cpu_us": 15342.816,
+          "searches_cpu_us": 2552.917,
+          "version": "candidate"
+        },
+        {
+          "backend_us": 15733.601,
+          "cpu_us": 15730.762,
+          "searches_cpu_us": 2656.041,
+          "version": "candidate"
+        },
+        {
+          "backend_us": 16006.211,
+          "cpu_us": 16004.287,
+          "searches_cpu_us": 2591.576,
+          "version": "rc48"
+        }
+      ],
+      [
+        {
+          "backend_us": 15972.492,
+          "cpu_us": 15970.397,
+          "searches_cpu_us": 2685.985,
+          "version": "candidate"
+        },
+        {
+          "backend_us": 16129.852,
+          "cpu_us": 16128.262,
+          "searches_cpu_us": 2582.924,
+          "version": "rc48"
+        },
+        {
+          "backend_us": 15308.287,
+          "cpu_us": 15306.712,
+          "searches_cpu_us": 2558.296,
+          "version": "rc48"
+        },
+        {
+          "backend_us": 15452.779,
+          "cpu_us": 15443.936,
+          "searches_cpu_us": 2597.534,
+          "version": "candidate"
+        }
+      ],
+      [
+        {
+          "backend_us": 15396.927,
+          "cpu_us": 15395.554,
+          "searches_cpu_us": 2555.672,
+          "version": "rc48"
+        },
+        {
+          "backend_us": 15497.234,
+          "cpu_us": 15495.282,
+          "searches_cpu_us": 2649.891,
+          "version": "candidate"
+        },
+        {
+          "backend_us": 15851.674,
+          "cpu_us": 15849.859,
+          "searches_cpu_us": 2569.843,
+          "version": "candidate"
+        },
+        {
+          "backend_us": 16417.094,
+          "cpu_us": 16414.406,
+          "searches_cpu_us": 2657.032,
+          "version": "rc48"
+        }
+      ],
+      [
+        {
+          "backend_us": 15798.175,
+          "cpu_us": 15795.698,
+          "searches_cpu_us": 2627.519,
+          "version": "candidate"
+        },
+        {
+          "backend_us": 15585.843,
+          "cpu_us": 15584.075,
+          "searches_cpu_us": 2590.514,
+          "version": "rc48"
+        },
+        {
+          "backend_us": 16187.357,
+          "cpu_us": 16185.537,
+          "searches_cpu_us": 2822.128,
+          "version": "rc48"
+        },
+        {
+          "backend_us": 16781.739,
+          "cpu_us": 16780.309,
+          "searches_cpu_us": 3044.637,
+          "version": "candidate"
+        }
+      ],
+      [
+        {
+          "backend_us": 15788.943,
+          "cpu_us": 15787.326,
+          "searches_cpu_us": 2587.74,
+          "version": "rc48"
+        },
+        {
+          "backend_us": 19653.824,
+          "cpu_us": 19652.501,
+          "searches_cpu_us": 3744.136,
+          "version": "candidate"
+        },
+        {
+          "backend_us": 15480.85,
+          "cpu_us": 15479.059,
+          "searches_cpu_us": 2578.926,
+          "version": "candidate"
+        },
+        {
+          "backend_us": 15616.059,
+          "cpu_us": 15614.329,
+          "searches_cpu_us": 2582.962,
+          "version": "rc48"
+        }
+      ],
+      [
+        {
+          "backend_us": 15822.993,
+          "cpu_us": 15778.914,
+          "searches_cpu_us": 2573.389,
+          "version": "candidate"
+        },
+        {
+          "backend_us": 15592.844,
+          "cpu_us": 15591.335,
+          "searches_cpu_us": 2567.69,
+          "version": "rc48"
+        },
+        {
+          "backend_us": 15519.887,
+          "cpu_us": 15518.787,
+          "searches_cpu_us": 2621.039,
+          "version": "rc48"
+        },
+        {
+          "backend_us": 16242.518,
+          "cpu_us": 16241.369,
+          "searches_cpu_us": 2657.784,
+          "version": "candidate"
+        }
+      ],
+      [
+        {
+          "backend_us": 15340.734,
+          "cpu_us": 15339.291,
+          "searches_cpu_us": 2555.211,
+          "version": "rc48"
+        },
+        {
+          "backend_us": 15488.682,
+          "cpu_us": 15487.39,
+          "searches_cpu_us": 2590.604,
+          "version": "candidate"
+        },
+        {
+          "backend_us": 15509.011,
+          "cpu_us": 15507.18,
+          "searches_cpu_us": 2596.713,
+          "version": "candidate"
+        },
+        {
+          "backend_us": 47337.763,
+          "cpu_us": 46961.603,
+          "searches_cpu_us": 5280.545,
+          "version": "rc48"
+        }
+      ],
+      [
+        {
+          "backend_us": 16653.291,
+          "cpu_us": 16651.137,
+          "searches_cpu_us": 2604.164,
+          "version": "candidate"
+        },
+        {
+          "backend_us": 15669.026,
+          "cpu_us": 15667.428,
+          "searches_cpu_us": 2664.854,
+          "version": "rc48"
+        },
+        {
+          "backend_us": 22170.382,
+          "cpu_us": 22096.432,
+          "searches_cpu_us": 4498.801,
+          "version": "rc48"
+        },
+        {
+          "backend_us": 16895.036,
+          "cpu_us": 16893.447,
+          "searches_cpu_us": 2655.44,
+          "version": "candidate"
+        }
+      ],
+      [
+        {
+          "backend_us": 15458.236,
+          "cpu_us": 15456.204,
+          "searches_cpu_us": 2578.706,
+          "version": "rc48"
+        },
+        {
+          "backend_us": 15981.384,
+          "cpu_us": 15979.821,
+          "searches_cpu_us": 2643.963,
+          "version": "candidate"
+        },
+        {
+          "backend_us": 15529.732,
+          "cpu_us": 15528.121,
+          "searches_cpu_us": 2561.841,
+          "version": "candidate"
+        },
+        {
+          "backend_us": 15542.31,
+          "cpu_us": 15540.61,
+          "searches_cpu_us": 2558.346,
+          "version": "rc48"
+        }
+      ],
+      [
+        {
+          "backend_us": 16842.618,
+          "cpu_us": 16840.739,
+          "searches_cpu_us": 2735.369,
+          "version": "candidate"
+        },
+        {
+          "backend_us": 23458.968,
+          "cpu_us": 23456.776,
+          "searches_cpu_us": 2688.01,
+          "version": "rc48"
+        },
+        {
+          "backend_us": 16281.735,
+          "cpu_us": 16279.716,
+          "searches_cpu_us": 2838.531,
+          "version": "rc48"
+        },
+        {
+          "backend_us": 16676.755,
+          "cpu_us": 16674.913,
+          "searches_cpu_us": 2713.837,
+          "version": "candidate"
+        }
+      ],
+      [
+        {
+          "backend_us": 16096.163,
+          "cpu_us": 16094.442,
+          "searches_cpu_us": 2650.823,
+          "version": "rc48"
+        },
+        {
+          "backend_us": 15678.58,
+          "cpu_us": 15676.932,
+          "searches_cpu_us": 2581.871,
+          "version": "candidate"
+        },
+        {
+          "backend_us": 17067.598,
+          "cpu_us": 17065.643,
+          "searches_cpu_us": 2956.788,
+          "version": "candidate"
+        },
+        {
+          "backend_us": 24128.762,
+          "cpu_us": 24126.65,
+          "searches_cpu_us": 4367.73,
+          "version": "rc48"
+        }
+      ],
+      [
+        {
+          "backend_us": 15429.575,
+          "cpu_us": 15428.294,
+          "searches_cpu_us": 2565.848,
+          "version": "candidate"
+        },
+        {
+          "backend_us": 16255.297,
+          "cpu_us": 16253.898,
+          "searches_cpu_us": 2532.968,
+          "version": "rc48"
+        },
+        {
+          "backend_us": 17278.198,
+          "cpu_us": 16376.792,
+          "searches_cpu_us": 2564.285,
+          "version": "rc48"
+        },
+        {
+          "backend_us": 16291.349,
+          "cpu_us": 16289.701,
+          "searches_cpu_us": 2711.113,
+          "version": "candidate"
+        }
+      ],
+      [
+        {
+          "backend_us": 15799.248,
+          "cpu_us": 15797.521,
+          "searches_cpu_us": 2554.921,
+          "version": "rc48"
+        },
+        {
+          "backend_us": 17358.678,
+          "cpu_us": 17357.316,
+          "searches_cpu_us": 2571.286,
+          "version": "candidate"
+        },
+        {
+          "backend_us": 20236.973,
+          "cpu_us": 20235.266,
+          "searches_cpu_us": 2556.954,
+          "version": "candidate"
+        },
+        {
+          "backend_us": 15180.741,
+          "cpu_us": 15178.643,
+          "searches_cpu_us": 2557.314,
+          "version": "rc48"
+        }
+      ],
+      [
+        {
+          "backend_us": 15130.467,
+          "cpu_us": 15129.089,
+          "searches_cpu_us": 2545.207,
+          "version": "candidate"
+        },
+        {
+          "backend_us": 15207.972,
+          "cpu_us": 15206.505,
+          "searches_cpu_us": 2572.918,
+          "version": "rc48"
+        },
+        {
+          "backend_us": 15791.448,
+          "cpu_us": 15789.89,
+          "searches_cpu_us": 2588.21,
+          "version": "rc48"
+        },
+        {
+          "backend_us": 15248.721,
+          "cpu_us": 15247.024,
+          "searches_cpu_us": 2561.721,
+          "version": "candidate"
+        }
+      ],
+      [
+        {
+          "backend_us": 17899.633,
+          "cpu_us": 17897.637,
+          "searches_cpu_us": 5070.644,
+          "version": "rc48"
+        },
+        {
+          "backend_us": 15225.958,
+          "cpu_us": 15224.08,
+          "searches_cpu_us": 2556.834,
+          "version": "candidate"
+        },
+        {
+          "backend_us": 15271.354,
+          "cpu_us": 15269.878,
+          "searches_cpu_us": 2528.792,
+          "version": "candidate"
+        },
+        {
+          "backend_us": 15409.887,
+          "cpu_us": 15408.414,
+          "searches_cpu_us": 2744.262,
+          "version": "rc48"
+        }
+      ],
+      [
+        {
+          "backend_us": 16104.307,
+          "cpu_us": 16093.831,
+          "searches_cpu_us": 2629.913,
+          "version": "candidate"
+        },
+        {
+          "backend_us": 15558.265,
+          "cpu_us": 15556.894,
+          "searches_cpu_us": 2530.004,
+          "version": "rc48"
+        },
+        {
+          "backend_us": 15472.239,
+          "cpu_us": 15470.736,
+          "searches_cpu_us": 2611.555,
+          "version": "rc48"
+        },
+        {
+          "backend_us": 15947.577,
+          "cpu_us": 15946.052,
+          "searches_cpu_us": 2614.789,
+          "version": "candidate"
+        }
+      ]
+    ],
+    "npz": "00d63f277531a587bba71a14784592bedf5533b780089656b42999961f311813",
+    "summary": {
+      "backend_us": {
+        "candidate": 15943.202,
+        "candidate_lower": 10,
+        "median_paired_delta": -189.41549999999916,
+        "rc48": 15802.834750000002
+      },
+      "cpu_us": {
+        "candidate": 15934.569500000001,
+        "candidate_lower": 10,
+        "median_paired_delta": -191.5664999999999,
+        "rc48": 15801.1465
+      },
+      "searches_cpu_us": {
+        "candidate": 2618.96875,
+        "candidate_lower": 6,
+        "median_paired_delta": 14.612250000000131,
+        "rc48": 2589.85775
+      }
+    }
+  },
+  "definitions": {
+    "backend_us": "Wall microseconds for evaluate_geometry including file I/O, excluding process startup and external comparison. No wrappers in profile and repeat_profile.",
+    "cpu_profile": "One warm-up each then 16 blocks, ABBA or BAAB. Instrumented backend. Process time in microseconds. Summary uses median of block means per version. Paired delta uses median of candidate minus RC48 within blocks.",
+    "interval_us": "Wall microseconds from _roi return to first _distances entry, including timing wrappers.",
+    "new_query_bytes": "Coordinate array bytes of new query objects at first two distance calls, excludes masks. No change to sampling allocation.",
+    "pairs": "Outputs per case with report.json and distances.npz each byte-identical within that case. Two config CLIs, two observed backends and two CLI cross-replays.",
+    "peak_bytes": "tracemalloc peak for that interval only. Separate run, not RSS.",
+    "timing_limit": "Lower allocation in the measured interval. Uninstrumented backend median rose in both rounds. No overall speedup established."
+  },
+  "environment": {
+    "host": "Linux CPU",
+    "plyfile": "1.0.3",
+    "synthetic_only": true,
+    "threads": {
+      "MKL_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1"
+    }
+  },
+  "modules": {
+    "candidate": "cb0c2b9f96b4328600db7133f34da71d5b1ac52699e4ae53f173e0b7267e263a",
+    "rc48": "560705aeec017122a965005a0df363d54d028439b493883ed43b4fa463e7eed8"
+  },
+  "numpy": "2.3.5",
+  "profile": {
+    "candidate": {
+      "backend_us": [
+        16654.087,
+        15883.907,
+        16373.766,
+        15768.228,
+        16017.023,
+        16032.405,
+        33967.733,
+        16987.627,
+        16805.94,
+        19370.563,
+        16938.435,
+        17024.01
+      ],
+      "interval_us": [
+        0.991,
+        0.711,
+        0.881,
+        0.571,
+        0.801,
+        0.851,
+        0.631,
+        0.731,
+        0.741,
+        0.772,
+        0.711,
+        0.922
+      ],
+      "medians": {
+        "backend_us": 16730.0135,
+        "interval_us": 0.7565,
+        "peak_bytes": 92.0
+      },
+      "observed": {
+        "box_masks": 0,
+        "bvh": 0,
+        "full_masks": 0,
+        "hashes": 5,
+        "queries": [
+          {
+            "count": 2048,
+            "new_query_bytes": 0,
+            "same_object": true
+          },
+          {
+            "count": 2048,
+            "new_query_bytes": 0,
+            "same_object": true
+          }
+        ],
+        "trees": 2
+      },
+      "peak_bytes": [
+        92,
+        92,
+        92,
+        92
+      ]
+    },
+    "rc48": {
+      "backend_us": [
+        16679.945,
+        15825.061,
+        16226.69,
+        16232.159,
+        15743.891,
+        16453.253,
+        16638.755,
+        16627.789,
+        17122.916,
+        16375.028,
+        17756.445,
+        16442.617
+      ],
+      "interval_us": [
+        71.024,
+        104.914,
+        74.91,
+        77.714,
+        79.267,
+        76.162,
+        75.211,
+        74.269,
+        70.834,
+        77.043,
+        74.369,
+        78.075
+      ],
+      "medians": {
+        "backend_us": 16447.934999999998,
+        "interval_us": 75.6865,
+        "peak_bytes": 122408.0
+      },
+      "observed": {
+        "box_masks": 0,
+        "bvh": 0,
+        "full_masks": 2,
+        "hashes": 5,
+        "queries": [
+          {
+            "count": 2048,
+            "new_query_bytes": 49152,
+            "same_object": false
+          },
+          {
+            "count": 2048,
+            "new_query_bytes": 49152,
+            "same_object": false
+          }
+        ],
+        "trees": 2
+      },
+      "peak_bytes": [
+        122408,
+        122408,
+        122408,
+        122408
+      ]
+    }
+  },
+  "python": "3.12.16",
+  "rc48_commit": "bec24667a92107fa0fdb691f66d7b4a5e6656959",
+  "rc48_files_sha256": {
+    "native/backend/__init__.py": "5104309d5c956a70f1a55f5601558884db407bdb880327730c9ab6b60c257d95",
+    "native/backend/atomic_file.py": "cc64d8ab0dc3667190cec904d30c045a3055210175ab396a14a9aa05b5c9d2cb",
+    "native/backend/geometry_evaluation.py": "560705aeec017122a965005a0df363d54d028439b493883ed43b4fa463e7eed8",
+    "native/worker/camera_import.py": "8bc40a1d1af0540c0888eacb7784f57701a590a2015ab3be0b3f3ed73c17780f",
+    "native/worker/geometry_evaluation.py": "82e5ba63392d3a083dd9889de838168d77e191f0c94806e67fcc0f1f88fbc40e"
+  },
+  "rc48_tree": "8d27e6a10028137226836d7f3861d12e6229c57f",
+  "repeat_profile": {
+    "candidate": {
+      "backend_us": [
+        17882.435,
+        16689.743,
+        17537.647,
+        17319.998,
+        16729.822,
+        16556.237,
+        15952.781,
+        16425.325,
+        18617.613,
+        16901.795,
+        18347.176,
+        17416.781
+      ],
+      "interval_us": [
+        1.362,
+        2.043,
+        0.911,
+        0.981,
+        1.362,
+        1.312,
+        0.951,
+        0.992,
+        1.743,
+        0.741,
+        1.051,
+        1.162
+      ],
+      "medians": {
+        "backend_us": 17110.8965,
+        "interval_us": 1.1065,
+        "peak_bytes": 92.0
+      },
+      "observed": {
+        "box_masks": 0,
+        "bvh": 0,
+        "full_masks": 0,
+        "hashes": 5,
+        "queries": [
+          {
+            "count": 2048,
+            "new_query_bytes": 0,
+            "same_object": true
+          },
+          {
+            "count": 2048,
+            "new_query_bytes": 0,
+            "same_object": true
+          }
+        ],
+        "trees": 2
+      },
+      "peak_bytes": [
+        92,
+        92,
+        92,
+        92
+      ]
+    },
+    "rc48": {
+      "backend_us": [
+        15939.241,
+        16185.172,
+        16105.566,
+        17531.018,
+        16914.593,
+        16517.791,
+        15999.409,
+        25066.768,
+        18568.912,
+        15410.685,
+        16667.5,
+        17339.878
+      ],
+      "interval_us": [
+        82.131,
+        88.72,
+        127.437,
+        82.571,
+        81.951,
+        83.302,
+        79.627,
+        82.03,
+        90.082,
+        82.661,
+        79.576,
+        90.162
+      ],
+      "medians": {
+        "backend_us": 16592.6455,
+        "interval_us": 82.616,
+        "peak_bytes": 122408.0
+      },
+      "observed": {
+        "box_masks": 0,
+        "bvh": 0,
+        "full_masks": 2,
+        "hashes": 5,
+        "queries": [
+          {
+            "count": 2048,
+            "new_query_bytes": 49152,
+            "same_object": false
+          },
+          {
+            "count": 2048,
+            "new_query_bytes": 49152,
+            "same_object": false
+          }
+        ],
+        "trees": 2
+      },
+      "peak_bytes": [
+        122408,
+        122408,
+        122408,
+        122408
+      ]
+    }
+  },
+  "scipy": "1.17.0",
+  "source_sha256": {
+    "helpers": "3971a28d1ef59718317f89eb1dc4bf2ecb38586760ae41eb59f6c990b37d6313",
+    "probe": "649223f13636a94d930aa01e179beba470431e3ca4eb6eceaf42be7246a1f91c",
+    "test_module": "6abac710f285fcc79b94813e6c06ae7be53a75ce767bc02ea57ce17f58023b24"
+  },
+  "tests": {
+    "candidate_passed": 18,
+    "i18n_entries": 3095,
+    "i18n_messages": 2957,
+    "i18n_tests_passed": 17,
+    "i18n_tests_total": 17,
+    "original_failure": "The unfiltered query was a fresh copy with equal values.",
+    "original_new_tests_passed": 1,
+    "original_new_tests_total": 2,
+    "selected": [
+      "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_queries_without_roi_reuse_samples_and_preserve_ties",
+      "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_explicit_roi_keeps_closed_queries_and_unclipped_nearest_targets",
+      "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_sampling_roles_keep_repeated_rows_and_distinct_denominators",
+      "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_sampling_roles_record_actual_seeds_before_roi",
+      "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_sampling_roles_distinguish_mesh_random_patch_and_fixed_grid",
+      "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_point_pairs_use_the_same_closed_threshold_in_all_units",
+      "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_empty_reconstruction_reports_all_reference_samples_missing_not_zero_error",
+      "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_explicit_roi_retains_missing_reference_region",
+      "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_report_replay_requires_explicit_matching_roles_after_move",
+      "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_report_replay_retains_mesh_search_and_sampling",
+      "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_free_scale_fit_is_diagnostic_and_never_replaces_original_scale_result",
+      "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_depth_geometry_manifest_binds_actual_points_and_declared_frame",
+      "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_report_quantiles_use_one_batch_without_reordering_archived_distances",
+      "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_report_quantiles_keep_missing_counts_order_and_extremes",
+      "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_oblique_patch_threshold_survives_shared_rigid_transform",
+      "native.backend.tests.test_geometry_evaluation.MeshSearchTests.test_exact_interior_edges_vertices_ties_skinny_and_empty",
+      "native.backend.tests.test_geometry_evaluation.MeshSearchTests.test_random_mesh_parity_with_odd_leaf_sizes_and_large_origin",
+      "native.backend.tests.test_geometry_evaluation.MeshSearchTests.test_search_budget_and_cancellation_stop_without_partial_distances"
+    ]
+  },
+  "training_sources": {
+    "digest": "a1c69419e5079caef49676a7848ef6c19f4f5cbeac04fa41cc385c3aa06513da",
+    "unchanged": 18
+  }
+}

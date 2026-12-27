@@ -760,9 +760,12 @@ def evaluate_geometry(request, output_directory, base_directory=None, cancelled=
     a, a_sampling = _sample(candidate, count, seed)
     b, b_sampling = _sample(reference, count, seed ^ 0x6A09E667, sampling.get("reference_grid_shape"))
     roi = _roi(request.get("roi"), evaluation)
-    a_mask, b_mask = _in_roi(a, roi), _in_roi(b, roi)
-    a_outside, b_outside = int((~a_mask).sum()), int((~b_mask).sum())
-    a, b = a[a_mask], b[b_mask]
+    # Without a query box the searches and archive can read the sampled rows directly.
+    a_outside = b_outside = 0
+    if roi is not None:
+        a_mask, b_mask = _in_roi(a, roi), _in_roi(b, roi)
+        a_outside, b_outside = int((~a_mask).sum()), int((~b_mask).sum())
+        a, b = a[a_mask], b[b_mask]
     ab, ab_definition = _distances(a, reference, cancelled, mesh_search)
     ba, ba_definition = _distances(b, candidate, cancelled, mesh_search)
     covered = np.isfinite(ba) & (ba <= threshold)

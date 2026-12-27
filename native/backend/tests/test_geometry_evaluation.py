@@ -699,6 +699,58 @@ class GeometryEvaluationTests(unittest.TestCase):
                 evaluate_geometry(request, root / "unknown-unit")
             self.assertFalse((root / "unknown-unit").exists())
 
+    def test_queries_without_roi_reuse_samples_and_preserve_ties(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            a, b = root / "candidate.ply", root / "reference.ply"
+            write_ply(a, [(x, 0., 0.) for x in (0., 2., 0., 1.)])
+            write_ply(b, [(x, 0., 0.) for x in (-.25, 1., 3., 1.)])
+            request = self._review_request(a, b)
+            request["coverage_threshold"] = .25
+            sampled = []
+            sample = evaluation._sample
+
+            def remember(*args):
+                points, details = sample(*args)
+                sampled.append((points, points.tobytes()))
+                return points, details
+
+            with mock.patch.object(evaluation, "_sample", remember), mock.patch.object(
+                    evaluation, "_distances", wraps=evaluation._distances) as searches:
+                evaluate_geometry(request, root / "full")
+            self.assertEqual(searches.call_count, 2)
+            report = json.loads((root / "full/report.json").read_bytes())
+            self.assertEqual(report["completeness"]["reference_sample_count"], 4)
+            self.assertEqual(report["completeness"]["covered_count"], 3)
+            with np.load(root / "full/distances.npz", allow_pickle=False) as data:
+                # The second candidate is tied between x=1 and x=3. Repeated rows stay separate.
+                np.testing.assert_array_equal(data["candidate_distances"], [.25, 1., .25, 0.])
+                np.testing.assert_array_equal(data["reference_distances"], [.25, 0., 1., 0.])
+                for i, role in enumerate(("candidate", "reference")):
+                    points, original = sampled[i]
+                    self.assertEqual(report["sampling"][role + "_outside_roi"], 0)
+                    self.assertEqual(points.tobytes(), original)
+                    np.testing.assert_array_equal(data[role + "_points"], points)
+                    self.assertIs(searches.call_args_list[i].args[0], points)
+
+    def test_explicit_roi_keeps_closed_queries_and_unclipped_nearest_targets(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            a, b = root / "candidate.ply", root / "reference.ply"
+            write_ply(a, [(x, 0., 0.) for x in (0., 2., 0., 1.)])
+            write_ply(b, [(x, 0., 0.) for x in (-.25, 1., 3., 1.)])
+            request = self._review_request(a, b)
+            request["roi"] = dict(frame="survey", unit="m", min=[0, -1, -1], max=[1, 1, 1])
+            report, data = self._measure_fixture(root, request)
+            self.assertEqual(report["sampling"]["candidate_outside_roi"], 1)
+            self.assertEqual(report["sampling"]["reference_outside_roi"], 2)
+            self.assertEqual(report["completeness"]["reference_sample_count"], 2)
+            np.testing.assert_array_equal(data["candidate_points"][:, 0], [0., 0., 1.])
+            np.testing.assert_array_equal(data["reference_points"][:, 0], [1., 1.])
+            # The nearest target at x=-.25 is outside the query box.
+            np.testing.assert_array_equal(data["candidate_distances"], [.25, .25, 0.])
+            np.testing.assert_array_equal(data["reference_distances"], [0., 0.])
+
     def test_explicit_roi_retains_missing_reference_region(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
