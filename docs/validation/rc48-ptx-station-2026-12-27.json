@@ -1,0 +1,19 @@
+{
+    "layers": 12,
+    "missing_cells": 12,
+    "multi_station_payload_matches": 9,
+    "single_station_vertex_sha256": {
+        "A": "c5e72faa5e5ee33e81f0f3d7966ea817b5d587e34d204098e76576226a8862d8",
+        "B": "9464d61b8c9a924f4ed2af98c1dd3271f83c3d3fb453a390b28e9b4b106ac622",
+        "C": "1c546089dcf424fe2ce0534a87292679222637fe04b67490194bfe614dad2079"
+    },
+    "source_sha256": {
+        "A": "2fe7528f0afe2dd784e64a45148520c4bc8875199999aec73e7b2fa22439b23c",
+        "ABC": "6a17562310073095208e871c3d962d27fc7f66cd8e314038bf5be35d9c1cfbb6",
+        "B": "8771ec15cf678b73ddde6a77999d6480cc1a463da781dc60e2d3241e532e848e",
+        "BCA": "d3fdd804845fd8e73264fb3ac81800bc7ad82f9dd15cec19617e750d5da3f1bd",
+        "C": "7126ee2db74cda2c4eeb32255c365fe1a06ffdc1cb889f8afbebe215bbcbd372",
+        "CAB": "85a1fe40941d52c3ab8b00f2cdc42b773ddbd179eeeac57f2f757187284da7b7"
+    },
+    "valid_points": 36
+}
