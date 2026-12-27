@@ -150,6 +150,35 @@ bool runWorkspaceDropSmokeTest(MainWindow &window) {
     viewport->deleteSelection();
     if (!check(viewport->hasUnsavedSceneEdits(),
                "create an actual unexported crop through public editing operations")) return false;
+
+    const auto replacement = temporary.filePath(QStringLiteral("replacement.ply"));
+    const auto held = replacement + QStringLiteral(".held");
+    if (!check(writeBytes(replacement, points), "prepare an independent replacement")) return false;
+    const auto before = document->sceneCollectionJson();
+    const auto mask = viewport->modelExportOptions().deletedVertices;
+    bool moved = false, reported = false;
+    QTimer driveReplacement;
+    QObject::connect(&driveReplacement, &QTimer::timeout, &window, [&] {
+      auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+      if (!box) return;
+      if (box->objectName() == QStringLiteral("sceneImportChoiceDialog")) {
+        if (auto *button = box->findChild<QPushButton *>(QStringLiteral("replaceSceneButton"))) button->click();
+        else box->reject();
+      } else if (auto *discard = box->button(QMessageBox::Discard)) {
+        moved = QFile::rename(replacement, held);
+        discard->click();
+      } else {
+        reported = box->icon() == QMessageBox::Critical;
+        box->accept();
+      }
+    });
+    driveReplacement.start(10);
+    const bool replaced = window.importSceneFile(replacement);
+    driveReplacement.stop();
+    if (!check(!replaced && moved && reported && readBytes(held) == points &&
+               document->sceneCollectionJson() == before && viewport->hasUnsavedSceneEdits() &&
+               viewport->modelExportOptions().deletedVertices == mask,
+               "a file moved during replacement confirmation cannot erase the current crop")) return false;
   } else {
     std::fprintf(stderr, "Workspace drop SKIP: crop rendering requires the remote real-window lane; offscreen checks object identity and transforms only\n");
     std::fflush(stderr);
@@ -570,8 +599,20 @@ bool runWorkspaceDropSmokeTest(MainWindow &window) {
     check(retained, "a partially failed batch preserves every original object and complete transform");
   }
   check(window.statusBar()->currentMessage().contains(
-        QCoreApplication::translate("Workbench", "已追加 %1 / %2 个模型").arg(1).arg(3)),
+        QCoreApplication::translate("Workbench", "已追加 %1 / %2 个模型文件").arg(1).arg(3)),
         "the actual status bar accurately reports one of three models appended after a middle failure");
+
+  // A complete header with a short final row used to report success and
+  // prevent the user from saving the entire project afterwards.
+  const auto truncated = temporary.filePath(QStringLiteral("interrupted.ply"));
+  const auto partialScene = workspaceState();
+  if (!check(writeBytes(truncated, points.chopped(4)), "prepare a PLY missing the final color")) return false;
+  const auto interrupted = dropUrls(*viewport, {QUrl::fromLocalFile(truncated), QUrl::fromLocalFile(third)});
+  check(interrupted.entered && interrupted.dropped && modelErrors == 2 && unexpectedModelDialogs == 0 &&
+        workspaceState() == partialScene && readBytes(truncated) == points.chopped(4) &&
+        window.statusBar()->currentMessage().contains(
+            QCoreApplication::translate("Workbench", "已追加 %1 / %2 个模型文件").arg(0).arg(2)),
+        "an incomplete first file leaves the prior batch intact and skips the remaining files");
 
   const QString gaussian = temporary.filePath(QStringLiteral("tiny-gaussian.ply"));
   const QString compressed = temporary.filePath(QStringLiteral("tiny-gaussian.spz"));

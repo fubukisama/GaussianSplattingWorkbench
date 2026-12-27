@@ -20,6 +20,10 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-27
+
+- **[Scan import and replacement](docs/validation/rc28-scan-batch-2026-12-27.zh-CN.md)** The RC28 candidate checks PLY record lengths before adding a layer. A missing replacement file leaves unsaved point deletions intact. A multi-file drop stops at the first failure or cancellation, keeps completed files and reports the stopping position by file. Larger ASCII and list-based PLY files may take longer to check. Linux Qt tests used synthetic scans. A timed PTX cancellation test intermittently missed the button on a memory disk. Windows is unverified. No release or installation.
+
 ## 2026-12-26
 
 - **[RC28 source candidate](docs/validation/rc28-2026-12-26.zh-CN.md)** Protects current edits when a model in an older snapshot was never packaged. Adds orbit center guidance and optional depth diagnostics, disabled by default. Navigation and measurement remain unchanged. Linux synthetic checks only. No release or installation.

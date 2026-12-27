@@ -189,6 +189,7 @@ private:
 
   bool confirmDiscardChanges(bool exiting = false);
   bool confirmDiscardSceneEdits(bool exiting = false);
+  bool resolveSceneEdits(bool exiting, bool &discard);
   bool confirmExit();
   bool beginUntitledProject(const QString &displayName,
                             QString *errorMessage = nullptr);

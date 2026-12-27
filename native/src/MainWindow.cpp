@@ -2171,6 +2171,15 @@ bool MainWindow::confirmExit() {
 }
 
 bool MainWindow::confirmDiscardSceneEdits(const bool exiting) {
+  bool discard = false;
+  if (!resolveSceneEdits(exiting, discard)) return false;
+  if (!discard) return true;
+  mViewport->discardSceneEdits();
+  return !mViewport->hasUnsavedSceneEdits();
+}
+
+bool MainWindow::resolveSceneEdits(const bool exiting, bool &discard) {
+  discard = false;
   if (!mViewport->hasUnsavedSceneEdits()) {
     return true;
   }
@@ -2182,8 +2191,8 @@ bool MainWindow::confirmDiscardSceneEdits(const bool exiting) {
         QCoreApplication::translate("Workbench", "其他模型有未保存的删点修改。保存工程以保留所有图层的修改，或放弃所有图层未保存的删点修改。"),
         QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
     if (answer == QMessageBox::Save) return saveProject(false) && !mViewport->hasUnsavedSceneEdits();
-    if (answer == QMessageBox::Discard) mViewport->discardSceneEdits();
-    return answer == QMessageBox::Discard && !mViewport->hasUnsavedSceneEdits();
+    discard = answer == QMessageBox::Discard;
+    return discard;
   }
   const QMessageBox::StandardButton answer = QMessageBox::warning(
       this,
@@ -2197,8 +2206,8 @@ bool MainWindow::confirmDiscardSceneEdits(const bool exiting) {
   if (answer == QMessageBox::Save) {
     return exportCroppedScene();
   }
-  if (answer == QMessageBox::Discard) mViewport->discardSceneEdits();
-  return answer == QMessageBox::Discard;
+  discard = answer == QMessageBox::Discard;
+  return discard;
 }
 
 bool MainWindow::beginUntitledProject(const QString &displayName,
@@ -4052,31 +4061,65 @@ bool MainWindow::importSceneFile(const QString &filePath, const SceneImportMode 
     if (result.cancelled || (glb && cancelled.load())) return false;
     if (!result.success) { showError(QCoreApplication::translate("Workbench", "无法导入场景"), result.error); return false; }
   }
-  // A failed/cancelled decode must not discard edits on the current model.
-  // Ask only once the replacement is ready to be adopted.
-  if (mProcessSupervisor.isRunning()) return false;
-  if (!append && mViewport->hasUnsavedSceneEdits()) {
-    // Check before presenting a destructive choice. The document checks the
-    // file again after the dialog, immediately before replacing the scene.
-    QString inspectionError;
-    if (!WorkspaceDocument::inspectPlyForImport(scenePath, &inspectionError).valid) {
-      showError(QCoreApplication::translate("Workbench", "无法导入场景"), inspectionError);
-      return false;
-    }
+  // Use the same record boundary checks as portable Save before publishing
+  // even one layer or asking to discard the user's current deletion mask.
+  QString error;
+  WorkspaceDocument::PreparedPly source;
+  if (QFileInfo(scenePath).size() < 1024 * 1024) {
+    source = WorkspaceDocument::preparePly(scenePath, &error);
+  } else {
+    // ASCII rows and binary lists can take a full pass. Fixed-width binary
+    // clouds need only header and file-size checks, even for large scans.
+    QScopedValueRollback<bool> busy(mPointImportActive, true);
+    const auto root = mWorkspace.rootPath();
+    QProgressDialog progress(this);
+    progress.setObjectName(QStringLiteral("plyImportCheckProgress"));
+    progress.setWindowModality(Qt::ApplicationModal);
+    AppLanguage::bind(&progress, "labelText", AppLanguage::source("正在检查 PLY 文件中的点和面记录…"));
+    progress.setRange(0, 0);
+    // A busy progress bar has maximum zero. Setting value zero can reset it.
+    QTimer::singleShot(350, &progress, &QProgressDialog::show);
+    std::atomic_bool cancelled{false};
+    connect(&progress, &QProgressDialog::canceled, &progress, [&] { cancelled.store(true); });
+    QEventLoop loop;
+    QFutureWatcher<WorkspaceDocument::PreparedPly> watcher;
+    connect(&watcher, &QFutureWatcher<WorkspaceDocument::PreparedPly>::finished, &loop, &QEventLoop::quit);
+    watcher.setFuture(QtConcurrent::run([scenePath, &error, &cancelled] {
+      struct Cancelled {};
+      try {
+        return WorkspaceDocument::preparePly(scenePath, &error, [&] {
+          if (cancelled.load()) throw Cancelled{};
+        });
+      } catch (const Cancelled &) {
+        return WorkspaceDocument::PreparedPly{};
+      }
+    }));
+    if (!watcher.isFinished()) loop.exec();
+    source = watcher.result();
+    if (cancelled || progress.wasCanceled() || root != mWorkspace.rootPath()) return false;
   }
-  if (!append && !confirmDiscardSceneEdits()) return false;
-  // Crops are transient per-object state, not persisted in project JSON.
+  if (!source.valid()) {
+    showError(QCoreApplication::translate("Workbench", "无法导入场景"), error);
+    return false;
+  }
+  if (mProcessSupervisor.isRunning()) return false;
+  bool discard = false;
+  if (!append && !resolveSceneEdits(false, discard)) return false;
   // Keep an edited object active so the existing export/discard/cancel guard
   // still runs before any later project switch, exit or tree activation.
   const bool keepEditedSceneActive = append && mViewport->hasUnsavedSceneEdits();
-  QString error;
   if (glb) {
     const auto origin = glbImport::record(QFileInfo(filePath).fileName(), originalSha);
     mWorkspace.setProperty(glbImport::Pending, QJsonObject{
         {"path", QDir::cleanPath(QFileInfo(scenePath).absoluteFilePath())}, {"record", origin}});
   }
-  const bool adopted = append ? mWorkspace.addScenePath(scenePath, &error, !keepEditedSceneActive)
-                              : mWorkspace.setScenePath(scenePath, &error);
+  // An external file may have disappeared while the confirmation was open.
+  // Discard only after the document has rechecked the pending replacement.
+  const bool adopted = mWorkspace.adoptPly(source, append, !keepEditedSceneActive, &error, [&] {
+    if (!discard) return true;
+    mViewport->discardSceneEdits();
+    return !mViewport->hasUnsavedSceneEdits();
+  });
   if (glb) mWorkspace.setProperty(glbImport::Pending, {});
   if (!adopted) {
     showError(QCoreApplication::translate("Workbench", "无法导入场景"), error);

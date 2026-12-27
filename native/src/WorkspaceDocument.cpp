@@ -30,7 +30,8 @@ namespace gsw {
 
 enum class PlyCheck { Header, Import, WorkingCopy };
 static PlyMetadata readPlyMetadata(const QString &filePath, QString *errorMessage,
-                                   PlyCheck check, QJsonObject *station = nullptr);
+                                   PlyCheck check, QJsonObject *station = nullptr,
+                                   const std::function<void()> &poll = {});
 
 namespace {
 QString normalizedAbsolutePath(const QString &path) {
@@ -1661,26 +1662,7 @@ static void bindStation(SceneObject &object, const QJsonObject &station) {
 
 bool WorkspaceDocument::addScenePath(const QString &path, QString *errorMessage,
                                      const bool activateNew) {
-  QJsonObject station;
-  const auto metadata = readPlyMetadata(path, errorMessage, PlyCheck::Import, &station);
-  if (!metadata.valid) return false;
-  storeActiveScene();
-  const QString id = QUuid::createUuid().toString(QUuid::WithoutBraces);
-  const QString scenePath = normalizedAbsolutePath(path);
-  mSceneObjects.append({id, scenePath, {}, {}, {1, 1, 1}, metadata.vertexCount});
-  bindStation(mSceneObjects.last(), station);
-  glbImport::bind(*this, id, scenePath);
-  if (activateNew || mActiveSceneId.isEmpty()) {
-    mActiveSceneId = id;
-    mScenePath = scenePath;
-    mSceneTranslation = {};
-    mSceneRotation = {};
-    mSceneScale = {1, 1, 1};
-    mSceneMetadata = metadata;
-  }
-  setModified(true);
-  emit changed();
-  return true;
+  return adoptPly(preparePly(path, errorMessage), true, activateNew, errorMessage);
 }
 
 bool WorkspaceDocument::adoptE57Stations(const QList<E57Layer> &layers,bool append,bool activateNew,QString *error) {
@@ -1895,12 +1877,55 @@ bool WorkspaceDocument::publishGeneratedScene(const QString &path,
 
 bool WorkspaceDocument::setScenePath(const QString &path,
                                      QString *errorMessage) {
-  QJsonObject station;
-  const auto metadata = readPlyMetadata(path, errorMessage, PlyCheck::Import, &station);
-  if (!metadata.valid) {
+  return adoptPly(preparePly(path, errorMessage), false, true, errorMessage);
+}
+
+WorkspaceDocument::PreparedPly WorkspaceDocument::preparePly(
+    const QString &path, QString *error, const std::function<void()> &poll) {
+  PreparedPly source;
+  const QFileInfo info(path);
+  source.path = normalizedAbsolutePath(path);
+  source.canonicalPath = info.canonicalFilePath();
+  source.modified = info.lastModified().toMSecsSinceEpoch();
+  source.metadata = readPlyMetadata(path, error, PlyCheck::Import, &source.station, poll);
+  return source;
+}
+
+bool WorkspaceDocument::adoptPly(const PreparedPly &source, bool append, bool activateNew,
+                                 QString *error, const std::function<bool()> &beforeReplace) {
+  if (!source.valid()) return false;
+  const auto &metadata = source.metadata;
+  const auto &station = source.station;
+  const auto &normalizedPath = source.path;
+  const QFileInfo current(normalizedPath);
+  if (!current.isReadable() || current.size() != metadata.fileSize ||
+      current.canonicalFilePath() != source.canonicalPath ||
+      current.lastModified().toMSecsSinceEpoch() != source.modified) {
+    assignError(error, QCoreApplication::translate("Workbench", "读取期间 PLY 文件发生变化，请重新导入。"));
     return false;
   }
-  const QString normalizedPath = normalizedAbsolutePath(path);
+  if (append) {
+    storeActiveScene();
+    const QString id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    mSceneObjects.append({id, normalizedPath, {}, {}, {1, 1, 1}, metadata.vertexCount});
+    bindStation(mSceneObjects.last(), station);
+    glbImport::bind(*this, id, normalizedPath);
+    if (activateNew || mActiveSceneId.isEmpty()) {
+      mActiveSceneId = id;
+      mScenePath = normalizedPath;
+      mSceneTranslation = {};
+      mSceneRotation = {};
+      mSceneScale = {1, 1, 1};
+      mSceneMetadata = metadata;
+    }
+    setModified(true);
+    emit changed();
+    return true;
+  }
+  if (beforeReplace && !beforeReplace()) {
+    assignError(error, QCoreApplication::translate("Workbench", "请先等待当前任务或导入操作结束，再拖入文件。"));
+    return false;
+  }
   if (mScenePath.isEmpty() || !pathsEqual(mScenePath, normalizedPath)) {
     glbImport::forget(*this, mActiveSceneId);
     for(auto &o:mSceneObjects)if(o.id==mActiveSceneId){
@@ -2260,7 +2285,8 @@ static bool matchesStation(const QJsonObject &s, const PlyMetadata &ply,
 }
 
 static PlyMetadata readPlyMetadata(const QString &filePath, QString *errorMessage,
-                                   const PlyCheck check, QJsonObject *station) {
+                                   const PlyCheck check, QJsonObject *station,
+                                   const std::function<void()> &poll) {
   PlyMetadata metadata;
   if (filePath.isEmpty()) {
     return metadata;
@@ -2300,7 +2326,7 @@ static PlyMetadata readPlyMetadata(const QString &filePath, QString *errorMessag
       continue;
     }
 
-    if (check == PlyCheck::WorkingCopy) payload.observe(line);
+    if (check != PlyCheck::Header) payload.observe(line);
     static const QByteArray stationPrefix = "comment gsw_e57_station ";
     if (station && rawLine.startsWith(stationPrefix)) {
       const auto encoded = rawLine.mid(stationPrefix.size()).trimmed();
@@ -2363,7 +2389,7 @@ static PlyMetadata readPlyMetadata(const QString &filePath, QString *errorMessag
   }
   // Reject a provably incomplete vertex block before addScenePath or
   // setScenePath mutates any object. Divide to avoid count * stride overflow.
-  // The worker still validates the complete payload, including list data.
+  // Keep the specific binary vertex diagnostic before checking other records.
   if (metadata.format != QStringLiteral("ascii") && minimumVertexBytes > 0 &&
       metadata.vertexCount > 0 && !file.isSequential()) {
     const qint64 remaining = file.size() - file.pos();
@@ -2373,8 +2399,9 @@ static PlyMetadata readPlyMetadata(const QString &filePath, QString *errorMessag
       return metadata;
     }
   }
-  if (check == PlyCheck::WorkingCopy && !payload.complete(file)) {
-    assignError(errorMessage, ply::incompleteMessage());
+  if (check != PlyCheck::Header && !payload.complete(file, poll)) {
+    assignError(errorMessage, check == PlyCheck::WorkingCopy ? ply::incompleteMessage() :
+        QCoreApplication::translate("Workbench", "PLY 文件不完整或无法读取。请检查源文件后重试。"));
     return metadata;
   }
   if (station && !annotation.isEmpty() && matchesStation(annotation, metadata, types))
