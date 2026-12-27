@@ -412,6 +412,12 @@ public:
     updateGeometry();
   }
 
+  QSize sizeHint() const override {
+    // QDockWidget reserves the hint even when the bar is fixed. A fallback
+    // font's larger label hint must not leave a gap below the painted title.
+    return QSize(QWidget::sizeHint().width(), minimumHeight());
+  }
+
   QSize minimumSizeHint() const override {
     return QSize(0, minimumHeight());
   }
@@ -2028,7 +2034,12 @@ void MainWindow::createEditHistoryDock() {
   toggle->setObjectName(QStringLiteral("editHistoryAction"));
   setWorkbenchActionIcon(toggle, WorkbenchIconId::Logs, palette());
   AppLanguage::bind(toggle, "toolTip", AppLanguage::source("显示或隐藏编辑历史"));
-  auto *body = new QWidget(mEditHistoryDock);
+  // Wrapped history labels must not force the project tree and task table
+  // out of a short window. Keep the full list and help reachable by scrolling.
+  auto *scroll = new QScrollArea(mEditHistoryDock);
+  scroll->setWidgetResizable(true);
+  scroll->setFrameShape(QFrame::NoFrame);
+  auto *body = new QWidget(scroll);
   auto *layout = new QVBoxLayout(body);
   layout->setContentsMargins(6, 5, 6, 6);
   layout->setSpacing(4);
@@ -2048,7 +2059,8 @@ void MainWindow::createEditHistoryDock() {
       AppLanguage::source("选择一步回到当时的状态。新编辑会清除之后的记录。"));
   help->setWordWrap(true);
   layout->addWidget(help);
-  mEditHistoryDock->setWidget(body);
+  scroll->setWidget(body);
+  mEditHistoryDock->setWidget(scroll);
   addDockWidget(Qt::LeftDockWidgetArea, mEditHistoryDock);
   mEditHistoryDock->hide();
   connect(mEditHistoryList, &QListWidget::currentRowChanged, this, [this](int row) {
@@ -2836,6 +2848,9 @@ void MainWindow::updateDockMetrics() {
   updateDockTitleBarScale(mInspectorDock, mUiScalePercent);
   updateDockTitleBarScale(mTaskDock, mUiScalePercent);
   updateDockTitleBarScale(mEditHistoryDock, mUiScalePercent);
+  if (mEditHistoryDock) {
+    mEditHistoryDock->widget()->setMinimumHeight(mEditHistoryList->fontMetrics().lineSpacing());
+  }
   if (mProjectDock != nullptr) {
     mProjectDock->setMinimumWidth(0);
   }

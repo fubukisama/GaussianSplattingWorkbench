@@ -1,0 +1,97 @@
+{
+  "rc32": "72353a3d205f181fbce1e076b4aca471b2c625a3",
+  "sha256": {
+    "base": "1a6c05a4d6108f579c1ea98090d3a167f10f47fba94a67bd35224f4d9793d60a",
+    "candidate": "82d48c5a3b43ad7d1157669705038fa3b7b107ea498b3ec52481ef768a55070e"
+  },
+  "syntheticCopySHA256": "af3a4d29feb33e4991cbd5d21abbf5c6e9cbb6745e75fdd75af8da2a02de2d0c",
+  "productionFiles": {
+    "AppTheme.cpp": "c0032165a7e62fe98cecb31c6f1b3c28fbec57f9960738c0770d53d0d837bbfb",
+    "MainWindowUi.cpp": "1ca92277ff3553841ea821b0004a36419fa787097826e7eb65a5c63a15c05a55"
+  },
+  "profiles": {
+    "normal": "1920x1080-1",
+    "compact": "1024x720-1",
+    "hidpi": "1920x1080-1.5",
+    "small": "1600x1000-2"
+  },
+  "displayLayoutRC": {
+    "base-ja_JP-normal": 2,
+    "base-zh_CN-normal": 2,
+    "base-en_US-normal": 0,
+    "candidate-ja_JP-normal": 0,
+    "candidate-ja_JP-compact": 0,
+    "candidate-ja_JP-hidpi": 0,
+    "candidate-ja_JP-small": 0,
+    "candidate-zh_CN-normal": 0,
+    "candidate-zh_CN-compact": 0,
+    "candidate-zh_CN-hidpi": 0,
+    "candidate-zh_CN-small": 0,
+    "candidate-en_US-normal": 0,
+    "candidate-en_US-compact": 0,
+    "candidate-en_US-hidpi": 0,
+    "candidate-en_US-small": 0
+  },
+  "appearance": {
+    "base-ja_JP-96-system": {"rc": 0, "widthBothThemes": [296, 335, 491]},
+    "base-ja_JP-100-DejaVu": {"rc": 2, "widthBothThemes": [297, 335, 502]},
+    "base-zh_CN-96-system": {"rc": 0, "widthBothThemes": [295, 335, 490]},
+    "base-en_US-96-system": {"rc": 0, "widthBothThemes": [278, 333, 462]},
+    "candidate-ja_JP-96-system": {"rc": 0, "widthBothThemes": [284, 322, 471]},
+    "candidate-ja_JP-100-DejaVu": {"rc": 0, "widthBothThemes": [284, 321, 471]},
+    "candidate-zh_CN-96-system": {"rc": 0, "widthBothThemes": [284, 321, 472]},
+    "candidate-en_US-96-system": {"rc": 0, "widthBothThemes": [278, 303, 462]}
+  },
+  "history": [
+    {"locale": "ja_JP", "profile": "normal", "base": {"window": [1600, 972], "ui": 150, "title": 32, "minimumH": 38, "taskViewH": [99, 99, 99], "rowH": null, "treeH": null, "projectDockH": 221, "projectMinH": 38}, "after": {"window": [1600, 972], "ui": 150, "title": 32, "minimumH": 32, "taskViewH": [105, 105, 105], "rowH": 38, "treeH": 252, "projectDockH": 284, "projectMinH": 32}, "baseActions": {"steps": 32, "tabText": ["ログ", "学習モニター", "タスク"], "f11_main_dock": [[0, 1], [1, 0]], "home": 1, "snapshots": 2, "pointsEnd": 3704, "activeStable": true}, "actions": {"steps": 37, "tabText": ["ログ", "学習モニター", "タスク"], "f11_main_dock": [[0, 1], [1, 0]], "home": 1, "snapshots": 2, "pointsEnd": 3704, "activeStable": true}, "tips": [{"scale": 100, "size": [322, 104], "exact": true, "inside": true, "overflow": false}, {"scale": 100, "size": [322, 104], "exact": true, "inside": true, "overflow": false}, {"scale": 150, "size": [471, 156], "exact": true, "inside": true, "overflow": false}], "scroll": {"area": [342, 149], "endY": 178, "lastLabelBottom": 143, "startY": 0}},
+    {"locale": "ja_JP", "profile": "compact", "base": {"window": [942, 648], "ui": 150, "title": 32, "minimumH": 38, "taskViewH": [57, 0, 0], "rowH": null, "treeH": null, "projectDockH": 38, "projectMinH": 38}, "after": {"window": [942, 648], "ui": 150, "title": 32, "minimumH": 32, "taskViewH": [63, 63, 63], "rowH": 38, "treeH": 39, "projectDockH": 71, "projectMinH": 32}, "baseActions": {"steps": 32, "tabText": ["ログ", "学習モニター", "タスク"], "f11_main_dock": [[0, 1], [1, 0]], "home": 1, "snapshots": 2, "pointsEnd": 3704, "activeStable": true}, "actions": {"steps": 37, "tabText": ["ログ", "学習モニター", "タスク"], "f11_main_dock": [[0, 1], [1, 0]], "home": 1, "snapshots": 2, "pointsEnd": 3704, "activeStable": true}, "tips": [{"scale": 90, "size": [284, 98], "exact": true, "inside": true, "overflow": false}, {"scale": 100, "size": [322, 104], "exact": true, "inside": true, "overflow": false}, {"scale": 150, "size": [390, 214], "exact": true, "inside": true, "overflow": true}], "scroll": {"area": [245, 80], "endY": 276, "lastLabelBottom": 74, "startY": 0}},
+    {"locale": "ja_JP", "profile": "hidpi", "base": {"window": [1177, 648], "ui": 150, "title": 32, "minimumH": 38, "taskViewH": [57, 0, 0], "rowH": null, "treeH": null, "projectDockH": 38, "projectMinH": 38}, "after": {"window": [1177, 648], "ui": 150, "title": 32, "minimumH": 32, "taskViewH": [63, 63, 63], "rowH": 38, "treeH": 39, "projectDockH": 71, "projectMinH": 32}, "baseActions": {"steps": 32, "tabText": ["ログ", "学習モニター", "タスク"], "f11_main_dock": [[0, 1], [1, 0]], "home": 1, "snapshots": 2, "pointsEnd": 3704, "activeStable": true}, "actions": {"steps": 37, "tabText": ["ログ", "学習モニター", "タスク"], "f11_main_dock": [[0, 1], [1, 0]], "home": 1, "snapshots": 2, "pointsEnd": 3704, "activeStable": true}, "tips": [{"scale": 90, "size": [284, 98], "exact": true, "inside": true, "overflow": false}, {"scale": 100, "size": [322, 104], "exact": true, "inside": true, "overflow": false}, {"scale": 150, "size": [471, 156], "exact": true, "inside": true, "overflow": false}], "scroll": {"area": [309, 80], "endY": 247, "lastLabelBottom": 74, "startY": 0}},
+    {"locale": "zh_CN", "profile": "normal", "base": {"window": [1600, 972], "ui": 150, "title": 32, "minimumH": 38, "taskViewH": [99, 99, 99], "rowH": null, "treeH": null, "projectDockH": 215, "projectMinH": 38}, "after": {"window": [1600, 972], "ui": 150, "title": 32, "minimumH": 32, "taskViewH": [105, 105, 105], "rowH": 38, "treeH": 249, "projectDockH": 281, "projectMinH": 32}, "baseActions": {"steps": 32, "tabText": ["日志", "训练监视", "任务"], "f11_main_dock": [[0, 1], [1, 0]], "home": 1, "snapshots": 2, "pointsEnd": 3704, "activeStable": true}, "actions": {"steps": 37, "tabText": ["日志", "训练监视", "任务"], "f11_main_dock": [[0, 1], [1, 0]], "home": 1, "snapshots": 2, "pointsEnd": 3704, "activeStable": true}, "tips": [{"scale": 100, "size": [321, 93], "exact": true, "inside": true, "overflow": false}, {"scale": 100, "size": [321, 93], "exact": true, "inside": true, "overflow": false}, {"scale": 150, "size": [472, 139], "exact": true, "inside": true, "overflow": false}], "scroll": {"area": [342, 152], "endY": 158, "lastLabelBottom": 146, "startY": 0}},
+    {"locale": "zh_CN", "profile": "compact", "base": {"window": [942, 648], "ui": 150, "title": 32, "minimumH": 38, "taskViewH": [57, 0, 0], "rowH": null, "treeH": null, "projectDockH": 38, "projectMinH": 38}, "after": {"window": [942, 648], "ui": 150, "title": 32, "minimumH": 32, "taskViewH": [63, 63, 63], "rowH": 38, "treeH": 38, "projectDockH": 70, "projectMinH": 32}, "baseActions": {"steps": 32, "tabText": ["日志", "训练监视", "任务"], "f11_main_dock": [[0, 1], [1, 0]], "home": 1, "snapshots": 2, "pointsEnd": 3704, "activeStable": true}, "actions": {"steps": 37, "tabText": ["日志", "训练监视", "任务"], "f11_main_dock": [[0, 1], [1, 0]], "home": 1, "snapshots": 2, "pointsEnd": 3704, "activeStable": true}, "tips": [{"scale": 90, "size": [284, 86], "exact": true, "inside": true, "overflow": false}, {"scale": 100, "size": [321, 93], "exact": true, "inside": true, "overflow": false}, {"scale": 150, "size": [392, 139], "exact": true, "inside": true, "overflow": true}], "scroll": {"area": [245, 81], "endY": 229, "lastLabelBottom": 75, "startY": 0}},
+    {"locale": "zh_CN", "profile": "hidpi", "base": {"window": [1177, 648], "ui": 150, "title": 32, "minimumH": 38, "taskViewH": [57, 0, 0], "rowH": null, "treeH": null, "projectDockH": 38, "projectMinH": 38}, "after": {"window": [1177, 648], "ui": 150, "title": 32, "minimumH": 32, "taskViewH": [63, 63, 63], "rowH": 38, "treeH": 38, "projectDockH": 70, "projectMinH": 32}, "baseActions": {"steps": 32, "tabText": ["日志", "训练监视", "任务"], "f11_main_dock": [[0, 1], [1, 0]], "home": 1, "snapshots": 2, "pointsEnd": 3704, "activeStable": true}, "actions": {"steps": 37, "tabText": ["日志", "训练监视", "任务"], "f11_main_dock": [[0, 1], [1, 0]], "home": 1, "snapshots": 2, "pointsEnd": 3704, "activeStable": true}, "tips": [{"scale": 90, "size": [284, 86], "exact": true, "inside": true, "overflow": false}, {"scale": 100, "size": [321, 93], "exact": true, "inside": true, "overflow": false}, {"scale": 150, "size": [472, 139], "exact": true, "inside": true, "overflow": false}], "scroll": {"area": [309, 81], "endY": 229, "lastLabelBottom": 75, "startY": 0}},
+    {"locale": "en_US", "profile": "normal", "base": {"window": [1600, 972], "ui": 150, "title": 32, "minimumH": 32, "taskViewH": [105, 105, 105], "rowH": null, "treeH": null, "projectDockH": 247, "projectMinH": 32}, "after": {"window": [1600, 972], "ui": 150, "title": 32, "minimumH": 32, "taskViewH": [105, 105, 105], "rowH": 38, "treeH": 264, "projectDockH": 296, "projectMinH": 32}, "baseActions": {"steps": 32, "tabText": ["Log", "Training Monitor", "Task"], "f11_main_dock": [[0, 1], [1, 0]], "home": 1, "snapshots": 2, "pointsEnd": 3704, "activeStable": true}, "actions": {"steps": 37, "tabText": ["Log", "Training Monitor", "Task"], "f11_main_dock": [[0, 1], [1, 0]], "home": 1, "snapshots": 2, "pointsEnd": 3704, "activeStable": true}, "tips": [{"scale": 100, "size": [303, 92], "exact": true, "inside": true, "overflow": false}, {"scale": 100, "size": [303, 92], "exact": true, "inside": true, "overflow": false}, {"scale": 150, "size": [462, 136], "exact": true, "inside": true, "overflow": false}], "scroll": {"area": [342, 147], "endY": 136, "lastLabelBottom": 141, "startY": 0}},
+    {"locale": "en_US", "profile": "compact", "base": {"window": [942, 648], "ui": 150, "title": 32, "minimumH": 32, "taskViewH": [63, 6, 6], "rowH": null, "treeH": null, "projectDockH": 32, "projectMinH": 32}, "after": {"window": [942, 648], "ui": 150, "title": 32, "minimumH": 32, "taskViewH": [63, 63, 63], "rowH": 38, "treeH": 47, "projectDockH": 79, "projectMinH": 32}, "baseActions": {"steps": 32, "tabText": ["Log", "Training Monitor", "Task"], "f11_main_dock": [[0, 1], [1, 0]], "home": 1, "snapshots": 2, "pointsEnd": 3704, "activeStable": true}, "actions": {"steps": 37, "tabText": ["Log", "Training Monitor", "Task"], "f11_main_dock": [[0, 1], [1, 0]], "home": 1, "snapshots": 2, "pointsEnd": 3704, "activeStable": true}, "tips": [{"scale": 90, "size": [278, 86], "exact": true, "inside": true, "overflow": false}, {"scale": 100, "size": [303, 92], "exact": true, "inside": true, "overflow": false}, {"scale": 150, "size": [386, 160], "exact": true, "inside": true, "overflow": true}], "scroll": {"area": [245, 82], "endY": 225, "lastLabelBottom": 76, "startY": 0}},
+    {"locale": "en_US", "profile": "hidpi", "base": {"window": [1177, 648], "ui": 150, "title": 32, "minimumH": 32, "taskViewH": [63, 6, 6], "rowH": null, "treeH": null, "projectDockH": 32, "projectMinH": 32}, "after": {"window": [1177, 648], "ui": 150, "title": 32, "minimumH": 32, "taskViewH": [63, 63, 63], "rowH": 38, "treeH": 47, "projectDockH": 79, "projectMinH": 32}, "baseActions": {"steps": 32, "tabText": ["Log", "Training Monitor", "Task"], "f11_main_dock": [[0, 1], [1, 0]], "home": 1, "snapshots": 2, "pointsEnd": 3704, "activeStable": true}, "actions": {"steps": 37, "tabText": ["Log", "Training Monitor", "Task"], "f11_main_dock": [[0, 1], [1, 0]], "home": 1, "snapshots": 2, "pointsEnd": 3704, "activeStable": true}, "tips": [{"scale": 90, "size": [278, 86], "exact": true, "inside": true, "overflow": false}, {"scale": 100, "size": [303, 92], "exact": true, "inside": true, "overflow": false}, {"scale": 150, "size": [462, 136], "exact": true, "inside": true, "overflow": false}], "scroll": {"area": [309, 82], "endY": 201, "lastLabelBottom": 76, "startY": 0}}
+  ],
+  "edit": {
+    "ja_JP": {"steps": 19, "row_deltaY_scrollKeys": [[0, 0, 0], [1, 2, 1]], "layout": {"window": [942, 648], "ui": 150, "title": 32, "minimumH": 32, "taskViewH": [63, 63, 63], "rowH": 38, "treeH": 39, "projectDockH": 71, "projectMinH": 32}, "scroll": {"area": [245, 80], "endY": 276, "lastLabelBottom": 74, "startY": 0}},
+    "zh_CN": {"steps": 19, "row_deltaY_scrollKeys": [[0, 0, 0], [1, 2, 1]], "layout": {"window": [942, 648], "ui": 150, "title": 32, "minimumH": 32, "taskViewH": [63, 63, 63], "rowH": 38, "treeH": 38, "projectDockH": 70, "projectMinH": 32}, "scroll": {"area": [245, 81], "endY": 229, "lastLabelBottom": 75, "startY": 0}},
+    "en_US": {"steps": 19, "row_deltaY_scrollKeys": [[0, 0, 0], [1, 2, 0]], "layout": {"window": [942, 648], "ui": 150, "title": 32, "minimumH": 32, "taskViewH": [63, 63, 63], "rowH": 38, "treeH": 47, "projectDockH": 79, "projectMinH": 32}, "scroll": {"area": [245, 82], "endY": 225, "lastLabelBottom": 76, "startY": 0}}
+  },
+  "smallAuto": {
+    "ja_JP": {"steps": 13, "layout": {"window": [782, 482], "ui": 90, "title": 19, "minimumH": 19, "taskViewH": [59, 59, 59], "rowH": 23, "treeH": 42, "projectDockH": 61, "projectMinH": 19}, "scroll": {"area": [205, 84], "endY": 199, "lastLabelBottom": 78, "startY": 0}},
+    "zh_CN": {"steps": 13, "layout": {"window": [782, 482], "ui": 90, "title": 19, "minimumH": 19, "taskViewH": [59, 59, 59], "rowH": 23, "treeH": 42, "projectDockH": 61, "projectMinH": 19}, "scroll": {"area": [205, 84], "endY": 187, "lastLabelBottom": 78, "startY": 0}},
+    "en_US": {"steps": 13, "layout": {"window": [782, 482], "ui": 90, "title": 19, "minimumH": 19, "taskViewH": [59, 59, 59], "rowH": 23, "treeH": 46, "projectDockH": 65, "projectMinH": 19}, "scroll": {"area": [205, 84], "endY": 172, "lastLabelBottom": 78, "startY": 0}}
+  },
+  "smallHints": {
+    "ja_JP": {"base": [{"scale": 90, "size": [296, 98], "exact": true, "inside": true, "overflow": false}, {"scale": 100, "size": [295, 104], "exact": true, "inside": true, "overflow": false}, {"scale": 150, "size": [312, 209], "exact": false, "inside": true, "overflow": true}], "after": [{"scale": 90, "size": [284, 98], "exact": true, "inside": true, "overflow": false}, {"scale": 100, "size": [295, 104], "exact": true, "inside": true, "overflow": false}, {"scale": 150, "size": [451, 156], "exact": true, "inside": true, "overflow": true}], "baseLargeText": "編集ツールのロック切替 \n(Ctrl+Shift+L)：ギズモを非\n表示にし、トランスフォー\nム・選択・削除ツールを無効\n…\nきます。", "afterLargeText": "編集ツールのロック切替 (Ctrl+Shift+L)：ギ\nズモを非表示にし、トランスフォーム・選\n択・削除ツールを無効にします。視点の回\n転・パン・ズームは引き続き使用できます。"},
+    "zh_CN": {"base": [{"scale": 90, "size": [295, 86], "exact": true, "inside": true, "overflow": false}, {"scale": 100, "size": [296, 93], "exact": true, "inside": true, "overflow": false}, {"scale": 150, "size": [301, 203], "exact": true, "inside": true, "overflow": true}], "after": [{"scale": 90, "size": [284, 86], "exact": true, "inside": true, "overflow": false}, {"scale": 100, "size": [296, 93], "exact": true, "inside": true, "overflow": false}, {"scale": 150, "size": [301, 203], "exact": true, "inside": true, "overflow": true}]},
+    "en_US": {"base": [{"scale": 90, "size": [278, 86], "exact": true, "inside": true, "overflow": false}, {"scale": 100, "size": [300, 92], "exact": true, "inside": true, "overflow": false}, {"scale": 150, "size": [308, 184], "exact": true, "inside": true, "overflow": true}], "after": [{"scale": 90, "size": [278, 86], "exact": true, "inside": true, "overflow": false}, {"scale": 100, "size": [300, 92], "exact": true, "inside": true, "overflow": false}, {"scale": 150, "size": [308, 184], "exact": true, "inside": true, "overflow": true}]}
+  },
+  "smallManualLimit": {
+    "base": {"window": [782, 482], "ui": 150, "title": 32, "minimumH": 38, "taskViewH": [5, 0, 0], "rowH": 38, "treeH": 0, "projectDockH": 38, "projectMinH": 38},
+    "after": {"window": [782, 482], "ui": 150, "title": 32, "minimumH": 32, "taskViewH": [8, 4, 4], "rowH": 38, "treeH": 0, "projectDockH": 32, "projectMinH": 32},
+    "actions": {"steps": 37, "tabText": ["ログ", "学習モニター", "タスク"], "f11_main_dock": [[0, 1], [1, 0]], "home": 1, "snapshots": 2, "pointsEnd": 3704, "activeStable": true},
+    "scroll": {"area": [197, 24], "endY": 390, "lastLabelBottom": 18, "startY": 0}
+  },
+  "compactDetail": {
+    "base": {"layout": {"window": [942, 648], "ui": 150, "title": 32, "minimumH": 38, "taskViewH": [57, 0, 0], "rowH": 38, "treeH": 0, "projectDockH": 38, "projectMinH": 38}, "h100_150": [[21, 24, 24], [32, 38, 38]], "H_after_close": 0, "titleSHA256": ["eb1cae88b2eec5d6d7512a4eb3b6ca5b874f0746a988f2a9dbc3475406a88255", "2f014b9c5ba305218b19cb3e8b90e7bf0122752213b530717de4c74bd51d5b98"]},
+    "candidate": {"layout": {"window": [942, 648], "ui": 150, "title": 32, "minimumH": 32, "taskViewH": [63, 63, 63], "rowH": 38, "treeH": 39, "projectDockH": 71, "projectMinH": 32}, "h100_150": [[21, 21, 21], [32, 32, 32]], "H_after_close": 63, "titleSHA256": ["eb1cae88b2eec5d6d7512a4eb3b6ca5b874f0746a988f2a9dbc3475406a88255", "2f014b9c5ba305218b19cb3e8b90e7bf0122752213b530717de4c74bd51d5b98"]}
+  },
+  "fontControl": {
+    "base": {"hints": [{"scale": 100, "size": [335, 108], "exact": true, "inside": true, "overflow": false}, {"scale": 100, "size": [335, 108], "exact": true, "inside": true, "overflow": false}, {"scale": 150, "size": [502, 160], "exact": true, "inside": true, "overflow": false}], "fonts": ["DejaVu Sans/21", "Noto Sans CJK JP/21"]},
+    "candidate": {"hints": [{"scale": 100, "size": [321, 108], "exact": true, "inside": true, "overflow": false}, {"scale": 100, "size": [321, 108], "exact": true, "inside": true, "overflow": false}, {"scale": 150, "size": [471, 160], "exact": true, "inside": true, "overflow": false}], "fonts": ["DejaVu Sans/21", "Noto Sans CJK JP/21"]}
+  },
+  "screens": {
+    "ja-lock-before.png": {"px": [624, 418], "sha256": "da6c95812accef444a209b71c59a6bfbb0247338c4a257d0516c318b6a7907b6"},
+    "ja-task-before.png": {"px": [942, 147], "sha256": "a85b9bee7de07077e9ff1b1cb7dfa2a3e1e676420539a3eba794e21668972570"},
+    "ja-tree-before.png": {"px": [272, 38], "sha256": "9c9f8dd2b150497d37558f01eeea35c323f77c82a93e1055574184132f2d0f73"},
+    "ja-width-before.png": {"px": [502, 160], "sha256": "6e4b9341922e5ade531a939eca37b85d977b7b8fe15786614d781d91ce33b708"},
+    "ja-lock-after.png": {"px": [902, 312], "sha256": "08939b09e578c9aa3f2a59b4c2b671c14cff0219ddc5a8b25aad85662eefa246"},
+    "ja-task-after.png": {"px": [942, 246], "sha256": "01e95bb0cd90ea8fd4c89e29d34f5fcaee9469b12eba24e07d1d7aa4277efcbc"},
+    "ja-tree-after.png": {"px": [272, 71], "sha256": "9ba67614101f2691f0f535cddef0b06b0f839595b8ca4d21b9110cc03840f172"},
+    "ja-width-after.png": {"px": [471, 160], "sha256": "2ff5927c83056164ee9464510d37879b1841e5e99a7de526c02dac3d1955560d"},
+    "ja-history-after.png": {"px": [272, 112], "sha256": "0a5d3b15a03e0d747e73f51f60c0dcc54fae63eb5370c2b59882e3ab644b8e83"},
+    "ja-end-after.png": {"px": [272, 112], "sha256": "a07f1cc655268cf59ed956cf12e820d31fed359b9115fb5e97728f99bf65da45"}
+  }
+}

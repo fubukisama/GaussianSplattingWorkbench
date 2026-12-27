@@ -27,6 +27,7 @@ namespace gsw {
 namespace {
 constexpr int kMinimumScale = 90;
 constexpr int kMaximumScale = 150;
+constexpr int kToolTipPaddingX = 7;
 constexpr int kDayStartHour = 6;
 constexpr int kNightStartHour = 18;
 
@@ -411,7 +412,9 @@ void AppTheme::showToolTip(QWidget *owner, const QPoint &globalPosition,
   const auto font = QToolTip::font();
   const QFontMetricsF metrics(font);
   const int scale = qApp->property("gswUiScalePercent").toInt();
-  const int lineWidth = std::max(64, std::min(scaled(300, scale), available.width() / 3));
+  // Budget the stylesheet padding as part of the compact hint.
+  const int textWidth = scaled(300, scale) - 2 * scaled(kToolTipPaddingX, scale);
+  const int lineWidth = std::max(64, std::min(textWidth, available.width() / 3));
   const int maxLines = std::clamp(qFloor(available.height() / (3 * metrics.lineSpacing())), 4, 10);
 
   // The training monitor escapes names with Qt::convertFromPlainText.
@@ -439,12 +442,22 @@ void AppTheme::showToolTip(QWidget *owner, const QPoint &globalPosition,
     }
     QTextLayout layout(paragraph, font);
     layout.setTextOption(option);
-    layout.beginLayout();
-    for (auto line = layout.createLine(); line.isValid(); line = layout.createLine()) {
-      line.setLineWidth(lineWidth);
+    const auto wrap = [&](int width) {
+      layout.beginLayout();
+      for (auto line = layout.createLine(); line.isValid(); line = layout.createLine())
+        line.setLineWidth(width);
+      layout.endLayout();
+    };
+    wrap(lineWidth);
+    // On a narrow display, let a single hint use up to half the screen
+    // before cutting out the middle. Keep multiline log previews compact.
+    const int wider = std::min(textWidth, available.width() / 2);
+    if (paragraph.size() == plain.size() && layout.lineCount() > maxLines && wider > lineWidth)
+      wrap(wider);
+    for (int i = 0; i < layout.lineCount(); ++i) {
+      const auto line = layout.lineAt(i);
       rows.append(paragraph.mid(line.textStart(), line.textLength()));
     }
-    layout.endLayout();
   }
   // A tooltip isn't a log viewer. Preserve the beginning and the end (often a
   // filename or an error code) instead of covering the screen with a long dump.
@@ -844,7 +857,7 @@ QToolTip {
   };
   replace(QStringLiteral("@MENU_PAD@"), 2);
   replace(QStringLiteral("@TIP_RADIUS@"), 4);
-  replace(QStringLiteral("@TIP_X@"), 7);
+  replace(QStringLiteral("@TIP_X@"), kToolTipPaddingX);
   replace(QStringLiteral("@TIP_Y@"), 4);
   replace(QStringLiteral("@MENU_ITEM_V@"), 5);
   replace(QStringLiteral("@MENU_ITEM_H@"), 9);
