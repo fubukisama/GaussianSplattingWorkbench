@@ -32,3 +32,4 @@
 
 - [合成报告与 CSV 回读](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/022ca35a14120e832205fbeca024f71c3b23de7a/docs/examples/geometry_comparison_csv.py)。在该示例分支根目录运行 `python3 -B docs/examples/geometry_comparison_csv.py`，结果保留在新目录。Linux CPU 实测三份运行记录匹配时回读 3 行 × 30 列，覆盖分别为 4/4、0/4、2/4。缺记录（退出码 3）和阈值不同（4）均只有表头。声明一致不认证实际精度。
 - [文本点云导入计时](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/efed75f11776b7f147c499358014a6101b6fbe5c/docs/validation/rc56-text-import-performance-2026-12-27.zh-CN.md)。同进程连续导入 512 行 CSV 时有一轮中位耗时增加 7.39%，各组采样堆增量多约 256–280 KiB，未采用缓冲区改动。
+- [高斯与 PLY 导出补测](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/05cd5b58321d5e99d43b48aed033b1194c859078/docs/validation/rc56-gaussian-cpu-final-2026-12-27.zh-CN.md)。RC56 Linux CPU 合成测试新增 46/46 通过（相机尺度 18、模型定尺度 10、Full Mip 15、记录坐标 3），与此前 58 项及 14 + 3 项无重复。未测 Windows 或 GPU 渲染。
