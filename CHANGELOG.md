@@ -22,6 +22,7 @@ separate claims.
 
 ## 2026-12-27
 
+- **[Initialization CLI output conflict](docs/validation/rc58-output-recovery-2026-12-27.zh-CN.md)** `create-version` now rejects a report path that resolves to the same location as the new version directory before publishing anything. Correct the report path and retry with the same directory name. Existing versions and training settings are unchanged. Linux CPU CLI checks only. Unreleased and uninstalled.
 - **[Mesh evaluation](docs/validation/rc57-evaluation-collinearity-2026-12-27.zh-CN.md)** Geometry evaluation now rejects collinear source triangles even when rotation produces a tiny apparent area. Existing reports are unchanged.
 - **[Reimporting a managed camera dataset](docs/validation/rc56-camera-reimport-2026-12-27.zh-CN.md)** Blender splits, metric camera JSON and trajectory datasets can reuse the calibration files archived with the managed copy when the original relative files are absent. A conflicting file or digest still stops import. Training and checkpoint checks are unchanged. Linux CPU worker tests only. No release or installation.
 - **[PLY source CRS on model scaling](docs/validation/rc56-obj-info-crs-2026-12-27.zh-CN.md)** New baked metric versions retain explicit `obj_info` CRS declarations in the input provenance field of the sidecar. The output stays in a local metric frame. Existing files remain unchanged. Verified on synthetic data with Linux CPU only. Unreleased and uninstalled.

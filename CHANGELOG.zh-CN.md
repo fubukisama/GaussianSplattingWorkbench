@@ -19,6 +19,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-27
 
+- **[初始化命令的输出路径冲突](docs/validation/rc58-output-recovery-2026-12-27.zh-CN.md)** `create-version` 发现报告文件与版本目录指向同一位置时，会在写出版本前停止。改正报告路径即可用原目录名重试。既有版本及训练设置不变。仅验证 Linux CPU 命令行，未发布或安装。
 - **[网格几何评价](docs/validation/rc57-evaluation-collinearity-2026-12-27.zh-CN.md)** 源三角形三个顶点共线时，即使旋转舍入产生微小面积，评价也会拒绝该网格。已有报告不变。
 - **[再次导入托管相机数据集](docs/validation/rc56-camera-reimport-2026-12-27.zh-CN.md)** 对于 Blender 分组、米制相机 JSON 和轨迹数据，原相对位置缺少标定文件时，可读取托管副本中的归档并核对摘要。同名文件冲突或摘要不符仍停止导入。训练和检查点校验不变。仅验证 Linux CPU 导入命令，未发布或安装。
 - **[模型定尺度时的 PLY 来源记录](docs/validation/rc56-obj-info-crs-2026-12-27.zh-CN.md)** 新建米制模型版本时，附属文件会保留 `obj_info` 明确声明的输入坐标参考系。输出仍是局部米制坐标，旧文件不变。仅用 Linux CPU 合成数据验证，未发布或安装。
