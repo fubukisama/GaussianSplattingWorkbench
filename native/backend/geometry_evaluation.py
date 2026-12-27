@@ -114,6 +114,16 @@ def _transform(record, evaluation):
         "authority": "explicit_user_recorded_known_transform_not_automatically_fitted"}
 
 
+def _has_native_gaussian_fields(vertex):
+    # Match PlyPointCloudLoader's first, case-insensitive scalar lookup.
+    # Individual survey attributes and PLY lists do not establish a splat.
+    scalar = {}
+    for name in vertex.dtype.names or ():
+        scalar.setdefault(name.lower(), vertex.dtype[name].kind in "fiu")
+    required = ("opacity", "scale_0", "scale_1", "rot_0", "rot_1", "rot_2", "rot_3")
+    return all(scalar.get(key) for key in required) and scalar.get("scale_2", True)
+
+
 def _load(record, evaluation, base, cancelled, mesh_search="numpy", expected=None):
     _poll(cancelled)
     if not isinstance(record, dict):
@@ -216,10 +226,14 @@ def _load(record, evaluation, base, cancelled, mesh_search="numpy", expected=Non
         _fail("geometry_input_hash_mismatch", path)
     from plyfile import PlyData
     ply = PlyData.read(str(path), mmap=False)
+    has_faces = "face" in ply and len(ply["face"].data) > 0
     try:
         vertex = ply["vertex"].data
         names = set(vertex.dtype.names or ())
-        if "opacity" in names and ("f_dc_0" in names or "scale_0" in names or "rot_0" in names):
+        # Keep rejecting incomplete canonical training records. For additional
+        # mixed-case layouts, guard only centre clouds with the full signature.
+        if (("opacity" in names and ("f_dc_0" in names or "scale_0" in names or "rot_0" in names))
+                or (not has_faces and _has_native_gaussian_fields(vertex))):
             _fail("geometry_gaussian_centres_not_surface", path)
         points = np.column_stack([vertex[name] for name in ("x", "y", "z")]).astype(np.float64)
     except GeometryEvaluationError:
@@ -234,7 +248,7 @@ def _load(record, evaluation, base, cancelled, mesh_search="numpy", expected=Non
     if not np.isfinite(points).all():
         _fail("geometry_transform_numeric_range")
     faces = np.empty((0, 3), dtype=np.int64)
-    if "face" in ply and len(ply["face"].data):
+    if has_faces:
         if mesh_search == "bvh" and len(ply["face"].data) > _BVH_MAX_FACES:
             _fail("geometry_distance_resource_limit", "mesh_bvh_faces")
         fields = ply["face"].data.dtype.names

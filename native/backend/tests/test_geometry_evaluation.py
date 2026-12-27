@@ -518,6 +518,54 @@ class GeometryEvaluationTests(unittest.TestCase):
             self.assertTrue((root / "result/report.json").is_file())
             self.assertEqual(candidate.read_bytes(), source_bytes)
 
+    def test_native_mixed_case_gaussian_centres_are_refused_in_either_role(self):
+        from plyfile import PlyData, PlyElement
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            ordinary, raw = root / "surface.ply", root / "raw.ply"
+            write_ply(ordinary, [[0., 0., 0.]])
+            for dim in (2, 3):
+                names = ["x", "y", "z", "Opacity", "scale_0", "scale_1"]
+                if dim == 3:
+                    names += ["SCALE_2"]
+                names += ["Rot_" + str(i) for i in range(4)] + ["f_dc_" + str(i) for i in range(3)]
+                data = np.zeros(1, dtype=[(name, "f4") for name in names])
+                data["Rot_0"] = 1.
+                PlyData([PlyElement.describe(data, "vertex")], text=dim == 2).write(raw)
+                before = raw.read_bytes()
+                for role in ("candidate", "reference"):
+                    with self.subTest(dim=dim, role=role):
+                        request = self._review_request(ordinary, ordinary)
+                        request[role].update(path=str(raw), kind="points")
+                        output = root / (role + str(dim))
+                        with self.assertRaisesRegex(GeometryEvaluationError, "geometry_gaussian_centres_not_surface"):
+                            evaluate_geometry(request, output)
+                        self.assertFalse(output.exists())
+                        self.assertEqual(raw.read_bytes(), before)
+
+    def test_similar_survey_fields_and_list_properties_do_not_make_a_splat(self):
+        from plyfile import PlyData, PlyElement
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            reference = root / "reference.ply"
+            write_ply(reference, [[0., 0., 0.]])
+            fields = ["x", "y", "z", "Opacity", "scale_0", "scale_1", "rot_0", "rot_1", "rot_2",
+                      "scale_confidence", "rot_error", "f_rest_residual"]
+            for label, extra in (("partial", []), ("rotation_list", [("rot_3", "O")]),
+                                 ("scale_list", [("rot_3", "f4"), ("scale_2", "O")])):
+                with self.subTest(label=label):
+                    data = np.zeros(1, dtype=[(name, "f4") for name in fields] + extra)
+                    for key, kind in extra:
+                        if kind == "O":
+                            data[key][0] = np.array([1, 2], dtype=np.int32)
+                    path = root / (label + ".ply")
+                    PlyData([PlyElement.describe(data, "vertex")]).write(path)
+                    before = path.read_bytes()
+                    result = evaluate_geometry(self._review_request(path, reference), root / label)
+                    report = json.loads(Path(result["reportPath"]).read_text(encoding="utf-8"))
+                    self.assertEqual(report["candidate"]["kind"], "points")
+                    self.assertEqual(path.read_bytes(), before)
+
     def test_raw_gaussian_centres_are_not_silently_treated_as_surface_geometry(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

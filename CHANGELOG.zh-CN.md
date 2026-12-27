@@ -19,6 +19,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-27
 
+- **[RC40 几何评价的高斯识别](docs/validation/rc40-model-kind-2026-12-27.zh-CN.md)** 候选和参考 PLY 即使混用大小写，只要没有面且具备完整的高斯不透明度、尺度和旋转标量组，几何评价也会拒绝把中心点当作表面。保留普通点、网格、原有小写检查及源文件。旧报告不会自动改写。Linux CPU 合成复核，未发布或安装。
 - **[RC37 原始点云分块计数](docs/validation/rc37-point-sampling-2026-12-27.zh-CN.md)** 普通标量 PLY 仅在红、绿、蓝三通道齐全时统计有效颜色，通道别名与读取器一致，忽略大小写。原始行和强度不变。QtCore 合成对照 78 项通过，完整命令行和 Windows 尚未验证。仅为源码候选。
 - **[RC38 坐标存储提示](docs/validation/rc38-coordinate-storage-2026-12-27.zh-CN.md)** SuGaR 任务中，若几何 PLY 与同源材质预览 PLY 读回的坐标不同，工作进程日志和 `result.json` 会列出差异轴和字段类型。需要原始写出值时，请保留 `texture.obj` 指向的 OBJ。提示不改变格式、单位或坐标，不恢复已丢失的细节。仅用 Linux CPU 合成文件验证，未发布或安装。
 - **[RC37 PLY 切向量修复](docs/validation/rc37-mesh-export-invariance-2026-12-27.zh-CN.md)** 对已有模型定尺度并旋转时，新 PLY 中顶点和面的完整浮点切向量与副切向量随表面一起旋转，方向与法向量保持一致。仅缩放时保留原值，原模型保留。仅用 Linux CPU 合成样本验证，未发布或安装。
