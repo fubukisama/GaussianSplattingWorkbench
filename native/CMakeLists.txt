@@ -2462,3 +2462,7 @@ if(BUILD_TESTING AND TARGET Qt6::Test)
   set_tests_properties(native_portable_project PROPERTIES TIMEOUT 90
     ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
 endif()
+
+if(BUILD_TESTING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  include(tests/LinuxQtTestPlatform.cmake)
+endif()
