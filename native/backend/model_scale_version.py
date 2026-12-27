@@ -443,7 +443,15 @@ def _transformed_ply(source, destination, transform, envelope, texture_comments,
         normals = all(name in names for name in ("nx", "ny", "nz"))
         if rotated and any(name in names for name in ("nx", "ny", "nz")) and not normals:
             _fail("model_scale_incomplete_normals", element.name)
-        if not is_vertex and not (rotated and normals):
+        directions = [("nx", "ny", "nz")] if rotated and normals else []
+        if rotated and element.name in ("vertex", "face"):
+            # Match recorded PLY directions. Partial or non-floating custom
+            # properties are not a supported tangent vector.
+            for fields in (("tangent_x", "tangent_y", "tangent_z"),
+                           ("bitangent_x", "bitangent_y", "bitangent_z")):
+                if all(name in names and data.dtype[name].kind == "f" for name in fields):
+                    directions.append(fields)
+        if not is_vertex and not directions:
             elements.append(element)
             continue
         scales = ["scale_" + str(index) for index in range(envelope["model"]["gaussian_dimensions"])] if is_vertex else []
@@ -495,11 +503,13 @@ def _transformed_ply(source, destination, transform, envelope, texture_comments,
                         _fail("model_scale_nonfinite_covariance")
                     for name, pair in zip(covariance, ((0, 0), (0, 1), (0, 2), (1, 1), (1, 2), (2, 2))):
                         block[name] = matrix[:, pair[0], pair[1]]
-            if rotated and normals:
-                values = np.stack([block[name] for name in ("nx", "ny", "nz")], axis=1) @ rotation.T
+            for fields in directions:
+                values = np.stack([block[name] for name in fields], axis=1) @ rotation.T
                 if not np.isfinite(values).all():
-                    _fail("model_scale_nonfinite_normals")
-                for index, name in enumerate(("nx", "ny", "nz")):
+                    _fail("model_scale_nonfinite_normals" if fields[0] == "nx" else "model_scale_nonfinite_geometry")
+                for index, name in enumerate(fields):
+                    if block.dtype[name].itemsize == 4 and np.any(np.abs(values[:, index]) > np.finfo(np.float32).max):
+                        _fail("model_scale_nonfinite_geometry")
                     block[name] = values[:, index]
             _emit(progress, "transform_model", min(start + len(block), len(changed)), len(changed))
         # Preserve list count/value types so face topology and UVs are not

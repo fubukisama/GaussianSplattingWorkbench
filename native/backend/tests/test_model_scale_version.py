@@ -222,6 +222,102 @@ class ModelScaleVersionTests(unittest.TestCase):
         self.assertEqual((destination / "source/original.ply").read_bytes(), before)
         self.assertEqual(model.read_bytes(), before)
 
+    def test_sloped_point_and_mesh_tangent_frames_rotate_with_the_geometry(self):
+        # Along the triangle edges T=(1,0,0), B=(0,3,4)/5. The alignment
+        # rotates +90 degrees about Z, doubles lengths and translates points.
+        fields = [(prefix + axis, kind) for prefix, kind in (("tangent_", "f4"), ("bitangent_", "f8"))
+                  for axis in "xyz"]
+        vertices = np.zeros(3, dtype=[(k, "f8") for k in ("x", "y", "z", "nx", "ny", "nz")] + fields)
+        vertices["x"], vertices["y"], vertices["z"] = [1, 3, 1], [2, 2, 5], [3, 3, 7]
+        vertices["ny"], vertices["nz"] = -.8, .6
+        # Face directions are independent of the presence of face normals.
+        faces = np.zeros(1, dtype=[("vertex_indices", "O"), ("texcoord", "O"), ("material_index", "u2")] + fields)
+        faces["vertex_indices"][0] = np.array([0, 1, 2], dtype="i4")
+        faces["texcoord"][0] = np.array([0., 0., 1., 0., 0., 1.], dtype="f4")
+        faces["material_index"] = 320
+        for data in (vertices, faces):
+            data["tangent_x"], data["bitangent_y"], data["bitangent_z"] = 1., .6, .8
+        for kind in ("points", "mesh"):
+            elements = [PlyElement.describe(vertices, "vertex")]
+            if kind == "mesh":
+                elements.append(PlyElement.describe(faces, "face", val_types={"texcoord": "f4"}))
+            path = self.root / (kind + ".ply")
+            PlyData(elements).write(path)
+            before = path.read_bytes()
+            code, inspected, log = self.cli("inspect", path)
+            self.assertEqual(code, 0, log)
+            identity = inspected["inputDataIdentity"]
+            dest = self.root / (kind + "-aligned")
+            code, result, log = self.cli("create-version", path, identity, dest, request=self.alignment_request(identity))
+            self.assertEqual(code, 0, log)
+            self.assertEqual(path.read_bytes(), before)
+            self.assertEqual((dest / "source/original.ply").read_bytes(), before)
+            output = PlyData.read(result["modelPath"], mmap=False)
+            xyz = np.column_stack([output["vertex"][key] for key in "xyz"])
+            np.testing.assert_allclose(xyz, [[6, 22, 36], [6, 26, 36], [0, 22, 44]], rtol=0, atol=1.e-12)
+            if kind == "mesh":
+                for key in ("vertex_indices", "texcoord", "material_index"):
+                    np.testing.assert_array_equal(output["face"][key][0], faces[key][0])
+            for element in elements:
+                with self.subTest(kind=kind, element=element.name):
+                    data = output[element.name].data
+                    for key, dtype in fields:
+                        self.assertEqual(data.dtype[key].itemsize, np.dtype(dtype).itemsize)
+                    tangent = np.column_stack([data["tangent_" + k] for k in "xyz"])
+                    bitangent = np.column_stack([data["bitangent_" + k] for k in "xyz"])
+                    np.testing.assert_allclose(tangent, np.tile([0., 1., 0.], (len(data), 1)), rtol=0, atol=1.e-12)
+                    np.testing.assert_allclose(bitangent, np.tile([-.6, 0., .8], (len(data), 1)), rtol=0, atol=1.e-12)
+                    if element.name == "vertex":
+                        normal = np.column_stack([data[k] for k in ("nx", "ny", "nz")])
+                        np.testing.assert_allclose(np.cross(tangent, bitangent), normal, rtol=0, atol=1.e-12)
+
+    def test_scale_only_and_unrecognized_tangent_properties_keep_their_values(self):
+        fields = [("tangent_" + axis, "f4") for axis in "xyz"]
+        vertices = np.zeros(1, dtype=[(key, "f4") for key in "xyz"] + fields + [("bitangent_x", "f8")])
+        vertices["tangent_y"], vertices["bitangent_x"] = 1., .125
+        other = np.zeros(1, dtype=fields)
+        other["tangent_z"], other["tangent_y"] = .2, -.5
+        PlyData([PlyElement.describe(vertices, "vertex"), PlyElement.describe(other, "sample")]).write(self.model)
+        code, inspected, log = self.cli("inspect")
+        self.assertEqual(code, 0, log)
+        identity = inspected["inputDataIdentity"]
+        for name, request in (("scale", None), ("align", self.alignment_request(identity))):
+            code, result, log = self.cli("create-version", self.model, identity, self.root / name, request=request)
+            self.assertEqual(code, 0, log)
+            output = PlyData.read(result["modelPath"], mmap=False)
+            np.testing.assert_array_equal(output["sample"].data, other)
+            np.testing.assert_array_equal(output["vertex"]["bitangent_x"], vertices["bitangent_x"])
+            if name == "scale":
+                np.testing.assert_array_equal(output["vertex"].data, vertices)
+
+    def test_invalid_rotated_tangents_do_not_publish_and_allow_retry(self):
+        fields = [("tangent_" + axis, "f4") for axis in "xyz"]
+        vertices = np.zeros(1, dtype=[(key, "f4") for key in "xyz"] + fields)
+        target = self.root / "retry"
+        for name, value in (("nonfinite", np.nan), ("overflow", np.finfo("f4").max), ("valid", .5)):
+            path = self.root / (name + ".ply")
+            vertices["tangent_x"], vertices["tangent_y"] = value, value
+            PlyData([PlyElement.describe(vertices, "vertex")]).write(path)
+            original = path.read_bytes()
+            code, inspected, log = self.cli("inspect", path)
+            self.assertEqual(code, 0, log)
+            identity = inspected["inputDataIdentity"]
+            request = self.alignment_request(identity)
+            # Rotating by 45 degrees makes the y component sqrt(2) * value.
+            for row in request["constraints"]:
+                x, y, z = row["source_xyz"]
+                row["reference_xyz"] = [(x - y) / math.sqrt(2.), (x + y) / math.sqrt(2.), z]
+            code, result, log = self.cli("create-version", path, identity, target, request=request)
+            self.assertEqual(path.read_bytes(), original)
+            if name == "valid":
+                self.assertEqual(code, 0, log)
+                data = PlyData.read(result["modelPath"], mmap=False)["vertex"].data
+                self.assertAlmostEqual(data["tangent_y"][0], math.sqrt(.5), places=6)
+            else:
+                self.assertEqual(code, 2, log)
+                self.assertEqual(result["code"], "model_scale_nonfinite_geometry")
+                self.assertFalse(target.exists())
+
     def test_mesh_faces_uv_and_owned_texture_survive_while_asset_bytes_bind_identity(self):
         vertices = PlyData.read(self.model)["vertex"].data.copy()
         faces = np.empty(1, dtype=[("vertex_indices", "O"), ("texcoord", "O"), ("material", "u1")])
