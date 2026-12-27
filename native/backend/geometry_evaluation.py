@@ -554,14 +554,30 @@ def _finite_rmse(finite):
     return float(np.sqrt(mean_square))
 
 
+def _distance_quantiles(finite, quantiles):
+    if not len(finite):
+        return [{"probability": q, "value": None} for q in quantiles]
+    # Share NumPy's partition work, bounding temporary index arrays for long custom lists.
+    result = []
+    batch_size = 256
+    for start in range(0, len(quantiles), batch_size):
+        batch = quantiles[start:start + batch_size]
+        levels = np.quantile(finite, batch)
+        result.extend({"probability": q, "value": float(v)} for q, v in zip(batch, levels))
+    return result
+
+
 def _statistics(values, quantiles):
-    finite = values[np.isfinite(values)]
+    valid = np.isfinite(values)
+    # Keep the archived distances in query order. All reductions here are read-only.
+    finite = values if values.ndim == 1 and values.flags.c_contiguous and valid.all() else values[valid]
+    del valid
     return {"sample_count": len(values), "finite_count": len(finite),
         "missing_or_nonfinite_count": len(values) - len(finite),
         "mean": float(finite.mean()) if len(finite) else None,
         "median": float(np.median(finite)) if len(finite) else None,
         "rmse": _finite_rmse(finite),
-        "quantiles": [{"probability": q, "value": float(np.quantile(finite, q)) if len(finite) else None} for q in quantiles],
+        "quantiles": _distance_quantiles(finite, quantiles),
         "aggregation": "finite_distances_only_missing_count_and_completeness_reported_separately"}
 
 

@@ -408,6 +408,36 @@ class GeometryEvaluationTests(unittest.TestCase):
             with np.load(result["distancesPath"], allow_pickle=False) as data:
                 np.testing.assert_array_equal(data["reference_distances"], [0.])
 
+    def test_report_quantiles_use_one_batch_without_reordering_archived_distances(self):
+        values = np.array([3., 0., 2., 3., 1., 5., 4.])
+        original = values.tobytes()
+        values.setflags(write=False)
+        probabilities = [.95, 0., 1., .5, .9, .99]
+        expected = [float(np.quantile(values, q)) for q in probabilities]
+        with mock.patch.object(np, "quantile", wraps=np.quantile) as compute:
+            stats = evaluation._statistics(values, probabilities)
+        self.assertEqual(stats["quantiles"],
+                         [{"probability": q, "value": v} for q, v in zip(probabilities, expected)])
+        self.assertEqual(values.tobytes(), original)
+        self.assertEqual(compute.call_count, 1)
+        self.assertTrue(np.shares_memory(compute.call_args.args[0], values))
+
+    def test_report_quantiles_keep_missing_counts_order_and_extremes(self):
+        probabilities = [i / 512 for i in range(512, -1, -1)]
+        for values in (np.array([]), np.array([np.inf, np.nan]), np.array([2.]),
+                       np.array([0., np.inf, 2.**-537, np.nan, 3.5, 1.e154]),
+                       np.arange(11., dtype=np.float64)[::-2]):
+            with self.subTest(count=len(values)):
+                original = values.tobytes()
+                finite = values[np.isfinite(values)]
+                stats = evaluation._statistics(values, probabilities)
+                self.assertEqual(stats["finite_count"], len(finite))
+                self.assertEqual(stats["missing_or_nonfinite_count"], len(values) - len(finite))
+                self.assertEqual(stats["quantiles"], [
+                    {"probability": q, "value": float(np.quantile(finite, q)) if len(finite) else None}
+                    for q in probabilities])
+                self.assertEqual(values.tobytes(), original)
+
     def test_rmse_stays_finite_for_extreme_finite_distances(self):
         tiny = 2.**-537
         for pair, expected in (((1.e154, 1.e154), 1.e154), ((tiny, 0.), tiny * np.sqrt(.5))):

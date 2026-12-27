@@ -22,6 +22,7 @@ separate claims.
 
 ## 2026-12-27
 
+- **[RC45 geometry report performance](docs/validation/rc45-cpu-io-efficiency-2026-12-27.zh-CN.md)** Computing several distance percentiles now shares work. Contiguous distance arrays with no missing values avoid a filtering copy. Existing reports, thresholds, sample order and source checks stay unchanged. The measurements cover CPU statistics on synthetic data only.
 - **[RC45 geometry reports](docs/validation/rc45-2026-12-27.zh-CN.md)** RC44 now includes per-side sampling details in new v1 reports. The comparison tool checks those details separately from the original fields. Existing reports, thresholds and photo warnings are preserved. Check strict third-party readers before use.
 - **[RC43 geometry sampling details](docs/validation/rc43-metric-report-2026-12-27.zh-CN.md)** New `report.json` files identify how each side was sampled and which seed was used. Repeated point rows count separately. Mesh sampling uses triangle area. Existing reports, defaults and metrics stay unchanged. Synthetic Linux CPU checks only. No release or installation.
 - **[RC44 photo import](docs/validation/rc44-2026-12-27.zh-CN.md)** The bit depth advisory below is now integrated with RC43. New fixed-camera imports can report both bit depth and EXIF orientation. Check decoded pixels before training. Original images, calibration and training behavior are unchanged.
