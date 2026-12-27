@@ -22,6 +22,7 @@ separate claims.
 
 ## 2026-12-27
 
+- **[Compare geometry reports](docs/GEOMETRY_COMPARISON.zh-CN.md)** The RC48 source candidate adds a read-only Python CLI for selected v1 summaries. It checks the reference, transforms, sampling records and coverage denominator before showing both directions. Incomplete or differing protocols suppress group scores. No evaluation or training defaults changed. Linux CPU synthetic checks only. No release or installation.
 - **[RC47 geometry statistics](docs/validation/rc47-2026-12-27.zh-CN.md)** RC46 now batches distance quantiles and reuses contiguous, finite arrays read-only. Reports, distance order, input checks and UTF-8 scale receipts are preserved. Synthetic Linux CPU checks with NumPy 2.3.5 only. Whole-task speed on large models is untested. No release or installation.
 - **[RC45 geometry report performance](docs/validation/rc45-cpu-io-efficiency-2026-12-27.zh-CN.md)** Computing several distance percentiles now shares work. Contiguous distance arrays with no missing values avoid a filtering copy. Existing reports, thresholds, sample order and source checks stay unchanged. The measurements cover CPU statistics on synthetic data only.
 - **[RC46 scale command receipts](docs/validation/rc46-2026-12-27.zh-CN.md)** RC45 now includes UTF-8 JSON receipts for scale commands, including refusals to overwrite a report. Existing geometry reports, training checks and file identities are preserved. Synthetic Linux CPU CLI checks only. Windows and third-party readers are untested. No release or installation.

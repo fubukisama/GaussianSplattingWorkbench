@@ -1,0 +1,165 @@
+# SPDX-FileCopyrightText: 2026 Gaussian Scene Workbench Contributors
+# SPDX-License-Identifier: MIT
+"""Small v1 summary controls. No source assets, site packages or subprocesses."""
+from contextlib import redirect_stderr, redirect_stdout
+import hashlib
+import io
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.compare_geometry_reports import main
+
+
+def digest(name):
+    return hashlib.sha256(name.encode()).hexdigest()
+
+
+def summary(label="A", distance=.125, seed=0, vertices=4):
+    """Hand-built summaries of parallel point sets, with synthetic identity fields."""
+    pose = dict(s=1, R=[[1, 0, 0], [0, 1, 0], [0, 0, 1]], t=[0, 0, 0], input_frame="wall", output_frame="wall")
+    frame = dict(id="wall", unit="m")
+    request = dict(schema="gsw.geometry_evaluation_request/1", sampling=dict(count=4, seed=seed),
+                   coverage_threshold=.125, evaluation_frame=frame)
+    sampling = dict(requested_count=4, seed=seed, generator="numpy.RandomState.MT19937", numpy_version="2.3.5",
+                    mesh_sampling="triangle_area_weighted_uniform_barycentric", by_role={}, filters="none",
+                    point_sampling="all_points_or_seeded_without_replacement", candidate_outside_roi=0,
+                    reference_outside_roi=0, reference_grid_shape=None, reference_grid_definition=None)
+    covered = 4 if distance <= .125 else 0
+    report = dict(schema="gsw.geometry_evaluation/1", request=request, status="measured", evaluation_frame=frame,
+                  sampling=sampling, alignment=dict(main="explicit_recorded_known_transforms", automatic_registration=False),
+                  reference_independence=dict(basis="user_declared_provenance", same_file_or_alias_refused=True,
+                                              external_provenance_independently_audited=False),
+                  roi=dict(bounds=None, definition="query_samples_in_closed_aabb_targets_not_clipped",
+                           count_semantics="requested_count_before_ROI_finite_samples_after_ROI"),
+                  completeness=dict(threshold=.125, unit="m", covered_count=covered, missing_count=4-covered,
+                                    reference_sample_count=4, coverage_fraction=covered/4),
+                  artifacts=dict(distances=dict(path="distances.npz", sha256=digest("archive" + label))))
+    for role, target, name in (("candidate", "reference", label), ("reference", "candidate", "ref")):
+        provenance = {} if role == "candidate" else dict(role="independent_reference", source="synthetic")
+        request[role] = dict(frame="wall", unit="m", path=name + ".ply", to_evaluation=pose, provenance=provenance)
+        transform = dict(declared=pose, applied_once=True, declared_unit_conversion=1, scale_relative_to_unit_conversion=1,
+                         authority="explicit_user_recorded_known_transform_not_automatically_fitted")
+        report[role] = dict(frame="wall", unit="m", kind="points", transform=transform, provenance=provenance,
+                            vertices=vertices, triangles=0, sha256=digest(name))
+        used = seed if role == "candidate" else seed ^ 0x6A09E667
+        sampling["by_role"][role] = dict(method="all_point_rows" if vertices == 4 else "point_rows_without_replacement",
+                                         seed_used=None if vertices == 4 else used,
+                                         weighting="equal_per_selected_row_including_duplicate_coordinates")
+        report[role + "_to_" + target] = dict(
+            definition="nearest_point_euclidean_numpy",
+            statistics=dict(sample_count=4, finite_count=4, missing_or_nonfinite_count=0, rmse=distance,
+                            aggregation="finite_distances_only_missing_count_and_completeness_reported_separately"))
+    return report
+
+
+class ComparisonTests(unittest.TestCase):
+    def review(self, *rows, code=0, language=None):
+        with tempfile.TemporaryDirectory() as folder:
+            args = ["--json"] if language is None else ["--language", language]
+            originals = {}
+            for i, data in enumerate(rows):
+                path = Path(folder) / f"合成 {i}.json"
+                originals[path] = json.dumps(data).encode()
+                path.write_bytes(originals[path])
+                args.extend(["--report", f"M{i}", str(path)])
+            out = io.StringIO()
+            with redirect_stdout(out), redirect_stderr(io.StringIO()):
+                self.assertEqual(main(args), code, out.getvalue())
+            self.assertEqual({p: p.read_bytes() for p in Path(folder).iterdir()}, originals)
+            if language:
+                return out.getvalue()
+            result = json.loads(out.getvalue())
+            self.assertEqual(result["status"], {0: "comparable", 3: "unknown", 4: "not_comparable"}[code])
+            if code:
+                self.assertTrue(all("measurements" not in r for r in result["reports"]))
+            return result
+
+    def test_order_identity_and_coverage(self):
+        result = self.review(summary("B", .25), summary(), summary("C", 0))
+        self.assertEqual([r["label"] for r in result["reports"]], ["M0", "M1", "M2"])
+        self.assertEqual([r["measurements"]["completeness"]["covered"] for r in result["reports"]], [0, 4, 4])
+        self.assertEqual(result["reports"][1]["report_sha256"], digest(json.dumps(summary())))
+        self.assertFalse(result["source_files_verified"] or result["reference_independence_verified"]
+                         or result["paired_queries_verified"])
+        self.assertNotIn("winner", result)
+
+    def test_threshold_and_missing_are_separate(self):
+        other = summary("B", .25)
+        other["reference_to_candidate"]["statistics"].update(finite_count=3, missing_or_nonfinite_count=1)
+        row = self.review(summary(), other)["reports"][1]["measurements"]
+        self.assertEqual(row["completeness"], dict(covered=0, denominator=4, fraction=0,
+                                                   finite_above_threshold=3, missing=1))
+
+    def test_fixed_reference_and_different_candidate_row_counts(self):
+        c = summary("C", 0)
+        c["candidate"]["vertices"] = 3
+        c["candidate_to_reference"]["statistics"].update(sample_count=3, finite_count=3)
+        c["reference_to_candidate"]["statistics"]["rmse"] = .5
+        c["completeness"].update(covered_count=3, missing_count=1, coverage_fraction=.75)
+        row = self.review(summary(), c)["reports"][1]["measurements"]
+        self.assertEqual(row["candidate_to_reference"]["samples"], 3)
+        self.assertEqual(row["completeness"]["denominator"], 4)
+        self.assertEqual(row["completeness"]["finite_above_threshold"], 1)
+
+    def test_conflicts(self):
+        for key in ("reference", "threshold", "sampling", "roi", "candidate_to_reference"):
+            other = summary("B", .25)
+            if key == "reference":
+                other["reference"]["sha256"] = digest("different")
+            elif key == "threshold":
+                other["request"]["coverage_threshold"] = other["completeness"]["threshold"] = .2
+            elif key == "sampling":
+                other["sampling"]["numpy_version"] = "2.3.4"
+            elif key == "roi":
+                bounds = dict(frame="wall", unit="m", min=[0, 0, -1], max=[1, 1, 1])
+                other["request"]["roi"] = other["roi"]["bounds"] = bounds
+            else:
+                other[key]["definition"] = "nearest_point_euclidean_scipy"
+            self.assertIn(key, self.review(summary(), other, code=4)["mismatches"])
+        self.assertIn("sampling", self.review(summary(), summary("B", seed=3), code=4)["mismatches"])
+
+    def test_no_scores_on_old_incomplete_or_inconsistent_records(self):
+        for path, value in [
+            ("sampling.by_role", None), ("sampling.by_role.reference.weighting", None),
+            ("schema", "gsw.geometry_evaluation/2"), ("status", "no_reconstruction"),
+            ("reference.sha256", None), ("reference.transform.applied_once", False),
+            ("candidate.transform.scale_relative_to_unit_conversion", 100),
+            ("candidate.transform.declared.input_frame", "other"),
+            ("completeness.reference_sample_count", 3), ("reference_to_candidate.statistics.finite_count", 0),
+            ("candidate_to_reference.statistics.missing_or_nonfinite_count", 1)]:
+            with self.subTest(field=path):
+                row = obj = summary("B")
+                *keys, field = path.split(".")
+                for k in keys:
+                    obj = obj[k]
+                if value is None:
+                    del obj[field]
+                else:
+                    obj[field] = value
+                self.review(summary(), row, code=3)
+
+    def test_sampling_roles_not_just_equality(self):
+        a, b = summary(vertices=6), summary("B", vertices=6)
+        self.review(a, b)
+        for role, wrong_seed in (("candidate", False), ("reference", 0)):
+            x = summary(vertices=6)
+            x["sampling"]["by_role"][role]["seed_used"] = wrong_seed
+            self.review(x, x, code=3)
+        del a["sampling"]["by_role"]
+        self.review(a, a, code=3)
+
+    def test_table_languages_and_failure(self):
+        for lang, word in (("zh_CN", "缺测"), ("en_US", "missing"), ("ja_JP", "欠測")):
+            self.assertIn(word, self.review(summary(), summary("B"), language=lang))
+            self.assertNotIn("RMSE", self.review(summary(), summary("B", seed=2), language=lang, code=4))
+        self.review(summary(), language="zh_CN", code=2)
+
+
+if __name__ == "__main__":
+    unittest.main()
