@@ -1,0 +1,825 @@
+{
+  "supported": [
+    {
+      "case": "cm-ascii",
+      "sha256": "234bd32012b7ee31b68e0853f01dbe28a2ca917fc77ce544c03e01cca5c1c6d9",
+      "observed": {
+        "declared": true,
+        "display": [
+          [
+            0,
+            1.125,
+            2.5,
+            -4,
+            0,
+            0.49803921580314636,
+            1
+          ],
+          [
+            1,
+            1.375,
+            2.75,
+            -3.5,
+            1,
+            0,
+            0.003921568859368563
+          ]
+        ],
+        "double": false,
+        "error": "",
+        "extent": true,
+        "fields": [
+          "x",
+          "red",
+          "intensity",
+          "y",
+          "id",
+          "blue",
+          "z",
+          "green"
+        ],
+        "load": true,
+        "previewOnly": false,
+        "qt": "6.8.2",
+        "rows": [
+          [
+            0,
+            1.125,
+            2.5,
+            -4,
+            0,
+            0.49803921580314636,
+            1,
+            [
+              1.125,
+              0,
+              -1.25,
+              2.5,
+              4000000001,
+              255,
+              -4,
+              127
+            ]
+          ],
+          [
+            1,
+            1.375,
+            2.75,
+            -3.5,
+            1,
+            0,
+            0.003921568859368563,
+            [
+              1.375,
+              255,
+              0,
+              2.75,
+              7,
+              1,
+              -3.5,
+              0
+            ]
+          ]
+        ],
+        "shift": false,
+        "sourceCount": 2,
+        "splat": false,
+        "unit": "cm",
+        "visit": true,
+        "visitError": ""
+      }
+    },
+    {
+      "case": "cm-binary_little_endian",
+      "sha256": "b2b00ba3d25bcdf0ef1c3c81c1a8b0fe741716ddea68a98752a9485d331d8f86",
+      "observed": {
+        "declared": true,
+        "display": [
+          [
+            0,
+            1.125,
+            2.5,
+            -4,
+            0,
+            0.49803921580314636,
+            1
+          ],
+          [
+            1,
+            1.375,
+            2.75,
+            -3.5,
+            1,
+            0,
+            0.003921568859368563
+          ]
+        ],
+        "double": false,
+        "error": "",
+        "extent": true,
+        "fields": [
+          "x",
+          "red",
+          "intensity",
+          "y",
+          "id",
+          "blue",
+          "z",
+          "green"
+        ],
+        "load": true,
+        "previewOnly": false,
+        "qt": "6.8.2",
+        "rows": [
+          [
+            0,
+            1.125,
+            2.5,
+            -4,
+            0,
+            0.49803921580314636,
+            1,
+            [
+              1.125,
+              0,
+              -1.25,
+              2.5,
+              4000000001,
+              255,
+              -4,
+              127
+            ]
+          ],
+          [
+            1,
+            1.375,
+            2.75,
+            -3.5,
+            1,
+            0,
+            0.003921568859368563,
+            [
+              1.375,
+              255,
+              0,
+              2.75,
+              7,
+              1,
+              -3.5,
+              0
+            ]
+          ]
+        ],
+        "shift": false,
+        "sourceCount": 2,
+        "splat": false,
+        "unit": "cm",
+        "visit": true,
+        "visitError": ""
+      }
+    },
+    {
+      "case": "cm-binary_big_endian",
+      "sha256": "ef0a1153fff52defe3a57529eabb9da19eadca345b43c59fbdd327e22055d544",
+      "observed": {
+        "declared": true,
+        "display": [
+          [
+            0,
+            1.125,
+            2.5,
+            -4,
+            0,
+            0.49803921580314636,
+            1
+          ],
+          [
+            1,
+            1.375,
+            2.75,
+            -3.5,
+            1,
+            0,
+            0.003921568859368563
+          ]
+        ],
+        "double": false,
+        "error": "",
+        "extent": true,
+        "fields": [
+          "x",
+          "red",
+          "intensity",
+          "y",
+          "id",
+          "blue",
+          "z",
+          "green"
+        ],
+        "load": true,
+        "previewOnly": false,
+        "qt": "6.8.2",
+        "rows": [
+          [
+            0,
+            1.125,
+            2.5,
+            -4,
+            0,
+            0.49803921580314636,
+            1,
+            [
+              1.125,
+              0,
+              -1.25,
+              2.5,
+              4000000001,
+              255,
+              -4,
+              127
+            ]
+          ],
+          [
+            1,
+            1.375,
+            2.75,
+            -3.5,
+            1,
+            0,
+            0.003921568859368563,
+            [
+              1.375,
+              255,
+              0,
+              2.75,
+              7,
+              1,
+              -3.5,
+              0
+            ]
+          ]
+        ],
+        "shift": false,
+        "sourceCount": 2,
+        "splat": false,
+        "unit": "cm",
+        "visit": true,
+        "visitError": ""
+      }
+    },
+    {
+      "case": "mm-ascii",
+      "sha256": "32aff5fa677e1bc3e9fd05f3d1c37adb1d0a594e3f11d92c134b8066140de26e",
+      "observed": {
+        "declared": true,
+        "display": [
+          [
+            0,
+            1000000.125,
+            2.5,
+            -4,
+            0,
+            0.49999237060546875,
+            1
+          ],
+          [
+            1,
+            1000000.375,
+            2.75,
+            -3.5,
+            1,
+            0,
+            1.5259021893143654e-05
+          ]
+        ],
+        "double": true,
+        "error": "",
+        "extent": true,
+        "fields": [
+          "x",
+          "red",
+          "intensity",
+          "y",
+          "id",
+          "blue",
+          "z",
+          "green"
+        ],
+        "load": true,
+        "previewOnly": false,
+        "qt": "6.8.2",
+        "rows": [
+          [
+            0,
+            1000000.125,
+            2.5,
+            -4,
+            0,
+            0.49999237060546875,
+            1,
+            [
+              1000000.125,
+              0,
+              -1.25,
+              2.5,
+              4000000001,
+              65535,
+              -4,
+              32767
+            ]
+          ],
+          [
+            1,
+            1000000.375,
+            2.75,
+            -3.5,
+            1,
+            0,
+            1.5259021893143654e-05,
+            [
+              1000000.375,
+              65535,
+              0,
+              2.75,
+              7,
+              1,
+              -3.5,
+              0
+            ]
+          ]
+        ],
+        "shift": true,
+        "sourceCount": 2,
+        "splat": false,
+        "unit": "mm",
+        "visit": true,
+        "visitError": ""
+      }
+    },
+    {
+      "case": "mm-binary_little_endian",
+      "sha256": "b1e3824ce7a40c6dadd9fd086f9e8ba8bc752c1b59e9324f005fd6b2e68a5869",
+      "observed": {
+        "declared": true,
+        "display": [
+          [
+            0,
+            1000000.125,
+            2.5,
+            -4,
+            0,
+            0.49999237060546875,
+            1
+          ],
+          [
+            1,
+            1000000.375,
+            2.75,
+            -3.5,
+            1,
+            0,
+            1.5259021893143654e-05
+          ]
+        ],
+        "double": true,
+        "error": "",
+        "extent": true,
+        "fields": [
+          "x",
+          "red",
+          "intensity",
+          "y",
+          "id",
+          "blue",
+          "z",
+          "green"
+        ],
+        "load": true,
+        "previewOnly": false,
+        "qt": "6.8.2",
+        "rows": [
+          [
+            0,
+            1000000.125,
+            2.5,
+            -4,
+            0,
+            0.49999237060546875,
+            1,
+            [
+              1000000.125,
+              0,
+              -1.25,
+              2.5,
+              4000000001,
+              65535,
+              -4,
+              32767
+            ]
+          ],
+          [
+            1,
+            1000000.375,
+            2.75,
+            -3.5,
+            1,
+            0,
+            1.5259021893143654e-05,
+            [
+              1000000.375,
+              65535,
+              0,
+              2.75,
+              7,
+              1,
+              -3.5,
+              0
+            ]
+          ]
+        ],
+        "shift": true,
+        "sourceCount": 2,
+        "splat": false,
+        "unit": "mm",
+        "visit": true,
+        "visitError": ""
+      }
+    },
+    {
+      "case": "mm-binary_big_endian",
+      "sha256": "aa451c651299acfad6516d6986ed87f2333acf36fb77bd91ec3a40660b11dcc3",
+      "observed": {
+        "declared": true,
+        "display": [
+          [
+            0,
+            1000000.125,
+            2.5,
+            -4,
+            0,
+            0.49999237060546875,
+            1
+          ],
+          [
+            1,
+            1000000.375,
+            2.75,
+            -3.5,
+            1,
+            0,
+            1.5259021893143654e-05
+          ]
+        ],
+        "double": true,
+        "error": "",
+        "extent": true,
+        "fields": [
+          "x",
+          "red",
+          "intensity",
+          "y",
+          "id",
+          "blue",
+          "z",
+          "green"
+        ],
+        "load": true,
+        "previewOnly": false,
+        "qt": "6.8.2",
+        "rows": [
+          [
+            0,
+            1000000.125,
+            2.5,
+            -4,
+            0,
+            0.49999237060546875,
+            1,
+            [
+              1000000.125,
+              0,
+              -1.25,
+              2.5,
+              4000000001,
+              65535,
+              -4,
+              32767
+            ]
+          ],
+          [
+            1,
+            1000000.375,
+            2.75,
+            -3.5,
+            1,
+            0,
+            1.5259021893143654e-05,
+            [
+              1000000.375,
+              65535,
+              0,
+              2.75,
+              7,
+              1,
+              -3.5,
+              0
+            ]
+          ]
+        ],
+        "shift": true,
+        "sourceCount": 2,
+        "splat": false,
+        "unit": "mm",
+        "visit": true,
+        "visitError": ""
+      }
+    },
+    {
+      "case": "unknown-ascii",
+      "sha256": "c21767e6c3b284ae410234af51ae37c9581bb6752e62f1d2c8631d2997fed507",
+      "observed": {
+        "declared": false,
+        "display": [
+          [
+            0,
+            1000000.125,
+            2.5,
+            -4,
+            0,
+            0.49803921580314636,
+            1
+          ],
+          [
+            1,
+            1000000.375,
+            2.75,
+            -3.5,
+            1,
+            0,
+            0.003921568859368563
+          ]
+        ],
+        "double": true,
+        "error": "",
+        "extent": true,
+        "fields": [
+          "x",
+          "red",
+          "intensity",
+          "y",
+          "id",
+          "blue",
+          "z",
+          "green"
+        ],
+        "load": true,
+        "previewOnly": false,
+        "qt": "6.8.2",
+        "rows": [
+          [
+            0,
+            1000000.125,
+            2.5,
+            -4,
+            0,
+            0.49803921580314636,
+            1,
+            [
+              1000000.125,
+              0,
+              -1.25,
+              2.5,
+              4000000001,
+              255,
+              -4,
+              127
+            ]
+          ],
+          [
+            1,
+            1000000.375,
+            2.75,
+            -3.5,
+            1,
+            0,
+            0.003921568859368563,
+            [
+              1000000.375,
+              255,
+              0,
+              2.75,
+              7,
+              1,
+              -3.5,
+              0
+            ]
+          ]
+        ],
+        "shift": true,
+        "sourceCount": 2,
+        "splat": false,
+        "unit": "",
+        "visit": true,
+        "visitError": ""
+      }
+    },
+    {
+      "case": "unknown-binary_little_endian",
+      "sha256": "a7995db659cae3acf7e9a6e813a075636fed1c886aaf857061207aec61946c37",
+      "observed": {
+        "declared": false,
+        "display": [
+          [
+            0,
+            1000000.125,
+            2.5,
+            -4,
+            0,
+            0.49803921580314636,
+            1
+          ],
+          [
+            1,
+            1000000.375,
+            2.75,
+            -3.5,
+            1,
+            0,
+            0.003921568859368563
+          ]
+        ],
+        "double": true,
+        "error": "",
+        "extent": true,
+        "fields": [
+          "x",
+          "red",
+          "intensity",
+          "y",
+          "id",
+          "blue",
+          "z",
+          "green"
+        ],
+        "load": true,
+        "previewOnly": false,
+        "qt": "6.8.2",
+        "rows": [
+          [
+            0,
+            1000000.125,
+            2.5,
+            -4,
+            0,
+            0.49803921580314636,
+            1,
+            [
+              1000000.125,
+              0,
+              -1.25,
+              2.5,
+              4000000001,
+              255,
+              -4,
+              127
+            ]
+          ],
+          [
+            1,
+            1000000.375,
+            2.75,
+            -3.5,
+            1,
+            0,
+            0.003921568859368563,
+            [
+              1000000.375,
+              255,
+              0,
+              2.75,
+              7,
+              1,
+              -3.5,
+              0
+            ]
+          ]
+        ],
+        "shift": true,
+        "sourceCount": 2,
+        "splat": false,
+        "unit": "",
+        "visit": true,
+        "visitError": ""
+      }
+    },
+    {
+      "case": "unknown-binary_big_endian",
+      "sha256": "c1ecd7f224f3b7a7c1d007daed2713c933981f70efa4eb602af93f2a3bc3e2da",
+      "observed": {
+        "declared": false,
+        "display": [
+          [
+            0,
+            1000000.125,
+            2.5,
+            -4,
+            0,
+            0.49803921580314636,
+            1
+          ],
+          [
+            1,
+            1000000.375,
+            2.75,
+            -3.5,
+            1,
+            0,
+            0.003921568859368563
+          ]
+        ],
+        "double": true,
+        "error": "",
+        "extent": true,
+        "fields": [
+          "x",
+          "red",
+          "intensity",
+          "y",
+          "id",
+          "blue",
+          "z",
+          "green"
+        ],
+        "load": true,
+        "previewOnly": false,
+        "qt": "6.8.2",
+        "rows": [
+          [
+            0,
+            1000000.125,
+            2.5,
+            -4,
+            0,
+            0.49803921580314636,
+            1,
+            [
+              1000000.125,
+              0,
+              -1.25,
+              2.5,
+              4000000001,
+              255,
+              -4,
+              127
+            ]
+          ],
+          [
+            1,
+            1000000.375,
+            2.75,
+            -3.5,
+            1,
+            0,
+            0.003921568859368563,
+            [
+              1000000.375,
+              255,
+              0,
+              2.75,
+              7,
+              1,
+              -3.5,
+              0
+            ]
+          ]
+        ],
+        "shift": true,
+        "sourceCount": 2,
+        "splat": false,
+        "unit": "",
+        "visit": true,
+        "visitError": ""
+      }
+    }
+  ],
+  "xyBoundary": {
+    "declared": false,
+    "display": [],
+    "double": false,
+    "error": "The PLY vertex element must contain scalar x, y, and z properties.",
+    "extent": true,
+    "fields": [],
+    "load": false,
+    "previewOnly": false,
+    "qt": "6.8.2",
+    "rows": [],
+    "sha256": "8ae6e1507f950135e78515bdd5d16edf99c236350b079150be35ac3e463c6831",
+    "shift": false,
+    "sourceCount": 2,
+    "splat": false,
+    "unit": "",
+    "visit": false,
+    "visitError": "The PLY vertex element must contain scalar x, y, and z properties."
+  },
+  "unchangedInputs": 10
+}
