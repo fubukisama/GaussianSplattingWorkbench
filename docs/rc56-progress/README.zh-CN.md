@@ -115,3 +115,5 @@ Windows、桌面 GUI、硬件 GPU 及真实训练未验收。未发布或安装�
 [RC62 原生工程保存与迁移补验 20/20](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/3744ce488edb31764bc0ca6d8afda552c9191f05/docs/validation/rc62-final-native-receipt-2026-12-27.zh-CN.md)　Linux 无窗口历史选测 18 行，另有保存取消和过期修订冲突 2 行。两组失败均保留原件且原包可重开，Windows 实机仍待验收。
 
 [RC62 新评价、运行记录与 CSV 回读](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/f00f5c3f69d0341e01c621baf289c34452305cc1/docs/validation/rc62-final-compare-receipt-2026-12-27.zh-CN.md)　Linux CPU 合成三组覆盖为 4/4、0/4、2/4。缺记录或阈值冲突仅输出表头，比较器 14/14、运行记录 3/3 另计。未做 Windows 或 Excel 实测。
+
+[RC62 Windows 双机离线回执、空表及核验步骤](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/aa02d9fb8d144020da1acb7a260d2c328d4ca815/docs/RC62_WINDOWS_RECEIPT.zh-CN.md)　两台电脑均未实机验收。Linux 合成 CLI 11/11 通过，空表退出 3。仅核对所填声明，不能证明安装完成，也不授权更新。
