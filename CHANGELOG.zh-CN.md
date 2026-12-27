@@ -19,6 +19,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-27
 
+- **[浮动面板的 F11](docs/validation/rc30-lifecycle-2026-12-27.zh-CN.md)** 焦点在浮动面板内时，F11 切换该面板全屏。焦点回到中央视口后，F11 切换主窗口全屏。已用 Linux 和 Mesa 软件渲染验证合成工程。仍不支持将已加载模型的视口直接移到另一个顶层窗口。仅源码候选，未发布或安装。
 - **[RC30 累计源码候选](docs/validation/rc30-2026-12-27.zh-CN.md)** 合并 RC29 历史恢复检查和透视导航。可选浮点目标或读回缓冲不可用时，导航改用原方法，保留原精度限制。默认设置和画质选项不变。仅在 Linux 软件渲染环境验证合成场景，保留已加载网格直接跨窗口迁移的问题仍存在。未发布或安装。
 - **[RC29 源码候选](docs/validation/rc29-2026-12-27.zh-CN.md)** 选择单文件工程快照时，若工作 PLY 缺失，窗口会提示放回原件并重新选择。若有模型从未打包，则优先提示打开包含该模型的已存工程。恢复时仍核对已记录的 SHA-256 摘要。工程格式未变，未发布安装包。 基于 [RC28](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/aba4ad1540495ed7a01639a99a4bb69d1b725729) 和 [e1a31478](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/e1a31478222f0d39a6a44b535f06f96628ba2188)，已用 Linux 合成工程验证。
 

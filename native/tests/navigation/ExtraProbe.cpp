@@ -1,9 +1,11 @@
 // Link in place of main.cpp, like PickProbe.cpp. Synthetic calibrated mesh only.
 #include "AppLanguage.h"
 #include "NativeViewport.h"
+#include "WindowUi.h"
 #include <QtTest/QTest>
 #include <QtWidgets>
 #include <QOpenGLFunctions>
+#include <QOpenGLShaderProgram>
 #include <cmath>
 #include <cstdlib>
 #include <limits>
@@ -104,6 +106,48 @@ void inspect(NativeViewport &v, int index, bool strict) {
       {"xyz", QJsonArray{target.x, target.y, target.z}}}).toJson(QJsonDocument::Compact);
   if (strict) require(error <= 8. * std::numeric_limits<float>::epsilon() * 100., "ray intersection");
 }
+
+// Keep the loaded viewport central, as in MainWindow. Send actual shortcut
+// events to a focused child instead of triggering the QAction directly.
+void windowCycle(QMainWindow &host, NativeViewport &v) {
+  const QPointer<QOpenGLContext> original = v.context();
+  const auto programs = v.findChildren<QOpenGLShaderProgram *>();
+  const auto target = v.viewTarget();
+  const auto distance = v.viewDistance();
+  const auto active = v.activeSceneId();
+  QDockWidget dock(&host);
+  auto *editor = new QLineEdit(&dock);
+  dock.setWidget(editor);
+  host.addDockWidget(Qt::LeftDockWidgetArea, &dock);
+  dock.show();
+  dock.setFloating(true);
+  require(QTest::qWaitForWindowExposed(&dock), "floating dock visible");
+  const auto toggle = [&](QWidget &child, QWidget &window, QWidget &other) {
+    window.activateWindow();
+    window.windowHandle()->requestActivate();
+    child.setFocus();
+    require(QTest::qWaitFor([&] {
+      return child.hasFocus() && QApplication::focusWindow() == window.windowHandle();
+    }), "window and child focus");
+    for (const bool full : {true, false}) {
+      QTest::keyClick(window.windowHandle(), Qt::Key_F11);
+      require(QTest::qWaitFor([&] { return window.isFullScreen() == full; }) &&
+              !other.isFullScreen(), "only focused window responds to F11");
+    }
+  };
+  toggle(*editor, dock, host);
+  toggle(v, host, dock);
+  dock.setFloating(false);
+  require(QTest::qWaitFor([&] { return !dock.isFloating() && dock.isVisible(); }),
+          "panel docked again");
+  toggle(*editor, host, dock);
+  require(original && v.context() == original && v.isValid() && !programs.isEmpty() &&
+          programs == v.findChildren<QOpenGLShaderProgram *>() && !v.grabFramebuffer().isNull(),
+          "same live context and shaders after panel cycle");
+  require(v.viewTarget() == target && v.viewDistance() == distance &&
+          v.activeSceneId() == active && !v.hasUnsavedSceneEdits(), "unchanged camera and scene");
+  qInfo() << "WINDOW PASS" << programs.size() << "programs";
+}
 } // namespace
 
 int main(int argc, char **argv) {
@@ -122,11 +166,18 @@ int main(int argc, char **argv) {
   const auto object = panel(QDir(temp.path()));
   const bool baseline = app.arguments().contains("--baseline");
   const bool reload = app.arguments().contains("--reload");
+  const bool windows = app.arguments().contains("--windows");
+  require(!(windows && reload), "window and synthetic reset cases run separately");
+  if (windows) WindowUi::install();
+  QList<QPointer<QOpenGLShaderProgram>> shaders;
   int destroyed = 0;
   QPointer<QOpenGLContext> observed;
   for (int pass = 0; pass < 2; ++pass) {
-    QWidget first, second;
+    QWidget plain, second;
+    QMainWindow host;
+    QWidget &first = windows ? static_cast<QWidget &>(host) : plain;
     NativeViewport v(&first);
+    if (windows) host.setCentralWidget(&v);
     const auto expose = [&](QWidget &window) {
       window.resize(848, 640);
       v.resize(848, 640);
@@ -147,21 +198,34 @@ int main(int argc, char **argv) {
     };
     loadPanel();
     for (const QSize size : {QSize(848, 544), QSize(512, 640), QSize(848, 544)}) {
-      v.resize(size);
+      if (windows) host.resize(size);
+      else v.resize(size);
       for (int lens : {0, 1}) inspect(v, lens, !baseline);
+    }
+    if (windows) {
+      windowCycle(host, v);
+      inspect(v, 0, !baseline);
     }
     if (reload) {
       // Explicit close and reload. Transferring an already resident scene to
       // another top-level window is a separate lifecycle case (see RC30).
       v.setSceneObjects({}, {});
       QTest::qWait(200);
+      require(!v.meshRenderingAvailable() && v.activeSceneId().isEmpty(),
+              "never migrate a loaded viewport");
+      const auto count = v.findChildren<QOpenGLShaderProgram *>().size();
       v.setParent(&second);
       require(!observed, "old context released on reparent");
       expose(second);
+      qInfo() << "EMPTY RESET shader wrappers before/after" << count
+              << v.findChildren<QOpenGLShaderProgram *>().size();
       loadPanel();
       inspect(v, 0, !baseline);
     }
+    for (auto *shader : v.findChildren<QOpenGLShaderProgram *>()) shaders.append(shader);
   }
+  require(!shaders.isEmpty(), "shader lifetime observations");
+  for (const auto &shader : shaders) require(!shader, "shader wrappers released on view destruction");
   require(!observed && destroyed == (reload ? 4 : 2), "context teardown");
   qInfo() << (baseline ? "CONTROL contexts" : "PASS contexts") << destroyed;
 }

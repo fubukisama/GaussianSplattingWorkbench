@@ -1,0 +1,494 @@
+{
+  "baseline": "4de121350c18082cfe599fcac4ee932547a2ac3c",
+  "baseline_tree": "4766cd6c2f7df38cf3e11dbdcda019cc56692e59",
+  "platform": "SOFTWARE_GL llvmpipe (LLVM 19.1.7, 256 bits) 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1",
+  "qa": "Synthetic inputs. Linux x86_64 Qt 6.8.2 software rendering. 4 samples. No physical devices.",
+  "baseline_binary": "729cd29f4910a563a57a1a9b8ceb44440ffa233a568a6cbedec0ecdf43267386",
+  "candidate_binary": "4df6a6b3e805db0e2ba60ab1f560c9a8434924b24d3e321bd388999c42132acd",
+  "desktop": {
+    "desk30/dock": {
+      "actions": 38,
+      "frames": 15,
+      "exit": 0,
+      "unchangedInputs": [
+        "cf43a7ea2d84ddaf518a0e0a66494a35f50164dadaf2145477cc13ff30655efd"
+      ],
+      "saved": 1,
+      "contextDestroyed": 1,
+      "viewDestroyed": 1,
+      "pointCount": 0,
+      "render": 1,
+      "mainBefore": "523af0a76c15865f01614c87db8c53eeebd0ef1319e251402ae23b64fd5f20a8",
+      "mainAfter": "523af0a76c15865f01614c87db8c53eeebd0ef1319e251402ae23b64fd5f20a8",
+      "workspaceReopened": "5a54b8adff3ee138aa16f2b3e9943b4b0a6079c844f8e796d514aaae14199ae2",
+      "targetBefore": [
+        0,
+        2,
+        0
+      ],
+      "targetReopened": [
+        0,
+        2,
+        0
+      ],
+      "workingPly": [
+        "238c1ef4781994565bbd49b7bd5a29297031a8f667d2025f7fcc35f3020fe4c5",
+        "a33f7b638bd99e4106c21d5e3aae1d5c35b16c47640afc2e1bb8f6f5710580e4"
+      ],
+      "f11MainDock": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "ambiguities": 2
+    },
+    "desk30/main": {
+      "actions": 38,
+      "frames": 15,
+      "exit": 0,
+      "unchangedInputs": [
+        "cf43a7ea2d84ddaf518a0e0a66494a35f50164dadaf2145477cc13ff30655efd"
+      ],
+      "saved": 1,
+      "contextDestroyed": 1,
+      "viewDestroyed": 1,
+      "pointCount": 0,
+      "render": 1,
+      "mainBefore": "523af0a76c15865f01614c87db8c53eeebd0ef1319e251402ae23b64fd5f20a8",
+      "mainAfter": "523af0a76c15865f01614c87db8c53eeebd0ef1319e251402ae23b64fd5f20a8",
+      "workspaceReopened": "5a54b8adff3ee138aa16f2b3e9943b4b0a6079c844f8e796d514aaae14199ae2",
+      "targetBefore": [
+        0,
+        2,
+        0
+      ],
+      "targetReopened": [
+        0,
+        2,
+        0
+      ],
+      "workingPly": [
+        "238c1ef4781994565bbd49b7bd5a29297031a8f667d2025f7fcc35f3020fe4c5",
+        "a33f7b638bd99e4106c21d5e3aae1d5c35b16c47640afc2e1bb8f6f5710580e4"
+      ],
+      "f11MainDock": [
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "ambiguities": 0
+    },
+    "deskshortcut/dock": {
+      "actions": 38,
+      "frames": 15,
+      "exit": 0,
+      "unchangedInputs": [
+        "cf43a7ea2d84ddaf518a0e0a66494a35f50164dadaf2145477cc13ff30655efd"
+      ],
+      "saved": 1,
+      "contextDestroyed": 1,
+      "viewDestroyed": 1,
+      "pointCount": 0,
+      "render": 1,
+      "mainBefore": "523af0a76c15865f01614c87db8c53eeebd0ef1319e251402ae23b64fd5f20a8",
+      "mainAfter": "523af0a76c15865f01614c87db8c53eeebd0ef1319e251402ae23b64fd5f20a8",
+      "workspaceReopened": "5a54b8adff3ee138aa16f2b3e9943b4b0a6079c844f8e796d514aaae14199ae2",
+      "targetBefore": [
+        0,
+        2,
+        0
+      ],
+      "targetReopened": [
+        0,
+        2,
+        0
+      ],
+      "workingPly": [
+        "238c1ef4781994565bbd49b7bd5a29297031a8f667d2025f7fcc35f3020fe4c5",
+        "a33f7b638bd99e4106c21d5e3aae1d5c35b16c47640afc2e1bb8f6f5710580e4"
+      ],
+      "f11MainDock": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "ambiguities": 0,
+      "centralFramesEqualToControl": 15
+    },
+    "deskshortcut/main": {
+      "actions": 38,
+      "frames": 15,
+      "exit": 0,
+      "unchangedInputs": [
+        "cf43a7ea2d84ddaf518a0e0a66494a35f50164dadaf2145477cc13ff30655efd"
+      ],
+      "saved": 1,
+      "contextDestroyed": 1,
+      "viewDestroyed": 1,
+      "pointCount": 0,
+      "render": 1,
+      "mainBefore": "523af0a76c15865f01614c87db8c53eeebd0ef1319e251402ae23b64fd5f20a8",
+      "mainAfter": "523af0a76c15865f01614c87db8c53eeebd0ef1319e251402ae23b64fd5f20a8",
+      "workspaceReopened": "5a54b8adff3ee138aa16f2b3e9943b4b0a6079c844f8e796d514aaae14199ae2",
+      "targetBefore": [
+        0,
+        2,
+        0
+      ],
+      "targetReopened": [
+        0,
+        2,
+        0
+      ],
+      "workingPly": [
+        "238c1ef4781994565bbd49b7bd5a29297031a8f667d2025f7fcc35f3020fe4c5",
+        "a33f7b638bd99e4106c21d5e3aae1d5c35b16c47640afc2e1bb8f6f5710580e4"
+      ],
+      "f11MainDock": [
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "ambiguities": 0,
+      "centralFramesEqualToControl": 15
+    },
+    "cloud/2d-m": {
+      "actions": 36,
+      "frames": 14,
+      "exit": 0,
+      "unchangedInputs": [
+        "e65e9bda45eaa7870fef1b048af215ba8d83105dd5ee7e33765d78d8bdb9b324"
+      ],
+      "saved": 1,
+      "contextDestroyed": 1,
+      "viewDestroyed": 1,
+      "pointCount": 3704,
+      "render": 2,
+      "mainBefore": "3160e5dc2821416b6be4278a8d57f3f1703cd2b33d1ef3bab152459523308716",
+      "mainAfter": "3160e5dc2821416b6be4278a8d57f3f1703cd2b33d1ef3bab152459523308716",
+      "workspaceReopened": "0b4aacf41a27f4509d13bfdf036c63bebd3602741a98ec670adc598aa5d4a1cb",
+      "targetBefore": [
+        0,
+        0,
+        0
+      ],
+      "targetReopened": [
+        0,
+        2,
+        0
+      ],
+      "workingPly": [
+        "e65e9bda45eaa7870fef1b048af215ba8d83105dd5ee7e33765d78d8bdb9b324"
+      ]
+    },
+    "cloud/3d-cm": {
+      "actions": 36,
+      "frames": 14,
+      "exit": 0,
+      "unchangedInputs": [
+        "5b954d5888220717260b01301f5d42996e716f91372738ce230fc21e8751a442"
+      ],
+      "saved": 1,
+      "contextDestroyed": 1,
+      "viewDestroyed": 1,
+      "pointCount": 3704,
+      "render": 2,
+      "mainBefore": "fd75139909a397630decbfbf8dc08775b81a0462062ce2625b62408e3c8a689f",
+      "mainAfter": "fd75139909a397630decbfbf8dc08775b81a0462062ce2625b62408e3c8a689f",
+      "workspaceReopened": "95d81c2f9835c3ec98819262f9d70bb00c2dedaabbab478abfa5f5010abf46ed",
+      "targetBefore": [
+        0,
+        0,
+        0
+      ],
+      "targetReopened": [
+        0,
+        2,
+        0
+      ],
+      "workingPly": [
+        "5b954d5888220717260b01301f5d42996e716f91372738ce230fc21e8751a442"
+      ]
+    },
+    "more/glb": {
+      "actions": 36,
+      "frames": 14,
+      "exit": 0,
+      "unchangedInputs": [
+        "e31f6f777fc8ab0616cf7b2bd9230772b31c6a76f9faeff58f608119a4511da5"
+      ],
+      "saved": 1,
+      "contextDestroyed": 1,
+      "viewDestroyed": 1,
+      "pointCount": 4,
+      "render": 2,
+      "mainBefore": "8923356bb20be1e5e407a477a7082fc3bc858fba018d2a047238f710c2e7988a",
+      "mainAfter": "8923356bb20be1e5e407a477a7082fc3bc858fba018d2a047238f710c2e7988a",
+      "workspaceReopened": "a13bfcc9761a0b9e70c907b35b2c3ff3b2caa817b904b5e48676ca192da98d61",
+      "targetBefore": [
+        0.014999985694885254,
+        -0.20499999821186066,
+        -0.12250000238418579
+      ],
+      "targetReopened": [
+        0.014999985694885254,
+        1.7949999570846558,
+        -0.12250000238418579
+      ],
+      "workingPly": [
+        "118914e98c466a0b84bcb614dbe457fcc7a1d0c605b8debfbef09dee496e233e"
+      ]
+    },
+    "more/csv": {
+      "actions": 35,
+      "frames": 14,
+      "exit": 0,
+      "unchangedInputs": [
+        "18be974b4fcbf93a7d5138ed36cef818340f478d934204b3cbd0c1d51b2341f8"
+      ],
+      "saved": 1,
+      "contextDestroyed": 1,
+      "viewDestroyed": 1,
+      "pointCount": 600,
+      "render": 0,
+      "mainBefore": "cb169e2167523d5062a9884b84d790f424e210f7e41d67c409dea54080dfd79b",
+      "mainAfter": "cb169e2167523d5062a9884b84d790f424e210f7e41d67c409dea54080dfd79b",
+      "workspaceReopened": "8e229506da0fc2494e3105bb7d8b62c39cf82cd3bc1dba5924f65c4478c85657",
+      "targetBefore": [
+        14.5,
+        9.5,
+        1
+      ],
+      "targetReopened": [
+        14.5,
+        11.5,
+        1
+      ],
+      "workingPly": [
+        "cb2c6bb6205d1e81dc2fab9d91b6d5f32a6403da7828381bf78c7e9cd7f45b35"
+      ]
+    },
+    "history/m-en": {
+      "actions": 47,
+      "frames": 8,
+      "exit": 0,
+      "unchangedInputs": [
+        "11ee05c3be3cb357326a43a74790f15097333ea6a85586dd9e7aebe12fa8f81b",
+        "a33f7b638bd99e4106c21d5e3aae1d5c35b16c47640afc2e1bb8f6f5710580e4"
+      ],
+      "saved": 3,
+      "contextDestroyed": 1,
+      "viewDestroyed": 1
+    },
+    "history/cm-en": {
+      "actions": 47,
+      "frames": 8,
+      "exit": 0,
+      "unchangedInputs": [
+        "947be510cc53ccb6099b437494e48dd4620fa98d5714caecd22fcd2304182a2d",
+        "0fd14788776893cce305bf12fb051cd37eb32de394ddfa35ad612425e2cd100c"
+      ],
+      "saved": 3,
+      "contextDestroyed": 1,
+      "viewDestroyed": 1
+    }
+  },
+  "combined": {
+    "m": {
+      "actions": 47,
+      "frames": 8,
+      "notices": [
+        "The working PLY files will be checked against the selected snapshot’s digests before recovery.",
+        "A working PLY is missing or unavailable. Restore may fail. Put the original file back and reselect the snapshot.\nThe working PLY files will be checked against the selected snapshot’s digests before recovery.",
+        "The working PLY files will be checked against the selected snapshot’s digests before recovery.",
+        "The working PLY files will be checked against the selected snapshot’s digests before recovery."
+      ],
+      "preflightRejections": 2,
+      "restore": 1,
+      "savedPackages": 3,
+      "targetLocal": [
+        -15.851479530334473,
+        0,
+        5.372259140014648
+      ],
+      "sourceHashes": {
+        "rear.ply": "11ee05c3be3cb357326a43a74790f15097333ea6a85586dd9e7aebe12fa8f81b",
+        "strip.ply": "a33f7b638bd99e4106c21d5e3aae1d5c35b16c47640afc2e1bb8f6f5710580e4"
+      }
+    },
+    "cm": {
+      "actions": 47,
+      "frames": 8,
+      "notices": [
+        "The working PLY files will be checked against the selected snapshot’s digests before recovery.",
+        "A working PLY is missing or unavailable. Restore may fail. Put the original file back and reselect the snapshot.\nThe working PLY files will be checked against the selected snapshot’s digests before recovery.",
+        "The working PLY files will be checked against the selected snapshot’s digests before recovery.",
+        "The working PLY files will be checked against the selected snapshot’s digests before recovery."
+      ],
+      "preflightRejections": 2,
+      "restore": 1,
+      "savedPackages": 3,
+      "targetLocal": [
+        -1585.1480712890625,
+        0,
+        537.2259521484375
+      ],
+      "sourceHashes": {
+        "rear.ply": "947be510cc53ccb6099b437494e48dd4620fa98d5714caecd22fcd2304182a2d",
+        "strip.ply": "0fd14788776893cce305bf12fb051cd37eb32de394ddfa35ad612425e2cd100c"
+      }
+    }
+  },
+  "navigation": {
+    "identicalRC30ProbeAndPickRecords": 8,
+    "yResidualMillimetres": [
+      "100 wall Y residual mm [0.0, 0.0]",
+      "100 strip Y residual mm [0.0, 0.0]",
+      "0.125 wall Y residual mm [0.0, 0.0]",
+      "0.125 strip Y residual mm [4.470348358848186e-06, 0.0]"
+    ]
+  },
+  "testOnly": {
+    "shortcut.plain": {
+      "intersections": 12,
+      "contextsDestroyed": 2,
+      "maximumErrorMM": 0.005639676976836493,
+      "dpr": 1
+    },
+    "shortcut.windows": {
+      "intersections": 14,
+      "contextsDestroyed": 2,
+      "maximumErrorMM": 0.005639676976836493,
+      "dpr": 1
+    },
+    "hidpi.1.5": {
+      "intersections": 14,
+      "contextsDestroyed": 2,
+      "maximumErrorMM": 0.008865152516822378,
+      "dpr": 1.5
+    },
+    "hidpi.2": {
+      "intersections": 14,
+      "contextsDestroyed": 2,
+      "maximumErrorMM": 0.009863279440929672,
+      "dpr": 2
+    },
+    "shortcut.reload": {
+      "intersections": 14,
+      "contextsDestroyed": 4,
+      "maximumErrorMM": 0.005639676976836493,
+      "dpr": 1
+    },
+    "priorDirectReparent": [
+      "control29 --plain 0",
+      "control29 --empty 0",
+      "control29 --load --clear 0",
+      "control29 --load 139",
+      "control30 --plain 0",
+      "control30 --empty 0",
+      "control30 --load --clear 0",
+      "control30 --load 139"
+    ],
+    "guardedTrace": [
+      "--plain 0",
+      "--empty 0",
+      "--load --clear 0",
+      "--load 44"
+    ],
+    "beforeUnsafeDraw": [
+      "INITIALIZE programs 0 initialized false indices 0 VAO false indexBuffer false",
+      "CLOSING indices 6 programs 6",
+      "old context destroyed",
+      "INITIALIZE programs 6 initialized true indices 6 VAO false indexBuffer true",
+      "BEFORE DRAW programs 12 indices 6 VAO valid true index bound false elements present false"
+    ],
+    "clearThenReparentShaderWrappers": {
+      "before": 6,
+      "after": 12,
+      "afterWidgetDestruction": 0
+    },
+    "rc30DockProbe": "exit 2, ambiguous F11, focused dock stayed normal",
+    "successfulPreResetBindings": 7
+  },
+  "package": "Totals: 29 passed, 0 failed, 0 skipped, 0 blacklisted",
+  "localization": {
+    "catalog": "Native i18n: 2953 UI messages, 3091 catalog entries; zh_CN / en_US / ja_JP complete.",
+    "tests": 17
+  },
+  "smokeExitCodes": {
+    "observation-navigation": 0,
+    "orthographic-navigation": 0,
+    "multi-scene": 0,
+    "scene-visibility": 0,
+    "window-appearance": 0,
+    "window-minimize": 0,
+    "language": 0
+  },
+  "relaunch": {
+    "mesh": {
+      "steps": 9,
+      "frames": 3,
+      "sameReopen": true,
+      "sameReturn": true,
+      "packageSHA256": "6621b765041efd6949a49de6bc74dd9dcbaa3161d0331c387c7fa1d971fd77ff",
+      "imageSHA256": "5a54b8adff3ee138aa16f2b3e9943b4b0a6079c844f8e796d514aaae14199ae2"
+    },
+    "2d": {
+      "steps": 9,
+      "frames": 3,
+      "sameReopen": true,
+      "sameReturn": true,
+      "packageSHA256": "5572643116cd79fab2db1eaccc01ad7f2fe5fd738ce1aa417526e0fa7ae07519",
+      "imageSHA256": "0b4aacf41a27f4509d13bfdf036c63bebd3602741a98ec670adc598aa5d4a1cb"
+    },
+    "3d": {
+      "steps": 9,
+      "frames": 3,
+      "sameReopen": true,
+      "sameReturn": true,
+      "packageSHA256": "e8140865e792d4497cf76fc3372a89fc9f44cc81efde3b4029c7130e000ae38b",
+      "imageSHA256": "95d81c2f9835c3ec98819262f9d70bb00c2dedaabbab478abfa5f5010abf46ed"
+    },
+    "glb": {
+      "steps": 9,
+      "frames": 3,
+      "sameReopen": true,
+      "sameReturn": true,
+      "packageSHA256": "b89f19f09b4f642da6b5a79b3fdd5833df9960bc7ecc749c5910252ce2236cbd",
+      "imageSHA256": "a13bfcc9761a0b9e70c907b35b2c3ff3b2caa817b904b5e48676ca192da98d61"
+    },
+    "csv": {
+      "steps": 9,
+      "frames": 3,
+      "sameReopen": true,
+      "sameReturn": true,
+      "packageSHA256": "31140798f00ce151b3ecb66c407d8f6744306129a0bb3fdd4d13e072713b5d67",
+      "imageSHA256": "8e229506da0fc2494e3105bb7d8b62c39cf82cd3bc1dba5924f65c4478c85657"
+    }
+  },
+  "languageChecks": {
+    "firstNoDesktop": 2,
+    "rc30NoDesktop": 2,
+    "freshDesktop": 0
+  }
+}
