@@ -19,6 +19,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-27
 
+- **[几何对照 CSV](docs/GEOMETRY_COMPARISON.zh-CN.md)** 可加 `--csv` 输出 UTF-8 表格。记录不全或条件冲突时仅输出列名。默认表格、JSON、指标和退出码不变。仅用 Linux CPU 合成数据验证，未测 Excel 或 Windows，未发布或安装。
 - **[固定相机数据摘要](native/src/CameraDatasetInfo.cpp)** 为已有的 EXIF 方向和高位深警告补充三语说明，保留原始代码。导入、标定和训练行为不变。仅用 Linux QtCore 合成摘要验证，未发布或安装。
 - **[几何报告对照输出](docs/GEOMETRY_COMPARISON.zh-CN.md)** 命令行重定向的标准输出和标准错误使用 UTF-8，避免继承 CP932 时把正常表格误报为输入错误。JSON 字段和指标保持不变。仅用 Linux CPU 合成样本验证，未发布或安装。
 - **[几何评价运行记录](docs/GEOMETRY_COMPARISON.zh-CN.md)** 可选命令调用原评价或复算入口，在标准输出提供报告摘要、评价器源码摘要及指定依赖版本。记录不完整时标为未知。保留默认命令、指标和输出文件。仅用 Linux CPU 合成样本验证，未发布或安装。

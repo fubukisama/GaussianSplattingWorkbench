@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT
 """Small v1 summary controls. No source assets, site packages or subprocesses."""
 from contextlib import redirect_stderr, redirect_stdout
+import csv
 import hashlib
 import io
 import json
@@ -63,24 +64,31 @@ def declarations(*rows, **fields):
 
 
 class ComparisonTests(unittest.TestCase):
-    def review(self, *rows, code=0, language=None, records=None):
+    def review(self, *rows, code=0, language=None, records=None, csv_labels=None):
         with tempfile.TemporaryDirectory() as folder:
             args = ["--json"] if language is None else ["--language", language]
+            if csv_labels is not None:
+                args = ["--csv"]
             originals = {}
             for i, data in enumerate(rows):
                 path = Path(folder) / f"合成 {i}.json"
                 originals[path] = json.dumps(data).encode()
                 path.write_bytes(originals[path])
-                args.extend(["--report", f"M{i}", str(path)])
+                label = csv_labels[i] if csv_labels is not None else f"M{i}"
+                args.extend(["--report", label, str(path)])
             if records is not None:
                 path = Path(folder) / "声明.json"
                 originals[path] = json.dumps(records).encode()
                 path.write_bytes(originals[path])
                 args.extend(["--evaluator-records", str(path)])
-            out = io.StringIO()
-            with redirect_stdout(out), redirect_stderr(io.StringIO()):
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
                 self.assertEqual(main(args), code, out.getvalue())
             self.assertEqual({p: p.read_bytes() for p in Path(folder).iterdir()}, originals)
+            if csv_labels is not None:
+                if code != 2:
+                    self.assertEqual(err.getvalue().strip(), {0: "", 3: "unknown", 4: "not_comparable"}[code])
+                return list(csv.reader(io.StringIO(out.getvalue())))
             if language:
                 return out.getvalue()
             result = json.loads(out.getvalue())
@@ -88,6 +96,46 @@ class ComparisonTests(unittest.TestCase):
             if code:
                 self.assertTrue(all("measurements" not in r for r in result["reports"]))
             return result
+
+    def test_csv_order_labels_units_and_missing_distances(self):
+        a, b = summary(), summary("B", .25)
+        b["reference_to_candidate"]["statistics"].update(finite_count=3, missing_or_nonfinite_count=1)
+        labels = ('方法 甲, "北"', "手法 乙")
+        columns, first, second = self.review(a, b, csv_labels=labels)
+        self.assertEqual(len(columns), 30)
+        self.assertEqual(len(set(columns)), len(columns))
+        self.assertEqual([len(first), len(second)], [len(columns)] * 2)
+        self.assertEqual([first[0], second[0]], ["Label " + label for label in labels])
+        self.assertNotIn(".ply", str([first, second]))
+        self.assertNotIn("wall", first)
+        self.assertNotIn("distances.npz", first)
+        row = dict(zip(columns, second))
+        self.assertEqual(row["report_sha256"], digest(json.dumps(b)))
+        self.assertEqual(row["distances_sha256"], digest("archiveB"))
+        self.assertEqual(row["reference_sha256"], digest("ref"))
+        self.assertEqual((row["unit"], row["threshold"], row["seed"], row["reference_seed_used"]),
+                         ("m", "0.125", "0", ""))
+        self.assertEqual(row["evaluator_declaration_status"], "")
+        for report, fields in zip(self.review(a, b)["reports"], (first, second)):
+            cells = dict(zip(columns, fields))
+            for key, measures in report["measurements"].items():
+                prefix = "coverage" if key == "completeness" else key
+                for name, value in measures.items():
+                    self.assertEqual(cells[f"{prefix}_{name}"], str(value))
+
+    def test_csv_header_only_for_refused_groups(self):
+        a, b = summary(), summary("B")
+        labels = ("M0", "M1")
+        records = declarations(a, b, version="fiction-1")
+        header, first, _ = self.review(a, b, csv_labels=labels, records=records)
+        self.assertEqual(dict(zip(header, first))["evaluator_declaration_status"], "same")
+        records["M1"]["version"] = "fiction-2"
+        self.assertEqual(self.review(a, b, csv_labels=labels, records=records, code=4), [header])
+        b["completeness"]["threshold"] = b["request"]["coverage_threshold"] = .25
+        self.assertEqual(self.review(a, b, csv_labels=labels, code=4), [header])
+        del b["sampling"]["by_role"]
+        self.assertEqual(self.review(a, b, csv_labels=labels, code=3), [header])
+        self.assertEqual(self.review(a, csv_labels=("M0",), code=2), [])
 
     def test_order_identity_and_coverage(self):
         result = self.review(summary("B", .25), summary(), summary("C", 0))

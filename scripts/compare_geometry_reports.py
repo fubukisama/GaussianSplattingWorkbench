@@ -6,6 +6,7 @@
 3 unknown / 未知 / 不明, 4 not comparable / 条件不符 / 条件不一致.
 """
 import argparse
+import csv
 import hashlib
 import json
 import math
@@ -388,14 +389,50 @@ def _table(result, language):
     return "\n".join(lines)
 
 
+_DIRECTION_FIELDS = ("rmse", "samples", "finite", "missing", "outside_roi")
+_CSV_GROUPS = (
+    ("candidate_to_reference", "candidate_to_reference", _DIRECTION_FIELDS),
+    ("reference_to_candidate", "reference_to_candidate", _DIRECTION_FIELDS),
+    ("coverage", "completeness", ("covered", "denominator", "fraction", "finite_above_threshold", "missing")),
+)
+
+
+def _write_csv(result):
+    """Project the validated comparison only. A refused group has no data rows."""
+    writer = csv.writer(sys.stdout, lineterminator="\n")
+    writer.writerow(["label_text", "report_sha256", "distances_sha256", "unit", "threshold", "seed",
+                     "reference_kind", "reference_sha256", "reference_definition_sha256", "reference_manifest_sha256",
+                     "candidate_method", "candidate_seed_used", "reference_method", "reference_seed_used",
+                     "evaluator_declaration_status"] +
+                    [f"{prefix}_{field}" for prefix, _, fields in _CSV_GROUPS for field in fields])
+    if result["status"] != "comparable":
+        print(result["status"], file=sys.stderr)
+        return
+    c = result["conditions"]
+    reference, plan = c["reference"], c["sampling"]
+    roles = plan["by_role"]
+    for row in result["reports"]:
+        # Only the explicitly supplied label is free text. Always start its cell with a literal word.
+        writer.writerow(["Label " + row["label"], row["report_sha256"], row["distances_sha256"],
+                         c["evaluation_frame"]["unit"], c["threshold"], plan["seed"],
+                         reference["kind"], reference.get("sha256"), reference.get("definition_sha256"),
+                         reference.get("manifest_sha256"), roles["candidate"]["method"], roles["candidate"]["seed_used"],
+                         roles["reference"]["method"], roles["reference"]["seed_used"],
+                         result.get("evaluator_declarations", {}).get("status")] +
+                        [row["measurements"][group][field] for _, group, fields in _CSV_GROUPS for field in fields])
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--report", nargs=2, action="append", required=True, metavar=("LABEL", "JSON"),
                         help="Repeat for each report / 每份报告各写一次 / 各レポートに指定")
     parser.add_argument("--language", choices=_TEXT, default="zh_CN",
                         help="Table language / 表格语言 / 表の言語")
-    parser.add_argument("--json", action="store_true",
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true",
                         help="Details on stdout / 标准输出详细 JSON / 詳細を標準出力に表示")
+    output.add_argument("--csv", action="store_true",
+                        help="CSV on stdout for comparable rows only / 仅输出可比较行的 CSV / 比較可能な行のみ CSV 出力")
     parser.add_argument("--evaluator-records", metavar="FILE",
                         help="Compare unverified evaluator declarations by label and report SHA-256 / "
                              "按标签和报告 SHA-256 对照未核实的评价器声明 / "
@@ -403,7 +440,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         result = compare(args.report, evaluator_records=args.evaluator_records)
-        print(json.dumps(result, indent=2, allow_nan=False) if args.json else _table(result, args.language))
+        if args.csv:
+            _write_csv(result)
+        else:
+            print(json.dumps(result, indent=2, allow_nan=False) if args.json else _table(result, args.language))
         return {"comparable": 0, "unknown": 3, "not_comparable": 4}[result["status"]]
     except (ValueError, OSError, RecursionError) as error:
         print("Comparison failed / 对照失败 / 照合失敗", error, file=sys.stderr)

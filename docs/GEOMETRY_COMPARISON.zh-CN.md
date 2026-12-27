@@ -66,6 +66,35 @@ python3 -B scripts/compare_geometry_reports.py --report A A/report.json --report
 
 仅核对主结果的记录。无法仅凭摘要验证外部参考独立性、实际标定、原件、距离归档、训练方法或物理精度。报告未提供的软件构建版本也无法从 v1 模式号推断。详细 JSON 可能含框架名称、ROI 和摘要，分享前请复核。
 
+## 导入 Excel 或研究表格
+
+加 `--csv` 可将同一次对照的结果按输入顺序输出为 UTF-8 CSV。与 `--json` 二选一。可照常添加 `--evaluator-records`。下面的 Python 3 示例从仓库根目录运行，捕获原始字节，避免终端重编码。仅当退出码为 0 才新建文件，若目标已存在则停止。
+
+```python
+from pathlib import Path
+import subprocess
+import sys
+
+result = subprocess.run([
+    sys.executable, "-B", "scripts/compare_geometry_reports.py", "--csv",
+    "--report", "方法 甲, 北", "A/report.json",
+    "--report", "手法 乙", "B/report.json",
+    "--report", "Study C", "C/report.json",
+], stdout=subprocess.PIPE)
+if result.returncode:
+    raise SystemExit(result.returncode)
+with Path("comparison.csv").open("xb") as output:
+    output.write(result.stdout)
+```
+
+在 Excel 中选择 **数据 → 从文本/CSV**，指定 UTF-8 和逗号分隔。将 `label_text` 和摘要列设为文本，确认小数点为 `.`。显式标签统一加上固定的 `Label ` 前缀，使单元格以文字开头。逗号和双引号由标准库处理。请用可公开的短标签，勿将路径或个人信息写入标签。原始标签仍用于声明匹配。
+
+- 成功时每份报告一行，固定 30 列。双向 RMSE 和阈值使用 `unit`，每个方向单列样本数、有限数、缺测数及 ROI 外数量。`coverage_denominator` 包含参考侧缺测，`coverage_fraction` 为 0 到 1 的比值，不能当作面积。
+- 未用的种子、不适用的摘要和未提供的评价器声明留空。种子 0 保持为 0。`evaluator_declaration_status` 的 `same` 仅表示所给声明相同。CSV 不复制报告路径、框架名称或环境说明。另存 `--json` 结果以核对完整条件，勿跨次拼接后排名。
+- 退出码 3 或 4 时，标准输出只有列名，标准错误分别给出 `unknown` 或 `not_comparable`。退出码 2 表示输入错误。查看诊断时去掉 `--csv` 或换用 `--json`，不要把空行当作零误差。
+
+[RC55](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/f2bda1d66a29f0eddc2a57b50bdceaa9e4c98c09) 上的独立 CSV 候选在 Linux CPU 上使用 Python 3.12 与[合成报告](../scripts/test_compare_geometry_reports.py)验证。原测试 12/12，加入 CSV 后 14/14。成功、阈值不同、缺分侧记录和只传一份报告四种输入下，默认表格、英文表格、日文表格及 JSON 共 16/16 组标准输出、错误流和退出码与原版一致。CSV 在继承 CP932 与 UTF-8 的子进程中分别回读，成功组有 3 行数据，退出码 4、3 仅有列名，退出码 2 无标准输出。5 份输入字节不变。未实测 Windows、Excel 或其他表格软件。
+
 ## 将 JSON 读成研究表格
 
 RC49 的 `--json` 在标准输出中给出一个完整的多行 JSON 对象。选用 Python 3 的 UTF-8 模式，并将标准错误与标准输出分开。下例只读取列出的文件，标签可以包含空格。
