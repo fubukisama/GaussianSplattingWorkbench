@@ -145,10 +145,39 @@ def checks(checkout):
         return rows
 
 
+def comparison_fields(rows):
+    """Check the optional mesh/grid description separately from all original v1 fields."""
+    presence = {"by_role" in report["sampling"] for _, report in rows.values()}
+    assert len(presence) == 1, "inconsistent sampling.by_role across one worker's reports"
+    if not presence.pop():
+        return rows, False
+
+    original = {}
+    for name, (summary, report) in rows.items():
+        sampling = report["sampling"].copy()
+        roles = sampling.pop("by_role")
+        expected = {
+            "candidate": {"method": "triangle_area_weighted_uniform_barycentric", "seed_used": summary["seed"]},
+            "reference": {"method": "analytic_patch_cell_centres", "seed_used": None},
+        }
+        # JSON distinguishes false from the valid seed 0.
+        assert json.dumps(roles, sort_keys=True) == json.dumps(expected, sort_keys=True), name
+        original[name] = summary, dict(report, sampling=sampling)
+    return original, True
+
+
+def compare_reports(baseline, candidate):
+    before, before_roles = comparison_fields(baseline)
+    after, after_roles = comparison_fields(candidate)
+    assert before == after
+    return {"agreement_after_removing_original_candidate_path": baseline == candidate,
+            "agreement_on_original_fields": True,
+            "sampling_by_role_verified": {"baseline": before_roles, "candidate": after_roles},
+            "worker_calls": len(candidate) * 2, "cases": [row for row, _ in candidate.values()]}
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 3 or not __debug__:
         raise SystemExit("Usage: python -B verify_geometry_report.py RC19_DIR CANDIDATE_DIR (no -O)")
     baseline, candidate = [checks(Path(arg).resolve()) for arg in sys.argv[1:]]
-    assert baseline == candidate
-    print(json.dumps({"agreement_after_removing_original_candidate_path": True,
-                      "worker_calls": len(candidate) * 2, "cases": [row for row, _ in candidate.values()]}, indent=2))
+    print(json.dumps(compare_reports(baseline, candidate), indent=2))

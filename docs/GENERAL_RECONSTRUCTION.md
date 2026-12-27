@@ -311,6 +311,14 @@ $Reviewed = "<plan_sha256>"
 
 **日本語** — 保存したレポートの概要に被覆のしきい値、評価単位、双方向の RMSE とサンプル数を表示します。しきい値を超えた有限距離と欠測を区別します。移動後はレポートを開き、**入力を照合して再計算…** から元の候補、参照ファイルと保存先の親フォルダーを選択します。リクエストや必須ハッシュがない場合は閲覧のみ可能です。
 
+**抽样明细 · Sampling details · 抽出方法** — `report.json` → `sampling.by_role` → `candidate` / `reference`
+
+在新报告中，`method` 记录各侧实际用的抽样方法。点云按行全取或无放回抽取，筛选后每行等权。坐标重复会多计观测次数，不增加物理面积。网格按三角形面积随机选面，再在面内均匀取点。`seed_used` 是该侧抽样的实际种子，`0` 有效，全取或固定网格时为 `null`。旧报告可能没有该区块。各方向看 `statistics.sample_count`（ROI 内查询数）和 `finite_count`（距离统计用的有限数）。覆盖率只用 `completeness.reference_sample_count` 作分母。
+
+**English** — In new reports, `method` identifies the selection on each side. Point clouds use all rows or sample rows without replacement. Each retained row counts equally. Duplicate coordinates add observations without adding physical area. Meshes draw triangles in proportion to area and sample uniformly within each triangle. Each side’s `seed_used` is the actual random seed. Zero is valid. All rows and fixed grids use `null`. Older reports may omit this block. For each direction, `statistics.sample_count` counts queries inside the ROI and `finite_count` counts distances used in statistics. Only `completeness.reference_sample_count` is the coverage denominator.
+
+**日本語** — 新しいレポートの `method` は両側で実際に使った抽出方法を示します。点群は全行を使うか、行を非復元抽出します。絞り込み後の各行は等しい重みを持ちます。同じ座標が複数あれば観測数は増えますが、物理的な面積は増えません。メッシュは面積に比例する確率で三角形を選び、面内で一様に点を抽出します。各側の `seed_used` は実際の乱数シードです。ゼロも有効で、全行を使う場合と固定格子では `null` です。旧レポートにはこの項目がない場合があります。方向ごとに `statistics.sample_count` は ROI 内の照会数、`finite_count` は統計に使う有限距離の数です。被覆率の分母は `completeness.reference_sample_count` のみです。
+
 需要索引时，在原命令上显式加 `--mesh-search bvh`，使用新输出目录。例如
 
 ```powershell

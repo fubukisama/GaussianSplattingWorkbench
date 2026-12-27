@@ -22,6 +22,8 @@ separate claims.
 
 ## 2026-12-27
 
+- **[RC45 geometry reports](docs/validation/rc45-2026-12-27.zh-CN.md)** RC44 now includes per-side sampling details in new v1 reports. The comparison tool checks those details separately from the original fields. Existing reports, thresholds and photo warnings are preserved. Check strict third-party readers before use.
+- **[RC43 geometry sampling details](docs/validation/rc43-metric-report-2026-12-27.zh-CN.md)** New `report.json` files identify how each side was sampled and which seed was used. Repeated point rows count separately. Mesh sampling uses triangle area. Existing reports, defaults and metrics stay unchanged. Synthetic Linux CPU checks only. No release or installation.
 - **[RC44 photo import](docs/validation/rc44-2026-12-27.zh-CN.md)** The bit depth advisory below is now integrated with RC43. New fixed-camera imports can report both bit depth and EXIF orientation. Check decoded pixels before training. Original images, calibration and training behavior are unchanged.
 - **[RC42 fixed-camera image bit depth](docs/validation/rc42-image-channel-2026-12-27.zh-CN.md)** New fixed-camera imports warn once when a PNG or TIFF declares more than 8 bits per sample. Training may see reduced precision or reject the decoded image mode. Check the pixels before training. Original files, calibration and existing jobs stay unchanged. Synthetic Linux CPU checks only. No release or installation.
 - **[RC43 material checks and model scaling](docs/validation/rc43-2026-12-27.zh-CN.md)** SuGaR stops before preview if OBJ and geometry PLY vertex or triangle counts differ. New exports fix the omitted log scales noted at the summary stage below. Re-export affected older versions from the original model.
