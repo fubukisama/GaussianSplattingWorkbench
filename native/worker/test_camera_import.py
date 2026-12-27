@@ -159,6 +159,37 @@ class CameraImportTests(unittest.TestCase):
                     self.assertEqual((self.source / name).read_bytes(), original)
                     self.assertEqual((final / name).read_bytes(), original)
 
+    def test_high_bit_depth_advisory_preserves_originals_and_separate_orientation_warning(self):
+        depth = "camera_high_bit_depth_check_training_pixels"
+        orientation = "camera_exif_orientation_check_decoded_pixels"
+        for scene, rotated in (("first", 0), ("last", 2)):
+            with self.subTest(scene=scene):
+                originals = {}
+                for i, split in enumerate(("train", "val", "test")):
+                    path = self.source / split / "same.png"
+                    size = (12 + i, 8 + i)
+                    if i == rotated:
+                        exif = Image.Exif()
+                        exif[274] = 3
+                        Image.new("RGB", size, (20, 45, 17)).save(path, exif=exif)
+                    else:
+                        Image.new("I;16", size, 4625 + i).save(path)
+                    originals[path.relative_to(self.source)] = path.read_bytes()
+                code, log = self.worker(self.config(scene=scene))
+                self.assertEqual(code, 0, log)
+                final = self.final.parent / scene
+                info = json.loads((final / "camera_dataset_info.json").read_bytes())
+                data = load_camera_dataset(final)
+                self.assertEqual(info["warnings"], [orientation, depth])
+                self.assertEqual(log.count(depth), 1)
+                self.assertEqual(log.count("Warning: High bit depth"), 1)
+                self.assertEqual(data["warnings"], [])
+                self.assertTrue(info["independentTest"])
+                self.assertEqual(data["data_identity"], info["dataIdentity"])
+                for name, original in originals.items():
+                    self.assertEqual((self.source / name).read_bytes(), original)
+                    self.assertEqual((final / name).read_bytes(), original)
+
     def test_orientation_advisory_preserves_duplicate_holdout_diagnostic(self):
         exif = Image.Exif()
         exif[274] = 3

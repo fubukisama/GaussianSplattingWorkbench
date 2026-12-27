@@ -232,20 +232,31 @@ def _selected_adapter(source, adapter):
     return "blender_transforms"
 
 
-def _check_exif_orientation(path):
-    """Inspect the header of a verified copy before TIFF decoding can remove tag 274."""
+def _image_advisories(path, check_orientation):
+    """Read the verified copy's header without decoding or changing pixels."""
     from PIL import Image
-    with Image.open(path) as image:
+    with path.open("rb") as stream, Image.open(stream) as image:
         if image.format == "TIFF":
-            return image.tag_v2.get(274, 1) != 1
+            # Read BitsPerSample and orientation before decoding can remove tag 274.
+            bits = image.tag_v2.get(258, ())
+            if not isinstance(bits, (tuple, list)):
+                bits = (bits,)
+            return (check_orientation and image.tag_v2.get(274, 1) != 1,
+                    any(isinstance(value, int) and value > 8 for value in bits))
         # Without a header eXIf chunk, PNG getexif() can decode the full raster.
-        if not image.info.get("exif"):
-            return False
-        try:
-            return image.getexif().get(274, 1) != 1
-        except (OSError, ValueError, TypeError, SyntaxError, EOFError, struct.error):
-            # Optional metadata is inconclusive. Keep the usual dataset validation.
-            return True
+        orientation = False
+        if check_orientation and image.info.get("exif"):
+            try:
+                orientation = image.getexif().get(274, 1) != 1
+            except (OSError, ValueError, TypeError, SyntaxError, EOFError, struct.error):
+                # Optional metadata is inconclusive. Keep the usual dataset validation.
+                orientation = True
+        # Pillow can report RGB or RGBA for 16-bit PNGs. Read the source IHDR depth.
+        high_depth = False
+        if image.format == "PNG":
+            stream.seek(24)
+            high_depth = stream.read(1) == b"\x10"
+        return orientation, high_depth
 
 
 def camera_dataset_info(dataset, metadata_path="camera_dataset.json"):
@@ -327,7 +338,7 @@ class CameraImportService:
                 return _output(destination, relative)
 
             records, copied = [], set()
-            check_orientation = False
+            check_orientation = high_depth = False
             final = (self.DATASETS_DIR / self.config["scene"]).resolve()
             self._update(stage="copying_images", total_files=len(dataset["views"]))
             for view in dataset["views"]:
@@ -338,8 +349,11 @@ class CameraImportService:
                     raise camera_dataset.CameraDatasetError("camera_invalid_output_path")
                 target = output(relative)
                 byte_size = _copy_verified(source_image, target, view["sha256"], self._cancel)
-                if not check_orientation and adapter not in _XML_ADAPTERS:
-                    check_orientation = _check_exif_orientation(target)
+                need_orientation = not check_orientation and adapter not in _XML_ADAPTERS
+                if need_orientation or not high_depth:
+                    orientation_warning, depth_warning = _image_advisories(target, need_orientation)
+                    check_orientation |= orientation_warning
+                    high_depth |= depth_warning
                 copied.add(relative)
                 records.append({"kind": "image", "viewId": view["view_id"], "split": view["split"],
                                 "relativePath": relative, "trainingPath": relative,
@@ -410,9 +424,11 @@ class CameraImportService:
                     raise camera_dataset.CameraDatasetError(path_error, name)
             camera_dataset.write_camera_dataset(verified, destination / camera_dataset.MANIFEST_NAME)
             info = camera_dataset_info(verified)
+            # Import advisories must not affect canonical split independence.
             if check_orientation:
-                # Canonical warnings affect split independence. This is an import advisory only.
                 info["warnings"].append("camera_exif_orientation_check_decoded_pixels")
+            if high_depth:
+                info["warnings"].append("camera_high_bit_depth_check_training_pixels")
             camera_dataset.write_camera_dataset(info, destination / "camera_dataset_info.json")
             manifest = {"version": 2, "kind": "fixed_camera_dataset", "files": records,
                         "cameraSources": calibration_records, "dataIdentity": verified["data_identity"],
@@ -424,6 +440,10 @@ class CameraImportService:
             if check_orientation:
                 print("[worker] Warning: Check EXIF orientation and verify calibration against decoded pixels "
                       "before training. Camera parameters are not adjusted for EXIF.", flush=True)
+            if high_depth:
+                print("[worker] Warning: High bit depth PNG or TIFF detected. Fixed-camera training uses 8-bit "
+                      "image modes. Decoding may lose precision or leave an unsupported mode. "
+                      "Check the decoded pixels before training. Original files are unchanged.", flush=True)
             result = {"image_count": len(dataset["views"]), "cameraDatasetInfo": info}
             self._update(status="done", stage="done", current_file="", **result)
             return result
