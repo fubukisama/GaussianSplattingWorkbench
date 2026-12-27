@@ -99,6 +99,30 @@ class ScaleVersionTests(unittest.TestCase):
         return {path.relative_to(self.source).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
                 for path in self.source.rglob("*") if path.is_file()}
 
+    def test_unicode_version_receipt_uses_utf8_with_inherited_cp932(self):
+        before = self.source_hashes()
+        script = self.repository / "native/worker/scale_constraints.py"
+        env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="cp932")
+        for name in ("測量 データ", "测量 点云"):
+            with self.subTest(name=name):
+                destination = self.root / name
+                report = self.root / (name + ".json")
+                args = [sys.executable, "-B", str(script), "--operation", "create-version",
+                        "--dataset", str(self.source), "--request", str(self.request_path),
+                        "--expected-identity", self.dataset["data_identity"],
+                        "--report", str(report), "--output-directory", str(destination)]
+                result = subprocess.run(args, cwd=self.root, input=b"", capture_output=True, timeout=30, env=env)
+                self.assertEqual(self.source_hashes(), before)
+                manifest = destination / "camera_dataset.json"
+                self.assertTrue(manifest.is_file() and report.is_file())
+                self.assertEqual(result.returncode, 0, result.stdout)
+                response = json.loads(result.stdout.decode("utf-8").splitlines()[-1])
+                self.assertTrue(response["success"])
+                self.assertEqual(response["reportPath"], str(report))
+                self.assertEqual(response["datasetPath"], str(destination))
+                self.assertEqual(response["reportSha256"], hashlib.sha256(report.read_bytes()).hexdigest())
+                self.assertEqual(response["manifestSha256"], hashlib.sha256(manifest.read_bytes()).hexdigest())
+
     def test_create_version_preserves_source_holdouts_and_replays_internal_evidence(self):
         before = self.source_hashes()
         destination = self.root / "scaled-version"

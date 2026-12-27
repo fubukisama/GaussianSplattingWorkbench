@@ -22,6 +22,7 @@ separate claims.
 
 ## 2026-12-27
 
+- **[Unicode paths in scale commands](docs/validation/rc44-unicode-input-2026-12-27.zh-CN.md)** Inspection, solving and version creation now write UTF-8 JSON even when the worker inherits CP932. Previously a saved version could appear to fail. File identities and training checks are unchanged. Independent RC44 follow-up tested on synthetic Linux CPU inputs only. Windows and desktop UI untested. No release or installation.
 - **[RC44 photo import](docs/validation/rc44-2026-12-27.zh-CN.md)** The bit depth advisory below is now integrated with RC43. New fixed-camera imports can report both bit depth and EXIF orientation. Check decoded pixels before training. Original images, calibration and training behavior are unchanged.
 - **[RC42 fixed-camera image bit depth](docs/validation/rc42-image-channel-2026-12-27.zh-CN.md)** New fixed-camera imports warn once when a PNG or TIFF declares more than 8 bits per sample. Training may see reduced precision or reject the decoded image mode. Check the pixels before training. Original files, calibration and existing jobs stay unchanged. Synthetic Linux CPU checks only. No release or installation.
 - **[RC43 material checks and model scaling](docs/validation/rc43-2026-12-27.zh-CN.md)** SuGaR stops before preview if OBJ and geometry PLY vertex or triangle counts differ. New exports fix the omitted log scales noted at the summary stage below. Re-export affected older versions from the original model.
