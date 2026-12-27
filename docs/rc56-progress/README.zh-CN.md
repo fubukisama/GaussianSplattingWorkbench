@@ -113,3 +113,5 @@ Windows、桌面 GUI、硬件 GPU 及真实训练未验收。未发布或安装�
 **独立只读工具**　旧模型如使用过米制相机 JSON，请按[原始清单复核卡](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/47d3b68ea265bf1319ec882e040dcf2a36d21b04/docs/validation/rc61-camera-lens-review-2026-12-27.zh-CN.md)核对保留的原始导出。该工具未合入 RC62，不能从旧版规范清单反推照片是否已去畸变。上文的控制点重名警告仍有效，独立求解器修复继续保留在单独分支。未检查真实用户数据，未安装或发布。
 
 [RC62 原生工程保存与迁移补验 20/20](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/3744ce488edb31764bc0ca6d8afda552c9191f05/docs/validation/rc62-final-native-receipt-2026-12-27.zh-CN.md)　Linux 无窗口历史选测 18 行，另有保存取消和过期修订冲突 2 行。两组失败均保留原件且原包可重开，Windows 实机仍待验收。
+
+[RC62 新评价、运行记录与 CSV 回读](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/f00f5c3f69d0341e01c621baf289c34452305cc1/docs/validation/rc62-final-compare-receipt-2026-12-27.zh-CN.md)　Linux CPU 合成三组覆盖为 4/4、0/4、2/4。缺记录或阈值冲突仅输出表头，比较器 14/14、运行记录 3/3 另计。未做 Windows 或 Excel 实测。
