@@ -32,6 +32,7 @@ Type type(const QByteArray &s){
 int bytes(Type t){constexpr int n[]{1,1,2,2,4,4,4,8};return n[int(t)];}
 Layout layout(QFile &f,QCryptographicHash &hash){
   Layout h;bool ended=false,format=false,vertex=false,scale=false,rotation=false,dc=false,sh=false,opacity=false;qsizetype n=0;int elements=0;
+  bool red=false,green=false,blue=false;
   while(!f.atEnd()&&n<MaxHeader){
     auto line=f.readLine(MaxHeader-n+1);if(line.isEmpty()||!line.endsWith('\n'))throw Error{unsuitable()};
     n+=line.size();hash.addData(line);const int ln=h.lines.size();h.lines.append(line);
@@ -58,7 +59,14 @@ Layout layout(QFile &f,QCryptographicHash &hash){
       const int i=h.fields.size();
       if(name=="x")h.ix=i;else if(name=="y")h.iy=i;else if(name=="z")h.iz=i;
       else if(name=="intensity")h.intensity=i;else if(name=="intensity_valid"||name=="e57_intensity_valid")h.ivalid=i;
-      else if(name=="text_color_valid"||name=="e57_color_valid")h.cvalid=i;else if(name=="red"||name=="r"||name=="diffuse_red")h.rgb=true;
+      else if(name=="text_color_valid"||name=="e57_color_valid")h.cvalid=i;
+      else {
+        // Match the PLY loader's case-insensitive RGB aliases. A single survey scalar is not RGB.
+        const auto channel=name.toLower();
+        red|=channel=="red"||channel=="r"||channel=="diffuse_red";
+        green|=channel=="green"||channel=="g"||channel=="diffuse_green";
+        blue|=channel=="blue"||channel=="b"||channel=="diffuse_blue";
+      }
       scale|=name=="scale_0";rotation|=name=="rot_0";dc|=name=="f_dc_0";sh|=name.startsWith("f_rest_");opacity|=name=="opacity";
       h.fields.append({name,st,h.width});h.width+=bytes(st);
     }else if(s=="end_header"){ended=true;break;}else throw Error{unsuitable()};
@@ -67,6 +75,7 @@ Layout layout(QFile &f,QCryptographicHash &hash){
   // scalar named scale_0 alone is not a 3D or 2D Gaussian representation.
   const bool splat=(scale&&rotation)||((scale||rotation)&&(dc||sh||opacity))||(sh&&opacity);
   require(ended&&format&&h.countLine>=0&&h.ix>=0&&h.iy>=0&&h.iz>=0&&h.width>0&&!splat,unsuitable());
+  h.rgb=red&&green&&blue;
   return h;
 }
 template<class U> U from(const char *p,bool big){return big?qFromBigEndian<U>(p):qFromLittleEndian<U>(p);}
