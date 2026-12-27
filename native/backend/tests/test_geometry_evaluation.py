@@ -32,6 +32,37 @@ def write_ply(path, points, faces=()):
 
 
 class GeometryEvaluationTests(unittest.TestCase):
+    def test_cli_rotated_source_triangle_collinearity(self):
+        script = Path(__file__).resolve().parents[2] / "worker/geometry_evaluation.py"
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            mesh, point, config = root / "mesh.ply", root / "point.ply", root / "request.json"
+            write_ply(point, [[1, 0, 0]])
+            for search in ("numpy", "bvh"):
+                for role in ("candidate", "reference"):
+                    with self.subTest(search=search, role=role):
+                        inputs = (mesh, point) if role == "candidate" else (point, mesh)
+                        request = self._review_request(*inputs)
+                        for key in ("candidate", "reference"):
+                            request[key]["to_evaluation"]["R"] = [[.6, -.8, 0], [.8, .6, 0], [0, 0, 1]]
+                        config.write_text(json.dumps(request), encoding="utf-8")
+                        dest = root / (search + role)
+                        args = [sys.executable, "-B", str(script), "--config", str(config),
+                                "--mesh-search", search, "--output-directory", str(dest)]
+                        write_ply(mesh, [[0, 0, 0], [1, 0, 0], [3, 0, 0]], [[0, 1, 2]])
+                        before = mesh.read_bytes()
+                        failure = subprocess.run(args, input=b"", capture_output=True, timeout=30)
+                        self.assertEqual(failure.returncode, 2, failure.stdout)
+                        self.assertEqual(json.loads(failure.stdout)["code"], "geometry_degenerate_triangle")
+                        self.assertFalse(dest.exists())
+                        self.assertEqual(mesh.read_bytes(), before)
+
+                        # Near cancellation in both products, but the determinant is exactly 2**-48.
+                        write_ply(mesh, [[0, 0, 0], [1, 1, 0], [3, 3 + 2**-48, 0]], [[0, 1, 2]])
+                        success = subprocess.run(args, input=b"", capture_output=True, timeout=30)
+                        self.assertEqual(success.returncode, 0, success.stdout)
+                        self.assertEqual(json.loads(success.stdout)["summary"], "measured")
+
     def test_skinny_triangle_interior_is_surface_not_nearest_edge(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

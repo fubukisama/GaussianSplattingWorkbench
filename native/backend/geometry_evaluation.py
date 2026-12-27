@@ -124,6 +124,33 @@ def _has_native_gaussian_fields(vertex):
     return all(scalar.get(key) for key in required) and scalar.get("scale_2", True)
 
 
+def _check_source_triangles(points, faces, path, cancelled):
+    # Rounding during placement can turn a straight line into a tiny surface.
+    # Use the three projected determinants to rule out obvious non-collinearity.
+    # The error bound only selects rows for exact checks, never rejects a face.
+    from fractions import Fraction
+    axes = ((0, 1), (1, 2), (2, 0))
+    fp = np.finfo(np.float64)
+    for start in range(0, len(faces), 16384):
+        _poll(cancelled)
+        tri = points[faces[start:start + 16384]]
+        uncertain = np.ones(len(tri), dtype=bool)
+        with np.errstate(over="ignore", invalid="ignore", under="ignore"):
+            u, v = tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]
+            for i, j in axes:
+                left, right = u[:, i] * v[:, j], u[:, j] * v[:, i]
+                bound = 8 * fp.eps * (np.abs(left) + np.abs(right)) + fp.tiny
+                uncertain &= ~(np.abs(left - right) > bound)
+        for n, row in enumerate(np.flatnonzero(uncertain)):
+            if n % 256 == 0:
+                _poll(cancelled)
+            a, b, c = [[Fraction(float(x)) for x in point] for point in tri[row]]
+            ab = [y - x for x, y in zip(a, b)]
+            ac = [y - x for x, y in zip(a, c)]
+            if all(ab[i] * ac[j] == ab[j] * ac[i] for i, j in axes):
+                _fail("geometry_degenerate_triangle", path)
+
+
 def _load(record, evaluation, base, cancelled, mesh_search="numpy", expected=None):
     _poll(cancelled)
     if not isinstance(record, dict):
@@ -244,9 +271,6 @@ def _load(record, evaluation, base, cancelled, mesh_search="numpy", expected=Non
         _fail("geometry_nonfinite_input", path)
     if len(points) > 10_000_000:
         _fail("geometry_resource_limit", "maximum input vertices exceeded")
-    points = scale * points @ rotation.T + translation
-    if not np.isfinite(points).all():
-        _fail("geometry_transform_numeric_range")
     faces = np.empty((0, 3), dtype=np.int64)
     if has_faces:
         if mesh_search == "bvh" and len(ply["face"].data) > _BVH_MAX_FACES:
@@ -269,6 +293,11 @@ def _load(record, evaluation, base, cancelled, mesh_search="numpy", expected=Non
             _fail("geometry_invalid_ply_faces", path)
         if np.any(faces < 0) or np.any(faces >= len(points)):
             _fail("geometry_invalid_ply_indices", path)
+        _check_source_triangles(points, faces, path, cancelled)
+    points = scale * points @ rotation.T + translation
+    if not np.isfinite(points).all():
+        _fail("geometry_transform_numeric_range")
+    if has_faces:
         triangles = points[faces]
         areas = np.linalg.norm(np.cross(triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0]), axis=1)
         if np.any(~np.isfinite(areas)) or np.any(areas <= 0):
