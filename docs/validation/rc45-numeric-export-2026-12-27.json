@@ -1,0 +1,38 @@
+[
+  {
+    "display_length": "8.30945 mm",
+    "exported_diagonal": "8.30945481968019",
+    "identical_exports_per_locale": 3,
+    "input_unit": "mm",
+    "locale_decimal": {
+      "C": ".",
+      "de_DE": ",",
+      "en_US": ".",
+      "fr_FR": ",",
+      "ja_JP": ".",
+      "zh_CN": "."
+    },
+    "observation_columns": 53,
+    "qt": "6.8.2",
+    "signed_residual_m": "-1.234568003383174e-12",
+    "source_sha256": "97a81b4415d63aedbc2b7262f3fa9d9644b6fabc08eface20dc16cfb15fe114d"
+  },
+  {
+    "display_length": "8.309455 u",
+    "exported_diagonal": "8.30945481968019",
+    "identical_exports_per_locale": 3,
+    "input_unit": "unknown",
+    "locale_decimal": {
+      "C": ".",
+      "de_DE": ",",
+      "en_US": ".",
+      "fr_FR": ",",
+      "ja_JP": ".",
+      "zh_CN": "."
+    },
+    "observation_columns": 53,
+    "qt": "6.8.2",
+    "signed_residual_m": "-1.234568003383174e-12",
+    "source_sha256": "3dc8a6c52a65aa8e951da4d9736ce7f8f86b9c098f4d02601fb2226768f474af"
+  }
+]
