@@ -178,6 +178,9 @@ private slots:
   void terminalEventAndExitMustAgree_data();
   void terminalEventAndExitMustAgree();
   void longLogStreamsWithoutInventingAWorkerEvent();
+  void pendingAttemptRejectsReentrantLaunch_data();
+  void pendingAttemptRejectsReentrantLaunch();
+  void shutdownDuringLaunchDoesNotStartWorker();
   void aChainedTaskStartsWithFreshState();
   void cancellationIsScopedToOneAttempt();
   void parsesFragmentedWorkerStatusWithoutPollutingLogs();
@@ -812,6 +815,63 @@ void ProcessSupervisorTests::cancellationIsScopedToOneAttempt() {
   QVERIFY(supervisor.requestPause());
   QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 2, 5000);
   QCOMPARE(finished[1].at(1).toInt(), 75);
+}
+
+void ProcessSupervisorTests::pendingAttemptRejectsReentrantLaunch_data() {
+  QTest::addColumn<QString>("phase");
+  QTest::newRow("launch") << QStringLiteral("launch");
+  QTest::newRow("failed-start") << QStringLiteral("failed-start");
+  QTest::newRow("terminal-tail") << QStringLiteral("terminal-tail");
+}
+
+void ProcessSupervisorTests::pendingAttemptRejectsReentrantLaunch() {
+  QFETCH(QString, phase);
+  QTemporaryDir directory;
+  QVERIFY(directory.isValid());
+  ProcessSupervisor supervisor;
+  QSignalSpy launched(&supervisor, &ProcessSupervisor::taskLaunchRequested);
+  QSignalSpy finished(&supervisor, &ProcessSupervisor::taskFinished);
+  bool attempted = false;
+  bool accepted = false;
+  bool busy = false;
+  const auto tryAgain = [&] {
+    if (attempted) return;
+    attempted = true;
+    busy = supervisor.isRunning();
+    accepted = supervisor.start(QStringLiteral("nested"), processOutputFixturePath(),
+        {QStringLiteral("summary-worker")});
+  };
+  const bool missing = phase == QStringLiteral("failed-start");
+  if (missing) {
+    connect(&supervisor, &ProcessSupervisor::outputReady, &supervisor, tryAgain);
+  } else if (phase == QStringLiteral("launch")) {
+    connect(&supervisor, &ProcessSupervisor::taskLaunchRequested, &supervisor, tryAgain);
+  } else {
+    connect(&supervisor, &ProcessSupervisor::workerStatusReady, &supervisor, tryAgain);
+  }
+  const QString program = missing ? directory.filePath(QStringLiteral("missing.exe")) : processOutputFixturePath();
+  QVERIFY(supervisor.start(QStringLiteral("original"), program,
+      {QStringLiteral("terminal-worker"), QStringLiteral("failed"), QStringLiteral("0")}, directory.path()));
+  QTRY_VERIFY_WITH_TIMEOUT(!finished.isEmpty() && !supervisor.isRunning(), 5000);
+  QVERIFY(attempted);
+  QVERIFY(busy);
+  QVERIFY(!accepted);
+  QCOMPARE(launched.size(), 1);
+  QCOMPARE(finished.size(), 1);
+  QCOMPARE(finished.first().at(0).toString(), QStringLiteral("original"));
+  QCOMPARE(finished.first().at(1).toInt(), missing ? -1 : 0);
+  QVERIFY(!finished.first().at(2).toBool());
+}
+
+void ProcessSupervisorTests::shutdownDuringLaunchDoesNotStartWorker() {
+  ProcessSupervisor supervisor;
+  QSignalSpy started(&supervisor, &ProcessSupervisor::taskStarted);
+  connect(&supervisor, &ProcessSupervisor::taskLaunchRequested, &supervisor, &ProcessSupervisor::shutdown);
+  QVERIFY(supervisor.start(QStringLiteral("closing"), processOutputFixturePath(),
+      {QStringLiteral("summary-worker")}));
+  QTRY_VERIFY_WITH_TIMEOUT(!supervisor.isRunning(), 5000);
+  QVERIFY(started.isEmpty());
+  QVERIFY(supervisor.activeTask().isEmpty());
 }
 
 void ProcessSupervisorTests::aChainedTaskStartsWithFreshState() {

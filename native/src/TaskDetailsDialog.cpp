@@ -237,10 +237,13 @@ void TaskDetailsDialog::refreshSummary() {
 
 void TaskDetailsDialog::appendRetainedLog(const QString &appendedText,
                                          const qsizetype removedCharacters) {
-  const qsizetype displayedRemoval = displayedLog(mRenderedRawLog.left(removedCharacters)).size();
-  const bool splitCrLf = (removedCharacters > 0 && removedCharacters < mRenderedRawLog.size() &&
-                         mRenderedRawLog.at(removedCharacters - 1) == QLatin1Char('\r') &&
-                         mRenderedRawLog.at(removedCharacters) == QLatin1Char('\n')) ||
+  const bool cutCrLf = removedCharacters > 0 && removedCharacters < mRenderedRawLog.size() &&
+      mRenderedRawLog.at(removedCharacters - 1) == QLatin1Char('\r') &&
+      mRenderedRawLog.at(removedCharacters) == QLatin1Char('\n');
+  // The retained LF still occupies the original CRLF's one document position.
+  const qsizetype displayedRemoval =
+      displayedLog(mRenderedRawLog.left(removedCharacters - (cutCrLf ? 1 : 0))).size();
+  const bool splitCrLf = cutCrLf ||
       (removedCharacters < mRenderedRawLog.size() && mRenderedRawLog.endsWith(QLatin1Char('\r')) &&
        appendedText.startsWith(QLatin1Char('\n')));
   if (!splitCrLf) {
