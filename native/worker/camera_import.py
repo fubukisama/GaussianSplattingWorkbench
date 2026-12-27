@@ -209,6 +209,28 @@ def validate_camera_input(config):
     return value
 
 
+def _selected_adapter(source, adapter):
+    """Keep a selected manifest from silently importing adjacent Blender views."""
+    if adapter not in ("auto", "blender_transforms") or not source.is_file():
+        return adapter
+    from native.backend import camera_dataset
+    selected = source.resolve()
+    if adapter == "auto":
+        if not selected.name.startswith("transforms_"):
+            return adapter
+        if selected.suffix.lower() == ".json":
+            schema = camera_dataset._read_json(selected).get("schema")
+            if schema == camera_dataset.SCHEMA:
+                return "generic_json"
+            if schema == "gsw.trajectory_dataset/1":
+                return "trajectory_dataset"
+    # The Blender reader consumes only these files in the selected directory.
+    if Path(selected.name) not in (Path("transforms_train.json"), Path("transforms_val.json"),
+                                    Path("transforms_test.json")):
+        raise camera_dataset.CameraDatasetError("camera_invalid_manifest", selected.name)
+    return "blender_transforms"
+
+
 def camera_dataset_info(dataset, metadata_path="camera_dataset.json"):
     """Presentation-only summary; no preview or metric-accuracy claim."""
     from native.backend.camera_admission import camera_dataset_summary
@@ -249,7 +271,7 @@ class CameraImportService:
             # Preserve the selected path until the trajectory reader has
             # checked the manifest and its root for reparse points.
             source = Path(selected["sourcePath"])
-            adapter = selected.get("adapter", "auto")
+            adapter = _selected_adapter(source, selected.get("adapter", "auto"))
             options = {name: copy.deepcopy(selected[name]) for name in ("scale", "normalization", "initialization")
                        if name in selected}
             options["pose_policy"] = "locked"

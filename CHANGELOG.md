@@ -22,6 +22,7 @@ separate claims.
 
 ## 2026-12-27
 
+- **[Known-camera file selection](docs/validation/rc35-camera-consistency-2026-12-27.zh-CN.md)** Automatic import respects a selected GSW camera JSON even if its name starts with `transforms_`. When selecting a file for Blender import, choose `transforms_train.json`, `transforms_val.json` or `transforms_test.json`. Unrelated backup files can no longer load neighboring views.
 - **[RC35 source candidate](docs/validation/rc35-2026-12-27.zh-CN.md)** Integrates task status and log selection fixes with RC34. RC34’s unoptimized mesh timing and failures when saving through symbolic links remain open.
 - **[Task status and log selection](docs/validation/rc33-training-log-2026-12-27.zh-CN.md)** A new task can no longer take over the previous task’s result during launch or final log processing. Closing the supervisor during launch prevents the worker from starting. With automatic scrolling off, selected text stays in place when the log limit splits a Windows line break.
 - **[RC34 source candidate](docs/validation/rc34-2026-12-27.zh-CN.md)** Large point clouds avoid repeated index checks within a draw pass. On Linux, the budget dialog accounts for available memory and visible cgroup limits. RC33 mesh memory handling and focused-window F11 shortcuts are preserved. Point detail, budget limits, project formats and build defaults are unchanged. Synthetic Linux software rendering only. Some unoptimized mesh runs still miss timing limits. No release or installation.

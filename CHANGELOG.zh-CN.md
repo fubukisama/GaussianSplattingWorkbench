@@ -19,6 +19,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-27
 
+- **[已知相机文件选择](docs/validation/rc35-camera-consistency-2026-12-27.zh-CN.md)** 自动识别会按所选 GSW 相机 JSON 的格式导入，即使文件名以 `transforms_` 开头。按文件导入 Blender 相机时，请选择 `transforms_train.json`、`transforms_val.json` 或 `transforms_test.json`。误选备份文件不会再导入旁边的视图。
 - **[RC35 累计源码候选](docs/validation/rc35-2026-12-27.zh-CN.md)** 在 RC34 基础上合入任务状态及日志选区修复。RC34 未优化构建的网格显示超时和符号链接路径下的保存失败仍待解决。
 - **[任务状态和日志选区](docs/validation/rc33-training-log-2026-12-27.zh-CN.md)** 在任务启动或处理末条日志时，新任务不会抢占当前任务的结果。启动通知期间关闭任务监控会阻止进程启动。关闭日志跟随后，即使日志保留上限恰好切开 Windows 换行符，也能保留原选区。
 - **[RC34 累计源码候选](docs/validation/rc34-2026-12-27.zh-CN.md)** 大点云在单次绘制内复用索引校验结果，Linux 预算窗口计入可用内存和可见的 cgroup 上限。保留 RC33 网格内存管理及按焦点响应 F11 的行为。点云细节、预算上限、工程格式和编译默认值不变。仅在 Linux 软件渲染环境用合成数据验证。部分未优化网格测试仍会超时。未发布或安装。
