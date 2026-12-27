@@ -32,6 +32,56 @@ python3 -B scripts/compare_geometry_reports.py --report A A/report.json --report
 
 仅核对主结果的记录。无法仅凭摘要验证外部参考独立性、实际标定、原件、距离归档、训练方法或物理精度。报告未提供的软件构建版本也无法从 v1 模式号推断。详细 JSON 可能含框架名称、ROI 和摘要，分享前请复核。
 
+## 将 JSON 读成研究表格
+
+RC49 的 `--json` 在标准输出中给出一个完整的多行 JSON 对象。选用 Python 3 的 UTF-8 模式，并将标准错误与标准输出分开。下例只读取列出的文件，标签可以包含空格。
+
+```sh
+python3 -ISB -X utf8 scripts/compare_geometry_reports.py --report "方法 甲" A/report.json --report "Method B" B/report.json --report "手法 C" C/report.json --json
+```
+
+在分析脚本中，把命令的退出码与捕获的标准输出字节传给下列函数。用 `doc, rows = comparison_rows(returncode, stdout)` 取回原始结果和表格行。每份可比较的报告占一行。退出码 3 或 4 仍有诊断对象，但整组没有 `measurements`，因此返回空行列表。退出码 2 时请查看标准错误。示例只在内存中整理数据，不创建表格文件。
+
+```python
+import json
+
+def comparison_rows(returncode, stdout):
+    expected = {0: "comparable", 3: "unknown", 4: "not_comparable"}
+    if returncode not in expected:
+        raise ValueError("Check command arguments and stderr")
+    doc = json.loads(stdout.decode("utf-8"))
+    if doc["schema"] != "gsw.geometry_comparison/1" or doc["status"] != expected[returncode]:
+        raise ValueError("Unexpected comparison schema or status")
+    if returncode != 0:
+        return doc, []
+    c = doc["conditions"]
+    rows = []
+    for report in doc["reports"]:
+        m = report["measurements"]
+        row = {k: report[k] for k in ("label", "report_sha256", "distances_sha256")}
+        row.update(unit=c["evaluation_frame"]["unit"], frame=c["evaluation_frame"]["id"],
+                   threshold=c["threshold"], seed=c["sampling"]["seed"])
+        for k in ("kind", "sha256", "definition_sha256", "manifest_sha256"):
+            row[f"reference_{k}"] = c["reference"].get(k)
+        for role in ("candidate", "reference"):
+            detail = c["sampling"]["by_role"][role]
+            row[f"{role}_method"] = detail["method"]
+            row[f"{role}_seed_used"] = detail["seed_used"]
+        for direction in ("candidate_to_reference", "reference_to_candidate"):
+            for k in ("rmse", "samples", "finite", "missing", "outside_roi"):
+                row[f"{direction}_{k}"] = m[direction][k]
+        for k in ("covered", "denominator", "fraction", "finite_above_threshold", "missing"):
+            row[f"coverage_{k}"] = m["completeness"][k]
+        rows.append(row)
+    return doc, rows
+```
+
+- 导入表格时，将标签和 SHA-256 列设为文本。按字段名读取，保留原始 JSON 中的 `conditions`（包括 ROI、参考来源、变换摘要和采样版本）。不同运行的行即使标签相同，也不能据此合并比较。
+- `report_sha256` 来自所选报告的原始字节。`distances_sha256` 和参考资产摘要来自报告声明，工具未读取对应资产。解析平面用 `reference_definition_sha256`，没有 PLY 文件摘要。示例将不适用的摘要列留空。
+- `coverage_fraction` 是 0 到 1 的比值，`coverage_denominator` 是参考侧查询数。各方向的 `_samples` 分别保留。不要把有效数、超阈数和缺测数互换。保留 JSON 的 `null`，例如固定网格的 `reference_seed_used`，不要补成有效种子 0。
+
+Linux CPU 上用下方三份合成报告实跑示例，得到 3 行 × 30 列。相同输入、顺序和标签下，默认语言连续运行两次及切换英文、日文共 4 次，JSON 字节一致。更换参考或阈值、旧报告缺少分侧记录时均得到 0 行。仅传一份报告返回 2，标准输出为空。未验证具体表格软件或跨平台字节一致性。
+
 ## 合成验证与来源
 
 基于 [RC48](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/bec24667a92107fa0fdb691f66d7b4a5e6656959)，改编自[既有独立预检](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/fdc8deed5fe27ea3ed5fdad6fde96029adc0455e/scripts/compare_geometry_reports.py)。RC48 的[原验证器](../native/tests/verify_geometry_report.py)比较两个版本的合成复算结果。此次入口复用预检逻辑，补充分侧校验、三语表格与标准库支持。旧工具使用 `--output`，本入口只写标准输出，使用 `--json` 查看详情。
