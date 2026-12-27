@@ -1,0 +1,77 @@
+{
+  "base": "314226cbf37c06ee0afa67d9a066700928e71ca5",
+  "base_tree": "054417aa77629d87a19812298e6f21259d78e161",
+  "native_tree": "0769a7ed1deb970ac0aa27a1588ffd59710dbdfd",
+  "production_file": "native/worker/canonical_training.py",
+  "old_blob": "795ecd2d8cd14b4503eca293d032e2738cded004",
+  "candidate_blob": "4ac9c42f9bee8aefb64000ecf68686d0d6badeca",
+  "applied_by_default": false,
+  "artifact_sha256": {
+    "rc36-training-repro-2026-12-27.patch": "c633146610d374b2c4beaf8765985c4fa07cde810c2580d22b572b359482654c",
+    "rc36-training-repro-2026-12-27.py": "e09e52e8ce2aaf4fc51be52f7706e3fa4319ee3781c3da62a4b8c92a892912a2"
+  },
+  "test_boundary": "CPU fixtures and actual create-plan CLI. Mocked only the scene constructor at the trainer input check. No trainer or optimizer-state load.",
+  "existing_regression_counts": {
+    "TrainingBatchPlanTests": 12,
+    "RuntimeConfigurationTests": 6,
+    "TrainingSummaryTests": 9,
+    "TrainingSeedTests": 3,
+    "TrainingBatchWorkerTests": 1,
+    "CanonicalPreparationTests": 7,
+    "CanonicalCheckpointTests": 1,
+    "RuntimeWorkerConfigurationTests": 4
+  },
+  "existing_passed": {
+    "before": 43,
+    "candidate": 43,
+    "restored": 43
+  },
+  "focused": {
+    "methods": 6,
+    "before_failed_methods": 2,
+    "before_missing_rejections": {
+      "test_explicit_resolution_must_match_the_prepared_input_before_scene_creation": 12,
+      "test_reuse_requires_same_policy_even_if_dimensions_match": 2
+    },
+    "candidate_passes": 6,
+    "candidate_missing_rejections": 0,
+    "config_roundtrips": 16,
+    "backends": [
+      "3dgs",
+      "2dgs"
+    ],
+    "iterations": [
+      1000,
+      1001
+    ],
+    "resolutions": [
+      1,
+      2
+    ],
+    "seeds": [
+      0,
+      17
+    ],
+    "initialization_seed": 7
+  },
+  "original_pins": {
+    "before": {
+      "batch": "ready",
+      "inputs_unchanged": true,
+      "prepared_readable": true,
+      "settings_match": true
+    },
+    "candidate": {
+      "batch": "batch_source_fingerprint_changed",
+      "inputs_unchanged": true,
+      "prepared_readable": true,
+      "settings_match": false
+    },
+    "restored": {
+      "batch": "ready",
+      "inputs_unchanged": true,
+      "prepared_readable": true,
+      "settings_match": true
+    }
+  }
+}
