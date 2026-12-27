@@ -181,6 +181,13 @@ def create_scaled_dataset_version(dataset, request, output_directory, expected_i
 
 
 def main(argv=None):
+    # A version may already be committed when the worker prints its JSON receipt.
+    # An inherited PYTHONIOENCODING overrides UTF-8 mode on the pipe.
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", line_buffering=True)
+        except (AttributeError, ValueError, OSError):
+            pass
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--operation", required=True, choices=("inspect", "solve", "create-version"))
     source_choice = parser.add_mutually_exclusive_group(required=True)

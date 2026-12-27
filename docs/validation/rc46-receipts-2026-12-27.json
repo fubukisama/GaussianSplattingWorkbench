@@ -1,0 +1,459 @@
+{
+  "scope": "Linux CPU only, generated RGB PNG, camera JSON, two-row PLY and reports",
+  "parents": [
+    "66d2da515e3c5484bbe568a0122d9fec1e17541f",
+    "8a6870c9274d7bf7809189a99e65047e7efe8b9b"
+  ],
+  "common_ancestor": "5f717649c58dab04e250d3a36e327dedfe3bd840",
+  "runtimes": {
+    "Python": "3.12.16",
+    "Pillow": "13.0.0",
+    "numpy": "2.3.5",
+    "plyfile": "1.0.3"
+  },
+  "source_sha256": {
+    "rc45_scale_worker": "caec36335f0626e74cc23d7b0678dd6783a2e0b67d904d3bdfd51049559e10a9",
+    "rc46_scale_worker": "4ddb067259e6a594c49dc015755f9937d19a5dd268b100787e1cc3e553015f3d",
+    "probe": "9027cb2a110c65e6e931fa57ecbb03184dfd70ba3d3431f45c93779f83a0c0a1",
+    "fixture": "18e65bb162ebe03ed6e7e68887cc71f3c03abe52fc3458c97c3aca8b6cbbb755"
+  },
+  "training_sources": {
+    "count": 18,
+    "unchanged": true,
+    "digest": "a1c69419e5079caef49676a7848ef6c19f4f5cbeac04fa41cc385c3aa06513da"
+  },
+  "tests_passed": [
+    "native.worker.test_scale_constraints.ScaleVersionTests.test_unicode_version_receipt_uses_utf8_with_inherited_cp932",
+    "native.worker.test_scale_constraints.ScaleVersionTests.test_create_version_preserves_source_holdouts_and_replays_internal_evidence",
+    "native.worker.test_scale_constraints.ScaleVersionTests.test_cancel_and_existing_report_leave_source_and_existing_data_unchanged",
+    "native.backend.tests.test_model_scale_version.ModelScaleVersionTests.test_model_only_inspection_and_scale_version_need_no_fake_cameras_and_preserve_input",
+    "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_sampling_roles_keep_repeated_rows_and_distinct_denominators",
+    "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_sampling_roles_record_actual_seeds_before_roi",
+    "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_sampling_roles_distinguish_mesh_random_patch_and_fixed_grid",
+    "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_report_replay_retains_mesh_search_and_sampling",
+    "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_report_replay_requires_explicit_matching_roles_after_move"
+  ],
+  "validation": {
+    "rc45": {
+      "by_encoding": {
+        "utf-8": {
+          "success": {
+            "ok": 18
+          },
+          "refusal": {
+            "ok": 6
+          },
+          "create_version_subset": {
+            "ok": 6
+          }
+        },
+        "cp932": {
+          "success": {
+            "ok": 6,
+            "invalid_utf8": 6,
+            "encoding_error": 6
+          },
+          "refusal": {
+            "ok": 2,
+            "invalid_utf8": 2,
+            "exception": 2
+          },
+          "create_version_subset": {
+            "ok": 2,
+            "invalid_utf8": 2,
+            "encoding_error": 2
+          }
+        }
+      },
+      "by_case": {
+        "ascii": {
+          "success": {
+            "dataset": {
+              "cp932": {
+                "create-version": "ok",
+                "inspect": "ok",
+                "solve": "ok"
+              },
+              "utf-8": {
+                "create-version": "ok",
+                "inspect": "ok",
+                "solve": "ok"
+              }
+            },
+            "model": {
+              "cp932": {
+                "create-version": "ok",
+                "inspect": "ok",
+                "solve": "ok"
+              },
+              "utf-8": {
+                "create-version": "ok",
+                "inspect": "ok",
+                "solve": "ok"
+              }
+            }
+          },
+          "refusal": {
+            "dataset-cp932": "ok",
+            "dataset-utf-8": "ok",
+            "model-cp932": "ok",
+            "model-utf-8": "ok"
+          }
+        },
+        "japanese": {
+          "success": {
+            "dataset": {
+              "cp932": {
+                "create-version": "invalid_utf8",
+                "inspect": "invalid_utf8",
+                "solve": "invalid_utf8"
+              },
+              "utf-8": {
+                "create-version": "ok",
+                "inspect": "ok",
+                "solve": "ok"
+              }
+            },
+            "model": {
+              "cp932": {
+                "create-version": "invalid_utf8",
+                "inspect": "invalid_utf8",
+                "solve": "invalid_utf8"
+              },
+              "utf-8": {
+                "create-version": "ok",
+                "inspect": "ok",
+                "solve": "ok"
+              }
+            }
+          },
+          "refusal": {
+            "dataset-cp932": "invalid_utf8",
+            "dataset-utf-8": "ok",
+            "model-cp932": "invalid_utf8",
+            "model-utf-8": "ok"
+          }
+        },
+        "chinese": {
+          "success": {
+            "dataset": {
+              "cp932": {
+                "create-version": "encoding_error",
+                "inspect": "encoding_error",
+                "solve": "encoding_error"
+              },
+              "utf-8": {
+                "create-version": "ok",
+                "inspect": "ok",
+                "solve": "ok"
+              }
+            },
+            "model": {
+              "cp932": {
+                "create-version": "encoding_error",
+                "inspect": "encoding_error",
+                "solve": "encoding_error"
+              },
+              "utf-8": {
+                "create-version": "ok",
+                "inspect": "ok",
+                "solve": "ok"
+              }
+            }
+          },
+          "refusal": {
+            "dataset-cp932": "exception",
+            "dataset-utf-8": "ok",
+            "model-cp932": "exception",
+            "model-utf-8": "ok"
+          }
+        }
+      },
+      "old_format_replay": {
+        "passed": 6,
+        "total": 6,
+        "origin": "Separate synthetic input omitting sampling.by_role. Both input reports intact."
+      },
+      "geometry": {
+        "fresh": 3,
+        "renamed_replay": 3,
+        "distances_m": [
+          0,
+          0.125
+        ],
+        "covered": 1,
+        "reference_count": 2
+      },
+      "original_reports_preserved": 12,
+      "scale_versions_verified": 12
+    },
+    "rc46": {
+      "by_encoding": {
+        "utf-8": {
+          "success": {
+            "ok": 18
+          },
+          "refusal": {
+            "ok": 6
+          },
+          "create_version_subset": {
+            "ok": 6
+          }
+        },
+        "cp932": {
+          "success": {
+            "ok": 18
+          },
+          "refusal": {
+            "ok": 6
+          },
+          "create_version_subset": {
+            "ok": 6
+          }
+        }
+      },
+      "by_case": {
+        "ascii": {
+          "success": {
+            "dataset": {
+              "cp932": {
+                "create-version": "ok",
+                "inspect": "ok",
+                "solve": "ok"
+              },
+              "utf-8": {
+                "create-version": "ok",
+                "inspect": "ok",
+                "solve": "ok"
+              }
+            },
+            "model": {
+              "cp932": {
+                "create-version": "ok",
+                "inspect": "ok",
+                "solve": "ok"
+              },
+              "utf-8": {
+                "create-version": "ok",
+                "inspect": "ok",
+                "solve": "ok"
+              }
+            }
+          },
+          "refusal": {
+            "dataset-cp932": "ok",
+            "dataset-utf-8": "ok",
+            "model-cp932": "ok",
+            "model-utf-8": "ok"
+          }
+        },
+        "japanese": {
+          "success": {
+            "dataset": {
+              "cp932": {
+                "create-version": "ok",
+                "inspect": "ok",
+                "solve": "ok"
+              },
+              "utf-8": {
+                "create-version": "ok",
+                "inspect": "ok",
+                "solve": "ok"
+              }
+            },
+            "model": {
+              "cp932": {
+                "create-version": "ok",
+                "inspect": "ok",
+                "solve": "ok"
+              },
+              "utf-8": {
+                "create-version": "ok",
+                "inspect": "ok",
+                "solve": "ok"
+              }
+            }
+          },
+          "refusal": {
+            "dataset-cp932": "ok",
+            "dataset-utf-8": "ok",
+            "model-cp932": "ok",
+            "model-utf-8": "ok"
+          }
+        },
+        "chinese": {
+          "success": {
+            "dataset": {
+              "cp932": {
+                "create-version": "ok",
+                "inspect": "ok",
+                "solve": "ok"
+              },
+              "utf-8": {
+                "create-version": "ok",
+                "inspect": "ok",
+                "solve": "ok"
+              }
+            },
+            "model": {
+              "cp932": {
+                "create-version": "ok",
+                "inspect": "ok",
+                "solve": "ok"
+              },
+              "utf-8": {
+                "create-version": "ok",
+                "inspect": "ok",
+                "solve": "ok"
+              }
+            }
+          },
+          "refusal": {
+            "dataset-cp932": "ok",
+            "dataset-utf-8": "ok",
+            "model-cp932": "ok",
+            "model-utf-8": "ok"
+          }
+        }
+      },
+      "old_format_replay": {
+        "passed": 6,
+        "total": 6,
+        "origin": "Separate synthetic input omitting sampling.by_role. Both input reports intact."
+      },
+      "geometry": {
+        "fresh": 3,
+        "renamed_replay": 3,
+        "distances_m": [
+          0,
+          0.125
+        ],
+        "covered": 1,
+        "reference_count": 2
+      },
+      "original_reports_preserved": 12,
+      "scale_versions_verified": 12
+    }
+  },
+  "expected_refusal": {
+    "code": "camera_scale_output_exists",
+    "exit_code": 2,
+    "report_unchanged": true
+  },
+  "observed_failures": {
+    "invalid_utf8": "strict UTF-8 decoding failed, exit 0 on successful operations or 2 on refusal",
+    "encoding_error": "exit 2, camera_scale_operation_failed with a cp932 encoding error",
+    "exception": "exit 1, empty stdout, UnicodeEncodeError for cp932 in stderr"
+  },
+  "shared_cases": [
+    {
+      "case": "ascii",
+      "dataset": {
+        "identity": "d688fd00e090f9f42701cca4d123fc6d432fd9c37165426007652edeb08819dd",
+        "output": "5827425227b954a8eeba4e8335ad595a180c80354fc9e3e0b0c24aec208bf58b",
+        "solution": "ccdc878fb7baffadf1e0e3d1746f6307f31a4154af909e24b6377689d4bdd4d6"
+      },
+      "geometry": {
+        "candidate": "64778adfa650e7e59af946ade212946f4ee7c77081c670e0be965a3f50c2dd76",
+        "distances": "4d5e274b7d5d794b30720be387daaa59bf6f2ea5cae22c523820da7a4239cd7b",
+        "reference": "728416447fa5dd362d2833203023928b82582c67e5778599577917b9f4d9e7b8"
+      },
+      "model": {
+        "identity": "9955cf1fd34a1909f808f842fc73046d7a6c97b3f9a7e5068ab195e9ba05d97d",
+        "output": "a3abfcf13895e81b904f9c6714a44c1551bfe376640a9f67d68a4f1eccfb5f48",
+        "solution": "d387d06000fb86332e2e017e9263b5ddd55c937405966182973580fe343825ab"
+      },
+      "photo": {
+        "calibration": "3d4fded446d691788f0d8f771eb0359adb481c7ae0c669d7fba070ccac7c3d07",
+        "camera": "d688fd00e090f9f42701cca4d123fc6d432fd9c37165426007652edeb08819dd",
+        "png": "36380cf5316b91632af1a2845b95181ef21096f5c5c59fd76d39f58b02bcfb93",
+        "view": "v-af7bc705893f9485845e9231"
+      },
+      "schemas": {
+        "dataset": {
+          "create-version": "dc1f8943a5a1481777a8e18c0711672b5d189c0c2c313b3968d3f73cb7c83dd9",
+          "inspect": "c6330d1c33f1c0d8ee5a6f4e1258cd088e8f10e92f74584d259a20c931224952",
+          "solve": "8c0ae43de34d37bed63b49472ae07c1adc91942c708a5e5ed52acc75d1a8cdd0"
+        },
+        "model": {
+          "create-version": "85ae697a7ca11b384d77308c8cf2412a5539eb0b6b243505e537902531dfc031",
+          "inspect": "1b280928c45a381c6a5c35a35a9bbf20879b792ff366a037a7700a7b0a4a7881",
+          "solve": "c0ab12d2f1f7cac23a78c8345cee5655f0d3c665607c9d1a9ca0f18513275b64"
+        }
+      }
+    },
+    {
+      "case": "japanese",
+      "dataset": {
+        "identity": "42d8fd5f61246d185998bdea2137c6e1315d3930549f2210f196f862bb6bf12a",
+        "output": "5ea8819146b088ee656334f07c3f96f3e1970bc374119a46ee6542a06d5deb5f",
+        "solution": "e7690b2345a34684071e59bd23d0cc7c616ac235921c96f495e2a613c697ef37"
+      },
+      "geometry": {
+        "candidate": "64778adfa650e7e59af946ade212946f4ee7c77081c670e0be965a3f50c2dd76",
+        "distances": "4d5e274b7d5d794b30720be387daaa59bf6f2ea5cae22c523820da7a4239cd7b",
+        "reference": "728416447fa5dd362d2833203023928b82582c67e5778599577917b9f4d9e7b8"
+      },
+      "model": {
+        "identity": "9955cf1fd34a1909f808f842fc73046d7a6c97b3f9a7e5068ab195e9ba05d97d",
+        "output": "a3abfcf13895e81b904f9c6714a44c1551bfe376640a9f67d68a4f1eccfb5f48",
+        "solution": "d387d06000fb86332e2e017e9263b5ddd55c937405966182973580fe343825ab"
+      },
+      "photo": {
+        "calibration": "79c09d69b38af8dbcad6a8c949c07f5c9c5c396e56062bd1fc33fc46bd2408d4",
+        "camera": "42d8fd5f61246d185998bdea2137c6e1315d3930549f2210f196f862bb6bf12a",
+        "png": "36380cf5316b91632af1a2845b95181ef21096f5c5c59fd76d39f58b02bcfb93",
+        "view": "v-a48b33f18472e982ede9a498"
+      },
+      "schemas": {
+        "dataset": {
+          "create-version": "dc1f8943a5a1481777a8e18c0711672b5d189c0c2c313b3968d3f73cb7c83dd9",
+          "inspect": "c6330d1c33f1c0d8ee5a6f4e1258cd088e8f10e92f74584d259a20c931224952",
+          "solve": "8c0ae43de34d37bed63b49472ae07c1adc91942c708a5e5ed52acc75d1a8cdd0"
+        },
+        "model": {
+          "create-version": "85ae697a7ca11b384d77308c8cf2412a5539eb0b6b243505e537902531dfc031",
+          "inspect": "1b280928c45a381c6a5c35a35a9bbf20879b792ff366a037a7700a7b0a4a7881",
+          "solve": "c0ab12d2f1f7cac23a78c8345cee5655f0d3c665607c9d1a9ca0f18513275b64"
+        }
+      }
+    },
+    {
+      "case": "chinese",
+      "dataset": {
+        "identity": "816c36e60f60b004097dd4375e98926e97d7fa5fbd029c48d04b0fac9f1615d9",
+        "output": "877bd875a396a40af0b70eb2face4b3ebd998e152418934dc8d9ed81d0e2ddcf",
+        "solution": "2b23a6e6323668054b6c30bcfe138331eb45d2eb5632f20e8996d1292bfb8f38"
+      },
+      "geometry": {
+        "candidate": "64778adfa650e7e59af946ade212946f4ee7c77081c670e0be965a3f50c2dd76",
+        "distances": "4d5e274b7d5d794b30720be387daaa59bf6f2ea5cae22c523820da7a4239cd7b",
+        "reference": "728416447fa5dd362d2833203023928b82582c67e5778599577917b9f4d9e7b8"
+      },
+      "model": {
+        "identity": "9955cf1fd34a1909f808f842fc73046d7a6c97b3f9a7e5068ab195e9ba05d97d",
+        "output": "a3abfcf13895e81b904f9c6714a44c1551bfe376640a9f67d68a4f1eccfb5f48",
+        "solution": "d387d06000fb86332e2e017e9263b5ddd55c937405966182973580fe343825ab"
+      },
+      "photo": {
+        "calibration": "77556ffeea3efb574ba26a29c9047ab3720fe2ce97af8f761ff57babb4d33587",
+        "camera": "816c36e60f60b004097dd4375e98926e97d7fa5fbd029c48d04b0fac9f1615d9",
+        "png": "36380cf5316b91632af1a2845b95181ef21096f5c5c59fd76d39f58b02bcfb93",
+        "view": "v-ff6d0c15ccf05b66a7b8d91b"
+      },
+      "schemas": {
+        "dataset": {
+          "create-version": "dc1f8943a5a1481777a8e18c0711672b5d189c0c2c313b3968d3f73cb7c83dd9",
+          "inspect": "c6330d1c33f1c0d8ee5a6f4e1258cd088e8f10e92f74584d259a20c931224952",
+          "solve": "8c0ae43de34d37bed63b49472ae07c1adc91942c708a5e5ed52acc75d1a8cdd0"
+        },
+        "model": {
+          "create-version": "85ae697a7ca11b384d77308c8cf2412a5539eb0b6b243505e537902531dfc031",
+          "inspect": "1b280928c45a381c6a5c35a35a9bbf20879b792ff366a037a7700a7b0a4a7881",
+          "solve": "c0ab12d2f1f7cac23a78c8345cee5655f0d3c665607c9d1a9ca0f18513275b64"
+        }
+      }
+    }
+  ],
+  "schema_note": "schemas are SHA-256 of sorted JSON from recursive key and Python type names of verified UTF-8 responses. The CP932 receipt is also compared with UTF-8 for each successful pair after checking and substituting only output directories."
+}
