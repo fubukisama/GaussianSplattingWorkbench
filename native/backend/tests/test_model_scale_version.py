@@ -146,6 +146,114 @@ class ModelScaleVersionTests(unittest.TestCase):
                 self.assertEqual(summary["gaussianDimensions"], 0)
                 self.assertEqual(before, model.read_bytes())
 
+    def test_mixed_gaussian_log_axes_keep_names_precision_and_attributes(self):
+        for dimensions, mapping in ((2, {"opacity": "Opacity"}), (3, {"scale_2": "SCALE_2"}),
+                                    (2, {"scale_1": "ScAlE_1"}), (3, {"scale_0": "Scale_0", "rot_3": "Rot_3"})):
+            with self.subTest(dimensions=dimensions, mapping=mapping):
+                path, base = self.gaussian(dimensions, sh=True)
+                fields = [(k, "f8" if k == "scale_1" else "f4") for k in base.dtype.names]
+                data = np.empty(1, dtype=fields + [("red", "u1"), ("green", "u1"), ("blue", "u1"), ("label", "i4")])
+                for k in base.dtype.names:
+                    data[k] = base[k]
+                data["red"], data["green"], data["blue"], data["label"] = 1, 97, 255, 4321
+                data["scale_0"], data["scale_1"] = -math.log(3.), -3.125000001
+                data.dtype.names = tuple(mapping.get(k, k) for k in data.dtype.names)
+                PlyData([PlyElement.describe(data, "vertex")], text=dimensions == 2, byte_order=">").write(path)
+                original = path.read_bytes()
+                code, inspected, log = self.cli("inspect", path)
+                self.assertEqual(code, 0, log)
+                dest = self.root / next(iter(mapping))
+                code, result, log = self.cli("create-version", path, inspected["inputDataIdentity"], dest)
+                self.assertEqual(code, 0, log)
+                self.assertEqual(result["summary"]["gaussianDimensions"], dimensions)
+                values = PlyData.read(result["modelPath"], mmap=False)["vertex"].data
+                self.assertEqual(values.dtype.names, data.dtype.names)
+                np.testing.assert_array_equal([values[k][0] for k in ("x", "y", "z")], [3., 6., 9.])
+                for k in data.dtype.names:
+                    if k in ("x", "y", "z") or k.startswith("cov_"):
+                        continue
+                    self.assertEqual(values.dtype[k].type, data.dtype[k].type)
+                    expected = data[k][0]
+                    if k.lower().startswith("scale_"):
+                        expected = data.dtype[k].type(float(expected) + math.log(3.))
+                    self.assertEqual(values[k][0], expected, k)
+                self.assertEqual(path.read_bytes(), original)
+                self.assertEqual((dest / "source/original.ply").read_bytes(), original)
+
+    def test_mixed_rotation_uses_original_wxyz_names_or_keeps_directional_sh_unbaked(self):
+        for sh in (False, True):
+            with self.subTest(sh=sh):
+                path, data = self.gaussian(3, sh=sh)
+                data.dtype.names = tuple(k.upper() if k.startswith(("opacity", "rot_", "f_rest_")) else k for k in data.dtype.names)
+                PlyData([PlyElement.describe(data, "vertex")]).write(path)
+                original = path.read_bytes()
+                code, inspected, log = self.cli("inspect", path)
+                self.assertEqual(code, 0, log)
+                identity = inspected["inputDataIdentity"]
+                dest = self.root / f"rotate-mixed-{sh}"
+                code, result, log = self.cli("create-version", path, identity, dest, request=self.alignment_request(identity))
+                self.assertEqual(code, 0, log)
+                self.assertEqual(result["summary"]["hasDirectionalSH"], sh)
+                if sh:
+                    self.assertEqual(result["summary"]["representation"], "transform_manifest")
+                    self.assertFalse((dest / "scaled.ply").exists())
+                else:
+                    values = PlyData.read(result["modelPath"], mmap=False)["vertex"].data
+                    np.testing.assert_allclose([values[f"ROT_{i}"][0] for i in range(4)],
+                                               [math.sqrt(.5), 0., 0., math.sqrt(.5)], atol=1e-7)
+                self.assertEqual((dest / "source/original.ply").read_bytes(), original)
+                self.assertEqual(path.read_bytes(), original)
+
+    def test_ambiguous_or_incomplete_mixed_gaussians_do_not_publish(self):
+        for rename in ({"nx": "SCALE_0"}, {"ny": "ROT_0"}, {"rot_3": "unrelated"}, {"scale_1": "unrelated"},
+                       {"opacity": "unrelated", "scale_0": "Scale_0"}):
+            with self.subTest(rename=rename):
+                path, data = self.gaussian(2)
+                names = {"opacity": "Opacity", **rename}
+                data.dtype.names = tuple(names.get(k, k) for k in data.dtype.names)
+                PlyData([PlyElement.describe(data, "vertex")]).write(path)
+                original = path.read_bytes()
+                code, inspected, log = self.cli("inspect", path)
+                self.assertEqual(code, 0, log)
+                self.assertEqual(inspected["summary"]["gaussianDimensions"], 0)
+                dest = self.root / ("ambiguous-" + next(iter(rename)))
+                code, result, log = self.cli("create-version", path, inspected["inputDataIdentity"], dest)
+                self.assertEqual(code, 2, log)
+                self.assertEqual(result["code"], "model_scale_invalid_gaussian_scales")
+                self.assertFalse(dest.exists())
+                self.assertEqual(path.read_bytes(), original)
+
+    def test_mixed_scale_unit_equivalence_and_inverse_preserve_prior_version(self):
+        path, data = self.gaussian(2)
+        data.dtype.names = tuple(k.upper() if k.startswith(("opacity", "rot_", "scale_")) else k for k in data.dtype.names)
+        PlyData([PlyElement.describe(data, "vertex")]).write(path)
+        original = path.read_bytes()
+
+        def scale(source, distance, unit, name):
+            code, inspected, log = self.cli("inspect", source)
+            self.assertEqual(code, 0, log)
+            identity = inspected["inputDataIdentity"]
+            request = {"schema": "gsw.scale_constraints/1", "input_data_identity": identity,
+                       "input_frame": "source", "mode": "scale_only", "fit_tolerance_m": 1e-8,
+                       "constraints": [{"id": "edge", "kind": "distance", "role": "fit",
+                           "source_a": [0., 0., 0.], "source_b": [2., 0., 0.], "reference_distance": distance,
+                           "reference_unit": unit, "reference_id": "ruler", "provenance": {"source": "generated"}}]}
+            code, result, log = self.cli("create-version", source, identity, self.root / name, request=request)
+            self.assertEqual(code, 0, log)
+            return Path(result["modelPath"])
+
+        quarter = scale(path, .5, "m", "quarter")
+        before = quarter.read_bytes()
+        self.assertEqual(scale(path, 50., "cm", "equivalent").read_bytes(), before)
+        small = PlyData.read(quarter, mmap=False)["vertex"].data
+        restored = PlyData.read(scale(quarter, 8., "m", "restored"), mmap=False)["vertex"].data
+        for k in ("SCALE_0", "SCALE_1"):
+            self.assertEqual(small[k][0], np.float32(float(data[k][0]) + math.log(.25)))
+        for k in data.dtype.names:
+            np.testing.assert_allclose(restored[k], data[k], rtol=0., atol=3e-7)
+        self.assertEqual(quarter.read_bytes(), before)
+        self.assertEqual(path.read_bytes(), original)
+
     def test_model_only_inspection_and_scale_version_need_no_fake_cameras_and_preserve_input(self):
         before = self.model.read_bytes()
         code, inspection, log = self.cli("inspect")
