@@ -1,0 +1,27 @@
+# Gaussian Splatting Workbench · RC56 进度
+
+2026 年 12 月 27 日 · [RC56 累计源码](https://github.com/fubukisama/GaussianSplattingWorkbench/tree/cloud/gsw-rc56-20261227) · [上期索引与历史限制](../rc55-progress/README.zh-CN.md) · [日本語の手順](README.ja.md)
+
+**[RC56](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/33973a649fc09af959c3d87b0f1b551335f23db1)** 在 RC55 上加入几何报告的可选 CSV 输出和两组点云验证材料。源码提交为 `33973a649fc09af959c3d87b0f1b551335f23db1`。本进度分支仅供查阅，运行命令请使用上方 RC56 源码。
+
+## 几何报告对照
+
+[CSV 独立候选](https://github.com/fubukisama/GaussianSplattingWorkbench/tree/cloud/gsw-rc55-comparison-csv-20261227) [`26f0da766`](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/26f0da76613a4ca1f000ddcc8df8a7e6785b2cc0) 已合入。[使用说明与保存示例](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/33973a649fc09af959c3d87b0f1b551335f23db1/docs/GEOMETRY_COMPARISON.zh-CN.md)包含 `--csv` 和 `--evaluator-records` 用法。默认表格、JSON、指标算法和退出码不变。缺少关键记录或条件冲突时整组隐藏测量值，CSV 只留表头。
+
+- **RC56 合并复测**使用 Linux CPU 合成数据，[比较器（含 CSV）](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/33973a649fc09af959c3d87b0f1b551335f23db1/scripts/test_compare_geometry_reports.py) 14/14、[运行记录](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/33973a649fc09af959c3d87b0f1b551335f23db1/scripts/test_run_geometry_with_record.py) 3/3 通过。
+- **[30 列静态核对](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/33973a649fc09af959c3d87b0f1b551335f23db1/scripts/compare_geometry_reports.py)** 覆盖单位、参考类型、两侧采样方法、声明状态、摘要和数值。仅显式标签为自由文本，统一加 `Label ` 前缀。CSV 不带报告路径。请用可公开的短标签，保留原报告和运行记录以复核条件。
+
+## 已合入的点云证据
+
+以下为原分支 Linux QtCore 实测，RC56 沿用原证据，未重新编译或运行这两组测试。
+
+| 证据分支与提交 | 既有结果 |
+|---|---|
+| [中日文路径及空格](https://github.com/fubukisama/GaussianSplattingWorkbench/tree/cloud/gsw-rc55-unicode-path-20261227) [`20d873d04`](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/20d873d04bcf063e432cde4418c6b363c8de653f) | [14/14 通过](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/33973a649fc09af959c3d87b0f1b551335f23db1/docs/validation/rc55-unicode-path-2026-12-27.zh-CN.md)。XYZ 和 CSV 各 7 组，输入摘要正确，工作 PLY 字节一致。 |
+| [工作 PLY 二次读取](https://github.com/fubukisama/GaussianSplattingWorkbench/tree/cloud/gsw-rc55-text-roundtrip-20261227) [`5da7d86da`](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/5da7d86daa2309d8a00a645851c64605486a036a) | [5/5 份、15/15 点通过](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/33973a649fc09af959c3d87b0f1b551335f23db1/docs/validation/rc55-text-roundtrip-2026-12-27.zh-CN.md)。核对坐标、原始和显示 RGB、强度零值与缺测、明确与未知单位。未测试工程重开。 |
+
+## 未采用的改动
+
+[报告写出性能诊断](https://github.com/fubukisama/GaussianSplattingWorkbench/tree/cloud/gsw-rc55-report-performance-20261227) [`1cdad9e8f`](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/1cdad9e8f554f255e50ea0e71cd37bac1b1cd722) 保持独立。[默认配置的完整评价后端](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/1cdad9e8f554f255e50ea0e71cd37bac1b1cd722/docs/validation/rc55-report-performance-2026-12-27.zh-CN.md)采用分批写出后，四轮有一轮耗时中位数增加 **5.42%**，其余三轮下降 1.42%–2.54%。收益不稳定，RC56 保留原写法，不能据此声称整体提速。
+
+本页整理已有公开记录，未重复计算。RC56 未发布、未安装，未验证 Windows、Excel、GPU 或真实测量精度。
