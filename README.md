@@ -1,8 +1,10 @@
-> **[2026-12-27 · RC34 中文进度](docs/rc34-progress/README.zh-CN.md)** · [RC34 source](https://github.com/fubukisama/GaussianSplattingWorkbench/tree/a23a1473cb8b7ccd1f2d0b55becfa9e3b948e787) · [JSON](docs/rc34-progress/index.json)
+> **[RC39 中文进度 · 2026-12-27](docs/rc39-progress/README.zh-CN.md)** · [RC39 source](https://github.com/fubukisama/GaussianSplattingWorkbench/tree/6b3ed4beec97e324dbba761ae81565f969f7d4ed) · [JSON](docs/rc39-progress/index.json)
 >
-> 此分支用于查看进度。下方 Windows 预览安装器不包含 RC34。<br>
-> This branch tracks progress. The Windows preview below predates RC34.<br>
-> このブランチは進捗の記録用です。下記の Windows プレビューに RC34 は含まれていません。
+> 本页只记录进度。下方 Windows 预览安装器不包含 RC39。<br>
+> This branch tracks progress. The Windows preview below predates RC39.<br>
+> このブランチは進捗の記録用です。下記の Windows プレビューに RC39 は含まれていません。
+>
+> [RC34 历史快照](docs/rc34-progress/README.zh-CN.md) · [RC34 source](https://github.com/fubukisama/GaussianSplattingWorkbench/tree/a23a1473cb8b7ccd1f2d0b55becfa9e3b948e787) · [RC34 JSON](docs/rc34-progress/index.json)
 
 <div lang="en">
 
