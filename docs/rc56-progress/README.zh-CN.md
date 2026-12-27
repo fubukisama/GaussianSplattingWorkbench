@@ -4,6 +4,8 @@
 
 **[RC56](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/33973a649fc09af959c3d87b0f1b551335f23db1)** 在 RC55 上加入几何报告的可选 CSV 输出和两组点云验证材料。源码提交为 `33973a649fc09af959c3d87b0f1b551335f23db1`。本进度分支仅供查阅，运行命令请使用上方 RC56 源码。
 
+[Windows 交接增补（未执行）](handoff.md) · [RC56 CPU 回归 58/58](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/dc25efc966599ab75c93d0bdc4e23d65e489332f/docs/validation/rc56-cpu-regression-2026-12-27.zh-CN.md)
+
 ## 几何报告对照
 
 [CSV 独立候选](https://github.com/fubukisama/GaussianSplattingWorkbench/tree/cloud/gsw-rc55-comparison-csv-20261227) [`26f0da766`](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/26f0da76613a4ca1f000ddcc8df8a7e6785b2cc0) 已合入。[使用说明与保存示例](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/33973a649fc09af959c3d87b0f1b551335f23db1/docs/GEOMETRY_COMPARISON.zh-CN.md)包含 `--csv` 和 `--evaluator-records` 用法。默认表格、JSON、指标算法和退出码不变。缺少关键记录或条件冲突时整组隐藏测量值，CSV 只留表头。
