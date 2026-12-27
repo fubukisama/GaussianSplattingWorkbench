@@ -111,3 +111,5 @@ Windows、桌面 GUI、硬件 GPU 及真实训练未验收。未发布或安装�
 [六个 CPU 模块的实际回归与复跑记录](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/290c0e3e567f2bf016233bc5ede7957742829709/docs/validation/rc62-final-cpu-receipt-2026-12-27.zh-CN.md)对应 RC62 `682e8386`。共 135 个方法，最终通过 133 个，Windows 专属 2 个跳过。首轮有一个方法因隔离目录缺少来源文件而报错，补齐原文件后单项通过。此前相机导入 19/19 和锁定计划核验另计。Windows 实机、GUI、硬件 GPU 及完整构建仍待验收。
 
 **独立只读工具**　旧模型如使用过米制相机 JSON，请按[原始清单复核卡](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/47d3b68ea265bf1319ec882e040dcf2a36d21b04/docs/validation/rc61-camera-lens-review-2026-12-27.zh-CN.md)核对保留的原始导出。该工具未合入 RC62，不能从旧版规范清单反推照片是否已去畸变。上文的控制点重名警告仍有效，独立求解器修复继续保留在单独分支。未检查真实用户数据，未安装或发布。
+
+[RC62 原生工程保存与迁移补验 20/20](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/3744ce488edb31764bc0ca6d8afda552c9191f05/docs/validation/rc62-final-native-receipt-2026-12-27.zh-CN.md)　Linux 无窗口历史选测 18 行，另有保存取消和过期修订冲突 2 行。两组失败均保留原件且原包可重开，Windows 实机仍待验收。
