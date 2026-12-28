@@ -2,7 +2,7 @@
 #include "../third_party/cloudcompare-e57/ScanFields.h"
 #include <E57SimpleReader.h>
 #include <QCoreApplication>
-#include <QCryptographicHash>
+#include "ProjectPayloadSha256.h"
 #include <QDateTime>
 #include <QDir>
 #include <QFileInfo>
@@ -48,9 +48,8 @@ int displayByte(double v,double lo,double hi) {
   const double t=std::isfinite(span)?(v-lo)/span:(v*.5-lo*.5)/(hi*.5-lo*.5);
   return qRound(std::clamp(t,0.,1.)*255.);
 }
-void writeAll(QIODevice &out,QCryptographicHash &hash,const QByteArray &b) {
-  if(out.write(b)!=b.size())throw Error{QCoreApplication::translate("Workbench","无法写入 E57 扫描站工作文件；请检查可用空间。")};
-  hash.addData(b);
+void writeAll(QIODevice &out,ProjectPayloadSha256 &hash,const QByteArray &b) {
+  if(out.write(b)!=b.size()||!hash.addData(b))throw Error{QCoreApplication::translate("Workbench","无法写入 E57 扫描站工作文件；请检查可用空间。")};
 }
 // Read only the requested buffers. libE57Format applies the stored integer
 // scale/offset, not the station pose. No scan-size allocations or GUI globals.
@@ -179,7 +178,7 @@ E57ImportResult readE57Stations(const QString &path,const QString &workspaceRoot
       if(encoded.size()>60000)throw Error{QCoreApplication::translate("Workbench","E57 扫描站元数据超过可安全保存的大小。")};
       const QString dest=QDir(stage->path()).filePath(QStringLiteral("station-%1.ply").arg(i+1,5,10,QLatin1Char('0')));
       QSaveFile out(dest);
-      QCryptographicHash digest(QCryptographicHash::Sha256);
+      ProjectPayloadSha256 digest(ProjectPayloadSha256::Input::StationPly);
       if(!out.open(QIODevice::WriteOnly))throw Error{QCoreApplication::translate("Workbench","无法写入 E57 扫描站工作文件；请检查可用空间。")};
       QByteArray header="ply\nformat binary_little_endian 1.0\ncomment unit m\ncomment gsw_e57_station "+encoded+
         "\nelement vertex "+QByteArray::number(s.kept)+"\nproperty double x\nproperty double y\nproperty double z\n";
@@ -210,8 +209,9 @@ E57ImportResult readE57Stations(const QString &path,const QString &workspaceRoot
         if(bytes.size()>=512*1024){writeAll(out,digest,bytes);bytes.clear();}
       });
       writeAll(out,digest,bytes);
-      if(written!=s.kept||!out.commit())throw Error{QCoreApplication::translate("Workbench","无法完整写入 E57 扫描站；未修改工程。")};
-      layers.append({dest,meta,QString::fromLatin1(digest.result().toHex())});done+=s.count;
+      const auto hash=digest.finishHex();
+      if(written!=s.kept||hash.size()!=64||!out.commit())throw Error{QCoreApplication::translate("Workbench","无法完整写入 E57 扫描站；未修改工程。")};
+      layers.append({dest,meta,QString::fromLatin1(hash)});done+=s.count;
     }
     file.Close();
     const QFileInfo after(path);

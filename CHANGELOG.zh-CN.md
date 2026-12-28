@@ -19,6 +19,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-28
 
+- **[E57 工作 PLY 核对](docs/validation/rc89-e57-payload-performance-2026-12-28.zh-CN.md)** Linux 构建可用 `GSW_E57_OPENSSL_SHA256=ON` 选用 OpenSSL 3，仍核对完整 SHA-256，默认继续用 Qt。相较 RC88，此独立候选在合成工程中缩短耗时，峰值内存略增。无摘要的旧图层不补签。用 RC87 另存时请保留新版原包。未发布或安装。
 - **[E57 工作副本](docs/validation/rc88-e57-payload-identity-2026-12-28.zh-CN.md)** 此候选为新导入的扫描站、独立站点 PLY 和新裁剪分块记录工作 PLY 全文件摘要，识别站记录相同、长度相同的错版数据。无摘要的旧图层沿用原检查，不自动补签。请保留新版工程，RC87 另存会丢失摘要。全文核对有额外耗时。仅 Linux 合成验证，未发布或安装。
 - **[E57 工程核对](docs/validation/rc87-e57-project-roundtrip-2026-12-28.zh-CN.md)** 打开和保存工程时核对各站记录与工作 PLY，隐藏站也会检查。文件缺失或站点不符时停止，请放回原工作副本后重试。记录匹配的旧工程仍可在没有原 E57 的情况下打开。仅做了 Linux 合成文件验证，未发布或安装。
 - **[XYZ 和 CSV 点云导入](docs/validation/rc80-scan-import-performance-2026-12-28.zh-CN.md)** 原生读取器复用固定上限的行缓冲区，无引号行无需为每列单独创建字符串。Linux CPU 合成测试中导入耗时下降，工作 PLY 逐字节一致。默认列、有效标志、单行上限和两遍来源核验不变。桌面端和 Windows 耗时未验，未发布或安装。

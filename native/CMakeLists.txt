@@ -137,6 +137,18 @@ add_library(gsw_e57 STATIC src/E57Import.cpp src/E57Import.h third_party/cloudco
 set_target_properties(gsw_e57 PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
 target_include_directories(gsw_e57 PUBLIC src)
 target_link_libraries(gsw_e57 PUBLIC Qt6::Core PRIVATE E57Format)
+# Opt in only on Linux builds with an existing OpenSSL 3 installation.
+# WorkspaceDocument is compiled by consumers of gsw_project_package.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  option(GSW_E57_OPENSSL_SHA256 "Use OpenSSL 3 for E57 working PLY SHA-256" OFF)
+  if(GSW_E57_OPENSSL_SHA256)
+    find_package(OpenSSL 3 REQUIRED COMPONENTS Crypto)
+    target_compile_definitions(gsw_e57 PRIVATE GSW_E57_OPENSSL_SHA256)
+    target_link_libraries(gsw_e57 PRIVATE OpenSSL::Crypto)
+    target_compile_definitions(gsw_project_package PUBLIC GSW_E57_OPENSSL_SHA256)
+    target_link_libraries(gsw_project_package PUBLIC OpenSSL::Crypto)
+  endif()
+endif()
 if(MSVC)
   target_compile_options(gsw_e57 PRIVATE /utf-8 /Zc:__cplusplus /permissive-)
 endif()

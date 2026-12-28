@@ -2,6 +2,7 @@
 #include "SnapshotPlyIdentity.h"
 #include "CameraFileLookup.h"
 #include "PlyPayload.h"
+#include "ProjectPayloadSha256.h"
 #include "MeshTexturePath.h"
 #include "ScenePointEdits.h"
 #include "miniz.h"
@@ -120,7 +121,7 @@ QJsonObject jsonObject(const QByteArray &b,const QString &where) {
 QString group(const QString &source) {
   return QString::fromLatin1(QCryptographicHash::hash(absolute(source).toUtf8(),QCryptographicHash::Sha256).toHex().left(24));
 }
-struct Entry {QString source; bool dir=false; qint64 size=0; QDateTime modified; QByteArray replacement; QByteArray sha256; bool checkedModel=false;};
+struct Entry {QString source; bool dir=false; qint64 size=0; QDateTime modified; QByteArray replacement; QByteArray sha256; bool checkedModel=false; bool e57Ply=false;};
 struct Plan {
   QMap<QString,Entry> entries;
   QHash<QString,QString> names;
@@ -435,6 +436,7 @@ struct Plan {
         if (dest.isEmpty() || obj["e57Station"].toObject()["schema"] != "gsw.e57_station/1")
           invalid("e57PlySha256");
         expectHash(entries[dest], obj.value("e57PlySha256").toString().toLatin1());
+        entries[dest].e57Ply = true;
       }
       if (obj.contains("pointEditKey")) {
         const auto editKey = obj.value("pointEditKey").toString();
@@ -504,20 +506,20 @@ size_t writeBytes(void *context,mz_uint64 offset,const void *src,size_t count){
   if(offset>mz_uint64(std::numeric_limits<qint64>::max())||(f.pos()!=qint64(offset)&&!f.seek(qint64(offset))))return 0;
   const auto n=f.write(static_cast<const char*>(src),qint64(count));return n<0?0:size_t(n);
 }
-struct Streaming {QFileDevice *file;const Progress &progress;qint64 base,total;bool cancelled=false;qint64 transferred=0;QCryptographicHash *digest=nullptr;};
+struct Streaming {QFileDevice *file;const Progress &progress;qint64 base,total;bool cancelled=false;qint64 transferred=0;ProjectPayloadSha256 *digest=nullptr;};
 // No exception may escape through miniz's C callbacks.
 size_t readStream(void *c,mz_uint64 ofs,void *buf,size_t len){
   auto &s=*static_cast<Streaming*>(c);if(s.progress&&!s.progress(s.base+qint64(ofs),s.total)){s.cancelled=true;return 0;}
   if(ofs!=mz_uint64(s.transferred))return 0;
   const auto n=readBytes(s.file,ofs,buf,len);
-  if(s.digest&&n)s.digest->addData(QByteArrayView(static_cast<const char*>(buf),qsizetype(n)));
+  if(s.digest&&n&&!s.digest->addData(QByteArrayView(static_cast<const char*>(buf),qsizetype(n))))return 0;
   s.transferred+=qint64(n);return n;
 }
 size_t writeStream(void *c,mz_uint64 ofs,const void *buf,size_t len){
   auto &s=*static_cast<Streaming*>(c);if(s.progress&&!s.progress(s.base+qint64(ofs),s.total)){s.cancelled=true;return 0;}
   if(ofs!=mz_uint64(s.transferred))return 0;
   const auto n=writeBytes(s.file,ofs,buf,len);
-  if(s.digest&&n)s.digest->addData(QByteArrayView(static_cast<const char*>(buf),qsizetype(n)));
+  if(s.digest&&n&&!s.digest->addData(QByteArrayView(static_cast<const char*>(buf),qsizetype(n))))return 0;
   s.transferred+=qint64(n);return n;
 }
 void readZip(Archive &a,QFile &f) {
@@ -716,7 +718,7 @@ bool save(const QString &target,const QString &sourceRoot,const QString &oldMani
     if(!mz_zip_writer_add_mem(&a.z,"project.json",manifest.constData(),size_t(manifest.size()),0))io(target);
     if(!freshRoot.isEmpty()&&plan.total>std::numeric_limits<qint64>::max()/2)resource(target);
     const qint64 workTotal=plan.total*(freshRoot.isEmpty()?1:2);
-    QCryptographicHash digest(QCryptographicHash::Sha256);
+    ProjectPayloadSha256 digest;
     PathTypes types;QByteArray times;times.reserve(plan.entries.size()*8);
     qint64 done=0;
     for(auto it=plan.entries.cbegin();it!=plan.entries.cend();++it){
@@ -748,10 +750,13 @@ bool save(const QString &target,const QString &sourceRoot,const QString &oldMani
       }else{
         Streaming s{&input,progress,done,workTotal};
         // Hash the bytes passed to miniz, including when reading a staged copy.
-        if(!e.sha256.isEmpty()){digest.reset();s.digest=&digest;}
+        if (!e.sha256.isEmpty()) {
+          digest.reset(e.e57Ply ? ProjectPayloadSha256::Input::StationPly : ProjectPayloadSha256::Input::Other);
+          s.digest = &digest;
+        }
         if(!mz_zip_writer_add_read_buf_callback(&a.z,name.constData(),readStream,&s,mz_uint64(e.size),
                       nullptr,nullptr,0,0,nullptr,0,nullptr,0)||s.transferred!=e.size||s.cancelled){if(s.cancelled)cancelled();io(n);}
-        if(s.digest&&digest.result().toHex()!=e.sha256)resource(e.source);
+        if(s.digest&&digest.finishHex()!=e.sha256)resource(e.source);
         done+=e.size;
       }
       const QFileInfo now(e.source);if(now.size()!=e.size||now.lastModified()!=e.modified)resource(e.source);
@@ -841,7 +846,7 @@ bool open(const QString &file,const QString &freshRoot,QJsonObject *state,QStrin
     const auto free=QStorageInfo(freshRoot).bytesAvailable();
     if(free>=0&&free<total)io(QCoreApplication::translate("Workbench","工作区磁盘空间不足。"));
     qint64 done=0;
-    QCryptographicHash digest(QCryptographicHash::Sha256);
+    ProjectPayloadSha256 digest;
     for(qsizetype ordinal=0;ordinal<items.size();++ordinal){
       const auto &entry=items[ordinal];
       tick(progress,done,total);
@@ -851,10 +856,13 @@ bool open(const QString &file,const QString &freshRoot,QJsonObject *state,QStrin
       QFile out(path);if(!out.open(QIODevice::WriteOnly|QIODevice::NewOnly))io(path);
       Streaming stream{&out,progress,done,total};
       const auto expected = stationHashes.value(entry.path);
-      if (!expected.isEmpty()) { digest.reset(); stream.digest = &digest; }
+      if (!expected.isEmpty()) {
+        digest.reset(ProjectPayloadSha256::Input::StationPly);
+        stream.digest = &digest;
+      }
       if(!mz_zip_reader_extract_to_callback(&archive.z,entry.index,writeStream,&stream,0)||out.size()!=entry.size||stream.transferred!=entry.size){
         if(stream.cancelled)cancelled();invalid(entry.path);}
-      if (stream.digest && digest.result().toHex() != expected) invalid(entry.path);
+      if (stream.digest && digest.finishHex() != expected) invalid(entry.path);
       const auto modified=QDateTime::fromMSecsSinceEpoch(qFromLittleEndian<qint64>(times.constData()+ordinal*8),Qt::UTC);
       if(!out.flush()||!out.setFileTime(modified,QFileDevice::FileModificationTime))io(path);done+=entry.size;
     }

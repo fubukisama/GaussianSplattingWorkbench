@@ -1,0 +1,3601 @@
+{
+  "parent": "fe466a35de4ee67cb2227f4216c78dd18e86ad70",
+  "parent_tree": "06e35b0a95c97a2847a57686954d0cc28c5fce12",
+  "reference_rc87": "6e619030372542c63c9829373d8a2ed5028df13e",
+  "codec_reference": "2bd0acda5b4cfb1fb7d4eb1ccc6ace12026209f5",
+  "platform": "Linux x86_64, synthetic E57, QCoreApplication + QtGui math, no windows",
+  "environment": {
+    "toolchain": "GCC 14.2.0, C++20, Qt 6.8.2, Xerces-C 3.2.4",
+    "codec_version": "3.5.0",
+    "codec_archive_sha512": "68d0849ca422d6def27cc40e98e30e81e3e6460330f81fbedc69013042261f5787bde95ce845f1f9b0fc560253358fe1e826adf998356980a8e6bbbec5e61929",
+    "codec_static_sha256": "cac4c652097df2542da4b71f89535aab5390feb864f75a090959cc6461792f20",
+    "rc87_reader_object_sha256": "bd5c391607dc5b22b19409c7c7353ed1c2cee53686c881848218d4ef9f08f252",
+    "rc88_reader_object_sha256": "14029aaa06ab2ae6dd2b0cc8149bcce4bcafbe773aa895214318b74d08c76e19",
+    "openssl": "3.5.10 (system, Linux only)",
+    "libcrypto_sha256": "95b6c56e628dbd98abd9b4a3c1b1e9784352d9209a05d29eb31e11aeb20178ab",
+    "cmake": "3.31.6, isolated target fragment ON and OFF. C++20 -O2 -DNDEBUG. Linked probes directly with g++."
+  },
+  "protocol": {
+    "name": "rc89-e57-payload-performance-2026-12-28.plan.zh-CN.md",
+    "sha256": "9066ee2ead66f4939cff50c05c0e856362eb7d716026a56ebc30b52f3da550b8",
+    "recorded_utc": "2026-12-28 04:28:55 UTC",
+    "measure": "Each of the six order permutations is retained. Durations are [elapsed_us, process_cpu_us]. Peak RSS in KiB is cumulative and includes fixture generation. Total = seven steps per process before taking medians. RC89 timed with the Linux option ON.",
+    "selection": "All gates in plan. RC87 is an unbound reference. RC88 is the matching full-check control. RC89 OFF was checked for correctness only."
+  },
+  "profile": {
+    "description": "Instrumented RC88 only. Counts and accumulated nanoseconds of calls to Qt addData(QByteArrayView). Block replay modes 0 = QFile read control, 1 = Qt, 2 = EVP. One row per replay, includes reading, hash verification for modes 1 and 2.",
+    "result": {
+      "adopt": [
+        188947,
+        188953
+      ],
+      "adopt_qt": {
+        "block_counts": {
+          "263222": 3,
+          "524288": 45
+        },
+        "bytes": 24382626,
+        "ns": 184976224
+      },
+      "blocks": [
+        {
+          "block": 65536,
+          "bytes": 24382626,
+          "mode": 0,
+          "rep": 0,
+          "wall_cpu_us": [
+            4637,
+            4639
+          ]
+        },
+        {
+          "block": 65536,
+          "bytes": 24382626,
+          "mode": 1,
+          "rep": 0,
+          "wall_cpu_us": [
+            176590,
+            176478
+          ]
+        },
+        {
+          "block": 65536,
+          "bytes": 24382626,
+          "mode": 2,
+          "rep": 0,
+          "wall_cpu_us": [
+            22382,
+            22379
+          ]
+        },
+        {
+          "block": 65536,
+          "bytes": 24382626,
+          "mode": 1,
+          "rep": 1,
+          "wall_cpu_us": [
+            192564,
+            192569
+          ]
+        },
+        {
+          "block": 65536,
+          "bytes": 24382626,
+          "mode": 2,
+          "rep": 1,
+          "wall_cpu_us": [
+            18757,
+            18761
+          ]
+        },
+        {
+          "block": 65536,
+          "bytes": 24382626,
+          "mode": 0,
+          "rep": 1,
+          "wall_cpu_us": [
+            2366,
+            2369
+          ]
+        },
+        {
+          "block": 65536,
+          "bytes": 24382626,
+          "mode": 2,
+          "rep": 2,
+          "wall_cpu_us": [
+            19292,
+            19296
+          ]
+        },
+        {
+          "block": 65536,
+          "bytes": 24382626,
+          "mode": 0,
+          "rep": 2,
+          "wall_cpu_us": [
+            2604,
+            2606
+          ]
+        },
+        {
+          "block": 65536,
+          "bytes": 24382626,
+          "mode": 1,
+          "rep": 2,
+          "wall_cpu_us": [
+            196184,
+            196189
+          ]
+        },
+        {
+          "block": 524288,
+          "bytes": 24382626,
+          "mode": 0,
+          "rep": 0,
+          "wall_cpu_us": [
+            4194,
+            4199
+          ]
+        },
+        {
+          "block": 524288,
+          "bytes": 24382626,
+          "mode": 1,
+          "rep": 0,
+          "wall_cpu_us": [
+            201041,
+            201034
+          ]
+        },
+        {
+          "block": 524288,
+          "bytes": 24382626,
+          "mode": 2,
+          "rep": 0,
+          "wall_cpu_us": [
+            21148,
+            21136
+          ]
+        },
+        {
+          "block": 524288,
+          "bytes": 24382626,
+          "mode": 1,
+          "rep": 1,
+          "wall_cpu_us": [
+            289152,
+            282723
+          ]
+        },
+        {
+          "block": 524288,
+          "bytes": 24382626,
+          "mode": 2,
+          "rep": 1,
+          "wall_cpu_us": [
+            25172,
+            25176
+          ]
+        },
+        {
+          "block": 524288,
+          "bytes": 24382626,
+          "mode": 0,
+          "rep": 1,
+          "wall_cpu_us": [
+            2173,
+            2177
+          ]
+        },
+        {
+          "block": 524288,
+          "bytes": 24382626,
+          "mode": 2,
+          "rep": 2,
+          "wall_cpu_us": [
+            25006,
+            24998
+          ]
+        },
+        {
+          "block": 524288,
+          "bytes": 24382626,
+          "mode": 0,
+          "rep": 2,
+          "wall_cpu_us": [
+            2216,
+            2219
+          ]
+        },
+        {
+          "block": 524288,
+          "bytes": 24382626,
+          "mode": 1,
+          "rep": 2,
+          "wall_cpu_us": [
+            218499,
+            218504
+          ]
+        }
+      ],
+      "bytes": 24382626,
+      "open_link": [
+        189354,
+        189327
+      ],
+      "open_link_qt": {
+        "block_counts": {
+          "263222": 3,
+          "524288": 45
+        },
+        "bytes": 24382626,
+        "ns": 185785350
+      },
+      "open_pack": [
+        346907,
+        342242
+      ],
+      "open_pack_qt": {
+        "block_counts": {
+          "1078": 3,
+          "65536": 372
+        },
+        "bytes": 24382626,
+        "ns": 184147416
+      },
+      "peak_kib_after_phase": {
+        "adopt": 22724,
+        "open_link": 22724,
+        "open_pack": 22724,
+        "reader": 22724,
+        "resave_pack": 22724,
+        "save_link": 22724,
+        "save_pack": 22724
+      },
+      "peak_kib_including_checks": 22724,
+      "process_peak_kib": 22724,
+      "reader": [
+        478510,
+        441978
+      ],
+      "reader_qt": {
+        "block_counts": {
+          "1078": 3,
+          "261454": 3,
+          "524334": 45
+        },
+        "bytes": 24382626,
+        "ns": 205631332
+      },
+      "resave_pack": [
+        305856,
+        291782
+      ],
+      "resave_pack_qt": {
+        "block_counts": {
+          "1078": 3,
+          "65536": 372
+        },
+        "bytes": 24382626,
+        "ns": 190321702
+      },
+      "save_link": [
+        192637,
+        191209
+      ],
+      "save_link_qt": {
+        "block_counts": {
+          "263222": 3,
+          "524288": 45
+        },
+        "bytes": 24382626,
+        "ns": 186888563
+      },
+      "save_pack": [
+        368585,
+        356751
+      ],
+      "save_pack_qt": {
+        "block_counts": {
+          "1078": 3,
+          "65536": 372
+        },
+        "bytes": 24382626,
+        "ns": 189908823
+      },
+      "sha256": [
+        "40d0cd5a79d730bcb849c70c77bdd5443b7b50784176a9c41014f4b0f3397b99",
+        "023a48de59c29df9f3f5d113b0e8c46649736496c58542f8bb9893e8cc32bf2d",
+        "a94738ae8bf6e0c4716df8f769b5baaf9bebf7f214568e7ab448027783ceb055"
+      ],
+      "source_sha256": "a67c7f6d4407bf90dfd65470b35b8806b1ec905ffcc924118d970b5522f4767c"
+    }
+  },
+  "comparison": {
+    "raw_output_sha256": "c3bb0570ab3f95a551bd06a889119825ed288ea88eba73b02a114117e77b87ef",
+    "cases": [
+      {
+        "points_per_station": 8192,
+        "stations": 3,
+        "identity": {
+          "source_sha256": "cd59c2094c9c026594be3eb0c15ba7a52aef4cb06282d72c362607ae56838a71",
+          "sha256": [
+            "039e74112ab7ec205c9abc52785ee152b15bcd452d55fe84ab79ab046163a645",
+            "4e87b6bdada71885157e32df2e47ab6aae9377562275b99be0646a0824f3cfb6",
+            "20d24bb343273307d1ef01439e5d8224dfc4d6e9af220ed5abc84c21604fffe3"
+          ],
+          "bytes": 1526916
+        },
+        "summary": {
+          "medians": {
+            "rc87": {
+              "reader": [
+                32155,
+                27180.5
+              ],
+              "adopt": [
+                200.5,
+                203.5
+              ],
+              "save_link": [
+                1737,
+                630
+              ],
+              "open_link": [
+                346.5,
+                348
+              ],
+              "save_pack": [
+                18025,
+                10644
+              ],
+              "open_pack": [
+                13501,
+                9216.5
+              ],
+              "resave_pack": [
+                13718,
+                9316
+              ],
+              "total": [
+                79942.5,
+                58014
+              ],
+              "process_peak_kib": 22150
+            },
+            "rc88": {
+              "reader": [
+                37864,
+                33456.5
+              ],
+              "adopt": [
+                12621.5,
+                12625.5
+              ],
+              "save_link": [
+                15614.5,
+                13336.5
+              ],
+              "open_link": [
+                13441.5,
+                13444.5
+              ],
+              "save_pack": [
+                28552.5,
+                21524
+              ],
+              "open_pack": [
+                26921,
+                20643
+              ],
+              "resave_pack": [
+                23719,
+                19592
+              ],
+              "total": [
+                159638,
+                135703
+              ],
+              "process_peak_kib": 22194
+            },
+            "rc89": {
+              "reader": [
+                31617,
+                27133.5
+              ],
+              "adopt": [
+                1872.5,
+                1876
+              ],
+              "save_link": [
+                2773,
+                1692
+              ],
+              "open_link": [
+                1766,
+                1768
+              ],
+              "save_pack": [
+                16878.5,
+                11337.5
+              ],
+              "open_pack": [
+                12177,
+                8359.5
+              ],
+              "resave_pack": [
+                12396,
+                8558.5
+              ],
+              "total": [
+                79577.5,
+                60618.5
+              ],
+              "process_peak_kib": 22950
+            }
+          },
+          "change_us_vs_rc88": {
+            "reader": [
+              -6247,
+              -6323
+            ],
+            "adopt": [
+              -10749,
+              -10749.5
+            ],
+            "save_link": [
+              -12841.5,
+              -11644.5
+            ],
+            "open_link": [
+              -11675.5,
+              -11676.5
+            ],
+            "save_pack": [
+              -11674,
+              -10186.5
+            ],
+            "open_pack": [
+              -14744,
+              -12283.5
+            ],
+            "resave_pack": [
+              -11323,
+              -11033.5
+            ],
+            "total": [
+              -80060.5,
+              -75084.5
+            ]
+          },
+          "rss_change_kib": 756,
+          "faster_total_rounds": [
+            6,
+            6
+          ],
+          "total_reduction_fraction": [
+            0.5015127977048071,
+            0.5533002218079188
+          ],
+          "stage_regressions": [],
+          "timing_gate": true
+        },
+        "rounds_in_run_order": [
+          {
+            "rc87": {
+              "adopt": [
+                200,
+                203
+              ],
+              "open_link": [
+                346,
+                347
+              ],
+              "open_pack": [
+                20512,
+                15287
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22144,
+                "open_link": 22144,
+                "open_pack": 22144,
+                "reader": 22144,
+                "resave_pack": 22144,
+                "save_link": 22144,
+                "save_pack": 22144
+              },
+              "peak_kib_including_checks": 22144,
+              "process_peak_kib": 22144,
+              "reader": [
+                33457,
+                28477
+              ],
+              "resave_pack": [
+                15919,
+                10729
+              ],
+              "save_link": [
+                1730,
+                648
+              ],
+              "save_pack": [
+                31013,
+                20093
+              ],
+              "total": [
+                103177,
+                75784
+              ]
+            },
+            "rc88": {
+              "adopt": [
+                13245,
+                13249
+              ],
+              "open_link": [
+                12380,
+                12383
+              ],
+              "open_pack": [
+                28272,
+                20780
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22172,
+                "open_link": 22172,
+                "open_pack": 22172,
+                "reader": 22172,
+                "resave_pack": 22172,
+                "save_link": 22172,
+                "save_pack": 22172
+              },
+              "peak_kib_including_checks": 22172,
+              "process_peak_kib": 22172,
+              "reader": [
+                44810,
+                40304
+              ],
+              "resave_pack": [
+                22620,
+                18638
+              ],
+              "save_link": [
+                16018,
+                12428
+              ],
+              "save_pack": [
+                30921,
+                22057
+              ],
+              "total": [
+                168266,
+                139839
+              ]
+            },
+            "rc89": {
+              "adopt": [
+                1936,
+                1940
+              ],
+              "open_link": [
+                1757,
+                1759
+              ],
+              "open_pack": [
+                12134,
+                9014
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22968,
+                "open_link": 22968,
+                "open_pack": 22968,
+                "reader": 22968,
+                "resave_pack": 22968,
+                "save_link": 22968,
+                "save_pack": 22968
+              },
+              "peak_kib_including_checks": 22968,
+              "process_peak_kib": 22968,
+              "reader": [
+                31077,
+                26655
+              ],
+              "resave_pack": [
+                12165,
+                8475
+              ],
+              "save_link": [
+                2900,
+                1898
+              ],
+              "save_pack": [
+                17355,
+                11537
+              ],
+              "total": [
+                79324,
+                61278
+              ]
+            }
+          },
+          {
+            "rc87": {
+              "adopt": [
+                201,
+                204
+              ],
+              "open_link": [
+                440,
+                441
+              ],
+              "open_pack": [
+                17246,
+                11566
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22176,
+                "open_link": 22176,
+                "open_pack": 22176,
+                "reader": 22176,
+                "resave_pack": 22176,
+                "save_link": 22176,
+                "save_pack": 22176
+              },
+              "peak_kib_including_checks": 22176,
+              "process_peak_kib": 22176,
+              "reader": [
+                38130,
+                33149
+              ],
+              "resave_pack": [
+                12349,
+                8382
+              ],
+              "save_link": [
+                2327,
+                612
+              ],
+              "save_pack": [
+                19669,
+                10101
+              ],
+              "total": [
+                90362,
+                64455
+              ]
+            },
+            "rc89": {
+              "adopt": [
+                1809,
+                1812
+              ],
+              "open_link": [
+                1403,
+                1405
+              ],
+              "open_pack": [
+                15025,
+                10931
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 23060,
+                "open_link": 23060,
+                "open_pack": 23060,
+                "reader": 23060,
+                "resave_pack": 23060,
+                "save_link": 23060,
+                "save_pack": 23060
+              },
+              "peak_kib_including_checks": 23060,
+              "process_peak_kib": 23060,
+              "reader": [
+                35983,
+                27878
+              ],
+              "resave_pack": [
+                22465,
+                15842
+              ],
+              "save_link": [
+                2646,
+                1663
+              ],
+              "save_pack": [
+                28717,
+                18031
+              ],
+              "total": [
+                108048,
+                77562
+              ]
+            },
+            "rc88": {
+              "adopt": [
+                15039,
+                15045
+              ],
+              "open_link": [
+                20738,
+                20742
+              ],
+              "open_pack": [
+                41460,
+                37025
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22188,
+                "open_link": 22188,
+                "open_pack": 22188,
+                "reader": 22188,
+                "resave_pack": 22188,
+                "save_link": 22188,
+                "save_pack": 22188
+              },
+              "peak_kib_including_checks": 22188,
+              "process_peak_kib": 22188,
+              "reader": [
+                58083,
+                53309
+              ],
+              "resave_pack": [
+                32686,
+                24056
+              ],
+              "save_link": [
+                16768,
+                15271
+              ],
+              "save_pack": [
+                30311,
+                24081
+              ],
+              "total": [
+                215085,
+                189529
+              ]
+            }
+          },
+          {
+            "rc88": {
+              "adopt": [
+                11998,
+                12002
+              ],
+              "open_link": [
+                21802,
+                21806
+              ],
+              "open_pack": [
+                30102,
+                22175
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22152,
+                "open_link": 22152,
+                "open_pack": 22152,
+                "reader": 22152,
+                "resave_pack": 22152,
+                "save_link": 22152,
+                "save_pack": 22152
+              },
+              "peak_kib_including_checks": 22152,
+              "process_peak_kib": 22152,
+              "reader": [
+                35670,
+                31483
+              ],
+              "resave_pack": [
+                35754,
+                28553
+              ],
+              "save_link": [
+                17962,
+                15012
+              ],
+              "save_pack": [
+                30045,
+                22893
+              ],
+              "total": [
+                183333,
+                153924
+              ]
+            },
+            "rc87": {
+              "adopt": [
+                294,
+                297
+              ],
+              "open_link": [
+                495,
+                496
+              ],
+              "open_pack": [
+                22754,
+                15518
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22124,
+                "open_link": 22124,
+                "open_pack": 22124,
+                "reader": 22124,
+                "resave_pack": 22124,
+                "save_link": 22124,
+                "save_pack": 22124
+              },
+              "peak_kib_including_checks": 22124,
+              "process_peak_kib": 22124,
+              "reader": [
+                33232,
+                27702
+              ],
+              "resave_pack": [
+                116067,
+                101959
+              ],
+              "save_link": [
+                1755,
+                724
+              ],
+              "save_pack": [
+                25893,
+                16128
+              ],
+              "total": [
+                200490,
+                162824
+              ]
+            },
+            "rc89": {
+              "adopt": [
+                1702,
+                1706
+              ],
+              "open_link": [
+                2019,
+                2020
+              ],
+              "open_pack": [
+                12438,
+                8019
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22860,
+                "open_link": 22860,
+                "open_pack": 22860,
+                "reader": 22860,
+                "resave_pack": 22860,
+                "save_link": 22860,
+                "save_pack": 22860
+              },
+              "peak_kib_including_checks": 22860,
+              "process_peak_kib": 22860,
+              "reader": [
+                32157,
+                27612
+              ],
+              "resave_pack": [
+                16054,
+                12327
+              ],
+              "save_link": [
+                3597,
+                1721
+              ],
+              "save_pack": [
+                16367,
+                10101
+              ],
+              "total": [
+                84334,
+                63506
+              ]
+            }
+          },
+          {
+            "rc88": {
+              "adopt": [
+                11838,
+                11843
+              ],
+              "open_link": [
+                10906,
+                10908
+              ],
+              "open_pack": [
+                20545,
+                17323
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22204,
+                "open_link": 22204,
+                "open_pack": 22204,
+                "reader": 22204,
+                "resave_pack": 22204,
+                "save_link": 22204,
+                "save_pack": 22204
+              },
+              "peak_kib_including_checks": 22204,
+              "process_peak_kib": 22204,
+              "reader": [
+                32584,
+                28330
+              ],
+              "resave_pack": [
+                22341,
+                17373
+              ],
+              "save_link": [
+                12476,
+                11104
+              ],
+              "save_pack": [
+                25833,
+                18657
+              ],
+              "total": [
+                136523,
+                115538
+              ]
+            },
+            "rc89": {
+              "adopt": [
+                1676,
+                1679
+              ],
+              "open_link": [
+                1681,
+                1682
+              ],
+              "open_pack": [
+                9456,
+                6972
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22844,
+                "open_link": 22844,
+                "open_pack": 22844,
+                "reader": 22844,
+                "resave_pack": 22844,
+                "save_link": 22844,
+                "save_pack": 22844
+              },
+              "peak_kib_including_checks": 22844,
+              "process_peak_kib": 22844,
+              "reader": [
+                27456,
+                23483
+              ],
+              "resave_pack": [
+                11088,
+                7463
+              ],
+              "save_link": [
+                2400,
+                1477
+              ],
+              "save_pack": [
+                16402,
+                11913
+              ],
+              "total": [
+                70159,
+                54669
+              ]
+            },
+            "rc87": {
+              "adopt": [
+                205,
+                208
+              ],
+              "open_link": [
+                294,
+                295
+              ],
+              "open_pack": [
+                9129,
+                6419
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22192,
+                "open_link": 22192,
+                "open_pack": 22192,
+                "reader": 22192,
+                "resave_pack": 22192,
+                "save_link": 22192,
+                "save_pack": 22192
+              },
+              "peak_kib_including_checks": 22192,
+              "process_peak_kib": 22192,
+              "reader": [
+                27104,
+                23168
+              ],
+              "resave_pack": [
+                10882,
+                7328
+              ],
+              "save_link": [
+                1437,
+                594
+              ],
+              "save_pack": [
+                14218,
+                8837
+              ],
+              "total": [
+                63269,
+                46849
+              ]
+            }
+          },
+          {
+            "rc89": {
+              "adopt": [
+                2390,
+                2393
+              ],
+              "open_link": [
+                1783,
+                1785
+              ],
+              "open_pack": [
+                10093,
+                7071
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22960,
+                "open_link": 22960,
+                "open_pack": 22960,
+                "reader": 22960,
+                "resave_pack": 22960,
+                "save_link": 22960,
+                "save_pack": 22960
+              },
+              "peak_kib_including_checks": 22960,
+              "process_peak_kib": 22960,
+              "reader": [
+                34502,
+                28692
+              ],
+              "resave_pack": [
+                10944,
+                7780
+              ],
+              "save_link": [
+                3207,
+                1893
+              ],
+              "save_pack": [
+                14814,
+                9319
+              ],
+              "total": [
+                77733,
+                58933
+              ]
+            },
+            "rc87": {
+              "adopt": [
+                172,
+                175
+              ],
+              "open_link": [
+                337,
+                338
+              ],
+              "open_pack": [
+                9756,
+                6867
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22152,
+                "open_link": 22152,
+                "open_pack": 22152,
+                "reader": 22152,
+                "resave_pack": 22152,
+                "save_link": 22152,
+                "save_pack": 22152
+              },
+              "peak_kib_including_checks": 22152,
+              "process_peak_kib": 22152,
+              "reader": [
+                31078,
+                26659
+              ],
+              "resave_pack": [
+                10828,
+                7550
+              ],
+              "save_link": [
+                1656,
+                572
+              ],
+              "save_pack": [
+                15696,
+                9412
+              ],
+              "total": [
+                69523,
+                51573
+              ]
+            },
+            "rc88": {
+              "adopt": [
+                13411,
+                13414
+              ],
+              "open_link": [
+                11687,
+                11684
+              ],
+              "open_pack": [
+                25570,
+                20506
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22204,
+                "open_link": 22204,
+                "open_pack": 22204,
+                "reader": 22204,
+                "resave_pack": 22204,
+                "save_link": 22204,
+                "save_pack": 22204
+              },
+              "peak_kib_including_checks": 22204,
+              "process_peak_kib": 22204,
+              "reader": [
+                36273,
+                32045
+              ],
+              "resave_pack": [
+                21238,
+                17505
+              ],
+              "save_link": [
+                15211,
+                13755
+              ],
+              "save_pack": [
+                27060,
+                20991
+              ],
+              "total": [
+                150450,
+                129900
+              ]
+            }
+          },
+          {
+            "rc89": {
+              "adopt": [
+                2003,
+                2007
+              ],
+              "open_link": [
+                1775,
+                1777
+              ],
+              "open_pack": [
+                12220,
+                8700
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22940,
+                "open_link": 22940,
+                "open_pack": 22940,
+                "reader": 22940,
+                "resave_pack": 22940,
+                "save_link": 22940,
+                "save_pack": 22940
+              },
+              "peak_kib_including_checks": 22940,
+              "process_peak_kib": 22940,
+              "reader": [
+                30072,
+                26118
+              ],
+              "resave_pack": [
+                12627,
+                8642
+              ],
+              "save_link": [
+                2630,
+                1577
+              ],
+              "save_pack": [
+                18504,
+                11138
+              ],
+              "total": [
+                79831,
+                59959
+              ]
+            },
+            "rc88": {
+              "adopt": [
+                11978,
+                11982
+              ],
+              "open_link": [
+                14503,
+                14506
+              ],
+              "open_pack": [
+                19323,
+                16244
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22200,
+                "open_link": 22200,
+                "open_pack": 22200,
+                "reader": 22200,
+                "resave_pack": 22200,
+                "save_link": 22200,
+                "save_pack": 22200
+              },
+              "peak_kib_including_checks": 22200,
+              "process_peak_kib": 22200,
+              "reader": [
+                39455,
+                34868
+              ],
+              "resave_pack": [
+                24818,
+                20546
+              ],
+              "save_link": [
+                14157,
+                12918
+              ],
+              "save_pack": [
+                26776,
+                20503
+              ],
+              "total": [
+                151010,
+                131567
+              ]
+            },
+            "rc87": {
+              "adopt": [
+                165,
+                168
+              ],
+              "open_link": [
+                347,
+                349
+              ],
+              "open_pack": [
+                9487,
+                6141
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22148,
+                "open_link": 22148,
+                "open_pack": 22148,
+                "reader": 22148,
+                "resave_pack": 22148,
+                "save_link": 22148,
+                "save_pack": 22148
+              },
+              "peak_kib_including_checks": 22148,
+              "process_peak_kib": 22148,
+              "reader": [
+                24778,
+                20837
+              ],
+              "resave_pack": [
+                15087,
+                10250
+              ],
+              "save_link": [
+                1744,
+                935
+              ],
+              "save_pack": [
+                16381,
+                11187
+              ],
+              "total": [
+                67989,
+                49867
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "points_per_station": 131072,
+        "stations": 3,
+        "identity": {
+          "source_sha256": "a67c7f6d4407bf90dfd65470b35b8806b1ec905ffcc924118d970b5522f4767c",
+          "sha256": [
+            "40d0cd5a79d730bcb849c70c77bdd5443b7b50784176a9c41014f4b0f3397b99",
+            "023a48de59c29df9f3f5d113b0e8c46649736496c58542f8bb9893e8cc32bf2d",
+            "a94738ae8bf6e0c4716df8f769b5baaf9bebf7f214568e7ab448027783ceb055"
+          ],
+          "bytes": 24382626
+        },
+        "summary": {
+          "medians": {
+            "rc87": {
+              "reader": [
+                256729,
+                242662.5
+              ],
+              "adopt": [
+                219.5,
+                222
+              ],
+              "save_link": [
+                1940,
+                633
+              ],
+              "open_link": [
+                463,
+                464.5
+              ],
+              "save_pack": [
+                151523,
+                134739.5
+              ],
+              "open_pack": [
+                121959,
+                116856.5
+              ],
+              "resave_pack": [
+                130463,
+                115745
+              ],
+              "total": [
+                668358,
+                622475.5
+              ],
+              "process_peak_kib": 22704
+            },
+            "rc88": {
+              "reader": [
+                550613.5,
+                531133
+              ],
+              "adopt": [
+                188846,
+                188816
+              ],
+              "save_link": [
+                178695.5,
+                177292.5
+              ],
+              "open_link": [
+                208762.5,
+                208673
+              ],
+              "save_pack": [
+                429976.5,
+                409727
+              ],
+              "open_pack": [
+                318672.5,
+                313995
+              ],
+              "resave_pack": [
+                351756,
+                331850
+              ],
+              "total": [
+                2241393.5,
+                2152936
+              ],
+              "process_peak_kib": 22684
+            },
+            "rc89": {
+              "reader": [
+                246819,
+                233130.5
+              ],
+              "adopt": [
+                19349,
+                19331
+              ],
+              "save_link": [
+                20351,
+                19052.5
+              ],
+              "open_link": [
+                21457,
+                21446
+              ],
+              "save_pack": [
+                156423,
+                136550.5
+              ],
+              "open_pack": [
+                111419.5,
+                108043
+              ],
+              "resave_pack": [
+                146475.5,
+                136408.5
+              ],
+              "total": [
+                742693,
+                694260.5
+              ],
+              "process_peak_kib": 23442
+            }
+          },
+          "change_us_vs_rc88": {
+            "reader": [
+              -303794.5,
+              -298002.5
+            ],
+            "adopt": [
+              -169497,
+              -169485
+            ],
+            "save_link": [
+              -158344.5,
+              -158240
+            ],
+            "open_link": [
+              -187305.5,
+              -187227
+            ],
+            "save_pack": [
+              -273553.5,
+              -273176.5
+            ],
+            "open_pack": [
+              -207253,
+              -205952
+            ],
+            "resave_pack": [
+              -205280.5,
+              -195441.5
+            ],
+            "total": [
+              -1498700.5,
+              -1458675.5
+            ]
+          },
+          "rss_change_kib": 758,
+          "faster_total_rounds": [
+            6,
+            6
+          ],
+          "total_reduction_fraction": [
+            0.6686467592593626,
+            0.6775285006149742
+          ],
+          "stage_regressions": [],
+          "timing_gate": true
+        },
+        "rounds_in_run_order": [
+          {
+            "rc87": {
+              "adopt": [
+                188,
+                191
+              ],
+              "open_link": [
+                284,
+                285
+              ],
+              "open_pack": [
+                143773,
+                139604
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22692,
+                "open_link": 22692,
+                "open_pack": 22692,
+                "reader": 22692,
+                "resave_pack": 22692,
+                "save_link": 22692,
+                "save_pack": 22692
+              },
+              "peak_kib_including_checks": 22692,
+              "process_peak_kib": 22692,
+              "reader": [
+                361217,
+                346999
+              ],
+              "resave_pack": [
+                133261,
+                115663
+              ],
+              "save_link": [
+                1729,
+                547
+              ],
+              "save_pack": [
+                207142,
+                191798
+              ],
+              "total": [
+                847594,
+                795087
+              ]
+            },
+            "rc88": {
+              "adopt": [
+                162867,
+                162725
+              ],
+              "open_link": [
+                172110,
+                171878
+              ],
+              "open_pack": [
+                316108,
+                312338
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22652,
+                "open_link": 22652,
+                "open_pack": 22652,
+                "reader": 22652,
+                "resave_pack": 22652,
+                "save_link": 22652,
+                "save_pack": 22652
+              },
+              "peak_kib_including_checks": 22652,
+              "process_peak_kib": 22652,
+              "reader": [
+                600476,
+                579127
+              ],
+              "resave_pack": [
+                318791,
+                306403
+              ],
+              "save_link": [
+                164115,
+                162575
+              ],
+              "save_pack": [
+                393046,
+                377370
+              ],
+              "total": [
+                2127513,
+                2072416
+              ]
+            },
+            "rc89": {
+              "adopt": [
+                18957,
+                18916
+              ],
+              "open_link": [
+                24027,
+                24014
+              ],
+              "open_pack": [
+                143095,
+                139779
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 23488,
+                "open_link": 23488,
+                "open_pack": 23488,
+                "reader": 23488,
+                "resave_pack": 23488,
+                "save_link": 23488,
+                "save_pack": 23488
+              },
+              "peak_kib_including_checks": 23488,
+              "process_peak_kib": 23488,
+              "reader": [
+                221644,
+                208908
+              ],
+              "resave_pack": [
+                143107,
+                132575
+              ],
+              "save_link": [
+                24933,
+                23270
+              ],
+              "save_pack": [
+                152154,
+                130995
+              ],
+              "total": [
+                727917,
+                678457
+              ]
+            }
+          },
+          {
+            "rc87": {
+              "adopt": [
+                188,
+                191
+              ],
+              "open_link": [
+                622,
+                624
+              ],
+              "open_pack": [
+                112473,
+                105855
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22704,
+                "open_link": 22704,
+                "open_pack": 22704,
+                "reader": 22704,
+                "resave_pack": 22704,
+                "save_link": 22704,
+                "save_pack": 22704
+              },
+              "peak_kib_including_checks": 22704,
+              "process_peak_kib": 22704,
+              "reader": [
+                263777,
+                251855
+              ],
+              "resave_pack": [
+                122916,
+                112742
+              ],
+              "save_link": [
+                2052,
+                754
+              ],
+              "save_pack": [
+                112234,
+                99133
+              ],
+              "total": [
+                614262,
+                571154
+              ]
+            },
+            "rc89": {
+              "adopt": [
+                21812,
+                21817
+              ],
+              "open_link": [
+                20023,
+                20003
+              ],
+              "open_pack": [
+                110297,
+                106724
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 23472,
+                "open_link": 23472,
+                "open_pack": 23472,
+                "reader": 23472,
+                "resave_pack": 23472,
+                "save_link": 23472,
+                "save_pack": 23472
+              },
+              "peak_kib_including_checks": 23472,
+              "process_peak_kib": 23472,
+              "reader": [
+                289561,
+                276954
+              ],
+              "resave_pack": [
+                186285,
+                172157
+              ],
+              "save_link": [
+                20937,
+                19739
+              ],
+              "save_pack": [
+                236355,
+                207777
+              ],
+              "total": [
+                885270,
+                825171
+              ]
+            },
+            "rc88": {
+              "adopt": [
+                250108,
+                250080
+              ],
+              "open_link": [
+                269000,
+                268840
+              ],
+              "open_pack": [
+                427247,
+                420099
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22656,
+                "open_link": 22656,
+                "open_pack": 22656,
+                "reader": 22656,
+                "resave_pack": 22656,
+                "save_link": 22656,
+                "save_pack": 22656
+              },
+              "peak_kib_including_checks": 22656,
+              "process_peak_kib": 22656,
+              "reader": [
+                500751,
+                483139
+              ],
+              "resave_pack": [
+                357685,
+                343543
+              ],
+              "save_link": [
+                232411,
+                229895
+              ],
+              "save_pack": [
+                466907,
+                447625
+              ],
+              "total": [
+                2504109,
+                2443221
+              ]
+            }
+          },
+          {
+            "rc88": {
+              "adopt": [
+                198726,
+                198706
+              ],
+              "open_link": [
+                224631,
+                224458
+              ],
+              "open_pack": [
+                321237,
+                315652
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22684,
+                "open_link": 22684,
+                "open_pack": 22684,
+                "reader": 22684,
+                "resave_pack": 22684,
+                "save_link": 22684,
+                "save_pack": 22684
+              },
+              "peak_kib_including_checks": 22684,
+              "process_peak_kib": 22684,
+              "reader": [
+                645015,
+                621036
+              ],
+              "resave_pack": [
+                412548,
+                369399
+              ],
+              "save_link": [
+                202925,
+                197951
+              ],
+              "save_pack": [
+                488282,
+                467743
+              ],
+              "total": [
+                2493364,
+                2394945
+              ]
+            },
+            "rc87": {
+              "adopt": [
+                273,
+                276
+              ],
+              "open_link": [
+                256,
+                257
+              ],
+              "open_pack": [
+                99578,
+                96242
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22716,
+                "open_link": 22716,
+                "open_pack": 22716,
+                "reader": 22716,
+                "resave_pack": 22716,
+                "save_link": 22716,
+                "save_pack": 22716
+              },
+              "peak_kib_including_checks": 22716,
+              "process_peak_kib": 22716,
+              "reader": [
+                246862,
+                230684
+              ],
+              "resave_pack": [
+                127478,
+                115827
+              ],
+              "save_link": [
+                1992,
+                566
+              ],
+              "save_pack": [
+                129744,
+                111646
+              ],
+              "total": [
+                606183,
+                555498
+              ]
+            },
+            "rc89": {
+              "adopt": [
+                18085,
+                18089
+              ],
+              "open_link": [
+                18822,
+                18825
+              ],
+              "open_pack": [
+                88857,
+                85303
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 23412,
+                "open_link": 23412,
+                "open_pack": 23412,
+                "reader": 23412,
+                "resave_pack": 23412,
+                "save_link": 23412,
+                "save_pack": 23412
+              },
+              "peak_kib_including_checks": 23412,
+              "process_peak_kib": 23412,
+              "reader": [
+                203715,
+                192871
+              ],
+              "resave_pack": [
+                142908,
+                131925
+              ],
+              "save_link": [
+                19381,
+                18182
+              ],
+              "save_pack": [
+                114317,
+                101514
+              ],
+              "total": [
+                606085,
+                566709
+              ]
+            }
+          },
+          {
+            "rc88": {
+              "adopt": [
+                204029,
+                203976
+              ],
+              "open_link": [
+                163362,
+                163367
+              ],
+              "open_pack": [
+                228568,
+                223246
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22724,
+                "open_link": 22724,
+                "open_pack": 22724,
+                "reader": 22724,
+                "resave_pack": 22724,
+                "save_link": 22724,
+                "save_pack": 22724
+              },
+              "peak_kib_including_checks": 22724,
+              "process_peak_kib": 22724,
+              "reader": [
+                394608,
+                383411
+              ],
+              "resave_pack": [
+                345827,
+                320157
+              ],
+              "save_link": [
+                174626,
+                173050
+              ],
+              "save_pack": [
+                257219,
+                243995
+              ],
+              "total": [
+                1768239,
+                1711202
+              ]
+            },
+            "rc89": {
+              "adopt": [
+                17227,
+                17232
+              ],
+              "open_link": [
+                17959,
+                17962
+              ],
+              "open_pack": [
+                95983,
+                90128
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 23392,
+                "open_link": 23392,
+                "open_pack": 23392,
+                "reader": 23392,
+                "resave_pack": 23392,
+                "save_link": 23392,
+                "save_pack": 23392
+              },
+              "peak_kib_including_checks": 23392,
+              "process_peak_kib": 23392,
+              "reader": [
+                198831,
+                188334
+              ],
+              "resave_pack": [
+                99490,
+                89832
+              ],
+              "save_link": [
+                18735,
+                17579
+              ],
+              "save_pack": [
+                126929,
+                114570
+              ],
+              "total": [
+                575154,
+                535637
+              ]
+            },
+            "rc87": {
+              "adopt": [
+                241,
+                244
+              ],
+              "open_link": [
+                322,
+                324
+              ],
+              "open_pack": [
+                81715,
+                78160
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22704,
+                "open_link": 22704,
+                "open_pack": 22704,
+                "reader": 22704,
+                "resave_pack": 22704,
+                "save_link": 22704,
+                "save_pack": 22704
+              },
+              "peak_kib_including_checks": 22704,
+              "process_peak_kib": 22704,
+              "reader": [
+                175675,
+                164044
+              ],
+              "resave_pack": [
+                127665,
+                114064
+              ],
+              "save_link": [
+                1559,
+                518
+              ],
+              "save_pack": [
+                95431,
+                84480
+              ],
+              "total": [
+                482608,
+                441834
+              ]
+            }
+          },
+          {
+            "rc89": {
+              "adopt": [
+                30173,
+                30157
+              ],
+              "open_link": [
+                25422,
+                25426
+              ],
+              "open_pack": [
+                129313,
+                125182
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 23496,
+                "open_link": 23496,
+                "open_pack": 23496,
+                "reader": 23496,
+                "resave_pack": 23496,
+                "save_link": 23496,
+                "save_pack": 23496
+              },
+              "peak_kib_including_checks": 23496,
+              "process_peak_kib": 23496,
+              "reader": [
+                404657,
+                381391
+              ],
+              "resave_pack": [
+                167658,
+                150232
+              ],
+              "save_link": [
+                28066,
+                26583
+              ],
+              "save_pack": [
+                208197,
+                192340
+              ],
+              "total": [
+                993486,
+                931311
+              ]
+            },
+            "rc87": {
+              "adopt": [
+                431,
+                435
+              ],
+              "open_link": [
+                604,
+                605
+              ],
+              "open_pack": [
+                131445,
+                127858
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22708,
+                "open_link": 22708,
+                "open_pack": 22708,
+                "reader": 22708,
+                "resave_pack": 22708,
+                "save_link": 22708,
+                "save_pack": 22708
+              },
+              "peak_kib_including_checks": 22708,
+              "process_peak_kib": 22708,
+              "reader": [
+                252479,
+                237085
+              ],
+              "resave_pack": [
+                161685,
+                149040
+              ],
+              "save_link": [
+                2508,
+                941
+              ],
+              "save_pack": [
+                173302,
+                157833
+              ],
+              "total": [
+                722454,
+                673797
+              ]
+            },
+            "rc88": {
+              "adopt": [
+                178285,
+                178284
+              ],
+              "open_link": [
+                261926,
+                261901
+              ],
+              "open_pack": [
+                303589,
+                296761
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22708,
+                "open_link": 22708,
+                "open_pack": 22708,
+                "reader": 22708,
+                "resave_pack": 22708,
+                "save_link": 22708,
+                "save_pack": 22708
+              },
+              "peak_kib_including_checks": 22708,
+              "process_peak_kib": 22708,
+              "reader": [
+                641125,
+                587439
+              ],
+              "resave_pack": [
+                313289,
+                303205
+              ],
+              "save_link": [
+                174374,
+                172873
+              ],
+              "save_pack": [
+                391666,
+                378449
+              ],
+              "total": [
+                2264254,
+                2178912
+              ]
+            }
+          },
+          {
+            "rc89": {
+              "adopt": [
+                19741,
+                19746
+              ],
+              "open_link": [
+                22891,
+                22889
+              ],
+              "open_pack": [
+                112542,
+                109362
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 23388,
+                "open_link": 23388,
+                "open_pack": 23388,
+                "reader": 23388,
+                "resave_pack": 23388,
+                "save_link": 23388,
+                "save_pack": 23388
+              },
+              "peak_kib_including_checks": 23388,
+              "process_peak_kib": 23388,
+              "reader": [
+                271994,
+                257353
+              ],
+              "resave_pack": [
+                149844,
+                140242
+              ],
+              "save_link": [
+                19765,
+                18366
+              ],
+              "save_pack": [
+                160692,
+                142106
+              ],
+              "total": [
+                757469,
+                710064
+              ]
+            },
+            "rc88": {
+              "adopt": [
+                178966,
+                178926
+              ],
+              "open_link": [
+                192894,
+                192888
+              ],
+              "open_pack": [
+                372634,
+                365739
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22684,
+                "open_link": 22684,
+                "open_pack": 22684,
+                "reader": 22684,
+                "resave_pack": 22684,
+                "save_link": 22684,
+                "save_pack": 22684
+              },
+              "peak_kib_including_checks": 22684,
+              "process_peak_kib": 22684,
+              "reader": [
+                394115,
+                381316
+              ],
+              "resave_pack": [
+                400075,
+                385551
+              ],
+              "save_link": [
+                182765,
+                181535
+              ],
+              "save_pack": [
+                497084,
+                441005
+              ],
+              "total": [
+                2218533,
+                2126960
+              ]
+            },
+            "rc87": {
+              "adopt": [
+                198,
+                200
+              ],
+              "open_link": [
+                2275,
+                2277
+              ],
+              "open_pack": [
+                137639,
+                134162
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22632,
+                "open_link": 22632,
+                "open_pack": 22632,
+                "reader": 22632,
+                "resave_pack": 22632,
+                "save_link": 22632,
+                "save_pack": 22632
+              },
+              "peak_kib_including_checks": 22632,
+              "process_peak_kib": 22632,
+              "reader": [
+                260979,
+                248240
+              ],
+              "resave_pack": [
+                152157,
+                141870
+              ],
+              "save_link": [
+                1888,
+                700
+              ],
+              "save_pack": [
+                232581,
+                215050
+              ],
+              "total": [
+                787717,
+                742499
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "points_per_station": 24577,
+        "stations": 5,
+        "identity": {
+          "source_sha256": "00fec2dd30ee1e5e7381ef03b83818c37f76905fafd439a99d0e14ffc57774a4",
+          "sha256": [
+            "c8aa56a9f3ebb4cc9a972a610b8094e1cc7303b149d36f3f99d5fbb6d957daa8",
+            "e053cfbe197cbb266660129764d65c79a77c01983680ed336a52f150f1cae193",
+            "debb38f4534ff7a38ce120705a73534e22472c25c81801230ad83fcc6442f586",
+            "8aeb531deeb4f3e9cc451ab8c76f0c71eebae8c220280337b723f8a22232fcf9",
+            "9fd2f4bd3f7ca4eb62067f489678a5ac157fcd01cfa727ee3b38e1b6180f19a7"
+          ],
+          "bytes": 7624235
+        },
+        "summary": {
+          "medians": {
+            "rc87": {
+              "reader": [
+                94606,
+                83752.5
+              ],
+              "adopt": [
+                293.5,
+                296.5
+              ],
+              "save_link": [
+                1978,
+                789.5
+              ],
+              "open_link": [
+                463,
+                464
+              ],
+              "save_pack": [
+                45124.5,
+                35190.5
+              ],
+              "open_pack": [
+                32256,
+                28610.5
+              ],
+              "resave_pack": [
+                44277,
+                37685.5
+              ],
+              "total": [
+                223385.5,
+                190122.5
+              ],
+              "process_peak_kib": 22886
+            },
+            "rc88": {
+              "reader": [
+                145576.5,
+                136173.5
+              ],
+              "adopt": [
+                68764,
+                68765
+              ],
+              "save_link": [
+                62073,
+                60610.5
+              ],
+              "open_link": [
+                65627.5,
+                63666
+              ],
+              "save_pack": [
+                123145.5,
+                104075
+              ],
+              "open_pack": [
+                94006.5,
+                89678
+              ],
+              "resave_pack": [
+                103078.5,
+                96376.5
+              ],
+              "total": [
+                676565.5,
+                615939
+              ],
+              "process_peak_kib": 22922
+            },
+            "rc89": {
+              "reader": [
+                95859,
+                83433.5
+              ],
+              "adopt": [
+                7806,
+                7810
+              ],
+              "save_link": [
+                9324,
+                7932
+              ],
+              "open_link": [
+                7575.5,
+                7578
+              ],
+              "save_pack": [
+                54671,
+                43656
+              ],
+              "open_pack": [
+                49926,
+                46021.5
+              ],
+              "resave_pack": [
+                50947,
+                43906
+              ],
+              "total": [
+                294845.5,
+                253084.5
+              ],
+              "process_peak_kib": 23686
+            }
+          },
+          "change_us_vs_rc88": {
+            "reader": [
+              -49717.5,
+              -52740
+            ],
+            "adopt": [
+              -60958,
+              -60955
+            ],
+            "save_link": [
+              -52749,
+              -52678.5
+            ],
+            "open_link": [
+              -58052,
+              -56088
+            ],
+            "save_pack": [
+              -68474.5,
+              -60419
+            ],
+            "open_pack": [
+              -44080.5,
+              -43656.5
+            ],
+            "resave_pack": [
+              -52131.5,
+              -52470.5
+            ],
+            "total": [
+              -381720,
+              -362854.5
+            ]
+          },
+          "rss_change_kib": 764,
+          "faster_total_rounds": [
+            6,
+            6
+          ],
+          "total_reduction_fraction": [
+            0.5642025790555386,
+            0.5891078499656621
+          ],
+          "stage_regressions": [],
+          "timing_gate": true
+        },
+        "rounds_in_run_order": [
+          {
+            "rc87": {
+              "adopt": [
+                228,
+                230
+              ],
+              "open_link": [
+                474,
+                475
+              ],
+              "open_pack": [
+                31243,
+                27367
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22948,
+                "open_link": 22948,
+                "open_pack": 22948,
+                "reader": 22948,
+                "resave_pack": 22948,
+                "save_link": 22948,
+                "save_pack": 22948
+              },
+              "peak_kib_including_checks": 22948,
+              "process_peak_kib": 22948,
+              "reader": [
+                93630,
+                80345
+              ],
+              "resave_pack": [
+                45359,
+                38510
+              ],
+              "save_link": [
+                1914,
+                823
+              ],
+              "save_pack": [
+                49437,
+                38544
+              ],
+              "total": [
+                222285,
+                186294
+              ]
+            },
+            "rc88": {
+              "adopt": [
+                65009,
+                65015
+              ],
+              "open_link": [
+                59957,
+                59961
+              ],
+              "open_pack": [
+                88449,
+                83448
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22924,
+                "open_link": 22924,
+                "open_pack": 22924,
+                "reader": 22924,
+                "resave_pack": 22924,
+                "save_link": 22924,
+                "save_pack": 22924
+              },
+              "peak_kib_including_checks": 22924,
+              "process_peak_kib": 22924,
+              "reader": [
+                143703,
+                135067
+              ],
+              "resave_pack": [
+                89942,
+                82337
+              ],
+              "save_link": [
+                55892,
+                54190
+              ],
+              "save_pack": [
+                107239,
+                93365
+              ],
+              "total": [
+                610191,
+                573383
+              ]
+            },
+            "rc89": {
+              "adopt": [
+                7918,
+                7922
+              ],
+              "open_link": [
+                7601,
+                7603
+              ],
+              "open_pack": [
+                44720,
+                40707
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 23696,
+                "open_link": 23696,
+                "open_pack": 23696,
+                "reader": 23696,
+                "resave_pack": 23696,
+                "save_link": 23696,
+                "save_pack": 23696
+              },
+              "peak_kib_including_checks": 23696,
+              "process_peak_kib": 23696,
+              "reader": [
+                94908,
+                79861
+              ],
+              "resave_pack": [
+                47343,
+                38438
+              ],
+              "save_link": [
+                9405,
+                7918
+              ],
+              "save_pack": [
+                52701,
+                41423
+              ],
+              "total": [
+                264596,
+                223872
+              ]
+            }
+          },
+          {
+            "rc87": {
+              "adopt": [
+                275,
+                278
+              ],
+              "open_link": [
+                452,
+                453
+              ],
+              "open_pack": [
+                166757,
+                160455
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22868,
+                "open_link": 22868,
+                "open_pack": 22868,
+                "reader": 22868,
+                "resave_pack": 22868,
+                "save_link": 22868,
+                "save_pack": 22868
+              },
+              "peak_kib_including_checks": 22868,
+              "process_peak_kib": 22868,
+              "reader": [
+                146283,
+                130314
+              ],
+              "resave_pack": [
+                60971,
+                53018
+              ],
+              "save_link": [
+                4744,
+                998
+              ],
+              "save_pack": [
+                46054,
+                37363
+              ],
+              "total": [
+                425536,
+                382879
+              ]
+            },
+            "rc89": {
+              "adopt": [
+                11704,
+                11710
+              ],
+              "open_link": [
+                7550,
+                7553
+              ],
+              "open_pack": [
+                68865,
+                59076
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 23680,
+                "open_link": 23680,
+                "open_pack": 23680,
+                "reader": 23680,
+                "resave_pack": 23680,
+                "save_link": 23680,
+                "save_pack": 23680
+              },
+              "peak_kib_including_checks": 23680,
+              "process_peak_kib": 23680,
+              "reader": [
+                102769,
+                92729
+              ],
+              "resave_pack": [
+                56826,
+                47442
+              ],
+              "save_link": [
+                15141,
+                11824
+              ],
+              "save_pack": [
+                62240,
+                45677
+              ],
+              "total": [
+                325095,
+                276011
+              ]
+            },
+            "rc88": {
+              "adopt": [
+                83813,
+                83818
+              ],
+              "open_link": [
+                68559,
+                68547
+              ],
+              "open_pack": [
+                122191,
+                117276
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22940,
+                "open_link": 22940,
+                "open_pack": 22940,
+                "reader": 22940,
+                "resave_pack": 22940,
+                "save_link": 22940,
+                "save_pack": 22940
+              },
+              "peak_kib_including_checks": 22940,
+              "process_peak_kib": 22940,
+              "reader": [
+                164686,
+                151472
+              ],
+              "resave_pack": [
+                176482,
+                132479
+              ],
+              "save_link": [
+                69306,
+                67665
+              ],
+              "save_pack": [
+                130632,
+                109778
+              ],
+              "total": [
+                815669,
+                731035
+              ]
+            }
+          },
+          {
+            "rc88": {
+              "adopt": [
+                66587,
+                66593
+              ],
+              "open_link": [
+                72851,
+                72855
+              ],
+              "open_pack": [
+                86942,
+                81019
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22888,
+                "open_link": 22888,
+                "open_pack": 22888,
+                "reader": 22888,
+                "resave_pack": 22888,
+                "save_link": 22888,
+                "save_pack": 22888
+              },
+              "peak_kib_including_checks": 22888,
+              "process_peak_kib": 22888,
+              "reader": [
+                146269,
+                137888
+              ],
+              "resave_pack": [
+                109668,
+                102410
+              ],
+              "save_link": [
+                57360,
+                55891
+              ],
+              "save_pack": [
+                172881,
+                105801
+              ],
+              "total": [
+                712558,
+                622457
+              ]
+            },
+            "rc87": {
+              "adopt": [
+                459,
+                461
+              ],
+              "open_link": [
+                774,
+                776
+              ],
+              "open_pack": [
+                30292,
+                27183
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22904,
+                "open_link": 22904,
+                "open_pack": 22904,
+                "reader": 22904,
+                "resave_pack": 22904,
+                "save_link": 22904,
+                "save_pack": 22904
+              },
+              "peak_kib_including_checks": 22904,
+              "process_peak_kib": 22904,
+              "reader": [
+                95582,
+                86052
+              ],
+              "resave_pack": [
+                51142,
+                45547
+              ],
+              "save_link": [
+                2042,
+                914
+              ],
+              "save_pack": [
+                44195,
+                33018
+              ],
+              "total": [
+                224486,
+                193951
+              ]
+            },
+            "rc89": {
+              "adopt": [
+                7073,
+                7078
+              ],
+              "open_link": [
+                6999,
+                7002
+              ],
+              "open_pack": [
+                60929,
+                57142
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 23572,
+                "open_link": 23572,
+                "open_pack": 23572,
+                "reader": 23572,
+                "resave_pack": 23572,
+                "save_link": 23572,
+                "save_pack": 23572
+              },
+              "peak_kib_including_checks": 23572,
+              "process_peak_kib": 23572,
+              "reader": [
+                143424,
+                131616
+              ],
+              "resave_pack": [
+                45965,
+                40370
+              ],
+              "save_link": [
+                13485,
+                9135
+              ],
+              "save_pack": [
+                89156,
+                75657
+              ],
+              "total": [
+                367031,
+                328000
+              ]
+            }
+          },
+          {
+            "rc88": {
+              "adopt": [
+                70941,
+                70937
+              ],
+              "open_link": [
+                60754,
+                60759
+              ],
+              "open_pack": [
+                99564,
+                95908
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22920,
+                "open_link": 22920,
+                "open_pack": 22920,
+                "reader": 22920,
+                "resave_pack": 22920,
+                "save_link": 22920,
+                "save_pack": 22920
+              },
+              "peak_kib_including_checks": 22920,
+              "process_peak_kib": 22920,
+              "reader": [
+                144884,
+                136684
+              ],
+              "resave_pack": [
+                104099,
+                96478
+              ],
+              "save_link": [
+                63661,
+                62294
+              ],
+              "save_pack": [
+                96670,
+                86361
+              ],
+              "total": [
+                640573,
+                609421
+              ]
+            },
+            "rc89": {
+              "adopt": [
+                7234,
+                7238
+              ],
+              "open_link": [
+                8144,
+                8148
+              ],
+              "open_pack": [
+                52542,
+                48796
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 23700,
+                "open_link": 23700,
+                "open_pack": 23700,
+                "reader": 23700,
+                "resave_pack": 23700,
+                "save_link": 23700,
+                "save_pack": 23700
+              },
+              "peak_kib_including_checks": 23700,
+              "process_peak_kib": 23700,
+              "reader": [
+                90219,
+                80850
+              ],
+              "resave_pack": [
+                215715,
+                197157
+              ],
+              "save_link": [
+                9243,
+                7946
+              ],
+              "save_pack": [
+                56641,
+                46226
+              ],
+              "total": [
+                439738,
+                396361
+              ]
+            },
+            "rc87": {
+              "adopt": [
+                237,
+                240
+              ],
+              "open_link": [
+                443,
+                444
+              ],
+              "open_pack": [
+                30341,
+                27265
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22832,
+                "open_link": 22832,
+                "open_pack": 22832,
+                "reader": 22832,
+                "resave_pack": 22832,
+                "save_link": 22832,
+                "save_pack": 22832
+              },
+              "peak_kib_including_checks": 22832,
+              "process_peak_kib": 22832,
+              "reader": [
+                91081,
+                81453
+              ],
+              "resave_pack": [
+                40435,
+                33040
+              ],
+              "save_link": [
+                1603,
+                669
+              ],
+              "save_pack": [
+                37856,
+                30443
+              ],
+              "total": [
+                201996,
+                173554
+              ]
+            }
+          },
+          {
+            "rc89": {
+              "adopt": [
+                7694,
+                7698
+              ],
+              "open_link": [
+                6831,
+                6834
+              ],
+              "open_pack": [
+                34511,
+                31479
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 23692,
+                "open_link": 23692,
+                "open_pack": 23692,
+                "reader": 23692,
+                "resave_pack": 23692,
+                "save_link": 23692,
+                "save_pack": 23692
+              },
+              "peak_kib_including_checks": 23692,
+              "process_peak_kib": 23692,
+              "reader": [
+                96810,
+                86017
+              ],
+              "resave_pack": [
+                43042,
+                37080
+              ],
+              "save_link": [
+                7978,
+                6719
+              ],
+              "save_pack": [
+                50300,
+                41635
+              ],
+              "total": [
+                247166,
+                217462
+              ]
+            },
+            "rc87": {
+              "adopt": [
+                314,
+                317
+              ],
+              "open_link": [
+                1167,
+                1168
+              ],
+              "open_pack": [
+                34982,
+                29871
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22904,
+                "open_link": 22904,
+                "open_pack": 22904,
+                "reader": 22904,
+                "resave_pack": 22904,
+                "save_link": 22904,
+                "save_pack": 22904
+              },
+              "peak_kib_including_checks": 22904,
+              "process_peak_kib": 22904,
+              "reader": [
+                107327,
+                96798
+              ],
+              "resave_pack": [
+                38177,
+                32971
+              ],
+              "save_link": [
+                2333,
+                675
+              ],
+              "save_pack": [
+                58171,
+                47214
+              ],
+              "total": [
+                242471,
+                209014
+              ]
+            },
+            "rc88": {
+              "adopt": [
+                63094,
+                62920
+              ],
+              "open_link": [
+                66082,
+                66080
+              ],
+              "open_pack": [
+                80744,
+                76373
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22916,
+                "open_link": 22916,
+                "open_pack": 22916,
+                "reader": 22916,
+                "resave_pack": 22916,
+                "save_link": 22916,
+                "save_pack": 22916
+              },
+              "peak_kib_including_checks": 22916,
+              "process_peak_kib": 22916,
+              "reader": [
+                149286,
+                135663
+              ],
+              "resave_pack": [
+                96349,
+                88004
+              ],
+              "save_link": [
+                60485,
+                58927
+              ],
+              "save_pack": [
+                115659,
+                102349
+              ],
+              "total": [
+                631699,
+                590316
+              ]
+            }
+          },
+          {
+            "rc89": {
+              "adopt": [
+                8768,
+                8773
+              ],
+              "open_link": [
+                7801,
+                7804
+              ],
+              "open_pack": [
+                47310,
+                43247
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 23572,
+                "open_link": 23572,
+                "open_pack": 23572,
+                "reader": 23572,
+                "resave_pack": 23572,
+                "save_link": 23572,
+                "save_pack": 23572
+              },
+              "peak_kib_including_checks": 23572,
+              "process_peak_kib": 23572,
+              "reader": [
+                88018,
+                78143
+              ],
+              "resave_pack": [
+                54551,
+                47919
+              ],
+              "save_link": [
+                7879,
+                6554
+              ],
+              "save_pack": [
+                45420,
+                37718
+              ],
+              "total": [
+                259747,
+                230158
+              ]
+            },
+            "rc88": {
+              "adopt": [
+                131143,
+                129505
+              ],
+              "open_link": [
+                65173,
+                61252
+              ],
+              "open_pack": [
+                102154,
+                98261
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22936,
+                "open_link": 22936,
+                "open_pack": 22936,
+                "reader": 22936,
+                "resave_pack": 22936,
+                "save_link": 22936,
+                "save_pack": 22936
+              },
+              "peak_kib_including_checks": 22936,
+              "process_peak_kib": 22936,
+              "reader": [
+                138840,
+                129568
+              ],
+              "resave_pack": [
+                102058,
+                96275
+              ],
+              "save_link": [
+                71829,
+                66917
+              ],
+              "save_pack": [
+                156092,
+                146627
+              ],
+              "total": [
+                767289,
+                728405
+              ]
+            },
+            "rc87": {
+              "adopt": [
+                312,
+                315
+              ],
+              "open_link": [
+                435,
+                436
+              ],
+              "open_pack": [
+                33269,
+                29854
+              ],
+              "peak_kib_after_phase": {
+                "adopt": 22844,
+                "open_link": 22844,
+                "open_pack": 22844,
+                "reader": 22844,
+                "resave_pack": 22844,
+                "save_link": 22844,
+                "save_pack": 22844
+              },
+              "peak_kib_including_checks": 22844,
+              "process_peak_kib": 22844,
+              "reader": [
+                79444,
+                68331
+              ],
+              "resave_pack": [
+                43195,
+                36861
+              ],
+              "save_link": [
+                1864,
+                756
+              ],
+              "save_pack": [
+                40921,
+                31052
+              ],
+              "total": [
+                199440,
+                167605
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "regression": {
+    "rc87": {
+      "opened_swapped": true,
+      "packed_swapped": true,
+      "ply_bytes": 1549,
+      "replacement_sha256": "5a2a67c714f8c8a7f227fa730db995be78c2f3d18ce591272bffcdfc6c10fd32",
+      "revision_sha256": "17e987d08f4f4404b80b543a67cd6091bd51b3083c4fd9b03546aa8d116ddafc",
+      "source_sha256": "3c388bb33572f5459c6b7dc8c3defdca051b1e4c7b4efc9fa849f20e16d70db7",
+      "station_sha256": "cbf468b978077be6729aac8e03045327588e88b666b89095456bc37abd3abc04"
+    },
+    "rc88_rc89_on_off": {
+      "archive_payload_mismatch_refused": true,
+      "bad_present_links_refused": 4,
+      "cancel_save_open_retry": true,
+      "derivative_sha256": "3b7e59fb331f167d3144224289f50ce9cfbb188ac694a7d4234c6c45aa3eca53",
+      "legacy_unbound": 3,
+      "linked_migration_retry": true,
+      "opened_swapped": false,
+      "packed_swapped": false,
+      "ply_bytes": 1549,
+      "replacement_sha256": "5a2a67c714f8c8a7f227fa730db995be78c2f3d18ce591272bffcdfc6c10fd32",
+      "revision_sha256": "17e987d08f4f4404b80b543a67cd6091bd51b3083c4fd9b03546aa8d116ddafc",
+      "source_sha256": "3c388bb33572f5459c6b7dc8c3defdca051b1e4c7b4efc9fa849f20e16d70db7",
+      "station_sha256": "cbf468b978077be6729aac8e03045327588e88b666b89095456bc37abd3abc04",
+      "tile_sha256": "731062c7a6b59cbde0d96e28f77d935007ae5afa0daf0e30bfd2108cb770ebda"
+    },
+    "rc87_regression": [
+      {
+        "cancel_then_retry": true,
+        "conflict": "same_name",
+        "export": [
+          {
+            "kept": 3,
+            "sha256": "8e4ff07c89e5a98682b12e4cc2b8820425e4d084b6c79c7102d714108df7f0ff",
+            "valid_i": 1
+          },
+          {
+            "kept": 2,
+            "sha256": "f366c6667771f2ec59a2aa94815880d6769dfca13686738a98ed5ba71a0116d2",
+            "valid_i": 2
+          },
+          {
+            "kept": 2,
+            "sha256": "c18fee57178293eca92cb07780836d020c47a93d0bb9da7ade9359c4a4ff2f28",
+            "valid_i": 0
+          }
+        ],
+        "missing_opened": false,
+        "old_bad_package_rejected": true,
+        "old_optional_rgb_scale_absent": true,
+        "retry": true,
+        "source_sha256": "bef796008f53ed62ea5d7330286f7a9ea415734523838388a93d5b08363bb69d",
+        "stations": 3,
+        "swapped_opened": false,
+        "swapped_packed": false,
+        "untagged_ply_bound_to_station": false
+      },
+      {
+        "conflict": "equal_count",
+        "missing_opened": false,
+        "old_bad_package_rejected": true,
+        "retry": true,
+        "source_sha256": "a9c8555d074b7d7d5fb95b3568b927de41f07d14eece74d9ea01c9adbe3916ae",
+        "stations": 2,
+        "swapped_opened": false,
+        "swapped_packed": false
+      }
+    ],
+    "text": {
+      "native": {
+        "matched_rc78_package": {
+          "history": {
+            "indices": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9
+            ],
+            "csv_sha256": "834046d0f7f81cb50716611feeb187d9a8a791b9dfd89c00ad2dd3ac60eb348e"
+          },
+          "edited": {
+            "indices": [
+              0,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              9
+            ],
+            "csv_sha256": "d1466bd7128a2b07c7f55ebb0e706669aa23e351b3afa468c6e322d74285f4c1"
+          }
+        },
+        "no_publication": [
+          "bare_linked",
+          "bare.gsw.json",
+          "bare.json",
+          "bare.gswjson",
+          "copy_override",
+          "wrong_same_name_same_size",
+          "no_explicit_ply",
+          "unknown_layer",
+          "unrequested_mask",
+          "required_mask",
+          "missing_mask_file",
+          "edited_wrong_ply",
+          "existing_destination",
+          "missing_parent",
+          "early_cancel",
+          "no_digest",
+          "unknown_version",
+          "asset_order",
+          "wrong_layer_binding",
+          "incomplete_assets",
+          "duplicate_layer",
+          "missing_encoding",
+          "missing_mapping",
+          "missing_edit_key",
+          "other_bound_source"
+        ],
+        "same_name_bytes": 1022,
+        "input_bytes_unchanged": true,
+        "retry": true
+      },
+      "stream": {
+        "input_points": 32768,
+        "cancelled_while_writing": true,
+        "retry_points": 32766
+      }
+    },
+    "archive_audit": {
+      "rc87/conflict.gsw": {
+        "layers": 3,
+        "verified": 0,
+        "conflicting": 1
+      },
+      "rc87/good.gsw": {
+        "layers": 3,
+        "verified": 0,
+        "conflicting": 0
+      },
+      "rc87/retry.gsw": {
+        "layers": 3,
+        "verified": 0,
+        "conflicting": 0
+      },
+      "candidate/derived.gsw": {
+        "layers": 4,
+        "verified": 4,
+        "conflicting": 0
+      },
+      "candidate/good.gsw": {
+        "layers": 3,
+        "verified": 3,
+        "conflicting": 0
+      },
+      "candidate/legacy-good.gsw.gsw": {
+        "layers": 3,
+        "verified": 0,
+        "conflicting": 0
+      },
+      "candidate/legacy-retry.gsw.gsw": {
+        "layers": 3,
+        "verified": 0,
+        "conflicting": 0
+      },
+      "candidate/legacy-scan.gsw.json.gsw": {
+        "layers": 3,
+        "verified": 0,
+        "conflicting": 0
+      },
+      "candidate/retry.gsw": {
+        "layers": 3,
+        "verified": 3,
+        "conflicting": 0
+      },
+      "candidate/tile.gsw": {
+        "layers": 5,
+        "verified": 5,
+        "conflicting": 0
+      }
+    },
+    "decoded_sha256_by_entry": {
+      "derived.gsw": [
+        "cbf468b978077be6729aac8e03045327588e88b666b89095456bc37abd3abc04",
+        "b7f596e063237a1b48ca29c12ff53f87dd782072279f6c8afeb48bb7eb324c77",
+        "9f12fa750d6324b174ebb786804d71bfeb201b0f637d864b3e019d85b330bfc3",
+        "3b7e59fb331f167d3144224289f50ce9cfbb188ac694a7d4234c6c45aa3eca53"
+      ],
+      "good.gsw": [
+        "cbf468b978077be6729aac8e03045327588e88b666b89095456bc37abd3abc04",
+        "b7f596e063237a1b48ca29c12ff53f87dd782072279f6c8afeb48bb7eb324c77",
+        "9f12fa750d6324b174ebb786804d71bfeb201b0f637d864b3e019d85b330bfc3"
+      ],
+      "legacy-good.gsw.gsw": [
+        "cbf468b978077be6729aac8e03045327588e88b666b89095456bc37abd3abc04",
+        "b7f596e063237a1b48ca29c12ff53f87dd782072279f6c8afeb48bb7eb324c77",
+        "9f12fa750d6324b174ebb786804d71bfeb201b0f637d864b3e019d85b330bfc3"
+      ],
+      "legacy-retry.gsw.gsw": [
+        "5a2a67c714f8c8a7f227fa730db995be78c2f3d18ce591272bffcdfc6c10fd32",
+        "b7f596e063237a1b48ca29c12ff53f87dd782072279f6c8afeb48bb7eb324c77",
+        "9f12fa750d6324b174ebb786804d71bfeb201b0f637d864b3e019d85b330bfc3"
+      ],
+      "legacy-scan.gsw.json.gsw": [
+        "cbf468b978077be6729aac8e03045327588e88b666b89095456bc37abd3abc04",
+        "b7f596e063237a1b48ca29c12ff53f87dd782072279f6c8afeb48bb7eb324c77",
+        "9f12fa750d6324b174ebb786804d71bfeb201b0f637d864b3e019d85b330bfc3"
+      ],
+      "retry.gsw": [
+        "cbf468b978077be6729aac8e03045327588e88b666b89095456bc37abd3abc04",
+        "b7f596e063237a1b48ca29c12ff53f87dd782072279f6c8afeb48bb7eb324c77",
+        "9f12fa750d6324b174ebb786804d71bfeb201b0f637d864b3e019d85b330bfc3"
+      ],
+      "tile.gsw": [
+        "cbf468b978077be6729aac8e03045327588e88b666b89095456bc37abd3abc04",
+        "b7f596e063237a1b48ca29c12ff53f87dd782072279f6c8afeb48bb7eb324c77",
+        "9f12fa750d6324b174ebb786804d71bfeb201b0f637d864b3e019d85b330bfc3",
+        "3b7e59fb331f167d3144224289f50ce9cfbb188ac694a7d4234c6c45aa3eca53",
+        "731062c7a6b59cbde0d96e28f77d935007ae5afa0daf0e30bfd2108cb770ebda"
+      ]
+    },
+    "receipts": {
+      "rc87-check": "18ceb9d82b05164fbaf300ef4ffa59a8e09ca2584b1c692e005b4a13ead22c5d",
+      "rc88-check": "fdb828d5a696c1e277bd48944abc7c1d51870920c3d41be2eaaf8c072af2585c",
+      "ON-check": "fdb828d5a696c1e277bd48944abc7c1d51870920c3d41be2eaaf8c072af2585c",
+      "OFF-check": "fdb828d5a696c1e277bd48944abc7c1d51870920c3d41be2eaaf8c072af2585c",
+      "ON-text": "0457e788e54b1c5ee0f973486a3a4f10b5c05d9891894e180e807a5f6c126dca",
+      "OFF-text": "0457e788e54b1c5ee0f973486a3a4f10b5c05d9891894e180e807a5f6c126dca",
+      "ON-rc87": "62f131c62e8a5384c58b07cf93b75979235bccf045393fa71825ab13914c0992",
+      "OFF-rc87": "62f131c62e8a5384c58b07cf93b75979235bccf045393fa71825ab13914c0992",
+      "ON-archive": "b81c6e74935e91e887da55da57f40b1131423e2bb50f98a3d5bdd267dced076e",
+      "OFF-archive": "b81c6e74935e91e887da55da57f40b1131423e2bb50f98a3d5bdd267dced076e",
+      "archive-compare": "c831e3ed97d43da4017b36188f1fba1aca181ce01a325f03a866703382b4c975",
+      "profile": "c2cbf350b39c26503d418ae0d0a24d9165f73622c4262ab68265331237e0de76"
+    },
+    "elf_direct_libcrypto": {
+      "rc87": false,
+      "rc88": false,
+      "rc89": true,
+      "check-ON": true,
+      "check-OFF": false
+    },
+    "archive_note": "The decoded station PLY bytes and station records match across RC88 and both RC89 builds. The map lists each archive once. Package metadata and UUIDs may differ.",
+    "cross_reader_writer": {
+      "OFF-ON": {
+        "bound": 15,
+        "cancel_open_bytes": 262144,
+        "cancel_save_bytes": 262144,
+        "cross_read_files": 7,
+        "layers": 24,
+        "retried": true,
+        "source_sha256": "00fec2dd30ee1e5e7381ef03b83818c37f76905fafd439a99d0e14ffc57774a4",
+        "receipt_sha256": "d4b6b9caf798dc7647ad765c74d7a5d524c3f5794ea0c525f2fa7b677a030982"
+      },
+      "ON-OFF": {
+        "bound": 15,
+        "cancel_open_bytes": 262144,
+        "cancel_save_bytes": 262144,
+        "cross_read_files": 7,
+        "layers": 24,
+        "retried": true,
+        "source_sha256": "00fec2dd30ee1e5e7381ef03b83818c37f76905fafd439a99d0e14ffc57774a4",
+        "receipt_sha256": "d4b6b9caf798dc7647ad765c74d7a5d524c3f5794ea0c525f2fa7b677a030982"
+      },
+      "ON-rc88": {
+        "bound": 15,
+        "cancel_open_bytes": 262144,
+        "cancel_save_bytes": 262144,
+        "cross_read_files": 7,
+        "layers": 24,
+        "retried": true,
+        "source_sha256": "00fec2dd30ee1e5e7381ef03b83818c37f76905fafd439a99d0e14ffc57774a4",
+        "receipt_sha256": "d4b6b9caf798dc7647ad765c74d7a5d524c3f5794ea0c525f2fa7b677a030982"
+      },
+      "rc88-ON": {
+        "bound": 15,
+        "cancel_open_bytes": 262144,
+        "cancel_save_bytes": 262144,
+        "cross_read_files": 7,
+        "layers": 24,
+        "retried": true,
+        "source_sha256": "00fec2dd30ee1e5e7381ef03b83818c37f76905fafd439a99d0e14ffc57774a4",
+        "receipt_sha256": "d4b6b9caf798dc7647ad765c74d7a5d524c3f5794ea0c525f2fa7b677a030982"
+      }
+    },
+    "translations": {
+      "scope": "Modified native units and existing catalog",
+      "messages": 84,
+      "entries": 3108
+    },
+    "prior_rc87_save_as": "RC88 observed loss of 3/3 new binding fields on RC87 Save As. Historical result only. Not repeated."
+  },
+  "boundaries": [
+    "No concurrent-write guarantees or legacy re-signing",
+    "Synchronous admission and linked checks still read every byte",
+    "Source E57 SHA-256 checked by QA independently, product end check uses size/time",
+    "No Windows, GUI, GPU, physical scanner, full application build, installation or release"
+  ]
+}

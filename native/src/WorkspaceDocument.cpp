@@ -2,6 +2,7 @@
 #include <QCryptographicHash>
 #include "WorkspaceDocument.h"
 #include "PlyPayload.h"
+#include "ProjectPayloadSha256.h"
 #include "SnapshotPlyIdentity.h"
 #include "GlbImportRecord.h"
 #include "SceneTransformComparison.h"
@@ -60,18 +61,17 @@ QString stationDigest(const QString &path, const std::function<void()> &poll = {
   const auto modified = before.lastModified();
   QFile file(path);
   if (!file.open(QIODevice::ReadOnly)) return {};
-  QCryptographicHash hash(QCryptographicHash::Sha256);
+  ProjectPayloadSha256 hash(ProjectPayloadSha256::Input::StationPly);
   QByteArray block(512*1024, Qt::Uninitialized);
   while (file.pos() < size) {
     if (poll) poll();
     const qint64 n = file.read(block.data(), block.size());
-    if (n <= 0) return {};
-    hash.addData(QByteArrayView(block.constData(), n));
+    if (n <= 0 || !hash.addData(QByteArrayView(block.constData(), n))) return {};
   }
   const QFileInfo after(path);
   if (file.error() != QFileDevice::NoError || file.pos() != size ||
       after.size() != size || after.lastModified() != modified) return {};
-  return QString::fromLatin1(hash.result().toHex());
+  return QString::fromLatin1(hash.finishHex());
 }
 
 bool stationError(const QString &path, QString *error) {
