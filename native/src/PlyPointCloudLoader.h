@@ -16,6 +16,7 @@
 #include <functional>
 #include <array>
 #include <limits>
+#include <optional>
 
 namespace gsw {
 
@@ -144,11 +145,17 @@ struct PointCloudData {
   [[nodiscard]] float radius() const;
 };
 
+// Explicit, synchronous refresh of an unedited standalone point source.
+struct PointCacheRefresh final {
+  std::function<bool()> cancelled;
+};
+
 struct LoaderResourcePolicy final {
   std::shared_ptr<ResourceReservation> reservation;
   bool forcePaged = false;
   ObservationFileIntegrity observation;
   QBitArray savedPointDeletion;
+  std::optional<PointCacheRefresh> pointCacheRefresh = std::nullopt;
 };
 
 class PlyPointCloudLoader final {

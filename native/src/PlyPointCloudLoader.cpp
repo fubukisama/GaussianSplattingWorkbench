@@ -1578,13 +1578,36 @@ bool loadOutOfCoreMesh(
   return true;
 }
 
+// Explicit refresh only. Include the exact header already parsed, then read
+// the remaining bytes in bounded blocks. The final pass reopens the path.
+QByteArray refreshSourceDigest(QFile &file, const PointCacheBuildChecks &checks,
+                               QString &error, const PlyHeader *parsed = nullptr) {
+  QCryptographicHash hash(QCryptographicHash::Sha256);
+  if (parsed) {
+    for (const auto &line : parsed->rawLines) hash.addData(line);
+  }
+  QByteArray block(1024 * 1024, Qt::Uninitialized);
+  while (true) {
+    if (checks.stopped(error)) return {};
+    const auto count = file.read(block.data(), block.size());
+    if (count < 0 || (!count && file.pos() != file.size())) {
+      error = QStringLiteral("point_cache_refresh_read_failed");
+      return {};
+    }
+    if (!count) break;
+    hash.addData(QByteArrayView(block.constData(), count));
+  }
+  return hash.result();
+}
+
 bool loadAsciiPointCache(
     QFile &file, const ElementDefinition &vertexElement, const int xIndex,
     const int yIndex, const int zIndex, const int redIndex,
     const int greenIndex, const int blueIndex,
     const bool sphericalHarmonicColor,
     const SceneCoordinateMetadata &coordinateMetadata,
-    PointCloudData &result,const QBitArray &deleted,const QByteArray &digest) {
+    PointCloudData &result,const QBitArray &deleted,const QByteArray &digest,
+    const PointCacheBuildChecks &checks) {
   const qint64 vertexDataOffset = file.pos();
   const QFileInfo sourceBefore(file.fileName());
   QDir cacheDirectory(
@@ -1681,6 +1704,7 @@ bool loadAsciiPointCache(
   BufferedAsciiScalarReader reader(file, vertexDataOffset);
   for (qint64 recordIndex = 0; recordIndex < vertexElement.count;
        ++recordIndex) {
+    if ((recordIndex & 4095) == 0 && checks.stopped(result.error)) return false;
     double x = 0.0;
     double y = 0.0;
     double z = 0.0;
@@ -1761,6 +1785,7 @@ bool loadAsciiPointCache(
       return false;
     }
     for (qint64 index = 0; index < requestedPoints; ++index) {
+      if ((index & 4095) == 0 && checks.stopped(result.error)) return false;
       if (!cacheBuilder.append(readBuffer.at(static_cast<qsizetype>(index)),
                                sourceIndex + index, &result.error)) {
         return false;
@@ -1768,7 +1793,7 @@ bool loadAsciiPointCache(
     }
     sourceIndex += requestedPoints;
   }
-  result.pointCache = cacheBuilder.finish(&result.error);
+  result.pointCache = cacheBuilder.finish(&result.error, checks);
   if (!result.pointCache.isValid()) {
     if (result.error.isEmpty()) {
       result.error = QCoreApplication::translate("Workbench", "Unable to build the point-cache index.");
@@ -1788,14 +1813,15 @@ bool loadFullResolutionPointPreview(
     const int greenIndex, const int blueIndex,
     const bool sphericalHarmonicColor,
     const SceneCoordinateMetadata &coordinateMetadata,
-    PointCloudData &result,const QBitArray &deleted) {
+    PointCloudData &result,const QBitArray &deleted,
+    const std::optional<PointCacheRefresh> &refresh) {
   if(!deleted.isEmpty()&&deleted.size()!=vertexElement.count){
     result.error=QCoreApplication::translate("Workbench","原始点云或删除记录不一致，未提交裁剪结果。");return false;
   }
   const QByteArray digest=deleted.isEmpty()?QByteArray{}:QCryptographicHash::hash(
       QByteArrayView(deleted.bits(),deleted.size()/8+(deleted.size()%8!=0)),QCryptographicHash::Sha256).toHex();
-  const PointCloudCacheIndex existingCache =
-      PointCloudCache::loadForSource(file.fileName(),nullptr,digest);
+  const PointCloudCacheIndex existingCache = refresh ? PointCloudCacheIndex{}
+      : PointCloudCache::loadForSource(file.fileName(),nullptr,digest);
   if (existingCache.isValid()) {
     result.pointCache = existingCache;
     result.boundsMinimum = existingCache.boundsMinimum;
@@ -1825,11 +1851,30 @@ bool loadFullResolutionPointPreview(
     return false;
   }
 
+  PointCacheBuildChecks checks;
+  if (refresh) {
+    checks.cancelled = refresh->cancelled;
+    const auto offset = file.pos();
+    const auto initial = refreshSourceDigest(file, checks, result.error, &header);
+    if (initial.isEmpty()) return false;
+    if (!file.seek(offset)) {
+      result.error = QStringLiteral("point_cache_refresh_read_failed");
+      return false;
+    }
+    checks.verifySource = [path = file.fileName(), initial, &checks](QString &error) {
+      QFile current(path);
+      if (current.open(QIODevice::ReadOnly) &&
+          refreshSourceDigest(current, checks, error) == initial) return true;
+      if (error.isEmpty()) error = QStringLiteral("point_cache_refresh_source_changed");
+      return false;
+    };
+  }
+
   if (header.format == PlyFormat::Ascii) {
     return loadAsciiPointCache(file, vertexElement, xIndex, yIndex, zIndex,
                                redIndex, greenIndex, blueIndex,
                                sphericalHarmonicColor, coordinateMetadata,
-                               result,deleted,digest);
+                               result,deleted,digest,checks);
   }
 
   QVector<qsizetype> offsets;
@@ -1852,11 +1897,17 @@ bool loadFullResolutionPointPreview(
   const qint64 vertexDataOffset = file.pos();
   bool hasFiniteBounds = false;
   SceneCoordinateTracker coordinateTracker(coordinateMetadata);
+  // Only the explicit command limits the bytes between cancellation polls.
+  // Never split a source row or raise the existing point limit.
+  const qint64 chunk = refresh
+      ? std::min<qint64>(kFullResolutionPointChunkSize,
+                         std::max<qint64>(1, (8 * 1024 * 1024) / recordBytes))
+      : kFullResolutionPointChunkSize;
   qint64 sourceFirstVertex = 0;
   while (sourceFirstVertex < vertexElement.count) {
+    if (checks.stopped(result.error)) return false;
     const qsizetype requestedRecords = static_cast<qsizetype>(
-        std::min<qint64>(kFullResolutionPointChunkSize,
-                         vertexElement.count - sourceFirstVertex));
+        std::min<qint64>(chunk, vertexElement.count - sourceFirstVertex));
     const qint64 requestedBytes =
         static_cast<qint64>(requestedRecords) * recordBytes;
     const QByteArray bytes = file.read(requestedBytes);
@@ -1917,9 +1968,9 @@ bool loadFullResolutionPointPreview(
   sourceFirstVertex = 0;
   const int iCode=findProperty(vertexElement,{QStringLiteral("gsw_point_intensity_code"),QStringLiteral("gsw_e57_intensity_code")});
   while (sourceFirstVertex < vertexElement.count) {
+    if (checks.stopped(result.error)) return false;
     const qsizetype requestedRecords = static_cast<qsizetype>(
-        std::min<qint64>(kFullResolutionPointChunkSize,
-                         vertexElement.count - sourceFirstVertex));
+        std::min<qint64>(chunk, vertexElement.count - sourceFirstVertex));
     const qint64 requestedBytes =
         static_cast<qint64>(requestedRecords) * recordBytes;
     const QByteArray bytes = file.read(requestedBytes);
@@ -1975,7 +2026,7 @@ bool loadFullResolutionPointPreview(
     }
     sourceFirstVertex += requestedRecords;
   }
-  result.pointCache = cacheBuilder.finish(&result.error);
+  result.pointCache = cacheBuilder.finish(&result.error, checks);
   if (!result.pointCache.isValid()) {
     if (result.error.isEmpty()) {
       result.error = QCoreApplication::translate("Workbench", "Unable to build the point-cache index.");
@@ -2295,6 +2346,15 @@ PointCloudData PlyPointCloudLoader::load(const QString &filePath,
   }
 
   const auto &observation = resourcePolicy.observation;
+  const auto &refresh = resourcePolicy.pointCacheRefresh;
+  // A manual source rebuild cannot certify, migrate or reapply historical
+  // selections and must not take over an active resource reservation.
+  if (refresh && (!resourcePolicy.savedPointDeletion.isEmpty() ||
+                  !observation.sha256.isEmpty() || observation.count || observation.rowFloats ||
+                  resourcePolicy.reservation)) {
+    result.error = QStringLiteral("point_cache_refresh_requires_standalone_source");
+    return result;
+  }
   const auto unreadableObservation = [&result] {
     result.error = QCoreApplication::translate("Workbench", "Training preview snapshot failed integrity verification.");
   };
@@ -2350,6 +2410,10 @@ PointCloudData PlyPointCloudLoader::load(const QString &filePath,
                element.count > 0;
       });
   const bool containsMeshFaces = faceElementIterator != header.elements.cend();
+  if (refresh && containsMeshFaces) {
+    result.error = QStringLiteral("point_cache_refresh_requires_plain_points");
+    return result;
+  }
   int faceVertexIndicesProperty = -1;
   int faceTextureCoordinatesProperty = -1;
   if (containsMeshFaces) {
@@ -2440,6 +2504,10 @@ PointCloudData PlyPointCloudLoader::load(const QString &filePath,
       std::all_of(rotationIndices.cbegin(), rotationIndices.cend(),
                   isScalarProperty);
   result.hasSurfelAttributes = result.hasGaussianAttributes && scaleIndices[2] < 0;
+  if (refresh && result.hasGaussianAttributes) {
+    result.error = QStringLiteral("point_cache_refresh_requires_plain_points");
+    return result;
+  }
   if (!observation.sha256.isEmpty() && (!result.hasGaussianAttributes ||
       result.hasSurfelAttributes != (observation.rowFloats == 13))) {
     unreadableObservation();
@@ -2670,14 +2738,14 @@ PointCloudData PlyPointCloudLoader::load(const QString &filePath,
   const bool forcePointPaging = !result.hasGaussianAttributes &&
                                qgetenv("GSW_FORCE_POINT_PAGING") == "1";
   if (!containsMeshFaces &&
-      (vertexElement.count > maximumEditablePoints || forcePointPaging)) {
+      (vertexElement.count > maximumEditablePoints || forcePointPaging || refresh)) {
     // Only ordinary survey pages consume a source-order mask. Preserve the
     // existing Gaussian preview admission/refusal path without filtering splats here.
     const auto mask=result.hasGaussianAttributes?QBitArray{}:resourcePolicy.savedPointDeletion;
     if(loadFullResolutionPointPreview(
         file, header, vertexElement, xIndex, yIndex, zIndex, redIndex,
         greenIndex, blueIndex, sphericalHarmonicColor, coordinateMetadata,
-        result,mask))result.appliedPagedDeletion=mask;
+        result,mask,refresh))result.appliedPagedDeletion=mask;
     return result;
   }
 

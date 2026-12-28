@@ -34,18 +34,10 @@ QString normalizedSourcePath(const QString &sourcePath) {
   return QDir::cleanPath(QFileInfo(sourcePath).absoluteFilePath());
 }
 
-// Match WorkspaceDocument's path convention both when naming an index
-// and when checking an existing one (including earlier folded keys).
-#ifdef Q_OS_WIN
-constexpr auto kSourcePathCase = Qt::CaseInsensitive;
-#else
-constexpr auto kSourcePathCase = Qt::CaseSensitive;
-#endif
-
+// Windows directories can also be case-sensitive. Separate caches for
+// aliases are preferable to displaying another file's points.
 QByteArray sourceKey(const QString &sourcePath,const QByteArray &deletionDigest={}) {
-  auto path = normalizedSourcePath(sourcePath);
-  if constexpr (kSourcePathCase == Qt::CaseInsensitive) path = path.toCaseFolded();
-  auto identity = path.toUtf8();
+  auto identity = normalizedSourcePath(sourcePath).toUtf8();
   if(!deletionDigest.isEmpty()){identity.append(char(0));identity.append(deletionDigest);}
   return QCryptographicHash::hash(identity,QCryptographicHash::Sha256).toHex().left(20);
 }
@@ -138,9 +130,11 @@ bool writeAll(QIODevice &device, const char *data, qint64 byteCount,
   return true;
 }
 
-bool copyFileInto(QFile &source, QIODevice &destination, QString &error) {
+bool copyFileInto(QFile &source, QIODevice &destination, QString &error,
+                  const PointCacheBuildChecks &checks) {
   constexpr qint64 kCopyBlockBytes = 8LL * 1024LL * 1024LL;
   while (!source.atEnd()) {
+    if (checks.stopped(error)) return false;
     const QByteArray bytes = source.read(kCopyBlockBytes);
     if (bytes.isEmpty() && source.error() != QFileDevice::NoError) {
       error = QCoreApplication::translate("Workbench", "Unable to read a point-cache bucket: %1")
@@ -318,8 +312,7 @@ PointCloudCacheIndex PointCloudCache::loadForSource(
     }
     result.nodes.append(node);
   }
-  if (result.sourcePath.compare(normalizedSourcePath(sourcePath),
-                                kSourcePathCase) != 0 ||
+  if (result.sourcePath != normalizedSourcePath(sourcePath) ||
       result.sourceSize != source.size() ||
       result.sourceModifiedMilliseconds !=
           source.lastModified().toMSecsSinceEpoch() ||
@@ -566,7 +559,8 @@ bool PointCloudCacheBuilder::append(const PointPreviewVertex &vertex,
   return true;
 }
 
-PointCloudCacheIndex PointCloudCacheBuilder::finish(QString *errorMessage) {
+PointCloudCacheIndex PointCloudCacheBuilder::finish(
+    QString *errorMessage, const PointCacheBuildChecks &checks) {
   if (errorMessage != nullptr) {
     errorMessage->clear();
   }
@@ -576,7 +570,7 @@ PointCloudCacheIndex PointCloudCacheBuilder::finish(QString *errorMessage) {
     error = QCoreApplication::translate("Workbench", "The point-cache builder is not active.");
   }
   for (int leaf = 0; error.isEmpty() && leaf < kLeafCount; ++leaf) {
-    if (!mImpl->flushBucket(leaf, error)) {
+    if (checks.stopped(error) || !mImpl->flushBucket(leaf, error)) {
       break;
     }
   }
@@ -606,6 +600,7 @@ PointCloudCacheIndex PointCloudCacheBuilder::finish(QString *errorMessage) {
     if (!error.isEmpty() || node.sourcePointCount <= 0) {
       continue;
     }
+    if (checks.stopped(error)) break;
     node.dataOffset = data.pos();
     if (node.depth < PointCloudCacheIndex::OctreeDepth) {
       const QVector<PointPreviewVertex> &points = mImpl->reservoirs.at(node.id);
@@ -623,7 +618,7 @@ PointCloudCacheIndex PointCloudCacheBuilder::finish(QString *errorMessage) {
       }
       node.pointCount =
           bucket.size() / static_cast<qint64>(sizeof(PointPreviewVertex));
-      copyFileInto(bucket, data, error);
+      copyFileInto(bucket, data, error, checks);
     }
   }
   if (error.isEmpty() && !data.commit()) {
@@ -697,14 +692,19 @@ PointCloudCacheIndex PointCloudCacheBuilder::finish(QString *errorMessage) {
   root.insert(QStringLiteral("nodes"), nodes);
   QSaveFile indexFile(result.indexPath);
   indexFile.setDirectWriteFallback(false);
+  const auto bytes = QJsonDocument(root).toJson(QJsonDocument::Compact);
+  // Keep the old index live until the explicit final source check passes.
+  // dataPath names only this build's new, uniquely named payload.
   if (!indexFile.open(QIODevice::WriteOnly) ||
-      indexFile.write(QJsonDocument(root).toJson(QJsonDocument::Compact)) < 0 ||
-      !indexFile.commit()) {
+      indexFile.write(bytes) != bytes.size() || checks.stopped(error) ||
+      (checks.verifySource && !checks.verifySource(error)) ||
+      checks.stopped(error) || !indexFile.commit()) {
     QFile::remove(dataPath);
     if (errorMessage != nullptr) {
-      *errorMessage =
-          QCoreApplication::translate("Workbench", "Unable to publish the point-cache index: %1")
-              .arg(indexFile.errorString());
+      *errorMessage = error.isEmpty()
+          ? QCoreApplication::translate("Workbench", "Unable to publish the point-cache index: %1")
+                .arg(indexFile.errorString())
+          : error;
     }
     return {};
   }
