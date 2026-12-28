@@ -155,6 +155,15 @@ QString verifiedTrainingDeliveryPath(const QString &outputDirectory, const int e
   const auto exported=QJsonDocument::fromJson(sidecar.readAll()).object();
   if(exported.value(QStringLiteral("output_frame"))!=QStringLiteral("canonical") ||
       exported.value(QStringLiteral("output_unit"))!=QStringLiteral("m")) return {};
+  // A historical "ready" receipt may reference an intact manual export.
+  // Only select complete Gaussian deliveries automatically. Leave history
+  // and explicit opening of the original files untouched.
+  const auto representation = exported.value(QStringLiteral("representation")).toString();
+  const int dimensions = exported.value(QStringLiteral("gaussian_dimensions")).toInt(-1);
+  if (exported.value(QStringLiteral("deleted_vertices")).toInt(-1) != 0 ||
+      exported.contains(QStringLiteral("scene_transform")) ||
+      !((representation == QStringLiteral("2dgs_surfel_gaussian") && dimensions == 2) ||
+        (representation == QStringLiteral("3dgs_gaussian") && dimensions == 3))) return {};
   const auto digest=[](const QString &path) {
     QFile file(path); QCryptographicHash hash(QCryptographicHash::Sha256);
     return file.open(QIODevice::ReadOnly) && hash.addData(&file)?QString::fromLatin1(hash.result().toHex()):QString();

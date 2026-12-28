@@ -154,6 +154,23 @@ class QualityMipExportTests(unittest.TestCase):
         self.assertEqual(refused["training_status"], "done")
         self.assertEqual(refused["model_path"], str(source))
 
+    def test_fused_metric_crop_is_not_the_automatic_delivery(self):
+        source, data, _, _ = self.fixture()
+        output = self.root / "delivery"
+        output.mkdir()
+        target = output / (source.stem + ".metric-m.ply")
+        exports.export_camera_scale_ply(source, target, "metric", deleted_indices=[1])
+        before = {p: self.digest(p) for p in self.root.rglob("*") if p.is_file()}
+        result = exports.deliver_training_result(source, output)
+        self.assertEqual(result["export_status"], "failed")
+        self.assertEqual(result["reason"], "camera_scale_export_existing_delivery_mismatch")
+        self.assertFalse(result["already_available"])
+        self.assertEqual({p: self.digest(p) for p in self.root.rglob("*") if p.is_file()}, before)
+        retry = exports.deliver_training_result(source, self.root / "fresh")
+        self.assertEqual(retry["export_status"], "ready")
+        fresh = PlyData.read(retry["model_path"], mmap=False)["vertex"].data
+        np.testing.assert_array_equal(fresh["label"], data["label"])
+
     def test_invalid_filter_hash_model_binding_and_widths_are_never_exported(self):
         cases = [
             ("variance", lambda q: q["filter_2d"].update(variance=.09), "quality_mip_sidecar_invalid"),
