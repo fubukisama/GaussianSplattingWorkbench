@@ -32,6 +32,87 @@ def write_ply(path, points, faces=()):
 
 
 class GeometryEvaluationTests(unittest.TestCase):
+    def test_cli_mixed_xyz_units_roles_and_replay_match_lowercase(self):
+        worker = Path(__file__).resolve().parents[2] / "worker/geometry_evaluation.py"
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            query = root / "queries.ply"
+            write_ply(query, [[.125, .25, .25], [.25, .25, .25]])
+            for mesh, role in ((True, "candidate"), (False, "reference")):
+                # Local X is zero after millimetre conversion and translation.
+                # A float32 read would lose the 125 mm part of the large origin.
+                yz = [(0, 0), (1000, 0), (0, 1000)] if mesh else [(250, 250)]
+                face = "element face 1\nproperty list uchar int vertex_indices\nproperty ushort material_index\n"
+                for axes in ("xyz", "XyZ"):
+                    stem = role + "-" + axes
+                    path, config, output = root / (stem + ".ply"), root / (stem + ".json"), root / stem
+                    rows = "".join(f"47 {z} -4500000125 4000000000 {y}\n" for y, z in yz)
+                    path.write_text(f"ply\nformat ascii 1.0\nelement vertex {len(yz)}\nproperty uchar red\n"
+                                    f"property int {axes[2]}\nproperty double {axes[0]}\nproperty uint tag\n"
+                                    f"property float {axes[1]}\n" + (face if mesh else "") + "end_header\n" +
+                                    rows + ("3 0 1 2 513\n" if mesh else ""), encoding="ascii")
+                    pair = (path, query) if role == "candidate" else (query, path)
+                    request = self._review_request(*pair)
+                    request["coverage_threshold"] = .125
+                    request[role]["unit"] = "mm"
+                    request[role]["to_evaluation"].update(s=.001, t=[4500000.125, 0, 0])
+                    config.write_text(json.dumps(request), encoding="utf-8")
+                    before = {p: p.read_bytes() for p in (*pair, config)}
+                    run = subprocess.run([sys.executable, "-B", str(worker), "--config", str(config),
+                        "--mesh-search", "bvh" if mesh else "numpy", "--output-directory", str(output)],
+                        input=b"", capture_output=True, timeout=30)
+                    self.assertEqual(run.returncode, 0, run.stdout)
+                    report = json.loads((output / "report.json").read_bytes())
+                    self.assertEqual(report[role]["sha256"], hashlib.sha256(before[path]).hexdigest())
+                    archive = output / "distances.npz"
+                    with np.load(archive, allow_pickle=False) as arrays:
+                        key = "reference_distances" if role == "candidate" else "candidate_distances"
+                        np.testing.assert_array_equal(arrays[key], [.125, .25])
+                        if role == "candidate":
+                            np.testing.assert_array_equal(arrays["reference_covered"], [True, False])
+                            self.assertEqual(report["completeness"]["reference_sample_count"], 2)
+                    if axes == "xyz":
+                        control = archive.read_bytes()
+                    else:
+                        self.assertEqual(archive.read_bytes(), control)
+                        self._run_replay(output / "report.json", root / ("replay-" + role), *pair)
+                    self.assertEqual({p: p.read_bytes() for p in before}, before)
+
+    def test_cli_rejects_ambiguous_list_and_missing_axes_before_publication(self):
+        worker = Path(__file__).resolve().parents[2] / "worker/geometry_evaluation.py"
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            point, query, config = root / "probe.ply", root / "query.ply", root / "request.json"
+            write_ply(query, [[0, 0, 0]])
+            # A singleton list is not a coordinate, even on NumPy versions
+            # that allow conversion of length-one arrays to scalars.
+            cases = ((("double X", "double x"), "1 0"), (("double x", "list uchar int X"), "0 1 0"),
+                     (("list uchar double x",), "1 0"), (("double offset",), "0"))
+            for index, (fields, row) in enumerate(cases):
+                with self.subTest(fields=fields):
+                    pair = (point, query) if index % 2 == 0 else (query, point)
+                    config.write_text(json.dumps(self._review_request(*pair)), encoding="utf-8")
+                    props = "".join("property " + name + "\n" for name in fields)
+                    point.write_text("ply\nformat ascii 1.0\nelement vertex 1\n" + props +
+                                     "property double y\nproperty double z\nend_header\n" + row + " 0 0\n",
+                                     encoding="ascii")
+                    before = {p: p.read_bytes() for p in (*pair, config)}
+                    destination = root / ("target-" + str(index))
+                    args = [sys.executable, "-B", str(worker), "--config", str(config),
+                            "--output-directory", str(destination)]
+                    run = subprocess.run(args, input=b"", capture_output=True, timeout=30)
+                    self.assertEqual(run.returncode, 2, run.stdout)
+                    self.assertEqual(json.loads(run.stdout)["code"], "geometry_invalid_ply_coordinates")
+                    self.assertFalse(destination.exists())
+                    self.assertEqual({p: p.read_bytes() for p in before}, before)
+                    valid = root / "valid.ply"
+                    write_ply(valid, [[1., 0., 0.]])
+                    valid_pair = (valid, query) if pair[0] == point else (query, valid)
+                    config.write_text(json.dumps(self._review_request(*valid_pair)), encoding="utf-8")
+                    retry = subprocess.run(args, input=b"", capture_output=True, timeout=30)
+                    self.assertEqual(retry.returncode, 0, retry.stdout)
+                    self.assertEqual(point.read_bytes(), before[point])
+
     def test_cli_rotated_source_triangle_collinearity(self):
         script = Path(__file__).resolve().parents[2] / "worker/geometry_evaluation.py"
         with tempfile.TemporaryDirectory() as temporary:

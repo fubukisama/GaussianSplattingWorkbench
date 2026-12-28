@@ -262,7 +262,13 @@ def _load(record, evaluation, base, cancelled, mesh_search="numpy", expected=Non
         if (("opacity" in names and ("f_dc_0" in names or "scale_0" in names or "rot_0" in names))
                 or (not has_faces and _has_native_gaussian_fields(vertex))):
             _fail("geometry_gaussian_centres_not_surface", path)
-        points = np.column_stack([vertex[name] for name in ("x", "y", "z")]).astype(np.float64)
+        # Match camera_scale_export._position_fields. Keep this rule in the
+        # evaluator source covered by the comparison record's source digest.
+        axes = [name for name in names if name.lower() in ("x", "y", "z")]
+        by_axis = {name.lower(): name for name in axes}
+        if len(axes) != 3 or len(by_axis) != 3 or any(vertex.dtype[name].kind not in "fiu" for name in axes):
+            _fail("geometry_invalid_ply_coordinates", path)
+        points = np.column_stack([vertex[by_axis[axis]] for axis in "xyz"]).astype(np.float64)
     except GeometryEvaluationError:
         raise
     except (KeyError, ValueError, TypeError):
