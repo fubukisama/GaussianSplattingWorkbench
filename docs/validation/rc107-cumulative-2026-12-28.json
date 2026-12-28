@@ -1,0 +1,501 @@
+{
+  "source": {
+    "parents": [
+      "5a6325b849806cd7471eeea685450371ac20208e",
+      "6372c554093ad8e1f9951fad49d4574bec1749e3"
+    ],
+    "parent_trees": [
+      "0cb51efd1be6cab92f74c2164e25005bd5e0c6d2",
+      "255744b24705be0c2599aa49a421dd3c83ed59d7"
+    ],
+    "merge_base": "fb49803ccaa398c8973b14f4b6255e36bac439d2",
+    "prior_native": "9ed17db1a4f10236122407cbef4b2d24047bb999",
+    "native": "a9182867429d0c96402eb1be4a063a16bec19dd2",
+    "changes": {
+      "native/i18n/catalog.json": "538ff0c9aa481d77c36116dbdb8830cc8e2c53e7",
+      "native/src/CameraDatasetInfo.cpp": "a454a0d8a10051a47a0181eaa9f7eaae13a5e6bc",
+      "native/src/DatasetImportDialog.cpp": "6a5b9622670d1de5834e39e7e69b7e40391c3a98",
+      "native/src/TrainingBatchDialog.cpp": "ad91476d2eb947da403f3720069000428e8e825f"
+    },
+    "collision_paths": [
+      "CHANGELOG.md",
+      "CHANGELOG.ja.md",
+      "CHANGELOG.zh-CN.md"
+    ],
+    "unchanged": [
+      "native/backend",
+      "native/worker",
+      "native/tests",
+      "native/CMakeLists.txt",
+      "scripts",
+      "gaussian-splatting"
+    ],
+    "input_count": {
+      "native": 1047,
+      "additional": 22,
+      "dependency_hashes": 41
+    },
+    "extra_git_blobs": {
+      "gaussian-splatting/train.py": "4e2e80d07048cec05e069832b7d4436c09f29324",
+      "scripts/check_colmap_validity_masks.py": "4d8c2ca2d4ed122a89c88dbb0a9bbb30b002fb20",
+      "scripts/check_masked_image_evidence.py": "155a6a43241f7c71aaaee8a3d8c8fe56ee414d5c",
+      "scripts/check_masked_metric_availability.py": "69a95906fd9ea5565e400a0dff73d7254e4a6a46",
+      "scripts/compare_training_quality.py": "4cef8fba23e6c527ad82d344d673e51277f107f0",
+      "scripts/measure_image_quality.py": "9bddfc177e390442335e72dbdce4750ee9976216",
+      "scripts/test_check_colmap_validity_masks.py": "51d6fd07b1a15e831ea854801f7d2e4ab5c56b9d",
+      "scripts/test_check_masked_image_evidence.py": "49a0d617573fc1cb9bcd44b9b7a8ceddd5d687fd",
+      "scripts/test_check_masked_metric_availability.py": "d013d78619c9aebd97b5942247d918974333797a",
+      "docs/validation/rc103-test-split-evidence-2026-12-28.py": "774e415ee10321fe31418d4cc4b37035e01b25c1",
+      "docs/validation/rc103-test-split-evidence-2026-12-28.cpp": "5f7b314a994b33fe688263a67bcab6e36467f531"
+    }
+  },
+  "environment": {
+    "os": "Linux x86-64",
+    "cpu_only": true,
+    "gcc": "14.2.0",
+    "cmake": "3.31.6",
+    "ninja": "1.12.1",
+    "qt": "6.8.2",
+    "python": "3.12.16",
+    "build_type": "",
+    "BUILD_TESTING": true,
+    "toolchain_reference": "cd12c6999077617c285fa74663460c3959662b8b",
+    "reused_desktop_objects": false,
+    "normalized_compile_commands_match_rc96": 570,
+    "registered_ctest_names_match_rc96": 190,
+    "pillow": "13.0.0",
+    "numpy": "2.3.5",
+    "plyfile": "1.0.3"
+  },
+  "camera": {
+    "runtime": "QtCore linked to the application target CameraDatasetInfo.cpp.o, new QM vs prior QtCore + QM, no window",
+    "cases": [
+      {
+        "id": "same_file",
+        "test_x": 1e-8,
+        "test_bytes_equal_train0": true,
+        "test_pixels_equal_train0": true,
+        "independentTest": false,
+        "duplicate_groups": [
+          "train",
+          "test"
+        ],
+        "decision": "reuse_locked",
+        "effective_run_colmap": false
+      },
+      {
+        "id": "near",
+        "test_x": 1e-8,
+        "test_bytes_equal_train0": false,
+        "test_pixels_equal_train0": false,
+        "independentTest": true,
+        "duplicate_groups": [],
+        "decision": "reuse_locked",
+        "effective_run_colmap": false
+      },
+      {
+        "id": "same_pixels",
+        "test_x": 0,
+        "test_bytes_equal_train0": false,
+        "test_pixels_equal_train0": true,
+        "independentTest": true,
+        "duplicate_groups": [],
+        "decision": "reuse_locked",
+        "effective_run_colmap": false
+      },
+      {
+        "id": "train_val",
+        "test_x": 1e-8,
+        "test_bytes_equal_train0": false,
+        "test_pixels_equal_train0": false,
+        "independentTest": false,
+        "duplicate_groups": [
+          "train",
+          "val"
+        ],
+        "decision": "reuse_locked",
+        "effective_run_colmap": false
+      },
+      {
+        "id": "no_test",
+        "test_x": null,
+        "test_bytes_equal_train0": null,
+        "test_pixels_equal_train0": null,
+        "independentTest": false,
+        "duplicate_groups": [],
+        "decision": "reuse_locked",
+        "effective_run_colmap": false
+      }
+    ],
+    "display_comparison": {
+      "manifest_import_prepared_contract_and_preflight_agree": 5,
+      "replayed_preflight_stdout_bytes_equal": 5,
+      "existing_prepared_contracts_reused": 5,
+      "files_unchanged": 122,
+      "qt_cases_per_language": {
+        "imported_summaries": 5,
+        "locked_preflight_summaries": 5,
+        "presentation_only_controls": 10
+      },
+      "languages": [
+        "zh_CN",
+        "en_US",
+        "ja_JP"
+      ],
+      "localized_results_passed": 60,
+      "blocked_and_decision_unchanged": 60,
+      "new_qm_entries_per_language": 3116,
+      "ui_messages": 2978
+    },
+    "source_report_byte_replay": {
+      "same_paths_bytes": [
+        2465,
+        2401,
+        2436,
+        2465,
+        2389
+      ],
+      "old_files_unchanged": 122,
+      "original_report_sha256": "0c1b9916816ccb57532b6c60f06a636f49d30cc9f21e57b5fb64847071fe3833",
+      "original_report_bytes": 2104,
+      "fresh_pair_replay_sha256": "5e64e960b4dec5739ae6b6ebedc280d36b6936672490c5d6dd169ced9aaf8df0",
+      "split_test_exit": 2,
+      "test_report_created": false,
+      "scope": "Compare within each fixed input location. Ordinary reports contain paths.",
+      "held_out_verified": false
+    },
+    "historical_synthetic_batch": {
+      "plan_sha256": "b477f6d302e1f556bd03fb2248a0c9c15fff9edd31923a153eca07999671143b",
+      "locked_source_fingerprints": 18,
+      "files_unchanged_original_and_moved": 27,
+      "runs": 4,
+      "attempts": 0,
+      "queueState": "ready",
+      "inspection_exit": 0
+    }
+  },
+  "existing_tests": {
+    "admission_and_import": {
+      "passed": 8,
+      "command": "python3 -B -m unittest -v native.worker.test_camera_import.CameraImportTests.test_locked_import_copies_nested_holdouts_independently_and_preserves_source_bytes native.worker.test_camera_import.CameraImportTests.test_orientation_advisory_preserves_duplicate_holdout_diagnostic native.worker.test_camera_import.CameraImportTests.test_orientation_warning_is_once_per_import_and_only_in_summary native.worker.test_camera_import.CameraImportTests.test_managed_copy_can_move_roots_without_changing_camera_identity native.worker.test_camera_import.CameraImportTests.test_failed_locked_input_does_not_publish_or_replace_existing_dataset native.worker.test_camera_admission.CameraAdmissionTests.test_locked_admission_needs_no_flat_images_sparse_or_colmap native.worker.test_camera_admission.CameraAdmissionTests.test_summary_cli_locked_mode_reports_all_splits_and_never_falls_back native.worker.test_camera_admission.CameraAdmissionTests.test_explicit_solve_plans_a_new_train_only_version_and_does_not_claim_sfm_already_passed"
+    },
+    "reports": {
+      "scripts.test_check_colmap_validity_masks": 10,
+      "scripts.test_check_masked_image_evidence": 13,
+      "scripts.test_check_masked_metric_availability": 8,
+      "native.worker.test_image_quality_measurement": 28
+    },
+    "report_total": 59,
+    "failures": 0,
+    "skips": 0
+  },
+  "preserved_only": {
+    "rc105": "Linux LAS/LAZ and Gaussian SPZ results were not rerun.",
+    "rc98": "Older RC94 binary. Offscreen language 3/3, separate widget controls 6/6, multi-model export 0/1 (exit 2). No evidence for the new GUI.",
+    "not_merged": [
+      "RC106",
+      "RC88/89",
+      "PTX performance experiments",
+      "control pair re-preparation",
+      "Full Mip quality rebinding"
+    ]
+  },
+  "not_verified": [
+    "complete GUI",
+    "real Ctrl+E",
+    "cross-application clipboard",
+    "OpenGL rendering",
+    "Windows",
+    "real scenes or scans",
+    "hardware GPU",
+    "training",
+    "full CTest suite",
+    "release",
+    "installation"
+  ],
+  "build": {
+    "executable_sha256": "ce6cfc56c5837018e53050c4f9841b836c800544c028cc3de9ecd5184a6d45c7",
+    "previous_executable_sha256": "4d5c99de81698455f9a263b1f224f1e8153e63a982d07451216556e6ab194284",
+    "desktop_warnings": 246,
+    "desktop_warning_categories": {
+      "-Wdeprecated-declarations": 2,
+      "-Wmissing-field-initializers": 193,
+      "-Wmisleading-indentation": 38,
+      "-Wunused-but-set-variable": 1,
+      "-Wrange-loop-construct": 2,
+      "-Wsign-compare": 1,
+      "-Wunused-parameter": 2,
+      "-Wunused-variable": 1,
+      "-Wunused-function": 5,
+      "-Wunused-result": 1
+    },
+    "target_warnings": 0,
+    "target_warning_categories": {},
+    "desktop_elapsed_seconds": 283,
+    "test_targets_elapsed_seconds": 52,
+    "summary_component_and_qm": {
+      "CameraDatasetInfo.cpp.o": "151df565d2138e08563c63941575eb8c186c02c8c7de3f0cf37f18c264540436",
+      "workbench_en_US.qm": "4e5f42484d8cf16e5a324035c6278d17c25e0a7e2d4a4a37ecc2869f35f7ae30",
+      "workbench_ja_JP.qm": "5c26f0ce902fb2330689383266545267db7feb183edcceb618d68bc4fbdea6b5",
+      "workbench_zh_CN.qm": "3953d8dcac40e39187d824b5a20daa4b9c68e7dfbea6b34efb2aa91d1e290106"
+    },
+    "incremental_recheck": "no work to do",
+    "configure": "cmake -S source/native -B build -G Ninja -DCMAKE_PREFIX_PATH=\"$SDK;$CODEC\" -DXercesC_INCLUDE_DIR=\"$SDK/include\" -DXercesC_LIBRARY=\"$X/libxerces-c.so\" -DGSW_QTBASE_zh_CN=\"$SDK/share/qt6/translations/qtbase_zh_CN.qm\" -DGSW_QTBASE_ja=\"$SDK/share/qt6/translations/qtbase_ja.qm\" -DCMAKE_INSTALL_PREFIX=\"$PWD/unused\" -DBUILD_TESTING=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+    "desktop": "cmake --build build --parallel 5 --target GaussianSceneWorkbench -- -k 3",
+    "qt6_lrelease": "Qt6::lrelease 6.8.2 from SDK, absolute path in Ninja rule"
+  },
+  "ctest": {
+    "registered": 190,
+    "selected": 9,
+    "passed": 9,
+    "not_selected": 181,
+    "tests": {
+      "native_translation_catalog": {
+        "status": "run",
+        "seconds": 0.839903
+      },
+      "native_translation_validator_tests": {
+        "status": "run",
+        "seconds": 2.33829
+      },
+      "e57_station_fields": {
+        "status": "run",
+        "seconds": 0.0580374
+      },
+      "ptx_cyclone_scans": {
+        "status": "run",
+        "seconds": 0.0688624
+      },
+      "text_point_fields": {
+        "status": "run",
+        "seconds": 0.169365
+      },
+      "workspace_document": {
+        "status": "run",
+        "seconds": 3.10653
+      },
+      "generation_history": {
+        "status": "run",
+        "seconds": 1.28697
+      },
+      "native_camera_trajectory_contract": {
+        "status": "run",
+        "seconds": 0.0752576
+      },
+      "native_portable_project": {
+        "status": "run",
+        "seconds": 2.17689
+      }
+    },
+    "validator_cases": 18,
+    "qt_skipped": 3,
+    "qt_skip_names": [
+      "WorkspaceDocumentTests::loadsConfiguredRealMeshFixture()",
+      "WorkspaceDocumentTests::loadsConfiguredRealCoordinateFixture()",
+      "CameraTrajectoryTests::loadsConfiguredNativeBundleSample()"
+    ],
+    "qt_passed_including_init_cleanup": 194,
+    "qt_total_lines": 4,
+    "qt_failures": 0,
+    "elapsed_seconds": 10.14,
+    "target_names": [
+      "gsw_native_tests",
+      "gsw_camera_trajectory_tests",
+      "gsw_generation_history_tests",
+      "gsw_project_package_tests",
+      "gsw_text_point_tests",
+      "gsw_e57_field_tests",
+      "gsw_ptx_tests"
+    ],
+    "first_attempt": true,
+    "verification_filter": "^(native_translation_catalog|native_translation_validator_tests|native_portable_project|text_point_fields|ptx_cyclone_scans|e57_station_fields|workspace_document|generation_history|native_camera_trajectory_contract)$"
+  },
+  "cli": {
+    "crop": {
+      "executable_sha256": "ce6cfc56c5837018e53050c4f9841b836c800544c028cc3de9ecd5184a6d45c7",
+      "exit_codes": [
+        0,
+        2,
+        0
+      ],
+      "kept_rows": 4,
+      "result_sha256": {
+        "crop.json": "aac21114bb9c5889d028540a2f48bb9be06dc788e1660c69abcdcd720884b8aa",
+        "tile_0_0_0.ply": "281379e717d02de85ce5f8a2e047bc55e4462a7633a5efe9c6b89b266d738635",
+        "tile_1_0_0.ply": "ba90cf65991ad5721cc6a607e7e9a133f79611fea67f0d54c070502af27c61e3"
+      },
+      "same_on_retry": true,
+      "source_rows": 6,
+      "source_sha256": "6148d62177b3de875f9687452e6561225197d92e1841992490372b6a73c6a1da",
+      "tile_rows": [
+        2,
+        2
+      ]
+    },
+    "attributes": {
+      "ascii": {
+        "length": 248,
+        "mtime_ms": 1700000000000,
+        "calls": [
+          [
+            0,
+            "rebuilt"
+          ],
+          [
+            3,
+            "cancelled"
+          ],
+          [
+            1,
+            "failed"
+          ],
+          [
+            0,
+            "rebuilt"
+          ]
+        ],
+        "identical_receipts": true,
+        "original_sha256": "34c3c39c27d7e3f23723f60b791084fdfd77acbccc9488ec1cbfc7d429b9d2e6",
+        "replacement_sha256": "154622c2bff6d526d2411ade0b9e8eab6e81d4641417fffec4f5bda8bc76cf5f",
+        "old_cache_sha256": "90a71313e48a5260fad4c2a9304cbab9092869f8ac7190194981dcebd27ecda5",
+        "new_cache_sha256": "e549016eb1d920d2538b2023829bbfc2fa1367cf621e83aee7b382c553f5efe6",
+        "original_vertices": [
+          [
+            1,
+            0,
+            0,
+            255,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        ],
+        "refreshed_vertices": [
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            255,
+            0
+          ]
+        ],
+        "preserved": true
+      },
+      "binary": {
+        "length": 289,
+        "mtime_ms": 1700000000000,
+        "calls": [
+          [
+            0,
+            "rebuilt"
+          ],
+          [
+            3,
+            "cancelled"
+          ],
+          [
+            1,
+            "failed"
+          ],
+          [
+            0,
+            "rebuilt"
+          ]
+        ],
+        "identical_receipts": true,
+        "original_sha256": "7393a018cb5d2395062b859e0abf569d0a106d5503692526fce965d26171e137",
+        "replacement_sha256": "96a039f0fd05930ab28fcc22958c26bbd293da6a2762fa67ea9ea602e2a42708",
+        "old_cache_sha256": "90a71313e48a5260fad4c2a9304cbab9092869f8ac7190194981dcebd27ecda5",
+        "new_cache_sha256": "e549016eb1d920d2538b2023829bbfc2fa1367cf621e83aee7b382c553f5efe6",
+        "original_vertices": [
+          [
+            1,
+            0,
+            0,
+            255,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        ],
+        "refreshed_vertices": [
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            255,
+            0
+          ]
+        ],
+        "preserved": true
+      }
+    },
+    "cancel": {
+      "build_seen": true,
+      "cancelled_exit": 3,
+      "old_files_intact": 2,
+      "retry": "rebuilt",
+      "points": 262147,
+      "payload_sha256": "750b9ea2c744dc48bcf05bfade377c9ee28e93205ec9c47fb5508a3b8865f5b9",
+      "source_sha256": "c62c5405cf12a5ee205e5b990e3efd72801f434998f843dbc51f60e453fdff4a"
+    },
+    "large_refresh_shapes": [
+      "plain",
+      "station",
+      "text"
+    ],
+    "source_fixture_sha256_before_after": 10,
+    "match_previous_excluding_executable_hash": [
+      "crop",
+      "attributes",
+      "cancel",
+      "refresh"
+    ],
+    "earlier_core_probe_sha256": "c35b74adefb5b65f37955cd96f7e4b11baec55a29a510324f50fc55af219114d",
+    "probe_script_git_blobs": {
+      "smoke.py": "e1afd3b45551fdee68bedf30102b21cbe1041824",
+      "rc96-rc94-build-and-cli-2026-12-28.py": "bd07371ff33118fd5e55f74cf19a66309534abbd",
+      "rc92-ply-cache-refresh-2026-12-28-cancel.py": "82dedf3e241a1f20339db21595dc48721b15c24b"
+    }
+  }
+}

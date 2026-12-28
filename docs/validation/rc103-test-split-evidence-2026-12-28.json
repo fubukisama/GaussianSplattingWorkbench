@@ -1,0 +1,162 @@
+{
+  "baseline": "fb49803ccaa398c8973b14f4b6255e36bac439d2",
+  "baseline_tree": "85b6fe8735cfa64cbcd00b0ab40c82f2b5c157b6",
+  "synthetic_only": true,
+  "platform": "Linux CPU",
+  "qt": "6.8.2",
+  "gcc": "14.2.0",
+  "python": "3.12.16",
+  "pillow": "13.0.0",
+  "numpy": "2.3.5",
+  "input": {
+    "adapter": "blender_transforms",
+    "pose_policy": "locked",
+    "source_unit": "unknown",
+    "png_rgb": [
+      16,
+      12
+    ],
+    "train_centers_x": [
+      0,
+      1
+    ],
+    "val_centers_x": [
+      0.25
+    ],
+    "seed": 7,
+    "initial_points": 16
+  },
+  "cases": [
+    {
+      "id": "same_file",
+      "test_x": 1e-8,
+      "test_bytes_equal_train0": true,
+      "test_pixels_equal_train0": true,
+      "independentTest": false,
+      "duplicate_groups": [
+        "train",
+        "test"
+      ],
+      "decision": "reuse_locked",
+      "effective_run_colmap": false
+    },
+    {
+      "id": "near",
+      "test_x": 1e-8,
+      "test_bytes_equal_train0": false,
+      "test_pixels_equal_train0": false,
+      "independentTest": true,
+      "duplicate_groups": [],
+      "decision": "reuse_locked",
+      "effective_run_colmap": false
+    },
+    {
+      "id": "same_pixels",
+      "test_x": 0,
+      "test_bytes_equal_train0": false,
+      "test_pixels_equal_train0": true,
+      "independentTest": true,
+      "duplicate_groups": [],
+      "decision": "reuse_locked",
+      "effective_run_colmap": false
+    },
+    {
+      "id": "train_val",
+      "test_x": 1e-8,
+      "test_bytes_equal_train0": false,
+      "test_pixels_equal_train0": false,
+      "independentTest": false,
+      "duplicate_groups": [
+        "train",
+        "val"
+      ],
+      "decision": "reuse_locked",
+      "effective_run_colmap": false
+    },
+    {
+      "id": "no_test",
+      "test_x": null,
+      "test_bytes_equal_train0": null,
+      "test_pixels_equal_train0": null,
+      "independentTest": false,
+      "duplicate_groups": [],
+      "decision": "reuse_locked",
+      "effective_run_colmap": false
+    }
+  ],
+  "comparison": {
+    "manifest_import_prepared_contract_and_preflight_agree": 5,
+    "replayed_preflight_stdout_bytes_equal": 5,
+    "existing_prepared_contracts_reused": 5,
+    "files_unchanged": 122,
+    "qt_cases_per_language": {
+      "imported_summaries": 5,
+      "locked_preflight_summaries": 5,
+      "presentation_only_controls": 10
+    },
+    "languages": [
+      "zh_CN",
+      "en_US",
+      "ja_JP"
+    ],
+    "localized_results_passed": 60,
+    "blocked_and_decision_unchanged": 60,
+    "new_qm_entries_per_language": 3116,
+    "ui_messages": 2978,
+    "dialog_syntax_only": [
+      "DatasetImportDialog.cpp",
+      "TrainingBatchDialog.cpp"
+    ]
+  },
+  "rgb8_cli": {
+    "same_manifest_before_after_sha256": "0c1b9916816ccb57532b6c60f06a636f49d30cc9f21e57b5fb64847071fe3833",
+    "same_manifest_bytes": 2104,
+    "fresh_temporary_root_replay_sha256": "9ed239c9b7127363bce70b9eb97d454a75ff58b61725eedaaaceb8b3b8c84210",
+    "comparison_scope": "identical absolute inputs within each run",
+    "unverified_exit": 0,
+    "held_out_verified": false,
+    "test_claim_exit": 2,
+    "test_claim_output_created": false
+  },
+  "historical_synthetic_batch": {
+    "plan_sha256": "b477f6d302e1f556bd03fb2248a0c9c15fff9edd31923a153eca07999671143b",
+    "locked_source_fingerprints": 18,
+    "files_unchanged_original_and_moved": 27,
+    "runs": 4,
+    "attempts": 0,
+    "queueState": "ready",
+    "inspection_exit": 0
+  },
+  "tests": {
+    "localization": 18,
+    "camera_import": 5,
+    "masked_report": 2
+  },
+  "test_source_sha256": {
+    "native/i18n/catalog.json": "34dd794780e2538d9511d7d9771694abd52ce034a2d7b2356f71a3bf2dfb5451",
+    "native/src/CameraDatasetInfo.cpp": "155bdc5e5bd14dc2d0118480913b35282d5e49b759154079659239afcfb7305f",
+    "native/src/DatasetImportDialog.cpp": "91e85f2307509148001191de5b0e64752b4619de9f9d4362937dae279b9bc5ee",
+    "native/src/TrainingBatchDialog.cpp": "094d6e06a8d61459ff209fbe4edfaf943f2892787e84dd6fa1165bda38a97aeb",
+    "docs/validation/rc103-test-split-evidence-2026-12-28.py": "08723552a59191a0fc47b1755a9374ed402ac58aefa36f8070036a45682d379e",
+    "docs/validation/rc103-test-split-evidence-2026-12-28.cpp": "6f0cae5d0aa7528ad35655c30981b834383ef33dc975a81078b98926f3936a41"
+  },
+  "unverified": [
+    "training independence",
+    "independent pose estimation",
+    "joint bundle adjustment history",
+    "spatial separation",
+    "full application and GUI",
+    "Windows",
+    "GPU",
+    "actual training or rendering",
+    "real scenes"
+  ],
+  "masked": {
+    "status": "hold",
+    "exit": 3,
+    "held_out_verified": false,
+    "training_admitted": false,
+    "fair_scoring_admitted": false,
+    "relocated_diagnostic_stdout_identical": true
+  }
+}

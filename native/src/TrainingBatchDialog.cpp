@@ -207,7 +207,7 @@ TrainingBatchDialog::TrainingBatchDialog(const QString &python, const QString &b
   scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame);
   auto *body = new QWidget(scroll); auto *layout = new QVBoxLayout(body);
   auto *notice = AppLanguage::text(new QLabel(body), AppLanguage::source(
-      "只预览和保存批量计划不会训练。启动与继续均需单独操作，GPU 任务串行执行。仅接受已导入的锁定相机数据集；测试图不参与训练，初始化与评估划分不由批量计划改变。"));
+      "预览或保存批量计划不会开始训练。启动与继续均需单独操作，GPU 任务串行执行。只接受已导入的锁定相机数据集。计划保留初始化与评估划分，训练只选用训练组的视图记录。分组本身不能证明测试独立。"));
   notice->setWordWrap(true); notice->setTextFormat(Qt::PlainText); layout->addWidget(notice);
   m->inputs = new QWidget(body); auto *inputLayout = new QVBoxLayout(m->inputs); inputLayout->setContentsMargins(0,0,0,0);
   auto *datasetsLabel = AppLanguage::text(new QLabel(m->inputs), AppLanguage::source("数据集引用（稳定 ID、路径与身份）")); inputLayout->addWidget(datasetsLabel);
