@@ -1,0 +1,54 @@
+{
+  "unchanged_prior_cases": [
+    "raw_mask",
+    "manual",
+    "normal",
+    "rgb"
+  ],
+  "rc75_raw_only": {
+    "valid": 3,
+    "range": [
+      -9999,
+      42
+    ],
+    "crop_valid": 2
+  },
+  "rc76_disabled": {
+    "valid": 3,
+    "range": [
+      -9999,
+      42
+    ],
+    "crop_valid": 2
+  },
+  "rc76_enabled": {
+    "valid": 2,
+    "range": [
+      0,
+      42
+    ],
+    "crop_valid": 1
+  },
+  "missing_marker": {
+    "valid": 2,
+    "range": [
+      0,
+      42
+    ],
+    "crop_valid": 1
+  },
+  "all_invalid": {
+    "valid": 0,
+    "range": null,
+    "crop_valid": 0
+  },
+  "legacy_json_sessions": 14,
+  "older_reader_opened_masked": true,
+  "masked_crop_metric_export": {
+    "points": 2,
+    "other_fields_byte_equal": 10,
+    "source_archive_equal": true,
+    "input_unit": "mm",
+    "checked_output_unit": "m"
+  }
+}

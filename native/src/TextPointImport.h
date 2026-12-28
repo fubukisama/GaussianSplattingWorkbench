@@ -14,6 +14,7 @@ struct Options {Delimiter delimiter=Delimiter::Auto; Header header=Header::Auto;
 struct Mapping {
   std::array<int,cc_ascii::Roles> col{-1,-1,-1,-1,-1,-1,-1};
   ColorScale color=ColorScale::Byte;
+  int intensityValidityColumn=-1; // Explicit only, independent of the seven saved roles.
 };
 struct Preview {
   QString source,error;Options options;Delimiter delimiter=Delimiter::Space;
