@@ -498,6 +498,21 @@ bool parseHeader(QFile &file, PlyHeader &header, QString &error) {
         error = QCoreApplication::translate("Workbench", "Unsupported PLY property declaration: %1").arg(line);
         return false;
       }
+      // All native readers resolve XYZ case-insensitively. A second
+      // spelling must not change geometry based on the order of the columns.
+      if (currentElement->name == QStringLiteral("vertex") &&
+          property.name.size() == 1 &&
+          QStringLiteral("xyz").contains(property.name, Qt::CaseInsensitive) &&
+          std::any_of(currentElement->properties.cbegin(), currentElement->properties.cend(),
+                      [&](const PropertyDefinition &existing) {
+                        return existing.name.compare(property.name, Qt::CaseInsensitive) == 0;
+                      })) {
+        error = QCoreApplication::translate("Workbench",
+            "Multiple PLY vertex fields match coordinate %1. "
+            "Check the source and keep one column per axis in a separate copy.")
+                    .arg(property.name.toLower());
+        return false;
+      }
       currentElement->properties.append(property);
       continue;
     }

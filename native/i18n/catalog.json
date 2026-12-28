@@ -7073,6 +7073,11 @@
     "en_US": "The PLY face texcoord property must be a scalar list.",
     "ja_JP": "PLY 面の texcoord プロパティはスカラーリストである必要があります。"
   },
+  "Multiple PLY vertex fields match coordinate %1. Check the source and keep one column per axis in a separate copy.": {
+    "zh_CN": "PLY 顶点中有多列对应坐标轴 %1。请核对原件，在单独的副本中为每个轴只保留一列。",
+    "en_US": "Multiple PLY vertex fields match coordinate %1. Check the source and keep one column per axis in a separate copy.",
+    "ja_JP": "PLY の頂点に座標軸 %1 に対応する列が複数あります。元データを確認し、別のコピーで各軸の列を 1 つずつ残してください。"
+  },
   "The PLY vertex element must contain scalar x, y, and z properties.": {
     "zh_CN": "PLY 顶点元素必须包含 x、y 和 z 标量属性。",
     "en_US": "The PLY vertex element must contain scalar x, y, and z properties.",
