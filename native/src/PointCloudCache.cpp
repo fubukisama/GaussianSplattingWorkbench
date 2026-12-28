@@ -34,8 +34,18 @@ QString normalizedSourcePath(const QString &sourcePath) {
   return QDir::cleanPath(QFileInfo(sourcePath).absoluteFilePath());
 }
 
+// Match WorkspaceDocument's path convention both when naming an index
+// and when checking an existing one (including earlier folded keys).
+#ifdef Q_OS_WIN
+constexpr auto kSourcePathCase = Qt::CaseInsensitive;
+#else
+constexpr auto kSourcePathCase = Qt::CaseSensitive;
+#endif
+
 QByteArray sourceKey(const QString &sourcePath,const QByteArray &deletionDigest={}) {
-  auto identity=normalizedSourcePath(sourcePath).toCaseFolded().toUtf8();
+  auto path = normalizedSourcePath(sourcePath);
+  if constexpr (kSourcePathCase == Qt::CaseInsensitive) path = path.toCaseFolded();
+  auto identity = path.toUtf8();
   if(!deletionDigest.isEmpty()){identity.append(char(0));identity.append(deletionDigest);}
   return QCryptographicHash::hash(identity,QCryptographicHash::Sha256).toHex().left(20);
 }
@@ -309,7 +319,7 @@ PointCloudCacheIndex PointCloudCache::loadForSource(
     result.nodes.append(node);
   }
   if (result.sourcePath.compare(normalizedSourcePath(sourcePath),
-                                Qt::CaseInsensitive) != 0 ||
+                                kSourcePathCase) != 0 ||
       result.sourceSize != source.size() ||
       result.sourceModifiedMilliseconds !=
           source.lastModified().toMSecsSinceEpoch() ||
