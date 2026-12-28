@@ -19,7 +19,8 @@ import numpy as np
 from plyfile import PlyData, PlyElement
 
 from native.backend.camera_scale_export import (
-    _covariance_fields, _normal_fields, _position_fields, _rotate_quaternions, _similarity)
+    _covariance_fields, _normal_fields, _position_fields, _rotate_quaternions, _similarity,
+    _validate_assets, _validate_camera_reference)
 from native.backend.atomic_file import atomic_sibling_directory
 from native.backend.scale_constraints import solve_scale_constraints, validate_scale_solution
 
@@ -579,6 +580,25 @@ def _transformed_ply(source, destination, transform, envelope, texture_comments,
     return _input_declared_crs(envelope, ply.obj_info)
 
 
+def _archive_coordinate_references(source, original, record, digest, cancelled, progress):
+    # Check the exact metadata copied into staging. A coordinate export's
+    # camera filename is relative to that record, even after renaming the PLY.
+    if record.get("quality_reference") is not None:
+        _fail("quality_mip_sidecar_required")
+    if record.get("schema") != "gsw.coordinate_export/1":
+        return
+    if record.get("output_sha256", digest) != digest:
+        _fail("model_scale_sidecar_hash_mismatch")
+    try:
+        camera = _validate_camera_reference(source, record, digest)
+    except FileNotFoundError:
+        _fail("camera_scale_export_camera_reference_missing")
+    if camera is not None:
+        _copy_file(camera, original.parent / camera.name, record["camera_reference"]["sha256"], cancelled, progress)
+    if record.get("export_version", 1) >= 3:
+        _validate_assets(original, record)
+
+
 def create_scaled_model_version(model, request, output_directory, expected_identity=None, cancelled=None, progress=None,
                                 expected_solution_sha256=None):
     """Publish a fresh physical PLY or an explicit unbaked transform manifest."""
@@ -593,6 +613,13 @@ def create_scaled_model_version(model, request, output_directory, expected_ident
     rotated = not np.allclose(solution["source_to_metric"]["R"], np.eye(3), rtol=0., atol=1e-12)
     scales, rotations, directional = _gaussian_layout(envelope["model"], for_export=True)
     representation = "transform_manifest" if rotated and directional else "baked_model"
+    # Model-only versions cannot rebind Full Mip filter provenance to a
+    # renamed original or a newly scaled PLY. Never issue an orphan marker.
+    quality = source.with_suffix(".quality.json")
+    if quality.exists() or quality.is_symlink():
+        _fail("model_scale_unsupported_sidecar", quality.name)
+    if any(value.startswith("GSW_QUALITY_REQUIRES_SIDECAR ") for value in envelope["model"]["header"]["comments"]):
+        _fail("quality_mip_sidecar_required")
     with atomic_sibling_directory(destination) as temporary:
         original = temporary / "source/original.ply"
         _copy_file(source, original, envelope["model"]["sha256"], cancelled, progress)
@@ -615,6 +642,7 @@ def create_scaled_model_version(model, request, output_directory, expected_ident
                        source_sidecar["sha256"], cancelled, progress)
             from native.backend.camera_dataset import _read_json
             prior = _read_json(original.with_suffix(".camera-scale.json"))
+            _archive_coordinate_references(source, original, prior, envelope["model"]["sha256"], cancelled, progress)
         lineage = copy.deepcopy(prior.get("lineage", [])) if prior and prior.get("schema") == "gsw.model_scale_export/1" else []
         if not isinstance(lineage, list) or len(lineage) >= 8:
             _fail("model_scale_lineage_depth_exceeded")
