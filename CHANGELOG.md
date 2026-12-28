@@ -20,6 +20,10 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-28
+
+- **[Recheck control pairs before preparing a new batch](docs/validation/rc63-control-reprepare-2026-12-28.zh-CN.md)** Scale-only checks now retain distinct residuals even when two pairs have the same colon-joined label. A prior false pass can fail replay. Keep the original project and matching software. Prepare a separate version and batch from reviewed observations. The optional read-only check compares the new plan with its preview and scale reports. No checkpoint migration or training. Linux CPU candidate only, unreleased and uninstalled.
+
 ## 2026-12-27
 
 - **[Fixed-camera lens declarations](docs/validation/rc61-camera-lens-2026-12-27.zh-CN.md)** Metric camera JSON import stops when a view explicitly declares uncorrected distortion, nonzero coefficients or an unsupported projection. Use matching undistorted photos and pinhole calibration. Existing datasets are unchanged. Verified on Linux CPU only.

@@ -303,8 +303,10 @@ def _fit_report(rows, scale, tolerance, original_rows=None):
     total_weight = math.fsum(row["effective_weight"] / maximum_weight for row in rows)
     source_rows = original_rows if original_rows is not None else rows
     pairs = [item for item in residuals if item["kind"] == "control_pair"]
-    per_constraint = []
-    for row in source_rows:
+    # Without a control-to-observation projection, residuals already follow
+    # the input order. Distinct control pairs can share a colon-joined label.
+    per_constraint = residuals if original_rows is None else []
+    for row in original_rows or ():
         if row["kind"] != "control":
             per_constraint.append(next(item for item in residuals if item["id"] == row["id"]))
             continue
