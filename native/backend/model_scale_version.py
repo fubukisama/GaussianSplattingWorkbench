@@ -18,7 +18,8 @@ import stat
 import numpy as np
 from plyfile import PlyData, PlyElement
 
-from native.backend.camera_scale_export import _covariance_fields, _normal_fields, _rotate_quaternions, _similarity
+from native.backend.camera_scale_export import (
+    _covariance_fields, _normal_fields, _position_fields, _rotate_quaternions, _similarity)
 from native.backend.atomic_file import atomic_sibling_directory
 from native.backend.scale_constraints import solve_scale_constraints, validate_scale_solution
 
@@ -184,7 +185,8 @@ def _header(path, cancelled=None):
     if format_name is None or vertices is None or vertices["count"] <= 0:
         _fail("model_scale_empty_model")
     scalar_names = {item["name"] for item in vertices["properties"] if item["kind"] == "scalar"}
-    if not {"x", "y", "z"}.issubset(scalar_names):
+    positions = _position_fields(item["name"] for item in vertices["properties"])
+    if positions is None or not scalar_names.issuperset(positions):
         _fail("model_scale_missing_xyz")
     scales = sorted(name for name in scalar_names if name.startswith("scale_") and name[6:].isdigit())
     gaussian = "opacity" in scalar_names and bool(scales)
@@ -509,7 +511,10 @@ def _transformed_ply(source, destination, transform, envelope, texture_comments,
                 _fail("model_scale_invalid_gaussian_scales")
             if rotated and not all(name in names for name in rotations):
                 _fail("model_scale_missing_gaussian_rotation")
-        promoted = set(("x", "y", "z") if is_vertex else ())
+        positions = _position_fields(names) if is_vertex else ()
+        if positions is None or any(data.dtype[name].kind not in "fiu" for name in positions):
+            _fail("model_scale_missing_xyz")
+        promoted = set(positions)
         if is_vertex and gaussian and rotated:
             # A valid integral identity quaternion needs fractional components
             # after rotation. Integer storage would truncate them to zero.
@@ -524,11 +529,11 @@ def _transformed_ply(source, destination, transform, envelope, texture_comments,
             _cancel(cancelled)
             block = changed[start:start + 65536]
             if is_vertex:
-                xyz = np.stack([block[name] for name in ("x", "y", "z")], axis=1)
+                xyz = np.stack([block[name] for name in positions], axis=1)
                 xyz = scale * (xyz @ rotation.T) + translation
                 if not np.isfinite(xyz).all():
                     _fail("model_scale_nonfinite_geometry")
-                for index, name in enumerate(("x", "y", "z")):
+                for index, name in enumerate(positions):
                     block[name] = xyz[:, index]
                 for name in scales:
                     if not np.isfinite(block[name]).all():

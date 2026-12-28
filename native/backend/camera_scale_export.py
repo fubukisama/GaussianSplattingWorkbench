@@ -847,6 +847,17 @@ def _describe_like(data, element, comments=None):
         val_types={prop.name: prop.val_dtype for prop in lists}, comments=element.comments if comments is None else comments)
 
 
+def _position_fields(names):
+    """Resolve unique PLY vertex axes in XYZ order without renaming fields."""
+    # The native reader matches case-insensitively. If both X and x exist,
+    # choosing either one could leave a reader displaying untransformed data.
+    fields = [name for name in names if name.lower() in ("x", "y", "z")]
+    by_axis = {name.lower(): name for name in fields}
+    if len(fields) != 3 or len(by_axis) != 3:
+        return None
+    return tuple(by_axis[axis] for axis in "xyz")
+
+
 def _normal_fields(element, rotated):
     """Original axis names in XYZ order, () if absent, None if unsafe."""
     axes = ("nx", "ny", "nz")
@@ -1014,10 +1025,14 @@ def _export_recorded_ply(input_ply, output_ply, mode, sidecar, cancelled, delete
     if deleted_vertex_count is not None and (type(deleted_vertex_count) is not int or deleted_vertex_count != len(original)):
         _fail("camera_scale_export_edit_state_mismatch")
     names = original.dtype.names
-    if not all(name in names and original.dtype.fields[name][0].kind in "fiu" for name in ("x", "y", "z")):
+    positions = _position_fields(names)
+    if positions is None or any(original.dtype[name].kind not in "fiu" for name in positions):
         _fail("camera_scale_export_invalid_vertex_positions")
     if representation == "auto":
-        gaussian_markers = any(re.fullmatch(r"(?:scale|rot|f_dc|f_rest)_\d+", name) for name in names)
+        # Newly accepted axis spellings must not turn noncanonical Gaussian
+        # records into ordinary point clouds. Keep existing XYZ layouts intact.
+        markers = names if positions == ("x", "y", "z") else (name.lower() for name in names)
+        gaussian_markers = any(re.fullmatch(r"(?:scale|rot|f_dc|f_rest)_\d+", name) for name in markers)
         if gaussian_markers and has_faces:
             _fail("camera_scale_export_mesh_not_supported")
         representation = "gaussian" if gaussian_markers else "mesh" if has_faces else "point_cloud"
@@ -1046,7 +1061,7 @@ def _export_recorded_ply(input_ply, output_ply, mode, sidecar, cancelled, delete
         _fail("camera_scale_export_requires_float_covariance")
     if any(original.dtype.fields[name][0].kind != "f" for name in sh_fields):
         _fail("camera_scale_export_requires_float_SH")
-    dtype = [(name, "f8" if name in ("x", "y", "z") else original.dtype.fields[name][0]) for name in names]
+    dtype = [(name, "f8" if name in positions else original.dtype.fields[name][0]) for name in names]
     retained = np.ones(len(original), dtype=bool)
     if deleted_indices is not None:
         indices = np.asarray(list(deleted_indices))
@@ -1068,7 +1083,7 @@ def _export_recorded_ply(input_ply, output_ply, mode, sidecar, cancelled, delete
         if progress:
             progress(int(start * 85 / count))
         block = vertices[start:start + 65536]
-        xyz = np.stack([block[name] for name in ("x", "y", "z")], axis=1)
+        xyz = np.stack([block[name] for name in positions], axis=1)
         if not np.isfinite(xyz).all() or any(not np.isfinite(block[name]).all() for name in scale_fields):
             _fail("camera_scale_export_nonfinite_gaussian")
         if gaussian:
@@ -1079,7 +1094,7 @@ def _export_recorded_ply(input_ply, output_ply, mode, sidecar, cancelled, delete
             xyz = s * (xyz @ rotation.T) + translation
         if not np.isfinite(xyz).all():
             _fail("camera_scale_export_nonfinite_output")
-        for index, name in enumerate(("x", "y", "z")):
+        for index, name in enumerate(positions):
             block[name] = xyz[:, index]
         if s != 1.:
             for name in scale_fields:

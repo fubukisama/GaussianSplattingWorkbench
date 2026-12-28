@@ -593,6 +593,46 @@ class ModelScaleVersionTests(unittest.TestCase):
         self.assertEqual(error["code"], "model_scale_input_identity_mismatch")
         self.assertFalse((self.root / "stale-texture").exists())
 
+    def test_mixed_position_names_stay_bound_to_the_inspected_header_and_scaled_version(self):
+        data = np.zeros(2, dtype=[("Z", "i4"), ("label", "u2"), ("X", "f8"), ("y", "f4")])
+        data["X"] = [-4500000.125, -4500000.125 + 1. / 1024]
+        data["y"], data["Z"], data["label"] = 650000.25, -329, [513, 514]
+        PlyData([PlyElement.describe(data, "vertex")], byte_order=">").write(self.model)
+        before = self.model.read_bytes()
+        code, inspected, log = self.cli("inspect")
+        self.assertEqual(code, 0, log)
+        envelope = json.loads(Path(inspected["reportPath"]).read_bytes())
+        header = envelope["model"]["header"]["elements"][0]["properties"]
+        self.assertEqual(tuple(p["name"] for p in header), data.dtype.names)
+        destination = self.root / "scaled"
+        code, result, log = self.cli("create-version", identity=inspected["inputDataIdentity"], destination=destination)
+        self.assertEqual(code, 0, log)
+        path = Path(result["modelPath"])
+        output = PlyData.read(path, mmap=False)["vertex"].data
+        self.assertEqual(output.dtype.names, data.dtype.names)
+        for name in ("X", "y", "Z"):
+            self.assertEqual(output.dtype[name], np.dtype("f8"))
+            np.testing.assert_array_equal(output[name], data[name].astype(np.float64) * 3.)
+        np.testing.assert_array_equal(output["label"], data["label"])
+        code, reopened, log = self.cli("inspect", path)
+        self.assertEqual(code, 0, log)
+        self.assertEqual(reopened["summary"]["modelSha256"], hashlib.sha256(path.read_bytes()).hexdigest())
+        self.assertEqual(self.model.read_bytes(), before)
+        self.assertEqual((destination / "source/original.ply").read_bytes(), before)
+
+    def test_duplicate_coordinate_axis_does_not_issue_an_inspection_identity(self):
+        for kind in ("f8", "O"):
+            with self.subTest(kind=kind):
+                data = np.zeros(1, dtype=[("x", "f8"), ("y", "f8"), ("z", "f8"), ("X", kind)])
+                data["X"][0] = np.array([1]) if kind == "O" else 1.
+                PlyData([PlyElement.describe(data, "vertex")]).write(self.model)
+                before = {p: p.read_bytes() for p in self.root.iterdir()}
+                code, result, log = self.cli("inspect")
+                self.assertEqual(code, 2, log)
+                self.assertEqual(result["code"], "model_scale_missing_xyz")
+                self.assertNotIn("inputDataIdentity", result)
+                self.assertEqual({p: p.read_bytes() for p in self.root.iterdir()}, before)
+
     def test_large_origin_keeps_submillimetre_detail_in_double_output(self):
         vertices = PlyData.read(self.model)["vertex"].data.copy()
         vertices["x"] = [1_000_000.001, 1_000_000.002, 1_000_000.003]

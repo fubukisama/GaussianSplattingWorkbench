@@ -94,6 +94,87 @@ class RecordedPlyExportTests(unittest.TestCase):
             camera_scale_export.inspect_coordinate_metadata(second)
         self.assertEqual(rejected.exception.code, "camera_scale_export_applied_chain_mismatch")
 
+    def test_mixed_position_axes_keep_order_and_detail_through_mm_crop_and_reopen(self):
+        source, _, contract = self.point_fixture()
+        # Two X positions 1/1024 apart. Neither field order nor precision is uniform.
+        vertices = np.zeros(4, dtype=[("Red", "u1"), ("Z", "i4"), ("X", "f8"), ("Green", "u1"),
+                                      ("y", "f4"), ("Blue", "u1"), ("tag", "u4")])
+        vertices["X"] = -4500000.125 + np.array([0, 1, 1, 0]) / 1024
+        vertices["y"], vertices["Z"] = [650000.25, 650000.25, 650000.5, 650000.5], -329
+        for k, first in (("Red", 10), ("Green", 20), ("Blue", 30), ("tag", 4000000000)):
+            vertices[k] = np.arange(first, first + 4)
+        faces = np.zeros(2, dtype=[("vertex_indices", "O"), ("material_index", "u2"), ("texcoord", "O")])
+        faces["vertex_indices"] = [np.array([0, 1, 2]), np.array([0, 2, 3])]
+        faces["material_index"] = [513, 514]
+        faces["texcoord"] = [np.array([0, 0, 1, 0, 1, 1]), np.array([0, 0, 1, 1, 0, 1])]
+        PlyData([PlyElement.describe(vertices, "vertex"), PlyElement.describe(faces, "face",
+            len_types={"vertex_indices": "u2"}, val_types={"vertex_indices": "u4", "texcoord": "f4"})],
+            text=True).write(source)
+        metadata = source.with_suffix(".camera-scale.json")
+        contract["ply_sha256"] = self.hash(source)
+        metadata.write_text(json.dumps(contract), encoding="utf-8")
+        before = self.hash(source), self.hash(metadata)
+        deleted = self.root / "deleted.json"
+        deleted.write_text("[3]", encoding="utf-8")
+        output, again = self.root / "mm.ply", self.root / "copy.ply"
+        run = subprocess.run([sys.executable, "-B", "-m", "native.backend.camera_scale_export",
+            "--input", str(source), "--output", str(output), "--representation", "mesh", "--coordinates", "metric",
+            "--unit", "mm", "--deleted-indices", str(deleted), "--deleted-vertex-count", "4"],
+            capture_output=True, text=True, encoding="utf-8", timeout=30)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        camera_scale_export.export_recorded_ply(output, again, mode="preserve", representation="auto")
+        for path in (output, again):
+            self.assertEqual(camera_scale_export.inspect_coordinate_metadata(path)["current_unit"], "mm")
+            ply = PlyData.read(path, mmap=False)
+            data = ply["vertex"].data
+            self.assertEqual(data.dtype.names, vertices.dtype.names)
+            self.assertTrue(all(data.dtype[k] == np.dtype("f8") for k in ("X", "y", "Z")))
+            np.testing.assert_array_equal(data["X"], [325003125., 325003125., 325003250.])
+            np.testing.assert_array_equal(data["y"], [2250005062.5, 2250005062.01171875, 2250005062.01171875])
+            np.testing.assert_array_equal(data["Z"], [-166000.] * 3)
+            for k in ("Red", "Green", "Blue", "tag"):
+                self.assertEqual(data.dtype[k], vertices.dtype[k])
+                np.testing.assert_array_equal(data[k], vertices[k][:3])
+            self.assertEqual(ply["face"].count, 1)
+            for k in faces.dtype.names:
+                np.testing.assert_array_equal(ply["face"][k][0], faces[k][0])
+        self.assertEqual((self.hash(source), self.hash(metadata)), before)
+
+    def test_conflicting_position_names_reject_before_writing_and_allow_retry(self):
+        source, _, contract = self.point_fixture()
+        for kind in ("f8", "O"):
+            with self.subTest(kind=kind):
+                target = self.root / ("retry-" + kind + ".ply")
+                data = np.zeros(1, dtype=[("X", kind), ("x", "f4"), ("y", "f4"), ("z", "f4")])
+                data["X"][0] = np.array([17]) if kind == "O" else 17.
+                bad = self.root / ("conflict-" + kind + ".ply")
+                PlyData([PlyElement.describe(data, "vertex")]).write(bad)
+                bad.with_suffix(".camera-scale.json").write_text(
+                    json.dumps(dict(contract, ply_sha256=self.hash(bad))), encoding="utf-8")
+                before = {p: self.hash(p) for p in self.root.iterdir()}
+                with self.assertRaises(camera_scale_export.CameraScaleExportError) as caught:
+                    camera_scale_export.export_recorded_ply(bad, target, mode="metric", representation="point_cloud")
+                self.assertEqual(caught.exception.code, "camera_scale_export_invalid_vertex_positions")
+                self.assertEqual({p: self.hash(p) for p in self.root.iterdir()}, before)
+                result = camera_scale_export.export_recorded_ply(source, target, mode="metric", representation="point_cloud")
+                self.assertEqual(result["output_sha256"], self.hash(target))
+
+    def test_uppercase_positions_do_not_silently_flatten_gaussian_markers(self):
+        source, _, contract = self.point_fixture()
+        data = np.ones(1, dtype=[(k, "f4") for k in ("X", "Y", "Z", "Scale_0", "Rot_0", "Opacity")])
+        PlyData([PlyElement.describe(data, "vertex")]).write(source)
+        contract["ply_sha256"] = self.hash(source)
+        source.with_suffix(".camera-scale.json").write_text(json.dumps(contract), encoding="utf-8")
+        target = self.root / "points.ply"
+        with self.assertRaises(camera_scale_export.CameraScaleExportError) as caught:
+            camera_scale_export.export_recorded_ply(source, target, mode="metric", representation="auto")
+        self.assertEqual(caught.exception.code, "camera_scale_export_requires_supported_gaussian_ply")
+        self.assertFalse(target.exists())
+        camera_scale_export.export_recorded_ply(source, target, mode="metric", representation="point_cloud")
+        points = PlyData.read(target, mmap=False)["vertex"]
+        for k in ("Scale_0", "Rot_0", "Opacity"):
+            np.testing.assert_array_equal(points[k], data[k])
+
     def test_plain_points_restore_metric_positions_normals_attributes_and_bound_cameras(self):
         source, original, contract = self.point_fixture()
         metadata = source.with_suffix(".camera-scale.json")

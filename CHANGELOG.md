@@ -22,6 +22,7 @@ separate claims.
 
 ## 2026-12-28
 
+- **[PLY coordinate fields](docs/validation/rc64-ply-position-fields-2026-12-28.zh-CN.md)** Recorded-coordinate export and model scaling now accept uniquely named XYZ columns such as `X/y/Z` on point clouds and meshes, preserving their spelling and order. Conflicting axes such as `X` alongside `x` stop export before writing a new model. Check older results against the original. Synthetic Linux CPU checks only. No release or installation.
 - **[Rotated PLY normals](docs/validation/rc63-ply-normal-rotation-2026-12-28.zh-CN.md)** Recorded-coordinate export and model alignment now rotate complete vertex and face normals with names such as `NX/NY/NZ` or `nx/NY/Nz`. They keep the original spelling and stop if the rotation would require guessing between duplicate axes. Re-export affected files from the retained originals. Synthetic Linux CPU checks only. No release or installation.
 
 ## 2026-12-27
