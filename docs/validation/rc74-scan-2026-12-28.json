@@ -1,0 +1,23 @@
+{
+  "csv_sha256": "997b71c7a1ea93720a59e46ea07a23f2e297a4fa2e1b5aac914989934425045c",
+  "ptx_sha256": "2b46e0b51fa25439afe959b681140edc7ad08864328eda8468ee9195f04dd99a",
+  "legacy_manifests_reopened": 2,
+  "equal_working_plys": 2,
+  "exports": [
+    {
+      "points": 3,
+      "other_fields_byte_equal": 10,
+      "source_archive_equal": true,
+      "input_unit": "mm",
+      "checked_output_unit": "m"
+    },
+    {
+      "points": 2,
+      "other_fields_byte_equal": 14,
+      "source_archive_equal": true,
+      "input_unit": "m",
+      "checked_output_unit": "m"
+    }
+  ],
+  "inputs_unchanged": true
+}

@@ -36,6 +36,13 @@ bool comment(const QString &s){return s.startsWith(u'#')||s.startsWith(u"//");}
 bool missing(const QString &s){return s.isEmpty()||s==u"-"||s.compare(u"nan",Qt::CaseInsensitive)==0||
     s.compare(u"na",Qt::CaseInsensitive)==0||s.compare(u"n/a",Qt::CaseInsensitive)==0||s.compare(u"null",Qt::CaseInsensitive)==0;}
 int numericCells(const QStringList &v){double d;return int(std::count_if(v.begin(),v.end(),[&](const auto &s){return number(s,d);}));}
+// An unlabelled first row of missing or nonfinite readings is still data.
+// Unrecognised labels convert to a finite zero here and remain header candidates.
+bool onlyMissingOrNonfinite(const QStringList &cells){
+  return std::all_of(cells.cbegin(),cells.cend(),[](const QString &s){
+    return missing(s)||!std::isfinite(s.toDouble());
+  });
+}
 Mapping named(const QStringList &v){
   Mapping m;std::array<int,Roles> seen{};bool normalized=false;
   for(int i=0;i<v.size();++i){const Role r=headerRole(v[i]);if(r==Ignore)continue;
@@ -120,7 +127,8 @@ Preview inspect(const QString &path,Options options){
       QStringList h;if(fields(*i,p.delimiter,h)&&h.size()==p.width&&allAxes(named(h))){p.names=h;break;}
     }
     const bool header=options.header==Header::First||(options.header==Header::Auto&&p.names.isEmpty()&&
-      (namesAxes||(p.rows.size()>1&&numericCells(p.rows.front())==0&&numericCells(p.rows[1])>=3)));
+      (namesAxes||(p.rows.size()>1&&numericCells(p.rows.front())==0&&numericCells(p.rows[1])>=3&&
+                   !onlyMissingOrNonfinite(p.rows.front()))));
     if(header){p.names=p.rows.takeFirst();p.headerLine=p.lineNumbers.takeFirst();}
     if(p.rows.isEmpty()||p.width<3)throw Failure{QCoreApplication::translate("Workbench","至少需要三个坐标列和一行点数据，请检查分隔符与表头。")};
     for(qsizetype i=0;i<p.rows.size();++i)if(p.rows[i].size()!=p.width)throw Failure{widthError(p.lineNumbers[i],int(p.rows[i].size()),p.width)};

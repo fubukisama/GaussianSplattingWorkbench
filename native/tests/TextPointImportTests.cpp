@@ -54,6 +54,37 @@ int main(int argc,char **argv){
   if(!ok(!invalid.stage&&invalid.error.contains("1102")&&dirs()==before,"late malformed coordinate reports original line, no partial work"))return 2;
   if(!put(p,"X,Y,Z\n1,inf,3\n"))return 2;v=inspect(p);
   if(!ok(!mappingError(v,v.suggested).isEmpty(),"nonfinite required coordinate not converted to zero"))return 2;
+  for(const auto &data:QList<QByteArray>{
+      "NaN NaN NaN\n0 0 0\n1 2 3\n",
+      ",,,\n0,0,0,0\n1,2,3,1\n",
+      "NaN,NaN,NaN,NaN,NaN,NaN,NaN\n0,0,0,0,0,0,0\n1,2,3,255,2,0,1\n",
+      "NaN\tNA\t-\tN/A\n0\t0\t0\t0\n1\t2\t3\t1\n",
+      "inf -inf +inf\n0 0 0\n1 2 3\n"}){
+    const auto source=data.contains(',')?p:xyz;
+    if(!put(source,data))return 2;
+    const auto preview=inspect(source);
+    const auto rejected=convert(preview,preview.suggested,root.path());
+    QFile original(source);
+    if(!ok(preview.error.isEmpty()&&preview.headerLine==0&&preview.rows.size()==3&&preview.lineNumbers.front()==1&&
+           !mappingError(preview,preview.suggested).isEmpty()&&rejected.error.contains("1")&&!rejected.cancelled&&
+           !rejected.stage&&rejected.path.isEmpty()&&dirs()==before&&original.open(QIODevice::ReadOnly)&&original.readAll()==data,
+           "invalid first record stays visible and prevents partial import"))return 2;
+    Options forced;forced.header=Header::First;
+    const auto explicitHeader=inspect(source,forced);
+    const auto retry=root.filePath(data.contains(',')?"retry.csv":"retry.xyz");
+    if(!put(retry,data.mid(data.indexOf('\n')+1)))return 2;
+    const auto valid=inspect(retry);
+    auto result=convert(valid,valid.suggested,root.path());
+    const auto payload=body(result.path);
+    if(!ok(explicitHeader.headerLine==1&&explicitHeader.rows.size()==2&&mappingError(explicitHeader,explicitHeader.suggested).isEmpty()&&
+           valid.headerLine==0&&result.stage&&result.metadata["pointCount"].toInteger()==2&&payload.size()>=24&&
+           value(payload,0)==0&&value(payload,8)==0&&value(payload,16)==0,
+           "explicit header remains selectable and corrected copy retains the origin"))return 2;
+  }
+  if(!put(p,"first,second,third\n0,0,0\n1,2,3\n"))return 2;
+  const auto custom=inspect(p);
+  if(!ok(custom.headerLine==1&&convert(custom,custom.suggested,root.path()).metadata["pointCount"].toInteger()==2,
+         "custom text labels still detected"))return 2;
   const auto working=[&](const QByteArray &heading,int remap=-1){
     if(!put(p,heading+"\n3000,1000,2000,42\n"))return QByteArray{};
     const auto preview=inspect(p);auto mapping=preview.suggested;
