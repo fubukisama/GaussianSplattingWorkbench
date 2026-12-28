@@ -19,6 +19,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-28
 
+- **[Python 隔离导入预检](docs/validation/rc112-isolated-python-preflight-2026-12-28.zh-CN.md)** 可用可信的验收解释器单独检查 NumPy、Pillow 和 plyfile，排除外层 Python 搜索路径和用户包目录，另列扩展验收依赖。仅在 Linux CPU 环境验证。未修改桌面运行环境，未安装或发布。
 - **[Windows 交接预检](docs/validation/rc108-windows-handoff-2026-12-28.zh-CN.md)** 可选只读命令逐台核对源码和依赖文件，缺证或本地有更改时暂停交接。不会启动构建、部署或训练。仅验证 Linux 合成仓库，未完成 Windows 实机验收、安装或发布。
 - **[固定相机测试视图](docs/validation/rc103-test-split-evidence-2026-12-28.zh-CN.md)** 工程与训练摘要分别说明视图分组和跨组文件摘要检查。不同文件仍可能包含相同像素。测试位姿是否独立求解、视点是否分离仍待核实。沿用原报告和训练计划。
 - **[小有效区逐指标诊断](docs/validation/rc100-masked-metric-availability-2026-12-28.zh-CN.md)** 可选只读命令可在小有效区计算 MSE 和 PSNR，没有完整 11×11 窗口时把 SSIM 标为未知。请分别查看计划数和共同可测数。原计划、报告及训练不变。仅验证 Linux CPU 合成数据，未发布或安装。
