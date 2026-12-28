@@ -47,8 +47,8 @@ Mapping named(const QStringList &v,bool *hasIntensityMetadata=nullptr){
   Mapping m;std::array<int,Roles> seen{};bool normalized=false,validity=false;
   for(int i=0;i<v.size();++i){const Role r=headerRole(v[i]);if(r==Ignore)continue;
     if(r==Intensity){
-      // Codes are display values. A separate validity mask cannot be applied
-      // by this text mapper, so leave that selection for explicit review.
+      // Display codes are not measurements. Never infer the meaning or
+      // polarity of a separate validity column from its name.
       const auto head=v[i].section(u'[',0,0).section(u'(',0,0).trimmed().toUpper();
       const bool flag=head==u"INTENSITY_VALID"||head==u"E57_INTENSITY_VALID";
       if(flag||head==u"GSW_POINT_INTENSITY_CODE"||head==u"GSW_E57_INTENSITY_CODE"){
@@ -102,10 +102,21 @@ Parsed parse(const QStringList &v,const Mapping &m,qint64 line){
         throw Failure{QCoreApplication::translate("Workbench","第 %1 行、第 %2 列的颜色不符合所选数值范围。").arg(line).arg(c+1)};
     }
   }
-  if(m.col[Intensity]>=0){int c=m.col[Intensity];if(!missing(v[c])){
-    if(!number(v[c],p.intensity))throw Failure{QCoreApplication::translate("Workbench","第 %1 行、第 %2 列不是有效的强度值或缺测标记。").arg(line).arg(c+1)};
-    p.iValid=true;
-  }}
+  if(m.col[Intensity]>=0){
+    const int c=m.col[Intensity],flag=m.intensityValidityColumn;
+    const bool present=!missing(v[c]);
+    p.iValid=present;
+    if(flag>=0){
+      if(v[flag]!=u"0"&&v[flag]!=u"1")
+        throw Failure{QCoreApplication::translate("Workbench","第 %1 行、第 %2 列的强度标志必须是 1（有效）或 0（无效）。").arg(line).arg(flag+1)};
+      p.iValid=v[flag]==u"1";
+      if(p.iValid&&!present)
+        throw Failure{QCoreApplication::translate("Workbench","第 %1 行的标志为 1，但第 %2 列的强度缺测。").arg(line).arg(c+1)};
+    }
+    // Retain finite placeholders in the raw channel even when explicitly invalid.
+    if(present&&!number(v[c],p.intensity))
+      throw Failure{QCoreApplication::translate("Workbench","第 %1 行、第 %2 列不是有效的强度值或缺测标记。").arg(line).arg(c+1)};
+  }
   return p;
 }
 QString sepName(Delimiter d){switch(d){case Delimiter::Tab:return "tab";case Delimiter::Comma:return "comma";case Delimiter::Semicolon:return "semicolon";default:return "space";}}
@@ -165,9 +176,16 @@ QString mappingError(const Preview &p,const Mapping &m){
   if(!allAxes(m))return QCoreApplication::translate("Workbench","请分别为 X、Y、Z 选择一列。");
   const int rgb=int(m.col[Red]>=0)+int(m.col[Green]>=0)+int(m.col[Blue]>=0);
   if(rgb!=0&&rgb!=3)return QCoreApplication::translate("Workbench","请选齐 R、G、B 三列，或全部不导入。");
+  if(m.intensityValidityColumn!=-1&&m.col[Intensity]<0)
+    return QCoreApplication::translate("Workbench","请选择原始强度列，或取消选择强度标志列。");
   std::array<bool,maxColumns> used{};
-  for(int c:m.col){if(c==-1)continue;if(c<0||c>=p.width||c>=maxColumns||used[c])
-      return QCoreApplication::translate("Workbench","同一列不能重复分配；请选择不同的有效列。");used[c]=true;}
+  for(int k=0;k<=Roles;++k){
+    const int c=k==Roles?m.intensityValidityColumn:m.col[k];
+    if(c==-1)continue;
+    if(c<0||c>=p.width||c>=maxColumns||used[c])
+      return QCoreApplication::translate("Workbench","同一列不能重复分配；请选择不同的有效列。");
+    used[c]=true;
+  }
   try {for(qsizetype i=0;i<p.rows.size();++i)parse(p.rows[i],m,p.lineNumbers[i]);}
   catch(const Failure &e){return e.message;}
   return {};
@@ -222,6 +240,10 @@ Result convert(const Preview &p,const Mapping &m,const QString &root,const std::
       {"hasRgb",rgb},{"hasIntensity",hasI},{"validIntensityCount",valid},{"validColorCount",validColors},
       {"delimiter",sepName(p.delimiter)},{"columnsZeroBased",columns},{"headerLine",p.headerLine},
       {"skippedLines",p.options.skip},{"rgbMaximum",cmax},{"sourceSha256",QString::fromLatin1(first.second.toHex())}};
+    if(m.intensityValidityColumn>=0){
+      meta.insert("intensityValidityColumnZeroBased",m.intensityValidityColumn);
+      meta.insert("intensityValidValue",1);
+    }
     if(valid)meta.insert("intensityRange",QJsonArray{lo,hi});
     result.metadata=meta;result.path=path;result.stage=std::move(stage);
   }catch(const Cancel &){result.cancelled=true;}catch(const Failure &e){result.error=e.message;}

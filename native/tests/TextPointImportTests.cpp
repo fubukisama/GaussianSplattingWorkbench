@@ -2,6 +2,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QJsonArray>
 #include <QTemporaryDir>
 #include <QtEndian>
 #include <bit>
@@ -109,6 +110,60 @@ int main(int argc,char **argv){
     auto chosen=convert(a,explicitMap,root.path());
     if(!ok(a.suggested.col[6]==-1&&chosen.stage&&body(chosen.path)==bytes,
            "ambiguous intensity needs explicit selection and preserves selected zero and missing readings"))return 2;
+  }
+  {
+    const QByteArray heading="X,Y,Z,intensity,intensity_valid\n";
+    const QByteArray values=heading+"0,0,0,0,1\n1,2,3,-9999,0\n2,3,4,42,1\n3,4,5,NA,0\n";
+    if(!put(p,values))return 2;
+    const auto a=inspect(p);auto selected=a.suggested;
+    if(!ok(selected.intensityValidityColumn==-1&&selected.col[6]==-1,"no automatic intensity flag"))return 2;
+    selected.col[6]=3;
+    const auto plain=convert(a,selected,root.path());
+    if(!ok(plain.stage&&plain.metadata["validIntensityCount"].toInteger()==3&&
+           plain.metadata["intensityRange"].toArray()==QJsonArray{-9999,42}&&
+           !plain.metadata.contains("intensityValidityColumnZeroBased")&&!plain.metadata.contains("intensityValidValue"),
+           "no flag selection keeps raw-only behavior"))return 2;
+    selected.intensityValidityColumn=4;
+    const auto masked=convert(a,selected,root.path());
+    const auto data=body(masked.path);
+    constexpr int step=34;
+    if(!ok(masked.stage&&masked.metadata["pointCount"].toInteger()==4&&
+           masked.metadata["validIntensityCount"].toInteger()==2&&masked.metadata["intensityRange"].toArray()==QJsonArray{0,42}&&
+           masked.metadata["columnsZeroBased"]==plain.metadata["columnsZeroBased"]&&
+           masked.metadata["intensityValidityColumnZeroBased"].toInt()==4&&masked.metadata["intensityValidValue"].toInt()==1&&
+           data.size()==step*4&&value(data,24)==0&&data[32]==1&&data[33]==1&&
+           value(data,step+24)==-9999&&data[step+32]==0&&data[step+33]==0&&
+           value(data,2*step+24)==42&&data[2*step+32]==1&&quint8(data[2*step+33])==255&&
+           std::isnan(value(data,3*step+24))&&data[3*step+32]==0&&data[3*step+33]==0,
+           "explicit flags preserve raw values and exclude invalid readings from range and display"))return 2;
+    const auto active=dirs();
+    for(int index:{-2,0,3,5,256}){
+      auto wrong=selected;wrong.intensityValidityColumn=index;
+      if(!ok(!mappingError(a,wrong).isEmpty(),"reused or out-of-bounds validity column refused"))return 2;
+    }
+    auto noReading=selected;noReading.col[6]=-1;
+    if(!ok(!mappingError(a,noReading).isEmpty(),"validity requires a raw intensity column"))return 2;
+    const auto cancelled=convert(a,selected,root.path(),[](int pc){return pc<100;});
+    if(!ok(cancelled.cancelled&&!cancelled.stage&&cancelled.path.isEmpty()&&dirs()==active,"cancel masked import before commit"))return 2;
+    for(const auto &row:QList<QByteArray>{"0,2","0,-1","0,1.0","0,01","0,NA","0,","0,true","NA,1",",1","bad,0","inf,0"}){
+      const auto input=heading+"1,2,3,"+row+"\n";
+      if(!put(p,input))return 2;
+      const auto malformed=inspect(p);
+      const auto refused=convert(malformed,selected,root.path());
+      QFile source(p);
+      if(!ok(!mappingError(malformed,selected).isEmpty()&&refused.error.contains("2")&&!refused.stage&&
+             refused.path.isEmpty()&&dirs()==active&&source.open(QIODevice::ReadOnly)&&source.readAll()==input,
+             "unknown flag, contradictory valid reading or invalid numeric field rejected"))return 2;
+    }
+    if(!put(p,heading+QByteArray("0,0,0,0,1\n").repeated(23)+"1,2,3,0,?\n"))return 2;
+    const auto late=inspect(p);
+    const auto rejected=convert(late,selected,root.path());
+    if(!ok(mappingError(late,selected).isEmpty()&&rejected.error.contains("25")&&!rejected.stage&&
+           rejected.path.isEmpty()&&dirs()==active,"validate flags after preview with original line numbers"))return 2;
+    if(!put(tabs,"0\t0\t0\t0\t0\n1\t2\t3\tNA\t0\n"))return 2;
+    const auto none=convert(inspect(tabs),selected,root.path());
+    if(!ok(none.stage&&none.metadata["validIntensityCount"].toInteger()==0&&!none.metadata.contains("intensityRange"),
+           "all masked XYZ has no manufactured range"))return 2;
   }
   const auto working=[&](const QByteArray &heading,int remap=-1){
     if(!put(p,heading+"\n3000,1000,2000,42\n"))return QByteArray{};

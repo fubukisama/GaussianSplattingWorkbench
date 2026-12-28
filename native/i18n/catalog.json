@@ -1,4 +1,9 @@
 {
+  "强度标志（1 有效，0 无效）": {"zh_CN":"强度标志（1 有效，0 无效）","en_US":"Intensity flag (1 valid, 0 invalid)","ja_JP":"強度フラグ（1 有効、0 無効）"},
+  "仅当来源明确规定 1 有效、0 无效时选择。无效的强度不计入统计。": {"zh_CN":"仅当来源明确规定 1 有效、0 无效时选择。无效的强度不计入统计。","en_US":"Select only if the source defines 1 as valid and 0 as invalid. Invalid readings are excluded from intensity statistics.","ja_JP":"元データで 1 が有効、0 が無効と定義されている場合のみ選択してください。無効な値は強度の統計から除外します。"},
+  "请选择原始强度列，或取消选择强度标志列。": {"zh_CN":"请选择原始强度列，或取消选择强度标志列。","en_US":"Select the raw intensity column or clear the intensity flag column.","ja_JP":"元の強度列を選択するか、強度フラグ列の選択を解除してください。"},
+  "第 %1 行、第 %2 列的强度标志必须是 1（有效）或 0（无效）。": {"zh_CN":"第 %1 行、第 %2 列的强度标志必须是 1（有效）或 0（无效）。","en_US":"The intensity flag at row %1, column %2 must be 1 (valid) or 0 (invalid).","ja_JP":"%1 行目、%2 列目の強度フラグには 1（有効）または 0（無効）を指定してください。"},
+  "第 %1 行的标志为 1，但第 %2 列的强度缺测。": {"zh_CN":"第 %1 行的标志为 1，但第 %2 列的强度缺测。","en_US":"Row %1 is marked valid but the intensity in column %2 is missing.","ja_JP":"%1 行目は有効と指定されていますが、%2 列目の強度が欠測しています。"},
   "仅准备已知四参数相机数据，保留原图、位姿及分组。": {"zh_CN":"仅准备已知四参数相机数据，保留原图、位姿及分组。","en_US":"Prepare known four-coefficient cameras. Keep source photos, poses and splits.","ja_JP":"既知の4係数カメラを準備します。元画像・姿勢・分割は保持されます。"},
   "指定标定 JSON、新目录及输出内参策略。": {"zh_CN":"指定标定 JSON、新目录及输出内参策略。","en_US":"Specify calibration JSON, a fresh directory and the output intrinsics policy.","ja_JP":"キャリブレーション JSON、新規ディレクトリ、出力内部パラメーターの指定が必要です。"},
   "用先前保存的版本值核对导出目录。": {"zh_CN":"用先前保存的版本值核对导出目录。","en_US":"Verify an export with the previously saved version.","ja_JP":"保存したバージョン値を用いて出力先を検証します。"},

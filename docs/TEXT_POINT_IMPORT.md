@@ -10,7 +10,9 @@
 
 工作副本使用双精度坐标，另存原始颜色分量与强度、有效标志，工程保留列映射。选中含强度的点云，可切换 **按强度显示点云**：同一文件的有效强度显示为黑到白、缺测单独显示为紫色；不会改写原值。普通与分页显示共用这一规则。文本未声明的物理单位与坐标系仍是未知，不自动配准。标准 XYZ/CSV 导出格式未改动，仍只写坐标与 8 位 RGB；如需交换或归档原始强度，请保存工程或使用保留源属性的 PLY 导出。
 
-**核对强度列。** `gsw_point_intensity_code` 和 `gsw_e57_intensity_code` 是显示码，自动选列会忽略它们。若另有 `intensity_valid` 或 `e57_intensity_valid`，强度列会留空供手选。文本导入不会自动套用独立标志列。请保留原件，在副本中按来源定义把无效读数标为 `NA`，保留有效的 0，再选原始强度列。旧工程沿用已保存的选列。
+**强度标志默认不选。** 自动选列会忽略显示码 `gsw_point_intensity_code`、`gsw_e57_intensity_code`。看见 `intensity_valid` 或 `e57_intensity_valid` 时，强度留空供手选。只有来源明确规定 `1` 有效、`0` 无效时，才在“导入文本点云（自选列）”中分别选取“强度”和“强度标志”两列。若约定不同或不明确，请先核查来源，勿直接套用。原件与旧工程不会被修改。
+
+标志 `1` 要求有限的强度值，有效的 0 照常统计。标志 `0` 保留点和有限的原始占位值，写入无效位和显示码 0，不参与强度统计。此时也可使用 `NA` 等既有缺测标记。标志只接受去除首尾空白后的 `0` 或 `1`。空标志、`1.0`、未知值、列冲突或标为有效却缺测均会中止导入。未选标志列时沿用原有规则，有限数值均按有效强度处理。
 
 新导入时，只有实际表头中所选 X、Y、Z 列的轴名均匹配且都标注同一种小写单位（`m`、`cm` 或 `mm`），才将该单位写入工作 PLY，例如 `X[mm],Y[mm],Z[mm]` 或 `X(m) Y(m) Z(m)`。数值不换算。仅有注释、标注不全、混用单位或轴名不匹配时，单位仍未知。已有工程不变。
 
@@ -20,7 +22,9 @@ Use **File → Import Model** or drop a text cloud. The existing Workbench CSV h
 
 UTF-8/BOM, dot decimals, scientific notation, single-line quoted CSV fields and doubled quotes are supported. A failed/cancelled import publishes no partial layer. No CRS or unit is guessed. Portable projects retain the mapped double coordinates, source color components, raw intensity, validity and display mode; unassigned columns are not copied. Text exports still carry only XYZ and 8-bit RGB. Use the project or source-property PLY to retain intensity.
 
-**Check the intensity column.** Automatic mapping ignores the display codes `gsw_point_intensity_code` and `gsw_e57_intensity_code`. With `intensity_valid` or `e57_intensity_valid`, it leaves intensity unselected for review. Text import does not apply a separate validity column. Keep the original and mark invalid readings as `NA` in a copy according to the source convention. Retain valid zeros, then select the raw intensity column. Existing projects keep their saved mapping.
+**The intensity flag is off by default.** Automatic mapping ignores the display codes `gsw_point_intensity_code` and `gsw_e57_intensity_code`. With `intensity_valid` or `e57_intensity_valid`, intensity remains unselected for review. Only when the source defines `1` as valid and `0` as invalid, use **Import Text Point Cloud (Map Columns)** and select distinct **Intensity** and **Intensity flag** columns. Check the source first if the convention differs or is unclear. Original files and saved projects stay unchanged.
+
+A flag of `1` requires a finite reading. A valid zero counts. A flag of `0` keeps the point and any finite raw placeholder, writes validity and display code zero, and excludes the reading from statistics. Existing missing markers such as `NA` are also allowed with `0`. Only `0` and `1` are accepted after trimming whitespace. Blank flags, `1.0`, unknown tokens, reused columns or missing readings marked valid stop the import. Without a flag column, all finite readings count as before.
 
 For new imports, the working PLY retains a length unit only when the three mapped axis names match and all three header cells specify the same lowercase `m`, `cm` or `mm`, as in `X[mm],Y[mm],Z[mm]` or `X(m) Y(m) Z(m)`. Source values do not change. Comments alone, missing or mixed units, and mismatched axis names leave units unknown. Existing projects are unchanged.
 
@@ -30,7 +34,9 @@ For new imports, the working PLY retains a length unit only when the three mappe
 
 区切り、ヘッダー、先頭の読み飛ばし行数と、X・Y・Z、任意の RGB・反射強度を指定します。色は 8 ビット、16 ビット、正規化値に対応します。元の強度・色成分、欠測フラグ、倍精度座標、表示設定はプロジェクトに保持し、無効な行や中止で一部だけを登録しません。反射強度の欠測は紫で示し、ゼロとは区別します。XYZ/CSV の既存の出力は座標と 8 ビット RGB のみです。反射強度の保存にはプロジェクトまたは元属性を保持する PLY を使用してください。
 
-**強度列の確認。** 自動選択では表示コード `gsw_point_intensity_code` と `gsw_e57_intensity_code` を除外します。`intensity_valid` または `e57_intensity_valid` があれば、強度列は未選択になります。テキストの読み込みでは別列のフラグを自動適用しません。原本を保管し、コピー上で元の仕様に従って無効な値を `NA` に変更してください。有効な 0 はそのまま残し、元の強度列を選択してください。既存のプロジェクトの列指定は維持されます。
+**強度フラグの初期設定は未選択です。** 自動選択では表示コード `gsw_point_intensity_code` と `gsw_e57_intensity_code` を除外します。`intensity_valid` または `e57_intensity_valid` があれば、強度列は未選択になります。元データで `1` が有効、`0` が無効と定義されている場合のみ、「テキスト点群をインポート（列を指定）」で「反射強度」と「強度フラグ」に別々の列を指定します。規則が異なる場合や不明な場合は先に元データの仕様を確認してください。原本と既存のプロジェクトは変更しません。
+
+`1` には有限の強度値が必要です。有効な 0 は集計に含めます。`0` では点と有限の代替値を保持し、有効フラグと表示コードを 0 にして集計から除外します。`NA` などの欠測記号も `0` の場合は使用できます。前後の空白を取り除いた後の `0` または `1` のみ受け付けます。空欄、`1.0`、未知の記号、列の重複、有効と指定された値の欠測があると読み込みを中止します。フラグを選択しない場合、従来どおり有限の強度値はすべて有効です。
 
 新規読み込み時、選択した X、Y、Z 列の軸名が一致し、3 列すべての見出しに同じ小文字の単位（`m`、`cm`、`mm`）がある場合のみ、作業用 PLY に単位を保持します。例は `X[mm],Y[mm],Z[mm]` や `X(m) Y(m) Z(m)` です。数値は変換しません。コメントのみ、単位の欠落や混在、軸名の不一致の場合は単位不明のままです。既存プロジェクトは変更しません。
 
