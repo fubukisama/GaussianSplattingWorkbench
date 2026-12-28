@@ -287,6 +287,172 @@ class ModelScaleVersionTests(unittest.TestCase):
         self.assertEqual(quarter.read_bytes(), before)
         self.assertEqual(path.read_bytes(), original)
 
+    def metric_package(self, kind):
+        from native.backend import camera_scale_export
+        from native.backend.tests.test_camera_scale_export import CameraScaleExportTests
+        from native.backend.tests.test_quality_mip_export import QualityMipExportTests
+        from native.backend.tests.test_recorded_ply_export import RecordedPlyExportTests
+
+        fixture = (QualityMipExportTests() if kind == "mip" else
+                   RecordedPlyExportTests() if kind == "points" else CameraScaleExportTests())
+        fixture.root = self.root
+        if kind == "mip":
+            source, _, _, _ = fixture.fixture()
+        elif kind == "points":
+            source, _, _ = fixture.point_fixture()
+        else:
+            source, _, record = fixture.fixture(kind)
+            pose = np.eye(4)
+            pose[:3, 3] = [5., 1., 2.]
+            record["views"] = [dict(view_id="view", split="train", width=12, height=8,
+                K=[[12., 0., 6.], [0., 12., 4.], [0., 0., 1.]], training_c2w_opencv=pose.tolist())]
+            source.with_suffix(".camera-scale.json").write_text(json.dumps(record), encoding="utf-8")
+        folder = self.root / ("移動 " + kind)
+        folder.mkdir()
+        model = folder / "座標.metric-m.ply"
+        camera_scale_export.export_recorded_ply(source, model, mode="metric", representation="auto")
+        return model
+
+    def test_version_archives_the_bound_camera_under_its_recorded_name(self):
+        from native.backend import camera_scale_export
+
+        for kind in ("2dgs", "3dgs", "points"):
+            with self.subTest(kind=kind):
+                model = self.metric_package(kind)
+                camera = model.with_suffix(".cameras.json")
+                metadata = model.with_suffix(".camera-scale.json")
+                before = [p.read_bytes() for p in (model, metadata, camera)]
+                code, info, log = self.cli("inspect", model)
+                self.assertEqual(code, 0, log)
+                target = self.root / ("version-" + kind)
+                code, result, log = self.cli("create-version", model, info["inputDataIdentity"], target)
+                self.assertEqual(code, 0, log)
+                self.assertEqual([p.read_bytes() for p in (model, metadata, camera)], before)
+                model.parent.rename(self.root / ("retained-" + kind))
+                moved = target.rename(self.root / ("移動済 " + kind))
+                archived = moved / "source/original.ply"
+                archived_camera = archived.parent / camera.name
+                self.assertEqual([p.read_bytes() for p in (archived, archived.with_suffix(".camera-scale.json"),
+                                                            archived_camera)], before)
+                checked = camera_scale_export.inspect_coordinate_metadata(archived)
+                self.assertEqual((checked["current_frame"], checked["current_unit"]), ("canonical", "m"))
+                self.assertEqual(Path(checked["camera_path"]), archived_camera)
+                restored = self.root / (kind + "-copy.ply")
+                camera_scale_export.export_recorded_ply(archived, restored, mode="preserve", representation="auto")
+                cameras = json.loads(archived_camera.read_bytes())
+                self.assertEqual(json.loads(restored.with_suffix(".cameras.json").read_bytes())["views"], cameras["views"])
+                self.assertEqual(cameras["camera_count"], 1)
+                if kind != "points":
+                    self.assertAlmostEqual(cameras["views"][0]["c2w_opencv"][0][3], .25)
+                    self.assertAlmostEqual(PlyData.read(moved / "scaled.ply")["vertex"]["x"][0], .15)
+
+    def test_version_refuses_missing_or_conflicting_camera_then_accepts_restored_file(self):
+        from native.backend import camera_scale_export
+
+        model = self.metric_package("3dgs")
+        other = self.root / "centimetres.ply"
+        camera_scale_export.export_recorded_ply(model, other, mode="metric", output_unit="cm")
+        camera = model.with_suffix(".cameras.json")
+        target = self.root / "retry"
+        code, info, log = self.cli("inspect", model)
+        self.assertEqual(code, 0, log)
+        retained = camera.rename(self.root / camera.name)
+        for reason in ("camera_scale_export_camera_reference_missing", "camera_scale_export_camera_hash_mismatch"):
+            if reason.endswith("hash_mismatch"):
+                shutil.copyfile(other.with_suffix(".cameras.json"), camera)
+            before = {p: p.read_bytes() for p in model.parent.iterdir()}
+            code, error, log = self.cli("create-version", model, info["inputDataIdentity"], target)
+            self.assertEqual(code, 2, log)
+            self.assertEqual(error["code"], reason)
+            self.assertFalse(target.exists())
+            self.assertEqual({p: p.read_bytes() for p in model.parent.iterdir()}, before)
+        camera.rename(self.root / "retained-cm.json")
+        retained.rename(camera)
+        code, result, log = self.cli("create-version", model, info["inputDataIdentity"], target)
+        self.assertEqual(code, 0, log)
+        self.assertEqual((target / "source" / camera.name).read_bytes(), camera.read_bytes())
+
+    def test_version_checks_archived_textures_against_the_coordinate_export(self):
+        from native.backend import camera_scale_export
+        from native.backend.tests.test_recorded_ply_export import RecordedPlyExportTests
+
+        fixture = RecordedPlyExportTests()
+        fixture.root = self.root
+        source, _, _, _, contract = fixture.mesh_fixture()
+        mesh = PlyData.read(source, mmap=False)
+        mesh.comments = ["TextureFile first.png", "TextureFile second.png"]
+        for name, color in (("first.png", "red"), ("second.png", "blue")):
+            Image.new("RGB", (2, 2), color).save(self.root / name)
+        mesh.write(source)
+        contract["ply_sha256"] = fixture.hash(source)
+        source.with_suffix(".camera-scale.json").write_text(json.dumps(contract), encoding="utf-8")
+        model = self.root / "mesh.ply"
+        receipt = camera_scale_export.export_recorded_ply(source, model, mode="metric", representation="mesh")
+        first, second = [self.root / a["path"] for a in receipt["assets"]]
+        saved = first.rename(self.root / "retained.png")
+        shutil.copyfile(second, first)
+        target = self.root / "archive"
+        code, info, log = self.cli("inspect", model)
+        self.assertEqual(code, 0, log)
+        code, error, log = self.cli("create-version", model, info["inputDataIdentity"], target)
+        self.assertEqual(code, 2, log)
+        self.assertEqual(error["code"], "camera_scale_export_asset_hash_mismatch")
+        self.assertFalse(target.exists())
+        self.assertEqual(first.read_bytes(), second.read_bytes())
+        first.rename(self.root / "other.png")
+        saved.rename(first)
+        code, info, log = self.cli("inspect", model)
+        self.assertEqual(code, 0, log)
+        code, result, log = self.cli("create-version", model, info["inputDataIdentity"], target)
+        self.assertEqual(code, 0, log)
+        archived = target.rename(self.root / "moved") / "source/original.ply"
+        self.assertEqual(camera_scale_export.inspect_coordinate_metadata(archived)["current_unit"], "m")
+        for asset in receipt["assets"]:
+            self.assertEqual(fixture.hash(archived.parent / asset["path"]), asset["sha256"])
+
+    def test_legacy_export_without_a_camera_reference_stays_portable(self):
+        from native.backend import camera_scale_export
+
+        model = self.metric_package("3dgs")
+        legacy = self.root / "legacy.ply"
+        legacy.write_bytes(model.read_bytes())
+        record = json.loads(model.with_suffix(".camera-scale.json").read_bytes())
+        digest = record["ply_sha256"]
+        previous = dict(schema="gsw.coordinate_export/1", success=True, output_frame="canonical",
+                        output_unit="m", input_sha256=digest, output_sha256=digest, ply_sha256=digest,
+                        training_contract=record)
+        legacy.with_suffix(".camera-scale.json").write_text(json.dumps(previous), encoding="utf-8")
+        target = self.root / "legacy-version"
+        code, info, log = self.cli("inspect", legacy)
+        self.assertEqual(code, 0, log)
+        code, result, log = self.cli("create-version", legacy, info["inputDataIdentity"], target)
+        self.assertEqual(code, 0, log)
+        archived = target / "source/original.ply"
+        self.assertIsNone(camera_scale_export.inspect_coordinate_metadata(archived)["camera_path"])
+        self.assertEqual(list(archived.parent.glob("*.cameras.json")), [])
+
+    def test_model_only_scale_does_not_create_a_full_mip_version_without_rebound_quality(self):
+        from native.backend import camera_scale_export
+
+        model = self.metric_package("mip")
+        quality = model.with_suffix(".quality.json")
+        code, info, log = self.cli("inspect", model)
+        self.assertEqual(code, 0, log)
+        target = self.root / "mip-version"
+        for reason in ("model_scale_unsupported_sidecar", "quality_mip_sidecar_required"):
+            if reason == "quality_mip_sidecar_required":
+                quality.rename(self.root / quality.name)
+            before = {p: p.read_bytes() for p in model.parent.iterdir()}
+            code, error, log = self.cli("create-version", model, info["inputDataIdentity"], target)
+            self.assertEqual(code, 2, log)
+            self.assertEqual(error["code"], reason)
+            self.assertFalse(target.exists())
+            self.assertEqual({p: p.read_bytes() for p in model.parent.iterdir()}, before)
+        (self.root / quality.name).rename(quality)
+        copy = self.root / "mip-copy.ply"
+        camera_scale_export.export_recorded_ply(model, copy, mode="preserve")
+        self.assertEqual(camera_scale_export.inspect_coordinate_metadata(copy)["quality"]["representation"], "fused")
+
     def test_model_only_inspection_and_scale_version_need_no_fake_cameras_and_preserve_input(self):
         before = self.model.read_bytes()
         code, inspection, log = self.cli("inspect")
