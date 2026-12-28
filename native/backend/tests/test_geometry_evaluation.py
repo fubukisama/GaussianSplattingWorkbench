@@ -254,6 +254,45 @@ class GeometryEvaluationTests(unittest.TestCase):
             self.assertEqual(new["reference_to_candidate"]["definition"], "point_to_triangle_surface_unsigned_float64_bvh_v1")
             self.assertEqual(new["sampling"]["reference_outside_roi"], 2)
 
+    def test_binary_triangle_lists_keep_order_across_batches_and_reject_invalid_tail(self):
+        # A strip with a final partial batch. Keep every corner and its winding.
+        import struct
+        cells = 8193
+        points = [(x, y, .125) for x in range(cells + 1) for y in (0, 1)]
+        triangles = [(i, i + 2, i + 1) if i % 2 == 0 else (i, i + 1, i + 2)
+                     for i in range(2 * cells)]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "strip.ply"
+            role = {"path": path.name, "frame": "survey", "unit": "m", "to_evaluation": identity()}
+            frame = {"id": "survey", "unit": "m"}
+            for endian, order, index, fmt, name in (
+                    ("little", "<", "int", "i", "vertex_indices"),
+                    ("big", ">", "ushort", "H", "vertex_index")):
+                header = (f"ply\nformat binary_{endian}_endian 1.0\nelement vertex {len(points)}\n"
+                          "property double x\nproperty double y\nproperty double z\n"
+                          f"element face {len(triangles)}\nproperty list uchar {index} {name}\n"
+                          "property uchar material_index\nend_header\n").encode("ascii")
+                vertex = struct.Struct(order + "ddd")
+                face = struct.Struct(order + "B3" + fmt + "B")
+                body = (header + b"".join(vertex.pack(*p) for p in points)
+                        + b"".join(face.pack(3, *t, 7) for t in triangles[:-1]))
+                original = body + face.pack(3, *triangles[-1], 7)
+                path.write_bytes(original)
+                data = evaluation._load(role, frame, root, None)
+                np.testing.assert_array_equal(data["faces"], triangles)
+                np.testing.assert_array_equal(data["points"], points)
+                self.assertEqual(data["faces"].dtype, np.int64)
+                self.assertEqual(data["points"].dtype, np.float64)
+                self.assertEqual(path.read_bytes(), original)
+                quad = struct.pack(order + "B4" + fmt + "B", 4, 0, 2, 3, 1, 7)
+                for tail, code in ((face.pack(3, 0, 1, len(points), 7), "geometry_invalid_ply_indices"),
+                                   (quad, "geometry_triangle_mesh_required")):
+                    path.write_bytes(body + tail)
+                    with self.assertRaisesRegex(GeometryEvaluationError, code):
+                        evaluation._load(role, frame, root, None)
+                    self.assertEqual(path.read_bytes(), body + tail)
+
     def test_fractional_mesh_indices_unknown_sampling_and_self_reference_are_refused(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -685,6 +724,38 @@ class GeometryEvaluationTests(unittest.TestCase):
             self.assertTrue(diagnostic["main_result_unchanged"])
             self.assertLess(diagnostic["after"]["candidate_to_reference"]["statistics"]["rmse"], 1e-10)
             self.assertFalse(report["physical_model_accuracy_certified"])
+
+    def test_cancel_staged_report_before_publication_and_retry(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            a, b = root / "a.ply", root / "b.ply"
+            write_ply(a, [[0., 0., .125], [1., 0., .125], [0., 1., .125]], [[0, 1, 2]])
+            write_ply(b, [[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]], [[0, 1, 2]])
+            request = self._review_request(a, b)
+            for dimensions in (0, 180):
+                with self.subTest(dimensions=dimensions):
+                    request["dimensions"] = [{"id": f"幅-{i}", "axis": [1, i, 0], "kind": "axis_extent"}
+                                             for i in range(dimensions)]
+                    control = root / f"control-{dimensions}"
+                    evaluate_geometry(request, control)
+                    original = {p: p.read_bytes() for p in (a, b, control / "report.json", control / "distances.npz")}
+                    parent = root / f"outputs-{dimensions}"
+                    parent.mkdir()
+                    dest = parent / "result"
+
+                    def cancel_during_write():
+                        # A small report may stay buffered until close. Observe
+                        # only our staging area, without timing or process hooks.
+                        return any((p / "report.json").is_file() and (p / "report.json").stat().st_size
+                                   for p in parent.iterdir() if p != dest)
+
+                    with self.assertRaisesRegex(GeometryEvaluationError, "geometry_evaluation_cancelled"):
+                        evaluate_geometry(request, dest, cancelled=cancel_during_write)
+                    self.assertEqual(list(parent.iterdir()), [])
+                    evaluate_geometry(request, dest)
+                    for filename in ("report.json", "distances.npz"):
+                        self.assertEqual((dest / filename).read_bytes(), original[control / filename])
+                    self.assertEqual({p: p.read_bytes() for p in original}, original)
 
     def test_cli_finishes_with_open_control_pipe_and_cancel_preserves_existing_data(self):
         with tempfile.TemporaryDirectory() as temporary:

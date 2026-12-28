@@ -1,0 +1,523 @@
+{
+  "source": {
+    "rc70": "ebd1117dbcb4150c50a557a4e4d502e2efc693bb",
+    "first_parent_tree": "e80f31984ea75d3ef50a64abb93e7d3272929786",
+    "common": "15d491485c01c432e7e5645e94e5e3eaddf7ba3d",
+    "rc71": "c5b646996dca2cf432433b9c96fb272c569b7dcf",
+    "rc72_independent": "b6e82b9039ab3bf256288a4dd7cddf630440cf19",
+    "original_backend_sha256": "be0b6ea128cca6065a0778c3021900226e4a17f290006804f8736630417159d5",
+    "merged_backend_sha256": "ab43aaf435970242719c6f984d0bf6f169b6db105fe0bc8a033cbce841796af5",
+    "worker_sha256": "82e5ba63392d3a083dd9889de838168d77e191f0c94806e67fcc0f1f88fbc40e"
+  },
+  "scope": "Linux x86-64 CPU, synthetic inputs only",
+  "unit_tests": {
+    "geometry": {
+      "pass": 39,
+      "fail": 0,
+      "error": 0,
+      "skip": 0
+    },
+    "records_and_comparator": {
+      "pass": 17,
+      "fail": 0,
+      "error": 0,
+      "skip": 0
+    }
+  },
+  "medium": {
+    "cells_per_side": 160,
+    "faces": 51200,
+    "vertices": 25921,
+    "search": "bvh",
+    "count_per_role": 1024,
+    "source_sha256": "c9f566e1c74aef3a4e5f113ee37554f36657fb495f28319ef546a6e97927881d",
+    "request_sha256": "6a934d7db91dc7fd4bcf460ddce3ff1900d64a860a0b5aab6c376cd7428073e5",
+    "distance_archive_sha256": "22bd6b727ddd1beca66ad2cef5ac92c17a3ca6ef72bb909be28f99d2b459d8e8",
+    "byte_identical_runs": 14,
+    "profiles_excluded_from_medians": {
+      "baseline": {
+        "wall_ms": 725.696,
+        "cpu_ms": 721.728,
+        "peak_KiB": 50216,
+        "stages_name_peak_before_KiB_peak_after_KiB_elapsed_ms": [
+          [
+            "read",
+            27456,
+            34272,
+            329.008
+          ],
+          [
+            "_check_source_triangles",
+            47200,
+            47200,
+            8.748
+          ],
+          [
+            "_load",
+            25856,
+            50216,
+            442.27
+          ],
+          [
+            "_load",
+            50216,
+            50216,
+            0.463
+          ],
+          [
+            "_sample",
+            50216,
+            50216,
+            14.841
+          ],
+          [
+            "_sample",
+            50216,
+            50216,
+            0.259
+          ],
+          [
+            "_distances",
+            50216,
+            50216,
+            0.141
+          ],
+          [
+            "_distances",
+            50216,
+            50216,
+            130.237
+          ]
+        ]
+      },
+      "candidate": {
+        "wall_ms": 771.648,
+        "cpu_ms": 767.1,
+        "peak_KiB": 42892,
+        "stages_name_peak_before_KiB_peak_after_KiB_elapsed_ms": [
+          [
+            "read",
+            27460,
+            34148,
+            428.28
+          ],
+          [
+            "_check_source_triangles",
+            36964,
+            36964,
+            8.091
+          ],
+          [
+            "_load",
+            25856,
+            41952,
+            462.978
+          ],
+          [
+            "_load",
+            41952,
+            41952,
+            1.354
+          ],
+          [
+            "_sample",
+            41952,
+            42848,
+            16.914
+          ],
+          [
+            "_sample",
+            42848,
+            42848,
+            0.419
+          ],
+          [
+            "_distances",
+            42848,
+            42848,
+            0.185
+          ],
+          [
+            "_distances",
+            42848,
+            42848,
+            152.518
+          ]
+        ]
+      }
+    },
+    "trials_in_execution_order": [
+      {
+        "baseline": {
+          "wall_ms": 686.663,
+          "cpu_ms": 686.265,
+          "peak_KiB": 51516
+        },
+        "candidate": {
+          "wall_ms": 608.213,
+          "cpu_ms": 607.912,
+          "peak_KiB": 42164
+        }
+      },
+      {
+        "candidate": {
+          "wall_ms": 631.764,
+          "cpu_ms": 627.652,
+          "peak_KiB": 42168
+        },
+        "baseline": {
+          "wall_ms": 700.631,
+          "cpu_ms": 698.862,
+          "peak_KiB": 50504
+        }
+      },
+      {
+        "baseline": {
+          "wall_ms": 659.393,
+          "cpu_ms": 659.148,
+          "peak_KiB": 51544
+        },
+        "candidate": {
+          "wall_ms": 688.354,
+          "cpu_ms": 682.709,
+          "peak_KiB": 42020
+        }
+      },
+      {
+        "candidate": {
+          "wall_ms": 673.417,
+          "cpu_ms": 673.018,
+          "peak_KiB": 42172
+        },
+        "baseline": {
+          "wall_ms": 843.686,
+          "cpu_ms": 843.465,
+          "peak_KiB": 51524
+        }
+      },
+      {
+        "baseline": {
+          "wall_ms": 721.933,
+          "cpu_ms": 721.66,
+          "peak_KiB": 51524
+        },
+        "candidate": {
+          "wall_ms": 717.966,
+          "cpu_ms": 717.644,
+          "peak_KiB": 42168
+        }
+      },
+      {
+        "candidate": {
+          "wall_ms": 545.245,
+          "cpu_ms": 544.827,
+          "peak_KiB": 42168
+        },
+        "baseline": {
+          "wall_ms": 661.978,
+          "cpu_ms": 656.261,
+          "peak_KiB": 50496
+        }
+      }
+    ],
+    "medians": {
+      "baseline": {
+        "peak_KiB": 51520,
+        "wall_ms": 693.6469999999999,
+        "cpu_ms": 692.5635
+      },
+      "candidate": {
+        "peak_KiB": 42168,
+        "wall_ms": 652.5905,
+        "cpu_ms": 650.335
+      }
+    },
+    "report_sha256": "75be0b04b8ebf1fbc883a06682b4f45f7a92afa7509bf2843511a564dee12d49",
+    "pairs_rss_lower": 6,
+    "pairs_wall_slower": 1
+  },
+  "replay": {
+    "environment": "Python=3.12.16 numpy=2.3.5 scipy=1.17.0 plyfile=1.0.3",
+    "comparisons": [
+      {
+        "labels": [
+          "oldA",
+          "oldB"
+        ],
+        "status": "comparable",
+        "exit": 0,
+        "reason": null,
+        "csv_data_rows": 2
+      },
+      {
+        "labels": [
+          "newA",
+          "newB"
+        ],
+        "status": "comparable",
+        "exit": 0,
+        "reason": null,
+        "csv_data_rows": 2
+      },
+      {
+        "labels": [
+          "oldA",
+          "newA"
+        ],
+        "status": "not_comparable",
+        "exit": 4,
+        "reason": "evaluator_declaration",
+        "csv_data_rows": 0
+      },
+      {
+        "labels": [
+          "newA",
+          "ref"
+        ],
+        "status": "not_comparable",
+        "exit": 4,
+        "reason": "reference",
+        "csv_data_rows": 0
+      },
+      {
+        "labels": [
+          "newA",
+          "limit"
+        ],
+        "status": "not_comparable",
+        "exit": 4,
+        "reason": "threshold",
+        "csv_data_rows": 0
+      },
+      {
+        "labels": [
+          "newB",
+          "newA"
+        ],
+        "status": "unknown",
+        "exit": 3,
+        "reason": "incomplete",
+        "csv_data_rows": 0
+      }
+    ],
+    "frozen_files": 20,
+    "rejected_replays": 3,
+    "retry_identical": true,
+    "existing_output_protected": true
+  },
+  "cancellation": {
+    "mesh_sha256": "99f1a6164466c4719971a697daf229eea9296e7235d0dab8b3bd3bdd77d3b5df",
+    "npz_sha256": "7ed5b53f1461ad4fc5515f8f73b93592c2bf3cfc4c56e956fc48a6b04c977cf9",
+    "report_bytes": 634802,
+    "runs": [
+      {
+        "after_send_bytes": 16386,
+        "exit": 0,
+        "success": true,
+        "code": null,
+        "destination": true,
+        "other_entries": 0,
+        "send_to_exit_ms": 39.824,
+        "version": "rc71",
+        "request": "config",
+        "retried": false
+      },
+      {
+        "after_send_bytes": 16386,
+        "exit": 0,
+        "success": true,
+        "code": null,
+        "destination": true,
+        "other_entries": 0,
+        "send_to_exit_ms": 51.521,
+        "version": "rc71",
+        "request": "config",
+        "retried": false
+      },
+      {
+        "after_send_bytes": 8193,
+        "exit": 0,
+        "success": true,
+        "code": null,
+        "destination": true,
+        "other_entries": 0,
+        "send_to_exit_ms": 45.025,
+        "version": "rc71",
+        "request": "config",
+        "retried": false
+      },
+      {
+        "after_send_bytes": 8193,
+        "exit": 0,
+        "success": true,
+        "code": null,
+        "destination": true,
+        "other_entries": 0,
+        "send_to_exit_ms": 52.528,
+        "version": "rc71",
+        "request": "replay",
+        "retried": false
+      },
+      {
+        "after_send_bytes": 8193,
+        "exit": 0,
+        "success": true,
+        "code": null,
+        "destination": true,
+        "other_entries": 0,
+        "send_to_exit_ms": 56.227,
+        "version": "rc71",
+        "request": "replay",
+        "retried": false
+      },
+      {
+        "after_send_bytes": 16386,
+        "exit": 0,
+        "success": true,
+        "code": null,
+        "destination": true,
+        "other_entries": 0,
+        "send_to_exit_ms": 37.659,
+        "version": "rc71",
+        "request": "replay",
+        "retried": false
+      },
+      {
+        "after_send_bytes": 8193,
+        "exit": 130,
+        "success": false,
+        "code": "geometry_evaluation_cancelled",
+        "destination": false,
+        "other_entries": 0,
+        "send_to_exit_ms": 23.651,
+        "version": "rc72",
+        "request": "config",
+        "retried": true
+      },
+      {
+        "after_send_bytes": 16386,
+        "exit": 130,
+        "success": false,
+        "code": "geometry_evaluation_cancelled",
+        "destination": false,
+        "other_entries": 0,
+        "send_to_exit_ms": 37.239,
+        "version": "rc72",
+        "request": "config",
+        "retried": true
+      },
+      {
+        "after_send_bytes": 16386,
+        "exit": 130,
+        "success": false,
+        "code": "geometry_evaluation_cancelled",
+        "destination": false,
+        "other_entries": 0,
+        "send_to_exit_ms": 27.485,
+        "version": "rc72",
+        "request": "config",
+        "retried": true
+      },
+      {
+        "after_send_bytes": 8193,
+        "exit": 130,
+        "success": false,
+        "code": "geometry_evaluation_cancelled",
+        "destination": false,
+        "other_entries": 0,
+        "send_to_exit_ms": 17.98,
+        "version": "rc72",
+        "request": "replay",
+        "retried": true
+      },
+      {
+        "after_send_bytes": 8193,
+        "exit": 130,
+        "success": false,
+        "code": "geometry_evaluation_cancelled",
+        "destination": false,
+        "other_entries": 0,
+        "send_to_exit_ms": 22.528,
+        "version": "rc72",
+        "request": "replay",
+        "retried": true
+      },
+      {
+        "after_send_bytes": 8193,
+        "exit": 130,
+        "success": false,
+        "code": "geometry_evaluation_cancelled",
+        "destination": false,
+        "other_entries": 0,
+        "send_to_exit_ms": 24.484,
+        "version": "rc72",
+        "request": "replay",
+        "retried": true
+      }
+    ]
+  },
+  "preserved_rc70_reports": {
+    "byte_identical_replays": 2,
+    "compared_old_exit": 0,
+    "compared_new_exit": 0,
+    "mixed_with_records_exit": 4,
+    "covered": 1,
+    "reference_count": 2,
+    "inputs_and_artifacts_unchanged": 56
+  },
+  "medium_replay": {
+    "request_only_changes": [
+      "candidate.path",
+      "candidate.sha256"
+    ],
+    "distance_archive_identical": true
+  },
+  "compatibility": {
+    "versions": [
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      70
+    ],
+    "plans_reopened": 8,
+    "relocated_reopened": 8,
+    "source_fingerprints_per_plan": 18,
+    "attempts": 0,
+    "plan_sha256": "b477f6d302e1f556bd03fb2248a0c9c15fff9edd31923a153eca07999671143b",
+    "protected_rejections": [
+      "batch_source_fingerprint_changed",
+      "batch_dataset_invalid",
+      "batch_dataset_invalid"
+    ],
+    "metric_delivery": {
+      "types": [
+        "2dgs",
+        "3dgs"
+      ],
+      "old_reused": 6,
+      "manual_conflicts_rejected_then_retried": 8,
+      "new": 14,
+      "second_reuse": 14,
+      "donor_files_unchanged": 578
+    },
+    "model_archive_reexport": 2,
+    "full_mip_model_scale": "model_scale_unsupported_sidecar",
+    "full_mip": {
+      "selected": 7,
+      "wrong_iteration_rejected": 7,
+      "mismatches_rejected": 26,
+      "unchanged_files": 522,
+      "package_cancel_intact": true
+    },
+    "native_reuse": {
+      "evidence": "86b5d18834da3ab9941bad72de68a7ea1d451496",
+      "native_files_checked": 77,
+      "selection_binary_sha256": "91ed536931ab009ff2b3d90a6afa68f17fa5e77e8547b7673f58597ec3d175a0",
+      "package_binary_sha256": "e1e8de9e0dda3033d317643efbde13f2170e3be2408a39426cf7cae8732506f4"
+    }
+  }
+}

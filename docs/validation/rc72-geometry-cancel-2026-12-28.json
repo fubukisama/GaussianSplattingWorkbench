@@ -1,0 +1,151 @@
+{
+  "mesh_sha256": "99f1a6164466c4719971a697daf229eea9296e7235d0dab8b3bd3bdd77d3b5df",
+  "npz_sha256": "7ed5b53f1461ad4fc5515f8f73b93592c2bf3cfc4c56e956fc48a6b04c977cf9",
+  "report_bytes": 634788,
+  "runs": [
+    {
+      "after_send_bytes": 16404,
+      "exit": 0,
+      "success": true,
+      "code": null,
+      "destination": true,
+      "other_entries": 0,
+      "send_to_exit_ms": 37.245,
+      "version": "rc71",
+      "request": "config",
+      "retried": false
+    },
+    {
+      "after_send_bytes": 8199,
+      "exit": 0,
+      "success": true,
+      "code": null,
+      "destination": true,
+      "other_entries": 0,
+      "send_to_exit_ms": 63.48,
+      "version": "rc71",
+      "request": "config",
+      "retried": false
+    },
+    {
+      "after_send_bytes": 16404,
+      "exit": 0,
+      "success": true,
+      "code": null,
+      "destination": true,
+      "other_entries": 0,
+      "send_to_exit_ms": 45.937,
+      "version": "rc71",
+      "request": "config",
+      "retried": false
+    },
+    {
+      "after_send_bytes": 24596,
+      "exit": 0,
+      "success": true,
+      "code": null,
+      "destination": true,
+      "other_entries": 0,
+      "send_to_exit_ms": 39.582,
+      "version": "rc71",
+      "request": "replay",
+      "retried": false
+    },
+    {
+      "after_send_bytes": 20480,
+      "exit": 0,
+      "success": true,
+      "code": null,
+      "destination": true,
+      "other_entries": 0,
+      "send_to_exit_ms": 57.357,
+      "version": "rc71",
+      "request": "replay",
+      "retried": false
+    },
+    {
+      "after_send_bytes": 24596,
+      "exit": 0,
+      "success": true,
+      "code": null,
+      "destination": true,
+      "other_entries": 0,
+      "send_to_exit_ms": 41.178,
+      "version": "rc71",
+      "request": "replay",
+      "retried": false
+    },
+    {
+      "after_send_bytes": 8199,
+      "exit": 130,
+      "success": false,
+      "code": "geometry_evaluation_cancelled",
+      "destination": false,
+      "other_entries": 0,
+      "send_to_exit_ms": 35.998,
+      "version": "rc72",
+      "request": "config",
+      "retried": true
+    },
+    {
+      "after_send_bytes": 16404,
+      "exit": 130,
+      "success": false,
+      "code": "geometry_evaluation_cancelled",
+      "destination": false,
+      "other_entries": 0,
+      "send_to_exit_ms": 34.933,
+      "version": "rc72",
+      "request": "config",
+      "retried": true
+    },
+    {
+      "after_send_bytes": 16404,
+      "exit": 130,
+      "success": false,
+      "code": "geometry_evaluation_cancelled",
+      "destination": false,
+      "other_entries": 0,
+      "send_to_exit_ms": 24.559,
+      "version": "rc72",
+      "request": "config",
+      "retried": true
+    },
+    {
+      "after_send_bytes": 16404,
+      "exit": 130,
+      "success": false,
+      "code": "geometry_evaluation_cancelled",
+      "destination": false,
+      "other_entries": 0,
+      "send_to_exit_ms": 38.163,
+      "version": "rc72",
+      "request": "replay",
+      "retried": true
+    },
+    {
+      "after_send_bytes": 16404,
+      "exit": 130,
+      "success": false,
+      "code": "geometry_evaluation_cancelled",
+      "destination": false,
+      "other_entries": 0,
+      "send_to_exit_ms": 34.51,
+      "version": "rc72",
+      "request": "replay",
+      "retried": true
+    },
+    {
+      "after_send_bytes": 8199,
+      "exit": 130,
+      "success": false,
+      "code": "geometry_evaluation_cancelled",
+      "destination": false,
+      "other_entries": 0,
+      "send_to_exit_ms": 38.003,
+      "version": "rc72",
+      "request": "replay",
+      "retried": true
+    }
+  ]
+}

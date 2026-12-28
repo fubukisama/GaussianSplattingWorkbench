@@ -124,6 +124,21 @@ def _has_native_gaussian_fields(vertex):
     return all(scalar.get(key) for key in required) and scalar.get("scale_2", True)
 
 
+def _triangle_indices(rows, path):
+    if any(len(row) != 3 for row in rows):
+        _fail("geometry_triangle_mesh_required")
+    # Keep the PLY list order without boxing three scalars per triangle.
+    # Check the native list type before any cast (1.9 is not index 1).
+    faces = np.empty((len(rows), 3), dtype=np.int64)
+    for start in range(0, len(rows), 16384):
+        part = slice(start, start + 16384)
+        indices = np.concatenate(rows[part])
+        if indices.dtype.kind not in ("i", "u"):
+            _fail("geometry_invalid_ply_indices", path)
+        faces[part] = indices.reshape(-1, 3)
+    return faces
+
+
 def _check_source_triangles(points, faces, path, cancelled):
     # Rounding during placement can turn a straight line into a tiny surface.
     # Use the three projected determinants to rule out obvious non-collinearity.
@@ -284,19 +299,15 @@ def _load(record, evaluation, base, cancelled, mesh_search="numpy", expected=Non
         fields = ply["face"].data.dtype.names
         key = "vertex_indices" if "vertex_indices" in fields else "vertex_index"
         try:
-            rows = ply["face"].data[key]
-            if any(len(row) != 3 for row in rows):
-                _fail("geometry_triangle_mesh_required")
-            raw_faces = np.asarray([list(row) for row in rows])
-            # A PLY float list is not an index list. In particular, converting
-            # 1.9 to int64 must never silently select vertex 1.
-            if raw_faces.dtype.kind not in ("i", "u"):
-                _fail("geometry_invalid_ply_indices", path)
-            faces = np.asarray(raw_faces, dtype=np.int64)
+            faces = _triangle_indices(ply["face"].data[key], path)
         except GeometryEvaluationError:
             raise
         except (KeyError, ValueError, TypeError):
             _fail("geometry_invalid_ply_faces", path)
+    # Drop the per-face lists and source attributes before validation allocates
+    # triangle coordinates. XYZ and face indices already own their data.
+    del ply, vertex
+    if has_faces:
         if np.any(faces < 0) or np.any(faces >= len(points)):
             _fail("geometry_invalid_ply_indices", path)
         _check_source_triangles(points, faces, path, cancelled)
@@ -853,7 +864,16 @@ def evaluate_geometry(request, output_directory, base_directory=None, cancelled=
                 _fail("geometry_manifest_changed_during_evaluation")
         _poll(cancelled)
         with (stage / "report.json").open("x", encoding="utf-8") as stream:
-            json.dump(report, stream, sort_keys=True, ensure_ascii=False, allow_nan=False, indent=2)
+            # Keep json.dump's formatting while polling between groups of
+            # encoder fragments. Large dimension reports can take many writes.
+            encoder = json.JSONEncoder(sort_keys=True, ensure_ascii=False, allow_nan=False, indent=2)
+            for index, chunk in enumerate(encoder.iterencode(report), 1):
+                stream.write(chunk)
+                if index % 4096 == 0:
+                    _poll(cancelled)
+        # Honour requests received in the final group or during flush/close.
+        # After rename the result is committed and must be reported as such.
+        _poll(cancelled)
         os.rename(str(stage), str(destination))
     return {"success": True, "reportPath": str(destination / "report.json"),
             "distancesPath": str(destination / "distances.npz"), "summary": report["status"]}
