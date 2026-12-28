@@ -1,0 +1,128 @@
+{
+  "round_trips": {
+    "byte": {
+      "retained": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "csv_sha256": "39afebf969f302d21bcaac60925ef696bc4da197db0bc972fb726f0c602574fe"
+    },
+    "word_edit": {
+      "retained": [
+        0,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        9
+      ],
+      "csv_sha256": "97dfbd408162e961fadf621b543995de83b16d020156760ea12740610f280cf0"
+    },
+    "unit_rgb": {
+      "retained": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "csv_sha256": "ee3ff0443456ec7a1d76f9cfde19319d43580e9727f777f883101f7399cb89d7"
+    },
+    "intensity": {
+      "retained": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "csv_sha256": "40f976f4fb1fad212e28ecef2bd7bf41828fb081b60f37256edcb100d7bdd5fe"
+    },
+    "tile": {
+      "retained": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "csv_sha256": "dc1d10b1738e5602cfe9b60292d57c0a0fe45f92925e1b7b6cc6c59a08672f57"
+    },
+    "normalized": {
+      "retained": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "csv_sha256": "ca61aeacfa19c1fa4c565265a1cbb1fe75f0389db132bbd6059a9aa6212dabfc"
+    },
+    "unflagged": {
+      "retained": [
+        0,
+        1
+      ],
+      "csv_sha256": "aa74e55d26239e0d69c727796c80669184175d0fbc42902349cff14dd92b5022"
+    },
+    "all_missing": {
+      "retained": [
+        0
+      ],
+      "csv_sha256": "5bb6dde740c5b6c8286542291998265ef4d312bc2f4444b4947119783893d658"
+    }
+  },
+  "unchanged_default_outputs": 16,
+  "no_publication": [
+    "unknown_unit",
+    "no_raw_properties",
+    "all_deleted",
+    "no_encoding",
+    "conflicting_encoding",
+    "duplicate_id",
+    "missing_mask",
+    "different_ply",
+    "short_ply",
+    "overlap",
+    "unknown_polarity",
+    "ambiguous_color",
+    "stale_counts",
+    "missing_id",
+    "same_input",
+    "already_exists",
+    "missing_parent",
+    "wrong_extension",
+    "flag_equals_output",
+    "cancel_at_start"
+  ],
+  "stream": {
+    "cancel_during_write": true,
+    "late_occupied_name_preserved": true,
+    "retry_points": 32768
+  }
+}
