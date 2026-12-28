@@ -6,6 +6,7 @@
 #include <QVector>
 #include <QVector3D>
 
+#include <functional>
 #include <memory>
 
 namespace gsw {
@@ -81,6 +82,17 @@ public:
   [[nodiscard]] static QString indexPathForSource(const QString &sourcePath,const QByteArray &deletionDigest = {});
 };
 
+struct PointCacheBuildChecks final {
+  std::function<bool()> cancelled;
+  std::function<bool(QString &)> verifySource;
+
+  bool stopped(QString &error) const {
+    if (!cancelled || !cancelled()) return false;
+    error = QStringLiteral("point_cache_refresh_cancelled");
+    return true;
+  }
+};
+
 class PointCloudCacheBuilder final {
 public:
   PointCloudCacheBuilder(const QString &sourcePath,
@@ -96,7 +108,8 @@ public:
   [[nodiscard]] bool append(const PointPreviewVertex &vertex,
                             qint64 sourceIndex,
                             QString *errorMessage = nullptr);
-  [[nodiscard]] PointCloudCacheIndex finish(QString *errorMessage = nullptr);
+  [[nodiscard]] PointCloudCacheIndex finish(
+      QString *errorMessage = nullptr, const PointCacheBuildChecks &checks = {});
 
 private:
   struct Impl;

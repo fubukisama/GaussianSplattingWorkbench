@@ -1,0 +1,78 @@
+--- a/native/src/PlyPointCloudLoader.cpp
++++ b/native/src/PlyPointCloudLoader.cpp
+@@ -1147,2 +1147,3 @@
+-// A single bounded row avoids a QIODevice call per scalar. Variable-width
+-// records and exceptionally wide schemas keep the general reader.
++// Bound fixed-width staging. Variable or exceptionally wide records use
++// the general reader.
++constexpr qsizetype kMaxBinaryRowBytes = 64 * 1024;
+@@ -1150 +1150,0 @@
+-  constexpr qsizetype maxRowBytes = 64 * 1024;
+@@ -1154 +1154 @@
+-    if (property.isList || size <= 0 || size > maxRowBytes - stride) return 0;
++    if (property.isList || size <= 0 || size > kMaxBinaryRowBytes - stride) return 0;
+@@ -1159,0 +1160,50 @@
++// Resident ordinary points need only XYZ, display RGB and the optional
++// intensity code. Read *all* bytes of the fixed-size rows, including the
++// sensor fields retained by source visitors, without decoding unused fields for display.
++class BinaryPointRows {
++public:
++  void prepare(const ElementDefinition &vertex, qsizetype stride,
++               const std::array<int, 7> &fields) {
++    // Use the existing single-row ceiling for the entire staging block.
++    const qint64 rows = std::min<qint64>(vertex.count, kMaxBinaryRowBytes / stride);
++    mStride = stride;
++    mBlock.resizeForOverwrite(rows * stride);
++    qsizetype offset = 0;
++    for (qsizetype i = 0; i < vertex.properties.size(); ++i) {
++      const auto type = vertex.properties.at(i).valueType;
++      if (std::find(fields.begin(), fields.end(), i) != fields.end())
++        mColumns[mCount++] = {i, offset, type};
++      offset += scalarByteSize(type);
++    }
++  }
++
++  bool read(QFile &file, qint64 remaining, PlyFormat format,
++            QVector<double> &values, QString &error) {
++    if (mNext == mEnd) {
++      // Never read beyond the declared vertex count, including the last block.
++      const auto rows = std::min<qint64>(remaining, mBlock.size() / mStride);
++      mEnd = rows * mStride;
++      mNext = 0;
++      if (file.read(mBlock.data(), mEnd) != mEnd) {
++        error = QCoreApplication::translate("Workbench", "Unexpected end of binary PLY data.");
++        return false;
++      }
++    }
++    const auto *row = reinterpret_cast<const uchar *>(mBlock.constData() + mNext);
++    auto *out = values.data();
++    for (size_t i = 0; i < mCount; ++i) {
++      const auto &c = mColumns[i];
++      out[c.index] = *scalarFromMemory(row + c.offset, c.type, format);
++    }
++    mNext += mStride;
++    return true;
++  }
++
++private:
++  struct Column { qsizetype index, offset; ScalarType type; };
++  std::array<Column, 7> mColumns{};
++  size_t mCount = 0;
++  qsizetype mStride = 0, mNext = 0, mEnd = 0;
++  QByteArray mBlock;
++};
++
+@@ -2700 +2750,7 @@
+-  QByteArray binaryRow(stride, Qt::Uninitialized);
++  const bool blockPoints = stride && !result.hasGaussianAttributes && header.elements.size() == 1;
++  BinaryPointRows pointRows;
++  if (blockPoints) {
++    pointRows.prepare(vertexElement, stride,
++        {xIndex, yIndex, zIndex, redIndex, greenIndex, blueIndex, displayIntensityIndex});
++  }
++  QByteArray binaryRow(blockPoints ? 0 : stride, Qt::Uninitialized);
+@@ -2791 +2847,3 @@
+-      if (stride && &element == &vertexElement) {
++      if (blockPoints) {
++        read = pointRows.read(file, element.count - recordIndex, header.format, values, result.error);
++      } else if (stride && &element == &vertexElement) {

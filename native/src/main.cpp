@@ -58,6 +58,7 @@
 #include "TextPointSmokeTest.h"
 #include "LasPointSmokeTest.h"
 #include "LasPointProcess.h"
+#include "PointCacheRefreshCommand.h"
 #include "SourceCloudCrop.h"
 #include "SourceCropSmoke.h"
 #include <QCommandLineParser>
@@ -157,6 +158,7 @@ bool configureWindowsApplicationIdentity() {
 #endif
 
 int main(int argc, char *argv[]) {
+  if (auto rc = gsw::tryPointCacheRefreshCommand(argc, argv)) return *rc;
   if(argc>1 && (QByteArrayView(argv[1])=="--crop-point-cloud"||QByteArrayView(argv[1])=="--internal-cloud-crop")){
     QCoreApplication cropProcess(argc,argv);
     if(cropProcess.arguments()[1]=="--internal-cloud-crop")
