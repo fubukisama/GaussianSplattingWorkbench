@@ -1,0 +1,445 @@
+{
+  "parents": [
+    "6e9c9b21c10cab2964f0dabdf50f3a449c94ab52",
+    "6e619030372542c63c9829373d8a2ed5028df13e",
+    "2bd0acda5b4cfb1fb7d4eb1ccc6ace12026209f5"
+  ],
+  "workspace_document_blob": "7c611b05fa79885c933da418de10a26072bf76c7",
+  "tools": "Debian 13 Linux x86_64, GCC 14.2 C++20 -O2 -DNDEBUG -fPIC, Qt 6.8.2, Python 3.12.16, libE57Format 3.5.0 static, Xerces-C 3.2.4",
+  "official_library_sha256": "cac4c652097df2542da4b71f89535aab5390feb864f75a090959cc6461792f20",
+  "e57_source_archive_sha512": "68d0849ca422d6def27cc40e98e30e81e3e6460330f81fbedc69013042261f5787bde95ce845f1f9b0fc560253358fe1e826adf998356980a8e6bbbec5e61929",
+  "sha256": {
+    "rc91/native/src/WorkspaceDocument.cpp": "8ff78c96d08333efaa51257c6542c914a564e775b8e119014d83bcc3feb34288",
+    "rc91/native/src/E57Import.cpp": "4083bcb3d430eccbc6c1c71032017f2d29e219bbed586f1d01cf74a2be8790ef",
+    "rc91/native/src/TextPointImport.cpp": "862b1e861770273780df6fcd94adacf2a563019adbf324902e890dd91c882bda",
+    "rc91/scripts/export_text_point_attributes.py": "5abc641bba0ae78ba66495266ed97e4631a7b4588f8456c774338e1618fedeee",
+    "obj/WorkspaceDocument.o": "8875452ef384e99e8b9dd23a73460d31d35ab3400b96fb9f94ff134bcc8629b2",
+    "obj/reader.o": "c7ff3a8661a25409e59eb412c2ff194404382aee8c4564badc76d85e7efa8161",
+    "obj/entry.o": "8a39aa6cc34accafeecd0a2a231648bd876891b2fd92e74df8249d63d5820879",
+    "bin/probe": "d0de07d028e731180913f3ad989ccad110ed77a7b730879fc8127d52a31515ab",
+    "bin/fields": "5988a52e76ece29b139d9c8a9977777873533a204b36ea0ad62a70efc69a23a0",
+    "bin/rc84": "60fc1631c905ed5a192da7f997280103695c2de6a800f87f7ace238228734787",
+    "bin/rc91": "772593c9659568c89c3d61df65cc92c2b482ad2df395128dfd16fc83e07e9c3a",
+    "bin/mixed": "05addbfe7ac5f1485b028c38599658c64dceb60f9757341d5c8bb66fa723550c",
+    "bin/snapshot": "fdf4a0e0581d6aa0e09900df8d18c1f6c3918122793333af30a7feec659f509d",
+    "bin/portable": "60d22ef6ec90dee357ec514803f8907f751adec988921fb1239fdb37ee06dcc9",
+    "bin/switch": "842e8866e33d0b2ef0fd87be0ff42301aadebb6113a6df000866121040f17b56",
+    "bin/reference": "b431bc2920d4db71c07087fe95f0975d79021e94ab8f51ada0d8f6f8194faaf8",
+    "logs/after.json": "62f131c62e8a5384c58b07cf93b75979235bccf045393fa71825ab13914c0992",
+    "logs/before.json": "8a8975401f6f9edbab83d6464daa3a0c91e96d1cf1d988bf730c47021509e392",
+    "logs/linked.json": "0457e788e54b1c5ee0f973486a3a4f10b5c05d9891894e180e807a5f6c126dca",
+    "logs/mixed.json": "432ac81298a247631fc9bcabdcbf3130998374d5f914245ac28759d38760c4e7",
+    "logs/paired.json": "9ce80f40ccdc77f36e73898c7c510aea2ca1c4b99a0d44eedc877bd1591b37b9",
+    "logs/portable.json": "1eb8439dffabe678c035223763932c5db4eee1434aa9bb3def9a5a0bd271d2fb",
+    "logs/saved.json": "b0e45d2ad6415d89463bf8c66d822e3c1db6e83c4d94ca29cf8ef15955d67d1d",
+    "logs/stations.json": "fd78b62a3fd6481db0895793d2ab414e90b64c8822e8ffca0973ec9a05700ef5",
+    "logs/switch.json": "68b031534ee43fb6f6c49ae44995a20db8864dce0510f448ed6340f3dcb59266",
+    "logs/zip.json": "a2330792b8aa06f166c9d7678ba9bdecf8b978cc0d81bad5222a5366c55cd6d4"
+  },
+  "e57": {
+    "input_records": 36017,
+    "output_points": 36013,
+    "stations": [
+      {
+        "index": 1,
+        "name": "West",
+        "count": 1617,
+        "source_count": 1617,
+        "valid_i": 1617,
+        "sha256": "abd6199410bfe51eacabcdb7f69ffa717f669353e47c445eb1ad0952826bf01b",
+        "bytes": 101330
+      },
+      {
+        "index": 2,
+        "name": "東站",
+        "count": 1617,
+        "source_count": 1617,
+        "valid_i": 1617,
+        "sha256": "2bd3c26b135e3fc5179ccc302d5db3fd218a1ac53f337702fc8fa25e5820e993",
+        "bytes": 101378
+      },
+      {
+        "index": 1,
+        "name": "測站 A",
+        "count": 4,
+        "source_count": 6,
+        "valid_i": 2,
+        "sha256": "4f31fc08d6f16a4a3a631642abb7aab2152c58c6a0dce2063c9b9aa72e8dbaa1",
+        "bytes": 1369
+      },
+      {
+        "index": 2,
+        "name": "測站 A",
+        "count": 3,
+        "source_count": 4,
+        "valid_i": 3,
+        "sha256": "a1f4962c71650dea0419a2b2c54c4bf71e3782045c7a61e0402eaa8554a7270c",
+        "bytes": 1075
+      },
+      {
+        "index": 3,
+        "name": "C",
+        "count": 2,
+        "source_count": 2,
+        "valid_i": 0,
+        "sha256": "c18fee57178293eca92cb07780836d020c47a93d0bb9da7ade9359c4a4ff2f28",
+        "bytes": 850
+      },
+      {
+        "index": 1,
+        "name": "Boundary",
+        "count": 32770,
+        "source_count": 32771,
+        "valid_i": 32769,
+        "sha256": "b647ac3aee05320527ea3d5646abb9127fa451b209fb5e349fe02e82991cb230",
+        "bytes": 1115021
+      }
+    ],
+    "unchanged_inputs": 5,
+    "stop_callbacks": [
+      74,
+      0,
+      24,
+      49,
+      50,
+      90,
+      99,
+      100,
+      48,
+      98
+    ],
+    "invalid_batches": 2,
+    "same_directory_retries": 12
+  },
+  "control_rc84": [
+    {
+      "cancel_then_retry": true,
+      "conflict": "same_name",
+      "export": [
+        {
+          "kept": 3,
+          "sha256": "8e4ff07c89e5a98682b12e4cc2b8820425e4d084b6c79c7102d714108df7f0ff",
+          "valid_i": 1
+        },
+        {
+          "kept": 2,
+          "sha256": "f366c6667771f2ec59a2aa94815880d6769dfca13686738a98ed5ba71a0116d2",
+          "valid_i": 2
+        },
+        {
+          "kept": 2,
+          "sha256": "c18fee57178293eca92cb07780836d020c47a93d0bb9da7ade9359c4a4ff2f28",
+          "valid_i": 0
+        }
+      ],
+      "missing_opened": true,
+      "old_bad_package_rejected": false,
+      "old_optional_rgb_scale_absent": true,
+      "retry": true,
+      "source_sha256": "bef796008f53ed62ea5d7330286f7a9ea415734523838388a93d5b08363bb69d",
+      "stations": 3,
+      "swapped_opened": true,
+      "swapped_packed": true,
+      "untagged_ply_bound_to_station": true
+    },
+    {
+      "conflict": "equal_count",
+      "missing_opened": true,
+      "old_bad_package_rejected": false,
+      "retry": true,
+      "source_sha256": "a9c8555d074b7d7d5fb95b3568b927de41f07d14eece74d9ea01c9adbe3916ae",
+      "stations": 2,
+      "swapped_opened": true,
+      "swapped_packed": true
+    }
+  ],
+  "candidate_rc91": [
+    {
+      "cancel_then_retry": true,
+      "conflict": "same_name",
+      "export": [
+        {
+          "kept": 3,
+          "sha256": "8e4ff07c89e5a98682b12e4cc2b8820425e4d084b6c79c7102d714108df7f0ff",
+          "valid_i": 1
+        },
+        {
+          "kept": 2,
+          "sha256": "f366c6667771f2ec59a2aa94815880d6769dfca13686738a98ed5ba71a0116d2",
+          "valid_i": 2
+        },
+        {
+          "kept": 2,
+          "sha256": "c18fee57178293eca92cb07780836d020c47a93d0bb9da7ade9359c4a4ff2f28",
+          "valid_i": 0
+        }
+      ],
+      "missing_opened": false,
+      "old_bad_package_rejected": true,
+      "old_optional_rgb_scale_absent": true,
+      "retry": true,
+      "source_sha256": "bef796008f53ed62ea5d7330286f7a9ea415734523838388a93d5b08363bb69d",
+      "stations": 3,
+      "swapped_opened": false,
+      "swapped_packed": false,
+      "untagged_ply_bound_to_station": false
+    },
+    {
+      "conflict": "equal_count",
+      "missing_opened": false,
+      "old_bad_package_rejected": true,
+      "retry": true,
+      "source_sha256": "a9c8555d074b7d7d5fb95b3568b927de41f07d14eece74d9ea01c9adbe3916ae",
+      "stations": 2,
+      "swapped_opened": false,
+      "swapped_packed": false
+    }
+  ],
+  "prior_archives_checked": [
+    {
+      "fixture": 0,
+      "source": "original",
+      "station": 1,
+      "file": 1,
+      "same_guid": true,
+      "same_name": true,
+      "same_count": true,
+      "sha256": "4f31fc08d6f16a4a3a631642abb7aab2152c58c6a0dce2063c9b9aa72e8dbaa1"
+    },
+    {
+      "fixture": 0,
+      "source": "original",
+      "station": 2,
+      "file": 2,
+      "same_guid": true,
+      "same_name": true,
+      "same_count": true,
+      "sha256": "a1f4962c71650dea0419a2b2c54c4bf71e3782045c7a61e0402eaa8554a7270c"
+    },
+    {
+      "fixture": 0,
+      "source": "original",
+      "station": 3,
+      "file": 3,
+      "same_guid": true,
+      "same_name": true,
+      "same_count": true,
+      "sha256": "c18fee57178293eca92cb07780836d020c47a93d0bb9da7ade9359c4a4ff2f28"
+    },
+    {
+      "fixture": 0,
+      "source": "swapped",
+      "station": 1,
+      "file": 2,
+      "same_guid": false,
+      "same_name": true,
+      "same_count": false,
+      "sha256": "a1f4962c71650dea0419a2b2c54c4bf71e3782045c7a61e0402eaa8554a7270c"
+    },
+    {
+      "fixture": 0,
+      "source": "swapped",
+      "station": 2,
+      "file": 2,
+      "same_guid": true,
+      "same_name": true,
+      "same_count": true,
+      "sha256": "a1f4962c71650dea0419a2b2c54c4bf71e3782045c7a61e0402eaa8554a7270c"
+    },
+    {
+      "fixture": 0,
+      "source": "swapped",
+      "station": 3,
+      "file": 3,
+      "same_guid": true,
+      "same_name": true,
+      "same_count": true,
+      "sha256": "c18fee57178293eca92cb07780836d020c47a93d0bb9da7ade9359c4a4ff2f28"
+    },
+    {
+      "fixture": 1,
+      "source": "original",
+      "station": 1,
+      "file": 1,
+      "same_guid": true,
+      "same_name": true,
+      "same_count": true,
+      "sha256": "abd6199410bfe51eacabcdb7f69ffa717f669353e47c445eb1ad0952826bf01b"
+    },
+    {
+      "fixture": 1,
+      "source": "original",
+      "station": 2,
+      "file": 2,
+      "same_guid": true,
+      "same_name": true,
+      "same_count": true,
+      "sha256": "2bd3c26b135e3fc5179ccc302d5db3fd218a1ac53f337702fc8fa25e5820e993"
+    },
+    {
+      "fixture": 1,
+      "source": "swapped",
+      "station": 1,
+      "file": 2,
+      "same_guid": false,
+      "same_name": false,
+      "same_count": true,
+      "sha256": "2bd3c26b135e3fc5179ccc302d5db3fd218a1ac53f337702fc8fa25e5820e993"
+    },
+    {
+      "fixture": 1,
+      "source": "swapped",
+      "station": 2,
+      "file": 2,
+      "same_guid": true,
+      "same_name": true,
+      "same_count": true,
+      "sha256": "2bd3c26b135e3fc5179ccc302d5db3fd218a1ac53f337702fc8fa25e5820e993"
+    }
+  ],
+  "archive_files_unchanged": 4,
+  "mixed_project": {
+    "stations": [
+      "4f31fc08d6f16a4a3a631642abb7aab2152c58c6a0dce2063c9b9aa72e8dbaa1",
+      "a1f4962c71650dea0419a2b2c54c4bf71e3782045c7a61e0402eaa8554a7270c",
+      "c18fee57178293eca92cb07780836d020c47a93d0bb9da7ade9359c4a4ff2f28"
+    ],
+    "text_layers": 2,
+    "kept_per_export": 8,
+    "csv": [
+      "d1466bd7128a2b07c7f55ebb0e706669aa23e351b3afa468c6e322d74285f4c1",
+      "d1466bd7128a2b07c7f55ebb0e706669aa23e351b3afa468c6e322d74285f4c1",
+      "d1466bd7128a2b07c7f55ebb0e706669aa23e351b3afa468c6e322d74285f4c1"
+    ],
+    "stale_refusals": 2,
+    "no_publication": [
+      "missing",
+      "swapped",
+      "cancel"
+    ],
+    "retry": true,
+    "inputs_unchanged": true
+  },
+  "layer_switch": [
+    {
+      "case": "original",
+      "points": 8,
+      "csv_sha256": "d1466bd7128a2b07c7f55ebb0e706669aa23e351b3afa468c6e322d74285f4c1"
+    },
+    {
+      "case": "switched",
+      "points": 10,
+      "csv_sha256": "803b7cfe29c31f63af585472f0dbfded03d4c3cb833faa2703cdb6a78bea415e"
+    },
+    {
+      "case": "moved",
+      "points": 10,
+      "csv_sha256": "803b7cfe29c31f63af585472f0dbfded03d4c3cb833faa2703cdb6a78bea415e"
+    }
+  ],
+  "same_layer": {
+    "same_layer_and_listing": true,
+    "matched": [
+      {
+        "rows": 10,
+        "csv_sha256": "834046d0f7f81cb50716611feeb187d9a8a791b9dfd89c00ad2dd3ac60eb348e"
+      },
+      {
+        "rows": 8,
+        "csv_sha256": "d1466bd7128a2b07c7f55ebb0e706669aa23e351b3afa468c6e322d74285f4c1"
+      }
+    ],
+    "wrong_versions_refused": 2,
+    "snapshot_and_incomplete_key_refused": true,
+    "existing_targets_preserved": 2,
+    "cancelled_then_retried": true,
+    "inputs_unchanged": true
+  },
+  "text_import": {
+    "compare_against": "RC79",
+    "points_per_input": 32768,
+    "paired_equality": 24,
+    "matching_ply": [
+      {
+        "mode": "auto",
+        "same_bytes": 1704228,
+        "ply": "36a08da486e2df6fdadb96d7fbd39682ebb667e934fe843980c29590c47a7ca1"
+      },
+      {
+        "mode": "flags",
+        "same_bytes": 2032021,
+        "ply": "704b61d2308abc1ba8106c10e32a490cc483cc122b1259e609e3f86e1f15c538"
+      }
+    ],
+    "accepted": 15,
+    "rejected": 18,
+    "mixed_columns": 5,
+    "cancelled": 10,
+    "retried": 2,
+    "package_roundtrips": 8,
+    "unchanged_defaults": 16,
+    "package_no_publication": 20,
+    "snapshot_no_publication": 25,
+    "snapshot_stream": {
+      "input_points": 32768,
+      "cancelled_while_writing": true,
+      "retry_points": 32766
+    }
+  },
+  "locks": {
+    "versions": [
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      70,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      82,
+      84
+    ],
+    "strict_reopen": 18,
+    "moved": 18,
+    "pinned_sources": 18,
+    "files_per_plan": 27,
+    "runs_per_plan": 4,
+    "attempts": 0,
+    "refused": [
+      "batch_source_fingerprint_changed",
+      "scale_constraints_solution_mismatch",
+      "camera_image_hash_mismatch"
+    ]
+  },
+  "full_mip_selection": {
+    "probe_sha256": "91ed536931ab009ff2b3d90a6afa68f17fa5e77e8547b7673f58597ec3d175a0",
+    "ready": 7,
+    "wrong_iteration": 7,
+    "other_refusals": 26,
+    "unchanged_files": 522
+  },
+  "python_unittest_passed": [
+    "test_model_scale_version.ModelScaleVersionTests.test_model_reports_and_version_cannot_claim_reserved_quality_path",
+    "test_model_scale_version.ModelScaleVersionTests.test_model_output_cannot_claim_camera_path_needed_by_portable_projects",
+    "test_model_scale_version.ModelScaleVersionTests.test_version_refuses_missing_or_conflicting_camera_then_accepts_restored_file",
+    "test_model_scale_version.ModelScaleVersionTests.test_model_only_scale_does_not_create_a_full_mip_version_without_rebound_quality",
+    "test_model_scale_version.ModelScaleVersionTests.test_sidecar_changes_are_identity_changes_and_stale_model_hash_is_refused",
+    "test_geometry_evaluation.GeometryEvaluationTests.test_cancel_staged_report_before_publication_and_retry",
+    "test_geometry_evaluation.GeometryEvaluationTests.test_cli_finishes_with_open_control_pipe_and_cancel_preserves_existing_data",
+    "test_geometry_evaluation.MeshSearchTests.test_search_budget_and_cancellation_stop_without_partial_distances",
+    "test_geometry_evaluation.GeometryEvaluationTests.test_cli_mixed_xyz_units_roles_and_replay_match_lowercase"
+  ],
+  "limits": [
+    "Station metadata and layout only. No full E57 payload binding or historical upgrades.",
+    "CMake stopped on missing Qt6Svg. MainWindow object reused in a partial link. No complete application build or CTest.",
+    "Synthetic, headless. No real scanner, Windows, clipboard, GPU, training or deployment."
+  ]
+}
