@@ -1,0 +1,322 @@
+{
+  "source": "00fb0fd7ba75110b622913657c4006be38418716",
+  "production_change": false,
+  "verified_git_blobs": {
+    "native/src/E57Import.cpp": "b20e93d031f84593c9c34b9a62f418b4307248ff",
+    "native/src/E57Import.h": "3c9df0b697b37791834405b2836dfba37bf09b85",
+    "native/third_party/cloudcompare-e57/ScanFields.h": "b3777ca63f855d4817fc1243b3a806be27cbbaec",
+    "native/tests/E57FieldTests.cpp": "d2e45fc8b27bd9776df85e5f1fe872867221ada9",
+    "native/tests/e57/stations.e57.zlib.b64": "19bf8d0a052f282ad18b4e51ef9cb5957c95b145"
+  },
+  "environment": {
+    "os": "Debian 13 x86_64",
+    "gcc": "14.2.0",
+    "qt_core": "6.8.2",
+    "qt_headers": "qt6-base-dev 6.8.2+dfsg-9+deb13u2",
+    "qt_headers_deb_sha256": "63660073c1f113ea2e9370ebf4cb0cbf198195093e4520f958783e20eac163f2",
+    "qt_core_so_sha256": "4b54b2e9d67a5fcf670b28e32144fd8c84d86d48f5f18e28e60bd91368d7a54a",
+    "python": "3.12.16",
+    "workbench_source_flags": "-std=c++20 -O2 -fPIC -DNDEBUG",
+    "codec": {
+      "version": "3.5.0",
+      "archive": "https://codeload.github.com/asmaloney/libE57Format/tar.gz/refs/tags/v3.5.0",
+      "commit": "8d55d5d8f11b778e4e8f5d176857ad96bd488a3e",
+      "archive_SHA512": "68d0849ca422d6def27cc40e98e30e81e3e6460330f81fbedc69013042261f5787bde95ce845f1f9b0fc560253358fe1e826adf998356980a8e6bbbec5e61929",
+      "archive_SHA256": "57020c10e5711be87c60f99c60394b86e333236187f7de90374da02394d3ec4b",
+      "vcpkg_commit": "d7d5eee2611cd25a114e65ac4d148738f206be81",
+      "vcpkg_entry_blob": "4dc82bc2966f6cd117ef757000128777490d6a5b",
+      "vcpkg_manifest_blob": "fbab266c28047c05790b35bd61fcc4305cd6da8e",
+      "cmake_requested": "3.2",
+      "compatible_version_file": true,
+      "exact": false,
+      "build": "Release, static, bundled CRCpp, E57_VALIDATION_LEVEL=1, release LTO off",
+      "read_checksum_policy": "ChecksumAll (upstream default)",
+      "xerces": "3.2.4",
+      "xerces_so_sha256": "a4c2b234fb38209123cd702e6269e7dfd0dd77c819da319dfc031881b770d1a6"
+    },
+    "debian": {
+      "source": "https://deb.debian.org/debian/",
+      "release": "trixie 13.8",
+      "inrelease_sha256": "bfacad4ca61899ce20d4a0d439f29339f66541561b67506364efb88e27dee870",
+      "index": "main/binary-amd64/Packages.xz",
+      "index_SHA256": "be3d7d96a040eda0505c1808cccc67f183bbc05dff0842c50f88e6c396557412",
+      "packages": {
+        "cmake": {
+          "Filename": "pool/main/c/cmake/cmake_3.31.6-2_amd64.deb",
+          "Version": "3.31.6-2",
+          "SHA256": "dee2fc94973325240604ffbca677a3f16b462fb6520946bd81be1ecbac770a02",
+          "bytes": 11969144
+        },
+        "cmake-data": {
+          "Filename": "pool/main/c/cmake/cmake-data_3.31.6-2_all.deb",
+          "Version": "3.31.6-2",
+          "SHA256": "d9060145be892f43cd1888024114ceab019c81479d4b0a3383fe14cebe2295cb",
+          "bytes": 2268208
+        },
+        "libuv1t64": {
+          "Filename": "pool/main/libu/libuv1/libuv1t64_1.50.0-2_amd64.deb",
+          "Version": "1.50.0-2",
+          "SHA256": "5fec8035002e0c745b64d1c5b3e1dc42790d1a77574315b976cf3e4aab9ddc0a",
+          "bytes": 153752
+        },
+        "librhash1": {
+          "Filename": "pool/main/r/rhash/librhash1_1.4.5-1_amd64.deb",
+          "Version": "1.4.5-1",
+          "SHA256": "9bf56d7d8ce3e7680a0dd8e3cfe8acdf50e0aa3b98b0a907cf744a4d1711af72",
+          "bytes": 132184
+        },
+        "libxerces-c-dev": {
+          "Filename": "pool/main/x/xerces-c/libxerces-c-dev_3.2.4+debian-1.3+b2_amd64.deb",
+          "Version": "3.2.4+debian-1.3+b2",
+          "SHA256": "7c935f12a661e173e95a2b57429fb6ca07595f61cfb5811203a35d14a54e5a6b",
+          "bytes": 1707580
+        },
+        "libxerces-c3.2t64": {
+          "Filename": "pool/main/x/xerces-c/libxerces-c3.2t64_3.2.4+debian-1.3+b2_amd64.deb",
+          "Version": "3.2.4+debian-1.3+b2",
+          "SHA256": "3dd7d060f116d9396f087d6c4e26d0f8a549e596e5e0845e10ed686a900e2033",
+          "bytes": 898032
+        }
+      }
+    }
+  },
+  "native_field_tests": "PASS: invalid coordinates, raw amplitudes, zero vs missing, spherical coordinates, absent fields/pose, atomic failure",
+  "repetition": {
+    "identical_reports": 2,
+    "report_sha256": "fd78b62a3fd6481db0895793d2ab414e90b64c8822e8ffca0973ec9a05700ef5",
+    "comparison": "two separately generated sets on the same build, no pooling"
+  },
+  "scope": "Synthetic readE57Stations QtCore output only. No real scanner, GUI, application build, project adoption, Windows, GPU or deployment.",
+  "result": {
+    "inputs": [
+      {
+        "name": "測量.e57",
+        "before": "a9c8555d074b7d7d5fb95b3568b927de41f07d14eece74d9ea01c9adbe3916ae",
+        "after": "a9c8555d074b7d7d5fb95b3568b927de41f07d14eece74d9ea01c9adbe3916ae",
+        "bytes": 69632
+      },
+      {
+        "name": "站点 3.e57",
+        "before": "bef796008f53ed62ea5d7330286f7a9ea415734523838388a93d5b08363bb69d",
+        "after": "bef796008f53ed62ea5d7330286f7a9ea415734523838388a93d5b08363bb69d",
+        "bytes": 7168
+      },
+      {
+        "name": "boundary.e57",
+        "before": "960e2eacce81400419d6bfbf3b82bbf747b08bb0291d388047e5cc91dae11b8d",
+        "after": "960e2eacce81400419d6bfbf3b82bbf747b08bb0291d388047e5cc91dae11b8d",
+        "bytes": 356352
+      },
+      {
+        "name": "no-valid-last.e57",
+        "before": "95295126aa478508aa602fb361f623a9d708dc804d43210ca03dc5d6858ba5c1",
+        "after": "95295126aa478508aa602fb361f623a9d708dc804d43210ca03dc5d6858ba5c1",
+        "bytes": 7168
+      },
+      {
+        "name": "incomplete.e57",
+        "before": "50a149037501667ad92f8428bf50cabb6870b42db8402c12e6a721820c2d2775",
+        "after": "50a149037501667ad92f8428bf50cabb6870b42db8402c12e6a721820c2d2775",
+        "bytes": 68608
+      }
+    ],
+    "accepted": [
+      {
+        "source": "測量.e57",
+        "progress": [
+          0,
+          0,
+          0,
+          24,
+          49,
+          50,
+          74,
+          74,
+          99,
+          100
+        ],
+        "qt": "6.8.2",
+        "stations": [
+          {
+            "index": 1,
+            "name": "West",
+            "count": 1617,
+            "source_count": 1617,
+            "valid_i": 1617,
+            "sha256": "abd6199410bfe51eacabcdb7f69ffa717f669353e47c445eb1ad0952826bf01b",
+            "bytes": 101330
+          },
+          {
+            "index": 2,
+            "name": "東站",
+            "count": 1617,
+            "source_count": 1617,
+            "valid_i": 1617,
+            "sha256": "2bd3c26b135e3fc5179ccc302d5db3fd218a1ac53f337702fc8fa25e5820e993",
+            "bytes": 101378
+          }
+        ]
+      },
+      {
+        "source": "站点 3.e57",
+        "progress": [
+          0,
+          0,
+          0,
+          0,
+          24,
+          40,
+          49,
+          50,
+          74,
+          74,
+          90,
+          90,
+          99,
+          100
+        ],
+        "qt": "6.8.2",
+        "stations": [
+          {
+            "index": 1,
+            "name": "測站 A",
+            "count": 4,
+            "source_count": 6,
+            "valid_i": 2,
+            "sha256": "4f31fc08d6f16a4a3a631642abb7aab2152c58c6a0dce2063c9b9aa72e8dbaa1",
+            "bytes": 1369
+          },
+          {
+            "index": 2,
+            "name": "測站 A",
+            "count": 3,
+            "source_count": 4,
+            "valid_i": 3,
+            "sha256": "a1f4962c71650dea0419a2b2c54c4bf71e3782045c7a61e0402eaa8554a7270c",
+            "bytes": 1075
+          },
+          {
+            "index": 3,
+            "name": "C",
+            "count": 2,
+            "source_count": 2,
+            "valid_i": 0,
+            "sha256": "c18fee57178293eca92cb07780836d020c47a93d0bb9da7ade9359c4a4ff2f28",
+            "bytes": 850
+          }
+        ]
+      },
+      {
+        "source": "boundary.e57",
+        "progress": [
+          0,
+          0,
+          48,
+          49,
+          50,
+          98,
+          99,
+          100
+        ],
+        "qt": "6.8.2",
+        "stations": [
+          {
+            "index": 1,
+            "name": "Boundary",
+            "count": 32770,
+            "source_count": 32771,
+            "valid_i": 32769,
+            "sha256": "b647ac3aee05320527ea3d5646abb9127fa451b209fb5e349fe02e82991cb230",
+            "bytes": 1115021
+          }
+        ]
+      }
+    ],
+    "cancelled": [
+      {
+        "source": "測量.e57",
+        "at": 74,
+        "empty": true,
+        "same_directory_retry": true
+      },
+      {
+        "source": "站点 3.e57",
+        "at": 0,
+        "empty": true,
+        "same_directory_retry": true
+      },
+      {
+        "source": "站点 3.e57",
+        "at": 24,
+        "empty": true,
+        "same_directory_retry": true
+      },
+      {
+        "source": "站点 3.e57",
+        "at": 49,
+        "empty": true,
+        "same_directory_retry": true
+      },
+      {
+        "source": "站点 3.e57",
+        "at": 50,
+        "empty": true,
+        "same_directory_retry": true
+      },
+      {
+        "source": "站点 3.e57",
+        "at": 90,
+        "empty": true,
+        "same_directory_retry": true
+      },
+      {
+        "source": "站点 3.e57",
+        "at": 99,
+        "empty": true,
+        "same_directory_retry": true
+      },
+      {
+        "source": "站点 3.e57",
+        "at": 100,
+        "empty": true,
+        "same_directory_retry": true
+      },
+      {
+        "source": "boundary.e57",
+        "at": 48,
+        "empty": true,
+        "same_directory_retry": true
+      },
+      {
+        "source": "boundary.e57",
+        "at": 98,
+        "empty": true,
+        "same_directory_retry": true
+      }
+    ],
+    "rejected": [
+      {
+        "source": "no-valid-last.e57",
+        "empty": true,
+        "same_directory_retry": true,
+        "progress": [
+          0,
+          0,
+          0,
+          0,
+          24,
+          40,
+          49
+        ]
+      },
+      {
+        "source": "incomplete.e57",
+        "empty": true,
+        "same_directory_retry": true,
+        "progress": [
+          0
+        ]
+      }
+    ]
+  }
+}
