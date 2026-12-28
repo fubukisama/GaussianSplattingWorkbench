@@ -83,6 +83,16 @@ def _source_file(path):
     return path.resolve()
 
 
+def is_reserved_model_sidecar(source, path):
+    """Even a previously absent sidecar affects how the model reopens."""
+    scale = source.with_suffix(".camera-scale.json")
+    cameras = source.with_suffix(".cameras.json")
+    if path in (scale, cameras, source.with_suffix(".quality.json")):
+        return True
+    # PortableProject falls back to the legacy shared file for an unbound scene.
+    return path == source.parent / "cameras.json" and not scale.exists() and not cameras.exists()
+
+
 def _new_directory(path, source):
     path = Path(path)
     if not path.is_absolute():
@@ -91,7 +101,7 @@ def _new_directory(path, source):
     if path.exists():
         _fail("model_scale_output_exists", str(path))
     path = path.resolve()
-    if path in (source, source.with_suffix(".camera-scale.json")) or not path.parent.is_dir():
+    if path == source or is_reserved_model_sidecar(source, path) or not path.parent.is_dir():
         _fail("model_scale_unsafe_destination", str(path))
     # Do not create output inside an original model's owned texture directory.
     try:

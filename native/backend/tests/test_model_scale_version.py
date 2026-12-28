@@ -82,8 +82,8 @@ class ModelScaleVersionTests(unittest.TestCase):
         self.model = self.root / "original model.ply"
         PlyData([PlyElement.describe(vertices, "vertex")]).write(self.model)
 
-    def cli(self, operation, model=None, identity=None, destination=None, cancel=False, request=None):
-        report = self.root / (operation + "-" + str(len(list(self.root.glob("*.json")))) + ".json")
+    def cli(self, operation, model=None, identity=None, destination=None, cancel=False, request=None, report=None):
+        report = report or self.root / (operation + "-" + str(len(list(self.root.glob("*.json")))) + ".json")
         command = [sys.executable, "-B", str(self.repository / "native/worker/scale_constraints.py"),
                    "--operation", operation, "--model", str(model or self.model), "--report", str(report)]
         if operation != "inspect":
@@ -430,6 +430,80 @@ class ModelScaleVersionTests(unittest.TestCase):
         archived = target / "source/original.ply"
         self.assertIsNone(camera_scale_export.inspect_coordinate_metadata(archived)["camera_path"])
         self.assertEqual(list(archived.parent.glob("*.cameras.json")), [])
+
+    def test_model_reports_and_version_cannot_claim_reserved_quality_path(self):
+        from native.backend import camera_scale_export
+
+        model = self.metric_package("points")
+        quality = model.with_suffix(".quality.json")
+        source = {p: p.read_bytes() for p in model.parent.iterdir()}
+        metadata = camera_scale_export.inspect_coordinate_metadata(model)
+        code, inspection, log = self.cli("inspect", model)
+        self.assertEqual(code, 0, log)
+        identity = inspection["inputDataIdentity"]
+        destination = self.root / "version"
+        report = self.root / quality.name
+        for operation, folder, output, error in (
+                ("inspect", None, quality, "camera_scale_cannot_overwrite_input"),
+                ("solve", None, quality, "camera_scale_cannot_overwrite_input"),
+                ("create-version", destination, quality, "camera_scale_cannot_overwrite_input"),
+                ("create-version", quality, report, "model_scale_unsafe_destination")):
+            with self.subTest(operation=operation, output=output):
+                code, result, log = self.cli(operation, model, identity, folder, report=output)
+                self.assertEqual(code, 2, log)
+                self.assertEqual(result["code"], error)
+                self.assertFalse(destination.exists())
+                self.assertFalse(report.exists())
+                self.assertEqual({p: p.read_bytes() for p in model.parent.iterdir()}, source)
+                self.assertEqual(camera_scale_export.inspect_coordinate_metadata(model), metadata)
+
+        # A separate directory may contain a report with the same basename.
+        code, result, log = self.cli("create-version", model, identity, destination, report=report)
+        self.assertEqual(code, 0, log)
+        self.assertEqual(result["reportSha256"], hashlib.sha256(report.read_bytes()).hexdigest())
+        self.assertEqual((destination / "source/original.ply").read_bytes(), source[model])
+        self.assertEqual({p: p.read_bytes() for p in model.parent.iterdir()}, source)
+        self.assertEqual(camera_scale_export.inspect_coordinate_metadata(model), metadata)
+
+    def test_model_output_cannot_claim_camera_path_needed_by_portable_projects(self):
+        model = self.model
+        source = model.read_bytes()
+        code, inspected, log = self.cli("inspect", model)
+        self.assertEqual(code, 0, log)
+        identity = inspected["inputDataIdentity"]
+        separate = self.root / "reports"
+        separate.mkdir()
+        for cameras in (model.with_suffix(".cameras.json"), model.parent / "cameras.json"):
+            version = self.root / ("version-" + cameras.stem)
+            report = separate / cameras.name
+            for op, folder, output, error in (
+                    ("inspect", None, cameras, "camera_scale_cannot_overwrite_input"),
+                    ("solve", None, cameras, "camera_scale_cannot_overwrite_input"),
+                    ("create-version", version, cameras, "camera_scale_cannot_overwrite_input"),
+                    ("create-version", cameras, report, "model_scale_unsafe_destination")):
+                with self.subTest(op=op, folder=folder, name=cameras.name):
+                    code, result, log = self.cli(op, model, identity, folder, report=output)
+                    self.assertEqual(code, 2, log)
+                    self.assertEqual(result["code"], error)
+                    self.assertFalse(cameras.exists())
+                    self.assertFalse(version.exists())
+                    self.assertFalse(report.exists())
+                    self.assertEqual(model.read_bytes(), source)
+            code, result, log = self.cli("create-version", model, identity, version, report=report)
+            self.assertEqual(code, 0, log)
+            self.assertEqual(result["reportSha256"], hashlib.sha256(report.read_bytes()).hexdigest())
+            self.assertEqual((version / "source/original.ply").read_bytes(), source)
+            self.assertFalse(cameras.exists())
+            self.assertEqual(model.read_bytes(), source)
+
+    def test_bound_model_does_not_reserve_the_legacy_camera_fallback(self):
+        model = self.metric_package("points")
+        source = {p: p.read_bytes() for p in model.parent.iterdir()}
+        report = model.parent / "cameras.json"
+        code, result, log = self.cli("inspect", model, report=report)
+        self.assertEqual(code, 0, log)
+        self.assertEqual(result["reportSha256"], hashlib.sha256(report.read_bytes()).hexdigest())
+        self.assertEqual({p: p.read_bytes() for p in source}, source)
 
     def test_model_only_scale_does_not_create_a_full_mip_version_without_rebound_quality(self):
         from native.backend import camera_scale_export
