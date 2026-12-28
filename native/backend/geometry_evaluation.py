@@ -864,7 +864,16 @@ def evaluate_geometry(request, output_directory, base_directory=None, cancelled=
                 _fail("geometry_manifest_changed_during_evaluation")
         _poll(cancelled)
         with (stage / "report.json").open("x", encoding="utf-8") as stream:
-            json.dump(report, stream, sort_keys=True, ensure_ascii=False, allow_nan=False, indent=2)
+            # Keep json.dump's formatting while polling between groups of
+            # encoder fragments. Large dimension reports can take many writes.
+            encoder = json.JSONEncoder(sort_keys=True, ensure_ascii=False, allow_nan=False, indent=2)
+            for index, chunk in enumerate(encoder.iterencode(report), 1):
+                stream.write(chunk)
+                if index % 4096 == 0:
+                    _poll(cancelled)
+        # Honour requests received in the final group or during flush/close.
+        # After rename the result is committed and must be reported as such.
+        _poll(cancelled)
         os.rename(str(stage), str(destination))
     return {"success": True, "reportPath": str(destination / "report.json"),
             "distancesPath": str(destination / "distances.npz"), "summary": report["status"]}

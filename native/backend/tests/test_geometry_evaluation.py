@@ -725,6 +725,38 @@ class GeometryEvaluationTests(unittest.TestCase):
             self.assertLess(diagnostic["after"]["candidate_to_reference"]["statistics"]["rmse"], 1e-10)
             self.assertFalse(report["physical_model_accuracy_certified"])
 
+    def test_cancel_staged_report_before_publication_and_retry(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            a, b = root / "a.ply", root / "b.ply"
+            write_ply(a, [[0., 0., .125], [1., 0., .125], [0., 1., .125]], [[0, 1, 2]])
+            write_ply(b, [[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]], [[0, 1, 2]])
+            request = self._review_request(a, b)
+            for dimensions in (0, 180):
+                with self.subTest(dimensions=dimensions):
+                    request["dimensions"] = [{"id": f"幅-{i}", "axis": [1, i, 0], "kind": "axis_extent"}
+                                             for i in range(dimensions)]
+                    control = root / f"control-{dimensions}"
+                    evaluate_geometry(request, control)
+                    original = {p: p.read_bytes() for p in (a, b, control / "report.json", control / "distances.npz")}
+                    parent = root / f"outputs-{dimensions}"
+                    parent.mkdir()
+                    dest = parent / "result"
+
+                    def cancel_during_write():
+                        # A small report may stay buffered until close. Observe
+                        # only our staging area, without timing or process hooks.
+                        return any((p / "report.json").is_file() and (p / "report.json").stat().st_size
+                                   for p in parent.iterdir() if p != dest)
+
+                    with self.assertRaisesRegex(GeometryEvaluationError, "geometry_evaluation_cancelled"):
+                        evaluate_geometry(request, dest, cancelled=cancel_during_write)
+                    self.assertEqual(list(parent.iterdir()), [])
+                    evaluate_geometry(request, dest)
+                    for filename in ("report.json", "distances.npz"):
+                        self.assertEqual((dest / filename).read_bytes(), original[control / filename])
+                    self.assertEqual({p: p.read_bytes() for p in original}, original)
+
     def test_cli_finishes_with_open_control_pipe_and_cancel_preserves_existing_data(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
