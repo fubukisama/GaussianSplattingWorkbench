@@ -8,6 +8,7 @@
 #include <QJsonArray>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QStringTokenizer>
 #include <limits>
 
 namespace gsw::textpoints {
@@ -22,18 +23,23 @@ QString cannotRead(){return QCoreApplication::translate("Workbench","无法读�
 QString cannotWrite(){return QCoreApplication::translate("Workbench","无法完整写入点云工作文件，请检查可用空间。");}
 QString invalidLine(qint64 n){return QCoreApplication::translate("Workbench","第 %1 行的引号不完整或列数超过 256。").arg(n);}
 QString widthError(qint64 n,int got,int expected){return QCoreApplication::translate("Workbench","第 %1 行有 %2 列，预期 %3 列；未导入点云。").arg(n).arg(got).arg(expected);}
-QString readLine(QFile &file,qint64 n,QCryptographicHash &hash){
-  const QByteArray bytes=file.readLine(lineLimit+2);
-  if(bytes.isEmpty()&&file.error()!=QFileDevice::NoError)throw Failure{cannotRead()};
-  if(bytes.size()>lineLimit)throw Failure{QCoreApplication::translate("Workbench","第 %1 行超过 256 KiB 的单行上限。").arg(n)};
-  hash.addData(bytes);QByteArrayView view(bytes);
+// Keep space for one over-limit byte and Qt's terminator. Only the bytes
+// returned for this physical line belong to the hash and UTF-8 decoder.
+QString readLine(QFile &file,qint64 n,QCryptographicHash &hash,QByteArray &scratch){
+  const auto size=file.readLine(scratch.data(),scratch.size());
+  if(size<=0){
+    if(file.error()!=QFileDevice::NoError)throw Failure{cannotRead()};
+    return {};
+  }
+  if(size>lineLimit)throw Failure{QCoreApplication::translate("Workbench","第 %1 行超过 256 KiB 的单行上限。").arg(n)};
+  QByteArrayView view(scratch.constData(),size);hash.addData(view);
   if(n==1&&view.startsWith("\xEF\xBB\xBF"))view=view.sliced(3);
   if(!view.isValidUtf8()||view.contains('\0'))throw Failure{QCoreApplication::translate("Workbench","第 %1 行不是有效的 UTF-8 文本。").arg(n)};
   while(!view.empty()&&(view.back()=='\n'||view.back()=='\r'))view.chop(1);
   return QString::fromUtf8(view);
 }
 bool comment(const QString &s){return s.startsWith(u'#')||s.startsWith(u"//");}
-bool missing(const QString &s){return s.isEmpty()||s==u"-"||s.compare(u"nan",Qt::CaseInsensitive)==0||
+bool missing(const auto &s){return s.isEmpty()||s==u"-"||s.compare(u"nan",Qt::CaseInsensitive)==0||
     s.compare(u"na",Qt::CaseInsensitive)==0||s.compare(u"n/a",Qt::CaseInsensitive)==0||s.compare(u"null",Qt::CaseInsensitive)==0;}
 int numericCells(const QStringList &v){double d;return int(std::count_if(v.begin(),v.end(),[&](const auto &s){return number(s,d);}));}
 // An unlabelled first row of missing or nonfinite readings is still data.
@@ -90,7 +96,7 @@ bool legacyShape(const QList<QStringList> &rows){
   }return true;
 }
 using record::Parsed;
-Parsed parse(const QStringList &v,const Mapping &m,qint64 line){
+Parsed parse(const auto &v,const Mapping &m,qint64 line){
   Parsed p;
   for(int a=0;a<3;++a)if(!number(v[m.col[a]],p.xyz[a]))
     throw Failure{QCoreApplication::translate("Workbench","第 %1 行、第 %2 列不是有效的有限坐标。").arg(line).arg(m.col[a]+1)};
@@ -139,8 +145,9 @@ Preview inspect(const QString &path,Options options){
     const QFileInfo info(file);p.size=info.size();p.mtime=info.lastModified().toMSecsSinceEpoch();
     if(options.skip<0||options.skip>4096)throw Failure{QCoreApplication::translate("Workbench","可跳过的前置行数为 0–4096。")};
     QStringList lines,comments;QList<qint64> nums;QCryptographicHash hash(QCryptographicHash::Sha256);qint64 n=0;
+    QByteArray lineBuffer(lineLimit+2,Qt::Uninitialized);
     while(!file.atEnd()&&lines.size()<samples+1&&file.pos()<prefixLimit&&n<options.skip+8192){
-      QString line=readLine(file,++n,hash);if(n<=options.skip)continue;
+      QString line=readLine(file,++n,hash,lineBuffer);if(n<=options.skip)continue;
       const auto t=line.trimmed();if(t.isEmpty())continue;
       if(comment(t)){if(lines.isEmpty()){if(comments.size()==8)comments.removeFirst();comments<<t.sliced(t.startsWith(u'#')?1:2).trimmed();}continue;}
       lines<<line;nums<<n;
@@ -212,16 +219,36 @@ Result convert(const Preview &p,const Mapping &m,const QString &root,const std::
     if(!unchanged()||QCryptographicHash::hash(f.read(p.prefixBytes),QCryptographicHash::Sha256)!=p.prefixSha)throw Failure{changed()};
     qint64 count=0,valid=0,validColors=0;double lo=std::numeric_limits<double>::infinity(),hi=-lo;
     const bool rgb=m.col[Red]>=0,hasI=m.col[Intensity]>=0;
+    QByteArray lineBuffer(lineLimit+2,Qt::Uninitialized);
+    // Only the current row is borrowed. The width check precedes all mapped
+    // access, so entries from a longer previous row can never be consulted.
+    std::array<QStringView,maxColumns> cells;
+    const auto readPoint=[&](const QString &data,qint64 line){
+      if(data.contains(u'"')){
+        QStringList quoted;if(!fields(data,p.delimiter,quoted))throw Failure{invalidLine(line)};
+        if(quoted.size()!=p.width)throw Failure{widthError(line,int(quoted.size()),p.width)};
+        return parse(quoted,m,line);
+      }
+      // Match cc_ascii::fields for unquoted data without allocating a QString
+      // for each cell. Keep empty CSV/tab cells and simplify only whitespace XYZ.
+      const bool ws=p.delimiter==Delimiter::Space;
+      const QString input=ws?data.simplified():data;
+      int width=0;
+      for(QStringView cell:input.tokenize(separator(p.delimiter),ws?Qt::SkipEmptyParts:Qt::KeepEmptyParts)){
+        if(width==maxColumns)throw Failure{invalidLine(line)};
+        cells[width++]=cell.trimmed();
+      }
+      if(width!=p.width)throw Failure{widthError(line,width,p.width)};
+      return parse(cells,m,line);
+    };
     const auto pass=[&](int phase,auto consume){
       if(!f.seek(0))throw Failure{cannotRead()};QCryptographicHash hash(QCryptographicHash::Sha256);qint64 line=0,records=0;
       while(!f.atEnd()){
-        auto data=readLine(f,++line,hash);
+        auto data=readLine(f,++line,hash,lineBuffer);
         if((line&255)==1)check(phase*50+int(49.*double(f.pos())/std::max<qint64>(1,p.size)));
         if(line<=p.options.skip||line==p.headerLine)continue;
         const auto t=data.trimmed();if(t.isEmpty()||comment(t))continue;
-        QStringList fieldsList;if(!fields(data,p.delimiter,fieldsList))throw Failure{invalidLine(line)};
-        if(fieldsList.size()!=p.width)throw Failure{widthError(line,int(fieldsList.size()),p.width)};
-        consume(parse(fieldsList,m,line));++records;
+        consume(readPoint(data,line));++records;
       }
       if(f.error()!=QFileDevice::NoError)throw Failure{cannotRead()};
       if(!unchanged())throw Failure{changed()};

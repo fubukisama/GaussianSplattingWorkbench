@@ -1,5 +1,6 @@
 #include "TextPointImport.h"
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QJsonArray>
@@ -228,6 +229,34 @@ int main(int argc,char **argv){
              b.mid(76,3)==QByteArray(3,char(160))&&value(b,79)==channel.toDouble()&&std::isnan(value(b,87)),
              "explicit flag with headerless XYZ, byte, word or normalized RGB"))return 2;
     }
+  }
+  {
+    constexpr int lineBytes=256*1024;
+    // A full physical line followed by a short last line must leave no stale
+    // bytes in the parsed data or the two source hashes.
+    const QByteArray pair="1,2,3"+QByteArray(lineBytes-7,' ')+"\r\n4,5,6";
+    const QByteArray prefix="X,Y,Z\n"+QByteArray("0,0,0\n").repeated(22);
+    const auto active=dirs();
+    for(const auto &leading:{QByteArray{},prefix}){
+      const auto data=leading+pair;
+      if(!put(p,data))return 2;
+      const auto preview=inspect(p);
+      const auto result=convert(preview,preview.suggested,root.path());
+      const auto points=body(result.path);
+      const auto sha=QCryptographicHash::hash(data,QCryptographicHash::Sha256).toHex();
+      if(!ok(result.stage&&points.size()==(leading.isEmpty()?2:24)*24&&
+             value(points,points.size()-24)==4&&value(points,points.size()-8)==6&&
+             result.metadata["sourceSha256"].toString().toLatin1()==sha,
+             "line limit includes CRLF, short unterminated tail and exact SHA preserved"))return 2;
+    }
+    if(!put(p,prefix+' '+pair))return 2;
+    const auto preview=inspect(p);
+    const auto result=convert(preview,preview.suggested,root.path());
+    QFile source(p);
+    if(!ok(preview.error.isEmpty()&&result.error.contains("24")&&result.error.contains("256 KiB")&&
+           !result.stage&&result.path.isEmpty()&&dirs()==active&&
+           source.open(QIODevice::ReadOnly)&&source.readAll()==prefix+' '+pair,
+           "over-limit physical line after preview rejects the whole file"))return 2;
   }
   const auto working=[&](const QByteArray &heading,int remap=-1){
     if(!put(p,heading+"\n3000,1000,2000,42\n"))return QByteArray{};
