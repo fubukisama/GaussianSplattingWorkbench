@@ -19,6 +19,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-28
 
+- **[已保存的文本图层](docs/TEXT_POINT_IMPORT.md)** 在符合条件的当前模型中按 Ctrl+E，选择 XYZ 或 CSV 后可复制图层标识。独立属性脚本支持 `--saved-layer`，拒绝与标识不符的工程版本。随附源码清单补入该脚本。普通导出和历史快照要求不变。[Linux CPU 验证](docs/validation/rc81-saved-layer-2026-12-28.zh-CN.md)，桌面待验收，未发布或安装。
 - **[快照属性 CSV](docs/TEXT_POINT_IMPORT.md)** 可选命令支持明确指定原生历史快照和匹配的工作 PLY，按快照状态导出文本图层。若有删点，还需指定对应记录。单独的旧清单无法确认 PLY，保留原件并核对当前状态后可另存单文件工程。桌面和已有单文件导出不变。仅完成 [Linux CPU 合成验证](docs/validation/rc79-linked-attribute-export-2026-12-28.zh-CN.md)，未发布或安装。
 - **[原始属性 CSV](docs/TEXT_POINT_IMPORT.md)** 新增独立 [Python 命令](scripts/export_text_point_attributes.py)，按已保存的 XYZ/CSV 图层导出有明确单位的源坐标、原始属性、有效标志及工作 PLY 索引。核验已保存的删点，映射不明时停止，只写新文件。桌面 XYZ/CSV 导出不变。颜色标志只表示 RGB 是否有效。Alpha 透明度未导入，无法从工程导出。仅完成 [Linux CPU 合成验证](docs/validation/rc78-cumulative-2026-12-28.zh-CN.md)，未发布或安装。
 - **[可选的颜色有效标志列](docs/validation/rc77-cumulative-2026-12-28.zh-CN.md)** 导入文本点云时，若来源明确规定 1 有效、0 无效，可在 R、G、B 三列之外单独选取颜色标志。有效黑色保持黑色，无效颜色显示为中性灰并保留原始分量。默认不选，和强度标志相互独立。仅验证 Linux CPU 合成流程和对话框语法，未发布或安装。

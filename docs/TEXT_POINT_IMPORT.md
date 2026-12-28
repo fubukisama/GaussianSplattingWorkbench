@@ -1,5 +1,21 @@
 # XYZ / CSV point clouds · 文本点云 · テキスト点群
 
+## Saved layer reference · 已保存图层标识 · 保存済みレイヤーの識別子
+
+```sh
+python scripts/export_text_point_attributes.py "FILE.gsw" --saved-layer KEY --output "NEW.csv"
+```
+
+**中文**　在已保存的单文件工程中打开当前文本图层。按 Ctrl+E，选“当前模型”和 XYZ 或 CSV，复制图层标识并关闭对话框。在含 `scripts` 的对应源码根目录（随附源码为 `source`）用 Python 3.11 或更新版本运行上方命令，替换工程路径、`KEY` 和新 CSV 路径。窗口内的“导出”仍只写坐标和显示色。未出现标识时，请核对未保存的工程更改、删点、原始属性映射和单位。需要保留新状态时，先核对资料，再自行另存为新的单文件工程。桌面不会替你保存或运行命令。
+
+**English**　Open the saved single-file project with the desired text layer active. Press Ctrl+E, choose the current model and XYZ or CSV, copy the layer reference and close the dialog. From the matching source root containing `scripts` (`source` in the bundled sources), run the command above with Python 3.11+ and replace the project path, `KEY` and new CSV path. Export in the dialog still writes only coordinates and display colors. If no reference appears, check unsaved project changes, deletions, raw mapping and units. To keep a new state, verify the data and explicitly save a separate single-file copy. The dialog neither saves nor launches the command.
+
+**日本語**　目的のテキストレイヤーがアクティブな保存済み単一ファイルプロジェクトで Ctrl+E を押します。現在のモデルと XYZ または CSV を選び、レイヤー識別子をコピーして画面を閉じます。対応するソースのルート（同梱時は `source`）で、プロジェクトのパス、`KEY`、新しい CSV のパスを置き換え、Python 3.11 以降で上のコマンドを実行します。画面のエクスポートでは従来どおり座標と表示色だけを出力します。識別子が表示されない場合は、未保存の変更、削除記録、元の属性の割り当て、単位を確認します。新しい状態を残す場合は、内容を確認して単一ファイルを別名保存してください。自動保存やコマンドの自動実行はありません。
+
+- 标识只绑定工程保存版本与图层 ID。另存或重新保存后请重新复制。它不证明文件来源或最新状态。版本不符会拒绝，勿改用旧参数来忽略错误。历史快照仍须按下文明确指定资料。
+- The reference pairs a saved revision with one layer ID. Copy it again after saving. It proves neither authenticity nor freshness. Resolve a version mismatch before continuing. Use the separate explicit workflow below for snapshots.
+- 識別子は保存した版とレイヤー ID の組です。保存後は再度コピーしてください。真正性や最新版であることは保証しません。版が合わない場合は対象を確認し直します。履歴には下記の明示的なスナップショット手順を使います。
+
 ## Optional attribute CSV · 可选属性 CSV · 属性 CSV の出力
 
 [Python CLI](../scripts/export_text_point_attributes.py) · [验证记录 / Checks / 検証](validation/rc78-attribute-text-export-2026-12-28.zh-CN.md)

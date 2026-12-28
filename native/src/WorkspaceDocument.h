@@ -104,6 +104,9 @@ public:
   bool saveWithScenePointEdits(const QList<ScenePointEditSnapshot> &snapshots,
                                const std::function<bool()> &write, QString *error = nullptr);
   [[nodiscard]] bool hasSavedPointEdits() const;
+  // A selector for the published package, never a path or an instruction to save.
+  [[nodiscard]] QString savedTextLayerReference(const QString &viewId, const QString &source,
+                                                const QBitArray &deleted) const;
   bool addScenePath(const QString &path, QString *errorMessage = nullptr,
                     bool activateNew = true);
   bool adoptE57Stations(const QList<E57Layer> &layers, bool append, bool activateNew,

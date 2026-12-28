@@ -21,7 +21,7 @@
 
 namespace gsw {
 ModelExportDialog::ModelExportDialog(const ModelExportOptions &source, bool mesh, bool gaussian,
-    const QStringList &protectedPaths, QWidget *parent)
+    const QStringList &protectedPaths, QWidget *parent, const QString &savedTextLayer)
     : QDialog(parent), mSource(source), mGaussian(gaussian), mProtectedPaths(protectedPaths) {
   mSource.recordedRepresentation=gaussian?QStringLiteral("gaussian"):mesh?QStringLiteral("mesh"):QStringLiteral("point_cloud");
   setObjectName(QStringLiteral("modelExportDialog"));
@@ -171,6 +171,39 @@ ModelExportDialog::ModelExportDialog(const ModelExportOptions &source, bool mesh
   mDescription = new QLabel(this); mDescription->setWordWrap(true);
   mDescription->setObjectName(QStringLiteral("modelExportDescription"));
   bodyLayout->addWidget(mDescription);
+  if (!savedTextLayer.isEmpty() && !mesh && !gaussian && source.coordinates.unitDeclared &&
+      source.coordinates.unit != SceneLengthUnit::Unknown && !source.coordinates.hasUnitConflict()) {
+    mSavedTextLayer = new QWidget(mSinglePane);
+    auto *panel = new QVBoxLayout(mSavedTextLayer);
+    panel->setContentsMargins(0, 0, 0, 0);
+    auto *hint = AppLanguage::text(new QLabel, AppLanguage::source("要保留原始属性和有效标志，请复制下方标识，关闭此窗口后在源码根目录单独运行命令。将 KEY 换为标识，指定相应工程和新 CSV 文件名。命令使用源坐标和已保存的删点记录。此处的“导出”仍只写坐标和显示色。"));
+    hint->setWordWrap(true);
+    panel->addWidget(hint);
+    auto *example = new QLabel(QString::fromLatin1(
+        "python scripts/export_text_point_attributes.py \"FILE.gsw\" --saved-layer KEY --output \"NEW.csv\""));
+    example->setTextFormat(Qt::PlainText);
+    example->setWordWrap(true);
+    example->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
+    panel->addWidget(example);
+    auto *row = new QHBoxLayout;
+    auto *reference = new QLineEdit(savedTextLayer);
+    reference->setObjectName(QStringLiteral("savedTextLayerReference"));
+    reference->setReadOnly(true);
+    reference->setCursorPosition(0);
+    AppLanguage::bind(reference, "accessibleName", AppLanguage::source("已保存的工程版本和图层 ID"));
+    row->addWidget(reference, 1);
+    auto *copy = AppLanguage::text(new QPushButton, AppLanguage::source("复制图层标识"));
+    // Keep Return on the copy action, away from the ordinary export button.
+    reference->setFocusProxy(copy);
+    copy->setAutoDefault(true);
+    connect(copy, &QPushButton::clicked, reference, [reference] {
+      reference->selectAll();
+      reference->copy();
+    });
+    row->addWidget(copy);
+    panel->addLayout(row);
+    bodyLayout->addWidget(mSavedTextLayer);
+  }
   mCollectionPane=new QWidget(body);outer->addWidget(mCollectionPane);
   auto *collection=new QVBoxLayout(mCollectionPane);collection->setContentsMargins(0,0,0,0);
   mCollectionDescription=new QLabel;mCollectionDescription->setObjectName(QStringLiteral("modelCollectionDescription"));
@@ -395,6 +428,13 @@ void ModelExportDialog::refreshDescription() {
   } else if (mGaussian && (format == ModelExportFormat::Xyz || format == ModelExportFormat::Csv)) {
     description += QLatin1Char('\n') + QCoreApplication::translate("Workbench",
         "注意：此格式仅导出高斯中心点及基础颜色，不包含高斯尺度、旋转、不透明度或球谐外观。");
+  }
+  const bool textFormat = format == ModelExportFormat::Xyz || format == ModelExportFormat::Csv;
+  if (mSavedTextLayer) {
+    mSavedTextLayer->setVisible(textFormat);
+  } else if (textFormat && mSource.surveySource.value("schema") == "gsw.text_points/1") {
+    description += QLatin1Char('\n') + QCoreApplication::translate("Workbench",
+        "原始属性 CSV 的图层标识仅适用于已保存的单文件工程。请核对当前图层、原始属性、单位和未保存的更改。");
   }
   mDescription->setText(description);
 }

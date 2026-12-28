@@ -33,6 +33,9 @@ MESSAGES = {
     "mask": "Check --point-edits against point_edit_key. / 请按 point_edit_key 核对 --point-edits。 / point_edit_key と --point-edits を確認してください。",
     "changed": "Input changed during export. / 导出期间输入已变化。 / 出力中に入力が変更されました。",
     "project": "Check the saved portable .gsw file. / 请核对单文件工程。 / 単一ファイルのプロジェクトを確認してください。",
+    "revision": ("Check the saved project version and copy its layer reference again. / "
+                 "请核对已保存的工程版本，重新复制图层标识。 / "
+                 "保存済みのプロジェクトの版を確認し、レイヤー識別子をコピーし直してください。"),
     "layer": "Select one saved XYZ/CSV layer by ID. / 请用 ID 指定一个已保存的文本图层。 / 保存済みのテキストレイヤーを ID で指定してください。",
     "mapping": "Missing or conflicting raw property mapping. / 原始属性映射缺失或冲突。 / 元属性の割り当てが不明または矛盾しています。",
     "unit": "Explicit m, cm or mm required. / 须明确标注 m、cm 或 mm。 / m、cm、mm の明示が必要です。",
@@ -352,7 +355,8 @@ def publish(output, write, poll, inputs, changed_error="project"):
     return result
 
 
-def export(project_path, layer_id, output, cancel_file=None, working_ply=None, point_edits=None):
+def export(project_path, layer_id, output, cancel_file=None, working_ply=None, point_edits=None,
+           *, saved_layer=None):
     def poll():
         if cancel_file is not None and os.path.lexists(cancel_file):
             raise Refused("cancelled")
@@ -365,6 +369,7 @@ def export(project_path, layer_id, output, cancel_file=None, working_ply=None, p
     poll()
     inputs = {project_path: project_path.stat()}
     if project_path.name.lower().endswith(".snapshot.json"):
+        require(saved_layer is None, "revision")
         return snapshot_export(project_path, layer_id, output, working_ply, point_edits, poll, inputs)
     require(project_path.suffix.lower() not in (".json", ".gswjson"), "legacy")
     require(project_path.suffix.lower() == ".gsw", "project")
@@ -375,6 +380,13 @@ def export(project_path, layer_id, output, cancel_file=None, working_ply=None, p
     options = {"metadata_encoding": "utf-8"} if sys.version_info >= (3, 11) else {}
     with zipfile.ZipFile(project_path, **options) as package:
         doc, layers = project(package)
+        if saved_layer is not None:
+            # A Save As or a new save can keep the layer ID but change its saved deletion mask.
+            revision, _, selected_id = saved_layer.partition(".")
+            require(output is not None and layer_id is None and revision == doc["packageRevision"]
+                    and re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", selected_id)
+                    and uuid.UUID(selected_id).int, "revision")
+            layer_id = selected_id
         if output is None:
             return {"text_layer_candidates": [
                 {"layer_id": obj["id"], "name": obj["textCloud"].get("name"), "points": obj["vertexCount"]}
@@ -382,7 +394,10 @@ def export(project_path, layer_id, output, cancel_file=None, working_ply=None, p
                 and "columnsZeroBased" in obj["textCloud"]]}
         selected = [obj for obj in layers if obj.get("id") == layer_id]
         require(layer_id and len(selected) == 1, "layer")
-        return publish(output, lambda staged: write_rows(package, doc, selected[0], staged, poll), poll, inputs)
+        result = publish(output, lambda staged: write_rows(package, doc, selected[0], staged, poll), poll, inputs)
+        if saved_layer is not None:
+            result["package_revision"] = doc["packageRevision"]
+        return result
 
 
 def main():
@@ -397,13 +412,16 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--list", action="store_true", help="Layer IDs / 图层 ID / レイヤー ID")
     mode.add_argument("--layer-id", metavar="ID", help="Exact ID / 精确 ID / 完全一致の ID")
+    mode.add_argument("--saved-layer", metavar="KEY",
+                      help="Saved .gsw revision and layer / 已保存的工程版本与图层 / 保存済みの版とレイヤー")
     parser.add_argument("--output", type=Path, metavar="NEW.csv", help="New CSV / 新 CSV / 新規 CSV")
     parser.add_argument("--cancel-file", type=Path, help="Stop if present / 存在时取消 / 存在時に中止")
     args = parser.parse_args()
     if args.list != (args.output is None):
-        parser.error("--list | --layer-id ID --output NEW.csv")
+        parser.error("--list | (--layer-id ID | --saved-layer KEY) --output NEW.csv")
     try:
-        result = export(args.project, args.layer_id, args.output, args.cancel_file, args.working_ply, args.point_edits)
+        result = export(args.project, args.layer_id, args.output, args.cancel_file, args.working_ply,
+                        args.point_edits, saved_layer=args.saved_layer)
     except Refused as exc:
         code = str(exc)
     except KeyboardInterrupt:

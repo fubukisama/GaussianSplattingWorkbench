@@ -3238,8 +3238,14 @@ bool MainWindow::exportModel() {
     if(!object.lasCloud.isEmpty())protectedPaths.append(QFileInfo(object.path).dir().filePath(QStringLiteral("source.lasblob")));
     break;
   }
+  QString savedTextLayer;
+  if (currentExport.surveySource.value("schema") == "gsw.text_points/1" &&
+      mViewport->exportableModelAvailable() && !mViewport->hasUnsavedSceneEdits()) {
+    savedTextLayer = mWorkspace.savedTextLayerReference(mViewport->activeSceneId(),
+        currentExport.sourcePath, currentExport.deletedVertices);
+  }
   ModelExportDialog dialog(currentExport, mViewport->meshRenderingAvailable(),
-      mViewport->sourceHasGaussianAttributes(), protectedPaths, this);
+      mViewport->sourceHasGaussianAttributes(), protectedPaths, this, savedTextLayer);
   if(!layers.isEmpty())dialog.setCollectionScopes(selectedSources,visibleSources,mViewport->exportableModelAvailable());
   if (dialog.exec() != QDialog::Accepted) return false;
   collection.scope=dialog.exportScope();
