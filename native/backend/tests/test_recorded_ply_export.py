@@ -175,6 +175,86 @@ class RecordedPlyExportTests(unittest.TestCase):
         for k in ("Scale_0", "Rot_0", "Opacity"):
             np.testing.assert_array_equal(points[k], data[k])
 
+    def test_binary_vertex_export_matches_unmapped_reader_across_byte_orders(self):
+        source, _, contract = self.point_fixture()
+        metadata = source.with_suffix(".camera-scale.json")
+        rows = np.zeros(4, dtype=[("Red", "u1"), ("z", "i2"), ("X", "f8"), ("y", "f4"),
+                                  ("tag", "u4"), ("mask", "i1"), ("value", "f8")])
+        rows["X"] = 4500000.125 + np.arange(4) / 1024
+        rows["y"], rows["z"], rows["mask"] = [0., -0., 1., -4.], [-7, 7, 8, 2], [-1, 0, 2, 3]
+        rows["tag"], rows["Red"] = np.arange(4) + 4000000000, [10, 20, 30, 40]
+        rows["value"] = [-0., 2. ** -52, -3.5, 12.]
+        for order, label in (("<", "little"), (">", "big")):
+            with self.subTest(order=order):
+                element = PlyElement.describe(rows, "vertex", comments=["row attributes"])
+                PlyData([element], byte_order=order, comments=["survey"], obj_info=["note"]).write(source)
+                contract["ply_sha256"] = self.hash(source)
+                metadata.write_text(json.dumps(contract), encoding="utf-8")
+                before = self.hash(source), self.hash(metadata)
+                folders = [self.root / (label + mode) for mode in ("reference", "candidate")]
+                for folder in folders:
+                    folder.mkdir()
+                kwargs = dict(mode="metric", representation="point_cloud", deleted_indices=[1],
+                              deleted_vertex_count=4)
+                with mock.patch.object(camera_scale_export, "_read_export_ply",
+                                       side_effect=lambda path, cancelled: PlyData.read(path, mmap=False)):
+                    expected = camera_scale_export.export_recorded_ply(source, folders[0] / "metric.ply", **kwargs)
+                actual = camera_scale_export.export_recorded_ply(source, folders[1] / "metric.ply", **kwargs)
+                self.assertEqual(actual, expected)
+                hashes = [{p.name: self.hash(p) for p in folder.iterdir()} for folder in folders]
+                self.assertEqual(hashes[0], hashes[1])
+                self.assertEqual((self.hash(source), self.hash(metadata)), before)
+
+    def test_binary_vertex_cancel_between_blocks_then_retry(self):
+        source, rows, contract = self.point_fixture()
+        rows = np.tile(rows, 50000)
+        self.assertGreater(rows.nbytes, 4 * 1024 * 1024)
+        PlyData([PlyElement.describe(rows, "vertex")], byte_order=">").write(source)
+        contract["ply_sha256"] = self.hash(source)
+        metadata = source.with_suffix(".camera-scale.json")
+        metadata.write_text(json.dumps(contract), encoding="utf-8")
+        before = self.hash(source), self.hash(metadata)
+        output = self.root / "retry"
+        output.mkdir()
+        target = output / "metric.ply"
+        # Entry, start of the first block, then start of the second block.
+        checks = iter((False, False, True))
+        with self.assertRaisesRegex(camera_scale_export.CameraScaleExportError, "camera_scale_export_cancelled"):
+            camera_scale_export.export_recorded_ply(source, target, mode="metric", cancelled=lambda: next(checks))
+        self.assertEqual(list(output.iterdir()), [])
+        report = camera_scale_export.export_recorded_ply(source, target, mode="metric")
+        self.assertEqual(report["vertex_count"], len(rows))
+        result = PlyData.read(target)["vertex"]
+        np.testing.assert_array_equal(result["label"], rows["label"])
+        np.testing.assert_array_equal(result["x"], np.tile([1., 2., 0.], 50000))
+        self.assertEqual((self.hash(source), self.hash(metadata)), before)
+
+    def test_variable_layout_and_nonexact_payload_keep_plyfile_behavior(self):
+        from plyfile import PlyElementParseError
+
+        source, rows, _ = self.point_fixture()
+        binary = source.read_bytes()
+        for kind in ("ascii", "lists", "mesh", "trailing", "truncated"):
+            with self.subTest(kind=kind):
+                if kind == "ascii":
+                    PlyData([PlyElement.describe(rows, "vertex")], text=True).write(source)
+                elif kind == "lists":
+                    data = np.empty(2, dtype=[("x", "f4"), ("samples", "O")])
+                    data["x"], data["samples"] = [0., 1.], [np.arange(2), np.arange(4)]
+                    PlyData([PlyElement.describe(data, "vertex")]).write(source)
+                elif kind == "mesh":
+                    source, _, _, _, _ = self.mesh_fixture()
+                else:
+                    source.write_bytes(binary + b"\n" if kind == "trailing" else binary[:-1])
+                with mock.patch.object(PlyData, "read", wraps=PlyData.read) as reader:
+                    if kind == "truncated":
+                        with self.assertRaises(PlyElementParseError):
+                            camera_scale_export._read_export_ply(source, None)
+                    else:
+                        result = camera_scale_export._read_export_ply(source, None)
+                        self.assertIn("vertex", result)
+                    reader.assert_called_once_with(source, mmap=False)
+
     def test_plain_points_restore_metric_positions_normals_attributes_and_bound_cameras(self):
         source, original, contract = self.point_fixture()
         metadata = source.with_suffix(".camera-scale.json")

@@ -969,6 +969,36 @@ def _check_crop_relations(ply):
                 _fail("camera_scale_export_unsupported_index_relation", element.name + "." + prop.name)
 
 
+def _read_export_ply(source, cancelled):
+    """Read one packed binary vertex table into owned memory, without a live file mapping."""
+    # plyfile 1.0.3 decodes each scalar separately when mmap is disabled.
+    # Keep its own header grammar, endian-aware dtype and element sanity checks.
+    # The header-only hook is private, so keep the normal reader as fallback.
+    parse_header = getattr(PlyData, "_parse_header", None)
+    if callable(parse_header):
+        with source.open("rb") as stream:
+            ply = parse_header(stream)
+            if (isinstance(ply, PlyData) and not ply.text and len(ply.elements) == 1 and
+                    ply.elements[0].name == "vertex"):
+                vertex = ply.elements[0]
+                dtype = vertex.dtype(ply.byte_order)
+                # List properties have object dtype. Leave them, truncated
+                # payloads and trailing bytes to the original parser.
+                if (not dtype.hasobject and dtype.itemsize and vertex.count > 0 and
+                        os.fstat(stream.fileno()).st_size - stream.tell() == vertex.count * dtype.itemsize):
+                    data = np.empty(vertex.count, dtype=dtype)
+                    raw = memoryview(data.view(np.uint8))
+                    block_size = 4 * 1024 * 1024
+                    for offset in range(0, len(raw), block_size):
+                        _check_cancel(cancelled)
+                        block = raw[offset:offset + block_size]
+                        if stream.readinto(block) != len(block):
+                            _fail("camera_scale_export_source_changed")
+                    vertex.data = data
+                    return ply
+    return PlyData.read(source, mmap=False)
+
+
 def _export_recorded_ply(input_ply, output_ply, mode, sidecar, cancelled, deleted_indices,
                          progress, deleted_vertex_count, output_unit, representation, scene_transform):
     """Write a new typed PLY and traceable sidecar, retaining the input.
@@ -1009,7 +1039,7 @@ def _export_recorded_ply(input_ply, output_ply, mode, sidecar, cancelled, delete
         transform = dict(_compose(transform, edit), input_frame=current_frame, output_frame=frame, applied=True)
     s, rotation, translation = transform["s"], np.asarray(transform["R"]), np.asarray(transform["t"])
     rotated = not np.allclose(rotation, np.eye(3), rtol=0., atol=1e-12)
-    ply = PlyData.read(source, mmap=False)
+    ply = _read_export_ply(source, cancelled)
     source_assets = _texture_inputs(source, ply, contract)
     asset_directory = _asset_directory(output) if source_assets else None
     if asset_directory is not None and asset_directory.exists():
