@@ -1,0 +1,276 @@
+{
+  "baseline": "4f905dd2ae20c97d60aa5d783761aa993bfb580e",
+  "source_tree": "64dad37ef6d8497ea41d710d0df8a074ea024659",
+  "native_tree": "a9182867429d0c96402eb1be4a063a16bec19dd2",
+  "native_git_blobs_checked": 1047,
+  "selection_sha256": "cfee5db70b7d32433e9cc7d4f672e82ceabaf3312c81b8649cbd1e766f6d8d87",
+  "names_lf_sha256": "7a994298927eaa690bab33ac197f99743d2134e618805a8ce1b3c71ab453093b",
+  "frozen_before_build": true,
+  "environment": {
+    "system": "Linux x86_64",
+    "cmake": "cmake version 3.31.6",
+    "ctest": "ctest version 3.31.6",
+    "ninja": "1.12.1",
+    "compiler": "c++ (Debian 14.2.0-19) 14.2.0",
+    "local_dependency_manifest_sha256": "015a95c3a6fdeb882a8f34792c27e83be111b57e95e52dc2d63a827d0d32660f",
+    "dependency_manifest_entries_checked_before_and_after": 41,
+    "display": false,
+    "installs": 0
+  },
+  "build": {
+    "exit": 0,
+    "wall_seconds": 30.401,
+    "parallel": 2,
+    "new_targets": [
+      "gsw_rasterizer_pinhole_oracle",
+      "gsw_viewport_camera_tests",
+      "gsw_blender_view_navigation_tests",
+      "gsw_transform_overlay_key_tests",
+      "gsw_navigation_gizmo_tests"
+    ],
+    "diagnostics": [],
+    "application_relinked_or_started": false,
+    "existing_rc107_elf_sha256": "ce6cfc56c5837018e53050c4f9841b836c800544c028cc3de9ecd5184a6d45c7"
+  },
+  "ctest": {
+    "exit": 0,
+    "wall_seconds_reported": 0.14,
+    "serial": true,
+    "attempts": 1,
+    "passed": 5,
+    "failed": 0,
+    "skipped": 0,
+    "results": {
+      "rasterizer_pinhole_bounds": {
+        "registration": 29,
+        "status": "passed",
+        "exit": 0,
+        "seconds": 0.00253336,
+        "executable_sha256": "9fb710df641932cf92db67cc1994ff7fd54675227d3a1799e4cfc4acadd18df1",
+        "oracle_output": [
+          "offset pixel=579.500000000 covariance=234000.006866455 gradient=576000.008583069",
+          "center unchanged",
+          "transformed camera bounds and gradients"
+        ]
+      },
+      "viewport_camera": {
+        "registration": 175,
+        "status": "passed",
+        "exit": 0,
+        "seconds": 0.0304106,
+        "executable_sha256": "6b485ffdd1ae812315a8e43d98259fb98f20ae24a838c0e02444afa6453357f8",
+        "qt_totals": {
+          "passed": 32,
+          "failed": 0,
+          "skipped": 0,
+          "blacklisted": 0
+        },
+        "qt_passes": [
+          "ViewportCameraTests::initTestCase()",
+          "ViewportCameraTests::cameraSnapUsesElapsedRequestTime()",
+          "ViewportCameraTests::mapsHorizontalAndVerticalLeftDragDirections()",
+          "ViewportCameraTests::recognizesTemporaryTrimOrbitShortcut()",
+          "ViewportCameraTests::allowsVerticalOrbitPastBothPoles()",
+          "ViewportCameraTests::wrapsAnglesAfterCompleteTurns()",
+          "ViewportCameraTests::usesZAsWorldUpAxis()",
+          "ViewportCameraTests::keepsCameraFrameContinuousAcrossPoles()",
+          "ViewportCameraTests::preservesTrackballCameraRollAndPoleContinuity()",
+          "ViewportCameraTests::observesFromAnyCameraOrientationWithoutDeadZones()",
+          "ViewportCameraTests::framesModelBoundsAtCurrentOrbit()",
+          "ViewportCameraTests::rejectsInvalidFocusBounds()",
+          "ViewportCameraTests::selectsScreenParallelGridForAxisOrthographicViews()",
+          "ViewportCameraTests::keepsWorldGroundGridForObliqueOrthographicViews()",
+          "ViewportCameraTests::keepsWorldGroundGridForPerspectiveViews()",
+          "ViewportCameraTests::clampsZoomToSceneAwareFiniteLimits()",
+          "ViewportCameraTests::keepsGridStepsOnConcreteDecimalScales()",
+          "ViewportCameraTests::enforcesMinimumGridStepAtClosestZoom()",
+          "ViewportCameraTests::keepsColoredAxesInsideRenderedGridCoverage()",
+          "ViewportCameraTests::producesLiteralBlenderSubdivisionLevels()",
+          "ViewportCameraTests::rejectsInvalidBlenderSubdivisionInputs()",
+          "ViewportCameraTests::keepsBlenderSubdivisionLevelsWithinNormalFloatRange()",
+          "ViewportCameraTests::roundTripsStrictViewportGridSettings()",
+          "ViewportCameraTests::rejectsInvalidViewportGridSettings()",
+          "ViewportCameraTests::usesMetashapeStylePointPreviewDiameter()",
+          "ViewportCameraTests::formatsGridScaleWithReadableMetricUnits()",
+          "ViewportCameraTests::keepsReferenceAxesAtExactWorldLength()",
+          "ViewportCameraTests::clipsReferenceAxesWithoutResizing()",
+          "ViewportCameraTests::keepsOrthographicAxisLengthIndependentOfCameraDistance()",
+          "ViewportCameraTests::keepsReferenceMarkerConsistentAcrossSceneUnits()",
+          "ViewportCameraTests::hidesReferenceMarkerOutsideView()",
+          "ViewportCameraTests::cleanupTestCase()"
+        ],
+        "qt_skips": [],
+        "qt_version": "6.8.2"
+      },
+      "blender_view_navigation": {
+        "registration": 182,
+        "status": "passed",
+        "exit": 0,
+        "seconds": 0.0200799,
+        "executable_sha256": "515e323c72601d56377eaec9e2f8d7bae398b743ff9811cc188a1e6e1902b70e",
+        "qt_totals": {
+          "passed": 44,
+          "failed": 0,
+          "skipped": 0,
+          "blacklisted": 0
+        },
+        "qt_passes": [
+          "BlenderViewNavigationTests::initTestCase()",
+          "BlenderViewNavigationTests::zoomKeepsPointUnderCursor()",
+          "BlenderViewNavigationTests::panMakesSceneFollowPointer()",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(800x400-persp-roll0-front)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(800x400-persp-roll0-back)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(800x400-persp-roll57-front)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(800x400-persp-roll57-back)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(800x400-persp-roll180-front)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(800x400-persp-roll180-back)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(800x400-ortho-roll0-front)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(800x400-ortho-roll0-back)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(800x400-ortho-roll57-front)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(800x400-ortho-roll57-back)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(800x400-ortho-roll180-front)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(800x400-ortho-roll180-back)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(240x960-persp-roll0-front)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(240x960-persp-roll0-back)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(240x960-persp-roll57-front)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(240x960-persp-roll57-back)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(240x960-persp-roll180-front)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(240x960-persp-roll180-back)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(240x960-ortho-roll0-front)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(240x960-ortho-roll0-back)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(240x960-ortho-roll57-front)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(240x960-ortho-roll57-back)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(240x960-ortho-roll180-front)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(240x960-ortho-roll180-back)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(1400x180-persp-roll0-front)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(1400x180-persp-roll0-back)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(1400x180-persp-roll57-front)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(1400x180-persp-roll57-back)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(1400x180-persp-roll180-front)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(1400x180-persp-roll180-back)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(1400x180-ortho-roll0-front)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(1400x180-ortho-roll0-back)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(1400x180-ortho-roll57-front)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(1400x180-ortho-roll57-back)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(1400x180-ortho-roll180-front)",
+          "BlenderViewNavigationTests::navigationFollowsActualCamera(1400x180-ortho-roll180-back)",
+          "BlenderViewNavigationTests::navigationWorksInObliqueCorrectedCamera()",
+          "BlenderViewNavigationTests::zoomUsesActualClampedProjection()",
+          "BlenderViewNavigationTests::zoomUsesActualClampedDistance()",
+          "BlenderViewNavigationTests::rejectsInvalidCameraInputs()",
+          "BlenderViewNavigationTests::cleanupTestCase()"
+        ],
+        "qt_skips": [],
+        "qt_version": "6.8.2"
+      },
+      "transform_overlay_key": {
+        "registration": 187,
+        "status": "passed",
+        "exit": 0,
+        "seconds": 0.0271004,
+        "executable_sha256": "475d5bbc9e50771dad84959c82f30158145ad7d3d5f333d90e4dfd3f878268af",
+        "qt_totals": {
+          "passed": 5,
+          "failed": 0,
+          "skipped": 0,
+          "blacklisted": 0
+        },
+        "qt_passes": [
+          "TransformOverlayKeyTests::initTestCase()",
+          "TransformOverlayKeyTests::exactIdentityIncludesGeometryDepthAndInteraction()",
+          "TransformOverlayKeyTests::boundedStreamingRefusesOversizeInsteadOfTruncating()",
+          "TransformOverlayKeyTests::boundsIncludePaintNotHitTargetsAndClipToVisibleRect()",
+          "TransformOverlayKeyTests::cleanupTestCase()"
+        ],
+        "qt_skips": [],
+        "qt_version": "6.8.2"
+      },
+      "navigation_gizmo": {
+        "registration": 189,
+        "status": "passed",
+        "exit": 0,
+        "seconds": 0.0404414,
+        "executable_sha256": "b2a040a3f6b30a99c37f03a4320862d95821a5d44cc89767ac2dbdcb9ed1a424",
+        "qt_totals": {
+          "passed": 16,
+          "failed": 0,
+          "skipped": 0,
+          "blacklisted": 0
+        },
+        "qt_passes": [
+          "NavigationGizmoTests::initTestCase()",
+          "NavigationGizmoTests::projectsAxesAndHidesAlignedBackHandle()",
+          "NavigationGizmoTests::selectsNearestAxisInsideRotationCircle()",
+          "NavigationGizmoTests::exposesSeparateBlenderProjectionControl()",
+          "NavigationGizmoTests::preservesBlenderProjectedAxisLengths()",
+          "NavigationGizmoTests::alignedCenterSelectsOppositeAxis()",
+          "NavigationGizmoTests::obliqueCenterSelectsNearestAxisWithoutProjection()",
+          "NavigationGizmoTests::selectsVisibleCircularHandleRims()",
+          "NavigationGizmoTests::selectsNearestAxisInUnpaintedCircleArea()",
+          "NavigationGizmoTests::usesRawProjectedAxesForSelection()",
+          "NavigationGizmoTests::keepsBlenderStableTieOrder()",
+          "NavigationGizmoTests::circularButtonCornersDoNotActivate()",
+          "NavigationGizmoTests::excludesPointsOutsideRotationCircle()",
+          "NavigationGizmoTests::mapsSixAxisViews()",
+          "NavigationGizmoTests::keepsNavigationButtonsInsideViewport()",
+          "NavigationGizmoTests::cleanupTestCase()"
+        ],
+        "qt_skips": [],
+        "qt_version": "6.8.2"
+      }
+    }
+  },
+  "notes": [
+    "Executable exit zero is inferred for passes under unmodified CTest default success semantics. Top-level build and CTest exit codes recorded directly.",
+    "Qt totals include initTestCase and cleanupTestCase. The standalone C++ oracle uses a single CTest registration.",
+    "No desktop, GUI rendering, OpenGL context, training, GPU, Windows, real model or physical accuracy claims."
+  ],
+  "registration_coverage": {
+    "registered": 190,
+    "prior_rc110": 25,
+    "prior_rc111": 5,
+    "prior_rc114": 4,
+    "new_rc115": 5,
+    "remaining": 151,
+    "previous_rc111_failure_preserved": "native_compute_import"
+  },
+  "math_crosscheck": {
+    "offset_x_over_z": 0.8,
+    "fx": 600,
+    "cx": 100,
+    "pixel_offset": -0.5,
+    "diagonal_covariance": [
+      0.01,
+      0.01,
+      1
+    ],
+    "scalar_results": {
+      "pixel": {
+        "reference": 579.5,
+        "observed": 579.5,
+        "absolute_delta_from_printed_value": 0,
+        "source_absolute_tolerance": 0.00001
+      },
+      "covariance": {
+        "reference": 234000,
+        "observed": 234000.006866455,
+        "absolute_delta_from_printed_value": 0.006866455,
+        "source_absolute_tolerance": 0.02
+      },
+      "gradient": {
+        "reference": 576000,
+        "observed": 576000.008583069,
+        "absolute_delta_from_printed_value": 0.008583069,
+        "source_absolute_tolerance": 0.02
+      }
+    },
+    "qt_rows": {
+      "passed": 97,
+      "failed": 0,
+      "skipped": 0,
+      "blacklisted": 0
+    },
+    "qt_setup_cleanup": 8,
+    "navigation_data_rows": 36
+  }
+}
