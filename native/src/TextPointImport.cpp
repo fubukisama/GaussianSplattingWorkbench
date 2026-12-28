@@ -43,12 +43,24 @@ bool onlyMissingOrNonfinite(const QStringList &cells){
     return missing(s)||!std::isfinite(s.toDouble());
   });
 }
-Mapping named(const QStringList &v){
-  Mapping m;std::array<int,Roles> seen{};bool normalized=false;
+Mapping named(const QStringList &v,bool *hasIntensityMetadata=nullptr){
+  Mapping m;std::array<int,Roles> seen{};bool normalized=false,validity=false;
   for(int i=0;i<v.size();++i){const Role r=headerRole(v[i]);if(r==Ignore)continue;
+    if(r==Intensity){
+      // Codes are display values. A separate validity mask cannot be applied
+      // by this text mapper, so leave that selection for explicit review.
+      const auto head=v[i].section(u'[',0,0).section(u'(',0,0).trimmed().toUpper();
+      const bool flag=head==u"INTENSITY_VALID"||head==u"E57_INTENSITY_VALID";
+      if(flag||head==u"GSW_POINT_INTENSITY_CODE"||head==u"GSW_E57_INTENSITY_CODE"){
+        if(hasIntensityMetadata)*hasIntensityMetadata=true;
+        validity|=flag;
+        continue;
+      }
+    }
     m.col[r]=++seen[r]==1?i:-1;
     if(r>=Red&&r<=Blue){const auto h=v[i].trimmed().toUpper();normalized|=h==u"RF"||h==u"GF"||h==u"BF";}
   }
+  if(validity)m.col[Intensity]=-1;
   if(normalized)m.color=ColorScale::Unit;
   return m;
 }
@@ -132,8 +144,10 @@ Preview inspect(const QString &path,Options options){
     if(header){p.names=p.rows.takeFirst();p.headerLine=p.lineNumbers.takeFirst();}
     if(p.rows.isEmpty()||p.width<3)throw Failure{QCoreApplication::translate("Workbench","至少需要三个坐标列和一行点数据，请检查分隔符与表头。")};
     for(qsizetype i=0;i<p.rows.size();++i)if(p.rows[i].size()!=p.width)throw Failure{widthError(p.lineNumbers[i],int(p.rows[i].size()),p.width)};
-    p.suggested=named(p.names);
-    if(p.names.isEmpty()||std::all_of(p.suggested.col.begin(),p.suggested.col.end(),[](int c){return c<0;})){
+    bool hasIntensityMetadata=false;
+    p.suggested=named(p.names,&hasIntensityMetadata);
+    // Do not reassign a flag or display code via the positional fallback.
+    if(!hasIntensityMetadata&&std::all_of(p.suggested.col.begin(),p.suggested.col.end(),[](int c){return c<0;})){
       p.suggested.col[X]=0;p.suggested.col[Y]=1;p.suggested.col[Z]=2;
       if(p.width==4)p.suggested.col[Intensity]=3;
       if(p.width>=6){p.suggested.col[Red]=3;p.suggested.col[Green]=4;p.suggested.col[Blue]=5;if(p.width==7)p.suggested.col[Intensity]=6;}
