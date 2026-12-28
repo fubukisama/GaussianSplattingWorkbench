@@ -206,8 +206,10 @@ def main(argv=None):
         report = _safe_new_path(arguments.report)
         if arguments.dataset:
             _outside_source(report, source_root)
-        elif report == source.resolve().with_suffix(".camera-scale.json"):
-            raise camera_dataset.CameraDatasetError("camera_scale_cannot_overwrite_input")
+        else:
+            from native.backend import model_scale_version
+            if model_scale_version.is_reserved_model_sidecar(source.resolve(), report):
+                raise camera_dataset.CameraDatasetError("camera_scale_cannot_overwrite_input")
         if (arguments.operation == "create-version" and arguments.output_directory
                 and report == Path(arguments.output_directory).resolve()):
             raise camera_dataset.CameraDatasetError("camera_scale_unsafe_destination")
@@ -219,7 +221,6 @@ def main(argv=None):
         if arguments.request and Path(arguments.request).resolve() == report:
             raise camera_dataset.CameraDatasetError("camera_scale_cannot_overwrite_input")
         if arguments.model:
-            from native.backend import model_scale_version
             def progress(value):
                 print(json.dumps({"progress": value}, ensure_ascii=False, allow_nan=False), flush=True)
             if arguments.operation == "inspect":
