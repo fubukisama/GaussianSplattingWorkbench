@@ -2219,6 +2219,45 @@ float PointCloudData::radius() const {
   return std::max((boundsMaximum - boundsMinimum).length() * 0.5F, 0.001F);
 }
 
+bool PlyPointCloudLoader::matchesMipDelivery(const QString &path, qint64 count,
+    const QString &expectedSha256, bool raw) {
+  QFile file(path);
+  PlyHeader header;
+  QString error;
+  if (count <= 0 || !file.open(QIODevice::ReadOnly) || !parseHeader(file, header, error) ||
+      header.format != PlyFormat::BinaryLittleEndian || header.elements.size() != 1) return false;
+  const auto &vertex = header.elements.front();
+  if (vertex.name != QLatin1String("vertex") || vertex.count != count) return false;
+  int markers = 0;
+  for (const auto &line : header.rawLines) {
+    if (!line.contains("GSW_QUALITY_REQUIRES_SIDECAR")) continue;
+    if (++markers != 1 || line.trimmed() != (raw
+        ? "comment GSW_QUALITY_REQUIRES_SIDECAR full_mip_raw_v1"
+        : "comment GSW_QUALITY_REQUIRES_SIDECAR full_mip_fused_v1")) return false;
+  }
+  QSet<QString> fields;
+  qint64 stride = 0;
+  for (const auto &p : vertex.properties) {
+    if (p.isList || fields.contains(p.name.toLower())) return false;
+    fields.insert(p.name.toLower());
+    stride += scalarByteSize(p.valueType);
+  }
+  const qint64 remaining = file.size() - file.pos();
+  if (markers != 1 || stride <= 0 || remaining % stride || remaining / stride != count) return false;
+  for (const auto *name : {"x","y","z","opacity","scale_0","scale_1","scale_2",
+                            "rot_0","rot_1","rot_2","rot_3","f_dc_0","f_dc_1","f_dc_2"}) {
+    const int index = findProperty(vertex, {QString::fromLatin1(name)});
+    if (index < 0) return false;
+    const auto type = vertex.properties[index].valueType;
+    if (type != ScalarType::Float32 && type != ScalarType::Float64) return false;
+  }
+  // The raw input is verified only as provenance. It must never be renderable.
+  const auto quality = qualityForHeader(path, header);
+  return quality.modelSha256 == expectedSha256 && (raw
+      ? quality.errorCode == QLatin1String("quality_mip_raw_requires_fusion")
+      : quality.enabled && quality.errorCode.isEmpty());
+}
+
 PointCloudData PlyPointCloudLoader::load(const QString &filePath,
                                          const qsizetype maximumPreviewPoints,
                                          const qint64 maximumEditablePoints,

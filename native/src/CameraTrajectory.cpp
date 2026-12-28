@@ -683,6 +683,41 @@ bool parseCamera(const QJsonValue &value, CameraPose *camera) {
 
 } // namespace
 
+bool CameraTrajectory::matchesMetricDelivery(const QJsonObject &record) const {
+  if (!metadataVerified() || mCameras.isEmpty() || mCoordinateFrame != QLatin1String("canonical") ||
+      mCoordinateUnit != QLatin1String("m") || record.value("camera_count").toInteger(-1) != mCameras.size() ||
+      record.value("input_data_identity") != mInputDataIdentity) return false;
+  const auto contract = record.value("training_contract").toObject();
+  auto normalization = contract.value("transforms").toObject().value("canonical_to_training").toObject();
+  const auto applied = record.value("applied_transform").toObject();
+  Similarity checked;
+  if (applied.value("applied") != QJsonValue(true) || !readSimilarity(normalization, &checked) ||
+      !readSimilarity(applied, &checked)) return false;
+  // In metres the passive output transform must undo the training normalization.
+  normalization.insert(QStringLiteral("inverse"), applied);
+  if (!readSimilarity(normalization, &checked)) return false;
+  BoundTrajectory expected;
+  readLegacyBoundViews(record, expected);
+  if (!expected.error.isEmpty() || expected.cameras.size() != mCameras.size() ||
+      expected.clipping.size() != mClipping.size()) return false;
+  const auto close = [](double a, double b, double tolerance) {
+    return std::isfinite(a) && std::isfinite(b) && std::abs(a-b) <= tolerance + 1e-12*std::abs(b);
+  };
+  for (auto i = expected.clipping.constBegin(); i != expected.clipping.constEnd(); ++i)
+    if (!mClipping.contains(i.key()) || !close(mClipping.value(i.key()).toDouble(), i.value().toDouble(), 1e-12))
+      return false;
+  for (qsizetype i = 0; i < mCameras.size(); ++i) {
+    const auto &a = mCameras.at(i), &b = expected.cameras.at(i);
+    if (a.viewId != b.viewId || a.split != b.split || a.imageName != b.imageName ||
+        a.width != b.width || a.height != b.height || a.pixelCoordinates != b.pixelCoordinates ||
+        a.intrinsics != b.intrinsics) return false;
+    for (int r = 0; r < 4; ++r) for (int c = 0; c < 4; ++c)
+      if (!close(a.cameraToWorld[r].toArray()[c].toDouble(), b.cameraToWorld[r].toArray()[c].toDouble(),
+                 c == 3 ? 2e-7 : 1e-11)) return false;
+  }
+  return true;
+}
+
 CameraTrajectory CameraTrajectory::loadForScene(const QString &scenePath) {
   CameraTrajectory trajectory;
   const auto bound = readBoundTrajectory(scenePath);
