@@ -1,0 +1,55 @@
+{
+  "valid_rgb_counts": "full three points, then first two retained",
+  "cases": {
+    "rc76_rgb": [
+      3,
+      2
+    ],
+    "default_rgb": [
+      3,
+      2
+    ],
+    "rc76_intensity": [
+      3,
+      2
+    ],
+    "default_with_intensity": [
+      3,
+      2
+    ],
+    "explicit_color": [
+      2,
+      1
+    ],
+    "both": [
+      2,
+      1
+    ],
+    "older_reader": [
+      2,
+      1
+    ],
+    "no_valid_colors": [
+      0,
+      0
+    ],
+    "rc76_missing": [
+      2,
+      1
+    ],
+    "both_missing": [
+      2,
+      1
+    ]
+  },
+  "checked_sessions": 10,
+  "older_reader_reopened_both_flags": true,
+  "conflict_cancel_and_retry_per_session": true,
+  "metric_export_after_crop": {
+    "points": 2,
+    "other_fields_byte_equal": 10,
+    "source_archive_equal": true,
+    "input_unit": "mm",
+    "checked_output_unit": "m"
+  }
+}

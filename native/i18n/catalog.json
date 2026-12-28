@@ -1,4 +1,9 @@
 {
+  "颜色标志（1 有效，0 无效）": {"zh_CN":"颜色标志（1 有效，0 无效）","en_US":"Color flag (1 valid, 0 invalid)","ja_JP":"色フラグ（1 有効、0 無効）"},
+  "仅当来源明确规定 1 有效、0 无效时选择。无效颜色以中性灰显示，原始颜色分量保留。": {"zh_CN":"仅当来源明确规定 1 有效、0 无效时选择。无效颜色以中性灰显示，原始颜色分量保留。","en_US":"Select only if the source defines 1 as valid and 0 as invalid. Invalid colors appear gray. Raw color components are retained.","ja_JP":"元データで 1 が有効、0 が無効と定義されている場合のみ選択してください。無効な色はグレーで表示し、元の色成分を保持します。"},
+  "请选择完整的 R、G、B 三列，或取消选择颜色标志列。": {"zh_CN":"请选择完整的 R、G、B 三列，或取消选择颜色标志列。","en_US":"Select all three RGB columns or clear the color flag column.","ja_JP":"RGB の 3 列をすべて選択するか、色フラグ列の選択を解除してください。"},
+  "第 %1 行、第 %2 列的颜色标志必须是 1（有效）或 0（无效）。": {"zh_CN":"第 %1 行、第 %2 列的颜色标志必须是 1（有效）或 0（无效）。","en_US":"The color flag at row %1, column %2 must be 1 (valid) or 0 (invalid).","ja_JP":"%1 行目、%2 列目の色フラグには 1（有効）または 0（無効）を指定してください。"},
+  "第 %1 行的颜色标志为 1，但第 %2 列的颜色分量缺测。": {"zh_CN":"第 %1 行的颜色标志为 1，但第 %2 列的颜色分量缺测。","en_US":"Row %1 has a valid color flag but the color component in column %2 is missing.","ja_JP":"%1 行目の色フラグは有効ですが、%2 列目の色成分が欠測しています。"},
   "强度标志（1 有效，0 无效）": {"zh_CN":"强度标志（1 有效，0 无效）","en_US":"Intensity flag (1 valid, 0 invalid)","ja_JP":"強度フラグ（1 有効、0 無効）"},
   "仅当来源明确规定 1 有效、0 无效时选择。无效的强度不计入统计。": {"zh_CN":"仅当来源明确规定 1 有效、0 无效时选择。无效的强度不计入统计。","en_US":"Select only if the source defines 1 as valid and 0 as invalid. Invalid readings are excluded from intensity statistics.","ja_JP":"元データで 1 が有効、0 が無効と定義されている場合のみ選択してください。無効な値は強度の統計から除外します。"},
   "请选择原始强度列，或取消选择强度标志列。": {"zh_CN":"请选择原始强度列，或取消选择强度标志列。","en_US":"Select the raw intensity column or clear the intensity flag column.","ja_JP":"元の強度列を選択するか、強度フラグ列の選択を解除してください。"},

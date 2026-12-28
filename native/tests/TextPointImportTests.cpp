@@ -165,6 +165,70 @@ int main(int argc,char **argv){
     if(!ok(none.stage&&none.metadata["validIntensityCount"].toInteger()==0&&!none.metadata.contains("intensityRange"),
            "all masked XYZ has no manufactured range"))return 2;
   }
+  {
+    const QByteArray heading="Z[mm],X[mm],Y[mm],B,R,G,text_color_valid,intensity,intensity_valid\n";
+    const QByteArray values=heading+"0,0,0,0,0,0,1,0,1\n3,1,2,0,0,0,0,17,1\n6,4,5,3,1,2,1,-9999,0\n";
+    if(!put(p,values))return 2;
+    const auto a=inspect(p);auto selected=a.suggested;
+    if(!ok(selected.colorValidityColumn==-1&&selected.intensityValidityColumn==-1&&
+           selected.col==std::array<int,7>{1,2,0,4,5,3,-1},"color and intensity flags never inferred"))return 2;
+    selected.col[6]=7;selected.intensityValidityColumn=8;
+    const auto plain=convert(a,selected,root.path());
+    if(!ok(plain.stage&&plain.metadata["validColorCount"].toInteger()==3&&
+           !plain.metadata.contains("colorValidityColumnZeroBased")&&!plain.metadata.contains("colorValidValue"),
+           "no color flag keeps all complete RGB triples"))return 2;
+    selected.colorValidityColumn=6;
+    const auto masked=convert(a,selected,root.path());
+    const auto data=body(masked.path),old=body(plain.path);
+    if(!ok(masked.stage&&masked.metadata["validColorCount"].toInteger()==2&&
+           masked.metadata["validIntensityCount"].toInteger()==2&&masked.metadata["intensityRange"].toArray()==QJsonArray{0,17}&&
+           masked.metadata["columnsZeroBased"]==plain.metadata["columnsZeroBased"]&&
+           masked.metadata["intensityValidityColumnZeroBased"].toInt()==8&&
+           masked.metadata["colorValidityColumnZeroBased"].toInt()==6&&masked.metadata["colorValidValue"].toInt()==1&&
+           data.size()==stride*3&&data.mid(24,3)==QByteArray(3,0)&&data[51]==1&&
+           data.mid(stride+24,3)==QByteArray(3,char(160))&&data[stride+51]==0&&
+           data.left(stride+24)==old.left(stride+24)&&data.mid(stride+27,24)==old.mid(stride+27,24)&&
+           data.mid(stride+52)==old.mid(stride+52),"true black, placeholder black and independent intensity mask"))return 2;
+    const auto active=dirs();
+    const auto rejects=[&](const Mapping &m){
+      const auto r=convert(a,m,root.path());
+      return !mappingError(a,m).isEmpty()&&!r.stage&&r.path.isEmpty()&&!r.error.isEmpty()&&dirs()==active;
+    };
+    for(int index:{-2,0,3,7,8,9,256}){
+      auto wrong=selected;wrong.colorValidityColumn=index;
+      if(!ok(rejects(wrong),"color flag must be in range and distinct from all readings and flags"))return 2;
+    }
+    auto incomplete=selected;incomplete.col[3]=-1;
+    if(!ok(rejects(incomplete),"partial RGB with color flag rejected"))return 2;
+    incomplete.col[4]=incomplete.col[5]=-1;
+    if(!ok(rejects(incomplete),"no RGB with color flag rejected"))return 2;
+    const QByteArray simple="X,Y,Z,R,G,B,color_valid\n";
+    for(const auto &row:QList<QByteArray>{"1,2,3,","1,2,3,NA","1,2,3,2","1,2,3,-1","1,2,3,1.0","1,2,3,01",
+          "1,2,3,true","NaN,2,3,1","1,,3,1","1,2,inf,1","1,2,256,0","1,-1,2,0","1,inf,3,0"}){
+      const auto input=simple+"1,2,3,"+row+"\n";
+      if(!put(p,input))return 2;
+      const auto preview=inspect(p);auto flagged=preview.suggested;flagged.colorValidityColumn=6;
+      const auto refused=convert(preview,flagged,root.path());QFile original(p);
+      if(!ok(!mappingError(preview,flagged).isEmpty()&&refused.error.contains("2")&&!refused.stage&&
+             refused.path.isEmpty()&&dirs()==active&&original.open(QIODevice::ReadOnly)&&original.readAll()==input,
+             "invalid flag, missing valid color or invalid channel blocks import"))return 2;
+    }
+    if(!put(p,simple+QByteArray("0,0,0,1,2,3,1\n").repeated(23)+"1,2,3,0,0,0,?\n"))return 2;
+    const auto late=inspect(p);auto flag=late.suggested;flag.colorValidityColumn=6;
+    const auto rejected=convert(late,flag,root.path());
+    if(!ok(mappingError(late,flag).isEmpty()&&rejected.error.contains("25")&&!rejected.stage&&
+           rejected.path.isEmpty()&&dirs()==active,"late bad color flag never publishes a partial cloud"))return 2;
+    for(auto scale:{ColorScale::Byte,ColorScale::Word,ColorScale::Unit}){
+      const QByteArray channel=scale==ColorScale::Byte?"255":scale==ColorScale::Word?"65535":"0.5";
+      if(!put(tabs,"0\t0\t0\t"+channel+"\t0\t0\t1\n1\t2\t3\t"+channel+"\tNA\t0\t0\n"))return 2;
+      const auto input=inspect(tabs);auto m=input.suggested;m.col[6]=-1;m.color=scale;m.colorValidityColumn=6;
+      const auto result=convert(input,m,root.path());const auto b=body(result.path);
+      if(!ok(result.stage&&result.metadata["validColorCount"].toInteger()==1&&b.size()==104&&
+             quint8(b[24])==(scale==ColorScale::Unit?128:255)&&b[51]==1&&b[103]==0&&
+             b.mid(76,3)==QByteArray(3,char(160))&&value(b,79)==channel.toDouble()&&std::isnan(value(b,87)),
+             "explicit flag with headerless XYZ, byte, word or normalized RGB"))return 2;
+    }
+  }
   const auto working=[&](const QByteArray &heading,int remap=-1){
     if(!put(p,heading+"\n3000,1000,2000,42\n"))return QByteArray{};
     const auto preview=inspect(p);auto mapping=preview.suggested;
