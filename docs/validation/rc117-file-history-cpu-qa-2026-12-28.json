@@ -1,0 +1,464 @@
+{
+  "source": "55146d088748923cfedd51ab3c6e9e8a141290be",
+  "source_tree": "1af5ca33495b5555d9281eb66e493b72366b4b97",
+  "native_tree": "a9182867429d0c96402eb1be4a063a16bec19dd2",
+  "linux_elf": {
+    "built_for": "a9ab2d8bf7726872ce9366b58a961103914b5fcb",
+    "sha256": "ce6cfc56c5837018e53050c4f9841b836c800544c028cc3de9ecd5184a6d45c7",
+    "checked_again": true,
+    "rebuilt": false,
+    "started": false
+  },
+  "scope": "Static review of the five requested CTest commands and reconciliation of earlier first attempts. No new CTest or GUI execution.",
+  "rc117": {
+    "reviewed": 5,
+    "selected": [],
+    "attempts": 0,
+    "passed": 0,
+    "failed": 0,
+    "skipped": 0,
+    "ctest_exit": null,
+    "build_exit": null,
+    "registered_program": "Gaussian Scene Workbench",
+    "registered_environment": {
+      "QT_QPA_PLATFORM": "windows",
+      "QT_OPENGL": "desktop"
+    },
+    "gui_path": {
+      "application": 231,
+      "main_window": 597,
+      "show": 713,
+      "dispatch_file": "native/src/main.cpp"
+    },
+    "review": [
+      {
+        "name": "native_file_dialog_history",
+        "registration": 35,
+        "arguments": [
+          "--smoke-test-file-dialog-history",
+          "--language",
+          "zh_CN"
+        ],
+        "cmake_line": 1144,
+        "dispatch_line": 799,
+        "entry": "runFileDialogHistorySmokeTest",
+        "source": "native/src/FileDialogHistorySmokeTest.cpp",
+        "function_line": 96,
+        "dialog_line": 121,
+        "decision": "unselected_requires_gui"
+      },
+      {
+        "name": "native_file_dialog_history_persistence",
+        "registration": 36,
+        "arguments": [
+          "--smoke-test-file-dialog-history-persistence",
+          "--language",
+          "zh_CN"
+        ],
+        "cmake_line": 1150,
+        "dispatch_line": 794,
+        "entry": "runFileDialogHistoryPersistenceSmokeTest",
+        "source": "native/src/FileDialogHistorySmokeTest.cpp",
+        "function_line": 179,
+        "dialog_line": 246,
+        "decision": "unselected_requires_gui"
+      },
+      {
+        "name": "native_file_dialog_history_ranking",
+        "registration": 37,
+        "arguments": [
+          "--smoke-test-file-dialog-history-ranking",
+          "--language",
+          "zh_CN"
+        ],
+        "cmake_line": 1156,
+        "dispatch_line": 789,
+        "entry": "runFileDialogHistoryRankingSmokeTest",
+        "source": "native/src/FileDialogHistorySmokeTest.cpp",
+        "function_line": 300,
+        "dialog_line": 331,
+        "decision": "unselected_requires_gui"
+      },
+      {
+        "name": "native_file_dialog_history_filter",
+        "registration": 38,
+        "arguments": [
+          "--smoke-test-file-dialog-history-filter",
+          "--language",
+          "zh_CN"
+        ],
+        "cmake_line": 1162,
+        "dispatch_line": 784,
+        "entry": "runFileDialogHistoryFilterSmokeTest",
+        "source": "native/src/FileDialogHistorySmokeTest.cpp",
+        "function_line": 387,
+        "dialog_line": 421,
+        "decision": "unselected_requires_gui"
+      },
+      {
+        "name": "native_file_dialog_history_guard",
+        "registration": 39,
+        "arguments": [
+          "--smoke-test-file-dialog-history-guard",
+          "--language",
+          "zh_CN"
+        ],
+        "cmake_line": 1168,
+        "dispatch_line": 774,
+        "entry": "runFileDialogHistoryGuardSmokeTest",
+        "source": "native/src/FileDialogHistoryGuardSmokeTest.cpp",
+        "function_line": 154,
+        "dialog_line": 186,
+        "decision": "unselected_requires_gui"
+      }
+    ]
+  },
+  "first_attempts": {
+    "registrations": 190,
+    "unique_selected": 42,
+    "passed": 41,
+    "environment_failure": 1,
+    "ctest_skipped": 0,
+    "unselected": 148,
+    "history": [
+      {
+        "rc": 110,
+        "selected": 25,
+        "passed": [
+          "native_translation_catalog",
+          "native_translation_validator_tests",
+          "native_geometry_product",
+          "native_model_scale_coordinates",
+          "e57_station_fields",
+          "las_point_exchange",
+          "ptx_cyclone_scans",
+          "text_point_fields",
+          "workspace_document",
+          "generation_history",
+          "model_export",
+          "native_quality_mip_ply",
+          "native_camera_trajectory_contract",
+          "native_scene_display_mapping",
+          "scale_constraint_coordinate_report",
+          "resource_budget_ledger",
+          "dataset_import_plan",
+          "training_telemetry",
+          "training_input_summary",
+          "workspace_scene_format",
+          "smoke_test_settings",
+          "model_interaction",
+          "gaussian_depth_sorter",
+          "upload_drain_budget",
+          "native_portable_project"
+        ],
+        "failed": [],
+        "skipped": [],
+        "record": "docs/validation/rc110-expanded-cpu-regression-2026-12-28.json"
+      },
+      {
+        "rc": 111,
+        "selected": 5,
+        "passed": [
+          "native_texture_text_masks",
+          "native_camera_undistort",
+          "native_recorded_ply_export_contracts",
+          "native_reconstruction_review_contracts"
+        ],
+        "failed": [
+          "native_compute_import"
+        ],
+        "skipped": [],
+        "record": "docs/validation/rc111-pure-cpu-regression-2026-12-28.json"
+      },
+      {
+        "rc": 114,
+        "selected": 4,
+        "passed": [
+          "native_training_request_store",
+          "recovery_store",
+          "durable_artifact_store",
+          "external_backup_store"
+        ],
+        "failed": [],
+        "skipped": [],
+        "record": "docs/validation/rc114-native-cpu-qa-2026-12-28.json"
+      },
+      {
+        "rc": 115,
+        "selected": 5,
+        "passed": [
+          "rasterizer_pinhole_bounds",
+          "viewport_camera",
+          "blender_view_navigation",
+          "transform_overlay_key",
+          "navigation_gizmo"
+        ],
+        "failed": [],
+        "skipped": [],
+        "record": "docs/validation/rc115-render-math-cpu-qa-2026-12-28.json"
+      },
+      {
+        "rc": 116,
+        "selected": 3,
+        "passed": [
+          "native_environment_probe",
+          "training_pause_controller",
+          "training_gpu_preview_protocol"
+        ],
+        "failed": [],
+        "skipped": [],
+        "record": "docs/validation/rc116-task-cpu-qa-2026-12-28.json"
+      }
+    ],
+    "unselected_names": [
+      "native_camera_scale_p0",
+      "native_camera_path_safety",
+      "native_camera_scale_p1",
+      "native_general_reconstruction_contracts",
+      "native_persistent_batch_contracts",
+      "native_initialization_editor_ui",
+      "native_initialization_dialog_ui",
+      "native_mesh_geometry_dialog_ui",
+      "native_quality_plan_ui",
+      "native_runtime_decoupling_ui",
+      "native_coordinate_delivery_ui",
+      "native_viewport_locale_contract",
+      "app_theme",
+      "transform_gizmo_visual",
+      "native_quality_mip_viewport",
+      "ui_visual_roles",
+      "font_resolution_evidence",
+      "ui_overlay_raster",
+      "native_metashape_import",
+      "native_training_preset_zh_CN",
+      "native_training_preset_en_US",
+      "native_training_preset_ja_JP",
+      "native_training_batch_contract_zh_CN",
+      "native_training_batch_contract_en_US",
+      "native_training_batch_contract_ja_JP",
+      "process_supervisor",
+      "native_runtime_component_environment",
+      "native_managed_installation",
+      "system_resource_probe",
+      "backend_locator",
+      "native_general_version_adoption",
+      "task_records",
+      "multi_item_lists",
+      "frame_rate_counter",
+      "gaussian_spherical_harmonics",
+      "native_lichtfeld_footprint",
+      "native_training_performance_policy",
+      "native_runtime_decoupling_contracts",
+      "native_icon_ui_zh_CN",
+      "native_icon_ui_en_US",
+      "native_icon_ui_ja_JP",
+      "native_file_dialog_history",
+      "native_file_dialog_history_persistence",
+      "native_file_dialog_history_ranking",
+      "native_file_dialog_history_filter",
+      "native_file_dialog_history_guard",
+      "native_file_dialog_history_ui_zh_CN",
+      "native_file_dialog_history_ui_en_US",
+      "native_file_dialog_history_ui_ja_JP",
+      "native_window_minimize",
+      "native_resource_budget_settings",
+      "native_resource_budget_mesh_transition",
+      "native_resource_budget_shared_meshes",
+      "native_resource_budget_texture_page",
+      "native_resource_budget_minimum_page",
+      "native_resource_budget_cache_first",
+      "native_resource_budget_large_mesh",
+      "native_resource_budget_hud",
+      "native_resource_budget_ui",
+      "native_workspace_drop_zh_CN",
+      "native_window_appearance_zh_CN",
+      "native_language_zh_CN",
+      "native_workspace_drop_en_US",
+      "native_window_appearance_en_US",
+      "native_language_en_US",
+      "native_workspace_drop_ja_JP",
+      "native_window_appearance_ja_JP",
+      "native_language_ja_JP",
+      "native_training_preflight",
+      "native_reconstruction_review",
+      "native_training_performance_ui",
+      "native_quality_comparison_ui",
+      "native_quality_measurement_ui",
+      "native_scale_constraints_ui",
+      "native_training_batch_ui",
+      "native_training_batch_lifecycle",
+      "native_generation_history",
+      "native_upstream_navigation_zh_CN",
+      "native_upstream_navigation_en_US",
+      "native_upstream_navigation_ja_JP",
+      "native_point_streaming",
+      "native_application_launch",
+      "native_metashape_import_entry",
+      "native_adaptive_display_layout",
+      "native_task_actions_zh_CN",
+      "native_task_actions_en_US",
+      "native_task_actions_ja_JP",
+      "native_exit_confirmation",
+      "native_infinite_reference_grid",
+      "native_blender_viewport_presentation_zh_CN",
+      "native_blender_viewport_presentation_en_US",
+      "native_blender_viewport_presentation_ja_JP",
+      "native_persistent_orthographic_navigation",
+      "native_reference_axes_with_scene",
+      "native_dense_grid_point_scene",
+      "native_paged_mesh_scene",
+      "native_textured_paged_mesh_scene",
+      "native_multi_scene_import",
+      "native_multi_model_export_zh_CN",
+      "native_multi_model_export_en_US",
+      "native_multi_model_export_ja_JP",
+      "native_e57_stations_resident",
+      "native_e57_stations_paged",
+      "native_las_points_resident",
+      "native_las_points_paged",
+      "native_text_points_resident",
+      "native_text_points_paged",
+      "native_project_tree_selection",
+      "native_scene_visibility_zh_CN_light",
+      "native_scene_visibility_zh_CN_dark",
+      "native_scene_visibility_en_US_light",
+      "native_scene_visibility_en_US_dark",
+      "native_scene_visibility_ja_JP_light",
+      "native_scene_visibility_ja_JP_dark",
+      "native_gaussian_click_visibility",
+      "native_multi_gaussian_isolation",
+      "native_viewport_scheduling_light",
+      "native_viewport_scheduling_dark",
+      "native_resource_budget_hidden_mesh",
+      "native_gaussian_interaction",
+      "native_light_gaussian_interaction",
+      "native_light_observation_navigation",
+      "native_light_mesh_generation",
+      "native_paged_mesh_surface",
+      "native_light_paged_mesh_surface",
+      "native_mesh_small_paging_latency",
+      "native_mesh_default_complete_surface",
+      "native_texture_text_zh_CN_light",
+      "native_texture_text_zh_CN_dark",
+      "native_texture_text_en_US_light",
+      "native_texture_text_en_US_dark",
+      "native_texture_text_ja_JP_light",
+      "native_texture_text_ja_JP_dark",
+      "native_observation_navigation",
+      "native_scene_coordinates_zh_CN",
+      "native_edit_navigation_zh_CN",
+      "native_scene_coordinates_en_US",
+      "native_edit_navigation_en_US",
+      "native_scene_coordinates_ja_JP",
+      "native_edit_navigation_ja_JP",
+      "native_processing_preview",
+      "native_training_isolation",
+      "native_lichtfeld_preview",
+      "native_processing_completion",
+      "native_training_resume",
+      "native_mesh_generation",
+      "native_2dgs_training_resume",
+      "native_spz_interchange"
+    ]
+  },
+  "counting": "First executions of distinct whole registrations in RC110, RC111, RC114, RC115 and RC116, checked against saved JUnit and registered commands. No counting of partial suites, direct module reruns or nested cases as extra CTest passes.",
+  "prior_exceptions": {
+    "rc110": {
+      "qt_skipped_rows": 7
+    },
+    "rc111": {
+      "ctest_exit": 8,
+      "failed_command": "native_compute_import",
+      "reason": "Isolated Python could not import plyfile",
+      "python_first_passed": 245,
+      "python_first_failed": 1,
+      "python_first_skipped": 5,
+      "venv_module_only_passed": 2,
+      "venv_module_only_total": 2,
+      "ctest_rerun": false
+    },
+    "rc98_on_rc94": {
+      "offscreen_multi_model_export": "0/1",
+      "exit": 2,
+      "export_triggered": false
+    }
+  },
+  "reference_versions": {
+    "107": {
+      "commit": "a9ab2d8bf7726872ce9366b58a961103914b5fcb",
+      "tree": "d4e166295888d83907c1a7c66a12f6be066b2970",
+      "parents": [
+        "5a6325b849806cd7471eeea685450371ac20208e",
+        "6372c554093ad8e1f9951fad49d4574bec1749e3"
+      ],
+      "native_tree": "a9182867429d0c96402eb1be4a063a16bec19dd2"
+    },
+    "109": {
+      "commit": "a6a75210f92b138842f68e52e3862947af82ed94",
+      "tree": "d668f6e9e3eb26749a4c9808a02a6d26c01ce9dd",
+      "parents": [
+        "a9ab2d8bf7726872ce9366b58a961103914b5fcb",
+        "73974e3a280d96a10eac4234e4f9ad02009938e2",
+        "a77dd76cc8b57669dd4ea8c8b6bdd7cf5c1c38cf"
+      ],
+      "native_tree": "a9182867429d0c96402eb1be4a063a16bec19dd2"
+    },
+    "113": {
+      "commit": "06e169745f6a8e7296033d8f8214648e221e2a78",
+      "tree": "2420ec3dd14e7de8a7fac83d101ec3d69fd925b8",
+      "parents": [
+        "a6a75210f92b138842f68e52e3862947af82ed94",
+        "a3901d7079a1a83a1dc58af6814d89575438fbfc",
+        "e216f01161d73b903e34f35b997890e537fc1d92",
+        "9561afb2b0a2c9abeeb61e8f16a407bddc9744ef"
+      ],
+      "native_tree": "a9182867429d0c96402eb1be4a063a16bec19dd2"
+    },
+    "114": {
+      "commit": "4f905dd2ae20c97d60aa5d783761aa993bfb580e",
+      "tree": "64dad37ef6d8497ea41d710d0df8a074ea024659",
+      "parents": [
+        "06e169745f6a8e7296033d8f8214648e221e2a78"
+      ],
+      "native_tree": "a9182867429d0c96402eb1be4a063a16bec19dd2"
+    },
+    "115": {
+      "commit": "0b4cfd5f0212f4db2c449d5d7a7f1e4fc2eed035",
+      "tree": "dadafa1a5562d41e29588647f74579a5269a00ba",
+      "parents": [
+        "4f905dd2ae20c97d60aa5d783761aa993bfb580e"
+      ],
+      "native_tree": "a9182867429d0c96402eb1be4a063a16bec19dd2"
+    },
+    "116": {
+      "commit": "55146d088748923cfedd51ab3c6e9e8a141290be",
+      "tree": "1af5ca33495b5555d9281eb66e493b72366b4b97",
+      "parents": [
+        "0b4cfd5f0212f4db2c449d5d7a7f1e4fc2eed035"
+      ],
+      "native_tree": "a9182867429d0c96402eb1be4a063a16bec19dd2"
+    }
+  },
+  "files_checked_against_source": {
+    "native/CMakeLists.txt": "115a5800d01ed7b85fc8c0fa9cdf8087d16bee54",
+    "native/src/main.cpp": "4a56a3ea38886a6265a70e97e8ef29888ce3721f",
+    "native/src/FileDialogHistorySmokeTest.cpp": "e92e5b871e089c9b1666a53fe4c1426d91dd45c0",
+    "native/src/FileDialogHistoryGuardSmokeTest.cpp": "64a6c6daf1d569528b5697bf3ed740bbad217e89",
+    "scripts/check_isolated_python.py": "3fde9e20502e9bc738005fc2c984a6b844171a93",
+    "scripts/check_windows_handoff.py": "48d26071c61cddd717370bbd828ab833408d579d",
+    "docs/validation/rc110-expanded-cpu-regression-2026-12-28-selection.json": "d9f4cdd8fb4935788488f33ddba7c7370fa8d535",
+    "docs/validation/rc110-expanded-cpu-regression-2026-12-28.json": "a7df701e48b5823fdca896358f8262d1870ed3ba",
+    "docs/validation/rc111-pure-cpu-regression-2026-12-28-selection.json": "5494b8744cb43dcf000a707a9bdf4fb7ac139109",
+    "docs/validation/rc111-pure-cpu-regression-2026-12-28.json": "520cbf33d7a681aa0eb642d5dd9503104f06f691",
+    "docs/validation/rc114-native-cpu-qa-2026-12-28-selection.json": "b59785ece72b09e124c54e944b2f937f4f039403",
+    "docs/validation/rc114-native-cpu-qa-2026-12-28.json": "496447120384e27bb5dc0aa240f08986003f4312",
+    "docs/validation/rc115-render-math-cpu-qa-2026-12-28-selection.json": "26be54a610ebd679fdd6c7d1b27401d19a8671e5",
+    "docs/validation/rc115-render-math-cpu-qa-2026-12-28.json": "1f50c81e7c4d2bd93c3a25bb945a3b8f53d932af",
+    "docs/validation/rc116-task-cpu-qa-2026-12-28-selection.json": "0e17dcfc06ccc0952cb7fc0add6798d7b0f4669b",
+    "docs/validation/rc116-task-cpu-qa-2026-12-28.json": "9c6e6416ee2483caf3b1c483bd4993cd5505e363"
+  },
+  "handoff_sha256": {
+    "scripts/check_isolated_python.py": "a1c1a44b34c67878ba92e0cb64b81285e5a6f029e5ef2e944a509639e0c25a26",
+    "scripts/check_windows_handoff.py": "fb1239e1d64739bab61550c9ce2e18e6c6867f31d2261c1a55eb81b8a7586d5c"
+  }
+}
