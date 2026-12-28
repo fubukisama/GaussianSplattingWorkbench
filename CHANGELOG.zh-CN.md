@@ -19,6 +19,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-28
 
+- **[外部 COLMAP 有效像素掩膜](docs/validation/rc95-camera-validity-mask-preflight-2026-12-28.zh-CN.md)** 新增可选只读命令，核对逐张照片、分组与 0/255 掩膜。请保留原件和首次回执，退出码 3 表示核对通过、训练和计分仍暂缓。原导入、批次及检查点不变。仅用 Linux CPU 合成资料验证，未安装或发布。
 - **[E57 工程核对](docs/validation/rc87-e57-project-roundtrip-2026-12-28.zh-CN.md)** 打开和保存工程时核对各站记录与工作 PLY，隐藏站也会检查。文件缺失或站点不符时停止，请放回原工作副本后重试。记录匹配的旧工程仍可在没有原 E57 的情况下打开。仅做了 Linux 合成文件验证，未发布或安装。
 - **[已保存的文本图层](docs/TEXT_POINT_IMPORT.md)** 在符合条件的当前模型中按 Ctrl+E，选择 XYZ 或 CSV 后可复制图层标识。独立属性脚本支持 `--saved-layer`，拒绝与标识不符的工程版本。随附源码清单补入该脚本。普通导出和历史快照要求不变。[Linux CPU 验证](docs/validation/rc81-saved-layer-2026-12-28.zh-CN.md)，桌面待验收，未发布或安装。
 - **[XYZ 和 CSV 点云导入](docs/validation/rc80-scan-import-performance-2026-12-28.zh-CN.md)** 原生读取器复用固定上限的行缓冲区，无引号行无需为每列单独创建字符串。Linux CPU 合成测试中导入耗时下降，工作 PLY 逐字节一致。默认列、有效标志、单行上限和两遍来源核验不变。桌面端和 Windows 耗时未验，未发布或安装。
