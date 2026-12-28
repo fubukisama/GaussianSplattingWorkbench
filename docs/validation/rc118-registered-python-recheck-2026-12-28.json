@@ -1,0 +1,139 @@
+{
+  "source": "3c22499babd10c51853d40f00e11687f2e135590",
+  "source_tree": "821c2e9410037d1e1d1ef83b6f6580bfd33a8fc5",
+  "native_tree": "a9182867429d0c96402eb1be4a063a16bec19dd2",
+  "native_git_files_verified": 1047,
+  "git_blobs": {
+    "native/CMakeLists.txt": "115a5800d01ed7b85fc8c0fa9cdf8087d16bee54",
+    "native/worker/test_native_compute_package.py": "ab12a1afff2d5bf5a551d23d5e9d77a05269504c",
+    "native/worker/gsw_worker.py": "4595169b20968174b5d8e8164a9bb6897e67a041",
+    "native/worker/training_job_connection.py": "a8c75735913665b13cd04e85ab8d07604ff6fd23",
+    "docs/validation/rc111-pure-cpu-regression-2026-12-28.json": "520cbf33d7a681aa0eb642d5dd9503104f06f691"
+  },
+  "history": {
+    "rc111_first_round": {
+      "ctest_passed": 4,
+      "ctest_failed": 1,
+      "ctest_exit": 8,
+      "failed_name": "native_compute_import",
+      "failure": "No module named 'plyfile'",
+      "unittest_passed_in_failed_registration": 1,
+      "unittest_failed_in_failed_registration": 1
+    },
+    "earlier_venv_direct_only": "2/2, not a CTest rerun",
+    "rc117_first_attempts": {
+      "registered": 190,
+      "unique_selected": 42,
+      "passed": 41,
+      "environment_failure": 1,
+      "unselected": 148
+    },
+    "additional_unique_registrations": 0
+  },
+  "platform": "Linux x86_64",
+  "cmake": "3.31.6",
+  "ctest": "ctest version 3.31.6",
+  "ctest_sha256": "1ddd40c3d50e0662e98413f06d2742f5839f56c8b25e2035043066d6a047eeba",
+  "interpreter": {
+    "python": "3.12.16",
+    "parameter": "Python3_EXECUTABLE:FILEPATH",
+    "same_underlying_executable": true,
+    "distinct_registered_venv_path": true,
+    "python_sha256": "ffa91f4fb142089dcfe1b2b874ce8641ef1a6f55c2505b8a81ca687ed7b8e796",
+    "include_system_site_packages": true,
+    "pythonpath_unset": true,
+    "user_site_enabled": false,
+    "packages": {
+      "numpy": {
+        "version": "2.3.5",
+        "RECORD_sha256": "6b617ed2ee8397bdd738aa4e7d9985308d9481f21e372c0cfb657679a3288a9c",
+        "file": "numpy/__init__.py",
+        "entry_sha256": "93924ac4b793328947dfd9eb9355e54eccdfd26a92c8dd52188aed2e52c7eb38",
+        "location": "trusted base site"
+      },
+      "pillow": {
+        "version": "13.0.0",
+        "RECORD_sha256": "8a825a0cc300e145dedf519a1506c3e13fdd8848024da884357e5494e9386353",
+        "file": "PIL/__init__.py",
+        "entry_sha256": "7361b6ad3878589affe5956e4a4da24d71398b0891fd3a8c15e9362217b4ca01",
+        "location": "trusted base site"
+      },
+      "plyfile": {
+        "version": "1.0.3",
+        "RECORD_sha256": "fc1305ebfff7bb82a33e9433f78667f376e5d8518769314b8128fc7effd25e7e",
+        "file": "plyfile.py",
+        "entry_sha256": "e62226d143a19cddbacf8f75df275f0238edd4df2ff82a70f3a316bd7fd44d11",
+        "location": "venv"
+      }
+    },
+    "notes": "Entry file and metadata digests only. Existing venv includes the trusted base site. This is not a self-contained Python distribution."
+  },
+  "configure": [
+    {
+      "exit": 1,
+      "ctest_started": false,
+      "diagnostic": "CMakeLists.txt:483 find_file did not locate qtbase_zh_CN.qm in the default hints."
+    },
+    {
+      "exit": 0,
+      "change": "Supply GSW_QTBASE_zh_CN and GSW_QTBASE_ja paths from the original configuration. Both files exist in the verified SDK.",
+      "qtbase_qm_sha256": {
+        "zh_CN": "98fd4b97dbec8af5cdd15f85a16c33efc77301b1aeb0469daafc04b9ab2f3570",
+        "ja": "2b9581c69b975f59be505b127cd3c19d403ef3d12e0e8386fb97238223e9c1df"
+      }
+    }
+  ],
+  "formal_recheck": {
+    "registration": 2,
+    "name": "native_compute_import",
+    "registered_name_count": 190,
+    "same_registered_names_and_order": true,
+    "command": [
+      "<trusted-venv>/bin/python3",
+      "-B",
+      "-m",
+      "unittest",
+      "native.worker.test_native_compute_package"
+    ],
+    "args_after_interpreter_identical": true,
+    "properties_identical": true,
+    "working_directory": "<same-source>/native/..",
+    "timeout_seconds": 120,
+    "ctest_attempts": 1,
+    "selected": 1,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "ctest_exit": 0,
+    "total_seconds": 2.37,
+    "junit_test_seconds": 2.35975,
+    "unittest": {
+      "cases": 2,
+      "passed": 2,
+      "skipped": 0,
+      "seconds": 2.167,
+      "summary": [
+        "..",
+        "Ran 2 tests in 2.167s",
+        "OK"
+      ]
+    },
+    "outer_source_root_explicit": true,
+    "worker_pythonpath": "",
+    "standalone_module_reruns": 0,
+    "additional_fixture_tests": 0,
+    "conditional_root_backend_manifest_present": false
+  },
+  "old_files_sha256_unchanged": {
+    "cmake_cache": "6ca3364137da669393479a0ccb3f0181ac9c623f23d69b5ec808978a81e7ed70",
+    "ctest_testfile": "4c68ad782f7fc47387b28453b1b55c1ebc2314660b5e103b1270610bf7581912",
+    "rc111_junit": "1dff082723efa0ac8e969c8fe0a26da4c053caa449749dbd8b088b91549c9acc",
+    "existing_rc107_elf": "ce6cfc56c5837018e53050c4f9841b836c800544c028cc3de9ecd5184a6d45c7"
+  },
+  "new_local_evidence_sha256": {
+    "junit": "5729093466f8bf5e59f4ed5deb24c951a1bd8a939db792dac23fcb6c450c97df",
+    "verbose_log": "9ce05f97f894837ec9861a05a124618dc933a4c0da5499236f63f7f6fd097e8e",
+    "scope": "Raw local artifacts include build-specific details. Only digests and sanitized facts are included here."
+  },
+  "limits": "Synthetic photo import and read-only task observation. No product changes, new packages, main application build, runtime deployment, GUI, Windows, training or GPU."
+}
