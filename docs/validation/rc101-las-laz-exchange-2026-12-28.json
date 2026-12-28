@@ -1,0 +1,653 @@
+{
+  "date_utc": "2026-12-28",
+  "scope": "Linux CPU synthetic LAS/LAZ exchange and portable project verification only. No production changes.",
+  "rc99": {
+    "commit": "fb49803ccaa398c8973b14f4b6255e36bac439d2",
+    "tree": "85b6fe8735cfa64cbcd00b0ab40c82f2b5c157b6",
+    "native": "9ed17db1a4f10236122407cbef4b2d24047bb999"
+  },
+  "reused_rc94": {
+    "commit": "cef743e28c0ca408654946ca0a9c42d3ec1fafd6",
+    "tree": "efd2d000aecdb160608acb689057b9b72bb20d0a",
+    "native": "9ed17db1a4f10236122407cbef4b2d24047bb999",
+    "cmake_evidence_commit": "cd12c6999077617c285fa74663460c3959662b8b",
+    "main_binary_rebuilt": false,
+    "sha256": {
+      "survey": "735db055680e3978bcbf15963815ed1f78463430a7a83f624c7ea182b51dd257",
+      "gsw_las_codec_probe": "a9e32859942d30671e603b559b366a5fc2db976a60e364b743c35477158194ce",
+      "libgsw_laszip.a": "e22a47a4e275fe2c03bb540c4c31d11da0d941f1aa9ddc4872561650e7249441",
+      "libgsw_las_points.a": "15a14f838ff5febd90f45029549c80a4d40f556a8c5f5f189e4400a5f3e7bb61",
+      "Gaussian Scene Workbench": "4d5c99de81698455f9a263b1f224f1e8153e63a982d07451216556e6ab194284"
+    }
+  },
+  "env": {
+    "arch": "x86_64",
+    "platform": "Linux",
+    "qt": "6.8.2",
+    "cmake": "3.31.6",
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "compiler": "GNU 14.2.0",
+    "new_system_installations": 0
+  },
+  "laszip": {
+    "upstream": "https://github.com/LASzip/LASzip",
+    "tag": "3.5.0",
+    "commit": "fa089bd8b2b4ca5631e199d257374c32a125f73f",
+    "upstream_tree": "26f1d20bcbe0b9cfa2faf3a30cc1edbce335c58e",
+    "version_returned_by_laszip_get_version": "3.5.0 build 251017",
+    "api_version_header_macros": [
+      3,
+      5,
+      1
+    ],
+    "upstream_blob_matches": 80,
+    "vendored_upstream_files": 80,
+    "scope": "src, include/laszip, dll/laszip_api.h, AUTHORS.txt, COPYING.txt. The rest of upstream dll is not vendored. README.gsw.md is project-specific.",
+    "git_objects": {
+      "src": "cf4842651c91f0bec06d83c2efa3b64c7175be76",
+      "include/laszip": "875e65f05c0d98a0c38bb9d961824cddd846def0",
+      "dll/laszip_api.h": "46f23e9074a9e62427f02def17c442d8fec8f82e",
+      "AUTHORS.txt": "b3afefe35ecdb0091102db3dee70633702cc860c",
+      "COPYING.txt": "e597d1debd4e93b10254bcdab301c3b5929753b4",
+      "include/laszip/laszip_api_version.h": "954d5bbbd340aa474101554a78a49c1bba4412e9",
+      "src/laszip.hpp": "d840f02094b117cc88c17d0f88808f1ac6c7cb9b",
+      "src/laszip_dll.cpp": "7093fe3d8f0e5dde73e166379d90d6b8baea3254"
+    },
+    "local_files_compared_with_rc99_including_adapter_and_tests": 96
+  },
+  "independent_oracle": {
+    "wheel_lock": "native/tests/las/requirements.txt",
+    "wheels": [
+      {
+        "file": "laspy-2.6.1-py3-none-any.whl",
+        "sha256": "44c4d3c38fcef81cdb9201a0b98e5e4f09831c98d2ec1335b9ee59da16a37349",
+        "url": "https://files.pythonhosted.org/packages/28/d1/c3d09cadb41b6d7381a01e41db70419b21c9ccb3cc8ab1e3a0bd37397d82/laspy-2.6.1-py3-none-any.whl",
+        "bytes": 86053
+      },
+      {
+        "file": "lazrs-0.7.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "sha256": "051503a48d2db393230adc5442b484edcc1c8d089d8cc82dbb079faf6b2477c8",
+        "url": "https://files.pythonhosted.org/packages/f6/c2/fc35531ee1b1dad2912e3c4b54e2a862ee037d4ce963df8f7608a6ef8369/lazrs-0.7.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "bytes": 638735
+      }
+    ],
+    "verified_sha256": true,
+    "checked_wheel_record_rows": {
+      "laspy": 45,
+      "lazrs": 5
+    },
+    "laz_backend": "laspy.LazBackend.Lazrs",
+    "isolated": true
+  },
+  "preparation_notes": [
+    "First lazrs connection timed out. Retried the same files.pythonhosted.org wheel and matched its PyPI size and SHA-256 before extracting it.",
+    "The version-only probe first lacked the laszip_common.h search path. Using the upstream include/laszip directory resolved it.",
+    "Restored missing official make_fixtures.py and check_exchange.py to the private build source staging area. Built only gsw_las_codec_probe. No changes to product source and no application rebuild."
+  ],
+  "ctest": {
+    "selection": "^las_point_exchange$",
+    "result": 1,
+    "total": 1,
+    "exit_code": 0,
+    "seconds": 0.56,
+    "oracle_cases": 25,
+    "compared_records": 123,
+    "max_abs_coordinate_difference": 0,
+    "negative_inputs": [
+      "truncated.las",
+      "truncated.laz",
+      "broken-table.laz",
+      "extra.las",
+      "wave.las",
+      "unknown-vlr.las",
+      "copc.laz",
+      "bad-scale.las"
+    ],
+    "import_cancellation": true,
+    "late_export_cancellation": true,
+    "modified_snapshot_rejected": true,
+    "oracle": {
+      "points-0-from-las.laz": {
+        "points": 5,
+        "format": 0,
+        "rawRecordSha256": "16c72360f5b02d315dd532a1517978f303db874156f1aae65ec8ab268bb7dc86",
+        "maxCoordinateError": 0,
+        "vlrs": 0,
+        "evlrs": 0
+      },
+      "points-0-from-laz.las": {
+        "points": 5,
+        "format": 0,
+        "rawRecordSha256": "16c72360f5b02d315dd532a1517978f303db874156f1aae65ec8ab268bb7dc86",
+        "maxCoordinateError": 0,
+        "vlrs": 0,
+        "evlrs": 0
+      },
+      "points-0-again.las": {
+        "points": 5,
+        "format": 0,
+        "rawRecordSha256": "16c72360f5b02d315dd532a1517978f303db874156f1aae65ec8ab268bb7dc86",
+        "maxCoordinateError": 0,
+        "vlrs": 0,
+        "evlrs": 0
+      },
+      "points-1-from-las.laz": {
+        "points": 5,
+        "format": 1,
+        "rawRecordSha256": "f77484444459d9e9c738b374a665e3e3d11d210a32c4bd741d9ff53752fa60fd",
+        "maxCoordinateError": 0,
+        "vlrs": 0,
+        "evlrs": 0
+      },
+      "points-1-from-laz.las": {
+        "points": 5,
+        "format": 1,
+        "rawRecordSha256": "f77484444459d9e9c738b374a665e3e3d11d210a32c4bd741d9ff53752fa60fd",
+        "maxCoordinateError": 0,
+        "vlrs": 0,
+        "evlrs": 0
+      },
+      "points-1-again.las": {
+        "points": 5,
+        "format": 1,
+        "rawRecordSha256": "f77484444459d9e9c738b374a665e3e3d11d210a32c4bd741d9ff53752fa60fd",
+        "maxCoordinateError": 0,
+        "vlrs": 0,
+        "evlrs": 0
+      },
+      "points-2-from-las.laz": {
+        "points": 5,
+        "format": 2,
+        "rawRecordSha256": "2000f443a0624f471ee1453d504588f18c521076312aa069f0b0c620a298f917",
+        "maxCoordinateError": 0,
+        "vlrs": 0,
+        "evlrs": 0
+      },
+      "points-2-from-laz.las": {
+        "points": 5,
+        "format": 2,
+        "rawRecordSha256": "2000f443a0624f471ee1453d504588f18c521076312aa069f0b0c620a298f917",
+        "maxCoordinateError": 0,
+        "vlrs": 0,
+        "evlrs": 0
+      },
+      "points-2-again.las": {
+        "points": 5,
+        "format": 2,
+        "rawRecordSha256": "2000f443a0624f471ee1453d504588f18c521076312aa069f0b0c620a298f917",
+        "maxCoordinateError": 0,
+        "vlrs": 0,
+        "evlrs": 0
+      },
+      "points-3-from-las.laz": {
+        "points": 5,
+        "format": 3,
+        "rawRecordSha256": "5483c8bfe7ca95f373765a9106bbacb99b3ce5ae48b5118a93323ea1c045bf02",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      "points-3-from-laz.las": {
+        "points": 5,
+        "format": 3,
+        "rawRecordSha256": "5483c8bfe7ca95f373765a9106bbacb99b3ce5ae48b5118a93323ea1c045bf02",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      "points-3-again.las": {
+        "points": 5,
+        "format": 3,
+        "rawRecordSha256": "5483c8bfe7ca95f373765a9106bbacb99b3ce5ae48b5118a93323ea1c045bf02",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      "points-6-from-las.laz": {
+        "points": 5,
+        "format": 6,
+        "rawRecordSha256": "e2668386f401a6dca197571c1ac2d5cf06683ab461cc5451f513f1755905af4f",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      "points-6-from-laz.las": {
+        "points": 5,
+        "format": 6,
+        "rawRecordSha256": "e2668386f401a6dca197571c1ac2d5cf06683ab461cc5451f513f1755905af4f",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      "points-6-again.las": {
+        "points": 5,
+        "format": 6,
+        "rawRecordSha256": "e2668386f401a6dca197571c1ac2d5cf06683ab461cc5451f513f1755905af4f",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      "points-7-from-las.laz": {
+        "points": 5,
+        "format": 7,
+        "rawRecordSha256": "799f665ef9f85baa2ebbd4db55bbcd1c8d7a83f58793d9d1c6294966886b15db",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      "points-7-from-laz.las": {
+        "points": 5,
+        "format": 7,
+        "rawRecordSha256": "799f665ef9f85baa2ebbd4db55bbcd1c8d7a83f58793d9d1c6294966886b15db",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      "points-7-again.las": {
+        "points": 5,
+        "format": 7,
+        "rawRecordSha256": "799f665ef9f85baa2ebbd4db55bbcd1c8d7a83f58793d9d1c6294966886b15db",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      "points-8-from-las.laz": {
+        "points": 5,
+        "format": 8,
+        "rawRecordSha256": "32fe12576af57a90f628ff17bb7d8e10397c7050de30c9a778c5405a5f84fb28",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      "points-8-from-laz.las": {
+        "points": 5,
+        "format": 8,
+        "rawRecordSha256": "32fe12576af57a90f628ff17bb7d8e10397c7050de30c9a778c5405a5f84fb28",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      "points-8-again.las": {
+        "points": 5,
+        "format": 8,
+        "rawRecordSha256": "32fe12576af57a90f628ff17bb7d8e10397c7050de30c9a778c5405a5f84fb28",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      "evlr-from-las.laz": {
+        "points": 5,
+        "format": 8,
+        "rawRecordSha256": "32fe12576af57a90f628ff17bb7d8e10397c7050de30c9a778c5405a5f84fb28",
+        "maxCoordinateError": 0,
+        "vlrs": 0,
+        "evlrs": 1
+      },
+      "evlr-from-laz.las": {
+        "points": 5,
+        "format": 8,
+        "rawRecordSha256": "32fe12576af57a90f628ff17bb7d8e10397c7050de30c9a778c5405a5f84fb28",
+        "maxCoordinateError": 0,
+        "vlrs": 0,
+        "evlrs": 1
+      },
+      "evlr-again.las": {
+        "points": 5,
+        "format": 8,
+        "rawRecordSha256": "32fe12576af57a90f628ff17bb7d8e10397c7050de30c9a778c5405a5f84fb28",
+        "maxCoordinateError": 0,
+        "vlrs": 0,
+        "evlrs": 1
+      },
+      "retained": {
+        "points": 3,
+        "format": 8,
+        "rawRecordSha256": "b2f7e0202c4902d9900b79a46e8bf7395244fa817d69c5623800168e89f8dedc",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      }
+    }
+  },
+  "rc101": {
+    "replay_exit": 0,
+    "initial_exit": 0,
+    "all_common_observations_equal": true,
+    "extra_archive_checks_in_replay": true,
+    "sha256": {
+      "rc101-las-laz-exchange-2026-12-28.py": "64ec4d893e34310ef14c0f82b758e1e1e27c22ad162fad5dc0d243cb0b17f48b",
+      "rc101-las-laz-exchange-2026-12-28.sh": "3f8d40bdc1cb48236c6650685fa14c3ee2275974716effe33283f49a2ff19453",
+      "rc101-las-laz-exchange-2026-12-28.cpp": "7f95e04fd0bb37f46fc9b4eadaac2029ef53f653fc375b60637035122694d38a"
+    },
+    "output_json_sha256": {
+      "replay.json": "f416c7bfa3c7a1276180d25af9063a6e0002f6e10a37cd2fb48565f158eb63cc",
+      "check1.json": "cad11ceff12c6e5eeea13c9784a53bf2e63f0f74f213dde6e6d85507bcff645d",
+      "measurements.json": "7037b3dcf85263d41a8d5e0c797dcfc0d76aa5b6aec4ce63581cdbc19805b6c9"
+    },
+    "exact_application": {
+      "crop_success_exit_codes": [
+        0,
+        0,
+        0
+      ],
+      "short_las_exit": 2,
+      "retry_same_destination_exit": 0,
+      "preexisting_directory_exit": 2,
+      "previous_outputs_unchanged": true,
+      "worker_import_precancel_exit": 2,
+      "worker_import_exit": 0,
+      "worker_export_exit": 0
+    },
+    "project_probe": {
+      "binary": "survey",
+      "uses": "QCoreApplication with the compiled importIsolated, workerMain, WorkspaceDocument and exportModelFile implementations",
+      "exit_codes": {
+        "create": 0,
+        "reopen": 0,
+        "masked": 0,
+        "scalar": 0
+      },
+      "import_rejections": [
+        "short input",
+        "cancel at completion before adoption"
+      ],
+      "new_layer_on_rejection": false,
+      "export_refusals_per_revision": [
+        "cancel at final commit gate",
+        "scene transform requested",
+        "metadata from another layer"
+      ],
+      "preserved_sentinel_and_successful_retries": 2,
+      "source_inputs_unchanged": 4,
+      "scalar_sources_unchanged": 5,
+      "scalar_rejected_preserving_target": [
+        "intensity_valid=0",
+        "unmapped confidence"
+      ],
+      "unit_enum_3": "Unknown"
+    },
+    "synthetic_source_sha256": {
+      "legacy.laz": "baedd5a1a68398ffd6544a8f8d8a91f88872dac8257ad847cb7ef3fe2269ab47",
+      "short.las": "f76f679bd97b437deb341e8822cee9c2f4e74226651189509aa634b81a82373b",
+      "zero.las": "07c56bff4f41fe9b9fa1a3393995a5df3656bcf4546c03b8451d5fc3df3d8be7",
+      "測量 属性.laz": "d60cde04898cdd2b789d298e90863c360dfa7df53ce9b7b7b8964cc648356b4f"
+    },
+    "crop": [
+      {
+        "source": "zero.las",
+        "indices": [
+          0,
+          1,
+          2
+        ],
+        "points": 3,
+        "format": 0,
+        "rawRecordSha256": "31af14795e9316dec00b451724ccc2250c56dbf5de8b4acf92c63dd0ea1eb886",
+        "maxCoordinateError": 0,
+        "vlrs": 0,
+        "evlrs": 0
+      },
+      {
+        "source": "zero.las",
+        "indices": [
+          3
+        ],
+        "points": 1,
+        "format": 0,
+        "rawRecordSha256": "9d5dd25fcf59b38b16c610a7b810a9cac1b63ec39668b0328dce8fff07078849",
+        "maxCoordinateError": 0,
+        "vlrs": 0,
+        "evlrs": 0
+      },
+      {
+        "source": "legacy.laz",
+        "indices": [
+          0,
+          1,
+          2
+        ],
+        "points": 3,
+        "format": 3,
+        "rawRecordSha256": "4280d73ffc076cd5502b0003781fec946135bff4270512fbde448283ff7fa765",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      {
+        "source": "legacy.laz",
+        "indices": [
+          3
+        ],
+        "points": 1,
+        "format": 3,
+        "rawRecordSha256": "8436ea0ab5db6566b3528491b85dcbebf80f62af741f49f20d52c32a1499aaf1",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      {
+        "source": "測量 属性.laz",
+        "indices": [
+          0,
+          1,
+          2
+        ],
+        "points": 3,
+        "format": 8,
+        "rawRecordSha256": "385c6dc5a4ce4d0ccc3ef4864fd4b58833e6efc571c174fd53a789263b52d465",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      {
+        "source": "測量 属性.laz",
+        "indices": [
+          3
+        ],
+        "points": 1,
+        "format": 8,
+        "rawRecordSha256": "613bac25eaa225a7bdb384c3708d0d6c41427db3c2d055e07345b35737d302ac",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      }
+    ],
+    "worker": {
+      "points": 5,
+      "format": 8,
+      "rawRecordSha256": "e0b5528bd2d940da7904ad1d1085ea70b608405d2d5a44d3644c7c0bf84bebbd",
+      "maxCoordinateError": 0,
+      "vlrs": 1,
+      "evlrs": 0
+    },
+    "scalar": [
+      {
+        "name": "byte",
+        "fmt": 7,
+        "max_error": [
+          8.498318493366241e-9,
+          9.145587682723999e-7,
+          1.8314665339858038e-9
+        ],
+        "half_step": [
+          1.552694114293455e-7,
+          0.000001222427023495942,
+          1.4372266161361929e-8
+        ]
+      },
+      {
+        "name": "word",
+        "fmt": 8,
+        "max_error": [
+          8.498318493366241e-9,
+          9.145587682723999e-7,
+          1.8314665339858038e-9
+        ],
+        "half_step": [
+          1.552694114293455e-7,
+          0.000001222427023495942,
+          1.4372266161361929e-8
+        ]
+      },
+      {
+        "name": "plain",
+        "fmt": 6,
+        "max_error": [
+          8.498318493366241e-9,
+          9.145587682723999e-7,
+          1.8314665339858038e-9
+        ],
+        "half_step": [
+          1.552694114293455e-7,
+          0.000001222427023495942,
+          1.4372266161361929e-8
+        ]
+      }
+    ],
+    "packages": {
+      "distinct_revisions": 2,
+      "raw_copies": 6,
+      "working_ply": 6,
+      "mask_records": [
+        0,
+        1
+      ]
+    },
+    "reopened": [
+      {
+        "source": "zero.las",
+        "version": "reopen",
+        "indices": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "declared": false,
+        "unit_enum": 3,
+        "crs": "",
+        "working_sha256": "7cbb660359ca77167ba72667503d2d7c2920c0d6433fc02c530b04999e147df6",
+        "points": 5,
+        "format": 0,
+        "rawRecordSha256": "d620a1570a8d584b2ce948690d33abc08866902ac9dfbeb0576e6210c161e3af",
+        "maxCoordinateError": 0,
+        "vlrs": 0,
+        "evlrs": 0
+      },
+      {
+        "source": "legacy.laz",
+        "version": "reopen",
+        "indices": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "declared": false,
+        "unit_enum": 3,
+        "crs": "EPSG:32654",
+        "working_sha256": "97de55059327aadbf9c30b1e204f8103994297f20b827a5ac44536ea11fe78f4",
+        "points": 5,
+        "format": 3,
+        "rawRecordSha256": "c112ec78a65740be1437e086f44f2d14021927b580080651f868dddee03f665f",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      {
+        "source": "測量 属性.laz",
+        "version": "reopen",
+        "indices": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "declared": false,
+        "unit_enum": 3,
+        "crs": "LOCAL_CS[\"Survey grid\",UNIT[\"metre\",1]]",
+        "working_sha256": "419a4258eaf71d8ab668ba9c676053924af33ec1ee9e138a6c28d1b5663ccf1f",
+        "points": 5,
+        "format": 8,
+        "rawRecordSha256": "e0b5528bd2d940da7904ad1d1085ea70b608405d2d5a44d3644c7c0bf84bebbd",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      {
+        "source": "zero.las",
+        "version": "masked",
+        "indices": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "declared": false,
+        "unit_enum": 3,
+        "crs": "",
+        "working_sha256": "7cbb660359ca77167ba72667503d2d7c2920c0d6433fc02c530b04999e147df6",
+        "points": 5,
+        "format": 0,
+        "rawRecordSha256": "d620a1570a8d584b2ce948690d33abc08866902ac9dfbeb0576e6210c161e3af",
+        "maxCoordinateError": 0,
+        "vlrs": 0,
+        "evlrs": 0
+      },
+      {
+        "source": "legacy.laz",
+        "version": "masked",
+        "indices": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "declared": false,
+        "unit_enum": 3,
+        "crs": "EPSG:32654",
+        "working_sha256": "97de55059327aadbf9c30b1e204f8103994297f20b827a5ac44536ea11fe78f4",
+        "points": 5,
+        "format": 3,
+        "rawRecordSha256": "c112ec78a65740be1437e086f44f2d14021927b580080651f868dddee03f665f",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      {
+        "source": "測量 属性.laz",
+        "version": "masked",
+        "indices": [
+          0,
+          2,
+          4
+        ],
+        "declared": false,
+        "unit_enum": 3,
+        "crs": "LOCAL_CS[\"Survey grid\",UNIT[\"metre\",1]]",
+        "working_sha256": "419a4258eaf71d8ab668ba9c676053924af33ec1ee9e138a6c28d1b5663ccf1f",
+        "points": 3,
+        "format": 8,
+        "rawRecordSha256": "3ff175fc55f932bea08f2f7011449e23a437c4a50f152919db824d47600bca4d",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      }
+    ]
+  },
+  "unverified": [
+    "Windows",
+    "native_las_points_resident and native_las_points_paged GUI cases",
+    "hardware GPU and rendering",
+    "physical scanner accuracy",
+    "real data or large LAZ",
+    "installer and release",
+    "full suite"
+  ]
+}
