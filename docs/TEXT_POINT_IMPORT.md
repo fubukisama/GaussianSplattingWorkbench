@@ -1,5 +1,34 @@
 # XYZ / CSV point clouds · 文本点云 · テキスト点群
 
+## Optional attribute CSV · 可选属性 CSV · 属性 CSV の出力
+
+[Python CLI](../scripts/export_text_point_attributes.py) · [验证记录 / Checks / 検証](validation/rc78-attribute-text-export-2026-12-28.zh-CN.md)
+
+```sh
+python scripts/export_text_point_attributes.py "project.gsw" --list
+python scripts/export_text_point_attributes.py "project.gsw" --layer-id "LAYER_ID" --output "attributes.csv"
+```
+
+**中文**　请先保存单文件工程，保留工程与原件。在源码根目录用 Python 3.11 以上版本运行第一条命令，核对候选图层，把第二条中的 `LAYER_ID` 换成准确的 `layer_id`。仅支持由 XYZ/CSV 导入并记录了原始颜色或强度的图层，工作 PLY 须明确声明 m、cm 或 mm。有颜色时还要能核对工程记录中的 RGB 上限。导出使用源坐标，忽略场景变换。普通桌面导出保持原样。
+
+- 在已有目录选新 CSV 名。可加 `--cancel-file stop.flag`，创建该文件即可请求在提交前取消。重试时另选不存在的标志路径或省略此选项。
+- 用“导入文本点云（自选列）”读回。按表头选择 X、Y、Z，若有颜色则选 `text_red`、`text_green`、`text_blue`，上限 1、255、65535 分别对应归一化、8 位、16 位。将 `text_color_valid` 选为颜色标志，`intensity` 为强度，`intensity_valid` 为强度标志。仅选择实际存在的列。**务必选好对应标志**，否则有限占位值可能被当作实测值。1 有效，0 无效，`NA` 表示缺测。
+- `ply_index_0` 为选中图层工作 PLY 的零基索引，跳过已保存的删点。裁剪图层从自己的第 0 点起算。留存 CSV 和命令返回的图层 ID、PLY 哈希供核对，重导入不绑定旧索引。已遗失的源标志无法补回。
+
+**颜色有效位与透明度**　`text_color_valid` 只表示 RGB 是否有效。文本导入器未保存 Alpha 透明度。需要 Alpha 时请保留原始表。未分配有效标志的旧工程按已保存记录导出，不能推断有限占位值是否代表缺测。
+
+**English**　Save a portable project and retain the originals. Run the first command from the source root with Python 3.11 or later. Replace `LAYER_ID` with the exact `layer_id` of a listed candidate. Only saved XYZ/CSV layers with raw RGB or intensity, an explicit m, cm or mm unit in the working PLY and a recorded maximum for any RGB are eligible. Coordinates stay in the source frame. Desktop exports are unchanged. Choose a new CSV name in an existing directory. With `--cancel-file stop.flag`, create that file to request cancellation before publication.
+
+In **Import Text Point Cloud (Map Columns)**, select XYZ and any available `text_red`, `text_green`, `text_blue` and `intensity`. RGB maxima 1, 255 and 65535 mean normalized, 8-bit and 16-bit. **Map both applicable flags** `text_color_valid` and `intensity_valid` to keep finite placeholders invalid. 1 means valid, 0 invalid and `NA` missing. Saved deletions are skipped. Keep the CSV and returned layer ID and PLY hash. `ply_index_0` indexes the selected PLY, starting at zero within each tile. Reimport creates new indices. Lost flags cannot be recovered.
+
+**Color validity and opacity**　`text_color_valid` reports RGB validity. The text importer stores no alpha channel. Keep the original table if you need opacity. For an older import without a mapped validity flag, the saved interpretation is retained. A finite placeholder cannot be identified as missing from its value alone.
+
+**日本語**　単一ファイルのプロジェクトを保存し、原本も保管します。ソースのルートで Python 3.11 以降を使い、最初のコマンドで候補を確認します。次に `LAYER_ID` を対象の `layer_id` に置き換えます。対象は XYZ/CSV から読み込んだ元の色または反射強度があり、作業用 PLY に m、cm、mm のいずれかが明記されたレイヤーです。色があれば RGB 上限の記録も必要です。元座標で出力し、通常のデスクトップ出力は変わりません。既存フォルダーに新しい CSV 名を指定します。`--cancel-file stop.flag` の指定時はそのファイルを作ると確定前の中止を要求できます。
+
+「テキスト点群をインポート（列を指定）」で XYZ と存在する `text_red`、`text_green`、`text_blue`、`intensity` を選びます。RGB 上限 1、255、65535 はそれぞれ正規化、8 ビット、16 ビットです。代替値を誤って有効にしないよう、**対応する色フラグと強度フラグ**に `text_color_valid` と `intensity_valid` を指定します。1 は有効、0 は無効、`NA` は欠測です。保存済みの削除点は除外します。`ply_index_0` は対象の作業用 PLY 内で 0 から始まり、分割後は各タイル内の番号です。再読込で番号が振り直されるため、CSV とレイヤー ID、PLY ハッシュを保管してください。失われたフラグは復元できません。
+
+**色の有効性と透明度**　`text_color_valid` は RGB の有効性を示します。テキスト読み込み時にアルファ値は保存されません。透明度が必要な場合は元の表を保管してください。有効フラグを割り当てていない既存のプロジェクトでは保存済みの判定を使います。有限の代替値だけから欠測かどうかは推定できません。
+
 ## 简体中文
 
 **文件 → 导入模型**或拖放 `.xyz`、`.csv`。工作台导出的标准 CSV（`x,y,z,red,green,blue`）及现有六列 XYZ（空白分隔的 X Y Z R G B，颜色为 0–255 整数）可直接导回，无需再次指定列。无表头文件不带来源标识，其他软件恰好写出相同六列形状时也遵循这个约定。要更改它，请选择 **文件 → 导入文本点云（自选列）**；这个入口始终显示预览。
@@ -22,7 +51,7 @@
 
 Use **File → Import Model** or drop a text cloud. The existing Workbench CSV header and six-column whitespace XYZ convention (X Y Z R G B, integer colors 0–255) import directly. Headerless files cannot identify their producer. **File → Import Text Point Cloud (Map Columns)** always lets you override the interpretation. Choose the delimiter, header, skipped lines, three coordinate columns, optional complete RGB triplet and optional intensity. The preview shows original line numbers. Numeric color encodings are 8-bit, 16-bit or normalized floats. Blank or named missing measurements remain distinct from zero.
 
-UTF-8/BOM, dot decimals, scientific notation, single-line quoted CSV fields and doubled quotes are supported. A failed/cancelled import publishes no partial layer. No CRS or unit is guessed. Portable projects retain the mapped double coordinates, source color components, raw intensity, validity and display mode; unassigned columns are not copied. Text exports still carry only XYZ and 8-bit RGB. Use the project or source-property PLY to retain intensity.
+UTF-8/BOM, dot decimals, scientific notation, single-line quoted CSV fields and doubled quotes are supported. A failed/cancelled import publishes no partial layer. No CRS or unit is guessed. Portable projects retain the mapped double coordinates, source color components, raw intensity, validity and display mode; unassigned columns are not copied. Standard desktop text exports still carry only XYZ and 8-bit RGB. Use the project or source-property PLY to retain intensity.
 
 **The intensity flag is off by default.** Automatic mapping ignores the display codes `gsw_point_intensity_code` and `gsw_e57_intensity_code`. With `intensity_valid` or `e57_intensity_valid`, intensity remains unselected for review. Only when the source defines `1` as valid and `0` as invalid, use **Import Text Point Cloud (Map Columns)** and select distinct **Intensity** and **Intensity flag** columns. Check the source first if the convention differs or is unclear. Original files and saved projects stay unchanged.
 

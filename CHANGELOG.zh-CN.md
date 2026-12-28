@@ -19,6 +19,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-28
 
+- **[原始属性 CSV](docs/TEXT_POINT_IMPORT.md)** 新增独立 [Python 命令](scripts/export_text_point_attributes.py)，按已保存的 XYZ/CSV 图层导出有明确单位的源坐标、原始属性、有效标志及工作 PLY 索引。核验已保存的删点，映射不明时停止，只写新文件。桌面 XYZ/CSV 导出不变。颜色标志只表示 RGB 是否有效。Alpha 透明度未导入，无法从工程导出。仅完成 [Linux CPU 合成验证](docs/validation/rc78-cumulative-2026-12-28.zh-CN.md)，未发布或安装。
 - **[可选的颜色有效标志列](docs/validation/rc77-cumulative-2026-12-28.zh-CN.md)** 导入文本点云时，若来源明确规定 1 有效、0 无效，可在 R、G、B 三列之外单独选取颜色标志。有效黑色保持黑色，无效颜色显示为中性灰并保留原始分量。默认不选，和强度标志相互独立。仅验证 Linux CPU 合成流程和对话框语法，未发布或安装。
 - **[可选的强度有效标志列](docs/validation/rc76-cumulative-2026-12-28.zh-CN.md)** 在文本点云自选列中，来源明确规定 1 有效、0 无效时，可同时选择原始强度列和标志列。有效的零值照常统计，无效读数不影响强度范围和显示。默认不选标志，旧工程不变。仅验证 Linux CPU 合成流程和选列对话框语法，未发布或安装。
 - **[文本点云强度选列](docs/validation/rc75-cumulative-2026-12-28.zh-CN.md)** 导入时区分原始强度、工作台显示码和有效标志。若表中另有强度有效标志，请先核对缺测值，再手选测量列。旧工程保留原选列。仅用 Linux CPU 合成数据验证，未发布或安装。
