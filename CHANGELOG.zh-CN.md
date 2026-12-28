@@ -19,6 +19,8 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-28
 
+- **[固定视图掩膜核对](docs/validation/rc97-masked-evidence-scoring-2026-12-28.zh-CN.md)** 可选只读命令固定 RC95 的整个验证组或测试组，显式列出至少两种方法的预测图，分别查看整图和掩膜指标，并保留缺测视图。训练独立性未核实，公平计分仍暂缓。原报告与训练默认行为不变。仅在 Linux CPU 上验证合成数据，未发布或安装。
+- **[外部 COLMAP 有效像素掩膜](docs/validation/rc95-camera-validity-mask-preflight-2026-12-28.zh-CN.md)** 新增可选只读命令，核对逐张照片、分组与 0/255 掩膜。请保留原件和首次回执，退出码 3 表示核对通过、训练和计分仍暂缓。原导入、批次及检查点不变。仅用 Linux CPU 合成资料验证，未安装或发布。
 - [RC92](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/42d2ec120196972f28d4f768fa3c261dab683ee6) · **[重建 PLY 分页缓存](docs/PLY_CACHE_REFRESH.md)** 独立点云被同大小、同修改时间的新版替换后，可用 `--rebuild-point-cache` 明确重读，提交前再次核对内容。普通打开仍使用原有快速检查。Windows 的缓存路径也按大小写区分，同一文件的别名可能各建索引。仅验 Linux CPU，Windows 与完整应用未验，未发布或安装。
 - [RC90](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/811462f643fe6b6d16c1eef37728f2f5a65f54c3) · **[PLY 分页缓存](docs/validation/rc90-native-ply-loader-2026-12-28.zh-CN.md)** 非 Windows 平台按原路径大小写区分点云。即使两个文件只有名称大小写不同、大小和修改时间都相同，打开第二份也不会错用第一份的点。部分旧索引可能需要重建，Windows 规则保持不变。仅用 Linux CPU 合成文件验证，未发布或安装。
 - **[E57 工程核对](docs/validation/rc87-e57-project-roundtrip-2026-12-28.zh-CN.md)** 打开和保存工程时核对各站记录与工作 PLY，隐藏站也会检查。文件缺失或站点不符时停止，请放回原工作副本后重试。记录匹配的旧工程仍可在没有原 E57 的情况下打开。仅做了 Linux 合成文件验证，未发布或安装。

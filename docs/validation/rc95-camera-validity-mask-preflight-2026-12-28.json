@@ -1,0 +1,230 @@
+{
+  "checks": {
+    "bin": {
+      "attempts": 0,
+      "equivalent_mask_free_import": true,
+      "old_batch_plan_file_sha256": "521681f58bcd0547538f45fc2385c3951175658c050d8e19e3d02aad6bdcb83e",
+      "old_batch_state_file_sha256": "83648c6c949a655d7cb8f12ec5ef2a4e597aea49ca97f7aa439e9c64cd248a55",
+      "old_manifest_sha256": "485783e5a765280ebf2e0394ba237a3a82656a4de6181e13dab7a028f156873a",
+      "old_metadata_receipt_sha256": "f5fd9eb40f575c7655bc420e88e6b3b86433ee5ac270f3075a7e64651278ddf9",
+      "original_files_identical": 29,
+      "original_workspace_files_equal_after_copy": 19,
+      "plan_sha256_before_and_after_move": "a492452b8f2b7503476870dd631b2d51fee123615afbb22d1cb2c2bc88215d56",
+      "receipt_for_moved_copy": {
+        "alignment": "same_decoded_grid",
+        "cameras_sha256": "e82a6c61f1b55db2660a5ad91732e2ef8c8bd86fb19206f1d17c80f0e432e8d6",
+        "data_identity": "36880b14a3f8c37259ed103516c809744f2de5c25c2e196967994067b2537f54",
+        "fair_scoring_admitted": false,
+        "images_sha256": "be4801659f7c7a651a1021ac4ee234907a15a03fad378b7a4aeb5401825cd466",
+        "managed_manifest_sha256": "485783e5a765280ebf2e0394ba237a3a82656a4de6181e13dab7a028f156873a",
+        "mapping_sha256": "c4b1eefcdea15f8702715ca698a2daf9b968d36cfdbfde110ae90b82bd182095",
+        "masks_applied": false,
+        "message": {
+          "en": "Mapping checked. Keep training and scoring on hold. The import does not apply these masks.",
+          "ja": "対応を照合しました。通常のインポートではマスクが適用されません。学習と採点は保留してください。",
+          "zh-CN": "映射核对完成。普通导入不会应用这些掩膜，请暂缓训练与计分。"
+        },
+        "schema": "gsw.colmap_validity_check/1",
+        "status": "hold",
+        "training_admitted": false,
+        "version": "5b686ed7ff2b4656b5f497466f71eb3bfd1d57f3d0c107d8168bcf65124bf5a7",
+        "views": [
+          {
+            "height": 12,
+            "image_sha256": "5e27d2883eb6c1647bcdfca8fcf4da704c12306ef81f8d418bd08756b3906fa0",
+            "invalid_pixels": 12,
+            "mask_sha256": "37d5f7f943df53fd11472e770558188cd53f469691d87835db67e9a1711c03cf",
+            "source_image_id": "1",
+            "split": "train",
+            "valid_pixels": 180,
+            "view_id": "v-4f8396032a693817848c0a74",
+            "width": 16
+          },
+          {
+            "height": 12,
+            "image_sha256": "05ec483c4113a677f1ca5d69f0c89277eeab79a2210b829d722d24f09caa8050",
+            "invalid_pixels": 12,
+            "mask_sha256": "37d5f7f943df53fd11472e770558188cd53f469691d87835db67e9a1711c03cf",
+            "source_image_id": "2",
+            "split": "val",
+            "valid_pixels": 180,
+            "view_id": "v-86a744ec29266f48edf9e41b",
+            "width": 16
+          },
+          {
+            "height": 12,
+            "image_sha256": "e6c8071ff4a21e86d2ffd33845c97d17231aa2135f6b43eda6cdc8d682e3dc7c",
+            "invalid_pixels": 12,
+            "mask_sha256": "37d5f7f943df53fd11472e770558188cd53f469691d87835db67e9a1711c03cf",
+            "source_image_id": "3",
+            "split": "test",
+            "valid_pixels": 180,
+            "view_id": "v-cb8aef9ba6dd6e79370ea945",
+            "width": 16
+          }
+        ]
+      },
+      "runs_3dgs_2dgs": 2
+    },
+    "txt": {
+      "attempts": 0,
+      "equivalent_mask_free_import": true,
+      "old_batch_plan_file_sha256": "60af5de0935944e6ad7e519bd09600a2401d1f429946dd80513efacd5c5c78ce",
+      "old_batch_state_file_sha256": "9aa4de5e31f1edc36f0e1f5b44b213a2d509a5091ef743a3916ccccb1fdfdf75",
+      "old_manifest_sha256": "d773817ad01d9c0d63cc643a9c6fcf696bed2dcc16a4153261e116b3ff4c0b30",
+      "old_metadata_receipt_sha256": "650d2435d594b85ee6739d25d178a1f6ecfb98e2ed6b3b91e95070b24360352d",
+      "original_files_identical": 29,
+      "original_workspace_files_equal_after_copy": 19,
+      "plan_sha256_before_and_after_move": "afeba55dc37791bfb279aacd13b04c89030e0452f41615843ba59638f81b29db",
+      "receipt_for_moved_copy": {
+        "alignment": "same_decoded_grid",
+        "cameras_sha256": "14cfa1165258faaf15ebb5bdec5505463cf471445514bbbb6bd3e5f01ffe7802",
+        "data_identity": "3c0f604888d82873957276311fc0745c89cce404ab86d0a2aa1234fd89e21366",
+        "fair_scoring_admitted": false,
+        "images_sha256": "2bd208d45cf29a10dffaea7d2cf5c3473ddc92561af3676c3e0c80481c158eee",
+        "managed_manifest_sha256": "d773817ad01d9c0d63cc643a9c6fcf696bed2dcc16a4153261e116b3ff4c0b30",
+        "mapping_sha256": "5fe6c75c39a4177a7588e05f3ce7361c345956c4c03a34c8a99524d65429bf41",
+        "masks_applied": false,
+        "message": {
+          "en": "Mapping checked. Keep training and scoring on hold. The import does not apply these masks.",
+          "ja": "対応を照合しました。通常のインポートではマスクが適用されません。学習と採点は保留してください。",
+          "zh-CN": "映射核对完成。普通导入不会应用这些掩膜，请暂缓训练与计分。"
+        },
+        "schema": "gsw.colmap_validity_check/1",
+        "status": "hold",
+        "training_admitted": false,
+        "version": "e122ffd4b44b732334672d60704224d6bb0981412f8a48393c9cab0c345dfc19",
+        "views": [
+          {
+            "height": 12,
+            "image_sha256": "5e27d2883eb6c1647bcdfca8fcf4da704c12306ef81f8d418bd08756b3906fa0",
+            "invalid_pixels": 12,
+            "mask_sha256": "37d5f7f943df53fd11472e770558188cd53f469691d87835db67e9a1711c03cf",
+            "source_image_id": "1",
+            "split": "train",
+            "valid_pixels": 180,
+            "view_id": "v-4f8396032a693817848c0a74",
+            "width": 16
+          },
+          {
+            "height": 12,
+            "image_sha256": "05ec483c4113a677f1ca5d69f0c89277eeab79a2210b829d722d24f09caa8050",
+            "invalid_pixels": 12,
+            "mask_sha256": "37d5f7f943df53fd11472e770558188cd53f469691d87835db67e9a1711c03cf",
+            "source_image_id": "2",
+            "split": "val",
+            "valid_pixels": 180,
+            "view_id": "v-86a744ec29266f48edf9e41b",
+            "width": 16
+          },
+          {
+            "height": 12,
+            "image_sha256": "e6c8071ff4a21e86d2ffd33845c97d17231aa2135f6b43eda6cdc8d682e3dc7c",
+            "invalid_pixels": 12,
+            "mask_sha256": "37d5f7f943df53fd11472e770558188cd53f469691d87835db67e9a1711c03cf",
+            "source_image_id": "3",
+            "split": "test",
+            "valid_pixels": 180,
+            "view_id": "v-cb8aef9ba6dd6e79370ea945",
+            "width": 16
+          }
+        ]
+      },
+      "runs_3dgs_2dgs": 2
+    }
+  },
+  "locked_source_count": 18,
+  "measurements": [
+    {
+      "changed_pixel": [
+        0,
+        0
+      ],
+      "mask_explicit": false,
+      "mse": 0.005208333333333333,
+      "ssim_windows": 12,
+      "valid_pixels": 192
+    },
+    {
+      "changed_pixel": [
+        0,
+        0
+      ],
+      "mask_explicit": true,
+      "mse": 0,
+      "ssim_windows": 10,
+      "valid_pixels": 180
+    },
+    {
+      "changed_pixel": [
+        1,
+        0
+      ],
+      "mask_explicit": false,
+      "mse": 0.005208333333333333,
+      "ssim_windows": 12,
+      "valid_pixels": 192
+    },
+    {
+      "changed_pixel": [
+        1,
+        0
+      ],
+      "mask_explicit": true,
+      "mse": 0.005555555555555556,
+      "ssim_windows": 10,
+      "valid_pixels": 180
+    }
+  ],
+  "script_sha256": {
+    "scripts/check_colmap_validity_masks.py": "2994bd9df63e812579071bd4789f3fa98d032c3fb717ad8f6390a90ab8a6af2f",
+    "scripts/test_check_colmap_validity_masks.py": "a72b8b48ab62301e4c8a15c968a84f2747ead0d3672b56451f1203fcb311ab0a"
+  },
+  "source_commit": "8bf840a36af430b3d19acd60b797dbdc6f274437",
+  "source_fingerprints_digest": "a1c69419e5079caef49676a7848ef6c19f4f5cbeac04fa41cc385c3aa06513da",
+  "source_tree": "c365dab37e522393853b3cdd9d227f7c5661916d",
+  "versions": {
+    "numpy": "2.3.5",
+    "pillow": "13.0.0",
+    "python": "3.12.16"
+  },
+  "jpeg_text_smoke": {
+    "valid_grids": 3,
+    "photo_type": "RGB8 JPEG",
+    "mask_type": "L8 PNG",
+    "version": "6a05b420087f861d210c95bb836cc047b54c4128bde65bbb180ba867fd4b9507",
+    "data_identity": "6dc578498b74ae2fc331810efc300b4cde3985dc18dcb59e24b8c566671f90c6",
+    "original_unchanged": true,
+    "cli_exit": [
+      3,
+      3
+    ]
+  },
+  "unit_test_record": {
+    "command": "python -B -m unittest -v scripts.test_check_colmap_validity_masks",
+    "passed": 10,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "test_binary_import_locked_plan_and_migration",
+      "test_black_pixels_have_different_support_in_explicit_pair_measurement",
+      "test_dimensions_encoding_and_empty_mask",
+      "test_duplicate_key_and_transparent_grayscale",
+      "test_explicit_view_set_and_file_identity",
+      "test_managed_copy_requires_pin_and_matching_calibration",
+      "test_no_implicit_mask_or_output",
+      "test_old_receipt_does_not_rebind_split_or_mask",
+      "test_photo_grid_and_split_ambiguity",
+      "test_text_import_locked_plan_and_migration"
+    ],
+    "initial_development_run": "7 passed, 1 test error (KeyError: views). The test read views instead of evidence.views. Corrected the test, extended the cases and retained the existing metric API."
+  },
+  "scope": "Synthetic only. CPU. Mapping verified with a HOLD. No masked training, no evaluation admission, no Windows, GUI or GPU. The existing native worker generated ordinary unmasked managed copies, never attached the masks. Old ready plans were reopened without changing any source fingerprints.",
+  "identity_note": "Plan and original receipt file hashes identify these particular synthetic runs. Absolute anchors and per-run IDs can change in a fresh run. No source paths or file content are included here.",
+  "cli_commands": [
+    "python -B -m scripts.check_colmap_validity_masks --root ROOT --mapping ROOT/mapping.json",
+    "python -B -m scripts.check_colmap_validity_masks --root ROOT --mapping ROOT/mapping.json --expected-version VERSION --managed-root MANAGED"
+  ],
+  "cross_version_method": "Import both formats and create separate 3DGS+2DGS ready plans on the original source. Reopen under the candidate and again at a copied workspace. Verify the original and moved tree byte manifests. Compare a fresh ordinary import of just the same images/ and sparse/ with the original managed canonical camera manifest and training preparation contract."
+}
