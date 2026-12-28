@@ -1,0 +1,255 @@
+{
+  "base": "00fb0fd7ba75110b622913657c4006be38418716",
+  "fixture_source_commit": "2bd0acda5b4cfb1fb7d4eb1ccc6ace12026209f5",
+  "production_blob_before": "5ec95d1e9459b7b75d392b75ad928e9cb7497c89",
+  "production_blob_after": "36e081e457038a50f28d91e70dfadcc724b3ab8f",
+  "driver_blob": "7bf3a938309d162c830233226c266197983419bd",
+  "scope": "Linux x86_64, synthetic E57, QCoreApplication + QtGui math, no windows",
+  "environment": {
+    "toolchain": "GCC 14.2.0, C++20, Qt 6.8.2, Xerces-C 3.2.4",
+    "codec_version": "3.5.0",
+    "codec_archive_sha512": "68d0849ca422d6def27cc40e98e30e81e3e6460330f81fbedc69013042261f5787bde95ce845f1f9b0fc560253358fe1e826adf998356980a8e6bbbec5e61929",
+    "codec_static_sha256": "cac4c652097df2542da4b71f89535aab5390feb864f75a090959cc6461792f20",
+    "reader_object_sha256": "bd5c391607dc5b22b19409c7c7353ed1c2cee53686c881848218d4ef9f08f252"
+  },
+  "source_blobs_rc82": {
+    "native/src/E57Import.cpp": "b20e93d031f84593c9c34b9a62f418b4307248ff",
+    "native/src/ModelExport.cpp": "67bdfda7964a3c69a198ead962b5d3c84e5324ae",
+    "native/src/PlyPointCloudLoader.cpp": "7c308a036ec40a3510b405d6f92450d380ef9c5f",
+    "native/src/PortableProject.cpp": "84b9862397d4094cb2a7806081c7862533068a9d",
+    "native/src/SceneCoordinates.cpp": "724ea066d0e56c2f0f417740e1fb67548249a30e",
+    "native/src/SceneObject.h": "f51d26ebfb68fb61f7819527a888fc86ce7cc715",
+    "native/src/ScenePointEdits.cpp": "358e3f73e47e6dfa6a7af30354189eab4d4b805d",
+    "native/src/TextPointImport.cpp": "d273cd850b7376c61e7394ce72ad879e7c42ed83",
+    "native/src/WorkspaceDocument.cpp": "5ec95d1e9459b7b75d392b75ad928e9cb7497c89",
+    "native/src/WorkspaceDocument.h": "40e089bfb9ac34aba30237b13251b91e7964a76b"
+  },
+  "final_pairs": 2,
+  "identical_repeat_stdout": true,
+  "rc82_stdout_sha256": "8a8975401f6f9edbab83d6464daa3a0c91e96d1cf1d988bf730c47021509e392",
+  "candidate_stdout_sha256": "62f131c62e8a5384c58b07cf93b75979235bccf045393fa71825ab13914c0992",
+  "rc82": [
+    {
+      "cancel_then_retry": true,
+      "conflict": "same_name",
+      "export": [
+        {
+          "kept": 3,
+          "sha256": "8e4ff07c89e5a98682b12e4cc2b8820425e4d084b6c79c7102d714108df7f0ff",
+          "valid_i": 1
+        },
+        {
+          "kept": 2,
+          "sha256": "f366c6667771f2ec59a2aa94815880d6769dfca13686738a98ed5ba71a0116d2",
+          "valid_i": 2
+        },
+        {
+          "kept": 2,
+          "sha256": "c18fee57178293eca92cb07780836d020c47a93d0bb9da7ade9359c4a4ff2f28",
+          "valid_i": 0
+        }
+      ],
+      "missing_opened": true,
+      "old_bad_package_rejected": false,
+      "old_optional_rgb_scale_absent": true,
+      "retry": true,
+      "source_sha256": "bef796008f53ed62ea5d7330286f7a9ea415734523838388a93d5b08363bb69d",
+      "stations": 3,
+      "swapped_opened": true,
+      "swapped_packed": true,
+      "untagged_ply_bound_to_station": true
+    },
+    {
+      "conflict": "equal_count",
+      "missing_opened": true,
+      "old_bad_package_rejected": false,
+      "retry": true,
+      "source_sha256": "a9c8555d074b7d7d5fb95b3568b927de41f07d14eece74d9ea01c9adbe3916ae",
+      "stations": 2,
+      "swapped_opened": true,
+      "swapped_packed": true
+    }
+  ],
+  "candidate": [
+    {
+      "cancel_then_retry": true,
+      "conflict": "same_name",
+      "export": [
+        {
+          "kept": 3,
+          "sha256": "8e4ff07c89e5a98682b12e4cc2b8820425e4d084b6c79c7102d714108df7f0ff",
+          "valid_i": 1
+        },
+        {
+          "kept": 2,
+          "sha256": "f366c6667771f2ec59a2aa94815880d6769dfca13686738a98ed5ba71a0116d2",
+          "valid_i": 2
+        },
+        {
+          "kept": 2,
+          "sha256": "c18fee57178293eca92cb07780836d020c47a93d0bb9da7ade9359c4a4ff2f28",
+          "valid_i": 0
+        }
+      ],
+      "missing_opened": false,
+      "old_bad_package_rejected": true,
+      "old_optional_rgb_scale_absent": true,
+      "retry": true,
+      "source_sha256": "bef796008f53ed62ea5d7330286f7a9ea415734523838388a93d5b08363bb69d",
+      "stations": 3,
+      "swapped_opened": false,
+      "swapped_packed": false,
+      "untagged_ply_bound_to_station": false
+    },
+    {
+      "conflict": "equal_count",
+      "missing_opened": false,
+      "old_bad_package_rejected": true,
+      "retry": true,
+      "source_sha256": "a9c8555d074b7d7d5fb95b3568b927de41f07d14eece74d9ea01c9adbe3916ae",
+      "stations": 2,
+      "swapped_opened": false,
+      "swapped_packed": false
+    }
+  ],
+  "independent_rc82_package_read": [
+    {
+      "fixture": 0,
+      "archive": "good",
+      "layer": 1,
+      "project_station": 1,
+      "ply_station": 1,
+      "guid_equal": true,
+      "project_count": 4,
+      "actual_count": 4,
+      "ply_sha256": "4f31fc08d6f16a4a3a631642abb7aab2152c58c6a0dce2063c9b9aa72e8dbaa1"
+    },
+    {
+      "fixture": 0,
+      "archive": "good",
+      "layer": 2,
+      "project_station": 2,
+      "ply_station": 2,
+      "guid_equal": true,
+      "project_count": 3,
+      "actual_count": 3,
+      "ply_sha256": "a1f4962c71650dea0419a2b2c54c4bf71e3782045c7a61e0402eaa8554a7270c"
+    },
+    {
+      "fixture": 0,
+      "archive": "good",
+      "layer": 3,
+      "project_station": 3,
+      "ply_station": 3,
+      "guid_equal": true,
+      "project_count": 2,
+      "actual_count": 2,
+      "ply_sha256": "c18fee57178293eca92cb07780836d020c47a93d0bb9da7ade9359c4a4ff2f28"
+    },
+    {
+      "fixture": 0,
+      "archive": "swapped",
+      "layer": 1,
+      "project_station": 1,
+      "ply_station": 2,
+      "guid_equal": false,
+      "project_count": 4,
+      "actual_count": 3,
+      "ply_sha256": "a1f4962c71650dea0419a2b2c54c4bf71e3782045c7a61e0402eaa8554a7270c"
+    },
+    {
+      "fixture": 0,
+      "archive": "swapped",
+      "layer": 2,
+      "project_station": 2,
+      "ply_station": 2,
+      "guid_equal": true,
+      "project_count": 3,
+      "actual_count": 3,
+      "ply_sha256": "a1f4962c71650dea0419a2b2c54c4bf71e3782045c7a61e0402eaa8554a7270c"
+    },
+    {
+      "fixture": 0,
+      "archive": "swapped",
+      "layer": 3,
+      "project_station": 3,
+      "ply_station": 3,
+      "guid_equal": true,
+      "project_count": 2,
+      "actual_count": 2,
+      "ply_sha256": "c18fee57178293eca92cb07780836d020c47a93d0bb9da7ade9359c4a4ff2f28"
+    },
+    {
+      "fixture": 1,
+      "archive": "good",
+      "layer": 1,
+      "project_station": 1,
+      "ply_station": 1,
+      "guid_equal": true,
+      "project_count": 1617,
+      "actual_count": 1617,
+      "ply_sha256": "abd6199410bfe51eacabcdb7f69ffa717f669353e47c445eb1ad0952826bf01b"
+    },
+    {
+      "fixture": 1,
+      "archive": "good",
+      "layer": 2,
+      "project_station": 2,
+      "ply_station": 2,
+      "guid_equal": true,
+      "project_count": 1617,
+      "actual_count": 1617,
+      "ply_sha256": "2bd3c26b135e3fc5179ccc302d5db3fd218a1ac53f337702fc8fa25e5820e993"
+    },
+    {
+      "fixture": 1,
+      "archive": "swapped",
+      "layer": 1,
+      "project_station": 1,
+      "ply_station": 2,
+      "guid_equal": false,
+      "project_count": 1617,
+      "actual_count": 1617,
+      "ply_sha256": "2bd3c26b135e3fc5179ccc302d5db3fd218a1ac53f337702fc8fa25e5820e993"
+    },
+    {
+      "fixture": 1,
+      "archive": "swapped",
+      "layer": 2,
+      "project_station": 2,
+      "ply_station": 2,
+      "guid_equal": true,
+      "project_count": 1617,
+      "actual_count": 1617,
+      "ply_sha256": "2bd3c26b135e3fc5179ccc302d5db3fd218a1ac53f337702fc8fa25e5820e993"
+    }
+  ],
+  "input_sha256_checked_externally": true,
+  "production_e57_source_sha256_check": false,
+  "station_binding": "gsw.e57_station/1, header and decoded record equality. No full payload identity claim.",
+  "text_control": {
+    "entry": "docs/validation/rc79-linked-attribute-export-2026-12-28.py",
+    "prior_exporter_commit": "8f69ee932f115bf983de50bc266d23fcc41e2629",
+    "rc82_cli_unchanged": true,
+    "equal_rc82_receipt_sha256": "0457e788e54b1c5ee0f973486a3a4f10b5c05d9891894e180e807a5f6c126dca",
+    "snapshot_before_after": [
+      10,
+      8
+    ],
+    "no_publication": 25,
+    "cancel_while_writing": true,
+    "retry_input_output": [
+      32768,
+      32766
+    ]
+  },
+  "localization": {
+    "ui_messages_in_changed_translation_unit": 62,
+    "catalog_entries": 3108,
+    "languages": [
+      "zh_CN",
+      "en_US",
+      "ja_JP"
+    ]
+  }
+}

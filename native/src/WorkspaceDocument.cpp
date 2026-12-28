@@ -51,6 +51,25 @@ bool pathsEqual(const QString &left, const QString &right) {
                                               pathCaseSensitivity()) == 0;
 }
 
+// Station names, paths and vertex counts may coincide. A project must never
+// attach the saved pose and sensor fields to another station's working PLY.
+// Reuse the standalone import checks, without looking up the original E57.
+bool verifyStationFile(const QString &path, const QJsonObject &expected, QString *error) {
+  QJsonObject actual;
+  if (QFileInfo(path).isFile() &&
+      readPlyMetadata(path, nullptr, PlyCheck::Import, &actual).valid &&
+      actual == expected) return true;
+  if (error) *error = QDir::toNativeSeparators(path) + QLatin1Char('\n') +
+      QCoreApplication::translate("Workbench", "无法验证 E57 扫描站工作文件；工程未修改。");
+  return false;
+}
+
+bool verifyStationFiles(const QList<SceneObject> &objects, QString *error) {
+  for (const auto &o : objects)
+    if (!o.e57Station.isEmpty() && !verifyStationFile(o.path, o.e57Station, error)) return false;
+  return true;
+}
+
 bool pointEditError(const QString &source, QString *error) {
   if (error) *error = QCoreApplication::translate(
       "Workbench", "无法核对模型的删点记录：%1").arg(QDir::toNativeSeparators(source));
@@ -856,6 +875,14 @@ bool WorkspaceDocument::applyManifest(const QJsonObject &root,const QString &fil
                  !portable::supportsFormat(root.value("packageFormat").toString())||QUuid(root.value("packageRevision").toString()).isNull())){
     assignError(errorMessage,QCoreApplication::translate("Workbench","工程恢复工作区不匹配。"));return false;
   }
+  for (const auto &row : collection.value("objects").toArray()) {
+    const auto item = row.toObject();
+    const auto station = item.value("e57Station").toObject();
+    if (station.value("schema") != "gsw.e57_station/1") continue;
+    const auto path = item.value("path").toString();
+    const auto source = QDir::isAbsolutePath(path) ? path : QDir(loadedRootPath).filePath(path);
+    if (!verifyStationFile(source, station, errorMessage)) return false;
+  }
   mProjectFilePath = normalizedAbsolutePath(publicPath);
   mPackageSession=session;
   if(!session)mPackageLease.reset();
@@ -935,6 +962,7 @@ bool WorkspaceDocument::save(const QString &filePath, QString *errorMessage) {
   if(filePath.isEmpty() && keepsLegacyGswOnSave())return saveManifest({},errorMessage);
   const QString targetPath =
       filePath.isEmpty() ? mProjectFilePath : normalizedAbsolutePath(filePath);
+  if (!verifyStationFiles(mSceneObjects, errorMessage)) return false;
   if(portable::isFile(targetPath))return savePackage(targetPath,errorMessage);
   if (hasSavedPointEdits()) {
     assignError(errorMessage, QCoreApplication::translate(
@@ -1087,6 +1115,7 @@ bool WorkspaceDocument::saveManifest(const QString &filePath,
 
   const QString targetPath =
       filePath.isEmpty() ? mProjectFilePath : normalizedAbsolutePath(filePath);
+  if (!verifyStationFiles(mSceneObjects, errorMessage)) return false;
   if(portable::isFile(targetPath) &&
      (mPackageSession || (QFileInfo::exists(targetPath) && !portable::legacyJson(targetPath)))){
     if(!mPackageSession||!pathsEqual(targetPath,mProjectFilePath)){
