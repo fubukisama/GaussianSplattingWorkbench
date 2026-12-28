@@ -1,0 +1,456 @@
+{
+  "date_utc": "2026-12-28",
+  "scope": "RC102 synthetic CPU acceptance. Existing native binary hash checked only. No native tests rerun.",
+  "source": {
+    "base_rc99": "fb49803ccaa398c8973b14f4b6255e36bac439d2",
+    "opt_in_rc100": "b52ab3fd739112f59a4569dc0571b2604aa92ade",
+    "archived_ui_rc98": "344b0affa280a8dbf704e0113ff0a9d3ab6a64ef",
+    "rc94_native_tree": "9ed17db1a4f10236122407cbef4b2d24047bb999",
+    "worker_tree": "4d8217aa44aab3edef84b45e9abbea5845c255d1",
+    "rc96_native_inputs_verified": 1047,
+    "rc96_manifest_sha256": "64b7383e176201271ebf63b9df8e74962bfda9b714763e2c25e6997e86f815ee",
+    "staged_files_verified_before_and_after": 196,
+    "sha256": {
+      "scripts/check_masked_metric_availability.py": "1f3c1ba34f361f9cd4fc092d0cf3ac00422d0eef998d48b020f56045c314d1f1",
+      "scripts/check_colmap_validity_masks.py": "2994bd9df63e812579071bd4789f3fa98d032c3fb717ad8f6390a90ab8a6af2f",
+      "scripts/check_masked_image_evidence.py": "7294a003f670ae7eb4d125fbf6311395f411dd8dc55dc3e8b31b815ef66ac077",
+      "native/worker/image_quality_measurement.py": "a70a291a42f27a723a4ba04ffa705754cd6aba4e0b6acebc8d50dd039d08c624"
+    }
+  },
+  "current": {
+    "environment": {
+      "os": "Linux",
+      "arch": "x86_64",
+      "python": "3.12.16",
+      "numpy": "2.3.5",
+      "pillow": "13.0.0",
+      "openblas_threads": 1
+    },
+    "unittest": {
+      "passed": 59,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "modules": {
+        "native.worker.test_image_quality_measurement": {
+          "command": "python -B -m unittest -v native.worker.test_image_quality_measurement",
+          "count": 28,
+          "passed": 28,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "seconds": 1.911,
+          "log_sha256": "6c03214b6e5b31972c24b52077ba3f45985522362cf3f63ce5f9950ae474fe15",
+          "methods": [
+            "test_cli_base_directory_duplicate_keys_and_owned_cancel_have_distinct_results",
+            "test_cli_cancel_is_observed_without_input_eof_or_published_report",
+            "test_cli_completes_and_publishes_report_without_input_eof",
+            "test_cli_measures_real_files_progress_and_never_overwrites_inputs",
+            "test_cli_rejects_stale_totals_and_scores_before_publishing_comparison",
+            "test_aba_path_swap_cannot_measure_b_while_attesting_restored_a_bytes",
+            "test_aggregation_pools_valid_pixels_and_weights_complete_ssim_windows",
+            "test_black_white_pair_has_measured_zero_db_psnr_and_known_constant_ssim",
+            "test_cancellation_and_progress_do_not_mutate_inputs_or_sampler_state",
+            "test_candidate_pixels_do_not_change_comparison_identity_but_gt_and_mask_do",
+            "test_cpu_tiles_cover_every_pixel_and_valid_window_across_both_tile_edges",
+            "test_gaussian_impulse_has_independently_derived_psnr_and_population_ssim",
+            "test_hardlink_reference_alias_is_a_duplicate_but_distinct_equal_files_are_not",
+            "test_image_summary_checks_rows_without_reopening_or_copying_paths",
+            "test_input_change_during_real_decoding_is_not_attested_as_the_original_content",
+            "test_invalid_pairing_or_unproven_heldout_is_rejected_without_guessing",
+            "test_mask_excludes_pixels_and_incomplete_ssim_windows_without_zero_filling",
+            "test_matched_frame_pins_camera_and_crop_but_allows_a_new_render",
+            "test_missing_inputs_duplicate_reference_and_oversized_dimensions_are_explicit_errors",
+            "test_paired_declarations_reject_same_size_wrong_views_cameras_crops_and_assets",
+            "test_png_snapshot_requires_complete_chunks_and_valid_checksums",
+            "test_produced_settings_stay_within_the_comparison_json_contract",
+            "test_protocol_identity_records_the_actual_cpu_decoder_and_numeric_runtime",
+            "test_same_file_pair_remains_valid_without_claiming_independent_quality",
+            "test_size_alpha_orientation_and_empty_mask_are_hard_errors",
+            "test_sparse_mask_keeps_cross_tile_window_and_isolated_psnr_pixel",
+            "test_textured_patch_matches_independent_scalar_weighted_population_reference",
+            "test_true_rgb16_png_and_images_below_ssim_size_are_not_silently_converted"
+          ]
+        },
+        "scripts.test_check_colmap_validity_masks": {
+          "command": "python -B -m unittest -v scripts.test_check_colmap_validity_masks",
+          "count": 10,
+          "passed": 10,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "seconds": 9.824,
+          "log_sha256": "bf0ffd499955ea2ac6f31000ae23e5b6021f45f1cb22cdf81d9e5cb5935914c8",
+          "methods": [
+            "test_binary_import_locked_plan_and_migration",
+            "test_black_pixels_have_different_support_in_explicit_pair_measurement",
+            "test_dimensions_encoding_and_empty_mask",
+            "test_duplicate_key_and_transparent_grayscale",
+            "test_explicit_view_set_and_file_identity",
+            "test_managed_copy_requires_pin_and_matching_calibration",
+            "test_no_implicit_mask_or_output",
+            "test_old_receipt_does_not_rebind_split_or_mask",
+            "test_photo_grid_and_split_ambiguity",
+            "test_text_import_locked_plan_and_migration"
+          ]
+        },
+        "scripts.test_check_masked_image_evidence": {
+          "command": "python -B -m unittest -v scripts.test_check_masked_image_evidence",
+          "count": 13,
+          "passed": 13,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "seconds": 10.939,
+          "log_sha256": "3ea6df47bd9b8ccf05a027a1cd6406c23b5a33f569f7fff82d406b7340fccbf9",
+          "methods": [
+            "test_binding_enforces_pinned_split_and_distinct_methods",
+            "test_default_unmasked_report_and_relocated_diagnostics_are_byte_identical",
+            "test_empty_prediction_list_keeps_both_methods_and_all_planned_views",
+            "test_hardlink_alias_and_unmatched_rgb_channels",
+            "test_mask_replacement_new_version_and_no_valid_pixels_block_diagnostics",
+            "test_masked_black_and_whole_against_hand_calculation_and_exact_replay",
+            "test_missing_row_and_missing_file_do_not_shrink_or_search_for_substitutes",
+            "test_no_common_views_even_when_each_method_has_one",
+            "test_no_window_is_unknown_and_never_substitutes_whole_for_masked",
+            "test_repeated_prediction_or_original_as_prediction",
+            "test_sized_pairs_can_differ_across_views_but_never_within_pairs",
+            "test_stale_pin_relabelled_method_extra_view_and_duplicate_row",
+            "test_wrong_split_reference_mask_or_prediction_digest_do_not_score"
+          ]
+        },
+        "scripts.test_check_masked_metric_availability": {
+          "command": "python -B -m unittest -v scripts.test_check_masked_metric_availability",
+          "count": 8,
+          "passed": 8,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "seconds": 13.936,
+          "log_sha256": "a9905ef62530a54945427aaba11088b85ec85e31e2165d1c0d82dcc96d1683de",
+          "methods": [
+            "test_full_support_and_partial_mask_with_windows_use_original_results",
+            "test_missing_view_retains_original_cohort_and_common_denominators",
+            "test_narrow_strip_keeps_channels_and_excludes_invalid_black",
+            "test_one_by_one_grid_has_no_whole_or_masked_ssim",
+            "test_one_valid_black_pixel_and_zero_error_are_evaluable",
+            "test_other_same_size_identity_or_missing_prediction_never_recovers",
+            "test_sparse_strip_across_tiles_does_not_add_partial_windows",
+            "test_wrong_pin_and_zero_valid_pixels_remain_rejected"
+          ]
+        }
+      }
+    },
+    "legacy_outputs": {
+      "rc95": {
+        "bytes": 1970,
+        "sha256": "d75311aaa2ed0b2107c6e93dceb394363f59c7ac9bb052c231b64cbe4c44a019",
+        "identical": true
+      },
+      "rc97_plan": {
+        "bytes": 1939,
+        "sha256": "65dc145b9da047a38a7810f08d2826dea8da2ce468b31d53e4e992ab015fbd80",
+        "identical": true
+      },
+      "rc97_measurement": {
+        "bytes": 5464,
+        "sha256": "2b21aca765a90177ca03fe75f576e1dc25f962997815fc3bb2fb0c2d8f31ecdc",
+        "identical": true
+      },
+      "ordinary_unmasked_bytes": 2114,
+      "ordinary_unmasked_equal": true,
+      "complete_pairs_identical": 4,
+      "input_files_unchanged": 17,
+      "ordinary_unmasked_sha256": "78465f3e7f9e3acf61c02b50096ff06440a9626742f86a847e15b7276551da66"
+    },
+    "per_metric_replays": {
+      "one": {
+        "rc100_stdout_equal": true,
+        "exit": 3,
+        "sha256": "f3253bbb27bf703e86ee619fd4fd54642e8427689864449331446242556d5371",
+        "bytes": 6229,
+        "view_3_A": {
+          "metrics": {
+            "mse": 0.3333333333333333,
+            "psnr": 4.771212547196625,
+            "ssim": null
+          },
+          "ssim_reason": "no_complete_ssim_window",
+          "ssim_windows": 0,
+          "valid_channels": 3,
+          "valid_pixels": 1
+        },
+        "common_masked": {
+          "mse": {
+            "complete": true,
+            "evaluable": 2,
+            "planned": 2,
+            "planned_channels": 543,
+            "valid_channels": 543
+          },
+          "psnr": {
+            "complete": true,
+            "evaluable": 2,
+            "planned": 2,
+            "planned_channels": 543,
+            "valid_channels": 543
+          },
+          "ssim": {
+            "complete": false,
+            "evaluable": 1,
+            "planned": 2,
+            "ssim_windows": 10
+          }
+        },
+        "source_files_unchanged": 15
+      },
+      "strip": {
+        "rc100_stdout_equal": true,
+        "exit": 3,
+        "sha256": "a6ff03093d63152df59f14f7ea65aafe7b241ef6c370e92499bb87eebc800c8b",
+        "bytes": 6237,
+        "view_3_A": {
+          "metrics": {
+            "mse": 0.027777777777777776,
+            "psnr": 15.563025007672874,
+            "ssim": null
+          },
+          "ssim_reason": "no_complete_ssim_window",
+          "ssim_windows": 0,
+          "valid_channels": 36,
+          "valid_pixels": 12
+        },
+        "common_masked": {
+          "mse": {
+            "complete": true,
+            "evaluable": 2,
+            "planned": 2,
+            "planned_channels": 576,
+            "valid_channels": 576
+          },
+          "psnr": {
+            "complete": true,
+            "evaluable": 2,
+            "planned": 2,
+            "planned_channels": 576,
+            "valid_channels": 576
+          },
+          "ssim": {
+            "complete": false,
+            "evaluable": 1,
+            "planned": 2,
+            "ssim_windows": 10
+          }
+        },
+        "source_files_unchanged": 15
+      },
+      "full": {
+        "rc100_stdout_equal": true,
+        "exit": 3,
+        "sha256": "faea991282b376b3c1a90f2f4ac50a5fcc734c3e22088518ff570e1db2ce5569",
+        "bytes": 6180,
+        "view_3_A": {
+          "metrics": {
+            "mse": 0.001736111111111111,
+            "psnr": 27.604224834232124,
+            "ssim": 0.9997867157575605
+          },
+          "ssim_windows": 12,
+          "valid_channels": 576,
+          "valid_pixels": 192
+        },
+        "common_masked": {
+          "mse": {
+            "complete": true,
+            "evaluable": 2,
+            "planned": 2,
+            "planned_channels": 1116,
+            "valid_channels": 1116
+          },
+          "psnr": {
+            "complete": true,
+            "evaluable": 2,
+            "planned": 2,
+            "planned_channels": 1116,
+            "valid_channels": 1116
+          },
+          "ssim": {
+            "complete": true,
+            "evaluable": 2,
+            "planned": 2,
+            "ssim_windows": 22
+          }
+        },
+        "source_files_unchanged": 15
+      }
+    },
+    "old_colmap_plans": {
+      "txt": {
+        "plan_sha256": "afeba55dc37791bfb279aacd13b04c89030e0452f41615843ba59638f81b29db",
+        "plan_file_sha256": "60af5de0935944e6ad7e519bd09600a2401d1f429946dd80513efacd5c5c78ce",
+        "state_sha256": "9aa4de5e31f1edc36f0e1f5b44b213a2d509a5091ef743a3916ccccb1fdfdf75",
+        "locked_source_count": 18,
+        "source_fingerprints_digest": "a1c69419e5079caef49676a7848ef6c19f4f5cbeac04fa41cc385c3aa06513da",
+        "batch_status": "ready",
+        "runs": 2,
+        "attempts": 0,
+        "managed_receipt_equal": true,
+        "original_version": "e122ffd4b44b732334672d60704224d6bb0981412f8a48393c9cab0c345dfc19",
+        "val_planned_views": 1,
+        "unchanged_synthetic_files": 29
+      },
+      "bin": {
+        "plan_sha256": "a492452b8f2b7503476870dd631b2d51fee123615afbb22d1cb2c2bc88215d56",
+        "plan_file_sha256": "521681f58bcd0547538f45fc2385c3951175658c050d8e19e3d02aad6bdcb83e",
+        "state_sha256": "83648c6c949a655d7cb8f12ec5ef2a4e597aea49ca97f7aa439e9c64cd248a55",
+        "locked_source_count": 18,
+        "source_fingerprints_digest": "a1c69419e5079caef49676a7848ef6c19f4f5cbeac04fa41cc385c3aa06513da",
+        "batch_status": "ready",
+        "runs": 2,
+        "attempts": 0,
+        "managed_receipt_equal": true,
+        "original_version": "5b686ed7ff2b4656b5f497466f71eb3bfd1d57f3d0c107d8168bcf65124bf5a7",
+        "val_planned_views": 1,
+        "unchanged_synthetic_files": 29
+      }
+    },
+    "synthetic_locked_plans": {
+      "plan_sha256": "b477f6d302e1f556bd03fb2248a0c9c15fff9edd31923a153eca07999671143b",
+      "originals_and_new_copies": {
+        "rc62": {
+          "files": 27,
+          "plan_file_sha256": "e7b13174085a5fe6735a71b6c74d1a7992808a0dc49bf71c294fc71b41059a79",
+          "state_sha256": "e3c3a51522cc8309f21d7a19e580d630a3faa3741068408d8d00aea4c1051480"
+        },
+        "rc63": {
+          "files": 27,
+          "plan_file_sha256": "5792e8e7244948218557e8eea03c4120e62c53c9f55b92e9cacdc72ae2f90430",
+          "state_sha256": "1daf3faec828d144e2f9925091b19b6d069811966584c473aa18bdb3c6ca67fc"
+        },
+        "rc64": {
+          "files": 27,
+          "plan_file_sha256": "1e315f892fb1ae04511214b59830f273e537f62be688dd2fc23e5c9143e7b9d4",
+          "state_sha256": "f0d409c5d3e049d81eb5f4b27587051a12ced88068164e5d125800f8abde9dd8"
+        },
+        "rc65": {
+          "files": 27,
+          "plan_file_sha256": "d4d946b5423319765f7420b182d6878f1472550c5e5fb063ca5c012c5f065c2b",
+          "state_sha256": "af64c4e14a8c2babb115bc55f6733ec422f7a64e20c51ef25afad0d9c5b890ea"
+        },
+        "rc66": {
+          "files": 27,
+          "plan_file_sha256": "ad03bae5262ffeb307b455e8a19467ae92ae44549e477b27f40a0efa7595c356",
+          "state_sha256": "1e8b396aa6d596200a7034cb4e096a176e261078fd08d6b23f00762036022fe7"
+        },
+        "rc67": {
+          "files": 27,
+          "plan_file_sha256": "9397ffb1c9862c6e44d6f9196359881d76145c2d1d554d1faa97b001077e90aa",
+          "state_sha256": "59d5016a92959cefe90c49d830750db38ba2cb2ed680f0c0dd1ddff194bfdd0e"
+        },
+        "rc68": {
+          "files": 27,
+          "plan_file_sha256": "b6e68fbd47dcf3054b4ca3b27fa6f4b127578402606bcf5749f87f40b9da0524",
+          "state_sha256": "5fccf7ceb7dde4dfcc0ccd9634c40eff60b0d012cafc816bba618d42c659199f"
+        },
+        "rc70": {
+          "files": 27,
+          "plan_file_sha256": "dd3fe64405ddfed8dead703114f452ec05d0bb5a4aade8bb08e1f16aa2c71edd",
+          "state_sha256": "cc87eea206fd5eef24a7633820dc95a4c23d0cf4022028dadfcbdced8eeaeaef"
+        },
+        "rc72": {
+          "files": 27,
+          "plan_file_sha256": "6b3513f79525dfe27efb1bee59a60a2a402c1dcf62101b6958fd893be663c349",
+          "state_sha256": "12c708a5a63e360f5f2cfd0c23b23597efc67cfd882753ce87766a485e649069"
+        },
+        "rc73": {
+          "files": 27,
+          "plan_file_sha256": "bfbb5c74aa1fb06f6bbf2c710c3678ea58071fa41326006d4bb4b94e7d3ea72b",
+          "state_sha256": "94b075ef34bc86a34cfa5258417eadd95792c1ab1ffbb177277cfc5557ab2c44"
+        },
+        "rc74": {
+          "files": 27,
+          "plan_file_sha256": "5e123c4c4ea701625935ff1c6bdf79b582eb3e9a9b2c2c3fb6117d6fcba35df5",
+          "state_sha256": "84e3489c42b7321582a7df09f09554c71bd78a75fe720f8a7dede6ce798e2ceb"
+        },
+        "rc75": {
+          "files": 27,
+          "plan_file_sha256": "a4ad777ec0538782de4f5b45b99ff042447c75b1333b6634f2283000164ad575",
+          "state_sha256": "adab4df7a06402f8a3d870345fa763ba079b498c1a10a60d8107609fabe549f5"
+        },
+        "rc76": {
+          "files": 27,
+          "plan_file_sha256": "b885a507a9e3bfb04044d8d2796152d65acf47a00bceaab353f4b5c85e149fb7",
+          "state_sha256": "095071510a0c24a74960ddffac97a8cbd89d4c64c6136640d28e43d29a79aeaa"
+        },
+        "rc77": {
+          "files": 27,
+          "plan_file_sha256": "2dfb4e807eb1f1068f5291e7dd6c9e0914e0b63a866d375a4942aced3e8ba40c",
+          "state_sha256": "49b9c0e8d1c94f7b9d3a156ee5e07841cd422646e694ffcee8d7b0002fabe825"
+        },
+        "rc78": {
+          "files": 27,
+          "plan_file_sha256": "bc03fba42252a39e671cee8ea5f33762ca36afea2fe4f8398143073cd019a4a4",
+          "state_sha256": "ec2e1d45478aa33de3bd60aea63748cbfdc481e4ebc66b5c876b8a7b829eed42"
+        },
+        "rc79": {
+          "files": 27,
+          "plan_file_sha256": "959a2d52cdffeed3d069076240cb5760a3222ea014ee245e0654e0942183a1a3",
+          "state_sha256": "516f95f38b9f6b077c4510e7fde2a6b660e16a6e61879be8f7ccb6e50aca4e48"
+        },
+        "rc82": {
+          "files": 27,
+          "plan_file_sha256": "3d54a0fb005f103161b9688d6dd3265e4a89be6343853453026b48e9e1498b60",
+          "state_sha256": "b56abc42e9ff3bfdd9b5e2acdd4f545567745a47cf65691e085873ed217c4aec"
+        },
+        "rc84": {
+          "files": 27,
+          "plan_file_sha256": "e33b1acef8fc57e88228b09ba0339d557cd76698c040d2ed5837569afa27b83e",
+          "state_sha256": "fe8643062aebafc23b20504183d8a7751816c334ebf06b89863dfdbd2196e5af"
+        }
+      },
+      "moved_inspect_ready": 18,
+      "source_fingerprints_digest": "a1c69419e5079caef49676a7848ef6c19f4f5cbeac04fa41cc385c3aa06513da",
+      "source_count": 18,
+      "unchanged": true,
+      "pending_each": 4,
+      "attempts": 0,
+      "rejections": {
+        "plain": "batch_source_fingerprint_changed",
+        "collision": "batch_dataset_invalid",
+        "changed_image": "batch_dataset_invalid"
+      }
+    }
+  },
+  "retained_not_rerun": {
+    "rc96": {
+      "source": "cef743e28c0ca408654946ca0a9c42d3ec1fafd6",
+      "receipt": "cd12c6999077617c285fa74663460c3959662b8b",
+      "executable_sha256_checked_again": "4d5c99de81698455f9a263b1f224f1e8153e63a982d07451216556e6ab194284",
+      "ctest": {
+        "registered": 190,
+        "selected": 20,
+        "passed": 20,
+        "unselected": 170
+      },
+      "qt_skipped_rows": 7
+    },
+    "rc98": {
+      "startup_passed": 3,
+      "startup_attempts": 3,
+      "multi_export_passed": 0,
+      "multi_export_attempts": 1,
+      "multi_export_exit": 2,
+      "action_reached": false,
+      "offscreen_dialog_passed": 6,
+      "offscreen_dialog_attempts": 6,
+      "opengl_context_created": false,
+      "xvfb_available": false
+    }
+  },
+  "limits": [
+    "Synthetic inputs only",
+    "Diagnostic hold only",
+    "No training or evaluation eligibility decision",
+    "No Windows, GPU, deployment, desktop clipboard or Ctrl+E acceptance"
+  ]
+}
