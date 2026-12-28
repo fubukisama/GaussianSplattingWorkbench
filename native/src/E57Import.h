@@ -7,7 +7,11 @@
 #include <memory>
 
 namespace gsw {
-struct E57Layer { QString path; QJsonObject station; };
+struct E57Layer {
+  QString path;
+  QJsonObject station;
+  QString plySha256; // Entire working PLY emitted by this import, including the header.
+};
 struct E57ImportResult {
   QList<E57Layer> layers;
   std::shared_ptr<QTemporaryDir> stage;

@@ -1,0 +1,1073 @@
+{
+  "base": "6e619030372542c63c9829373d8a2ed5028df13e",
+  "fixture_reference": "2bd0acda5b4cfb1fb7d4eb1ccc6ace12026209f5",
+  "platform": "Linux x86_64, synthetic E57, QCoreApplication + QtGui math, no windows",
+  "environment": {
+    "toolchain": "GCC 14.2.0, C++20, Qt 6.8.2, Xerces-C 3.2.4",
+    "codec_version": "3.5.0",
+    "codec_archive_sha512": "68d0849ca422d6def27cc40e98e30e81e3e6460330f81fbedc69013042261f5787bde95ce845f1f9b0fc560253358fe1e826adf998356980a8e6bbbec5e61929",
+    "codec_static_sha256": "cac4c652097df2542da4b71f89535aab5390feb864f75a090959cc6461792f20",
+    "rc87_reader_object_sha256": "bd5c391607dc5b22b19409c7c7353ed1c2cee53686c881848218d4ef9f08f252",
+    "rc88_reader_object_sha256": "14029aaa06ab2ae6dd2b0cc8149bcce4bcafbe773aa895214318b74d08c76e19"
+  },
+  "changes": {
+    "native/src/E57Import.h": [
+      "3c9df0b697b37791834405b2836dfba37bf09b85",
+      "f4d00343de5d8d275c43ac609c222b6dc697652c"
+    ],
+    "native/src/E57Import.cpp": [
+      "b20e93d031f84593c9c34b9a62f418b4307248ff",
+      "c1e093cad790ef705a7028fed2be183425671d82"
+    ],
+    "native/src/SceneObject.h": [
+      "f51d26ebfb68fb61f7819527a888fc86ce7cc715",
+      "2d610f9619239cc3de9c350446076474b5180694"
+    ],
+    "native/src/WorkspaceDocument.h": [
+      "40e089bfb9ac34aba30237b13251b91e7964a76b",
+      "6ef7a5702fcac81b2bc1a4bc5f7272599e12dbbe"
+    ],
+    "native/src/PortableProject.cpp": [
+      "84b9862397d4094cb2a7806081c7862533068a9d",
+      "e45c2df78207c57216acc9a6dce19305fbfccdf0"
+    ],
+    "native/src/WorkspaceDocument.cpp": [
+      "36e081e457038a50f28d91e70dfadcc724b3ab8f",
+      "73ad5def2f7f7ccf882a50b87f68227204865ed5"
+    ]
+  },
+  "probes": {
+    "docs/validation/rc88-e57-payload-identity-2026-12-28.cpp": "54e6f8ce0234a11164c730b879421e4e1d7766ba",
+    "docs/validation/rc88-e57-payload-identity-2026-12-28.py": "85b3ff166c31b7ce6c04fd68f5ac221f806dcb2a"
+  },
+  "rc87": {
+    "opened_swapped": true,
+    "packed_swapped": true,
+    "ply_bytes": 1549,
+    "replacement_sha256": "5a2a67c714f8c8a7f227fa730db995be78c2f3d18ce591272bffcdfc6c10fd32",
+    "revision_sha256": "17e987d08f4f4404b80b543a67cd6091bd51b3083c4fd9b03546aa8d116ddafc",
+    "source_sha256": "3c388bb33572f5459c6b7dc8c3defdca051b1e4c7b4efc9fa849f20e16d70db7",
+    "station_sha256": "cbf468b978077be6729aac8e03045327588e88b666b89095456bc37abd3abc04"
+  },
+  "rc88": {
+    "archive_payload_mismatch_refused": true,
+    "bad_present_links_refused": 4,
+    "cancel_save_open_retry": true,
+    "derivative_sha256": "3b7e59fb331f167d3144224289f50ce9cfbb188ac694a7d4234c6c45aa3eca53",
+    "legacy_unbound": 3,
+    "linked_migration_retry": true,
+    "opened_swapped": false,
+    "packed_swapped": false,
+    "ply_bytes": 1549,
+    "replacement_sha256": "5a2a67c714f8c8a7f227fa730db995be78c2f3d18ce591272bffcdfc6c10fd32",
+    "revision_sha256": "17e987d08f4f4404b80b543a67cd6091bd51b3083c4fd9b03546aa8d116ddafc",
+    "source_sha256": "3c388bb33572f5459c6b7dc8c3defdca051b1e4c7b4efc9fa849f20e16d70db7",
+    "station_sha256": "cbf468b978077be6729aac8e03045327588e88b666b89095456bc37abd3abc04",
+    "tile_sha256": "731062c7a6b59cbde0d96e28f77d935007ae5afa0daf0e30bfd2108cb770ebda"
+  },
+  "archive_audit": {
+    "rc87/conflict.gsw": {
+      "layers": 3,
+      "verified": 0,
+      "conflicting": 1
+    },
+    "rc87/good.gsw": {
+      "layers": 3,
+      "verified": 0,
+      "conflicting": 0
+    },
+    "rc87/retry.gsw": {
+      "layers": 3,
+      "verified": 0,
+      "conflicting": 0
+    },
+    "candidate/derived.gsw": {
+      "layers": 4,
+      "verified": 4,
+      "conflicting": 0
+    },
+    "candidate/good.gsw": {
+      "layers": 3,
+      "verified": 3,
+      "conflicting": 0
+    },
+    "candidate/legacy-good.gsw.gsw": {
+      "layers": 3,
+      "verified": 0,
+      "conflicting": 0
+    },
+    "candidate/legacy-retry.gsw.gsw": {
+      "layers": 3,
+      "verified": 0,
+      "conflicting": 0
+    },
+    "candidate/legacy-scan.gsw.json.gsw": {
+      "layers": 3,
+      "verified": 0,
+      "conflicting": 0
+    },
+    "candidate/retry.gsw": {
+      "layers": 3,
+      "verified": 3,
+      "conflicting": 0
+    },
+    "candidate/tile.gsw": {
+      "layers": 5,
+      "verified": 5,
+      "conflicting": 0
+    }
+  },
+  "resave_by_rc87": {
+    "before": 3,
+    "after": 0,
+    "station_fields_and_working_sha_match": 3,
+    "original_package_unchanged": true
+  },
+  "regressions": {
+    "rc87_json_sha256": "62f131c62e8a5384c58b07cf93b75979235bccf045393fa71825ab13914c0992",
+    "text_export": {
+      "entry": "docs/validation/rc79-linked-attribute-export-2026-12-28.py",
+      "prior_exporter_commit": "8f69ee932f115bf983de50bc266d23fcc41e2629",
+      "rc82_cli_unchanged": true,
+      "equal_rc82_receipt_sha256": "0457e788e54b1c5ee0f973486a3a4f10b5c05d9891894e180e807a5f6c126dca",
+      "snapshot_before_after": [
+        10,
+        8
+      ],
+      "no_publication": 25,
+      "cancel_while_writing": true,
+      "retry_input_output": [
+        32768,
+        32766
+      ]
+    },
+    "localization_scope": "Changed native translation units and original catalog",
+    "translation_messages": 84,
+    "catalog_entries": 3108,
+    "build_warning": "Pre-existing deprecated QDateTime overload in PortableProject.cpp"
+  },
+  "measurement": {
+    "description": "Six alternating pairs per size. Fresh processes, wall and process CPU in microseconds. Synthetic inputs and hashes match in each pair. No GUI, performance claim or large-file extrapolation.",
+    "raw_report_sha256": "bbd1e6d1ee26a4e54bb0b82a50df827c0aec04992401e65ec64e1401a5b49c89",
+    "cases": [
+      {
+        "rows_per_station": 8192,
+        "stations": 3,
+        "identity": {
+          "source_sha256": "cd59c2094c9c026594be3eb0c15ba7a52aef4cb06282d72c362607ae56838a71",
+          "sha256": [
+            "039e74112ab7ec205c9abc52785ee152b15bcd452d55fe84ab79ab046163a645",
+            "4e87b6bdada71885157e32df2e47ab6aae9377562275b99be0646a0824f3cfb6",
+            "20d24bb343273307d1ef01439e5d8224dfc4d6e9af220ed5abc84c21604fffe3"
+          ],
+          "bytes": 1526916
+        },
+        "median_wall_cpu_us": {
+          "reader": {
+            "rc87": [
+              36304.5,
+              30566.5
+            ],
+            "candidate": [
+              50314.5,
+              42444
+            ]
+          },
+          "adopt": {
+            "rc87": [
+              277.5,
+              280.5
+            ],
+            "candidate": [
+              15464,
+              15469
+            ]
+          },
+          "save_link": {
+            "rc87": [
+              2495.5,
+              1122.5
+            ],
+            "candidate": [
+              16861.5,
+              15038.5
+            ]
+          },
+          "open_link": {
+            "rc87": [
+              412,
+              413.5
+            ],
+            "candidate": [
+              14685.5,
+              14688.5
+            ]
+          },
+          "save_pack": {
+            "rc87": [
+              23023,
+              13874.5
+            ],
+            "candidate": [
+              33230.5,
+              24943.5
+            ]
+          },
+          "open_pack": {
+            "rc87": [
+              15679.5,
+              10411.5
+            ],
+            "candidate": [
+              28172.5,
+              22644.5
+            ]
+          },
+          "resave_pack": {
+            "rc87": [
+              15602,
+              10385.5
+            ],
+            "candidate": [
+              32343.5,
+              26536
+            ]
+          }
+        },
+        "pairs_in_run_order": [
+          {
+            "rc87": {
+              "adopt": [
+                208,
+                211
+              ],
+              "open_link": [
+                459,
+                461
+              ],
+              "open_pack": [
+                15857,
+                10313
+              ],
+              "reader": [
+                43836,
+                36893
+              ],
+              "resave_pack": [
+                15554,
+                10523
+              ],
+              "save_link": [
+                1978,
+                628
+              ],
+              "save_pack": [
+                36268,
+                24836
+              ]
+            },
+            "candidate": {
+              "adopt": [
+                13424,
+                13429
+              ],
+              "open_link": [
+                12537,
+                12539
+              ],
+              "open_pack": [
+                22395,
+                18586
+              ],
+              "reader": [
+                45583,
+                40744
+              ],
+              "resave_pack": [
+                23271,
+                19431
+              ],
+              "save_link": [
+                14626,
+                13273
+              ],
+              "save_pack": [
+                25633,
+                19904
+              ]
+            }
+          },
+          {
+            "candidate": {
+              "adopt": [
+                12988,
+                12993
+              ],
+              "open_link": [
+                13797,
+                13800
+              ],
+              "open_pack": [
+                21111,
+                17976
+              ],
+              "reader": [
+                38149,
+                33692
+              ],
+              "resave_pack": [
+                23564,
+                19939
+              ],
+              "save_link": [
+                12723,
+                11594
+              ],
+              "save_pack": [
+                29613,
+                22398
+              ]
+            },
+            "rc87": {
+              "adopt": [
+                187,
+                189
+              ],
+              "open_link": [
+                292,
+                293
+              ],
+              "open_pack": [
+                17690,
+                10395
+              ],
+              "reader": [
+                34629,
+                29435
+              ],
+              "resave_pack": [
+                15650,
+                9750
+              ],
+              "save_link": [
+                2701,
+                1222
+              ],
+              "save_pack": [
+                20870,
+                11705
+              ]
+            }
+          },
+          {
+            "rc87": {
+              "adopt": [
+                182,
+                185
+              ],
+              "open_link": [
+                330,
+                332
+              ],
+              "open_pack": [
+                13607,
+                8913
+              ],
+              "reader": [
+                37980,
+                31698
+              ],
+              "resave_pack": [
+                13214,
+                9102
+              ],
+              "save_link": [
+                2158,
+                752
+              ],
+              "save_pack": [
+                20385,
+                13205
+              ]
+            },
+            "candidate": {
+              "adopt": [
+                19284,
+                19289
+              ],
+              "open_link": [
+                15142,
+                15145
+              ],
+              "open_pack": [
+                26329,
+                21093
+              ],
+              "reader": [
+                51711,
+                42051
+              ],
+              "resave_pack": [
+                32178,
+                26846
+              ],
+              "save_link": [
+                18134,
+                16050
+              ],
+              "save_pack": [
+                34153,
+                25398
+              ]
+            }
+          },
+          {
+            "candidate": {
+              "adopt": [
+                16151,
+                16157
+              ],
+              "open_link": [
+                15926,
+                15930
+              ],
+              "open_pack": [
+                32067,
+                24196
+              ],
+              "reader": [
+                48918,
+                42837
+              ],
+              "resave_pack": [
+                32509,
+                26226
+              ],
+              "save_link": [
+                22936,
+                21168
+              ],
+              "save_pack": [
+                32308,
+                24489
+              ]
+            },
+            "rc87": {
+              "adopt": [
+                347,
+                350
+              ],
+              "open_link": [
+                516,
+                518
+              ],
+              "open_pack": [
+                22718,
+                17915
+              ],
+              "reader": [
+                145968,
+                133703
+              ],
+              "resave_pack": [
+                16158,
+                10635
+              ],
+              "save_link": [
+                2290,
+                1198
+              ],
+              "save_pack": [
+                26051,
+                16948
+              ]
+            }
+          },
+          {
+            "rc87": {
+              "adopt": [
+                457,
+                461
+              ],
+              "open_link": [
+                889,
+                890
+              ],
+              "open_pack": [
+                15265,
+                10428
+              ],
+              "reader": [
+                33975,
+                28287
+              ],
+              "resave_pack": [
+                14793,
+                10248
+              ],
+              "save_link": [
+                3266,
+                1047
+              ],
+              "save_pack": [
+                23974,
+                14496
+              ]
+            },
+            "candidate": {
+              "adopt": [
+                14777,
+                14781
+              ],
+              "open_link": [
+                14229,
+                14232
+              ],
+              "open_pack": [
+                30521,
+                24504
+              ],
+              "reader": [
+                55250,
+                48681
+              ],
+              "resave_pack": [
+                40166,
+                29629
+              ],
+              "save_link": [
+                21706,
+                19364
+              ],
+              "save_pack": [
+                45885,
+                34193
+              ]
+            }
+          },
+          {
+            "candidate": {
+              "adopt": [
+                17037,
+                17043
+              ],
+              "open_link": [
+                17235,
+                17239
+              ],
+              "open_pack": [
+                30016,
+                25703
+              ],
+              "reader": [
+                66104,
+                59873
+              ],
+              "resave_pack": [
+                37516,
+                29282
+              ],
+              "save_link": [
+                15589,
+                14027
+              ],
+              "save_pack": [
+                41928,
+                31519
+              ]
+            },
+            "rc87": {
+              "adopt": [
+                1162,
+                1165
+              ],
+              "open_link": [
+                365,
+                366
+              ],
+              "open_pack": [
+                15502,
+                10871
+              ],
+              "reader": [
+                31900,
+                25517
+              ],
+              "resave_pack": [
+                19334,
+                13136
+              ],
+              "save_link": [
+                3035,
+                1210
+              ],
+              "save_pack": [
+                22072,
+                13253
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "rows_per_station": 131072,
+        "stations": 3,
+        "identity": {
+          "source_sha256": "a67c7f6d4407bf90dfd65470b35b8806b1ec905ffcc924118d970b5522f4767c",
+          "sha256": [
+            "40d0cd5a79d730bcb849c70c77bdd5443b7b50784176a9c41014f4b0f3397b99",
+            "023a48de59c29df9f3f5d113b0e8c46649736496c58542f8bb9893e8cc32bf2d",
+            "a94738ae8bf6e0c4716df8f769b5baaf9bebf7f214568e7ab448027783ceb055"
+          ],
+          "bytes": 24382626
+        },
+        "median_wall_cpu_us": {
+          "reader": {
+            "rc87": [
+              286558,
+              272891
+            ],
+            "candidate": [
+              448217.5,
+              433877
+            ]
+          },
+          "adopt": {
+            "rc87": [
+              386,
+              389
+            ],
+            "candidate": [
+              232168,
+              232143
+            ]
+          },
+          "save_link": {
+            "rc87": [
+              2623.5,
+              1078.5
+            ],
+            "candidate": [
+              232702.5,
+              226927
+            ]
+          },
+          "open_link": {
+            "rc87": [
+              382.5,
+              384
+            ],
+            "candidate": [
+              213755.5,
+              213641
+            ]
+          },
+          "save_pack": {
+            "rc87": [
+              155200.5,
+              138334.5
+            ],
+            "candidate": [
+              479769.5,
+              459502.5
+            ]
+          },
+          "open_pack": {
+            "rc87": [
+              159358.5,
+              153150
+            ],
+            "candidate": [
+              391633.5,
+              386056
+            ]
+          },
+          "resave_pack": {
+            "rc87": [
+              168958,
+              154168.5
+            ],
+            "candidate": [
+              394511.5,
+              380943
+            ]
+          }
+        },
+        "pairs_in_run_order": [
+          {
+            "rc87": {
+              "adopt": [
+                370,
+                373
+              ],
+              "open_link": [
+                317,
+                319
+              ],
+              "open_pack": [
+                171991,
+                165723
+              ],
+              "reader": [
+                313632,
+                298435
+              ],
+              "resave_pack": [
+                93638,
+                79430
+              ],
+              "save_link": [
+                1971,
+                611
+              ],
+              "save_pack": [
+                266029,
+                244005
+              ]
+            },
+            "candidate": {
+              "adopt": [
+                329898,
+                298432
+              ],
+              "open_link": [
+                210239,
+                210216
+              ],
+              "open_pack": [
+                451022,
+                436570
+              ],
+              "reader": [
+                434305,
+                411365
+              ],
+              "resave_pack": [
+                369917,
+                351880
+              ],
+              "save_link": [
+                233809,
+                225005
+              ],
+              "save_pack": [
+                754705,
+                713074
+              ]
+            }
+          },
+          {
+            "candidate": {
+              "adopt": [
+                224170,
+                224139
+              ],
+              "open_link": [
+                285077,
+                281079
+              ],
+              "open_pack": [
+                405348,
+                399992
+              ],
+              "reader": [
+                461850,
+                447338
+              ],
+              "resave_pack": [
+                396139,
+                381079
+              ],
+              "save_link": [
+                345389,
+                323468
+              ],
+              "save_pack": [
+                488625,
+                470807
+              ]
+            },
+            "rc87": {
+              "adopt": [
+                194,
+                197
+              ],
+              "open_link": [
+                363,
+                365
+              ],
+              "open_pack": [
+                104789,
+                101105
+              ],
+              "reader": [
+                241856,
+                228576
+              ],
+              "resave_pack": [
+                130878,
+                116187
+              ],
+              "save_link": [
+                2126,
+                864
+              ],
+              "save_pack": [
+                146312,
+                132626
+              ]
+            }
+          },
+          {
+            "rc87": {
+              "adopt": [
+                642,
+                646
+              ],
+              "open_link": [
+                349,
+                351
+              ],
+              "open_pack": [
+                113377,
+                105058
+              ],
+              "reader": [
+                353930,
+                328055
+              ],
+              "resave_pack": [
+                169933,
+                153686
+              ],
+              "save_link": [
+                3526,
+                1410
+              ],
+              "save_pack": [
+                160781,
+                144043
+              ]
+            },
+            "candidate": {
+              "adopt": [
+                209891,
+                208888
+              ],
+              "open_link": [
+                217272,
+                217066
+              ],
+              "open_pack": [
+                494275,
+                474876
+              ],
+              "reader": [
+                474897,
+                460339
+              ],
+              "resave_pack": [
+                434957,
+                421262
+              ],
+              "save_link": [
+                231596,
+                228849
+              ],
+              "save_pack": [
+                343259,
+                324889
+              ]
+            }
+          },
+          {
+            "candidate": {
+              "adopt": [
+                268525,
+                268279
+              ],
+              "open_link": [
+                196367,
+                196372
+              ],
+              "open_pack": [
+                339241,
+                334650
+              ],
+              "reader": [
+                621260,
+                586652
+              ],
+              "resave_pack": [
+                427346,
+                409682
+              ],
+              "save_link": [
+                212125,
+                209864
+              ],
+              "save_pack": [
+                420666,
+                405838
+              ]
+            },
+            "rc87": {
+              "adopt": [
+                497,
+                500
+              ],
+              "open_link": [
+                547,
+                550
+              ],
+              "open_pack": [
+                379708,
+                353695
+              ],
+              "reader": [
+                238947,
+                225427
+              ],
+              "resave_pack": [
+                211102,
+                195603
+              ],
+              "save_link": [
+                2684,
+                948
+              ],
+              "save_pack": [
+                149620,
+                131615
+              ]
+            }
+          },
+          {
+            "rc87": {
+              "adopt": [
+                207,
+                209
+              ],
+              "open_link": [
+                582,
+                583
+              ],
+              "open_pack": [
+                305817,
+                288788
+              ],
+              "reader": [
+                295095,
+                280637
+              ],
+              "resave_pack": [
+                197867,
+                179502
+              ],
+              "save_link": [
+                4898,
+                1332
+              ],
+              "save_pack": [
+                136148,
+                120145
+              ]
+            },
+            "candidate": {
+              "adopt": [
+                240166,
+                240147
+              ],
+              "open_link": [
+                283286,
+                283109
+              ],
+              "open_pack": [
+                376833,
+                371738
+              ],
+              "reader": [
+                434585,
+                420416
+              ],
+              "resave_pack": [
+                392884,
+                380807
+              ],
+              "save_link": [
+                441177,
+                414692
+              ],
+              "save_pack": [
+                470914,
+                448198
+              ]
+            }
+          },
+          {
+            "candidate": {
+              "adopt": [
+                189142,
+                189141
+              ],
+              "open_link": [
+                193215,
+                192961
+              ],
+              "open_pack": [
+                377919,
+                372120
+              ],
+              "reader": [
+                415566,
+                406792
+              ],
+              "resave_pack": [
+                356260,
+                341701
+              ],
+              "save_link": [
+                192568,
+                190634
+              ],
+              "save_pack": [
+                559365,
+                531535
+              ]
+            },
+            "rc87": {
+              "adopt": [
+                402,
+                405
+              ],
+              "open_link": [
+                402,
+                403
+              ],
+              "open_pack": [
+                146726,
+                140577
+              ],
+              "reader": [
+                278021,
+                265145
+              ],
+              "resave_pack": [
+                167983,
+                154651
+              ],
+              "save_link": [
+                2563,
+                1209
+              ],
+              "save_pack": [
+                200994,
+                185804
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

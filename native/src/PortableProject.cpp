@@ -431,6 +431,11 @@ struct Plan {
     auto collection=m.value("sceneCollection").toObject();QJsonArray objects;
     for(const auto &v:collection.value("objects").toArray()){
       auto obj=v.toObject();const auto stored=obj.value("path").toString();const auto dest=model(stored);obj["path"]=dest;
+      if (obj.contains("e57PlySha256")) {
+        if (dest.isEmpty() || obj["e57Station"].toObject()["schema"] != "gsw.e57_station/1")
+          invalid("e57PlySha256");
+        expectHash(entries[dest], obj.value("e57PlySha256").toString().toLatin1());
+      }
       if (obj.contains("pointEditKey")) {
         const auto editKey = obj.value("pointEditKey").toString();
         const auto relative = pointEdits::relativeFile(editKey);
@@ -511,7 +516,9 @@ size_t readStream(void *c,mz_uint64 ofs,void *buf,size_t len){
 size_t writeStream(void *c,mz_uint64 ofs,const void *buf,size_t len){
   auto &s=*static_cast<Streaming*>(c);if(s.progress&&!s.progress(s.base+qint64(ofs),s.total)){s.cancelled=true;return 0;}
   if(ofs!=mz_uint64(s.transferred))return 0;
-  const auto n=writeBytes(s.file,ofs,buf,len);s.transferred+=qint64(n);return n;
+  const auto n=writeBytes(s.file,ofs,buf,len);
+  if(s.digest&&n)s.digest->addData(QByteArrayView(static_cast<const char*>(buf),qsizetype(n)));
+  s.transferred+=qint64(n);return n;
 }
 void readZip(Archive &a,QFile &f) {
   // Bound the central directory *before* miniz allocates it. Our own ZIP64
@@ -807,8 +814,16 @@ bool open(const QString &file,const QString &freshRoot,QJsonObject *state,QStrin
     reference(manifest.value("datasetPath"),true);reference(manifest.value("scenePath"),false);
     const auto camera=manifest.value("cameraDataset");
     if(!camera.isUndefined())reference(camera.toObject().value("metadataPath"),false);
+    QHash<QString,QByteArray> stationHashes;
     for(const auto &v:manifest.value("sceneCollection").toObject().value("objects").toArray()){
       const auto obj=v.toObject();reference(obj.value("path"),false);
+      if (obj.contains("e57PlySha256")) {
+        const auto path = obj.value("path").toString();
+        const auto hash = obj.value("e57PlySha256").toString().toLatin1();
+        if (path.isEmpty() || obj["e57Station"].toObject()["schema"] != "gsw.e57_station/1" ||
+            hash.size() != 64 || stationHashes.value(path, hash) != hash) invalid("e57PlySha256");
+        stationHashes.insert(path, hash);
+      }
       if (obj.contains("pointEditKey")) {
         const auto relative = pointEdits::relativeFile(obj.value("pointEditKey").toString());
         if (relative.isEmpty()) invalid(QStringLiteral("pointEditKey"));
@@ -826,6 +841,7 @@ bool open(const QString &file,const QString &freshRoot,QJsonObject *state,QStrin
     const auto free=QStorageInfo(freshRoot).bytesAvailable();
     if(free>=0&&free<total)io(QCoreApplication::translate("Workbench","工作区磁盘空间不足。"));
     qint64 done=0;
+    QCryptographicHash digest(QCryptographicHash::Sha256);
     for(qsizetype ordinal=0;ordinal<items.size();++ordinal){
       const auto &entry=items[ordinal];
       tick(progress,done,total);
@@ -834,8 +850,11 @@ bool open(const QString &file,const QString &freshRoot,QJsonObject *state,QStrin
       if(entry.directory)continue;
       QFile out(path);if(!out.open(QIODevice::WriteOnly|QIODevice::NewOnly))io(path);
       Streaming stream{&out,progress,done,total};
+      const auto expected = stationHashes.value(entry.path);
+      if (!expected.isEmpty()) { digest.reset(); stream.digest = &digest; }
       if(!mz_zip_reader_extract_to_callback(&archive.z,entry.index,writeStream,&stream,0)||out.size()!=entry.size||stream.transferred!=entry.size){
         if(stream.cancelled)cancelled();invalid(entry.path);}
+      if (stream.digest && digest.result().toHex() != expected) invalid(entry.path);
       const auto modified=QDateTime::fromMSecsSinceEpoch(qFromLittleEndian<qint64>(times.constData()+ordinal*8),Qt::UTC);
       if(!out.flush()||!out.setFileTime(modified,QFileDevice::FileModificationTime))io(path);done+=entry.size;
     }

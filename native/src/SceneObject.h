@@ -28,6 +28,8 @@ struct SceneObject final {
   // Optional project-saved crop, bound to this file's exact vertex order.
   QString pointEditKey;
   QBitArray savedDeletion;
+  // Optional identity of this layer's working copy. Never derive it on reopen.
+  QString e57PlySha256;
   [[nodiscard]] bool hasPointIntensity() const {
     return e57Station.value("hasIntensity").toBool() || textCloud.value("hasIntensity").toBool() || lasCloud.value("hasIntensity").toBool();
   }

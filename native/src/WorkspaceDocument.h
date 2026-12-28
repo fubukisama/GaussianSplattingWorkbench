@@ -169,6 +169,7 @@ public:
     qint64 modified = 0;
     PlyMetadata metadata;
     QJsonObject station;
+    QString e57PlySha256;
   public:
     [[nodiscard]] bool valid() const { return metadata.valid; }
   };

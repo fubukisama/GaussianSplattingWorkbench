@@ -51,22 +51,51 @@ bool pathsEqual(const QString &left, const QString &right) {
                                               pathCaseSensitivity()) == 0;
 }
 
-// Station names, paths and vertex counts may coincide. A project must never
-// attach the saved pose and sensor fields to another station's working PLY.
-// Reuse the standalone import checks, without looking up the original E57.
-bool verifyStationFile(const QString &path, const QJsonObject &expected, QString *error) {
-  QJsonObject actual;
-  if (QFileInfo(path).isFile() &&
-      readPlyMetadata(path, nullptr, PlyCheck::Import, &actual).valid &&
-      actual == expected) return true;
+// Verify bytes at admission, on linked copies and in recovery. Package I/O
+// checks the bytes in its cancellable miniz streams, without a second pass.
+QString stationDigest(const QString &path, const std::function<void()> &poll = {}) {
+  const QFileInfo before(path);
+  if (!before.isFile() || before.size() <= 0) return {};
+  const auto size = before.size();
+  const auto modified = before.lastModified();
+  QFile file(path);
+  if (!file.open(QIODevice::ReadOnly)) return {};
+  QCryptographicHash hash(QCryptographicHash::Sha256);
+  QByteArray block(512*1024, Qt::Uninitialized);
+  while (file.pos() < size) {
+    if (poll) poll();
+    const qint64 n = file.read(block.data(), block.size());
+    if (n <= 0) return {};
+    hash.addData(QByteArrayView(block.constData(), n));
+  }
+  const QFileInfo after(path);
+  if (file.error() != QFileDevice::NoError || file.pos() != size ||
+      after.size() != size || after.lastModified() != modified) return {};
+  return QString::fromLatin1(hash.result().toHex());
+}
+
+bool stationError(const QString &path, QString *error) {
   if (error) *error = QDir::toNativeSeparators(path) + QLatin1Char('\n') +
       QCoreApplication::translate("Workbench", "无法验证 E57 扫描站工作文件；工程未修改。");
   return false;
 }
 
-bool verifyStationFiles(const QList<SceneObject> &objects, QString *error) {
+// Station names, paths and vertex counts may coincide. A project must never
+// attach the saved pose and sensor fields to another station's working PLY.
+// Reuse the standalone import checks, without looking up the original E57.
+bool verifyStationFile(const QString &path, const QJsonObject &expected, QString *error,
+                       const QString &sha256 = {}) {
+  QJsonObject actual;
+  if (QFileInfo(path).isFile() &&
+      readPlyMetadata(path, nullptr, PlyCheck::Import, &actual).valid &&
+      actual == expected && (sha256.isEmpty() || stationDigest(path) == sha256)) return true;
+  return stationError(path, error);
+}
+
+bool verifyStationFiles(const QList<SceneObject> &objects, QString *error, bool packing = false) {
   for (const auto &o : objects)
-    if (!o.e57Station.isEmpty() && !verifyStationFile(o.path, o.e57Station, error)) return false;
+    if (!o.e57Station.isEmpty() &&
+        !verifyStationFile(o.path, o.e57Station, error, packing ? QString{} : o.e57PlySha256)) return false;
   return true;
 }
 
@@ -85,6 +114,10 @@ bool verifyCollectionPointEdits(const QJsonObject &state, const QString &root,
     const auto item = row.toObject();
     const auto id = item.value(QStringLiteral("id")).toString();
     const auto path = item.value(QStringLiteral("path")).toString();
+    // Only absence is legacy. Never turn a present but unreadable binding into absence.
+    if (item.contains("e57PlySha256") &&
+        (path.isEmpty() || item.value("e57Station").toObject().value("schema") != "gsw.e57_station/1" ||
+         item.value("e57PlySha256").toString().size() != 64)) return stationError(path, error);
     const auto crop = item.value(QStringLiteral("pointEditKey"));
     if (!crop.isUndefined()) {
       if (id.isEmpty() || ids.contains(id) || path.isEmpty()) return pointEditError(path, error);
@@ -881,7 +914,10 @@ bool WorkspaceDocument::applyManifest(const QJsonObject &root,const QString &fil
     if (station.value("schema") != "gsw.e57_station/1") continue;
     const auto path = item.value("path").toString();
     const auto source = QDir::isAbsolutePath(path) ? path : QDir(loadedRootPath).filePath(path);
-    if (!verifyStationFile(source, station, errorMessage)) return false;
+    // A fresh package was checked as it was read or written. Recovery sessions
+    // and linked manifests refer to existing files and must check them now.
+    const auto hash = session && !recovered ? QString{} : item.value("e57PlySha256").toString();
+    if (!verifyStationFile(source, station, errorMessage, hash)) return false;
   }
   mProjectFilePath = normalizedAbsolutePath(publicPath);
   mPackageSession=session;
@@ -962,7 +998,7 @@ bool WorkspaceDocument::save(const QString &filePath, QString *errorMessage) {
   if(filePath.isEmpty() && keepsLegacyGswOnSave())return saveManifest({},errorMessage);
   const QString targetPath =
       filePath.isEmpty() ? mProjectFilePath : normalizedAbsolutePath(filePath);
-  if (!verifyStationFiles(mSceneObjects, errorMessage)) return false;
+  if (!verifyStationFiles(mSceneObjects, errorMessage, portable::isFile(targetPath))) return false;
   if(portable::isFile(targetPath))return savePackage(targetPath,errorMessage);
   if (hasSavedPointEdits()) {
     assignError(errorMessage, QCoreApplication::translate(
@@ -1511,6 +1547,7 @@ QJsonObject WorkspaceDocument::sceneCollectionJson(const QString &rootPath) cons
         {QStringLiteral("visible"), object.visible}};
     if (!object.e57Station.isEmpty()) {
       entry.insert(QStringLiteral("e57Station"),object.e57Station);
+      if (!object.e57PlySha256.isEmpty()) entry.insert("e57PlySha256", object.e57PlySha256);
       entry.insert(QStringLiteral("intensityView"),object.intensityView);
     }
     if (!object.textCloud.isEmpty()) {
@@ -1563,6 +1600,7 @@ void WorkspaceDocument::applySceneCollection(const QJsonObject &state,
     const auto station=item.value(QStringLiteral("e57Station")).toObject();
     if(station.value("schema").toString()==QStringLiteral("gsw.e57_station/1")){
       object.e57Station=station;
+      object.e57PlySha256=item.value("e57PlySha256").toString();
       object.intensityView=item.value(QStringLiteral("intensityView")).toBool()&&station.value("hasIntensity").toBool();
     }
     const auto text=item.value(QStringLiteral("textCloud")).toObject();
@@ -1684,7 +1722,8 @@ bool WorkspaceDocument::isolateSceneObjects(const QStringList &ids) {
   return true;
 }
 
-static void bindStation(SceneObject &object, const QJsonObject &station) {
+static void bindStation(SceneObject &object, const QJsonObject &station, const QString &plySha256) {
+  object.e57PlySha256 = plySha256;
   object.e57Station = station;
   object.intensityView = station.value("hasIntensity").toBool() && !station.value("hasRgb").toBool();
 }
@@ -1700,16 +1739,18 @@ bool WorkspaceDocument::adoptE57Stations(const QList<E57Layer> &layers,bool appe
   // viewport. A cancelled/failed import publishes neither rows nor edit state.
   QList<SceneObject> additions; PlyMetadata firstMetadata;
   for(const auto &layer:layers) {
-    const auto metadata=inspectPly(layer.path,error);
+    QJsonObject actual;
+    const auto metadata=readPlyMetadata(layer.path,error,PlyCheck::Import,&actual);
     if(!metadata.valid||!relativePathInside(mRootPath,layer.path)||
        metadata.vertexCount!=layer.station.value("pointCount").toInteger()||
-       layer.station.value("schema").toString()!=QStringLiteral("gsw.e57_station/1")){
+       layer.station.value("schema").toString()!=QStringLiteral("gsw.e57_station/1")||
+       actual!=layer.station||layer.plySha256.size()!=64||stationDigest(layer.path)!=layer.plySha256){
       if(error&&error->isEmpty())*error=QCoreApplication::translate("Workbench","无法验证 E57 扫描站工作文件；工程未修改。");
       return false;
     }
     if(additions.isEmpty())firstMetadata=metadata;
     SceneObject object{QUuid::createUuid().toString(QUuid::WithoutBraces),normalizedAbsolutePath(layer.path),{},{},{1,1,1},metadata.vertexCount};
-    bindStation(object, layer.station);
+    bindStation(object, layer.station, layer.plySha256);
     additions.append(std::move(object));
   }
   publishImportedLayers(additions,firstMetadata,append,activateNew);return true;
@@ -1789,8 +1830,15 @@ bool WorkspaceDocument::appendSourceCrop(const QString &parentId,QList<SceneObje
     QFileInfo f(obj.path);
     if(!relativePathInside(mRootPath,obj.path)||!f.isFile()||f.isSymLink()||f.isJunction()||files.contains(f.canonicalFilePath()))return false;
     // Check every tile before publishing any member of the group.
-    const auto meta=inspectPlyForImport(obj.path,error);
+    QJsonObject actual;
+    const auto meta=readPlyMetadata(obj.path,error,PlyCheck::Import,obj.e57Station.isEmpty()?nullptr:&actual);
     if(!meta.valid||meta.looksLikeMesh()||meta.looksLikeGaussianSplat()||meta.vertexCount<=0||obj.vertexCount!=meta.vertexCount)return false;
+    obj.e57PlySha256.clear();
+    if (!obj.e57Station.isEmpty()) {
+      if (actual != obj.e57Station) return stationError(obj.path, error);
+      obj.e57PlySha256 = stationDigest(obj.path);
+      if (obj.e57PlySha256.isEmpty()) return stationError(obj.path, error);
+    }
     if(!obj.lasCloud.isEmpty()){const QFileInfo snap(f.dir().filePath(QStringLiteral("source.lasblob")));
       if(f.fileName()!="points.ply"||!f.dir().dirName().startsWith("las-points-")||!snap.isFile()||snap.isSymLink()||snap.isJunction()||
          obj.lasCloud["schema"]!="gsw.las_points/1"||obj.lasCloud["pointCount"].toInteger()!=meta.vertexCount)return false;}
@@ -1886,7 +1934,7 @@ bool WorkspaceDocument::publishGeneratedScene(const QString &path,
     found = std::prev(mSceneObjects.end());
   } else {
     if(!pathsEqual(found->path,path)){
-      found->e57Station={};found->textCloud={};found->lasCloud={};found->intensityView=false;
+      found->e57Station={};found->e57PlySha256.clear();found->textCloud={};found->lasCloud={};found->intensityView=false;
       found->pointEditKey.clear();found->savedDeletion={};
     }
     found->path = normalizedAbsolutePath(path);
@@ -1917,6 +1965,13 @@ WorkspaceDocument::PreparedPly WorkspaceDocument::preparePly(
   source.canonicalPath = info.canonicalFilePath();
   source.modified = info.lastModified().toMSecsSinceEpoch();
   source.metadata = readPlyMetadata(path, error, PlyCheck::Import, &source.station, poll);
+  if (source.valid() && !source.station.isEmpty()) {
+    source.e57PlySha256 = stationDigest(path, poll);
+    if (source.e57PlySha256.isEmpty()) {
+      stationError(path, error);
+      return {};
+    }
+  }
   return source;
 }
 
@@ -1933,11 +1988,16 @@ bool WorkspaceDocument::adoptPly(const PreparedPly &source, bool append, bool ac
     assignError(error, QCoreApplication::translate("Workbench", "读取期间 PLY 文件发生变化，请重新导入。"));
     return false;
   }
+  if (!append && !mScenePath.isEmpty() && pathsEqual(mScenePath, normalizedPath)) {
+    for (const auto &o : std::as_const(mSceneObjects))
+      if (o.id == mActiveSceneId && !o.e57PlySha256.isEmpty() && o.e57PlySha256 != source.e57PlySha256)
+        return stationError(normalizedPath, error);
+  }
   if (append) {
     storeActiveScene();
     const QString id = QUuid::createUuid().toString(QUuid::WithoutBraces);
     mSceneObjects.append({id, normalizedPath, {}, {}, {1, 1, 1}, metadata.vertexCount});
-    bindStation(mSceneObjects.last(), station);
+    bindStation(mSceneObjects.last(), station, source.e57PlySha256);
     glbImport::bind(*this, id, normalizedPath);
     if (activateNew || mActiveSceneId.isEmpty()) {
       mActiveSceneId = id;
@@ -1958,7 +2018,7 @@ bool WorkspaceDocument::adoptPly(const PreparedPly &source, bool append, bool ac
   if (mScenePath.isEmpty() || !pathsEqual(mScenePath, normalizedPath)) {
     glbImport::forget(*this, mActiveSceneId);
     for(auto &o:mSceneObjects)if(o.id==mActiveSceneId){
-      bindStation(o, station);
+      bindStation(o, station, source.e57PlySha256);
       o.textCloud={};o.lasCloud={};
       o.pointEditKey.clear();o.savedDeletion={};
       break;
@@ -1972,7 +2032,7 @@ bool WorkspaceDocument::adoptPly(const PreparedPly &source, bool append, bool ac
   if (mActiveSceneId.isEmpty()) {
     mActiveSceneId = QUuid::createUuid().toString(QUuid::WithoutBraces);
     mSceneObjects.append({mActiveSceneId, mScenePath});
-    bindStation(mSceneObjects.last(), station);
+    bindStation(mSceneObjects.last(), station, source.e57PlySha256);
   }
   glbImport::bind(*this, mActiveSceneId, mScenePath);
   storeActiveScene();
