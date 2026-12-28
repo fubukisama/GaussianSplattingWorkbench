@@ -56,7 +56,7 @@ inline bool fields(const QString &line,Delimiter d,QStringList &out) {
   if(quoted)return false;
   return (ws&&!closed&&cell.isEmpty())||push();
 }
-inline bool number(const QString &s,double &v){bool ok=false;v=s.toDouble(&ok);return ok&&std::isfinite(v);}
+inline bool number(const auto &s,double &v){bool ok=false;v=s.toDouble(&ok);return ok&&std::isfinite(v);}
 // Adapted from AsciiOpenDlg::autoFindBestSeparator: try each candidate and
 // prefer the one yielding the most usable columns. Score consistent data rows
 // first, so a delimiter inside a quoted label does not beat the data delimiter.
