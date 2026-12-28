@@ -1,0 +1,1225 @@
+{
+  "run_date_utc": "2026-12-28",
+  "scope": "RC94 fresh Linux CPU build, real native application commands, selected headless CTests. Public synthetic inputs only.",
+  "source": {
+    "commit": "cef743e28c0ca408654946ca0a9c42d3ec1fafd6",
+    "tree": "efd2d000aecdb160608acb689057b9b72bb20d0a",
+    "native_tree": "9ed17db1a4f10236122407cbef4b2d24047bb999",
+    "total": 1058,
+    "files_native": 1047,
+    "bytes": 18532139,
+    "sha256": {
+      "native/src/PlyPointCloudLoader.cpp": "208e5aada069b01dc05dacab6354b1d269269700bf92b66679958d1348bf23e4",
+      "native/src/PlyPointCloudLoader.h": "94c750edff8f9490187d8110d7be2364141a7c73e42d36625a180d5b2eef2a2c",
+      "native/src/PointCloudCache.cpp": "a5d77d7c695068a4608d04aed0fa97e0b01b81255674a11bdeb910d141c6e1b8",
+      "native/src/PointCloudCache.h": "713a404adfd1d2a56e93664eccda8607d4b384acc5cd2b20c363dc4902c175ef",
+      "native/src/main.cpp": "96728ef94311548a39495ebaa36d4041b17694573410d83f6d9d40130e75f529",
+      "native/src/PointCacheRefreshCommand.h": "65d6b4b5078dea8015ba7446dc6f5b86ed60ae7138af1760f90931ba1881d306",
+      "native/CMakeLists.txt": "31c3ae5456cbffbfb57e916f6e1ec5dbd132b7d1440b4047bfd36592d941e9da",
+      "native/build_manifest.json": "72f61423da0be56f873e1d8cab0476d3030bdbe90943dd7cf2bc6d0a68ec8c74",
+      "native/src/MainWindow.cpp": "bebff2b645780f0d56bf22e79382264baad1cafe6ff78149efee6021f7d56847",
+      "native/src/WorkspaceDocument.cpp": "8ff78c96d08333efaa51257c6542c914a564e775b8e119014d83bcc3feb34288",
+      "native/src/SourceCropProcess.cpp": "52606af4ffac962346aab31f47cc0915bff6e53e94c1c894361a7ec8bdd1986e"
+    },
+    "additional_inputs": [
+      "AGENTS.md",
+      "docs/CHAT_COORDINATION.md",
+      "docs/E57_STATIONS.md",
+      "docs/LAS_POINT_CLOUDS.md",
+      "docs/PTX_SCANS.md",
+      "docs/SOURCE_CLOUD_CROP.md",
+      "docs/TEXT_POINT_IMPORT.md",
+      "scripts/export_text_point_attributes.py",
+      "scripts/native_i18n.py",
+      "scripts/test_native_i18n.py",
+      "scripts/test_native_texture_text_masks.py"
+    ],
+    "verified_before_and_after": true
+  },
+  "environment": {
+    "arch": "x86_64",
+    "os": "Debian 13.7",
+    "compiler": "c++ (Debian 14.2.0-19) 14.2.0",
+    "cmake": "cmake version 3.31.6",
+    "ctest": "ctest version 3.31.6",
+    "ninja": "1.12.1",
+    "moc": "moc 6.8.2",
+    "lrelease": "lrelease version 6.8.2",
+    "python": "3.12.16",
+    "python_packages": {
+      "numpy": "2.3.5",
+      "Pillow": "13.0.0",
+      "plyfile": "1.0.3"
+    },
+    "zlib": "1.3.1",
+    "zstd": "1.5.7",
+    "build_type": "",
+    "testing": true,
+    "cxx_standard": 20,
+    "package_installation": false,
+    "network_dependency_downloads": 0,
+    "zstd_version_source": "Header /usr/include/zstd.h; ZLIB found by CMake. dpkg-query had no package records for these two libraries."
+  },
+  "dependency_verification": {
+    "source_commit": "1785c2781fe57a99bac70b6f74c210b18295b8e1",
+    "debian_inrelease_sha256": "bfacad4ca61899ce20d4a0d439f29339f66541561b67506364efb88e27dee870",
+    "debian_packages_xz_sha256": "be3d7d96a040eda0505c1808cccc67f183bbc05dff0842c50f88e6c396557412",
+    "verified_archive_signatures": [
+      "04B54C3CDCA79751B16BC6B5225629DF75B188BD",
+      "41587F7DB8C774BCCF131416762F67A0B2C39DE4",
+      "B8B80B5B623EAB6AD8775C45B7C5D7D6350947F8"
+    ],
+    "archive_columns": [
+      "package",
+      "version",
+      "sha256"
+    ],
+    "verified_metadata": [
+      [
+        "cmake",
+        "3.31.6-2",
+        "dee2fc94973325240604ffbca677a3f16b462fb6520946bd81be1ecbac770a02"
+      ],
+      [
+        "cmake-data",
+        "3.31.6-2",
+        "d9060145be892f43cd1888024114ceab019c81479d4b0a3383fe14cebe2295cb"
+      ],
+      [
+        "libgl-dev",
+        "1.7.0-1+b2",
+        "2c5044a44bc7cd7a196d554ca6ff78ae0358fbb98b7d2cce49176bdc6a816fe4"
+      ],
+      [
+        "libglvnd-core-dev",
+        "1.7.0-1+b2",
+        "260d9dad9d9f17b0ca355dc18699893c8d9ea8600e31d048e86f7323dcb57939"
+      ],
+      [
+        "libglx-dev",
+        "1.7.0-1+b2",
+        "93d456321c07009491b942783db8c57065b616db713ef5f6a0c629ca078c4ea0"
+      ],
+      [
+        "libqt6concurrent6",
+        "6.8.2+dfsg-9+deb13u2",
+        "b0b67257b4b70ac3e035f21d40e498055e9b0807e5f35e3e58b122267e8043d5"
+      ],
+      [
+        "libqt6svg6",
+        "6.8.2-3",
+        "4fc94aee5785437477f0aa379e90e1a87eb994da6029eb55f968e34094e389ac"
+      ],
+      [
+        "libqt6svgwidgets6",
+        "6.8.2-3",
+        "a87766db9997f50f495ad0f96768d5514aa47ffc74a1746ad02daa12ed69060a"
+      ],
+      [
+        "libqt6test6",
+        "6.8.2+dfsg-9+deb13u2",
+        "4d5f32084e925b9e38ff0dc764088094fd5185e7fa02c5cfa6214334fb62e66d"
+      ],
+      [
+        "librhash1",
+        "1.4.5-1",
+        "9bf56d7d8ce3e7680a0dd8e3cfe8acdf50e0aa3b98b0a907cf744a4d1711af72"
+      ],
+      [
+        "libuv1t64",
+        "1.50.0-2",
+        "5fec8035002e0c745b64d1c5b3e1dc42790d1a77574315b976cf3e4aab9ddc0a"
+      ],
+      [
+        "libvulkan-dev",
+        "1.4.309.0-1",
+        "8d329d465e16168afff58b1bd0dd6db46aac2cc3f56054a481b25a04e90b345a"
+      ],
+      [
+        "libxerces-c-dev",
+        "3.2.4+debian-1.3+b2",
+        "7c935f12a661e173e95a2b57429fb6ca07595f61cfb5811203a35d14a54e5a6b"
+      ],
+      [
+        "libxerces-c3.2t64",
+        "3.2.4+debian-1.3+b2",
+        "3dd7d060f116d9396f087d6c4e26d0f8a549e596e5e0845e10ed686a900e2033"
+      ],
+      [
+        "libxkbcommon-dev",
+        "1.7.0-2",
+        "b62327152ae59bec442c0d7ae893520a3a3a2381100c83332e4a3497157ce5ec"
+      ],
+      [
+        "ninja-build",
+        "1.12.1-1",
+        "bc172ce9270bd6fcd6d5335a83ff9d3c7ba0d13ec624cfdfa1b5aa06901dc453"
+      ],
+      [
+        "qmake6",
+        "6.8.2+dfsg-9+deb13u2",
+        "7c2a35c10d40eb82dff3f43282f328f6a5d13d68b7af2f2c8f169794b9e04ef7"
+      ],
+      [
+        "qmake6-bin",
+        "6.8.2+dfsg-9+deb13u2",
+        "6f27555500c5ae5eb9ab036e28bfe34aa6de3223b8c04926e9dfc24da1943f0e"
+      ],
+      [
+        "qt6-base-dev",
+        "6.8.2+dfsg-9+deb13u2",
+        "63660073c1f113ea2e9370ebf4cb0cbf198195093e4520f958783e20eac163f2"
+      ],
+      [
+        "qt6-base-dev-tools",
+        "6.8.2+dfsg-9+deb13u2",
+        "7f2b2e72d3f42d08bdc132b53d661ca86723895d797ff9c44c28987e49398f4c"
+      ],
+      [
+        "qt6-l10n-tools",
+        "6.8.2-5",
+        "ba7a18dc725d76f7b59b712b9e7b743bef6f3a0b8f36775582f687e8f5443127"
+      ],
+      [
+        "qt6-svg-dev",
+        "6.8.2-3",
+        "05c276d233d75f434c6ee2aebaeee526a83c258173031521362f004ee31783be"
+      ],
+      [
+        "qt6-tools-dev",
+        "6.8.2-5",
+        "95a1673dab939886fb32cb1d8ddce6cd770a287c99373e9ffc865c3e8b8dfffd"
+      ],
+      [
+        "qt6-tools-dev-tools",
+        "6.8.2-5",
+        "a67765bcf3ec5f3a277433c3dd1612bae8e9a4d438a7c794809d7ada4e5d9abc"
+      ]
+    ],
+    "verified_files": {
+      "codec/include/E57Format/E57Exception.h": "5edfb624016a3f1be80738c54aca85a715f8d97980a0f188d2373e916e534ca5",
+      "codec/include/E57Format/E57Export.h": "12e582dd5784c17f1895a4a5e74b6345c6f1877d4765a6d050acaebb312858ad",
+      "codec/include/E57Format/E57Format.h": "0284feb9a6a5b8fa6fbed8c64799ac036976f459b7e891378661105eeadafd11",
+      "codec/include/E57Format/E57SimpleData.h": "35f47d5209e8c1286026692da1567bf4a75d3b6cdc8ae2aa1bc9b6b9ca146b4c",
+      "codec/include/E57Format/E57SimpleDataExtensions.h": "ece77b74278e93085e562d9816039e0a690870e2b017990633be001354e2d12d",
+      "codec/include/E57Format/E57SimpleReader.h": "1fda9cbb9bf50931da414b3f58daeb8e1d2e97e8ca0a68351132ec88027bfdac",
+      "codec/include/E57Format/E57SimpleWriter.h": "abf1fb7a0075e665005f40ff470f957bde7e646e59dfa2b384d5d3331969df5c",
+      "codec/include/E57Format/E57Version.h": "3721c4fc7289d7afb1f24d29fb077618630132f55b095d2c9055f3d41e66c077",
+      "codec/lib/cmake/E57Format/E57Format-export-release.cmake": "81247d132a14ee664e03ee30b0c49f4d60a642da73aacb090c82bfc851ba03aa",
+      "codec/lib/cmake/E57Format/E57Format-export.cmake": "f33fdd872acf17ce6c56d46ea15cb08c182e6615f9bc367fb6a6a2da2d799c31",
+      "codec/lib/cmake/E57Format/e57format-config-version.cmake": "d80c644241db808c194e95c1a1b3db58889dfdf4c459a3d0462e555400bee19f",
+      "codec/lib/cmake/E57Format/e57format-config.cmake": "c61a1dbcadee2dccf36d361f702575906011be28579ba1ee6790019e4f9632fc",
+      "codec/lib/libE57Format.a": "cac4c652097df2542da4b71f89535aab5390feb864f75a090959cc6461792f20",
+      "sdk/usr/bin/cmake": "9a2692f4d712265eb29c90c3366bfc40df400ea586b0477edabbcf3bae745dc1",
+      "sdk/usr/bin/ninja": "e8e646527e23aa7a66d0f04b86b89f1bb2f25edcc1c5e402a0989e5364c8779b",
+      "sdk/usr/lib/qt6/bin/lrelease": "eb2a98bafd9619a0fa30c32f929ba74885a0fe8eb4c1408befdcb28da49a12a4",
+      "sdk/usr/lib/qt6/libexec/moc": "ca8e04229062b0720bfe5642738e911d79983de5316cb8ee9145599d7cd9fced",
+      "sdk/usr/lib/qt6/libexec/rcc": "e858835566a714ead0273a3a9e66d7724f6d18319ee675be00a68e7d35e667c6",
+      "sdk/usr/lib/x86_64-linux-gnu/libQt6Concurrent.so.6.8.2": "1da5672f3d6af8d5bb1f63d2e503061a9066ee4be09bdb0a5d9bdb6777523047",
+      "sdk/usr/lib/x86_64-linux-gnu/libQt6Core.so.6.8.2": "4b54b2e9d67a5fcf670b28e32144fd8c84d86d48f5f18e28e60bd91368d7a54a",
+      "sdk/usr/lib/x86_64-linux-gnu/libQt6DBus.so.6.8.2": "af87527067ad4b421c511b8e588e2a13952970e43ec895942e76312de72b1cf0",
+      "sdk/usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.8.2": "0c608f37f3eee52c8903fe0112f858c9f90df79058a1cef04489c9d7a954e960",
+      "sdk/usr/lib/x86_64-linux-gnu/libQt6Network.so.6.8.2": "fa4c276fe804c8589adb80ded11fb59602502dc7f5d82e379ced45418ba2642b",
+      "sdk/usr/lib/x86_64-linux-gnu/libQt6OpenGL.so.6.8.2": "1dbdc360677d19bd957d2612fca3895dcfc828f060a8d7357f009759fd963b36",
+      "sdk/usr/lib/x86_64-linux-gnu/libQt6OpenGLWidgets.so.6.8.2": "b44e0c20cf55fd709e2fe9ac2c6d3521606be307f53e1d640f231c4f800aee6a",
+      "sdk/usr/lib/x86_64-linux-gnu/libQt6PrintSupport.so.6.8.2": "1535d8cce475ed4a922b2e97715a02eea8f3d356b01b43e83780ac35e0090c86",
+      "sdk/usr/lib/x86_64-linux-gnu/libQt6Sql.so.6.8.2": "4a5edf126538710fe387eb29b6063e9128ab35ccd91d5aa8eca8f0614228ec7e",
+      "sdk/usr/lib/x86_64-linux-gnu/libQt6Svg.so.6.8.2": "8520b094b05e5da9dc415bc38d0605241e8ef328e989ab02b1af493e62643c73",
+      "sdk/usr/lib/x86_64-linux-gnu/libQt6SvgWidgets.so.6.8.2": "71710d89175d6b04cbf5f1f891f1945c6da7807f8269159581f0fa69ca6a2a1f",
+      "sdk/usr/lib/x86_64-linux-gnu/libQt6Test.so.6.8.2": "d0ab57b44d537cfa550455f6c204f5b756195e70c36d3ef49c4c21a6d05126a8",
+      "sdk/usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.8.2": "68c7784c828bb18892713b766e8caeee9976e7e6f046094090ee0aae24e64632",
+      "sdk/usr/lib/x86_64-linux-gnu/libQt6Xml.so.6.8.2": "3dee8a9d16bb76384c131475be7b932e0fc1ab8cbba913512001ec5a45dda802",
+      "sdk/usr/lib/x86_64-linux-gnu/libxerces-c.so": "a4c2b234fb38209123cd702e6269e7dfd0dd77c819da319dfc031881b770d1a6",
+      "sdk/usr/share/qt6/translations/qtbase_ja.qm": "2b9581c69b975f59be505b127cd3c19d403ef3d12e0e8386fb97238223e9c1df",
+      "sdk/usr/share/qt6/translations/qtbase_zh_CN.qm": "98fd4b97dbec8af5cdd15f85a16c33efc77301b1aeb0469daafc04b9ab2f3570",
+      "sdk/usr/bin/ctest": "1ddd40c3d50e0662e98413f06d2742f5839f56c8b25e2035043066d6a047eeba",
+      "sdk/usr/lib/qt6/libexec/lprodump": "7efa693e5d7d00706be013d1d4857633914a84752cf0b209185e098dea687763",
+      "sdk/usr/lib/x86_64-linux-gnu/libxkbcommon.so": "9f26c41577e0e036cbf42352e85b13db6bce953fb730555b4fc7de5362dc93bb",
+      "sdk/usr/lib/x86_64-linux-gnu/libvulkan.so": "bbd6827e9fe418e9b9740aea57ce6d21fcea03e9876b4b17835c5a9c58f849fc",
+      "sdk/usr/lib/x86_64-linux-gnu/libGL.so": "b01915dfedf03be4710d3184bc62a3364880fc950043742fd5e07659b409ef1e",
+      "sdk/usr/lib/x86_64-linux-gnu/libGLX.so": "6b9525981881bb388b8726c8862d2ac5c2484e81328738d924415692d873018c"
+    },
+    "e57": {
+      "version": "3.5.0",
+      "upstream_tar_sha512": "68d0849ca422d6def27cc40e98e30e81e3e6460330f81fbedc69013042261f5787bde95ce845f1f9b0fc560253358fe1e826adf998356980a8e6bbbec5e61929",
+      "reused_rc86_static_sha256": "cac4c652097df2542da4b71f89535aab5390feb864f75a090959cc6461792f20"
+    },
+    "plyfile_module_sha256": "e62226d143a19cddbacf8f75df275f0238edd4df2ff82a70f3a316bd7fd44d11"
+  },
+  "build": {
+    "desktop": {
+      "warnings": 246,
+      "categories": {
+        "-Wdeprecated-declarations": 2,
+        "-Wmissing-field-initializers": 193,
+        "-Wmisleading-indentation": 38,
+        "-Wunused-but-set-variable": 1,
+        "-Wrange-loop-construct": 2,
+        "-Wsign-compare": 1,
+        "-Wunused-parameter": 2,
+        "-Wunused-variable": 1,
+        "-Wunused-function": 5,
+        "-Wunused-result": 1
+      }
+    },
+    "targets": {
+      "warnings": 2,
+      "categories": {
+        "-Wdeprecated-declarations": 1,
+        "-Wunused-result": 1
+      }
+    },
+    "translations": [
+      [
+        "3112",
+        "3112",
+        "0"
+      ],
+      [
+        "3112",
+        "3112",
+        "0"
+      ],
+      [
+        "3112",
+        "3112",
+        "0"
+      ]
+    ],
+    "commands": 570,
+    "postcheck": "Incremental CMake build of the application and all 19 selected test targets, exit 0, no work to do. Source and binary hashes unchanged."
+  },
+  "build_comparison_to_rc93": {
+    "compile_commands_after_path_normalization": 570,
+    "same_registered_test_names": 190
+  },
+  "executable": {
+    "sha256": "4d5c99de81698455f9a263b1f224f1e8153e63a982d07451216556e6ab194284",
+    "bytes": 31543248,
+    "needed": [
+      "libQt6OpenGLWidgets.so.6",
+      "libQt6Svg.so.6",
+      "libxerces-c-3.2.so",
+      "libz.so.1",
+      "libQt6Widgets.so.6",
+      "libQt6OpenGL.so.6",
+      "libQt6Gui.so.6",
+      "libGL.so.1",
+      "libQt6Core.so.6",
+      "libstdc++.so.6",
+      "libm.so.6",
+      "libgcc_s.so.1",
+      "libc.so.6"
+    ]
+  },
+  "reproduction": {
+    "cwd": "New isolated verification directory. Existing signed Debian SDK, RC86 codec, Python module parent and prepared interpreter referenced as SDK, CODEC, PLYFILE_ROOT and EXPORT_PYTHON. No installation.",
+    "compile": "cmake -S source/native -B build -G Ninja -DCMAKE_PREFIX_PATH=\"$SDK;$CODEC\" -DXercesC_INCLUDE_DIR=\"$SDK/include\" -DXercesC_LIBRARY=\"$X/libxerces-c.so\" -DGSW_QTBASE_zh_CN=\"$SDK/share/qt6/translations/qtbase_zh_CN.qm\" -DGSW_QTBASE_ja=\"$SDK/share/qt6/translations/qtbase_ja.qm\" -DCMAKE_INSTALL_PREFIX=\"$PWD/unused\" -DBUILD_TESTING=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+    "desktop": "timeout 960 cmake --build build --parallel 5 --target GaussianSceneWorkbench -- -k 3",
+    "tests": "timeout 480 cmake --build build --parallel 5 --target gsw_text_point_tests gsw_ptx_tests gsw_e57_field_tests gsw_project_package_tests gsw_smoke_settings_tests gsw_generation_history_tests gsw_workspace_scene_format_tests gsw_model_export_tests gsw_quality_mip_ply_tests gsw_gaussian_depth_sorter_tests gsw_resource_budget_tests gsw_native_tests gsw_geometry_product_tests gsw_scene_display_mapping_tests gsw_scale_constraint_report_tests gsw_model_interaction_tests gsw_upload_drain_budget_tests gsw_model_scale_coordinate_tests gsw_camera_trajectory_tests -- -k 3",
+    "ctest": "ctest --test-dir build --output-on-failure --no-tests=error --timeout 150 -V -R '^(text_point_fields|ptx_cyclone_scans|e57_station_fields|native_portable_project|native_translation_catalog|smoke_test_settings|generation_history|workspace_scene_format|model_export|native_quality_mip_ply|gaussian_depth_sorter|resource_budget_ledger|workspace_document|native_geometry_product|native_scene_display_mapping|scale_constraint_coordinate_report|model_interaction|upload_drain_budget|native_model_scale_coordinates|native_camera_trajectory_contract)$' --output-junit \"$PWD/logs/selected.xml\"",
+    "crop": "python3 -B smoke.py \"build/Gaussian Scene Workbench\" smoke-evidence",
+    "refresh": "\"$VERIFY\" \"$FIXTURES\" \"$PWD/build/Gaussian Scene Workbench\"",
+    "cancel": "python3 -B \"$RC92_CANCEL\" \"build/Gaussian Scene Workbench\" \"$FIXTURES/262147/text.ply\"",
+    "attributes": "python3 -B docs/validation/rc96-rc94-build-and-cli-2026-12-28.py \"build/Gaussian Scene Workbench\" cache-attributes",
+    "configure_note": "SDK and CODEC are the isolated verified prefixes. X=$SDK/lib/x86_64-linux-gnu, PATH starts with $SDK/bin, LD_LIBRARY_PATH=$X. Use private temporary and XDG directories. Tests use PYTHONPATH=$PLYFILE_ROOT, GSW_CAMERA_SCALE_EXPORT_PYTHON=$EXPORT_PYTHON and GSW_CAMERA_SCALE_EXPORT_ROOT=$PWD/source. Do not provide real fixtures."
+  },
+  "script_sha256": {
+    "smoke.py": "3a80edf47d44b00e95a93e2e14af6e29865a17cbb3982644e791ec4b9b1bd5af",
+    "rc96-rc94-build-and-cli-2026-12-28.py": "cf15ce65b56f4d6ec9ebf1269874e1f15d901f48f4207737a6c8c25fa7cdfec7",
+    "rc92-ply-cache-refresh-2026-12-28-cancel.py": "f0862aa2a01efea7692798010bae804c26c227291167e664ca2eda621778f588"
+  },
+  "wrappers_before_tests": [
+    {
+      "step": "cli",
+      "exit": 1,
+      "reason": "Log helper missing, app variable unset. No application call made."
+    },
+    {
+      "step": "targets",
+      "exit": 127,
+      "reason": "Log helper missing, malformed shell command. No build/test started."
+    }
+  ],
+  "execution_log": [
+    {
+      "name": "configure",
+      "exit": 0,
+      "seconds": 2
+    },
+    {
+      "name": "list",
+      "exit": 0,
+      "seconds": 0
+    },
+    {
+      "name": "desktop",
+      "exit": 0,
+      "seconds": 211
+    },
+    {
+      "name": "crop",
+      "exit": 0,
+      "seconds": 0
+    },
+    {
+      "name": "refresh",
+      "exit": 0,
+      "seconds": 8
+    },
+    {
+      "name": "cancel",
+      "exit": 0,
+      "seconds": 3
+    },
+    {
+      "name": "attributes",
+      "exit": 0,
+      "seconds": 1
+    },
+    {
+      "name": "targets",
+      "exit": 0,
+      "seconds": 105
+    },
+    {
+      "name": "cpu",
+      "exit": 0,
+      "seconds": 20
+    }
+  ],
+  "duration_note": "Shell seconds, rounded to whole ticks. CTest per-test elapsed time is taken from JUnit. Build of test targets overlapped the command checks. Durations are not a performance comparison.",
+  "ctest": {
+    "registered": 190,
+    "selected": 20,
+    "passed": 20,
+    "failed": 0,
+    "skipped": 0,
+    "wall_seconds": 19.77,
+    "first_selection": [
+      "text_point_fields",
+      "ptx_cyclone_scans",
+      "e57_station_fields",
+      "native_portable_project",
+      "native_translation_catalog",
+      "smoke_test_settings",
+      "generation_history",
+      "workspace_scene_format",
+      "model_export",
+      "native_quality_mip_ply",
+      "gaussian_depth_sorter",
+      "resource_budget_ledger",
+      "workspace_document"
+    ],
+    "additional": [
+      "native_geometry_product",
+      "native_scene_display_mapping",
+      "scale_constraint_coordinate_report",
+      "model_interaction",
+      "upload_drain_budget",
+      "native_model_scale_coordinates",
+      "native_camera_trajectory_contract"
+    ],
+    "observed": {
+      "native_translation_catalog": {
+        "seconds": 0.716223,
+        "status": "passed"
+      },
+      "native_geometry_product": {
+        "seconds": 0.014997,
+        "status": "passed"
+      },
+      "native_model_scale_coordinates": {
+        "seconds": 0.237655,
+        "status": "passed"
+      },
+      "e57_station_fields": {
+        "seconds": 0.0564848,
+        "status": "passed"
+      },
+      "ptx_cyclone_scans": {
+        "seconds": 0.222498,
+        "status": "passed"
+      },
+      "text_point_fields": {
+        "seconds": 0.597039,
+        "status": "passed"
+      },
+      "workspace_document": {
+        "seconds": 3.42007,
+        "status": "passed"
+      },
+      "generation_history": {
+        "seconds": 0.427746,
+        "status": "passed"
+      },
+      "model_export": {
+        "seconds": 6.44732,
+        "status": "passed"
+      },
+      "native_quality_mip_ply": {
+        "seconds": 0.211103,
+        "status": "passed"
+      },
+      "native_camera_trajectory_contract": {
+        "seconds": 0.482831,
+        "status": "passed"
+      },
+      "native_scene_display_mapping": {
+        "seconds": 0.0358227,
+        "status": "passed"
+      },
+      "scale_constraint_coordinate_report": {
+        "seconds": 0.0517345,
+        "status": "passed"
+      },
+      "resource_budget_ledger": {
+        "seconds": 0.0154287,
+        "status": "passed"
+      },
+      "workspace_scene_format": {
+        "seconds": 0.0462263,
+        "status": "passed"
+      },
+      "smoke_test_settings": {
+        "seconds": 0.0292144,
+        "status": "passed"
+      },
+      "model_interaction": {
+        "seconds": 0.369629,
+        "status": "passed"
+      },
+      "gaussian_depth_sorter": {
+        "seconds": 4.3247,
+        "status": "passed"
+      },
+      "upload_drain_budget": {
+        "seconds": 0.0361317,
+        "status": "passed"
+      },
+      "native_portable_project": {
+        "seconds": 1.94747,
+        "status": "passed"
+      }
+    },
+    "unselected": [
+      "native_compute_import",
+      "native_translation_validator_tests",
+      "native_texture_text_masks",
+      "native_camera_scale_p0",
+      "native_camera_undistort",
+      "native_camera_path_safety",
+      "native_camera_scale_p1",
+      "native_recorded_ply_export_contracts",
+      "native_persistent_batch_contracts",
+      "native_general_reconstruction_contracts",
+      "native_initialization_editor_ui",
+      "native_metashape_import",
+      "native_initialization_dialog_ui",
+      "native_mesh_geometry_dialog_ui",
+      "native_training_request_store",
+      "native_environment_probe",
+      "native_runtime_component_environment",
+      "native_training_preset_zh_CN",
+      "native_training_preset_en_US",
+      "native_training_preset_ja_JP",
+      "native_quality_plan_ui",
+      "native_runtime_decoupling_ui",
+      "native_training_batch_contract_zh_CN",
+      "native_training_batch_contract_en_US",
+      "native_training_batch_contract_ja_JP",
+      "rasterizer_pinhole_bounds",
+      "native_training_performance_policy",
+      "native_runtime_decoupling_contracts",
+      "native_icon_ui_zh_CN",
+      "native_icon_ui_en_US",
+      "native_icon_ui_ja_JP",
+      "native_file_dialog_history",
+      "native_file_dialog_history_persistence",
+      "native_file_dialog_history_ranking",
+      "native_file_dialog_history_filter",
+      "native_file_dialog_history_guard",
+      "native_file_dialog_history_ui_zh_CN",
+      "native_file_dialog_history_ui_en_US",
+      "native_file_dialog_history_ui_ja_JP",
+      "native_window_minimize",
+      "native_resource_budget_settings",
+      "native_resource_budget_mesh_transition",
+      "native_resource_budget_shared_meshes",
+      "native_resource_budget_texture_page",
+      "native_resource_budget_minimum_page",
+      "native_resource_budget_cache_first",
+      "native_resource_budget_large_mesh",
+      "native_resource_budget_hud",
+      "native_resource_budget_ui",
+      "native_workspace_drop_zh_CN",
+      "native_window_appearance_zh_CN",
+      "native_language_zh_CN",
+      "native_workspace_drop_en_US",
+      "native_window_appearance_en_US",
+      "native_language_en_US",
+      "native_workspace_drop_ja_JP",
+      "native_window_appearance_ja_JP",
+      "native_language_ja_JP",
+      "native_managed_installation",
+      "native_training_preflight",
+      "native_reconstruction_review",
+      "native_reconstruction_review_contracts",
+      "native_training_performance_ui",
+      "native_quality_comparison_ui",
+      "native_quality_measurement_ui",
+      "native_scale_constraints_ui",
+      "native_training_batch_ui",
+      "native_training_batch_lifecycle",
+      "native_generation_history",
+      "native_upstream_navigation_zh_CN",
+      "native_upstream_navigation_en_US",
+      "native_upstream_navigation_ja_JP",
+      "native_point_streaming",
+      "native_application_launch",
+      "native_metashape_import_entry",
+      "native_adaptive_display_layout",
+      "native_task_actions_zh_CN",
+      "native_task_actions_en_US",
+      "native_task_actions_ja_JP",
+      "native_exit_confirmation",
+      "native_infinite_reference_grid",
+      "native_blender_viewport_presentation_zh_CN",
+      "native_blender_viewport_presentation_en_US",
+      "native_blender_viewport_presentation_ja_JP",
+      "native_persistent_orthographic_navigation",
+      "native_reference_axes_with_scene",
+      "native_dense_grid_point_scene",
+      "native_paged_mesh_scene",
+      "native_textured_paged_mesh_scene",
+      "native_multi_scene_import",
+      "native_multi_model_export_zh_CN",
+      "native_multi_model_export_en_US",
+      "native_multi_model_export_ja_JP",
+      "native_e57_stations_resident",
+      "native_e57_stations_paged",
+      "las_point_exchange",
+      "native_las_points_resident",
+      "native_las_points_paged",
+      "native_text_points_resident",
+      "native_text_points_paged",
+      "native_project_tree_selection",
+      "native_scene_visibility_zh_CN_light",
+      "native_scene_visibility_zh_CN_dark",
+      "native_scene_visibility_en_US_light",
+      "native_scene_visibility_en_US_dark",
+      "native_scene_visibility_ja_JP_light",
+      "native_scene_visibility_ja_JP_dark",
+      "native_gaussian_click_visibility",
+      "native_multi_gaussian_isolation",
+      "native_viewport_scheduling_light",
+      "native_viewport_scheduling_dark",
+      "native_resource_budget_hidden_mesh",
+      "native_gaussian_interaction",
+      "native_light_gaussian_interaction",
+      "native_light_observation_navigation",
+      "native_light_mesh_generation",
+      "native_paged_mesh_surface",
+      "native_light_paged_mesh_surface",
+      "native_mesh_small_paging_latency",
+      "native_mesh_default_complete_surface",
+      "native_texture_text_zh_CN_light",
+      "native_texture_text_zh_CN_dark",
+      "native_texture_text_en_US_light",
+      "native_texture_text_en_US_dark",
+      "native_texture_text_ja_JP_light",
+      "native_texture_text_ja_JP_dark",
+      "native_observation_navigation",
+      "native_scene_coordinates_zh_CN",
+      "native_edit_navigation_zh_CN",
+      "native_scene_coordinates_en_US",
+      "native_edit_navigation_en_US",
+      "native_scene_coordinates_ja_JP",
+      "native_edit_navigation_ja_JP",
+      "native_processing_preview",
+      "native_training_isolation",
+      "native_lichtfeld_preview",
+      "native_processing_completion",
+      "native_training_resume",
+      "native_mesh_generation",
+      "native_2dgs_training_resume",
+      "native_spz_interchange",
+      "native_general_version_adoption",
+      "task_records",
+      "native_coordinate_delivery_ui",
+      "native_viewport_locale_contract",
+      "system_resource_probe",
+      "recovery_store",
+      "durable_artifact_store",
+      "external_backup_store",
+      "dataset_import_plan",
+      "process_supervisor",
+      "training_pause_controller",
+      "training_telemetry",
+      "training_input_summary",
+      "training_gpu_preview_protocol",
+      "backend_locator",
+      "multi_item_lists",
+      "app_theme",
+      "viewport_camera",
+      "transform_gizmo_visual",
+      "frame_rate_counter",
+      "gaussian_spherical_harmonics",
+      "blender_view_navigation",
+      "native_quality_mip_viewport",
+      "native_lichtfeld_footprint",
+      "ui_visual_roles",
+      "font_resolution_evidence",
+      "transform_overlay_key",
+      "ui_overlay_raster",
+      "navigation_gizmo"
+    ]
+  },
+  "qt_test_summaries": [
+    {
+      "name": "workspace_document",
+      "test": 148,
+      "passed": 91,
+      "failed": 0,
+      "skipped": 2,
+      "blacklisted": 0
+    },
+    {
+      "name": "generation_history",
+      "test": 150,
+      "passed": 39,
+      "failed": 0,
+      "skipped": 0,
+      "blacklisted": 0
+    },
+    {
+      "name": "model_export",
+      "test": 152,
+      "passed": 60,
+      "failed": 0,
+      "skipped": 3,
+      "blacklisted": 0
+    },
+    {
+      "name": "native_quality_mip_ply",
+      "test": 153,
+      "passed": 6,
+      "failed": 0,
+      "skipped": 1,
+      "blacklisted": 0
+    },
+    {
+      "name": "native_camera_trajectory_contract",
+      "test": 155,
+      "passed": 35,
+      "failed": 0,
+      "skipped": 1,
+      "blacklisted": 0
+    },
+    {
+      "name": "scale_constraint_coordinate_report",
+      "test": 158,
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "blacklisted": 0
+    },
+    {
+      "name": "resource_budget_ledger",
+      "test": 159,
+      "passed": 14,
+      "failed": 0,
+      "skipped": 0,
+      "blacklisted": 0
+    },
+    {
+      "name": "workspace_scene_format",
+      "test": 170,
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0,
+      "blacklisted": 0
+    },
+    {
+      "name": "smoke_test_settings",
+      "test": 172,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "blacklisted": 0
+    },
+    {
+      "name": "model_interaction",
+      "test": 176,
+      "passed": 42,
+      "failed": 0,
+      "skipped": 0,
+      "blacklisted": 0
+    },
+    {
+      "name": "gaussian_depth_sorter",
+      "test": 180,
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "blacklisted": 0
+    },
+    {
+      "name": "upload_drain_budget",
+      "test": 181,
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0,
+      "blacklisted": 0
+    },
+    {
+      "name": "native_portable_project",
+      "test": 190,
+      "passed": 29,
+      "failed": 0,
+      "skipped": 0,
+      "blacklisted": 0
+    }
+  ],
+  "qt_totals": {
+    "passed": 356,
+    "failed": 0,
+    "skipped": 7,
+    "blacklisted": 0,
+    "includes_init_and_cleanup": true
+  },
+  "qt_skipped_rows": [
+    "WorkspaceDocumentTests::loadsConfiguredRealMeshFixture()",
+    "WorkspaceDocumentTests::loadsConfiguredRealCoordinateFixture()",
+    "ModelExportTests::realGaussianPlyBakeWhenRequested()",
+    "ModelExportTests::spzRealModelWhenRequested()",
+    "ModelExportTests::realGpuTrainingModelMeasurementAndCoordinateExports()",
+    "QualityMipPlyTests::actualTrainingArtifactLoadsAndReexportsWithoutSourceMutation()",
+    "CameraTrajectoryTests::loadsConfiguredNativeBundleSample()"
+  ],
+  "qt_matching_pass_rows": [
+    "WorkspaceDocumentTests::mixedE57StationRoundTrip()",
+    "WorkspaceDocumentTests::loadsOversizedBinaryPointCloudAtFullResolution()",
+    "WorkspaceDocumentTests::diagnosticPointPagingIsOptIn()",
+    "WorkspaceDocumentTests::loadsOversizedAsciiPointCloudIntoDiskCache()",
+    "WorkspaceDocumentTests::buildsAndInvalidatesDiskResidentPointOctree()",
+    "WorkspaceDocumentTests::loadsOversizedAsciiMeshIntoDiskCache()",
+    "ModelExportTests::cameraScaleMetadataRefreshesAnExistingGeometryCache()",
+    "ModelExportTests::recordedPointSceneEditUsesPivotOnceAndRetainsFrameHistory()",
+    "WorkspaceDocumentTests::preservesGlobalCoordinatesWhilePagingLocalDisplayData()"
+  ],
+  "smoke": {
+    "executable_sha256": "4d5c99de81698455f9a263b1f224f1e8153e63a982d07451216556e6ab194284",
+    "exit_codes": [
+      0,
+      2,
+      0
+    ],
+    "kept_rows": 4,
+    "result_sha256": {
+      "crop.json": "aac21114bb9c5889d028540a2f48bb9be06dc788e1660c69abcdcd720884b8aa",
+      "tile_0_0_0.ply": "281379e717d02de85ce5f8a2e047bc55e4462a7633a5efe9c6b89b266d738635",
+      "tile_1_0_0.ply": "ba90cf65991ad5721cc6a607e7e9a133f79611fea67f0d54c070502af27c61e3"
+    },
+    "same_on_retry": true,
+    "source_rows": 6,
+    "source_sha256": "6148d62177b3de875f9687452e6561225197d92e1841992490372b6a73c6a1da",
+    "tile_rows": [
+      2,
+      2
+    ]
+  },
+  "rc93_crop_results_equal": true,
+  "refresh_checks": {
+    "ascii": {
+      "cancelled": [
+        "requested_before_start",
+        "during_build",
+        "before_index_publication"
+      ],
+      "incomplete": "ASCII PLY vertex 1 has an invalid or missing value.",
+      "new_source": "9ed711bc66b24ce521807c7e41eb6cb9b3e5295ce4651f9bd84365b04881b4cc",
+      "old_mask_index_and_payload_unchanged": true,
+      "old_source": "cc3b4b1ae6e144be44899c56158f49ddb9b156a5debe77e48649389c4b86f03c",
+      "protected_contexts": [
+        "saved_deletions",
+        "observation",
+        "reservation"
+      ],
+      "refresh": {
+        "first_rgb_code": [
+          0,
+          0,
+          255,
+          1
+        ],
+        "frame": {
+          "automaticDisplayShift": false,
+          "coordinateReferenceSystem": "",
+          "dataIdentity": "",
+          "displayScale": 1,
+          "displayShift": [
+            0,
+            0,
+            0
+          ],
+          "globalMaximum": [
+            9,
+            0,
+            0
+          ],
+          "globalMinimum": [
+            8,
+            0,
+            0
+          ],
+          "provenance": {},
+          "scaleStatus": "",
+          "sourceUnit": "",
+          "sourceUsesFloat64": true,
+          "unit": "metres",
+          "unitDeclared": true,
+          "valid": true,
+          "validationError": ""
+        },
+        "payload": "f0b8ef4c188ce75215584020fe258b54acb3e7cbfa7ac1e3799eb80f83c59e52",
+        "points": 2
+      },
+      "replacement_before_publication": "point_cache_refresh_source_changed",
+      "reused_after_refresh": true
+    },
+    "binary": {
+      "cancelled": [
+        "requested_before_start",
+        "during_build",
+        "before_index_publication"
+      ],
+      "incomplete": "Unexpected end of binary PLY data while reading the large cloud.",
+      "new_source": "9964c736d21159ebb76fce5659c22980f11ec8bd5ad9e3f0dde81d379bc581df",
+      "old_mask_index_and_payload_unchanged": true,
+      "old_source": "c13d7cc82cbc934d2c3ae5a66a116022ca81eed126605fc3545c38c27fb25be8",
+      "protected_contexts": [
+        "saved_deletions",
+        "observation",
+        "reservation"
+      ],
+      "refresh": {
+        "first_rgb_code": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "frame": {
+          "automaticDisplayShift": true,
+          "coordinateReferenceSystem": "",
+          "dataIdentity": "",
+          "displayScale": 1,
+          "displayShift": [
+            -650000125,
+            4500000250,
+            -1000
+          ],
+          "globalMaximum": [
+            650000383,
+            -4500000219,
+            1006
+          ],
+          "globalMinimum": [
+            650000125,
+            -4500000250,
+            1000
+          ],
+          "provenance": {},
+          "scaleStatus": "",
+          "sourceUnit": "",
+          "sourceUsesFloat64": true,
+          "unit": "millimetres",
+          "unitDeclared": true,
+          "valid": true,
+          "validationError": ""
+        },
+        "payload": "fc03c7afa54b4a3e545ab7d38af2dbcc6c096d5c320a525d8920f0f5538d4629",
+        "points": 8192
+      },
+      "replacement_before_publication": "point_cache_refresh_source_changed",
+      "reused_after_refresh": true
+    },
+    "larger": {
+      "plain": {
+        "first_rgb_code": [
+          246,
+          86,
+          2,
+          0
+        ],
+        "frame": {
+          "automaticDisplayShift": true,
+          "coordinateReferenceSystem": "",
+          "dataIdentity": "",
+          "displayScale": 1,
+          "displayShift": [
+            -650000.125,
+            4500000.25,
+            -1.00000000004
+          ],
+          "globalMaximum": [
+            650032.375,
+            -4499747.25,
+            7.00000000004
+          ],
+          "globalMinimum": [
+            650000.125,
+            -4500000.25,
+            1.00000000004
+          ],
+          "provenance": {},
+          "scaleStatus": "",
+          "sourceUnit": "",
+          "sourceUsesFloat64": true,
+          "unit": "metres",
+          "unitDeclared": true,
+          "valid": true,
+          "validationError": ""
+        },
+        "payload": "fc96687b37b37373a7e13ee878b7d5a2667f2360c2e54536b13923afda675343",
+        "points": 262147
+      },
+      "station": {
+        "first_rgb_code": [
+          48,
+          47,
+          141,
+          190
+        ],
+        "frame": {
+          "automaticDisplayShift": true,
+          "coordinateReferenceSystem": "",
+          "dataIdentity": "",
+          "displayScale": 1,
+          "displayShift": [
+            -650000.125,
+            4500000.25,
+            -1.00000000004
+          ],
+          "globalMaximum": [
+            650032.375,
+            -4499747.25,
+            7.00000000004
+          ],
+          "globalMinimum": [
+            650000.125,
+            -4500000.25,
+            1.00000000004
+          ],
+          "provenance": {},
+          "scaleStatus": "",
+          "sourceUnit": "",
+          "sourceUsesFloat64": true,
+          "unit": "metres",
+          "unitDeclared": true,
+          "valid": true,
+          "validationError": ""
+        },
+        "payload": "834e65df4c524aa0fee8b22ace2bef49d9d27a70a38065a5c99af62d3a87fa97",
+        "points": 262147
+      },
+      "text": {
+        "first_rgb_code": [
+          48,
+          47,
+          141,
+          190
+        ],
+        "frame": {
+          "automaticDisplayShift": true,
+          "coordinateReferenceSystem": "",
+          "dataIdentity": "",
+          "displayScale": 1,
+          "displayShift": [
+            -650000125,
+            4500000250,
+            -1000
+          ],
+          "globalMaximum": [
+            650000383,
+            -4499999238,
+            1006
+          ],
+          "globalMinimum": [
+            650000125,
+            -4500000250,
+            1000
+          ],
+          "provenance": {},
+          "scaleStatus": "",
+          "sourceUnit": "",
+          "sourceUsesFloat64": true,
+          "unit": "millimetres",
+          "unitDeclared": true,
+          "valid": true,
+          "validationError": ""
+        },
+        "payload": "750b9ea2c744dc48bcf05bfade377c9ee28e93205ec9c47fb5508a3b8865f5b9",
+        "points": 262147
+      }
+    }
+  },
+  "refresh_note": "RC94 Qt probe used the real executable for QProcess commands. API callbacks handled ordinary opens and injected cancellation/replacement checks. Same results as the RC94 probe data.",
+  "process_cancellation": {
+    "build_seen": true,
+    "cancelled_exit": 3,
+    "old_files_intact": 2,
+    "retry": "rebuilt",
+    "points": 262147,
+    "payload_sha256": "750b9ea2c744dc48bcf05bfade377c9ee28e93205ec9c47fb5508a3b8865f5b9",
+    "source_sha256": "c62c5405cf12a5ee205e5b990e3efd72801f434998f843dbc51f60e453fdff4a"
+  },
+  "synthetic_inputs_verified": 10,
+  "attribute_only_replacements": {
+    "executable_sha256": "4d5c99de81698455f9a263b1f224f1e8153e63a982d07451216556e6ab194284",
+    "cases": {
+      "ascii": {
+        "length": 248,
+        "mtime_ms": 1700000000000,
+        "calls": [
+          [
+            0,
+            "rebuilt"
+          ],
+          [
+            3,
+            "cancelled"
+          ],
+          [
+            1,
+            "failed"
+          ],
+          [
+            0,
+            "rebuilt"
+          ]
+        ],
+        "identical_receipts": true,
+        "original_sha256": "34c3c39c27d7e3f23723f60b791084fdfd77acbccc9488ec1cbfc7d429b9d2e6",
+        "replacement_sha256": "154622c2bff6d526d2411ade0b9e8eab6e81d4641417fffec4f5bda8bc76cf5f",
+        "old_cache_sha256": "90a71313e48a5260fad4c2a9304cbab9092869f8ac7190194981dcebd27ecda5",
+        "new_cache_sha256": "e549016eb1d920d2538b2023829bbfc2fa1367cf621e83aee7b382c553f5efe6",
+        "original_vertices": [
+          [
+            1,
+            0,
+            0,
+            255,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        ],
+        "refreshed_vertices": [
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            255,
+            0
+          ]
+        ],
+        "preserved": true
+      },
+      "binary": {
+        "length": 289,
+        "mtime_ms": 1700000000000,
+        "calls": [
+          [
+            0,
+            "rebuilt"
+          ],
+          [
+            3,
+            "cancelled"
+          ],
+          [
+            1,
+            "failed"
+          ],
+          [
+            0,
+            "rebuilt"
+          ]
+        ],
+        "identical_receipts": true,
+        "original_sha256": "7393a018cb5d2395062b859e0abf569d0a106d5503692526fce965d26171e137",
+        "replacement_sha256": "96a039f0fd05930ab28fcc22958c26bbd293da6a2762fa67ea9ea602e2a42708",
+        "old_cache_sha256": "90a71313e48a5260fad4c2a9304cbab9092869f8ac7190194981dcebd27ecda5",
+        "new_cache_sha256": "e549016eb1d920d2538b2023829bbfc2fa1367cf621e83aee7b382c553f5efe6",
+        "original_vertices": [
+          [
+            1,
+            0,
+            0,
+            255,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        ],
+        "refreshed_vertices": [
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            255,
+            0
+          ]
+        ],
+        "preserved": true
+      }
+    }
+  },
+  "limits": [
+    "Ordinary reopen still uses fast metadata checks.",
+    "No project rebinding, protection against concurrent writes, or recovery of already damaged inputs is inferred.",
+    "No rendering, real data, Windows, hardware GPU, training, all-target build, installation, release, or CI run."
+  ]
+}
