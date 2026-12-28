@@ -90,6 +90,60 @@ class CameraImportTests(unittest.TestCase):
         self.assertEqual(image.read_bytes(), original)
         self.assertFalse((self.final / "camera_dataset.json").exists())
 
+    def test_overwrite_protects_files_referenced_by_an_external_camera_manifest(self):
+        from native.backend.camera_admission import admit_locked_dataset
+
+        root = self.final.parent
+        for conflict in ("left", "right", "points", "empty", "calibration", None):
+            with self.subTest(conflict=conflict):
+                scene = "capture_" + (conflict or "safe")
+                old = root / scene
+                old.mkdir(parents=True)
+                marker = old / "original.txt"
+                marker.write_bytes(b"keep")
+                # Similar directory prefixes and identical basenames are legal.
+                sibling = root / (scene + "_other")
+                inside = "points" if conflict == "empty" else conflict
+                paths = {key: (old if key == inside else sibling) / name for key, name in (
+                    ("left", "左 照片/同名.png"), ("right", "右 画像/同名.png"),
+                    ("points", "初期 点.txt"), ("calibration", "校正.json"))}
+                for path in paths.values():
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                for index, key in enumerate(("left", "right")):
+                    Image.new("RGB", (12, 8), (index, 20, 30)).save(paths[key])
+                empty = conflict == "empty"
+                paths["points"].write_bytes(b"# Number of points: 0\n" if empty else b"1 0 0 2 255 0 0 0\n")
+                paths["calibration"].write_bytes(b'{"f":14}')
+                names = {key: path.relative_to(root).as_posix() for key, path in paths.items()}
+                manifest = root / (scene + " 相机.json")
+                manifest.write_text(json.dumps({
+                    "schema": "gsw.camera_dataset/1",
+                    "views": [{"image_path": names[key], "K": [[14, 0, 6], [0, 15, 4], [0, 0, 1]],
+                               "c2w_opencv": [[1, 0, 0, i], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]}
+                              for i, key in enumerate(("left", "right"))],
+                    "initialization": {"kind": "sfm_sparse" if empty else "external_point_cloud",
+                                       "format": "colmap_txt", "path": names["points"]},
+                    "source": {"files": [{"path": names["calibration"],
+                                          "sha256": hashlib.sha256(paths["calibration"].read_bytes()).hexdigest()}]}
+                }, ensure_ascii=False), encoding="utf-8")
+                settings = {"sourcePath": str(manifest), "adapter": "generic_json", "posePolicy": "locked"}
+                expected = load_camera_dataset(manifest)
+                originals = {path: path.read_bytes() for path in [manifest, *paths.values()]}
+                code, log = self.worker(self.config(scene=scene, cameraInput=settings, overwrite=True))
+                if conflict:
+                    self.assertEqual(code, 1, log)
+                    self.assertIn("camera_invalid_output_path", log)
+                    self.assertIn(names[inside], log)
+                    self.assertNotIn("[worker-camera-dataset]", log)
+                    self.assertEqual(marker.read_bytes(), b"keep")
+                    self.assertFalse((old / "camera_dataset.json").exists())
+                    scene += "_retry"
+                    code, log = self.worker(self.config(scene=scene, cameraInput=settings))
+                self.assertEqual(code, 0, log)
+                self.assertEqual(admit_locked_dataset(root / scene, expected["data_identity"])["dataset"], expected)
+                for path, original in originals.items():
+                    self.assertEqual(path.read_bytes(), original)
+
     def test_managed_names_are_compared_per_directory_without_renaming(self):
         from native.backend.camera_dataset import CameraDatasetError
         from native.worker.camera_import import _claim_output

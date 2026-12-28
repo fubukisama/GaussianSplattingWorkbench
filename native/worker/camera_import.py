@@ -354,18 +354,28 @@ class CameraImportService:
                 _claim_output(paths, relative, path_error)
                 return _output(destination, relative)
 
+            final = (self.DATASETS_DIR / self.config["scene"]).resolve()
+            replacing = final.exists()
+
+            # A manifest outside the scene can reference files in the directory
+            # publication will replace. Protect the actual input after archive lookup.
+            def protect_input(path):
+                if replacing and (final in path.parents or final in path.resolve().parents):
+                    relative = path.relative_to(source_root).as_posix()
+                    raise camera_dataset.CameraDatasetError("camera_invalid_output_path", relative)
+
+            def copy_input(path, target, digest):
+                protect_input(path)
+                return _copy_verified(path, target, digest, self._cancel)
+
             records, copied = [], set()
             check_orientation = high_depth = False
-            final = (self.DATASETS_DIR / self.config["scene"]).resolve()
             self._update(stage="copying_images", total_files=len(dataset["views"]))
             for view in dataset["views"]:
                 relative = view["image_path"]
                 source_image = _reference(source_root, relative)
-                # The source can be an XML above a dataset root named images.
-                if adapter in _XML_ADAPTERS and final in source_image.resolve().parents:
-                    raise camera_dataset.CameraDatasetError("camera_invalid_output_path")
                 target = output(relative)
-                byte_size = _copy_verified(source_image, target, view["sha256"], self._cancel)
+                byte_size = copy_input(source_image, target, view["sha256"])
                 need_orientation = not check_orientation and adapter not in _XML_ADAPTERS
                 if need_orientation or not high_depth:
                     orientation_warning, depth_warning = _image_advisories(target, need_orientation)
@@ -383,17 +393,23 @@ class CameraImportService:
                 relative = initialization["path"]
                 if relative in copied:
                     raise ValueError("Initialization path conflicts with an image path")
-                _copy_verified(_reference(source_root, relative), output(relative),
-                               initialization["sha256"], self._cancel)
+                copy_input(_reference(source_root, relative), output(relative), initialization["sha256"])
                 copied.add(relative)
+            elif replacing and initialization.get("reason") == "empty_sfm_sparse":
+                # Empty point tables are read but not copied. A relocated managed
+                # dataset may legitimately have only the old provenance record.
+                unused = initialization.get("unused_source")
+                if isinstance(unused, dict) and unused.get("path"):
+                    table = _reference(source_root, unused["path"])
+                    if table.is_file():
+                        protect_input(table)
             # Reimporting a fitted version requires its replayable ancestry,
             # not merely its derived status strings or a cached summary.
             for record in camera_dataset.scale_derivation_archive_records(dataset):
                 relative = record["path"]
                 if relative in copied:
                     raise ValueError("Scale ancestry path conflicts with an image or initialization")
-                _copy_verified(_reference(source_root, relative), output(relative),
-                               record["sha256"], self._cancel)
+                copy_input(_reference(source_root, relative), output(relative), record["sha256"])
                 copied.add(relative)
             from native.backend.initialization import initialization_reference_records
             for record in initialization_reference_records(dataset, source_root, self._cancel):
@@ -402,8 +418,7 @@ class CameraImportService:
                     if camera_dataset._hash(_output(destination, relative), self._cancel) != record["sha256"]:
                         raise ValueError("Conflicting initialization reference")
                     continue
-                _copy_verified(_reference(source_root, relative), output(relative),
-                               record["sha256"], self._cancel)
+                copy_input(_reference(source_root, relative), output(relative), record["sha256"])
                 copied.add(relative)
             # Archive calibration bytes separately from the canonical manifest.
             # A generic source may itself be named camera_dataset.json.
@@ -430,7 +445,7 @@ class CameraImportService:
                     except FileNotFoundError:
                         source_file = _reference(source_root, archived)
                 target = output(archived)
-                _copy_verified(source_file, target, record["sha256"], self._cancel)
+                copy_input(source_file, target, record["sha256"])
                 if (adapter == "research_json" or (adapter == "auto" and relative == selected_relative
                         and dataset["source"].get("adapter") == "research_json")):
                     _check_metric_lens(target, self._cancel)
