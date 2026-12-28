@@ -85,6 +85,31 @@ int main(int argc,char **argv){
   const auto custom=inspect(p);
   if(!ok(custom.headerLine==1&&convert(custom,custom.suggested,root.path()).metadata["pointCount"].toInteger()==2,
          "custom text labels still detected"))return 2;
+  for(const auto &label:QList<QByteArray>{"intensity_valid","E57_Intensity_Valid",
+      "gsw_point_intensity_code","gsw_e57_intensity_code","INTENSITY_VALID [0/1]"}){
+    if(!put(p,"x,y,z,"+label+"\n0,0,0,1\n1,2,3,0\n"))return 2;
+    const auto aux=inspect(p);auto out=convert(aux,aux.suggested,root.path());
+    if(!ok(aux.suggested.col[6]==-1&&out.stage&&!out.metadata["hasIntensity"].toBool()&&
+           out.metadata["validIntensityCount"].toInteger()==0&&body(out.path).size()==48,
+           "a validity flag or display code is not raw intensity"))return 2;
+  }
+  if(!put(p,"one,two,three,gsw_point_intensity_code\n1,2,3,255\n"))return 2;
+  const auto unknown=inspect(p);
+  if(!ok(unknown.suggested.col[6]==-1&&!mappingError(unknown,unknown.suggested).isEmpty(),
+         "unidentified axes do not reassign metadata by position"))return 2;
+  if(!put(p,"# X,Y,Z,gsw_point_intensity_code,Intensity\n0,0,0,1,0\n1,2,3,0,NA\n"))return 2;
+  const auto code=inspect(p);auto raw=convert(code,code.suggested,root.path());
+  const auto bytes=body(raw.path);
+  if(!ok(code.suggested.col[6]==4&&raw.stage&&raw.metadata["validIntensityCount"].toInteger()==1&&
+         bytes.size()==68&&value(bytes,24)==0&&bytes[32]==1&&std::isnan(value(bytes,58))&&bytes[66]==0,
+         "display code does not hide the raw measurement or turn missing data into zero"))return 2;
+  for(const auto &head:QList<QByteArray>{"intensity,intensity_valid","I,Reflectance"}){
+    if(!put(p,"X,Y,Z,"+head+"\n0,0,0,0,1\n1,2,3,NA,0\n"))return 2;
+    const auto a=inspect(p);auto explicitMap=a.suggested;explicitMap.col[6]=3;
+    auto chosen=convert(a,explicitMap,root.path());
+    if(!ok(a.suggested.col[6]==-1&&chosen.stage&&body(chosen.path)==bytes,
+           "ambiguous intensity needs explicit selection and preserves selected zero and missing readings"))return 2;
+  }
   const auto working=[&](const QByteArray &heading,int remap=-1){
     if(!put(p,heading+"\n3000,1000,2000,42\n"))return QByteArray{};
     const auto preview=inspect(p);auto mapping=preview.suggested;
