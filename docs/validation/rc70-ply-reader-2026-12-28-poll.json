@@ -1,0 +1,488 @@
+{
+  "points": {
+    "vertices": 65536,
+    "input_bytes": 2425079,
+    "input_sha256": [
+      "e6f2a1d821c6eaf29acf0e04d4d89b782bd8023e3880ec0387a7d4ff582fa654",
+      "90eda519c6a3f8fc5503206254068a0115bc7868a3f05f6145ae9d8678a6b3be"
+    ],
+    "output_sha256": {
+      "metric.camera-scale.json": "fd075a79fa0e91681ad0461eabede40de549c02aa2ff7fff3654f96bd3b25272",
+      "metric.cameras.json": "00d4386f155c0adde4693c786bb85bc1c2f65007cda652e7d417afbc50f90291",
+      "metric.ply": "8e6fe89c87becac899109b7fea53bc0dc2e54feb6f5cda374b30d497340930cd",
+      "stdout": "33c6874b6f4171c307c09d2b84dfeef988e4d1af59367302152699379a046ea6"
+    },
+    "profile_calls_ns": {
+      "RC68": {
+        "hash": [
+          8,
+          8945632
+        ],
+        "decode": [
+          1,
+          866952606
+        ],
+        "write_ply": [
+          1,
+          6321968
+        ],
+        "main": [
+          1,
+          900595377
+        ]
+      },
+      "RC70": {
+        "hash": [
+          8,
+          12767467
+        ],
+        "decode": [
+          1,
+          25365658
+        ],
+        "write_ply": [
+          1,
+          4106800
+        ],
+        "main": [
+          1,
+          74645802
+        ]
+      }
+    },
+    "runs": [
+      {
+        "RC68": {
+          "wall_ms": 1095.938409,
+          "cpu_ms": 1091.247,
+          "peak_rss_kib": 38320
+        },
+        "RC70": {
+          "wall_ms": 184.471949,
+          "cpu_ms": 181.29299999999998,
+          "peak_rss_kib": 39868
+        }
+      },
+      {
+        "RC70": {
+          "wall_ms": 352.257176,
+          "cpu_ms": 349.639,
+          "peak_rss_kib": 39868
+        },
+        "RC68": {
+          "wall_ms": 993.297282,
+          "cpu_ms": 988.1059999999999,
+          "peak_rss_kib": 38320
+        }
+      },
+      {
+        "RC68": {
+          "wall_ms": 972.042446,
+          "cpu_ms": 964.41,
+          "peak_rss_kib": 38184
+        },
+        "RC70": {
+          "wall_ms": 251.726735,
+          "cpu_ms": 248.378,
+          "peak_rss_kib": 39868
+        }
+      },
+      {
+        "RC70": {
+          "wall_ms": 275.055284,
+          "cpu_ms": 271.68899999999996,
+          "peak_rss_kib": 39864
+        },
+        "RC68": {
+          "wall_ms": 875.247964,
+          "cpu_ms": 866.535,
+          "peak_rss_kib": 38320
+        }
+      },
+      {
+        "RC68": {
+          "wall_ms": 757.56453,
+          "cpu_ms": 752.9979999999999,
+          "peak_rss_kib": 38096
+        },
+        "RC70": {
+          "wall_ms": 192.945868,
+          "cpu_ms": 190.282,
+          "peak_rss_kib": 39868
+        }
+      },
+      {
+        "RC70": {
+          "wall_ms": 175.859155,
+          "cpu_ms": 173.56599999999997,
+          "peak_rss_kib": 39864
+        },
+        "RC68": {
+          "wall_ms": 803.103123,
+          "cpu_ms": 765.197,
+          "peak_rss_kib": 38320
+        }
+      }
+    ],
+    "min_median_max": {
+      "RC68": {
+        "wall_ms": [
+          757.56453,
+          923.645205,
+          1095.938409
+        ],
+        "cpu_ms": [
+          752.9979999999999,
+          915.4725,
+          1091.247
+        ],
+        "peak_rss_kib": [
+          38096,
+          38320.0,
+          38320
+        ]
+      },
+      "RC70": {
+        "wall_ms": [
+          175.859155,
+          222.3363015,
+          352.257176
+        ],
+        "cpu_ms": [
+          173.56599999999997,
+          219.32999999999998,
+          349.639
+        ],
+        "peak_rss_kib": [
+          39864,
+          39868.0,
+          39868
+        ]
+      }
+    }
+  },
+  "2dgs": {
+    "vertices": 24576,
+    "input_bytes": 2458205,
+    "input_sha256": [
+      "5e33930e9a3038d0aa6e136099d84ad3e4f072ce0e89baaa6c33629fdc82bd12",
+      "a88e3f6432df52710e0440a21307f3841c3a2938085443cac1beef834acbfffa"
+    ],
+    "output_sha256": {
+      "metric.camera-scale.json": "aaa7ce954897a29e6b012b7f028ef7bfe4cca7adcba2e7e1cba072bf719c3406",
+      "metric.cameras.json": "e1a03ed95ce98b1613c0aa7483cf429b229cb428663d092ab58a09a7ee08c78f",
+      "metric.ply": "3a3057204ffc13f5b88297d0449e0bee4ccaf4ce59c9c3f925ac48401aebb8b1",
+      "stdout": "05b974d06e562d70dee5b969a5b756779687405926f7755e27c748024bd8b2c3"
+    },
+    "profile_calls_ns": {
+      "RC68": {
+        "hash": [
+          8,
+          9149985
+        ],
+        "decode": [
+          1,
+          641365848
+        ],
+        "write_ply": [
+          1,
+          3232415
+        ],
+        "main": [
+          1,
+          674284399
+        ]
+      },
+      "RC70": {
+        "hash": [
+          8,
+          8779768
+        ],
+        "decode": [
+          1,
+          22520067
+        ],
+        "write_ply": [
+          1,
+          3889618
+        ],
+        "main": [
+          1,
+          51410696
+        ]
+      }
+    },
+    "runs": [
+      {
+        "RC68": {
+          "wall_ms": 764.542822,
+          "cpu_ms": 759.892,
+          "peak_rss_kib": 38540
+        },
+        "RC70": {
+          "wall_ms": 165.512464,
+          "cpu_ms": 162.981,
+          "peak_rss_kib": 39736
+        }
+      },
+      {
+        "RC70": {
+          "wall_ms": 330.241817,
+          "cpu_ms": 314.93399999999997,
+          "peak_rss_kib": 39644
+        },
+        "RC68": {
+          "wall_ms": 743.700634,
+          "cpu_ms": 741.042,
+          "peak_rss_kib": 38416
+        }
+      },
+      {
+        "RC68": {
+          "wall_ms": 953.034597,
+          "cpu_ms": 948.829,
+          "peak_rss_kib": 38420
+        },
+        "RC70": {
+          "wall_ms": 302.068037,
+          "cpu_ms": 299.164,
+          "peak_rss_kib": 39736
+        }
+      },
+      {
+        "RC70": {
+          "wall_ms": 240.735448,
+          "cpu_ms": 235.89,
+          "peak_rss_kib": 39736
+        },
+        "RC68": {
+          "wall_ms": 1101.880171,
+          "cpu_ms": 1097.0800000000002,
+          "peak_rss_kib": 38544
+        }
+      },
+      {
+        "RC68": {
+          "wall_ms": 1011.990817,
+          "cpu_ms": 995.5649999999999,
+          "peak_rss_kib": 38540
+        },
+        "RC70": {
+          "wall_ms": 299.924702,
+          "cpu_ms": 292.405,
+          "peak_rss_kib": 39740
+        }
+      },
+      {
+        "RC70": {
+          "wall_ms": 221.710354,
+          "cpu_ms": 217.638,
+          "peak_rss_kib": 39732
+        },
+        "RC68": {
+          "wall_ms": 925.02357,
+          "cpu_ms": 919.7679999999999,
+          "peak_rss_kib": 38548
+        }
+      }
+    ],
+    "min_median_max": {
+      "RC68": {
+        "wall_ms": [
+          743.700634,
+          939.0290835,
+          1101.880171
+        ],
+        "cpu_ms": [
+          741.042,
+          934.2984999999999,
+          1097.0800000000002
+        ],
+        "peak_rss_kib": [
+          38416,
+          38540.0,
+          38548
+        ]
+      },
+      "RC70": {
+        "wall_ms": [
+          165.512464,
+          270.330075,
+          330.241817
+        ],
+        "cpu_ms": [
+          162.981,
+          264.1475,
+          314.93399999999997
+        ],
+        "peak_rss_kib": [
+          39644,
+          39736.0,
+          39740
+        ]
+      }
+    }
+  },
+  "3dgs": {
+    "vertices": 16384,
+    "input_bytes": 4064762,
+    "input_sha256": [
+      "274f4053c5416cedca817f447c9593724c62d44f86208df98f07260630af67a3",
+      "4cbe64fb88b83f25919f0e575e18ecc4b2a7a05b6dde538794cb9071a773748f"
+    ],
+    "output_sha256": {
+      "metric.camera-scale.json": "e49ad8131ed305c7c9f5f54c64eeeda3e656006c951bdac6a8f39a2da4476bf9",
+      "metric.cameras.json": "a5c39a5b9a773b7076f459f638a6983921eac9eb0df83b172bed4bb63a4a5bac",
+      "metric.ply": "49e42995512c7b6fdbfd5b87b9e7d60990c1adbed05cae9ae378891595d8455f",
+      "stdout": "2855cfbe4817eeaf4963bd54f922e4c5f2cba74d77e3f3c5a12065f8afce430a"
+    },
+    "profile_calls_ns": {
+      "RC68": {
+        "hash": [
+          8,
+          16597433
+        ],
+        "decode": [
+          1,
+          1129236972
+        ],
+        "write_ply": [
+          1,
+          9085120
+        ],
+        "main": [
+          1,
+          1192383687
+        ]
+      },
+      "RC70": {
+        "hash": [
+          8,
+          21173406
+        ],
+        "decode": [
+          1,
+          30846617
+        ],
+        "write_ply": [
+          1,
+          4263833
+        ],
+        "main": [
+          1,
+          82205020
+        ]
+      }
+    },
+    "runs": [
+      {
+        "RC68": {
+          "wall_ms": 1267.443323,
+          "cpu_ms": 1253.0520000000001,
+          "peak_rss_kib": 39924
+        },
+        "RC70": {
+          "wall_ms": 222.079598,
+          "cpu_ms": 217.547,
+          "peak_rss_kib": 41220
+        }
+      },
+      {
+        "RC70": {
+          "wall_ms": 263.969604,
+          "cpu_ms": 261.496,
+          "peak_rss_kib": 41220
+        },
+        "RC68": {
+          "wall_ms": 1249.321321,
+          "cpu_ms": 1230.07,
+          "peak_rss_kib": 39880
+        }
+      },
+      {
+        "RC68": {
+          "wall_ms": 1052.479442,
+          "cpu_ms": 1049.8719999999998,
+          "peak_rss_kib": 39932
+        },
+        "RC70": {
+          "wall_ms": 191.776748,
+          "cpu_ms": 188.42999999999998,
+          "peak_rss_kib": 41224
+        }
+      },
+      {
+        "RC70": {
+          "wall_ms": 185.294688,
+          "cpu_ms": 183.47599999999997,
+          "peak_rss_kib": 41220
+        },
+        "RC68": {
+          "wall_ms": 1200.57111,
+          "cpu_ms": 1184.15,
+          "peak_rss_kib": 39928
+        }
+      },
+      {
+        "RC68": {
+          "wall_ms": 1110.809356,
+          "cpu_ms": 1108.043,
+          "peak_rss_kib": 39928
+        },
+        "RC70": {
+          "wall_ms": 274.839205,
+          "cpu_ms": 256.92099999999994,
+          "peak_rss_kib": 41220
+        }
+      },
+      {
+        "RC70": {
+          "wall_ms": 174.742315,
+          "cpu_ms": 172.202,
+          "peak_rss_kib": 41224
+        },
+        "RC68": {
+          "wall_ms": 1051.132618,
+          "cpu_ms": 1048.061,
+          "peak_rss_kib": 39936
+        }
+      }
+    ],
+    "min_median_max": {
+      "RC68": {
+        "wall_ms": [
+          1051.132618,
+          1155.690233,
+          1267.443323
+        ],
+        "cpu_ms": [
+          1048.061,
+          1146.0965,
+          1253.0520000000001
+        ],
+        "peak_rss_kib": [
+          39880,
+          39928.0,
+          39936
+        ]
+      },
+      "RC70": {
+        "wall_ms": [
+          174.742315,
+          206.92817300000002,
+          274.839205
+        ],
+        "cpu_ms": [
+          172.202,
+          202.9885,
+          261.496
+        ],
+        "peak_rss_kib": [
+          41220,
+          41220.0,
+          41224
+        ]
+      }
+    }
+  }
+}

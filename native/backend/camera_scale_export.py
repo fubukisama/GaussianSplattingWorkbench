@@ -13,6 +13,7 @@ import sys
 import uuid
 
 import numpy as np
+import plyfile
 from plyfile import PlyData, PlyElement, PlyListProperty
 
 from native.backend import camera_dataset
@@ -969,6 +970,57 @@ def _check_crop_relations(ply):
                 _fail("camera_scale_export_unsupported_index_relation", element.name + "." + prop.name)
 
 
+def _packed_header_parser():
+    """Use the private header hook only for tested distributions and call shapes."""
+    parser = getattr(PlyData, "_parse_header", None)
+    if not callable(parser):
+        return None
+    try:
+        import inspect
+        from importlib import metadata
+        package = metadata.distribution("plyfile")
+        # A different copy of plyfile.py can precede the distribution on sys.path.
+        if (package.version not in ("0.8.1", "1.0.3") or
+                Path(str(package.locate_file("plyfile.py"))) != Path(plyfile.__file__)):
+            return None
+        params = tuple(inspect.signature(parser).parameters.values())
+    except (ImportError, AttributeError, OSError, TypeError, ValueError):
+        return None
+    if (len(params) != 1 or params[0].name != "stream" or
+            params[0].kind not in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)):
+        return None
+    return parser
+
+
+def _read_export_ply(source, cancelled):
+    """Read one packed binary vertex table into owned memory, without a live file mapping."""
+    # Both pinned readers decode each scalar separately when mmap is disabled.
+    # Keep its own header grammar, endian-aware dtype and element sanity checks.
+    parse_header = _packed_header_parser()
+    if parse_header is not None:
+        with source.open("rb") as stream:
+            ply = parse_header(stream)
+            if (isinstance(ply, PlyData) and not ply.text and len(ply.elements) == 1 and
+                    ply.elements[0].name == "vertex"):
+                vertex = ply.elements[0]
+                dtype = vertex.dtype(ply.byte_order)
+                # List properties have object dtype. Leave them, truncated
+                # payloads and trailing bytes to the original parser.
+                if (not dtype.hasobject and dtype.itemsize and vertex.count > 0 and
+                        os.fstat(stream.fileno()).st_size - stream.tell() == vertex.count * dtype.itemsize):
+                    data = np.empty(vertex.count, dtype=dtype)
+                    raw = memoryview(data.view(np.uint8))
+                    block_size = 4 * 1024 * 1024
+                    for offset in range(0, len(raw), block_size):
+                        _check_cancel(cancelled)
+                        block = raw[offset:offset + block_size]
+                        if stream.readinto(block) != len(block):
+                            _fail("camera_scale_export_source_changed")
+                    vertex.data = data
+                    return ply
+    return PlyData.read(source, mmap=False)
+
+
 def _export_recorded_ply(input_ply, output_ply, mode, sidecar, cancelled, deleted_indices,
                          progress, deleted_vertex_count, output_unit, representation, scene_transform):
     """Write a new typed PLY and traceable sidecar, retaining the input.
@@ -1009,7 +1061,11 @@ def _export_recorded_ply(input_ply, output_ply, mode, sidecar, cancelled, delete
         transform = dict(_compose(transform, edit), input_frame=current_frame, output_frame=frame, applied=True)
     s, rotation, translation = transform["s"], np.asarray(transform["R"]), np.asarray(transform["t"])
     rotated = not np.allclose(rotation, np.eye(3), rtol=0., atol=1e-12)
-    ply = PlyData.read(source, mmap=False)
+    try:
+        ply = _read_export_ply(source, cancelled)
+    except plyfile.PlyParseError as error:
+        # A data error must not trigger a different decoding attempt.
+        _fail("camera_scale_export_invalid_ply", str(error))
     source_assets = _texture_inputs(source, ply, contract)
     asset_directory = _asset_directory(output) if source_assets else None
     if asset_directory is not None and asset_directory.exists():

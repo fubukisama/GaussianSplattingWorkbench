@@ -115,6 +115,178 @@ CameraScaleRecoveryCapability cameraScaleRecoveryCapability(const QString &sourc
   return capability;
 }
 
+namespace {
+// Full Mip publication has two different inputs. quality_export.py binds the
+// original snapshot to the fused model. Only that fused model was converted
+// to metres. Never accept a receipt solely because its fused path exists.
+QString mipHash(const QByteArray &bytes) {
+  return QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex());
+}
+
+bool mipDigest(const QString &value, qsizetype digits = 64) {
+  return value.size() == digits && std::all_of(value.begin(), value.end(), [](QChar c) {
+    return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
+  });
+}
+
+// The producer binds both the complete f.npy file and its original value
+// bytes. Recognize only the NumPy v1 little-endian float32 column it writes.
+bool mipWidths(const QString &path, qint64 count, const QString &expected) {
+  QFile file(path);
+  if (!file.open(QIODevice::ReadOnly)) return false;
+  const auto prefix = file.read(10);
+  if (prefix.size() != 10 || !prefix.startsWith(QByteArray("\x93NUMPY\x01\x00", 8))) return false;
+  const auto size = qFromLittleEndian<quint16>(prefix.constData()+8);
+  if (size > 4096 || file.read(size).trimmed() !=
+      "{'descr': '<f4', 'fortran_order': False, 'shape': (" + QByteArray::number(count) + ", 1), }") return false;
+  const auto bytes = file.size()-file.pos();
+  QCryptographicHash hash(QCryptographicHash::Sha256);
+  return bytes % 4 == 0 && bytes / 4 == count && hash.addData(&file) &&
+      QString::fromLatin1(hash.result().toHex()) == expected;
+}
+
+bool verifiedMipDelivery(const QJsonObject &receipt, const QJsonObject &report,
+                         const CameraTrajectory &cameras, const auto &child, const auto &digest) {
+  const auto iteration = receipt.value("iteration").toInt(-1);
+  const auto count = report.value("vertex_count").toInteger(-1);
+  if (iteration <= 0 || count <= 0 || receipt.value("report") != report || receipt.value("reason") != "" ||
+      receipt.value("original_training_model_retained") != QJsonValue(true) ||
+      report.value("schema") != "gsw.coordinate_export/1" || report.value("export_version") != 2 ||
+      report.value("success") != QJsonValue(true) || report.value("gaussian_dimensions") != 3 ||
+      report.value("input_frame") != "training" || report.value("input_unit") != "training" ||
+      report.value("original_training_model_retained") != QJsonValue(true) ||
+      report.value("input_model_retained") != QJsonValue(true) || !cameras.matchesMetricDelivery(report)) return false;
+  const auto operations = report.value("export_operations").toArray();
+  if (operations.size() != 1) return false;
+  const auto operation = operations.first().toObject();
+  if (operation.value("operation") != "coordinate_export" || operation.contains("scene_transform") ||
+      operation.value("input_ply_sha256") != report.value("input_sha256") ||
+      operation.value("input_metadata_sha256") != report.value("input_metadata_sha256") ||
+      operation.value("input_frame") != "training" || operation.value("input_unit") != "training" ||
+      operation.value("coordinate_frame") != "canonical" || operation.value("coordinate_unit") != "m" ||
+      operation.value("retained_vertices") != count || operation.value("deleted_vertices") != 0 ||
+      operation.value("transform_applied") != QJsonValue(true)) return false;
+  const QString base = QStringLiteral("point_cloud/iteration_%1/").arg(iteration);
+  const QString delivery = QStringLiteral(".gsw-deliveries/i%1/model.metric-m").arg(iteration);
+  const auto fusedPath = receipt.value("fused_internal_model_relative_path").toString();
+  const QString folder = fusedPath.section('/', -2, -2);
+  if (receipt.value("internal_model_relative_path") != base+"point_cloud.ply" ||
+      !folder.startsWith("mip-") || !mipDigest(folder.mid(4), 20) ||
+      fusedPath != base+folder+"/model.ply" ||
+      receipt.value("model_relative_path") != delivery+".ply" ||
+      receipt.value("quality_sidecar_relative_path") != delivery+".quality.json" ||
+      receipt.value("sidecar_relative_path") != delivery+".camera-scale.json" ||
+      receipt.value("camera_relative_path") != delivery+".cameras.json" ||
+      report.value("camera_reference").toObject().value("path") != "model.metric-m.cameras.json") return false;
+
+  // Relative paths only, even if the original receipt also contains stale
+  // absolute spellings after a whole-directory move.
+  const QString bundle = base+folder+'/';
+  const auto bytes = [&child](const QString &name, qint64 limit = 1024*1024) {
+    QFile file(child(name));
+    if (file.fileName().isEmpty() || !QFileInfo(file).isFile() || !file.open(QIODevice::ReadOnly)) return QByteArray{};
+    const auto size = file.size();
+    if (size <= 0 || size > limit) return QByteArray{};
+    const auto data = file.read(size);
+    return data.size() == size && file.atEnd() ? data : QByteArray{};
+  };
+  const auto json = [&bytes](const QString &name) { return QJsonDocument::fromJson(bytes(name)).object(); };
+  const auto manifest = json(bundle+"bundle.json");
+  const auto binding = manifest.value("binding").toObject(), files = manifest.value("files").toObject();
+  const auto identity = mipHash(QJsonDocument(binding).toJson(QJsonDocument::Compact));
+  if (manifest.value("schema") != "gsw.quality_mip_bundle/1" || manifest.value("identity") != identity ||
+      folder != "mip-"+identity.left(20) || binding.size() != 5 || files.size() != 7) return false;
+  for (const auto *key : {"raw_source_sha256","filter_widths_values_sha256","plan_hash",
+                          "kernel_build_sha256","camera_contract_sha256"})
+    if (!mipDigest(binding.value(key).toString())) return false;
+  for (const auto *name : {"raw.ply","model.ply","raw.quality.json","model.quality.json",
+                           "raw.camera-scale.json","model.camera-scale.json","f.npy"})
+    if (!mipDigest(files.value(name).toString()) || !QFileInfo(child(bundle+name)).isFile()) return false;
+  const auto raw = files.value("raw.ply").toString(), fused = files.value("model.ply").toString();
+  const auto output = report.value("output_sha256").toString();
+  if (binding.value("raw_source_sha256") != raw || raw == fused || report.value("input_sha256") != fused ||
+      !mipDigest(output) || report.value("ply_sha256") != output ||
+      digest(child(bundle+"raw.ply")) != raw || digest(child(bundle+"f.npy")) != files.value("f.npy") ||
+      !mipWidths(child(bundle+"f.npy"), count, binding.value("filter_widths_values_sha256").toString())) return false;
+
+  // The producer serializes the camera base before adding the per-PLY hash.
+  // Preserve its original number spellings; Qt's JSON writer rounds 1.0 to 1.
+  auto contract = report.value("training_contract").toObject();
+  const auto modelCamera = bytes(bundle+"model.camera-scale.json", 64*1024*1024);
+  const auto rawCamera = bytes(bundle+"raw.camera-scale.json", 64*1024*1024);
+  const auto scale = contract.value("scale").toObject();
+  if (contract.value("backend") != "3dgs" || contract.value("ply_sha256") != fused ||
+      report.value("scale") != scale || report.value("transforms") != contract.value("transforms") ||
+      scale.value("canonical_unit") != "m" || scale.value("meters_per_unit").toDouble() <= 0 ||
+      scale.value("evidence").toArray().isEmpty() ||
+      !QStringList{"source_declared","constraint_derived","independently_checked"}.contains(scale.value("status").toString()) ||
+      report.value("scale_status") != scale.value("status") || report.value("scale_evidence") != scale.value("evidence") ||
+      report.value("input_metadata_sha256") != files.value("model.camera-scale.json") ||
+      mipHash(modelCamera) != files.value("model.camera-scale.json") ||
+      mipHash(rawCamera) != files.value("raw.camera-scale.json") ||
+      QJsonDocument::fromJson(modelCamera).object() != contract) return false;
+  contract.insert("ply_sha256", raw);
+  if (QJsonDocument::fromJson(rawCamera).object() != contract ||
+      QJsonDocument::fromJson(bytes(base+"point_cloud.camera-scale.json", 64*1024*1024)).object() != contract)
+    return false;
+  const QByteArray field = ",\"ply_sha256\":\"" + fused.toLatin1() + '"';
+  auto original = modelCamera;
+  if (original.count(field) != 1 || mipHash(original.replace(field, "")) != binding.value("camera_contract_sha256"))
+    return false;
+
+  // Check the raw entry and both archived quality records against the same
+  // plan, kernel, filter, widths, snapshot and fused content. Fix every path
+  // before the general PLY reader may follow a declared width reference.
+  const auto widths = files.value("f.npy");
+  QJsonObject filter{{"frame","training"},{"path","f.npy"},{"sha256",widths}};
+  QJsonObject quality{{"schema","gsw.quality_model/1"},{"filter","full_mip"},{"representation","fused"},
+      {"filter_3d_applied",true},{"filter_2d",QJsonObject{{"variance",.3},{"opacity_compensation",true}}},
+      {"plan_hash",binding.value("plan_hash")},{"kernel_build_sha256",binding.value("kernel_build_sha256")},
+      {"raw_source_sha256",raw},{"raw_source_file","raw.ply"},{"fused_file","model.ply"},
+      {"fused_sha256",fused},{"filter_widths",filter},{"quality_accepted",false}};
+  const auto fusedQuality = bytes(bundle+"model.quality.json"), rawQuality = bytes(bundle+"raw.quality.json");
+  if (mipHash(fusedQuality) != files.value("model.quality.json") ||
+      QJsonDocument::fromJson(fusedQuality).object() != quality ||
+      mipHash(rawQuality) != files.value("raw.quality.json")) return false;
+  auto entry = quality;
+  entry.insert("representation","raw");
+  entry.insert("filter_3d_applied",false);
+  if (QJsonDocument::fromJson(rawQuality).object() != entry) return false;
+  entry.insert("raw_source_file",folder+"/raw.ply");
+  entry.insert("fused_file",folder+"/model.ply");
+  filter.insert("path",folder+"/f.npy");
+  entry.insert("filter_widths",filter);
+  if (json(base+"point_cloud.quality.json") != entry) return false;
+
+  const auto cameraFile = QJsonDocument::fromJson(bytes(delivery+".cameras.json", 64*1024*1024)).object();
+  if (cameraFile.value("camera_count") != report.value("camera_count")) return false;
+  for (const auto &view : cameraFile.value("views").toArray()) {
+    if (view.toObject().value("projection_model") != "PINHOLE" ||
+        view.toObject().value("pixel_coordinates") != "pixel_border") return false;
+  }
+  const auto delivered = bytes(delivery+".quality.json");
+  const QJsonObject reference{{"schema","gsw.quality_model/1"},{"path","model.metric-m.quality.json"},
+                              {"sha256",mipHash(delivered)}};
+  if (report.value("quality_reference") != reference) return false;
+  quality.remove("filter_widths");
+  quality.insert("source_filter_widths_sha256",widths);
+  quality.insert("derived_from_fused_sha256",fused);
+  quality.insert("fused_sha256",output);
+  quality.insert("fused_file","model.metric-m.ply");
+  quality.insert("coordinate_provenance", QJsonObject{
+      {"schema","gsw.quality_coordinate_provenance/1"},{"source_model_sha256",fused},
+      {"source_quality_sha256",files.value("model.quality.json")},
+      {"input_metadata_sha256",report.value("input_metadata_sha256")},
+      {"coordinate_bundle_sha256",report.value("bundle_sha256")},
+      {"input_frame","training"},{"input_unit","training"},{"output_frame","canonical"},{"output_unit","m"},
+      {"applied_transform",report.value("applied_transform")},{"deleted_vertices",0},{"retained_vertices",count}});
+  return QJsonDocument::fromJson(delivered).object() == quality &&
+      PlyPointCloudLoader::matchesMipDelivery(child(base+"point_cloud.ply"), count, raw, true) &&
+      PlyPointCloudLoader::matchesMipDelivery(child(fusedPath), count, fused, false) &&
+      PlyPointCloudLoader::matchesMipDelivery(child(delivery+".ply"), count, output, false);
+}
+} // namespace
+
 QString verifiedTrainingDeliveryPath(const QString &outputDirectory, const int expectedIteration) {
   const QDir root(QFileInfo(outputDirectory).absoluteFilePath());
   QFile receipt(root.filePath(QStringLiteral("model-delivery.json")));
@@ -171,7 +343,18 @@ QString verifiedTrainingDeliveryPath(const QString &outputDirectory, const int e
   const QString internal=child(record.value(QStringLiteral("internal_model_relative_path")).toString(
       record.value(QStringLiteral("internal_model_path")).toString()));
   const QString inputHash=exported.value(QStringLiteral("input_sha256")).toString();
-  if(internal.isEmpty() || inputHash.size()!=64 || digest(internal)!=inputHash) return {};
+  if (internal.isEmpty() || inputHash.size() != 64) return {};
+  const auto hasQuality = [](const QString &path) {
+    const QFileInfo ply(path);
+    const QFileInfo side(ply.dir().filePath(ply.completeBaseName()+QStringLiteral(".quality.json")));
+    return side.exists() || side.isSymbolicLink();
+  };
+  if (record.contains("fused_internal_model_relative_path") || record.contains("fused_internal_model_path") ||
+      record.contains("quality_sidecar_relative_path") || record.contains("quality_sidecar_path") ||
+      exported.contains("quality_reference") || hasQuality(internal) || hasQuality(model)) {
+    if (child("model-delivery.json").isEmpty() || child(sidecar.fileName()).isEmpty() ||
+        !verifiedMipDelivery(record, exported, cameras, child, digest)) return {};
+  } else if (digest(internal) != inputHash) return {};
   const auto camera=exported.value(QStringLiteral("camera_reference")).toObject();
   const QString cameraName=camera.value(QStringLiteral("path")).toString();
   if(cameraName.isEmpty() || QFileInfo(cameraName).fileName()!=cameraName) return {};

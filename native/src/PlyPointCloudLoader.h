@@ -164,6 +164,10 @@ public:
   static constexpr qint64 DefaultMaximumResidentMeshBytes =
       std::numeric_limits<qint64>::max();
 
+  // Check the worker's exact Full Mip PLY layout without staging its points.
+  [[nodiscard]] static bool matchesMipDelivery(const QString &path, qint64 count,
+      const QString &expectedSha256, bool raw);
+
   [[nodiscard]] static PointCloudData load(
       const QString &filePath,
       qsizetype maximumPreviewPoints = DefaultMaximumPreviewPoints,

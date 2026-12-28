@@ -67,6 +67,8 @@ struct CameraTrajectoryGeometry final {
 class CameraTrajectory final {
 public:
   [[nodiscard]] static CameraTrajectory loadForScene(const QString &scenePath);
+  // Compare the bound camera file against an unedited training-to-metre export.
+  [[nodiscard]] bool matchesMetricDelivery(const QJsonObject &record) const;
   [[nodiscard]] static CameraTrajectory fromReconstructionReview(const QJsonObject &report);
 
   [[nodiscard]] const QList<CameraPose> &cameras() const;

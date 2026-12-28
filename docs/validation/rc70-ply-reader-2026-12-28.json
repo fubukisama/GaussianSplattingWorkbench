@@ -1,0 +1,238 @@
+{
+  "baseline": "c6726262a0bd3cfd7bf17c2a83af3de89221877d",
+  "baseline_argv": "native.backend.camera_scale_export",
+  "python": "3.12.16",
+  "numpy": "2.3.5",
+  "dependencies": {
+    "0.8.1": {
+      "wheel_sha256": "88d769c498d2e412eb0d068c5ac6f7883f6e4a0ab81e00a173cfa2dbf2f635a7",
+      "module_sha256": "e7d19cf0d91a41008e3d1050f8bf85e86df90012e92c9c37595dbe7bfc3e5113"
+    },
+    "1.0.3": {
+      "wheel_sha256": "66255dca882553f1fcd0c01fd8444bb4c6cf3965c7659106bf7c6c1ac6793a08",
+      "module_sha256": "e62226d143a19cddbacf8f75df275f0238edd4df2ff82a70f3a316bd7fd44d11"
+    }
+  },
+  "shared_successes": {
+    "little": {
+      "exit": 0,
+      "output": {
+        "metric.camera-scale.json": "33d7b402cf73089892c0b0560c155d1c05848a856f174b8bcd5c638ca5da92ea",
+        "metric.cameras.json": "b324a78f42e06cf2fb88b239a9e9457b18f2d09c849350f5ce2805515d4c3729",
+        "metric.ply": "22b98aea5ed57c2feb41b186e62ddb8dcf212de76e4f38672dbf18a9840f8a3e"
+      },
+      "stdout": "347eb20d969c0d1c0abef6be2346a9e14afd18d0d644ffe1d12476d6eeb9928e"
+    },
+    "big": {
+      "exit": 0,
+      "output": {
+        "metric.camera-scale.json": "cfb8948b703cd3e53eebc7a0e54764733cde5d474db7f925e65c1db87bc871d8",
+        "metric.cameras.json": "b324a78f42e06cf2fb88b239a9e9457b18f2d09c849350f5ce2805515d4c3729",
+        "metric.ply": "22b98aea5ed57c2feb41b186e62ddb8dcf212de76e4f38672dbf18a9840f8a3e"
+      },
+      "stdout": "78715a9c4e2b6c295200b50d868b4b1f38d0194591ab1439110113d58dc0f8ad"
+    },
+    "2dgs": {
+      "exit": 0,
+      "output": {
+        "metric.camera-scale.json": "98c9e1ef59754cd342f8be468d8cc50aa970b75b1347a952e5341ad7e6eb4c45",
+        "metric.cameras.json": "f561fa32cfb4d30ffe0e304e48448d412ad62205665babc0ae3881e9b6af6163",
+        "metric.ply": "42794ff2e5da0e13d4004c1e3b7998faeef84ae3b7d97ef1ed32c6ed46a7136f"
+      },
+      "stdout": "c852cf4cf9c85bd39f8ef46ea2dce20350ea461facb678a6760e5da30f2db7d4"
+    },
+    "3dgs": {
+      "exit": 0,
+      "output": {
+        "metric.camera-scale.json": "cfb15e8f178c0ad944c5f0e590929a16bfde2e83469d6c86a23e756425d407e9",
+        "metric.cameras.json": "0d7f8c4eb677fd72efec3436c1ffd5f6e6e18a4834748cb812a9099a6040b1b1",
+        "metric.ply": "8059eb5c7089b954ef2b01efd7f0aee4fbdf8046b7c020fe3edc7352eb008410"
+      },
+      "stdout": "2fdadc50724eb6a70c7746e85934bcf9ae166b8ef03ffbbbbb707e8b863d03ba"
+    },
+    "ascii": {
+      "exit": 0,
+      "output": {
+        "metric.camera-scale.json": "256017203498cb83f87104b4c18bee511c8fc07a192e123cdc43313667872ffb",
+        "metric.cameras.json": "b324a78f42e06cf2fb88b239a9e9457b18f2d09c849350f5ce2805515d4c3729",
+        "metric.ply": "22b98aea5ed57c2feb41b186e62ddb8dcf212de76e4f38672dbf18a9840f8a3e"
+      },
+      "stdout": "192555c13883ecf1532c4da794c6be663145ec7ea9e98927087606dbe1bb3b1c"
+    },
+    "lists": {
+      "exit": 0,
+      "output": {
+        "metric.camera-scale.json": "badf7fb38d9a1bc686a6b0872e35a3cecfb82aa5840724279a57076e4999bfc2",
+        "metric.cameras.json": "99815f12f06eb0d6fda5a37357b4693826a22671f18e9089dff30c23a4704271",
+        "metric.ply": "c479cef5aca0392a0e50f37e33ef0d544ce01542d2e85587a6c4807cf06b4fd4"
+      },
+      "stdout": "808c353181caa8e9afd1c2728842c0823553eb645ef0f510a8133bf98aff398d"
+    },
+    "mesh": {
+      "exit": 0,
+      "output": {
+        "metric.camera-scale.json": "cb0728c3b947e6bbf722b838eed272da9a439f9af07ea869366657e60dd004cf",
+        "metric.cameras.json": "98bf66f43f0895a8bd02c6cd661de901f07adcb9a2b4b5ae62a9a48ab45a314f",
+        "metric.ply": "f3ab59483e7c9a7db7a65f21bb0dad772d01d3f051c78aadc1b8d36409dca66d"
+      },
+      "stdout": "7ab5f103339543902dff6ae6c080c96e184b77a61468467ae150e9a7c25f166b"
+    }
+  },
+  "runs": [
+    {
+      "source": "RC69",
+      "plyfile": "0.8.1",
+      "matching_successes": 7,
+      "other_cases": {
+        "cancel": {
+          "code": "camera_scale_export_cancelled",
+          "exit": 3,
+          "kept": 0,
+          "traceback": false
+        },
+        "occupied": {
+          "code": "camera_scale_export_requires_new_output",
+          "exit": 2,
+          "kept": 1,
+          "traceback": false
+        },
+        "changed": {
+          "code": "camera_scale_export_model_hash_mismatch",
+          "exit": 2,
+          "kept": 0,
+          "traceback": false
+        },
+        "short": {
+          "code": null,
+          "exit": 1,
+          "kept": 0,
+          "traceback": true
+        }
+      }
+    },
+    {
+      "source": "RC69",
+      "plyfile": "1.0.3",
+      "matching_successes": 7,
+      "other_cases": {
+        "cancel": {
+          "code": "camera_scale_export_cancelled",
+          "exit": 3,
+          "kept": 0,
+          "traceback": false
+        },
+        "occupied": {
+          "code": "camera_scale_export_requires_new_output",
+          "exit": 2,
+          "kept": 1,
+          "traceback": false
+        },
+        "changed": {
+          "code": "camera_scale_export_model_hash_mismatch",
+          "exit": 2,
+          "kept": 0,
+          "traceback": false
+        },
+        "short": {
+          "code": null,
+          "exit": 1,
+          "kept": 0,
+          "traceback": true
+        }
+      }
+    },
+    {
+      "source": "RC70",
+      "plyfile": "0.8.1",
+      "matching_successes": 7,
+      "other_cases": {
+        "cancel": {
+          "code": "camera_scale_export_cancelled",
+          "exit": 3,
+          "kept": 0,
+          "traceback": false
+        },
+        "occupied": {
+          "code": "camera_scale_export_requires_new_output",
+          "exit": 2,
+          "kept": 1,
+          "traceback": false
+        },
+        "changed": {
+          "code": "camera_scale_export_model_hash_mismatch",
+          "exit": 2,
+          "kept": 0,
+          "traceback": false
+        },
+        "short": {
+          "code": "camera_scale_export_invalid_ply",
+          "exit": 2,
+          "kept": 0,
+          "traceback": false
+        }
+      }
+    },
+    {
+      "source": "RC70",
+      "plyfile": "1.0.3",
+      "matching_successes": 7,
+      "other_cases": {
+        "cancel": {
+          "code": "camera_scale_export_cancelled",
+          "exit": 3,
+          "kept": 0,
+          "traceback": false
+        },
+        "occupied": {
+          "code": "camera_scale_export_requires_new_output",
+          "exit": 2,
+          "kept": 1,
+          "traceback": false
+        },
+        "changed": {
+          "code": "camera_scale_export_model_hash_mismatch",
+          "exit": 2,
+          "kept": 0,
+          "traceback": false
+        },
+        "short": {
+          "code": "camera_scale_export_invalid_ply",
+          "exit": 2,
+          "kept": 0,
+          "traceback": false
+        }
+      }
+    },
+    {
+      "source": "RC70",
+      "plyfile": "1.0.3 source alone",
+      "matching_successes": 7,
+      "other_cases": {
+        "cancel": {
+          "code": "camera_scale_export_cancelled",
+          "exit": 3,
+          "kept": 0,
+          "traceback": false
+        },
+        "occupied": {
+          "code": "camera_scale_export_requires_new_output",
+          "exit": 2,
+          "kept": 1,
+          "traceback": false
+        },
+        "changed": {
+          "code": "camera_scale_export_model_hash_mismatch",
+          "exit": 2,
+          "kept": 0,
+          "traceback": false
+        },
+        "short": {
+          "code": "camera_scale_export_invalid_ply",
+          "exit": 2,
+          "kept": 0,
+          "traceback": false
+        }
+      }
+    }
+  ]
+}
