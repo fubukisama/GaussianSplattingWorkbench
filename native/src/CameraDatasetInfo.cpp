@@ -123,17 +123,34 @@ QString CameraDatasetInfo::summaryText(const QJsonObject &summary) {
         .arg(checkText, derivation.value(QStringLiteral("scope")).toString()));
     lines.append(QCoreApplication::translate("Workbench", "原始相机位姿、内参和数据划分保留；仅应用已记录的均匀相似变换，不重新求解相机。"));
   }
-  lines.append(QCoreApplication::translate("Workbench", "数据划分：训练 %1；验证 %2；测试 %3（测试图不参与训练或增密）。")
+  const auto testCount = count(summary, QStringLiteral("test"));
+  lines.append(QCoreApplication::translate("Workbench", "视图分组（训练 %1，验证 %2，测试 %3）。训练和增密只选用训练组的视图记录。")
       .arg(locale.toString(count(summary, QStringLiteral("train"))),
            locale.toString(count(summary, QStringLiteral("val"))),
-           locale.toString(count(summary, QStringLiteral("test")))));
+           locale.toString(testCount)));
   const auto sourceCounts = summary.value(QStringLiteral("sourceCounts")).toObject();
   if (!sourceCounts.isEmpty()) lines.append(QCoreApplication::translate("Workbench", "来源划分（仅作溯源）：训练 %1；验证 %2；测试 %3。")
       .arg(locale.toString(sourceCounts.value(QStringLiteral("train")).toInteger()),
            locale.toString(sourceCounts.value(QStringLiteral("val")).toInteger()),
            locale.toString(sourceCounts.value(QStringLiteral("test")).toInteger())));
-  if (count(summary, QStringLiteral("test")) == 0)
-    lines.append(QCoreApplication::translate("Workbench", "未提供测试集；不能显示独立测试指标。"));
+  if (testCount == 0)
+    lines.append(QCoreApplication::translate("Workbench", "当前分组中没有测试视图。"));
+  if (summary.value(QStringLiteral("posePolicy")).toString() == QStringLiteral("locked")) {
+    // This legacy flag describes file digests across all splits, including train vs validation.
+    const auto warnings = summary.value(QStringLiteral("warnings"));
+    if (warnings.toArray().contains(QStringLiteral("camera_cross_split_duplicate_content"))) {
+      lines.append(QCoreApplication::translate("Workbench", "记录显示，不同分组中有 SHA-256 相同的图像文件。请核对涉及的视图。"));
+    } else if (testCount > 0) {
+      const bool distinctFiles = !blocked(summary) && warnings.isArray() &&
+          summary.value(QStringLiteral("schema")).toString() == QStringLiteral("gsw.camera_dataset/1") &&
+          summary.value(QStringLiteral("independentTest")).toBool();
+      lines.append(distinctFiles
+          ? QCoreApplication::translate("Workbench", "记录显示，跨组未发现 SHA-256 相同的图像文件。")
+          : QCoreApplication::translate("Workbench", "现有记录无法确认图像文件摘要是否跨组重复。"));
+    }
+    if (testCount > 0)
+      lines.append(QCoreApplication::translate("Workbench", "文件不同也可能有相同的像素。尚未核实测试位姿是否独立求解、是否参与联合束调整，或测试视点与训练视点是否在空间上分离。"));
+  }
   const auto initialization = summary.value(QStringLiteral("initialization")).toObject();
   lines.append(QCoreApplication::translate("Workbench", "初始化：%1").arg(initializationName(initialization.value(QStringLiteral("kind")).toString())));
   const auto declaredNumber = [&locale, &initialization](const QString &key) {

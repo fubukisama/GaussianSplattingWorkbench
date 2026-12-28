@@ -19,6 +19,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-28
 
+- **[固定相机测试视图](docs/validation/rc103-test-split-evidence-2026-12-28.zh-CN.md)** 工程与训练摘要分别说明视图分组和跨组文件摘要检查。不同文件仍可能包含相同像素。测试位姿是否独立求解、视点是否分离仍待核实。沿用原报告和训练计划。
 - **[固定视图掩膜核对](docs/validation/rc97-masked-evidence-scoring-2026-12-28.zh-CN.md)** 可选只读命令固定 RC95 的整个验证组或测试组，显式列出至少两种方法的预测图，分别查看整图和掩膜指标，并保留缺测视图。训练独立性未核实，公平计分仍暂缓。原报告与训练默认行为不变。仅在 Linux CPU 上验证合成数据，未发布或安装。
 - **[外部 COLMAP 有效像素掩膜](docs/validation/rc95-camera-validity-mask-preflight-2026-12-28.zh-CN.md)** 新增可选只读命令，核对逐张照片、分组与 0/255 掩膜。请保留原件和首次回执，退出码 3 表示核对通过、训练和计分仍暂缓。原导入、批次及检查点不变。仅用 Linux CPU 合成资料验证，未安装或发布。
 - [RC92](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/42d2ec120196972f28d4f768fa3c261dab683ee6) · **[重建 PLY 分页缓存](docs/PLY_CACHE_REFRESH.md)** 独立点云被同大小、同修改时间的新版替换后，可用 `--rebuild-point-cache` 明确重读，提交前再次核对内容。普通打开仍使用原有快速检查。Windows 的缓存路径也按大小写区分，同一文件的别名可能各建索引。仅验 Linux CPU，Windows 与完整应用未验，未发布或安装。

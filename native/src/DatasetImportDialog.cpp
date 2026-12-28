@@ -704,7 +704,7 @@ void DatasetImportDialog::refreshSummary() {
     else if (adapter == QStringLiteral("metashape_xml_local"))
       mSummary->setText(QCoreApplication::translate("Workbench", "仅限 XML 2.0.0 和明确零畸变的针孔相机。请在 images/ 下按标签放置已去畸变的图像。应用一次块变换，未指定划分时全部用于训练，尺度未知。"));
     else
-      mSummary->setText(QCoreApplication::translate("Workbench", "将由共享相机适配器验证并托管图像、相机、划分和尺度记录；锁定模式不运行 COLMAP，测试图不会加入训练。"));
+      mSummary->setText(QCoreApplication::translate("Workbench", "共享相机适配器会验证并托管图像、相机、分组和尺度记录。锁定模式不运行 COLMAP。训练只选用训练组的视图记录，分组本身不能证明测试独立。"));
     mImportButton->setEnabled(!mCameraSource->text().trimmed().isEmpty() && !mSceneName->text().trimmed().isEmpty());
     return;
   }
