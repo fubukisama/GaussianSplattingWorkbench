@@ -162,6 +162,56 @@ class CameraScaleExportTests(unittest.TestCase):
         self.assertEqual(blocked["reason"], "camera_scale_export_unknown_metric_scale")
         self.assertFalse((self.root / "unknown-delivery").exists())
 
+    def test_metric_delivery_refuses_valid_but_edited_or_point_only_exports(self):
+        from native.worker.gsw_worker import publish_training_delivery
+
+        for backend in ("3dgs", "2dgs"):
+            _, base, contract = self.fixture(backend)
+            vertices = np.repeat(base, 2)
+            vertices["x"][1] = -3.
+            for variant in ("crop", "move", "point_cloud"):
+                with self.subTest(backend=backend, variant=variant):
+                    output = self.root.resolve() / backend / variant
+                    source = output / "point_cloud/iteration_64/point_cloud.ply"
+                    source.parent.mkdir(parents=True)
+                    PlyData([PlyElement.describe(vertices, "vertex")]).write(source)
+                    contract["ply_sha256"] = hashlib.sha256(source.read_bytes()).hexdigest()
+                    source.with_suffix(".camera-scale.json").write_text(json.dumps(contract), encoding="utf-8")
+                    folder = output / ".gsw-deliveries/i64"
+                    folder.mkdir(parents=True)
+                    target = folder / "point_cloud.metric-m.ply"
+                    edit = {"schema": "gsw.scene_transform/1", "frame": "training", "unit": "training",
+                            "transform": {"s": 1., "R": np.eye(3).tolist(), "t": [20., 0., 0.]}}
+                    camera_scale_export.export_recorded_ply(source, target, mode="metric",
+                        deleted_indices=[1] if variant == "crop" else None,
+                        scene_transform=edit if variant == "move" else None,
+                        representation="point_cloud" if variant == "point_cloud" else "gaussian")
+                    self.assertTrue(camera_scale_export.inspect_coordinate_metadata(target)["metric_available"])
+                    originals = {path: path.read_bytes() for path in output.rglob("*") if path.is_file()}
+                    refused = publish_training_delivery(output, 64)
+                    self.assertEqual(refused["training_status"], "done")
+                    self.assertEqual(refused["export_status"], "failed")
+                    self.assertEqual(refused["reason"], "camera_scale_export_existing_delivery_mismatch")
+                    self.assertFalse(refused["already_available"])
+                    self.assertEqual(refused["model_path"], str(source))
+                    self.assertEqual(json.loads((output / "model-delivery.json").read_bytes()), refused)
+                    for path, original in originals.items():
+                        self.assertEqual(path.read_bytes(), original)
+
+                    # Keep the manual bundle together, then retry in the free slot.
+                    saved = output / "manual"
+                    folder.rename(saved)
+                    result = publish_training_delivery(output, 64)
+                    self.assertEqual(result["export_status"], "ready")
+                    self.assertFalse(result["already_available"])
+                    data = PlyData.read(target, mmap=False)["vertex"].data
+                    np.testing.assert_allclose(data["x"], [.05, -.15], atol=1e-12)
+                    np.testing.assert_allclose(data["scale_0"], -2. + math.log(.05), atol=1e-6)
+                    self.assertTrue(publish_training_delivery(output, 64)["already_available"])
+                    for path, original in originals.items():
+                        current = saved / path.name if path.parent == folder else path
+                        self.assertEqual(current.read_bytes(), original)
+
     def test_bundle_publication_race_rolls_back_only_own_files(self):
         source, _, _ = self.fixture()
         destination = self.root / "race.ply"

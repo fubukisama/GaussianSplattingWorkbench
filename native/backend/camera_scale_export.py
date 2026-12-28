@@ -1353,9 +1353,15 @@ def deliver_training_result(input_ply, output_directory, sidecar=None, cancelled
                 (output, metadata, output.with_suffix(".cameras.json"), output.with_suffix(".quality.json"))):
             delivered_info = inspect_coordinate_metadata(output)
             report = _json_read(metadata)
+            # A manual crop, scene edit or XYZ-only export can have the same
+            # input hashes and metric frame. Only reuse an unedited GS export.
             if (report.get("input_sha256") != info["model_sha256"] or
                     report.get("input_metadata_sha256") != info["metadata_sha256"] or
-                    report.get("output_frame") != "canonical" or report.get("output_unit") != "m"):
+                    report.get("output_frame") != "canonical" or report.get("output_unit") != "m" or
+                    type(report.get("deleted_vertices")) is not int or report["deleted_vertices"] != 0 or
+                    "scene_transform" in report or
+                    (report.get("representation"), report.get("gaussian_dimensions")) not in
+                    (("2dgs_surfel_gaussian", 2), ("3dgs_gaussian", 3))):
                 _fail("camera_scale_export_existing_delivery_mismatch")
             if (("quality" in info) != ("quality" in delivered_info) or "quality" in info and
                     delivered_info["quality"].get("coordinate_provenance", {}).get("source_quality_sha256") != info["quality_sha256"]):
