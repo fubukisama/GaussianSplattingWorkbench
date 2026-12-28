@@ -19,6 +19,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-28
 
+- **[Windows 交接预检](docs/validation/rc108-windows-handoff-2026-12-28.zh-CN.md)** 可选只读命令逐台核对源码和依赖文件，缺证或本地有更改时暂停交接。不会启动构建、部署或训练。仅验证 Linux 合成仓库，未完成 Windows 实机验收、安装或发布。
 - **[小有效区逐指标诊断](docs/validation/rc100-masked-metric-availability-2026-12-28.zh-CN.md)** 可选只读命令可在小有效区计算 MSE 和 PSNR，没有完整 11×11 窗口时把 SSIM 标为未知。请分别查看计划数和共同可测数。原计划、报告及训练不变。仅验证 Linux CPU 合成数据，未发布或安装。
 - **[固定视图掩膜核对](docs/validation/rc97-masked-evidence-scoring-2026-12-28.zh-CN.md)** 可选只读命令固定 RC95 的整个验证组或测试组，显式列出至少两种方法的预测图，分别查看整图和掩膜指标，并保留缺测视图。训练独立性未核实，公平计分仍暂缓。原报告与训练默认行为不变。仅在 Linux CPU 上验证合成数据，未发布或安装。
 - **[外部 COLMAP 有效像素掩膜](docs/validation/rc95-camera-validity-mask-preflight-2026-12-28.zh-CN.md)** 新增可选只读命令，核对逐张照片、分组与 0/255 掩膜。请保留原件和首次回执，退出码 3 表示核对通过、训练和计分仍暂缓。原导入、批次及检查点不变。仅用 Linux CPU 合成资料验证，未安装或发布。
