@@ -286,6 +286,99 @@ class RecordedPlyExportTests(unittest.TestCase):
         self.assertEqual(caught.exception.code, "camera_scale_export_unsupported_index_relation")
         self.assertFalse(rejected.exists())
 
+    def test_uppercase_point_normals_follow_cli_rotation(self):
+        source, data, contract = self.point_fixture()
+        data.dtype.names = tuple(k.upper() if k in ("nx", "ny", "nz") else k for k in data.dtype.names)
+        PlyData([PlyElement.describe(data, "vertex")]).write(source)
+        contract["ply_sha256"] = self.hash(source)
+        source.with_suffix(".camera-scale.json").write_text(json.dumps(contract), encoding="utf-8")
+        output = self.root / "points.ply"
+        command = [sys.executable, "-B", "-m", "native.backend.camera_scale_export", "--input", str(source),
+                   "--output", str(output), "--coordinates", "metric", "--representation", "point_cloud"]
+        run = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", timeout=30)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        result = PlyData.read(output, mmap=False)["vertex"]
+        self.assertEqual(result.data.dtype.names, data.dtype.names)
+        np.testing.assert_array_equal(np.column_stack([result[k] for k in ("NX", "NY", "NZ")]),
+                                      np.tile([1., 0., 0.], (3, 1)))
+        np.testing.assert_array_equal(result["label"], data["label"])
+        self.assertEqual(contract["ply_sha256"], self.hash(source))
+
+    def test_preserve_keeps_unrotated_uppercase_integer_properties(self):
+        source, original, contract = self.point_fixture()
+        data = np.zeros(3, dtype=[(k, "f4") for k in "xyz"] + [(k, "i1") for k in ("NX", "NY", "NZ")])
+        for k in "xyz":
+            data[k] = original[k]
+        data["NY"] = 1
+        PlyData([PlyElement.describe(data, "vertex")]).write(source)
+        contract["ply_sha256"] = self.hash(source)
+        source.with_suffix(".camera-scale.json").write_text(json.dumps(contract), encoding="utf-8")
+        output = self.root / "copy.ply"
+        camera_scale_export.export_recorded_ply(source, output, mode="preserve", representation="point_cloud")
+        values = PlyData.read(output, mmap=False)["vertex"]
+        for k in ("NX", "NY", "NZ"):
+            self.assertEqual(values[k].dtype, data[k].dtype)
+            np.testing.assert_array_equal(values[k], data[k])
+
+    def test_rotated_crop_keeps_normal_spelling_and_face_alignment(self):
+        source, _, contract = self.point_fixture()
+        vertices = np.zeros(4, dtype=[(name, "f4") for name in ("x", "y", "z", "NZ", "NX", "NY")])
+        vertices["x"], vertices["y"], vertices["z"] = [6, 10, 10, 6], -4, [3, 3, 7, 7]
+        vertices["NY"] = 1.
+        faces = np.zeros(2, dtype=[("vertex_indices", "O"), ("nx", "f8"), ("NY", "f8"),
+                                  ("Nz", "f8"), ("material_index", "u2"), ("texcoord", "O")])
+        faces["vertex_indices"] = [np.array([0, 2, 1]), np.array([0, 3, 2])]
+        faces["NY"] = 1.
+        faces["material_index"] = [513, 514]
+        faces["texcoord"] = [np.array([0, 0, 1, 1, 1, 0]), np.array([0, 0, 0, 1, 1, 1])]
+        PlyData([PlyElement.describe(vertices, "vertex"), PlyElement.describe(faces, "face",
+            len_types={"vertex_indices": "u2"}, val_types={"vertex_indices": "u2", "texcoord": "f4"})],
+            text=True).write(source)
+        metadata = source.with_suffix(".camera-scale.json")
+        contract["ply_sha256"] = self.hash(source)
+        metadata.write_text(json.dumps(contract), encoding="utf-8")
+        before = self.hash(source), self.hash(metadata)
+        output, again = self.root / "crop.ply", self.root / "again.ply"
+        camera_scale_export.export_recorded_ply(source, output, mode="metric", representation="mesh",
+            deleted_indices=[1], deleted_vertex_count=4)
+        camera_scale_export.export_recorded_ply(output, again, mode="preserve", representation="auto")
+        for path in (output, again):
+            result = PlyData.read(path, mmap=False)
+            self.assertEqual(camera_scale_export.inspect_coordinate_metadata(path)["model_sha256"], self.hash(path))
+            face = result["face"]
+            self.assertEqual((face.properties[0].len_dtype, face.properties[0].val_dtype), ("u2", "u2"))
+            np.testing.assert_array_equal(face["vertex_indices"][0], [0, 2, 1])
+            np.testing.assert_array_equal(face["material_index"], [514])
+            np.testing.assert_array_equal(face["texcoord"][0], faces["texcoord"][1])
+            xyz = np.column_stack([result["vertex"][name] for name in "xyz"])
+            a, b, c = xyz[face["vertex_indices"][0]]
+            normal = np.cross(b - a, c - a)
+            np.testing.assert_array_equal(normal / np.linalg.norm(normal), [1, 0, 0])
+            for element, fields in ((result["vertex"], ("NX", "NY", "NZ")), (face, ("nx", "NY", "Nz"))):
+                np.testing.assert_array_equal(np.column_stack([element[n] for n in fields]),
+                                              np.tile([1, 0, 0], (element.count, 1)))
+        self.assertEqual((self.hash(source), self.hash(metadata)), before)
+
+    def test_ambiguous_vertex_normal_rotation_leaves_destination_free(self):
+        source, vertices, contract = self.point_fixture()
+        data = np.zeros(len(vertices), dtype=vertices.dtype.descr + [("NX", "f4")])
+        for name in vertices.dtype.names:
+            data[name] = vertices[name]
+        data["NX"] = .5
+        PlyData([PlyElement.describe(data, "vertex")]).write(source)
+        contract["ply_sha256"] = self.hash(source)
+        source.with_suffix(".camera-scale.json").write_text(json.dumps(contract), encoding="utf-8")
+        before = {p: self.hash(p) for p in self.root.iterdir()}
+        output = self.root / "retry.ply"
+        with self.assertRaises(camera_scale_export.CameraScaleExportError) as caught:
+            camera_scale_export.export_recorded_ply(source, output, mode="metric", representation="point_cloud")
+        self.assertEqual(caught.exception.code, "camera_scale_export_incomplete_direction_fields")
+        self.assertEqual({p: self.hash(p) for p in self.root.iterdir()}, before)
+        camera_scale_export.export_recorded_ply(source, output, mode="preserve", representation="point_cloud")
+        saved = PlyData.read(output, mmap=False)["vertex"]
+        for name in ("nx", "NX", "ny", "nz"):
+            np.testing.assert_array_equal(saved[name], data[name])
+
     def test_mesh_crop_with_no_surviving_polygon_leaves_the_target_available(self):
         source, _, _, _, _ = self.mesh_fixture()
         metadata = source.with_suffix(".camera-scale.json")

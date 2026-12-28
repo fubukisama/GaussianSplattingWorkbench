@@ -847,7 +847,44 @@ def _describe_like(data, element, comments=None):
         val_types={prop.name: prop.val_dtype for prop in lists}, comments=element.comments if comments is None else comments)
 
 
-def _mesh_faces(element, vertex_count, rotation, retained):
+def _normal_fields(element, rotated):
+    """Original axis names in XYZ order, () if absent, None if unsafe."""
+    axes = ("nx", "ny", "nz")
+    names = element.data.dtype.names
+    exact = tuple(axis for axis in axes if axis in names)
+    if not rotated and not exact:
+        # Copy legacy custom fields (including integral NX/NY/NZ) as before.
+        return ()
+    if element.name in ("vertex", "face"):
+        # Match the native PLY reader without renaming any stored field.
+        matches = [name for name in names if name.lower() in axes]
+        by_axis = {name.lower(): name for name in matches}
+        if len(by_axis) == 3:
+            if len(matches) == 3:
+                return tuple(by_axis[axis] for axis in axes)
+            if rotated:
+                return None  # e.g. both NX and nx, no unique vector to rotate
+    # Keep the exact-name rules for custom elements, incomplete layouts
+    # and copies of ambiguous fields that require no rotation.
+    return exact if len(exact) in (0, 3) else None
+
+
+def _recorded_directions(element, rotated):
+    normals = _normal_fields(element, rotated)
+    if normals is None:
+        _fail("camera_scale_export_incomplete_direction_fields")
+    dtype = element.data.dtype
+    groups = []
+    for fields in (normals, ("tangent_x", "tangent_y", "tangent_z"),
+                   ("bitangent_x", "bitangent_y", "bitangent_z")):
+        if any(name in dtype.names for name in fields):
+            if not all(name in dtype.names and dtype[name].kind == "f" for name in fields):
+                _fail("camera_scale_export_incomplete_direction_fields")
+            groups.append(fields)
+    return groups
+
+
+def _mesh_faces(element, vertex_count, rotation, retained, *, rotated):
     names = element.data.dtype.names
     indices = [name for name in ("vertex_indices", "vertex_index") if name in names]
     if len(indices) != 1:
@@ -870,17 +907,13 @@ def _mesh_faces(element, vertex_count, rotation, retained):
         remap[retained] = np.arange(int(retained.sum()))
         for row, polygon in enumerate(faces[indices[0]]):
             faces[indices[0]][row] = remap[polygon].astype(np.dtype(prop.val_dtype), copy=False)
-    for fields in (("nx", "ny", "nz"), ("tangent_x", "tangent_y", "tangent_z"),
-                   ("bitangent_x", "bitangent_y", "bitangent_z")):
-        if any(name in names for name in fields):
-            if not all(name in names and faces.dtype[name].kind == "f" for name in fields):
-                _fail("camera_scale_export_incomplete_direction_fields")
-            directions = np.column_stack([faces[name] for name in fields]).astype(np.float64)
-            if not np.isfinite(directions).all():
-                _fail("camera_scale_export_nonfinite_direction")
-            directions = directions @ rotation.T
-            for axis, name in enumerate(fields):
-                faces[name] = directions[:, axis]
+    for fields in _recorded_directions(element, rotated):
+        directions = np.column_stack([faces[name] for name in fields]).astype(np.float64)
+        if not np.isfinite(directions).all():
+            _fail("camera_scale_export_nonfinite_direction")
+        directions = directions @ rotation.T
+        for axis, name in enumerate(fields):
+            faces[name] = directions[:, axis]
     return _describe_like(faces, element)
 
 
@@ -1007,13 +1040,7 @@ def _export_recorded_ply(input_ply, output_ply, mode, sidecar, cancelled, delete
         _fail("camera_scale_export_missing_gaussian_rotation")
     if gaussian and not all(name in names and original.dtype.fields[name][0].kind == "f" for name in ("f_dc_0", "f_dc_1", "f_dc_2")):
         _fail("camera_scale_export_missing_gaussian_color")
-    direction_fields = []
-    for fields in (("nx", "ny", "nz"), ("tangent_x", "tangent_y", "tangent_z"),
-                   ("bitangent_x", "bitangent_y", "bitangent_z")):
-        if any(name in names for name in fields):
-            if not all(name in names and original.dtype.fields[name][0].kind == "f" for name in fields):
-                _fail("camera_scale_export_incomplete_direction_fields")
-            direction_fields.append(fields)
+    direction_fields = _recorded_directions(ply["vertex"], rotated)
     covariance = _covariance_fields(names)
     if covariance and any(original.dtype.fields[name][0].kind != "f" for name in covariance):
         _fail("camera_scale_export_requires_float_covariance")
@@ -1030,7 +1057,8 @@ def _export_recorded_ply(input_ply, output_ply, mode, sidecar, cancelled, delete
         _fail("camera_scale_export_empty_gaussian")
     if not retained.all():
         _check_crop_relations(ply)
-    mesh_element = _mesh_faces(ply["face"], len(original), rotation, retained) if representation == "mesh" else None
+    mesh_element = (_mesh_faces(ply["face"], len(original), rotation, retained, rotated=rotated)
+                    if representation == "mesh" else None)
     vertices = np.empty(int(retained.sum()), dtype=dtype)
     for name in names:
         vertices[name] = original[name][retained]

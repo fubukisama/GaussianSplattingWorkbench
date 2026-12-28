@@ -18,7 +18,7 @@ import stat
 import numpy as np
 from plyfile import PlyData, PlyElement
 
-from native.backend.camera_scale_export import _covariance_fields, _rotate_quaternions, _similarity
+from native.backend.camera_scale_export import _covariance_fields, _normal_fields, _rotate_quaternions, _similarity
 from native.backend.atomic_file import atomic_sibling_directory
 from native.backend.scale_constraints import solve_scale_constraints, validate_scale_solution
 
@@ -489,10 +489,10 @@ def _transformed_ply(source, destination, transform, envelope, texture_comments,
         data = element.data
         names = data.dtype.names
         is_vertex = element.name == "vertex"
-        normals = all(name in names for name in ("nx", "ny", "nz"))
-        if rotated and any(name in names for name in ("nx", "ny", "nz")) and not normals:
+        normals = _normal_fields(element, rotated) if rotated else ()
+        if normals is None or any(data.dtype[name].kind not in "fiu" for name in normals):
             _fail("model_scale_incomplete_normals", element.name)
-        directions = [("nx", "ny", "nz")] if rotated and normals else []
+        directions = [normals] if normals else []
         if rotated and element.name in ("vertex", "face"):
             # Match recorded PLY directions. Partial or non-floating custom
             # properties are not a supported tangent vector.
@@ -514,8 +514,7 @@ def _transformed_ply(source, destination, transform, envelope, texture_comments,
             # A valid integral identity quaternion needs fractional components
             # after rotation. Integer storage would truncate them to zero.
             promoted.update(name for name in rotations if data.dtype[name].kind in "iu")
-        if rotated and normals:
-            promoted.update(("nx", "ny", "nz"))
+        promoted.update(normals)
         if covariance:
             promoted.update(covariance)
         changed = np.empty(len(data), dtype=[(name, "f8" if name in promoted else data.dtype.fields[name][0]) for name in names])
@@ -553,7 +552,7 @@ def _transformed_ply(source, destination, transform, envelope, texture_comments,
             for fields in directions:
                 values = np.stack([block[name] for name in fields], axis=1) @ rotation.T
                 if not np.isfinite(values).all():
-                    _fail("model_scale_nonfinite_normals" if fields[0] == "nx" else "model_scale_nonfinite_geometry")
+                    _fail("model_scale_nonfinite_normals" if fields == normals else "model_scale_nonfinite_geometry")
                 for index, name in enumerate(fields):
                     if block.dtype[name].itemsize == 4 and np.any(np.abs(values[:, index]) > np.finfo(np.float32).max):
                         _fail("model_scale_nonfinite_geometry")

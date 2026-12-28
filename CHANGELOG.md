@@ -20,6 +20,10 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-28
+
+- **[Rotated PLY normals](docs/validation/rc63-ply-normal-rotation-2026-12-28.zh-CN.md)** Recorded-coordinate export and model alignment now rotate complete vertex and face normals with names such as `NX/NY/NZ` or `nx/NY/Nz`. They keep the original spelling and stop if the rotation would require guessing between duplicate axes. Re-export affected files from the retained originals. Synthetic Linux CPU checks only. No release or installation.
+
 ## 2026-12-27
 
 - **[Fixed-camera lens declarations](docs/validation/rc61-camera-lens-2026-12-27.zh-CN.md)** Metric camera JSON import stops when a view explicitly declares uncorrected distortion, nonzero coefficients or an unsupported projection. Use matching undistorted photos and pinhole calibration. Existing datasets are unchanged. Verified on Linux CPU only.

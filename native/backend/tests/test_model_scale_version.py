@@ -407,6 +407,53 @@ class ModelScaleVersionTests(unittest.TestCase):
         self.assertEqual((destination / "source/original.ply").read_bytes(), before)
         self.assertEqual(model.read_bytes(), before)
 
+    def test_model_alignment_rotates_mixed_case_vertex_and_face_normals(self):
+        vertices = np.zeros(3, dtype=[(k, "f4") for k in ("x", "y", "z", "nx", "Ny", "NZ")])
+        vertices["x"], vertices["y"], vertices["z"] = 1, [0, 1, 0], [0, 0, 1]
+        vertices["nx"] = 1.
+        faces = np.zeros(1, dtype=[("vertex_indices", "O"), ("NZ", "f4"), ("NY", "f4"), ("NX", "f4")])
+        faces["vertex_indices"][0] = np.array([0, 1, 2])
+        faces["NX"] = 1.
+        PlyData([PlyElement.describe(vertices, "vertex"), PlyElement.describe(faces, "face")]).write(self.model)
+        before = self.model.read_bytes()
+        code, inspected, log = self.cli("inspect")
+        self.assertEqual(code, 0, log)
+        identity = inspected["inputDataIdentity"]
+        destination = self.root / "aligned"
+        code, result, log = self.cli("create-version", identity=identity, destination=destination,
+                                     request=self.alignment_request(identity))
+        self.assertEqual(code, 0, log)
+        self.assertEqual(self.model.read_bytes(), before)
+        self.assertEqual((destination / "source/original.ply").read_bytes(), before)
+        output = PlyData.read(result["modelPath"], mmap=False)
+        for element, fields in ((output["vertex"], ("nx", "Ny", "NZ")), (output["face"], ("NX", "NY", "NZ"))):
+            values = np.column_stack([element[k] for k in fields])
+            self.assertEqual(values.dtype.itemsize, 8)
+            np.testing.assert_allclose(values, np.tile([0., 1., 0.], (element.count, 1)), rtol=0., atol=1.e-12)
+
+    def test_ambiguous_face_normal_stops_rotation_and_allows_scale_only_retry(self):
+        vertex = PlyData.read(self.model, mmap=False)["vertex"]
+        face = np.zeros(1, dtype=[("vertex_indices", "O"), ("nx", "f4"), ("ny", "f4"), ("nz", "f4"), ("NZ", "f4")])
+        face["vertex_indices"][0] = np.array([0, 1, 2])
+        face["nz"], face["NZ"] = 1., .25
+        PlyData([vertex, PlyElement.describe(face, "face")]).write(self.model)
+        before = self.model.read_bytes()
+        code, inspected, log = self.cli("inspect")
+        self.assertEqual(code, 0, log)
+        identity = inspected["inputDataIdentity"]
+        destination = self.root / "retry"
+        code, result, log = self.cli("create-version", identity=identity, destination=destination,
+                                     request=self.alignment_request(identity))
+        self.assertEqual(code, 2, log)
+        self.assertEqual(result["code"], "model_scale_incomplete_normals")
+        self.assertFalse(destination.exists())
+        code, result, log = self.cli("create-version", identity=identity, destination=destination)
+        self.assertEqual(code, 0, log)
+        saved = PlyData.read(result["modelPath"], mmap=False)["face"]
+        for name in ("nx", "ny", "nz", "NZ"):
+            np.testing.assert_array_equal(saved[name], face[name])
+        self.assertEqual(self.model.read_bytes(), before)
+
     def test_sloped_point_and_mesh_tangent_frames_rotate_with_the_geometry(self):
         # Along the triangle edges T=(1,0,0), B=(0,3,4)/5. The alignment
         # rotates +90 degrees about Z, doubles lengths and translates points.
