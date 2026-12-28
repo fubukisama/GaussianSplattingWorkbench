@@ -1,0 +1,85 @@
+{
+  "baseline": {
+    "commit": "539d239757ddff70edfac0067c9592ea7f695509",
+    "tree": "9fc2827d1f0121f66cf0d21cb958ef4e30cf93e9"
+  },
+  "scope": "Synthetic CPU inputs only. Plan and kernel identifiers are synthetic labels. No training, quality acceptance or physical measurement.",
+  "platform": {
+    "system": "Linux",
+    "gcc": "14.2.0",
+    "qt": "6.8.2",
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "plyfile": "1.0.3",
+    "pillow": "13.0.0"
+  },
+  "probe_sha256": "5a1ddb6817c2034f8252223e0fe03a7bcfca6757a4f77e5a5907d165050742d9",
+  "native_preflight": {
+    "eligible_complete_packages": 3,
+    "wrong_iteration_rejected": 1,
+    "missing_file_rejected": 4,
+    "mixed_package_rejected": 2,
+    "original_rechecked": true
+  },
+  "separate_legacy_probe": {
+    "iteration": 64,
+    "ready_without_manifest_rejected": 1,
+    "unchanged_files": 15
+  },
+  "fixture_receipt": {
+    "canonical_to_training": [
+      0.41256849850351734,
+      0.8251369970070347
+    ],
+    "dataset_versions_created": 1,
+    "incomplete_or_mismatched": 6,
+    "model_versions_created": 0,
+    "new_dataset_identity": "c8071003fa54ca3ff62750f6a60147b2641620f6888b69f5a230859a2ff01191",
+    "solution_sha256": "533b4f4950538dec3ac567e7ec0fdd99bc1fe5d535d7396c659348ccd440eee5",
+    "source": {
+      "delivery_sha256": "124b60c00cd6cc89bc7d9a704aba1b82961555db01f6b6d09dfca44dfd4a6215",
+      "fused_sha256": "538717e6c7c2cf409d2bc4dc4aa6f8853bf4e6dc090f40836d09b4aae3342997",
+      "input_data_identity": "945616ab78186ad20fe61d55166ce60ff820c37a190e2e56a150385342ae8bc6",
+      "iteration": 64,
+      "kernel_build_sha256": "3250e0f91e760f9800c92ace20ee4021d4d43721abe4c6c1ba7c74cb590504be",
+      "model_rescale_supported": false,
+      "plan_hash": "ee372c866db3ee621e0004b1dd6061f0d8f7cc395b2c61679e933db5efc13b34",
+      "quality_verified": false,
+      "raw_sha256": "5d1ca578e4dfb15f70d68ca0581b48d5a1a243f1cc2129630400f369f5c72d76",
+      "scale_status": "source_declared",
+      "schema": "gsw.full_mip_source_check/1",
+      "status": "selected_existing_delivery",
+      "widths_file_sha256": "da179301e9453ac0691d5946441c8f9f7ed1130ef32c890647f48a582f11983f"
+    },
+    "unchanged_fixture_files": 150,
+    "widths_training": [
+      0.05677115172147751,
+      0.06031934916973114
+    ]
+  },
+  "scale_cli": {
+    "invocations": 19,
+    "successes": 11,
+    "expected_rejections": {
+      "model_scale_unsupported_sidecar": 3,
+      "quality_mip_sidecar_required": 1,
+      "camera_data_identity_mismatch": 2,
+      "scale_constraints_solution_mismatch": 1,
+      "camera_scale_output_exists": 1
+    },
+    "model_and_dataset_factors": [
+      0.5,
+      0.5
+    ],
+    "new_dataset_status": "constraint_derived",
+    "independent_checks": "not_provided",
+    "model_geometry_accuracy": "not_measured",
+    "moved_dataset_replayed": true
+  },
+  "existing_tests_passed": [
+    "native.backend.tests.test_quality_mip_export.QualityMipExportTests.test_public_cli_publishes_a_reopenable_full_mip_bundle",
+    "native.backend.tests.test_quality_mip_export.QualityMipExportTests.test_fused_metric_crop_is_not_the_automatic_delivery",
+    "native.backend.tests.test_quality_mip_export.QualityMipExportTests.test_fused_metric_crop_rebinds_quality_without_reapplying_3d_filter",
+    "native.backend.tests.test_quality_mip_export.QualityMipExportTests.test_legacy_backends_do_not_gain_quality_metadata"
+  ]
+}
