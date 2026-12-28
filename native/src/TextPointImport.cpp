@@ -95,9 +95,19 @@ Parsed parse(const QStringList &v,const Mapping &m,qint64 line){
   for(int a=0;a<3;++a)if(!number(v[m.col[a]],p.xyz[a]))
     throw Failure{QCoreApplication::translate("Workbench","第 %1 行、第 %2 列不是有效的有限坐标。").arg(line).arg(m.col[a]+1)};
   if(m.col[Red]>=0){
+    const int flag=m.colorValidityColumn;
+    if(flag>=0){
+      if(v[flag]!=u"0"&&v[flag]!=u"1")
+        throw Failure{QCoreApplication::translate("Workbench","第 %1 行、第 %2 列的颜色标志必须是 1（有效）或 0（无效）。").arg(line).arg(flag+1)};
+      p.rgbValid=v[flag]==u"1";
+    }
     const double max=m.color==ColorScale::Byte?255.:m.color==ColorScale::Word?65535.:1.;
     for(int a=0;a<3;++a){int c=m.col[Red+a];const auto &s=v[c];double &d=p.rgb[a];
-      if(missing(s)){p.rgbValid=false;d=std::numeric_limits<double>::quiet_NaN();continue;}
+      if(missing(s)){
+        if(flag>=0&&p.rgbValid)
+          throw Failure{QCoreApplication::translate("Workbench","第 %1 行的颜色标志为 1，但第 %2 列的颜色分量缺测。").arg(line).arg(c+1)};
+        p.rgbValid=false;d=std::numeric_limits<double>::quiet_NaN();continue;
+      }
       if(!number(s,d)||d<0.||d>max||(m.color!=ColorScale::Unit&&d!=std::floor(d)))
         throw Failure{QCoreApplication::translate("Workbench","第 %1 行、第 %2 列的颜色不符合所选数值范围。").arg(line).arg(c+1)};
     }
@@ -176,11 +186,12 @@ QString mappingError(const Preview &p,const Mapping &m){
   if(!allAxes(m))return QCoreApplication::translate("Workbench","请分别为 X、Y、Z 选择一列。");
   const int rgb=int(m.col[Red]>=0)+int(m.col[Green]>=0)+int(m.col[Blue]>=0);
   if(rgb!=0&&rgb!=3)return QCoreApplication::translate("Workbench","请选齐 R、G、B 三列，或全部不导入。");
+  if(m.colorValidityColumn!=-1&&rgb!=3)
+    return QCoreApplication::translate("Workbench","请选择完整的 R、G、B 三列，或取消选择颜色标志列。");
   if(m.intensityValidityColumn!=-1&&m.col[Intensity]<0)
     return QCoreApplication::translate("Workbench","请选择原始强度列，或取消选择强度标志列。");
   std::array<bool,maxColumns> used{};
-  for(int k=0;k<=Roles;++k){
-    const int c=k==Roles?m.intensityValidityColumn:m.col[k];
+  for(int c:m.allColumns()){
     if(c==-1)continue;
     if(c<0||c>=p.width||c>=maxColumns||used[c])
       return QCoreApplication::translate("Workbench","同一列不能重复分配；请选择不同的有效列。");
@@ -243,6 +254,10 @@ Result convert(const Preview &p,const Mapping &m,const QString &root,const std::
     if(m.intensityValidityColumn>=0){
       meta.insert("intensityValidityColumnZeroBased",m.intensityValidityColumn);
       meta.insert("intensityValidValue",1);
+    }
+    if(m.colorValidityColumn>=0){
+      meta.insert("colorValidityColumnZeroBased",m.colorValidityColumn);
+      meta.insert("colorValidValue",1);
     }
     if(valid)meta.insert("intensityRange",QJsonArray{lo,hi});
     result.metadata=meta;result.path=path;result.stage=std::move(stage);

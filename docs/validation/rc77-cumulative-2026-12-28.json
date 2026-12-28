@@ -1,0 +1,532 @@
+{
+  "source_parents": [
+    "b1eed945d33bc2bab7ec0b7475f4de411605f197",
+    "26fb80b8a838f0d750eae0672dad1af99986adc2"
+  ],
+  "merge_base": "e653ce479772048efec2840bd8c0d10b9ce066db",
+  "staged_files_verified": 168,
+  "source_blobs": {
+    "native/src/TextPointImport.cpp": "9f8f5657d15ba89f6fbd5a488be10c6a0965c6b7",
+    "native/tests/TextPointImportTests.cpp": "608905c92f2b149a97f8f65c0b9ce18b3c73983b",
+    "native/src/PlyPointCloudLoader.cpp": "7c308a036ec40a3510b405d6f92450d380ef9c5f",
+    "native/src/ModelExport.cpp": "67bdfda7964a3c69a198ead962b5d3c84e5324ae",
+    "native/src/TextPointImport.h": "4c6c5de2eb74049c4553f12d494aa26327292522",
+    "native/src/TextPointRecord.h": "13aa5ab99619cf93ee6a189432723fe385ff4c44",
+    "native/src/WorkspaceDocument.cpp": "5ec95d1e9459b7b75d392b75ad928e9cb7497c89",
+    "native/src/SourceCropPly.cpp": "fbaad092a9c58263290882054bf1b8ed486d0e67",
+    "native/i18n/catalog.json": "f378bbbd3d314cd12d4d6278315fc6882084d647",
+    "native/src/TextPointWindow.cpp": "34b80fe1b8c0a54b367df5ca694e21fa8e9d8bf8",
+    "scripts/native_i18n.py": "f1b3787d4998d111b87d1fc5977767c084708a55",
+    "docs/validation/rc77-color-validity-2026-12-28.cpp": "55fb70de3c6b4f5861a0e2206e61aeae89d3c68c",
+    "docs/validation/rc77-color-validity-2026-12-28.json": "59b6ad26b335e6daa1ecb8de9b37e086480b2b6a",
+    "docs/validation/rc77-color-validity-2026-12-28.py": "9de764afc8fed0adca8a23bd6532b083d29544e3",
+    "docs/validation/rc77-color-validity-2026-12-28.zh-CN.md": "b79d3b3b4ef716e271bdda5bb115bef081474ec1"
+  },
+  "platform": "Linux x86-64 CPU, synthetic inputs, QCoreApplication, no windows",
+  "versions": {
+    "gcc": "14.2.0",
+    "qt": "6.8.2",
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "plyfile": "1.0.3",
+    "pillow": "13.0.0",
+    "scipy": "1.17.0"
+  },
+  "compile": [
+    "-std=c++20",
+    "-O2",
+    "-fPIC",
+    "-ffunction-sections",
+    "-fdata-sections"
+  ],
+  "rebuilt": [
+    "TextPointImport",
+    "TextPointImportTests",
+    "PtxImport",
+    "PtxImportTests",
+    "SourceCropPartition",
+    "SourceCropPly",
+    "ModelInteraction",
+    "project and export probes",
+    "four-mode synthetic mapping probe"
+  ],
+  "reused": "Unmodified workspace, package, PLY and delivery components of the headless native build",
+  "native": {
+    "text_test_exit": 0,
+    "ptx_test_exit": 0,
+    "flag_errors_or_invalid_readings_refused": 11,
+    "duplicate_or_invalid_flag_mapping_refused": 5,
+    "missing_intensity_column_refused": true,
+    "late_bad_flag_line": 25,
+    "cancel_before_commit": true,
+    "all_invalid_xyz_keeps_points": true,
+    "color_rejections": {
+      "bad_flag_or_channel": 13,
+      "duplicate_or_invalid_column_assignment": 7,
+      "partial_or_absent_rgb": 2,
+      "invalid_flag_after_preview_line": 25
+    },
+    "headerless_xyz_color_encodings": [
+      "8-bit",
+      "16-bit",
+      "normalized"
+    ]
+  },
+  "localization": {
+    "entries": 3108,
+    "selected_messages": 474,
+    "additions": 5,
+    "languages": [
+      "zh_CN",
+      "en_US",
+      "ja_JP"
+    ],
+    "column_dialog_syntax_only": true
+  },
+  "repeated_color_checks": {
+    "valid_rgb_counts": "full three points, then first two retained",
+    "cases": {
+      "rc76_rgb": [
+        3,
+        2
+      ],
+      "default_rgb": [
+        3,
+        2
+      ],
+      "rc76_intensity": [
+        3,
+        2
+      ],
+      "default_with_intensity": [
+        3,
+        2
+      ],
+      "explicit_color": [
+        2,
+        1
+      ],
+      "both": [
+        2,
+        1
+      ],
+      "older_reader": [
+        2,
+        1
+      ],
+      "no_valid_colors": [
+        0,
+        0
+      ],
+      "rc76_missing": [
+        2,
+        1
+      ],
+      "both_missing": [
+        2,
+        1
+      ]
+    },
+    "checked_sessions": 10,
+    "older_reader_reopened_both_flags": true,
+    "conflict_cancel_and_retry_per_session": true,
+    "metric_export_after_crop": {
+      "points": 2,
+      "other_fields_byte_equal": 10,
+      "source_archive_equal": true,
+      "input_unit": "mm",
+      "checked_output_unit": "m"
+    }
+  },
+  "repeated_intensity_checks": {
+    "unchanged_prior_cases": [
+      "raw_mask",
+      "manual",
+      "normal",
+      "rgb"
+    ],
+    "rc75_raw_only": {
+      "valid": 3,
+      "range": [
+        -9999,
+        42
+      ],
+      "crop_valid": 2
+    },
+    "rc76_disabled": {
+      "valid": 3,
+      "range": [
+        -9999,
+        42
+      ],
+      "crop_valid": 2
+    },
+    "rc76_enabled": {
+      "valid": 2,
+      "range": [
+        0,
+        42
+      ],
+      "crop_valid": 1
+    },
+    "missing_marker": {
+      "valid": 2,
+      "range": [
+        0,
+        42
+      ],
+      "crop_valid": 1
+    },
+    "all_invalid": {
+      "valid": 0,
+      "range": null,
+      "crop_valid": 0
+    },
+    "legacy_json_sessions": 14,
+    "older_reader_opened_masked": true,
+    "masked_crop_metric_export": {
+      "points": 2,
+      "other_fields_byte_equal": 10,
+      "source_archive_equal": true,
+      "input_unit": "mm",
+      "checked_output_unit": "m"
+    }
+  },
+  "shared_fixtures": "Repeated cases within and across the different drivers are not added as distinct test totals. The old probes for these two runs used the RC76 importer.",
+  "normal_text_and_ptx": {
+    "refused_first_rows_per_version": 5,
+    "versions": [
+      76,
+      77
+    ],
+    "points_each": 10,
+    "equal_working_ply_pairs": 4,
+    "moved_packages_read_in_rc77": 2
+  },
+  "compatibility": {
+    "moved_csv_and_full_mip_preserved_on_cancel": true,
+    "model_and_geometry_selected": [
+      "native.backend.tests.test_model_scale_version.ModelScaleVersionTests.test_model_output_cannot_claim_camera_path_needed_by_portable_projects",
+      "native.backend.tests.test_model_scale_version.ModelScaleVersionTests.test_bound_model_does_not_reserve_the_legacy_camera_fallback",
+      "native.backend.tests.test_model_scale_version.ModelScaleVersionTests.test_model_reports_and_version_cannot_claim_reserved_quality_path",
+      "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_binary_triangle_lists_keep_order_across_batches_and_reject_invalid_tail",
+      "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_cancel_staged_report_before_publication_and_retry",
+      "native.backend.tests.test_geometry_evaluation.MeshSearchTests.test_random_mesh_parity_with_odd_leaf_sizes_and_large_origin",
+      "native.backend.tests.test_geometry_evaluation.MeshSearchTests.test_search_budget_and_cancellation_stop_without_partial_distances"
+    ],
+    "tests_passed": 7,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "batch": {
+      "origins": [
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        70,
+        72,
+        73,
+        74,
+        75,
+        76
+      ],
+      "strict_original": 13,
+      "strict_moved": 13,
+      "source_fingerprints_each": 18,
+      "plan_sha256": "b477f6d302e1f556bd03fb2248a0c9c15fff9edd31923a153eca07999671143b",
+      "runs_each": 4,
+      "attempts": 0,
+      "rejections": [
+        "batch_source_fingerprint_changed",
+        "batch_dataset_invalid",
+        "batch_dataset_invalid"
+      ]
+    },
+    "ordinary_delivery": {
+      "unchanged_donor_files": 578,
+      "reused": 6,
+      "rejected_then_backed_up_and_retried": 8,
+      "fresh": 14,
+      "second_reuse": 14,
+      "moved_reexports": 2
+    },
+    "full_mip": {
+      "selected": 7,
+      "wrong_iteration_rejected": 7,
+      "missing_or_mismatched_rejected": 26,
+      "unchanged_files": 522,
+      "model_only_rebinding": "unsupported"
+    }
+  },
+  "not_verified": [
+    "full CMake/CTest",
+    "full GUI",
+    "complete crop CLI",
+    "full localization source scan",
+    "Windows",
+    "GPU",
+    "E57 import",
+    "real models or training",
+    "installation or release",
+    "ordinary XYZ/CSV exporter runtime (six-column format reviewed in source)"
+  ],
+  "sha256": {
+    "mapping": "f166ce76c7f66294bf5b0c0c6df0bd22eeb184748109a3f45c5483070ae6fc56",
+    "mixed-package": "3ed8dcffaeedb937cf379c317b28629ef0139a8eb93e70b2f6d55449ca99a9aa",
+    "portable-after": "feac739e56babaf11b9f380483912e48346a8e5e4a9abefa501b718be0f7b5a0",
+    "resave": "22a2ecfc8a874688ba40735dd1d3d3944129bde51ba069290d446a7c2b738640",
+    "scan-after": "7c69216ff4985ebd77c24b0621be11bf2993967e9c1912ea7a45202ace015cd7",
+    "test-new": "865fafda22f34261f92e76a03cfa6b116629123e74250ac3380448c47709f902",
+    "test-ptx": "66f4a1498ea4b48507f9cf17861375ca6211fbcc339c305de1feee4c6756b5a7",
+    "after.o": "5bbf7d793f343eaa9f01fdeed7b516f2ab2bdd575549c15a42f0d9bf3d3ac56d",
+    "ColumnDialog.cpp": "ab1d6a5b9be0013f78174cb821c0e7049c881b67755a35b379f256c42ec966dc",
+    "disabled.json": "a7593901e7f8bbb4b21e831edccd317d808e7e00f3d043dbc42421fae23ff7eb",
+    "round2.json": "37b06cc79e5ca93a7d6494354d3e57a2e6fc7e76f4004a450af2944ba9a4c0dc",
+    "explicit.json": "bdbd6b463d3f130f9e0ad375cf59786bd1625c552638719285cb0c23b40384ae",
+    "intensity.json": "3e6cdf0ed355349e753b727485547e8c18f88a1046c2cb0ca713febb0f92b9dc",
+    "portable77b.py": "d71152898e9e57f80b588e4935b279e40e9461c38992ff09972812e118981154",
+    "mapping77.cpp": "64e912a9766c7ac714da299fa187126995f906d685fbd7c20da43ea339bcb38b",
+    "rc76-scan": "46dd4095c26443bd2f8788101f715a5330a53ebbd33c0ad82e79df53c8cc219e",
+    "rc76-portable": "91d37e2b9cb60e68a50383335d331db9cde1e30a79c365d43eb98672f2292031"
+  },
+  "disabled_default_by_case": {
+    "key": [
+      "[full_valid_intensity,crop_valid_intensity]",
+      "working_ply_sha256_equal_to_rc76"
+    ],
+    "rc76_vs_rc77": {
+      "validity": [
+        [
+          0,
+          0
+        ],
+        "ec50c54dc889250911f4912097dedb00168f8bab30529438a637f625243a8c5d"
+      ],
+      "station_validity": [
+        [
+          0,
+          0
+        ],
+        "ec50c54dc889250911f4912097dedb00168f8bab30529438a637f625243a8c5d"
+      ],
+      "display": [
+        [
+          0,
+          0
+        ],
+        "ec50c54dc889250911f4912097dedb00168f8bab30529438a637f625243a8c5d"
+      ],
+      "station_display": [
+        [
+          0,
+          0
+        ],
+        "ec50c54dc889250911f4912097dedb00168f8bab30529438a637f625243a8c5d"
+      ],
+      "raw_display": [
+        [
+          2,
+          1
+        ],
+        "e1f7c76a949e3c2ce76045d3bfea1bc86a7c54840728eebfca638b74a149eddb"
+      ],
+      "display_raw": [
+        [
+          2,
+          1
+        ],
+        "e1f7c76a949e3c2ce76045d3bfea1bc86a7c54840728eebfca638b74a149eddb"
+      ],
+      "raw_mask": [
+        [
+          0,
+          0
+        ],
+        "ec50c54dc889250911f4912097dedb00168f8bab30529438a637f625243a8c5d"
+      ],
+      "manual": [
+        [
+          2,
+          1
+        ],
+        "e1f7c76a949e3c2ce76045d3bfea1bc86a7c54840728eebfca638b74a149eddb"
+      ],
+      "normal": [
+        [
+          2,
+          1
+        ],
+        "e1f7c76a949e3c2ce76045d3bfea1bc86a7c54840728eebfca638b74a149eddb"
+      ],
+      "rgb": [
+        [
+          0,
+          0
+        ],
+        "ec50c54dc889250911f4912097dedb00168f8bab30529438a637f625243a8c5d"
+      ]
+    }
+  },
+  "same_source_four_modes": {
+    "source_sha256": "3c57c40bfad6909f74cd60d66cf589b1990838abb43e2292c848bd604004723e",
+    "cases": [
+      {
+        "case": "rc76-off",
+        "rgb_valid": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "intensity_valid": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "intensity_range": [
+          -9999,
+          17
+        ],
+        "crop_color": 2,
+        "crop_intensity": 2,
+        "working_sha256": "f2aa78a3e8b7b98bd737b1d22b7fa34d8bf6387f91be6443688a940944d861c5",
+        "crop_sha256": "e33d678eb9243e21287d848e084f72a5062253f51de116b1146452927e8e09cb",
+        "crop_metric_sha256": "d67ca76c5cfadded96f3d99673b862b48971d313afd2a741358d0466391341a1"
+      },
+      {
+        "case": "rc76-intensity",
+        "rgb_valid": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "intensity_valid": [
+          1,
+          0,
+          0,
+          1
+        ],
+        "intensity_range": [
+          0,
+          17
+        ],
+        "crop_color": 2,
+        "crop_intensity": 1,
+        "working_sha256": "6ef9e2ee8c63ba4956cc47a07a5c50a49e83006b3a39751447a2f86ab439532e",
+        "crop_sha256": "5b7480577c7028c1a60c9405f67843dda11e125ea4804eecc6d957edc2a1eaff",
+        "crop_metric_sha256": "98d8ec1b2d5bd1790f1ef184470417647bcc75d41cf40fc05fd0c21f74141228"
+      },
+      {
+        "case": "off",
+        "rgb_valid": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "intensity_valid": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "intensity_range": [
+          -9999,
+          17
+        ],
+        "crop_color": 2,
+        "crop_intensity": 2,
+        "working_sha256": "f2aa78a3e8b7b98bd737b1d22b7fa34d8bf6387f91be6443688a940944d861c5",
+        "crop_sha256": "e33d678eb9243e21287d848e084f72a5062253f51de116b1146452927e8e09cb",
+        "crop_metric_sha256": "d67ca76c5cfadded96f3d99673b862b48971d313afd2a741358d0466391341a1"
+      },
+      {
+        "case": "color",
+        "rgb_valid": [
+          1,
+          0,
+          1,
+          0
+        ],
+        "intensity_valid": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "intensity_range": [
+          -9999,
+          17
+        ],
+        "crop_color": 1,
+        "crop_intensity": 2,
+        "working_sha256": "26528eff86b4653bbf85233bdbd6881afe3847b9c3ab94a76172caecceccf764",
+        "crop_sha256": "a5f7dd950f41ac33668052946a3fc1a3fb44e88b92899ba7eeaf99f3a563479b",
+        "crop_metric_sha256": "d500a071a2ef59a477d4eb86352e15f1386e53dec40faa159208cf8b5c9a1ea5"
+      },
+      {
+        "case": "intensity",
+        "rgb_valid": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "intensity_valid": [
+          1,
+          0,
+          0,
+          1
+        ],
+        "intensity_range": [
+          0,
+          17
+        ],
+        "crop_color": 2,
+        "crop_intensity": 1,
+        "working_sha256": "6ef9e2ee8c63ba4956cc47a07a5c50a49e83006b3a39751447a2f86ab439532e",
+        "crop_sha256": "5b7480577c7028c1a60c9405f67843dda11e125ea4804eecc6d957edc2a1eaff",
+        "crop_metric_sha256": "98d8ec1b2d5bd1790f1ef184470417647bcc75d41cf40fc05fd0c21f74141228"
+      },
+      {
+        "case": "both",
+        "rgb_valid": [
+          1,
+          0,
+          1,
+          0
+        ],
+        "intensity_valid": [
+          1,
+          0,
+          0,
+          1
+        ],
+        "intensity_range": [
+          0,
+          17
+        ],
+        "crop_color": 1,
+        "crop_intensity": 1,
+        "working_sha256": "f5376378f7b6bea62451ce0c1cff44212189a4d97207e7c2924254d646e8c13d",
+        "crop_sha256": "115cdd5878019d8cabfe29a6546eed846086e48f8eebd539013c4bd5aff6d7c6",
+        "crop_metric_sha256": "49b84c776a5fae3fc1c1f92b5ce416ebd72ac92ddcd16ba50ea614bfae1df782"
+      }
+    ]
+  },
+  "portable_counts": {
+    "legacy_to_package": 6,
+    "relocated_to_version": 6,
+    "package_reopen_and_source_coordinate_exports": 12,
+    "cropped_metric_ply_exports": 6,
+    "non_xyz_fields_compared": 10,
+    "full_dual_flag_metric_version_and_original_archive_equal": 1
+  },
+  "test_driver_note": "Initial run read a snapshot taken before crop creation and stopped with a KeyError. The recorded run captures the new file at creation and verifies its bytes after export. No product or expected values were changed in that correction."
+}

@@ -2,6 +2,7 @@
 #include "../third_party/cloudcompare-ascii/AsciiColumns.h"
 #include <QJsonObject>
 #include <QTemporaryDir>
+#include <algorithm>
 #include <array>
 #include <functional>
 #include <memory>
@@ -14,7 +15,16 @@ struct Options {Delimiter delimiter=Delimiter::Auto; Header header=Header::Auto;
 struct Mapping {
   std::array<int,cc_ascii::Roles> col{-1,-1,-1,-1,-1,-1,-1};
   ColorScale color=ColorScale::Byte;
-  int intensityValidityColumn=-1; // Explicit only, independent of the seven saved roles.
+  // Explicit only. Keep the legacy seven-column project mapping intact.
+  int intensityValidityColumn=-1;
+  int colorValidityColumn=-1;
+  std::array<int,cc_ascii::Roles+2> allColumns() const {
+    std::array<int,cc_ascii::Roles+2> indices{};
+    std::copy(col.begin(),col.end(),indices.begin());
+    indices[cc_ascii::Roles]=intensityValidityColumn;
+    indices[cc_ascii::Roles+1]=colorValidityColumn;
+    return indices;
+  }
 };
 struct Preview {
   QString source,error;Options options;Delimiter delimiter=Delimiter::Space;
