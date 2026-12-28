@@ -555,6 +555,7 @@ install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../docs/LAS_POINT_CLOUDS.md" DESTINAT
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../.github/workflows/native-las-points.yml" DESTINATION source/.github/workflows)
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../.github/qa/las-points/" DESTINATION source/.github/qa/las-points PATTERN "__pycache__" EXCLUDE)
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../docs/TEXT_POINT_IMPORT.md" DESTINATION source/docs)
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/export_text_point_attributes.py" DESTINATION source/scripts)
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../.github/workflows/native-text-points.yml" DESTINATION source/.github/workflows)
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../.github/qa/text-points/" DESTINATION source/.github/qa/text-points)
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../docs/PTX_SCANS.md" DESTINATION source/docs)

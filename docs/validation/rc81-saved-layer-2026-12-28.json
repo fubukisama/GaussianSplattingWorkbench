@@ -1,0 +1,18 @@
+{
+  "same_layer_and_listing": true,
+  "matched": [
+    {
+      "rows": 10,
+      "csv_sha256": "834046d0f7f81cb50716611feeb187d9a8a791b9dfd89c00ad2dd3ac60eb348e"
+    },
+    {
+      "rows": 8,
+      "csv_sha256": "d1466bd7128a2b07c7f55ebb0e706669aa23e351b3afa468c6e322d74285f4c1"
+    }
+  ],
+  "wrong_versions_refused": 2,
+  "snapshot_and_incomplete_key_refused": true,
+  "existing_targets_preserved": 2,
+  "cancelled_then_retried": true,
+  "inputs_unchanged": true
+}

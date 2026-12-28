@@ -1415,6 +1415,31 @@ QList<SceneObject> WorkspaceDocument::sceneObjects() const {
   return result;
 }
 
+QString WorkspaceDocument::savedTextLayerReference(const QString &viewId, const QString &source,
+                                                    const QBitArray &deleted) const {
+  if (!mPackageSession || isModified() || mProjectFilePath.isEmpty() ||
+      viewId != mActiveSceneId || source.isEmpty() || source != mScenePath) return {};
+  const auto canonical = [](const QString &s) {
+    const QUuid id(s);
+    return !id.isNull() && id.toString(QUuid::WithoutBraces) == s;
+  };
+  if (!canonical(viewId) || !canonical(mPackageRevision)) return {};
+  for (const auto &layer : mSceneObjects) {
+    if (layer.id != viewId) continue;
+    const auto &metadata = layer.textCloud;
+    if (source != layer.path || metadata.value("schema") != "gsw.text_points/1" ||
+        !metadata.value("columnsZeroBased").isArray() ||
+        !(metadata.value("hasRgb").toBool() || metadata.value("hasIntensity").toBool()) ||
+        metadata.value("pointCount").toInteger() != layer.vertexCount ||
+        layer.vertexCount <= 0 || layer.vertexCount != mSceneMetadata.vertexCount) return {};
+    // A separate model export can mark viewport edits exported without saving the project.
+    if (!deleted.isEmpty() && deleted.size() != layer.vertexCount) return {};
+    if (layer.savedDeletion.isEmpty() ? deleted.count(true) != 0 : deleted != layer.savedDeletion) return {};
+    return mPackageRevision + QLatin1Char('.') + viewId;
+  }
+  return {};
+}
+
 bool WorkspaceDocument::hasSavedPointEdits() const {
   return std::any_of(mSceneObjects.cbegin(), mSceneObjects.cend(),
                      [](const auto &object) { return !object.pointEditKey.isEmpty(); });
