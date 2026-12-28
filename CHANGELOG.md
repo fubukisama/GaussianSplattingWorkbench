@@ -22,6 +22,7 @@ separate claims.
 
 ## 2026-12-28
 
+- **[Isolated Python import check](docs/validation/rc112-isolated-python-preflight-2026-12-28.zh-CN.md)** Run this optional read-only tool with a trusted QA interpreter to check NumPy, Pillow and plyfile without the outer Python search path or user site. Additional QA packages are reported separately. Linux CPU checks only. No change to the desktop runtime, installation or release.
 - **[Windows handoff preflight](docs/validation/rc108-windows-handoff-2026-12-28.zh-CN.md)** Optional read-only source and file checks for each PC. Missing evidence and local changes put the handoff on hold. No build, deployment or training is started. Tested on synthetic Linux repositories only. No Windows acceptance, installation or release.
 - **[Fixed-camera test views](docs/validation/rc103-test-split-evidence-2026-12-28.zh-CN.md)** The project and training summaries now distinguish split membership from matching file hashes. Different files may contain the same pixels. Pose estimation and viewpoint separation remain unverified. Existing reports and training plans are unchanged.
 - **[Per-metric mask diagnostics](docs/validation/rc100-masked-metric-availability-2026-12-28.zh-CN.md)** The optional read-only command keeps pixel MSE and PSNR available on small valid regions and reports SSIM as unknown without a complete 11×11 window. Check the planned and common counts for each metric. Existing plans, reports and training are unchanged. Synthetic Linux CPU checks only. No release or installation.

@@ -1,0 +1,143 @@
+{
+  "base": "a6a75210f92b138842f68e52e3862947af82ed94",
+  "native_tree": "a9182867429d0c96402eb1be4a063a16bec19dd2",
+  "system": "Linux x86_64 / synthetic CPU only",
+  "source_blobs": {
+    "native/src/PythonProcessEnvironment.h": "a1a69b80e9fe1c12c166e6f5da7dcb62173df5d0",
+    "native/src/ImportEnvironmentProbe.cpp": "42be809be0c90aabdd90aff27f1611c8eacf3009",
+    "native/src/ModelExport.cpp": "67bdfda7964a3c69a198ead962b5d3c84e5324ae",
+    "native/src/MainWindow.cpp": "91f5886cf5fd5b7f9001adf5d445941928632e50",
+    "native/backend/compute.py": "87620c8cbe8baf42ccf6c5593556a7dc75762d01",
+    "native/worker/import_preflight.py": "bd470a3fe7645e46a0d9272fcf0b5156f0ecbe7f",
+    "native/worker/test_native_compute_package.py": "ab12a1afff2d5bf5a551d23d5e9d77a05269504c",
+    "scripts/check_windows_handoff.py": "48d26071c61cddd717370bbd828ab833408d579d",
+    "scripts/requirements-native-checks.txt": "5d3944160c9896927d38b264fac544b0f0ea5f03",
+    "native/CMakeLists.txt": "115a5800d01ed7b85fc8c0fa9cdf8087d16bee54"
+  },
+  "same_python_executable_sha256": "ffa91f4fb142089dcfe1b2b874ce8641ef1a6f55c2505b8a81ca687ed7b8e796",
+  "controlled_outer_plyfile_py_sha256": "e62226d143a19cddbacf8f75df275f0238edd4df2ff82a70f3a316bd7fd44d11",
+  "observations": [
+    "Base Python can find the trusted plyfile from a controlled laboratory PYTHONPATH. Child processes in the original import test clear it. Both launcher trials started with the same controlled path. Neither child probe uses it.",
+    "Both installations use the same Python binary. Only the existing venv exposes the recorded plyfile installation under -I. Test working directories and HOME were isolated. No installation or change to the existing environments.",
+    "Direct test invocations of the registered unittest module. First failure preserved. Source root prefix omitted in the log. No desktop or CTest run, training, rendering, installer, GPU, external solver or video probes.",
+    "No version compatibility verdict. Package metadata versions with non-numeric suffixes are withheld. Additional QA imports are reported separately from the core three."
+  ],
+  "existing_photo_preflight": {
+    "base_controlled_path": {
+      "exit": 0,
+      "ready": true,
+      "videoRequired": false,
+      "missing": null
+    },
+    "base_isolated": {
+      "exit": 1,
+      "ready": false,
+      "videoRequired": false,
+      "missing": "plyfile"
+    },
+    "venv_isolated": {
+      "exit": 0,
+      "ready": true,
+      "videoRequired": false,
+      "missing": null
+    }
+  },
+  "labs": {
+    "base": {
+      "report": {
+        "additional_qa": {
+          "glcontext": {
+            "module": "glcontext",
+            "status": "missing",
+            "version": null
+          },
+          "moderngl": {
+            "module": "moderngl",
+            "status": "missing",
+            "version": null
+          },
+          "trimesh": {
+            "module": "trimesh",
+            "status": "missing",
+            "version": null
+          }
+        },
+        "core": {
+          "Pillow": {
+            "module": "PIL.Image",
+            "status": "imported",
+            "version": "13.0.0"
+          },
+          "numpy": {
+            "module": "numpy",
+            "status": "imported",
+            "version": "2.3.5"
+          },
+          "plyfile": {
+            "module": "plyfile",
+            "status": "missing",
+            "version": null
+          }
+        },
+        "core_imports_ok": false,
+        "python": "3.12.16",
+        "schema": "gsw.isolated_python_imports/1"
+      },
+      "probe_exit": 1,
+      "tool_unittest_pass": 5,
+      "tool_unittest_exit": 0,
+      "import_module_exit": 1,
+      "original_module_log": "F.\n======================================================================\nFAIL: test_import_command_publishes_photos_and_preserves_existing_dataset (native.worker.test_native_compute_package.NativeComputePackageTests.test_import_command_publishes_photos_and_preserves_existing_dataset)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"native/worker/test_native_compute_package.py\", line 116, in test_import_command_publishes_photos_and_preserves_existing_dataset\n    self.assertEqual(first.returncode, 0, first.stdout)\nAssertionError: 1 != 0 : [worker] Fatal error: No module named 'plyfile'\n\n\n----------------------------------------------------------------------\nRan 2 tests in 0.594s\n\nFAILED (failures=1)\n"
+    },
+    "venv": {
+      "report": {
+        "additional_qa": {
+          "glcontext": {
+            "module": "glcontext",
+            "status": "missing",
+            "version": null
+          },
+          "moderngl": {
+            "module": "moderngl",
+            "status": "missing",
+            "version": null
+          },
+          "trimesh": {
+            "module": "trimesh",
+            "status": "missing",
+            "version": null
+          }
+        },
+        "core": {
+          "Pillow": {
+            "module": "PIL.Image",
+            "status": "imported",
+            "version": "13.0.0"
+          },
+          "numpy": {
+            "module": "numpy",
+            "status": "imported",
+            "version": "2.3.5"
+          },
+          "plyfile": {
+            "module": "plyfile",
+            "status": "imported",
+            "version": "1.0.3"
+          }
+        },
+        "core_imports_ok": true,
+        "python": "3.12.16",
+        "schema": "gsw.isolated_python_imports/1"
+      },
+      "probe_exit": 0,
+      "tool_unittest_pass": 5,
+      "tool_unittest_exit": 0,
+      "import_module_exit": 0,
+      "original_module_log": "..\n----------------------------------------------------------------------\nRan 2 tests in 1.221s\n\nOK\n"
+    }
+  },
+  "sha256": {
+    "scripts/check_isolated_python.py": "a1c1a44b34c67878ba92e0cb64b81285e5a6f029e5ef2e944a509639e0c25a26",
+    "scripts/test_check_isolated_python.py": "05649234d454060cb14af66efd8a1bf655379a278e4fa4a2fca8c78f0c1c7ff5"
+  }
+}

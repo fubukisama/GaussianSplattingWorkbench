@@ -1,0 +1,242 @@
+{
+  "scope": "RC113, Linux synthetic CPU checks. RC109 plus unchanged RC110, RC111 and RC112 contents and this validation note. The immutable handoff on the progress branch supplies the final source ID and tree.",
+  "parents": [
+    "a6a75210f92b138842f68e52e3862947af82ed94",
+    "a3901d7079a1a83a1dc58af6814d89575438fbfc",
+    "e216f01161d73b903e34f35b997890e537fc1d92",
+    "9561afb2b0a2c9abeeb61e8f16a407bddc9744ef"
+  ],
+  "native_tree": "a9182867429d0c96402eb1be4a063a16bec19dd2",
+  "source_blobs": {
+    "docs/validation/rc110-expanded-cpu-regression-2026-12-28.zh-CN.md": "b1fc96bd190d5cdae92bd2f67a7175d09600757c",
+    "docs/validation/rc110-expanded-cpu-regression-2026-12-28-selection.json": "d9f4cdd8fb4935788488f33ddba7c7370fa8d535",
+    "docs/validation/rc110-expanded-cpu-regression-2026-12-28.json": "a7df701e48b5823fdca896358f8262d1870ed3ba",
+    "docs/validation/rc111-pure-cpu-regression-2026-12-28-selection.json": "5494b8744cb43dcf000a707a9bdf4fb7ac139109",
+    "docs/validation/rc111-pure-cpu-regression-2026-12-28.json": "520cbf33d7a681aa0eb642d5dd9503104f06f691",
+    "docs/validation/rc111-pure-cpu-regression-2026-12-28.zh-CN.md": "d314df5a07b5122911c37274ad182d482eabea96",
+    "docs/validation/rc112-isolated-python-preflight-2026-12-28.json": "63274777f207cdfd503d4cf25bc2777e53c2c39f",
+    "CHANGELOG.ja.md": "6ff057a9e61fba74d64bf22a1b8aee13665da45d",
+    "docs/validation/rc112-isolated-python-preflight-2026-12-28.zh-CN.md": "de616c3f0871119d4cff4844ddc17860d98c705f",
+    "CHANGELOG.zh-CN.md": "e12afc8d6e3dc122609e096dd35737ab8ce200e4",
+    "scripts/test_check_isolated_python.py": "485f8a99c4a574444c61cff1af442804cbaeadf3",
+    "scripts/check_isolated_python.py": "3fde9e20502e9bc738005fc2c984a6b844171a93",
+    "CHANGELOG.md": "a65ba2e4f813cb3bbabc882583d49c3d781cb860"
+  },
+  "previous_evidence": {
+    "rc107": {
+      "source": "a9ab2d8bf7726872ce9366b58a961103914b5fcb",
+      "linux_elf_sha256": "ce6cfc56c5837018e53050c4f9841b836c800544c028cc3de9ecd5184a6d45c7",
+      "linked_at_rc107": true,
+      "rc113_sha256_rechecked": true,
+      "rc113_rebuilt_or_started": false
+    },
+    "rc110": {
+      "source": "a6a75210f92b138842f68e52e3862947af82ed94",
+      "ctest_exit": 0,
+      "ctest_selected": 25,
+      "ctest_passed": 25,
+      "qt_rows": {
+        "passed": 417,
+        "failed": 0,
+        "skipped": 7,
+        "blacklisted": 0
+      },
+      "python": {
+        "native.backend.tests.test_training_batch_plan": {
+          "exit": 0,
+          "passed": 13
+        },
+        "native.backend.tests.test_geometry_evaluation": {
+          "exit": 0,
+          "passed": 39
+        }
+      }
+    },
+    "rc111": {
+      "source": "a6a75210f92b138842f68e52e3862947af82ed94",
+      "ctest_exit": 8,
+      "ctest_selected": 5,
+      "ctest_passed": 4,
+      "failed_ctest": "native_compute_import",
+      "unittest_first": {
+        "ran": 251,
+        "passed": 245,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 5
+      },
+      "direct_import_retry": {
+        "exit": 0,
+        "ran": 2,
+        "passed": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "unittest_seconds": 1.258
+      }
+    },
+    "distinct_registered_names": 190,
+    "rc110_and_rc111_unselected": 160,
+    "prior_test_suites_repeated": false
+  },
+  "new_checks": {
+    "slots": {
+      "A": {
+        "case": "base",
+        "source": "clean synthetic checkout",
+        "only_python_markers_supplied": true,
+        "file_only_count": 7,
+        "other_groups_missing": [
+          "cmake",
+          "qt",
+          "codec",
+          "msvc",
+          "vs_tools"
+        ],
+        "handoff_exit": 3,
+        "fresh_import_exit": 1,
+        "report_matches_prior": true,
+        "files_and_mtimes_unchanged": true
+      },
+      "B": {
+        "case": "venv",
+        "source": "clean synthetic checkout",
+        "only_python_markers_supplied": true,
+        "file_only_count": 7,
+        "other_groups_missing": [
+          "cmake",
+          "qt",
+          "codec",
+          "msvc",
+          "vs_tools"
+        ],
+        "handoff_exit": 3,
+        "fresh_import_exit": 0,
+        "report_matches_prior": true,
+        "files_and_mtimes_unchanged": true
+      }
+    },
+    "runs": {
+      "base": {
+        "probe": {
+          "additional_qa": {
+            "glcontext": {
+              "module": "glcontext",
+              "status": "missing",
+              "version": null
+            },
+            "moderngl": {
+              "module": "moderngl",
+              "status": "missing",
+              "version": null
+            },
+            "trimesh": {
+              "module": "trimesh",
+              "status": "missing",
+              "version": null
+            }
+          },
+          "core": {
+            "Pillow": {
+              "module": "PIL.Image",
+              "status": "imported",
+              "version": "13.0.0"
+            },
+            "numpy": {
+              "module": "numpy",
+              "status": "imported",
+              "version": "2.3.5"
+            },
+            "plyfile": {
+              "module": "plyfile",
+              "status": "missing",
+              "version": null
+            }
+          },
+          "core_imports_ok": false,
+          "python": "3.12.16",
+          "schema": "gsw.isolated_python_imports/1"
+        },
+        "exit": 1,
+        "tool_tests_passed": 5,
+        "tests_exit": 0,
+        "native_compute_import_exit": 1,
+        "native_compute_import_passed": 1,
+        "native_compute_import_total": 2
+      },
+      "venv": {
+        "probe": {
+          "additional_qa": {
+            "glcontext": {
+              "module": "glcontext",
+              "status": "missing",
+              "version": null
+            },
+            "moderngl": {
+              "module": "moderngl",
+              "status": "missing",
+              "version": null
+            },
+            "trimesh": {
+              "module": "trimesh",
+              "status": "missing",
+              "version": null
+            }
+          },
+          "core": {
+            "Pillow": {
+              "module": "PIL.Image",
+              "status": "imported",
+              "version": "13.0.0"
+            },
+            "numpy": {
+              "module": "numpy",
+              "status": "imported",
+              "version": "2.3.5"
+            },
+            "plyfile": {
+              "module": "plyfile",
+              "status": "imported",
+              "version": "1.0.3"
+            }
+          },
+          "core_imports_ok": true,
+          "python": "3.12.16",
+          "schema": "gsw.isolated_python_imports/1"
+        },
+        "exit": 0,
+        "tool_tests_passed": 5,
+        "tests_exit": 0,
+        "native_compute_import_exit": 0,
+        "native_compute_import_passed": 2,
+        "native_compute_import_total": 2
+      }
+    },
+    "scripts": {
+      "check_isolated_python.py": "a1c1a44b34c67878ba92e0cb64b81285e5a6f029e5ef2e944a509639e0c25a26",
+      "check_windows_handoff.py": "fb1239e1d64739bab61550c9ce2e18e6c6867f31d2261c1a55eb81b8a7586d5c",
+      "test_check_isolated_python.py": "05649234d454060cb14af66efd8a1bf655379a278e4fa4a2fca8c78f0c1c7ff5",
+      "test_check_windows_handoff.py": "f93f1a6d757086364596d8a9c4e941c8b1f69f07ffbf41fa1549e52cecd994db"
+    },
+    "rc108_tests": [
+      "test_all_markers_are_only_files",
+      "test_clean_missing_dependencies",
+      "test_detached_exact_and_ahead",
+      "test_dirty_states",
+      "test_diverged_and_tracking",
+      "test_hidden_index_status",
+      "test_identity_requires_both_ids",
+      "test_untracked",
+      "test_wrong_root_and_unreadable_source_state"
+    ],
+    "platform": "Linux x86_64, Git 2.56.1, Python 3.12.16. Offline fixtures, no physical PCs.",
+    "python_executable_sha256": "ffa91f4fb142089dcfe1b2b874ce8641ef1a6f55c2505b8a81ca687ed7b8e796",
+    "controlled_outer_plyfile_py_sha256": "e62226d143a19cddbacf8f75df275f0238edd4df2ff82a70f3a316bd7fd44d11",
+    "notes": [
+      "The controlled path contained only an already vetted Python environment. Tool tests ran without PYTHONPATH. Every tool command used the selected interpreter with -I -B -S.",
+      "The original unittest module ran directly under each interpreter. Its worker clears PYTHONPATH. Base failure: No module named 'plyfile'. The original cases remain unchanged.",
+      "The two handoff fixtures contained inert Python markers only. Neither marker directory was loaded or executed. A separate run of the selected import probe in each fixture reproduced the earlier JSON even without the controlled path. The handoff test checked file hashes and mtimes, including the Git index.",
+      "No Windows, GUI, OpenGL, GPU, training, hardware, full packaging or deployment test. No dependency installation."
+    ]
+  }
+}
