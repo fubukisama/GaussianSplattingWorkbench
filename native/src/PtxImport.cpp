@@ -10,6 +10,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSaveFile>
+#include <QVarLengthArray>
 #include <charconv>
 
 namespace gsw::ptx {
@@ -192,8 +193,8 @@ QJsonObject provenance(const Scan &s,int index,const QFileInfo &info,const QStri
           {"cellOrder","file"},{"sourceCellCount",s.rows*s.columns},{"sourcePointCount",s.count},{"missingCells",s.rows*s.columns-s.count}};
 }
 
-void write(QSaveFile &out,const QByteArray &bytes) {
-  if (out.write(bytes)!=bytes.size()) writeError();
+void write(QSaveFile &out,const auto &bytes) {
+  if (out.write(bytes.constData(),bytes.size())!=bytes.size()) writeError();
 }
 } // namespace
 
@@ -231,7 +232,9 @@ Result readCyclone(const QString &source,const QString &workspaceRoot,const std:
         Scan s;
         reader.header(s);
         QSaveFile out;
-        QByteArray data;
+        // Only this station appends to the payload. Keep its allocation across
+        // complete-record writes without implicit sharing per field.
+        QVarLengthArray<char> data;
         QJsonObject meta;
         if (pass) {
           if (index>scans.size()) changed();

@@ -19,6 +19,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-28
 
+- **[Cyclone PTX 导入](docs/validation/rc83-ptx-import-performance-2026-12-28.zh-CN.md)** 原生读取器为每个扫描站单独保留写出缓冲。Linux CPU 合成对照中 CPU 用时下降，工作 PLY 逐字节相同，12,288 格样本再次导入的实际耗时中位数增加 11.1%。坐标、缺测格、零强度和两遍来源核验的规则不变。未验证 Windows 和完整桌面耗时，未发布或安装。
 - **[XYZ 和 CSV 点云导入](docs/validation/rc80-scan-import-performance-2026-12-28.zh-CN.md)** 原生读取器复用固定上限的行缓冲区，无引号行无需为每列单独创建字符串。Linux CPU 合成测试中导入耗时下降，工作 PLY 逐字节一致。默认列、有效标志、单行上限和两遍来源核验不变。桌面端和 Windows 耗时未验，未发布或安装。
 - **[快照属性 CSV](docs/TEXT_POINT_IMPORT.md)** 可选命令支持明确指定原生历史快照和匹配的工作 PLY，按快照状态导出文本图层。若有删点，还需指定对应记录。单独的旧清单无法确认 PLY，保留原件并核对当前状态后可另存单文件工程。桌面和已有单文件导出不变。仅完成 [Linux CPU 合成验证](docs/validation/rc79-linked-attribute-export-2026-12-28.zh-CN.md)，未发布或安装。
 - **[原始属性 CSV](docs/TEXT_POINT_IMPORT.md)** 新增独立 [Python 命令](scripts/export_text_point_attributes.py)，按已保存的 XYZ/CSV 图层导出有明确单位的源坐标、原始属性、有效标志及工作 PLY 索引。核验已保存的删点，映射不明时停止，只写新文件。桌面 XYZ/CSV 导出不变。颜色标志只表示 RGB 是否有效。Alpha 透明度未导入，无法从工程导出。仅完成 [Linux CPU 合成验证](docs/validation/rc78-cumulative-2026-12-28.zh-CN.md)，未发布或安装。

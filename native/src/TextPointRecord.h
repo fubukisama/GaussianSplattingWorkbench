@@ -15,7 +15,7 @@ struct Parsed {
   double intensity=std::numeric_limits<double>::quiet_NaN();
   bool rgbValid=true,iValid=false;
 };
-inline void real64(QByteArray &b,double d){
+inline void real64(auto &b,double d){
   const auto le=qToLittleEndian(std::bit_cast<quint64>(d));
   b.append(reinterpret_cast<const char*>(&le),8);
 }
@@ -32,7 +32,7 @@ inline void properties(QByteArray &header,bool rgb,bool hasI) {
   if(rgb)header+="property uchar red\nproperty uchar green\nproperty uchar blue\nproperty double text_red\nproperty double text_green\nproperty double text_blue\nproperty uchar text_color_valid\n";
   if(hasI)header+="property double intensity\nproperty uchar intensity_valid\nproperty uchar gsw_point_intensity_code\n";
 }
-inline void append(QByteArray &buffer,const Parsed &r,bool rgb,bool hasI,double cmax,double lo,double hi) {
+inline void append(auto &buffer,const Parsed &r,bool rgb,bool hasI,double cmax,double lo,double hi) {
   for(double v:r.xyz)real64(buffer,v);
   if(rgb){
     for(double c:r.rgb)buffer.append(char(r.rgbValid?qRound(c/cmax*255.):160));
