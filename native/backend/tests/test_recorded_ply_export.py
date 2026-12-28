@@ -175,6 +175,91 @@ class RecordedPlyExportTests(unittest.TestCase):
         for k in ("Scale_0", "Rot_0", "Opacity"):
             np.testing.assert_array_equal(points[k], data[k])
 
+    def test_public_ply_reader_handles_unavailable_or_incompatible_header_hook(self):
+        source, _, _ = self.point_fixture()
+        reference = self.root / "reference"
+        reference.mkdir()
+        expected = camera_scale_export.export_recorded_ply(source, reference / "metric.ply", mode="metric")
+        files = {p.name: p.read_bytes() for p in reference.iterdir()}
+
+        # The public method stays functional, independently of the adapter's private hook.
+        for label, hook in (("absent", None), ("extra", lambda stream, options: None),
+                            ("keyword", lambda *, stream: None)):
+            with self.subTest(api=label):
+                class Reader(PlyData):
+                    _parse_header = staticmethod(hook) if hook is not None else None
+                    read = mock.Mock(wraps=PlyData.read)
+
+                folder = self.root / label
+                folder.mkdir()
+                with mock.patch.object(camera_scale_export, "PlyData", Reader):
+                    result = camera_scale_export.export_recorded_ply(source, folder / "metric.ply", mode="metric")
+                Reader.read.assert_called_once_with(source, mmap=False)
+                self.assertEqual(result, expected)
+                self.assertEqual({p.name: p.read_bytes() for p in folder.iterdir()}, files)
+
+    def test_unconfirmed_plyfile_distribution_falls_back_to_public_read(self):
+        from importlib import metadata
+        import plyfile
+        source, rows, _ = self.point_fixture()
+        for label in ("unlisted", "missing", "unrelated"):
+            with self.subTest(distribution=label):
+                package = mock.Mock(version="99.0" if label == "unlisted" else "1.0.3")
+                package.locate_file.return_value = (self.root / "other" / "plyfile.py" if label == "unrelated"
+                                                    else plyfile.__file__)
+                error = metadata.PackageNotFoundError("plyfile") if label == "missing" else None
+                with mock.patch.object(metadata, "distribution", return_value=package, side_effect=error), \
+                        mock.patch.object(PlyData, "read", wraps=PlyData.read) as reader:
+                    decoded = camera_scale_export._read_export_ply(source, None)
+                reader.assert_called_once_with(source, mmap=False)
+                np.testing.assert_array_equal(decoded["vertex"].data, rows)
+
+    def test_short_block_stops_the_packed_reader_without_retrying_public_decode(self):
+        if camera_scale_export._packed_header_parser() is None:
+            self.skipTest("installed plyfile uses the public reader")
+        source, _, _ = self.point_fixture()
+        before = self.hash(source)
+        # Return one byte less than requested after a valid header and size check.
+        with source.open("rb") as stream:
+            short = mock.Mock(wraps=stream)
+            short.readinto.side_effect = lambda block: stream.readinto(block[:-1])
+            path = mock.MagicMock()
+            path.open.return_value.__enter__.return_value = short
+            with mock.patch.object(PlyData, "read", wraps=PlyData.read) as reader:
+                with self.assertRaisesRegex(camera_scale_export.CameraScaleExportError,
+                                            "camera_scale_export_source_changed"):
+                    camera_scale_export._read_export_ply(path, None)
+                reader.assert_not_called()
+                short.readinto.assert_called_once()
+        self.assertEqual(self.hash(source), before)
+
+    def test_truncated_ply_cli_keeps_inputs_and_returns_json_failure(self):
+        source, _, contract = self.point_fixture()
+        short = self.root / "short.ply"
+        short.write_bytes(source.read_bytes()[:-1])
+        contract["ply_sha256"] = self.hash(short)
+        metadata = short.with_suffix(".camera-scale.json")
+        metadata.write_text(json.dumps(contract), encoding="utf-8")
+        before = self.hash(short), self.hash(metadata)
+        output = self.root / "target"
+        output.mkdir()
+        args = [sys.executable, "-B", "-m", "native.backend.camera_scale_export", "--input", str(short),
+                "--output", str(output / "metric.ply"), "--coordinates", "metric",
+                "--representation", "point_cloud", "--progress-json"]
+        run = subprocess.run(args, capture_output=True, timeout=30)
+        self.assertEqual(run.returncode, 2, run.stderr)
+        failure = json.loads(run.stdout)
+        self.assertIs(failure["success"], False)
+        self.assertEqual(failure["code"], "camera_scale_export_invalid_ply")
+        self.assertNotIn(b"Traceback", run.stderr)
+        self.assertEqual((self.hash(short), self.hash(metadata)), before)
+        self.assertEqual(list(output.iterdir()), [])
+        args[args.index("--input") + 1] = str(source)
+        retry = subprocess.run(args, capture_output=True, timeout=30)
+        self.assertEqual(retry.returncode, 0, retry.stderr)
+        self.assertTrue(json.loads(retry.stdout.splitlines()[-1])["success"])
+        self.assertEqual((self.hash(short), self.hash(metadata)), before)
+
     def test_binary_vertex_export_matches_unmapped_reader_across_byte_orders(self):
         source, _, contract = self.point_fixture()
         metadata = source.with_suffix(".camera-scale.json")
