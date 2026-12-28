@@ -29,6 +29,29 @@ In **Import Text Point Cloud (Map Columns)**, select XYZ and any available `text
 
 **色の有効性と透明度**　`text_color_valid` は RGB の有効性を示します。テキスト読み込み時にアルファ値は保存されません。透明度が必要な場合は元の表を保管してください。有効フラグを割り当てていない既存のプロジェクトでは保存済みの判定を使います。有限の代替値だけから欠測かどうかは推定できません。
 
+### Saved snapshot + selected PLY · 快照和指定 PLY · スナップショットと指定 PLY
+
+[验证记录 / Checks / 検証](validation/rc79-linked-attribute-export-2026-12-28.zh-CN.md)
+
+```sh
+python scripts/export_text_point_attributes.py "survey.snapshot.json" --list
+python scripts/export_text_point_attributes.py "survey.snapshot.json" --layer-id "LAYER_ID" --working-ply "points.ply" --output "snapshot.csv"
+python scripts/export_text_point_attributes.py "edited.snapshot.json" --layer-id "LAYER_ID" --working-ply "points.ply" --point-edits "selected.bin" --output "retained.csv"
+```
+
+**中文**　这里导出的是**指定快照时的图层**。请使用可信备份里的原生 `*.snapshot.json`，通常位于工程数据目录的 `.gsw/history/`。先用第一条命令核对 `snapshot_id`、`snapshot_created_utc` 和 `layer_id`。将示例路径和 ID 换为实际值，以下两种导出命令选一条。
+
+- `point_edit_key` 为 `null` 时用第二条。若显示摘要，用第三条，明确提供配套的 `.gsw/point-edits/<摘要>.bin`。缺少这份记录请停止。工作 PLY 可以移动或改名，必须与快照中该层的字节数和 SHA-256 相符。工具不会按记录里的旧路径查找文件。请保留回执和原件。
+- 只有旧 JSON 清单或缺少快照摘要时，无法证明工作 PLY 的历史身份。请先备份清单、数据目录和关联资料，核实原件及删点状态。若只需要**当前已核实状态**，待任务结束后打开已核对的工程，选择 **文件 → 工程另存为…**，在原工作数据目录外选全新 `.gsw` 名，重新打开副本核对图层后使用上方单文件命令。另存不能补证过去的文件。无法确认来源时先找回可信备份。
+
+**English**　This exports the **selected historical layer**. Use an original `*.snapshot.json` from a trusted backup, typically in `.gsw/history/` under the project data directory. Run the first command for that snapshot and verify the ID, UTC time and layer ID. Substitute your paths and ID. Use the second command for a null `point_edit_key`. Otherwise use the third and explicitly supply the matching `.gsw/point-edits/<key>.bin`. The PLY may move or change name but must match its recorded size and SHA-256. The tool never searches stored paths. Retain the receipt and originals.
+
+A bare linked JSON manifest or snapshot without a PLY digest cannot establish past identity. Back up the manifest, data directory and linked sources. If the originals and deletion state are known and you want the **current state**, wait for jobs to finish. Open the verified project, use **File → Save Project As…** with a new `.gsw` name outside the working directory, reopen the copy and check the layers. Then use the single-file commands above. Saving a copy cannot prove historical identity. Recover a trusted backup if unsure.
+
+**日本語**　出力対象は**指定したスナップショット時点のレイヤー**です。信頼できるバックアップ内の `*.snapshot.json`（通常はプロジェクトのデータフォルダー内の `.gsw/history/`）を指定し、最初のコマンドで ID、UTC 時刻、レイヤー ID を確認します。パスと ID を置き換え、`point_edit_key` が `null` なら 2 番目、それ以外は 3 番目のコマンドで対応する `.gsw/point-edits/<key>.bin` を明示します。移動や改名後も PLY のバイト数と SHA-256 が一致する必要があります。記録内のパスは探索しません。結果の JSON と原本を保管してください。
+
+旧 JSON ファイルだけの場合や PLY ハッシュがない場合、過去のファイルの同一性は確認できません。プロジェクトファイル、データフォルダー、参照先をバックアップしてください。原本と削除状態を確認でき、**現在の状態**が必要な場合は、処理終了後に確認済みのプロジェクトを開き、「ファイル → 名前を付けてプロジェクトを保存…」で作業フォルダーの外に新しい `.gsw` を保存します。コピーを開き直してレイヤーを確認し、上記の単一ファイル用コマンドを使います。別名保存で過去の状態を証明することはできません。不明な場合は信頼できるバックアップを探してください。
+
 ## 简体中文
 
 **文件 → 导入模型**或拖放 `.xyz`、`.csv`。工作台导出的标准 CSV（`x,y,z,red,green,blue`）及现有六列 XYZ（空白分隔的 X Y Z R G B，颜色为 0–255 整数）可直接导回，无需再次指定列。无表头文件不带来源标识，其他软件恰好写出相同六列形状时也遵循这个约定。要更改它，请选择 **文件 → 导入文本点云（自选列）**；这个入口始终显示预览。
