@@ -89,7 +89,11 @@ ModelExportResult exportLasModelFile(const ModelExportOptions &o){
       visitor.vertex=[&](qint64 i,const PlySourceVertex &v){if(!o.deletedVertices.isEmpty()&&o.deletedVertices.testBit(i))return true;
         lidar::Point p;if(!v.sourceScalars||!fields.decode(*v.sourceScalars,v.position,p)){invalid=true;return false;}sink(p);return true;};
       const bool ok=PlyPointCloudLoader::visitSourceGeometry(o.sourcePath,visitor,why);
-      if(invalid)why=badFields();return ok;};
+      if (invalid) {
+        why = badFields();
+      }
+      return ok;
+    };
     QString crs=o.coordinates.coordinateReferenceSystem;
     const QFileInfo src(o.sourcePath);QFile prj(src.dir().filePath(src.completeBaseName()+".prj"));
     if(prj.exists()){if(prj.size()>65534||!prj.open(QIODevice::ReadOnly)){result.error=badFields();return result;}crs=QString::fromUtf8(prj.readAll()).trimmed();}

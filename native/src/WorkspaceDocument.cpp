@@ -1827,8 +1827,12 @@ bool WorkspaceDocument::adoptLasPointCloud(const QString &path,const QJsonObject
   if(!hasProject()||!relativePathInside(mRootPath,path)||attributes.value("schema").toString()!=QStringLiteral("gsw.las_points/1")||
       !snapshot.isFile()||snapshot.isSymLink()||snapshot.isJunction())return false;
   const auto meta=inspectPly(path,error);
-  if(!meta.valid||meta.vertexCount!=attributes.value("pointCount").toInteger()){
-    if(error&&error->isEmpty())*error=QCoreApplication::translate("Workbench","无法校验 LAS/LAZ 工作点云，工程未修改。");return false;}
+  if (!meta.valid || meta.vertexCount != attributes.value("pointCount").toInteger()) {
+    if (error && error->isEmpty()) {
+      *error = QCoreApplication::translate("Workbench", "无法校验 LAS/LAZ 工作点云，工程未修改。");
+    }
+    return false;
+  }
   SceneObject object{QUuid::createUuid().toString(QUuid::WithoutBraces),normalizedAbsolutePath(path),{},{},{1,1,1},meta.vertexCount};
   object.lasCloud=attributes;object.intensityView=!attributes.value("hasRgb").toBool();
   publishImportedLayers({object},meta,append,activateNew);return true;
