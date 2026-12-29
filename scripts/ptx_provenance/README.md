@@ -1,5 +1,7 @@
 # gsw-ptx-structure
 
+[可选新建裁剪与复核 · Optional new crop bundles · 新規切り抜きと照合](CROP.md) · Linux · `GSW_PTX_CROP=OFF`
+
 [验收与边界](../../docs/validation/rc140-ptx-structure-2026-12-29.zh-CN.md) · [Cyclone PTX](../../docs/PTX_SCANS.md)
 
 ## 简体中文

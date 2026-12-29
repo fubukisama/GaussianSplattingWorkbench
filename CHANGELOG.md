@@ -22,6 +22,7 @@ separate claims.
 
 ## 2026-12-29
 
+- **[PTX crop verification](scripts/ptx_provenance/CROP.md)** An optional Linux command creates and replays new crops against the full station, saved deletion policy and original cell numbers. Existing output stays unchanged. No historical backfill, installer or release.
 - **[Cyclone PTX station receipts](scripts/ptx_provenance/README.md)** The optional standalone tool checks an original PTX and its complete native PLY, including source slots with no returns. It needs both trusted hashes and the original PTX path. Default import and project files stay unchanged. Linux CPU tests only. No installer or release.
 - **[Saving large initialization reports](docs/validation/rc135-training-ui-acceptance-2026-12-29.zh-CN.md)** If indentation alone would exceed 16 MiB, Save As also tries compact JSON when optional per-image hints are absent. The full accepted report, size cap and protection against overwriting files are preserved. Tested on Linux with synthetic data and Qt offscreen. Windows and installation remain unverified.
 - **[Initialization coverage by image](docs/validation/rc133-initialization-ui-report-2026-12-29.zh-CN.md)** The inspector shows training images by dataset-relative path and explains the point center projection for each view in 3DGS and 2DGS. An explicitly saved inspection report can now include those names. The checks, defaults and version archives are unchanged. Tested with synthetic Linux CPU and Qt offscreen inputs. Windows and training remain unverified.
