@@ -1,0 +1,637 @@
+{
+  "scope": "Linux x86-64 CPU, synthetic inputs. Reuse of the RC156 clean LAS CTest, additional isolated native tests and RC155 CLI integration only. No desktop session, real survey, hardware rendering, Windows, training, deployment or release.",
+  "parents": [
+    "f6c8be0e2c69442e7f1b50c0088af468b1b7296c",
+    "4707c4b4d3323bc633b8d5ef13acbe9a9270893c"
+  ],
+  "mergeBase": "6447ced69d52613b4a24df170d7f9afe33a5dc37",
+  "identity": {
+    "native": "ef583962722ce22c1143f294d631576308bded53",
+    "native/src": "20fb6bc01ad39e0c88dcf456372b7cbcc3ad9cbe",
+    "optionalE57": "18c5cb326a89f13bd48941bb8b3a06ebae48e8b1",
+    "optionalPTX": "3e4090fcb0e869ecf7055ba13283d4a2b02152ee",
+    "trainingPins": 18,
+    "trainingPinList": "rc156-cumulative-clean-linux-2026-12-29.json#ancestry.trainingTextLFv1",
+    "beforeAndAfterSHA256": {
+      "native": "3eda41bbb602e24d34d8d4a93ba66acce4bfa3bc8c03bea2a144c5aa76fba643",
+      "staged": "bfe3a41e22ed40b70b06b16ac16134420d6bf6cc47bf56fe8c221817cfda27cb",
+      "verifiedTargets": 18,
+      "ctestList": "bda85044e852f47ca1a02683611213865c7192ce1fc360f375ec5c11c62b0358",
+      "ctest": "1ddd40c3d50e0662e98413f06d2742f5839f56c8b25e2035043066d6a047eeba",
+      "python3": "ffa91f4fb142089dcfe1b2b874ce8641ef1a6f55c2505b8a81ca687ed7b8e796",
+      "app": "768927e2b61df5a305e17b01bf6a4ccf72e47191a05e565c48a980fe7108ca46",
+      "probe": "a179cc1e1321a6bf20cc664b70ab78ee18233b43e89ac4b1206a38eefc486cc9"
+    },
+    "verifiedTargetsNote": "18 prior Linux build artifacts rehashed, including native application, codec probe, static archives and catalogs. Aggregate file hash method and lists in the RC156 receipt. The app was not relaunched.",
+    "linkedLaszipSHA256": "d485f4dfe8046edc1771289d4e0181ba6e2e1d4d32023b7f791a62ab02b94d63",
+    "laszipVersion": "runtime 3.5.0 build 251017, header API 3.5.1",
+    "headerNote": "The 3.5.1 label in RC156 refers to LASZIP_API_VERSION. The actual static library reports version 3.5.0 build 251017.",
+    "qaFilesSHA256": {
+      "native/tests/las/requirements.txt": "db4b31df2cfbfbb0d47d3a4d1b41621df286f5bce1c5ecb40b76b70e28b3da8a",
+      "native/tests/las/run.py": "df10bbc0a882cccfb0829962e66e9467d77cf088769b924c66c1b29086b062b5",
+      ".github/qa/las-points/check_exchange.py": "18d6883cb15f9895cf59eee53d3e8daaa30082591a837d35e8a7fc7735813065",
+      ".github/qa/las-points/make_fixtures.py": "f1a3c6052f6cc74ca66b614b4ce3fa118fc9bb55d41d35586b34ecd1a4811d47"
+    }
+  },
+  "qaEnvironment": {
+    "wheels": [
+      {
+        "file": "laspy-2.6.1-py3-none-any.whl",
+        "sha256": "44c4d3c38fcef81cdb9201a0b98e5e4f09831c98d2ec1335b9ee59da16a37349",
+        "url": "https://files.pythonhosted.org/packages/28/d1/c3d09cadb41b6d7381a01e41db70419b21c9ccb3cc8ab1e3a0bd37397d82/laspy-2.6.1-py3-none-any.whl",
+        "bytes": 86053,
+        "metadata_url": "https://pypi.org/pypi/laspy/2.6.1/json",
+        "metadata_sha256": "7d648fc3405fccd0c1c02fd0dccb06df967c1b404cba62860b94e20339eee4c0",
+        "python": ">=3.9",
+        "tags": [
+          "py3-none-any"
+        ]
+      },
+      {
+        "file": "lazrs-0.7.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "sha256": "051503a48d2db393230adc5442b484edcc1c8d089d8cc82dbb079faf6b2477c8",
+        "url": "https://files.pythonhosted.org/packages/f6/c2/fc35531ee1b1dad2912e3c4b54e2a862ee037d4ce963df8f7608a6ef8369/lazrs-0.7.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "bytes": 638735,
+        "metadata_url": "https://pypi.org/pypi/lazrs/0.7.0/json",
+        "metadata_sha256": "324dc749d90ff29066559b37763c56e50a5874ebab09d5de45e7279345c1e605",
+        "python": null,
+        "tags": [
+          "cp312-cp312-manylinux2014_x86_64",
+          "cp312-cp312-manylinux_2_17_x86_64"
+        ]
+      }
+    ],
+    "installed": {
+      "checked": {
+        "laspy": 45,
+        "lazrs": 5
+      },
+      "versions": {
+        "laspy": "2.6.1",
+        "lazrs": "0.7.0",
+        "numpy": "2.3.5",
+        "pip": "26.3",
+        "packaging": "26.4"
+      },
+      "modules": {
+        "lazrs.cpython-312-x86_64-linux-gnu.so": "e8cb8cb3fa9a383e13933a933cc72926cae1109511337b9b3233cb62847e7b24"
+      },
+      "moduleSHA256": {
+        "laspy/__init__.py": "7ee272a8aa30941c4d34fb275b648db9eadd50c90ed872aebbd93c563a5c8cce",
+        "lazrs/__init__.py": "bcd7cc8b20109a4adf046d35b13c3a04872bd52e015e4df0e4fa4a40ca858186"
+      }
+    },
+    "python": "3.12.16",
+    "architecture": "x86_64",
+    "libc": [
+      "glibc",
+      "2.41"
+    ],
+    "abi": "cpython-312-x86_64-linux-gnu",
+    "pythonHelper": "Interpreter pinned in CTest. Both wheels added to the isolated QA venv only. GSW_LAS_QA_SITE selects its site-packages for the existing launcher. No inherited PYTHONPATH or system installation.",
+    "checked": "PyPI JSON release URLs, names, version pins, wheel tags, non-yanked status, file size, SHA-256, compatibility with the current interpreter and RC101 pins. Verified installed bytes for all 50 hashed RECORD entries."
+  },
+  "independentLAS": {
+    "registered": "las_point_exchange",
+    "ctestNumber": 100,
+    "mode": "codec",
+    "version": "laspy.LazBackend.Lazrs",
+    "exit": 0,
+    "pass": 1,
+    "failed": 0,
+    "skipped": 0,
+    "wallSeconds": 0.44,
+    "marker": "LAS_INDEPENDENT_READBACK_PASS codec 25",
+    "prior": "RC156 final pass 11/12 retained. Only the failed registered test was repeated here.",
+    "counts": {
+      "checkedOutputs": 25,
+      "recordComparisons": 123,
+      "maxAbsStoredCoordinateDifference": 0,
+      "refused": 8
+    },
+    "checks": "Seven point formats (0,1,2,3,6,7,8) and one EVLR variant across three outputs each, plus one retained subset [0,2,4]. Comparisons include repeated synthetic points, raw record bytes, scales, offsets, CRS records, histogram, bounds and unchanged existing destination. No survey accuracy inference.",
+    "refusals": [
+      "truncated.las",
+      "truncated.laz",
+      "broken-table.laz",
+      "extra.las",
+      "wave.las",
+      "unknown-vlr.las",
+      "copc.laz",
+      "bad-scale.las"
+    ],
+    "allOutputFieldsMatchRC101": true,
+    "measurements": {
+      "points-0-from-las.laz": {
+        "points": 5,
+        "format": 0,
+        "rawRecordSha256": "16c72360f5b02d315dd532a1517978f303db874156f1aae65ec8ab268bb7dc86",
+        "maxCoordinateError": 0,
+        "vlrs": 0,
+        "evlrs": 0
+      },
+      "points-0-from-laz.las": {
+        "points": 5,
+        "format": 0,
+        "rawRecordSha256": "16c72360f5b02d315dd532a1517978f303db874156f1aae65ec8ab268bb7dc86",
+        "maxCoordinateError": 0,
+        "vlrs": 0,
+        "evlrs": 0
+      },
+      "points-0-again.las": {
+        "points": 5,
+        "format": 0,
+        "rawRecordSha256": "16c72360f5b02d315dd532a1517978f303db874156f1aae65ec8ab268bb7dc86",
+        "maxCoordinateError": 0,
+        "vlrs": 0,
+        "evlrs": 0
+      },
+      "points-1-from-las.laz": {
+        "points": 5,
+        "format": 1,
+        "rawRecordSha256": "f77484444459d9e9c738b374a665e3e3d11d210a32c4bd741d9ff53752fa60fd",
+        "maxCoordinateError": 0,
+        "vlrs": 0,
+        "evlrs": 0
+      },
+      "points-1-from-laz.las": {
+        "points": 5,
+        "format": 1,
+        "rawRecordSha256": "f77484444459d9e9c738b374a665e3e3d11d210a32c4bd741d9ff53752fa60fd",
+        "maxCoordinateError": 0,
+        "vlrs": 0,
+        "evlrs": 0
+      },
+      "points-1-again.las": {
+        "points": 5,
+        "format": 1,
+        "rawRecordSha256": "f77484444459d9e9c738b374a665e3e3d11d210a32c4bd741d9ff53752fa60fd",
+        "maxCoordinateError": 0,
+        "vlrs": 0,
+        "evlrs": 0
+      },
+      "points-2-from-las.laz": {
+        "points": 5,
+        "format": 2,
+        "rawRecordSha256": "2000f443a0624f471ee1453d504588f18c521076312aa069f0b0c620a298f917",
+        "maxCoordinateError": 0,
+        "vlrs": 0,
+        "evlrs": 0
+      },
+      "points-2-from-laz.las": {
+        "points": 5,
+        "format": 2,
+        "rawRecordSha256": "2000f443a0624f471ee1453d504588f18c521076312aa069f0b0c620a298f917",
+        "maxCoordinateError": 0,
+        "vlrs": 0,
+        "evlrs": 0
+      },
+      "points-2-again.las": {
+        "points": 5,
+        "format": 2,
+        "rawRecordSha256": "2000f443a0624f471ee1453d504588f18c521076312aa069f0b0c620a298f917",
+        "maxCoordinateError": 0,
+        "vlrs": 0,
+        "evlrs": 0
+      },
+      "points-3-from-las.laz": {
+        "points": 5,
+        "format": 3,
+        "rawRecordSha256": "5483c8bfe7ca95f373765a9106bbacb99b3ce5ae48b5118a93323ea1c045bf02",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      "points-3-from-laz.las": {
+        "points": 5,
+        "format": 3,
+        "rawRecordSha256": "5483c8bfe7ca95f373765a9106bbacb99b3ce5ae48b5118a93323ea1c045bf02",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      "points-3-again.las": {
+        "points": 5,
+        "format": 3,
+        "rawRecordSha256": "5483c8bfe7ca95f373765a9106bbacb99b3ce5ae48b5118a93323ea1c045bf02",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      "points-6-from-las.laz": {
+        "points": 5,
+        "format": 6,
+        "rawRecordSha256": "e2668386f401a6dca197571c1ac2d5cf06683ab461cc5451f513f1755905af4f",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      "points-6-from-laz.las": {
+        "points": 5,
+        "format": 6,
+        "rawRecordSha256": "e2668386f401a6dca197571c1ac2d5cf06683ab461cc5451f513f1755905af4f",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      "points-6-again.las": {
+        "points": 5,
+        "format": 6,
+        "rawRecordSha256": "e2668386f401a6dca197571c1ac2d5cf06683ab461cc5451f513f1755905af4f",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      "points-7-from-las.laz": {
+        "points": 5,
+        "format": 7,
+        "rawRecordSha256": "799f665ef9f85baa2ebbd4db55bbcd1c8d7a83f58793d9d1c6294966886b15db",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      "points-7-from-laz.las": {
+        "points": 5,
+        "format": 7,
+        "rawRecordSha256": "799f665ef9f85baa2ebbd4db55bbcd1c8d7a83f58793d9d1c6294966886b15db",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      "points-7-again.las": {
+        "points": 5,
+        "format": 7,
+        "rawRecordSha256": "799f665ef9f85baa2ebbd4db55bbcd1c8d7a83f58793d9d1c6294966886b15db",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      "points-8-from-las.laz": {
+        "points": 5,
+        "format": 8,
+        "rawRecordSha256": "32fe12576af57a90f628ff17bb7d8e10397c7050de30c9a778c5405a5f84fb28",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      "points-8-from-laz.las": {
+        "points": 5,
+        "format": 8,
+        "rawRecordSha256": "32fe12576af57a90f628ff17bb7d8e10397c7050de30c9a778c5405a5f84fb28",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      "points-8-again.las": {
+        "points": 5,
+        "format": 8,
+        "rawRecordSha256": "32fe12576af57a90f628ff17bb7d8e10397c7050de30c9a778c5405a5f84fb28",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      },
+      "evlr-from-las.laz": {
+        "points": 5,
+        "format": 8,
+        "rawRecordSha256": "32fe12576af57a90f628ff17bb7d8e10397c7050de30c9a778c5405a5f84fb28",
+        "maxCoordinateError": 0,
+        "vlrs": 0,
+        "evlrs": 1
+      },
+      "evlr-from-laz.las": {
+        "points": 5,
+        "format": 8,
+        "rawRecordSha256": "32fe12576af57a90f628ff17bb7d8e10397c7050de30c9a778c5405a5f84fb28",
+        "maxCoordinateError": 0,
+        "vlrs": 0,
+        "evlrs": 1
+      },
+      "evlr-again.las": {
+        "points": 5,
+        "format": 8,
+        "rawRecordSha256": "32fe12576af57a90f628ff17bb7d8e10397c7050de30c9a778c5405a5f84fb28",
+        "maxCoordinateError": 0,
+        "vlrs": 0,
+        "evlrs": 1
+      },
+      "retained": {
+        "points": 3,
+        "format": 8,
+        "rawRecordSha256": "b2f7e0202c4902d9900b79a46e8bf7395244fa817d69c5623800168e89f8dedc",
+        "maxCoordinateError": 0,
+        "vlrs": 1,
+        "evlrs": 0
+      }
+    }
+  },
+  "pair": {
+    "priorForTesting": "ccf43353825a725d81d51be7ef65f432ebe86922",
+    "currentBackend": "6447ced69d52613b4a24df170d7f9afe33a5dc37",
+    "codeSHA256": {
+      "native/backend/__init__.py": "5104309d5c956a70f1a55f5601558884db407bdb880327730c9ab6b60c257d95",
+      "native/backend/atomic_file.py": "cc64d8ab0dc3667190cec904d30c045a3055210175ab396a14a9aa05b5c9d2cb",
+      "native/backend/geometry_evaluation.py": "5e14a36c7b9ab0d4a3144bf3aa92e5c604184be6086c1c1f6ff1bf8dc3d957bd",
+      "native/worker/camera_import.py": "7dcfc2e5820f75726d1003b9bd82ecba2cc3013f780b0005da70ea71f20863e3",
+      "native/worker/geometry_evaluation.py": "82e5ba63392d3a083dd9889de838168d77e191f0c94806e67fcc0f1f88fbc40e",
+      "scripts/compare_geometry_reports.py": "e8ce0d9f1d522b0d617e560eb18cdc6e5f07e3fbd6de7767a4c300fd36bcacd4",
+      "scripts/recompute_geometry_pair.py": "96ff4c22092c3c5d4e58077fa85cd7e40673831165e0e4d35acd0a86748ab648",
+      "scripts/run_geometry_with_record.py": "422655248f70447d6c6a381d69aab146f9884305240cb7d1c97cf9fd4befc703",
+      "scripts/test_compare_geometry_reports.py": "53e05241327167c7869ed0b34d3848074eb268f41c599cec1f860be67379ab51",
+      "scripts/test_recompute_geometry_pair.py": "ec4b95ef262df7ec6d4321fedc261bd954dfbadcb47784333b31991ee7ea1b42",
+      "scripts/test_run_geometry_with_record.py": "eec6e0027b88472a6a73185e81f02b0eeee47e342fe80b63e426f86e3d1c2f12"
+    },
+    "environment": {
+      "numpy": "2.3.5",
+      "plyfile": "1.0.3",
+      "scipy": "1.17.0",
+      "plyfileSHA256": "e62226d143a19cddbacf8f75df275f0238edd4df2ff82a70f3a316bd7fd44d11"
+    },
+    "pairCLI": {
+      "exit": 0,
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0
+    },
+    "comparisonAndRecords": {
+      "exit": 0,
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0
+    },
+    "matchesRC155Observations": true,
+    "observed": {
+      "priorSource": "ab43aaf435970242719c6f984d0bf6f169b6db105fe0bc8a033cbce841796af5",
+      "currentSource": "5e14a36c7b9ab0d4a3144bf3aa92e5c604184be6086c1c1f6ff1bf8dc3d957bd",
+      "tests": 7,
+      "observations": {
+        "cancel_after_first": {
+          "route": "API polling",
+          "code": "geometry_evaluation_cancelled",
+          "partialOutput": false
+        },
+        "changed_after_first": {
+          "route": "API polling",
+          "code": "geometry_replay_input_mismatch",
+          "partialOutput": false
+        },
+        "cancel": {
+          "exit": 130,
+          "status": "incomplete",
+          "complete": false,
+          "stage": "preflight",
+          "reason": "geometry_evaluation_cancelled"
+        },
+        "retry": {
+          "exit": 2,
+          "status": "incomplete",
+          "complete": false,
+          "stage": "preflight",
+          "reason": "new_directory_required"
+        },
+        "points": {
+          "exit": 0,
+          "covered": [
+            2,
+            0
+          ],
+          "denominator": 2,
+          "status": "comparable",
+          "complete": true,
+          "stage": "published",
+          "priorDeclarations": "same"
+        },
+        "wrong_candidate": {
+          "exit": 2,
+          "status": "incomplete",
+          "complete": false,
+          "stage": "preflight",
+          "priorDeclarations": "different",
+          "reason": "candidate_2_hash_mismatch"
+        },
+        "wrong_reference": {
+          "exit": 2,
+          "status": "incomplete",
+          "complete": false,
+          "stage": "preflight",
+          "priorDeclarations": "different",
+          "reason": "reference_hash_mismatch"
+        },
+        "missing_candidate": {
+          "exit": 2,
+          "status": "incomplete",
+          "complete": false,
+          "stage": "preflight",
+          "reason": "candidate_ply_required"
+        },
+        "old_pin": {
+          "exit": 2,
+          "status": "incomplete",
+          "complete": false,
+          "stage": "preflight",
+          "reason": "old_records_hash_mismatch"
+        },
+        "source_pin": {
+          "exit": 2,
+          "status": "incomplete",
+          "complete": false,
+          "stage": "preflight",
+          "reason": "current_source_mismatch"
+        },
+        "stale_report": {
+          "exit": 2,
+          "status": "incomplete",
+          "complete": false,
+          "stage": "preflight",
+          "reason": "incomplete_old_declarations"
+        },
+        "missing_declaration": {
+          "exit": 2,
+          "status": "incomplete",
+          "complete": false,
+          "stage": "preflight",
+          "reason": "incomplete_old_declarations"
+        },
+        "missing_sampling": {
+          "exit": 2,
+          "status": "incomplete",
+          "complete": false,
+          "stage": "preflight",
+          "reason": "invalid_or_incomplete_record"
+        },
+        "roi_count": {
+          "exit": 2,
+          "oldDenominator": 60,
+          "currentDenominator": 64,
+          "status": "incomplete",
+          "complete": false,
+          "stage": "run_1",
+          "priorDeclarations": "same",
+          "reason": "remeasurement_contract_changed"
+        },
+        "pair": {
+          "oldComparisonExit": 4,
+          "oldCovered": [
+            60,
+            0
+          ],
+          "newCovered": [
+            64,
+            0
+          ],
+          "denominator": 64,
+          "newComparisonExit": 0,
+          "status": "comparable",
+          "complete": true,
+          "stage": "published",
+          "priorDeclarations": "different"
+        },
+        "seed": {
+          "exit": 2,
+          "status": "incomplete",
+          "complete": false,
+          "stage": "preflight",
+          "priorDeclarations": "different",
+          "reason": "protocol_mismatch_sampling"
+        },
+        "threshold": {
+          "exit": 2,
+          "status": "incomplete",
+          "complete": false,
+          "stage": "preflight",
+          "priorDeclarations": "different",
+          "reason": "protocol_mismatch_threshold"
+        },
+        "reference": {
+          "exit": 2,
+          "status": "incomplete",
+          "complete": false,
+          "stage": "preflight",
+          "priorDeclarations": "different",
+          "reason": "protocol_mismatch_reference"
+        },
+        "transform": {
+          "exit": 2,
+          "status": "incomplete",
+          "complete": false,
+          "stage": "preflight",
+          "priorDeclarations": "different",
+          "reason": "protocol_mismatch_candidate_frame_and_transform"
+        },
+        "roi": {
+          "exit": 2,
+          "status": "incomplete",
+          "complete": false,
+          "stage": "preflight",
+          "priorDeclarations": "different",
+          "reason": "protocol_mismatch_roi"
+        }
+      }
+    }
+  },
+  "additionalNative": {
+    "source": "Unchanged native tree. Separate fresh CMake directory and five test targets with the RC156 SDK. No application relink.",
+    "exit": 0,
+    "passed": 5,
+    "failed": 0,
+    "skippedCTest": 0,
+    "seconds": 4.6,
+    "targetsSHA256": {
+      "gsw_geometry_product_tests": "5910621dbdcad7991db70543f62c595dc0a11e217355eff908cb9e287794faf0",
+      "gsw_camera_trajectory_tests": "b58882dd5e10feb1811362e4b2ceddbc7a9c2c73172954600185167ef35a447e",
+      "gsw_viewport_camera_tests": "7dd2d3257c493ba505593e5c57b29e83d69f1448fe007df4b60d2cc87759baa1",
+      "gsw_model_interaction_tests": "55bf1298766dd308ba6133a4132ca7199b3f35649af003e7afd0614dd61d0df8",
+      "gsw_gaussian_depth_sorter_tests": "784406666930732093dad4178a1df136d02d8c22a012c27fe2f722598df1fd97"
+    },
+    "checks": [
+      {
+        "ctest": 12,
+        "name": "native_geometry_product",
+        "status": "Passed",
+        "seconds": 0.02
+      },
+      {
+        "ctest": 155,
+        "name": "native_camera_trajectory_contract",
+        "status": "Passed",
+        "seconds": 0.07
+      },
+      {
+        "ctest": 175,
+        "name": "viewport_camera",
+        "status": "Passed",
+        "seconds": 0.07
+      },
+      {
+        "ctest": 176,
+        "name": "model_interaction",
+        "status": "Passed",
+        "seconds": 0.77
+      },
+      {
+        "ctest": 180,
+        "name": "gaussian_depth_sorter",
+        "status": "Passed",
+        "seconds": 3.65
+      }
+    ],
+    "qtCountsIncludingInitCleanup": [
+      {
+        "ctest": 155,
+        "passed": 35,
+        "failed": 0,
+        "skipped": 1
+      },
+      {
+        "ctest": 175,
+        "passed": 32,
+        "failed": 0,
+        "skipped": 0
+      },
+      {
+        "ctest": 176,
+        "passed": 42,
+        "failed": 0,
+        "skipped": 0
+      },
+      {
+        "ctest": 180,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0
+      }
+    ],
+    "skips": [
+      "CameraTrajectoryTests::loadsConfiguredNativeBundleSample()"
+    ],
+    "geometryProductChecks": 6
+  },
+  "reproduce": {
+    "from": "Use a new empty private scratch directory P. R points to a verified checkout and matching RC156 build as in its receipt. S and B are the trusted Qt SDK usr and E57Format prefixes. In the R layout source/ is the source root and linux/ the CMake build. The configured interpreter has pip, NumPy and packaging. Verify the two official wheel files above in P/wheels with the named hashes first. Run the Python pair tests from a clean cumulative source checkout with the listed CPU dependencies and verified RC151 root. CURRENT_SOURCE is the verified cumulative checkout. The existing CMake registration still refers to the same trusted Python executable. Here the test runner creates and cleans its own synthetic inputs, while the evidence destination must be new.",
+    "wheelLock": [
+      "laspy==2.6.1 --hash=sha256:44c4d3c38fcef81cdb9201a0b98e5e4f09831c98d2ec1335b9ee59da16a37349",
+      "lazrs==0.7.0 --hash=sha256:051503a48d2db393230adc5442b484edcc1c8d089d8cc82dbb079faf6b2477c8"
+    ],
+    "commands": [
+      "cd \"$P\"",
+      "mkdir tmp",
+      "L=\"$S/lib/x86_64-linux-gnu\"",
+      "export PATH=\"$S/bin:$PATH\" LD_LIBRARY_PATH=\"$L\" PKG_CONFIG_PATH=\"$L/pkgconfig\" TMPDIR=\"$P/tmp\" PYTHONDONTWRITEBYTECODE=1",
+      "python3 -I -B -m venv --without-pip --system-site-packages \"$P/qa\"",
+      "# Save the two wheelLock lines in a new file named verified.txt in the scratch directory.",
+      "\"$P/qa/bin/python3\" -I -B -m pip --isolated --disable-pip-version-check install --no-index --no-cache-dir --no-deps --no-compile --only-binary=:all: --require-hashes --find-links \"$P/wheels\" -r \"$P/verified.txt\"",
+      "export GSW_LAS_QA_SITE=$(\"$P/qa/bin/python3\" -I -B -c 'import sysconfig; print(sysconfig.get_path(\"purelib\"))')",
+      "export GSW_LAS_QA_TMP=\"$P/tmp\" GSW_LAS_EVIDENCE=\"$P/evidence\" PYTHONNOUSERSITE=1",
+      "unset PYTHONPATH",
+      "ctest --test-dir \"$R/linux\" -V --no-tests=error -R '^las_point_exchange$'",
+      "# Separate clean build of only the five new CPU targets, using the RC156 SDK environment.",
+      "N=\"$R/source/native\"",
+      "cmake -G Ninja -S \"$N\" -B focused -DBUILD_TESTING=ON \"-DCMAKE_INSTALL_PREFIX=$P/unused\" \"-DGSW_QTBASE_zh_CN:FILEPATH=$S/share/qt6/translations/qtbase_zh_CN.qm\" \"-DGSW_QTBASE_ja:FILEPATH=$S/share/qt6/translations/qtbase_ja.qm\" \"-DCMAKE_PREFIX_PATH=$S;$B\" \"-DXercesC_LIBRARY=$L/libxerces-c.so\" \"-DPython3_EXECUTABLE=$(command -v python3)\" -DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+      "cmake --build focused --parallel 3 --target gsw_geometry_product_tests gsw_camera_trajectory_tests gsw_viewport_camera_tests gsw_model_interaction_tests gsw_gaussian_depth_sorter_tests",
+      "ctest --test-dir focused -V --no-tests=error -R '^(native_geometry_product|native_camera_trajectory_contract|viewport_camera|model_interaction|gaussian_depth_sorter)$'",
+      "# In the cumulative source root with the verified geometry Python environment",
+      "cd \"$CURRENT_SOURCE\"",
+      "python3 -B scripts/test_recompute_geometry_pair.py --rc151 \"$RC151\"",
+      "python3 -B -m unittest -v scripts.test_compare_geometry_reports scripts.test_run_geometry_with_record"
+    ]
+  }
+}

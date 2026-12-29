@@ -19,7 +19,9 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-29
 
+- **[RC158 Linux 交接](docs/validation/rc158-las-independent-and-paired-geometry-2026-12-29.md)** 独立解码器已通过原 LAS/LAZ 交换测试。符合条件的两份旧 PLY 报告可通过独立命令同版复算。仅 Linux CPU 验证，未安装或发布。
 - **[RC156 Linux 源码候选](docs/validation/rc156-cumulative-clean-linux-2026-12-29.md)** 已在新目录编译并链接主程序，定向 CTest 通过 11/12 组。独立 LAS 核查仍缺 laspy 和 lazrs。未验 Windows、图形界面和安装。
+- **[成对复算几何报告](docs/validation/rc155-geometry-pair-2026-12-29.md)** 新增可选 Python 命令。先核对两份旧报告的声明、显式选择的 PLY 和测量条件，再用同一版评价器复算。仅在条件与分母保持一致且通过现有比较检查时交付新结果。仅验证 Linux CPU 合成输入。
 - **[RC153 大坐标下的网格覆盖率](docs/validation/rc153-geometry-offset-2026-12-29.md)** 三角面采样保留三个顶点完全相同的坐标分量，修正边界附近部分覆盖数误判。距离阈值不变。请保留旧报告，用同一版评价器复算对照双方。仅验证 Linux CPU 合成样本。
 - **[RC150 显示间距估算](docs/SCENE_COORDINATES.md#float32-display-spacing)** 新增独立只读命令，按坐标报告 JSON 估算局部 float32 缓冲的各轴间距。请用原始记录复核细小差异。桌面程序和报告格式不变。仅在 Linux CPU 验证，未发布或安装。
 

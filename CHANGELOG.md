@@ -22,7 +22,9 @@ separate claims.
 
 ## 2026-12-29
 
+- **[RC158 Linux handoff](docs/validation/rc158-las-independent-and-paired-geometry-2026-12-29.md)** The original LAS/LAZ exchange test now passes with the independent decoder. Use the optional paired geometry command for archived direct PLY reports. Linux CPU only, no install or release.
 - **[RC156 Linux source candidate](docs/validation/rc156-cumulative-clean-linux-2026-12-29.md)** A clean build linked the application. Eleven of twelve focused CTest entries passed. The independent LAS check still needs laspy and lazrs. Windows, graphics and installation remain unverified.
+- **[Paired geometry recomputation](docs/validation/rc155-geometry-pair-2026-12-29.md)** A new opt-in Python command checks two archived report declarations and explicit PLY inputs before recomputing under one pinned evaluator. It publishes a new pair only when protocols and denominators hold and the existing comparison check passes. Linux CPU synthetic validation only.
 - **[RC153 mesh coverage at large origins](docs/validation/rc153-geometry-offset-2026-12-29.md)** Sampling now preserves each coordinate shared exactly by all three vertices of a face. This corrects some boundary counts without changing the distance threshold. Keep prior reports and rerun both sides with the same evaluator. Synthetic Linux CPU checks only.
 - **[RC150 display spacing](docs/SCENE_COORDINATES.md#float32-display-spacing)** An optional read-only command estimates local float32 buffer spacing per axis from a coordinate report JSON. Check close points against the source records. Desktop defaults and reports are unchanged. Tested on Linux CPU only. No release or installation.
 
