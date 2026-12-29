@@ -22,6 +22,7 @@ separate claims.
 
 ## 2026-12-29
 
+- **[Paired geometry recomputation](docs/validation/rc155-geometry-pair-2026-12-29.md)** A new opt-in Python command checks two archived report declarations and explicit PLY inputs before recomputing under one pinned evaluator. It publishes a new pair only when protocols and denominators hold and the existing comparison check passes. Linux CPU synthetic validation only.
 - **[RC153 mesh coverage at large origins](docs/validation/rc153-geometry-offset-2026-12-29.md)** Sampling now preserves each coordinate shared exactly by all three vertices of a face. This corrects some boundary counts without changing the distance threshold. Keep prior reports and rerun both sides with the same evaluator. Synthetic Linux CPU checks only.
 - **[RC149 layer placement and optional tools](docs/OPT_IN_TOOLS.md)** Newly cropped project layers use RC146 placement. Existing layers retain their saved transforms. Rebuild the optional Linux E57 and PTX tools against this source. The tested receipts and public crop files match RC147. Cropping in those tools remains off by default.
 - **[RC147 optional commands](docs/OPT_IN_TOOLS.md)** Choose E57/PTX provenance or run the geometry and mask checks independently. Cropping and fast diagnostics remain opt-in. A mask match still requires review. Linux CPU tests only. No desktop changes, installation or release.
