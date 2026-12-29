@@ -1,0 +1,401 @@
+{
+  "schema": "gsw.pump_interop_receipt/1",
+  "date_utc": "2026-12-29",
+  "scope": "Linux x86-64 CPU, pinned public Leica Pump pair, no product changes",
+  "rc124": {
+    "commit": "aed8048e76e632483f119acbf96932a7128de1c3",
+    "tree": "f070ee8d10e985f18e1fe25bdb54164c71a0fb81",
+    "native_tree": "c4579f0bbebcfdbfd15fff2e1d363475a4d92f97",
+    "verified_native_files": 1049,
+    "verified_additional_files": 25,
+    "before_and_after": true,
+    "blobs": {
+      "native/src/E57Import.cpp": "b20e93d031f84593c9c34b9a62f418b4307248ff",
+      "native/src/PortableProject.cpp": "84b9862397d4094cb2a7806081c7862533068a9d",
+      "native/src/PtxImport.cpp": "bcac361429ed7bf0d60adbacfdd7282f75b52882",
+      "native/src/SourceCropPly.cpp": "becac3948eeba84898c46e0703e6451aaaeb7c08",
+      "native/src/SourceCropProcess.cpp": "4b36281454a3f0f1d1a080dceca8fac60c6d2fb1",
+      "native/src/WorkspaceDocument.cpp": "7c611b05fa79885c933da418de10a26072bf76c7",
+      "native/src/main.cpp": "4a56a3ea38886a6265a70e97e8ef29888ce3721f"
+    }
+  },
+  "publisher": {
+    "credit": "© Copyright 2008, Carnahan-Proctor and Cross, Inc.",
+    "catalog": "https://e57-3d-imgfmt.sourceforge.net/data.html",
+    "sections": [
+      7,
+      17
+    ],
+    "capture": "Leica ScanStation, June 18 2008",
+    "e57_conversion": "LD3 Studio V5.1, Pump.e57 V3",
+    "sourceforge_sha256_verified": true,
+    "files": [
+      {
+        "url": "https://sourceforge.net/projects/e57-3d-imgfmt/files/E57Example-data/pump.ptx/download",
+        "http": 200,
+        "https_redirects": 2,
+        "bytes": 94464444,
+        "sha256": "02fbb5f6d8978d068b6397a1a33bb18dda487f4ded7ee4ab06c7d595f6a538d4"
+      },
+      {
+        "url": "https://sourceforge.net/projects/e57-3d-imgfmt/files/E57Example-data/pump.e57/download",
+        "http": 200,
+        "https_redirects": 2,
+        "bytes": 52496384,
+        "sha256": "5b582e9247979a29ac7cccb6afa942e632d84f91867130f094fa488629e3c124"
+      }
+    ]
+  },
+  "environment": {
+    "gcc": "14.2.0",
+    "cmake": "3.31.6",
+    "ninja": "1.12.1",
+    "qt": "6.8.2",
+    "xerces_c": "3.2.4",
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "sdk_records_rehashed": 41,
+    "libE57Format": {
+      "version": "3.5.0",
+      "upstream_tar_sha512": "68d0849ca422d6def27cc40e98e30e81e3e6460330f81fbedc69013042261f5787bde95ce845f1f9b0fc560253358fe1e826adf998356980a8e6bbbec5e61929",
+      "reused_rc86_static_sha256": "cac4c652097df2542da4b71f89535aab5390feb864f75a090959cc6461792f20"
+    },
+    "codec_crc": "upstream default ChecksumAll",
+    "cxx_standard": 20,
+    "cmake_build_type": "",
+    "probe_sources_sha256": {
+      "rc129-pump-2026-12-29.cmake": "bb0d547c7f16099bce4a208e32e712d9f910c1516987300e938a4989f5bbf159",
+      "rc129-pump-2026-12-29.cpp": "cb44f74ec08007b37aaafe8b3857f8f1c51f30f861bb845a271d4be7f2259536",
+      "rc129-pump-2026-12-29.py": "aad22df740a7b816414ce286107725de0ae66c5bc4849753a801e43c7836a578"
+    },
+    "native_build": "Fresh gsw_pump_check plus two CTest targets. Existing RC124 app SHA-256 matched rc124-data-integration-2026-12-29.json before and after."
+  },
+  "synthetic_ctest": {
+    "command": "ctest --test-dir build -V -j1 -R '^(ptx_cyclone_scans|e57_station_fields)$'",
+    "exit": 0,
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0,
+    "tests": [
+      {
+        "name": "e57_station_fields",
+        "target": "gsw_e57_field_tests",
+        "sha256": "92c98424b130271bd8eece7a3b9f1d243d6b0ec02f4a0adf42284af34fe84b89",
+        "outcome": "pass",
+        "includes": "valid zero, masked amplitude and absent fields"
+      },
+      {
+        "name": "ptx_cyclone_scans",
+        "target": "gsw_ptx_tests",
+        "sha256": "fab7458ffe8e121978b35dc130f7fc3d89a1e487f3719105562bb8a20c5d06cf",
+        "outcome": "pass",
+        "includes": "row transform, holes, valid zero intensity, cancellation and retry"
+      }
+    ]
+  },
+  "checks": {
+    "component_abs_m": 1e-10,
+    "station_translation_abs_m": 0.000001,
+    "station_rotation_max_element": 0.000001,
+    "grid_key": "columnIndex * rows + rowIndex",
+    "pair_max_local_component_abs_m": 0.000001000001,
+    "scales": [
+      0.000001,
+      0.000001,
+      0.000001,
+      0.00003051850947599719
+    ],
+    "input_order_assumed_shared": false,
+    "source_pose_fit": false,
+    "windows": false,
+    "gui": false,
+    "gpu": false,
+    "survey_accuracy_certified": false
+  },
+  "summary": {
+    "stations": 5,
+    "per_file_cells": 2878964,
+    "per_file_valid": 1213990,
+    "e57_state_1": 0,
+    "e57_state_2": 1664974,
+    "ptx_no_return": 1664974,
+    "validity_mismatches": 0,
+    "paired": 1213990,
+    "paired_same_rgb": 1213990,
+    "local_equal_within_1e_12_m": 1208235,
+    "local_different_within_one_tick": 5755,
+    "nonidentity_per_format_excludes_zero_and_twice": 1058789,
+    "ptx_import_max_abs_m": 8.881784197001252e-16,
+    "e57_import_max_abs_m": 2.4424906541753444e-15,
+    "source_pair_world_max_abs_m": 0.0000028785379500018138,
+    "source_pair_intensity_max_abs": 0.00002463252662737725,
+    "real_valid_zero_intensity_observed": false,
+    "real_valid_xyz_black_observed": false
+  },
+  "full_pair_exit": 0,
+  "initial_pass_and_final_station_and_crop_counts_agree": true,
+  "result": {
+    "stations": [
+      {
+        "ptx_station": 1,
+        "e57_station": 1,
+        "columns": 242,
+        "rows": 1739,
+        "rotation_max_abs": 3.2572177097655794e-7,
+        "translation_max_abs_m": 0,
+        "ptx": {
+          "kept": 174479,
+          "no_return": 246359,
+          "zero_intensity": 0,
+          "valid_xyz_black": 0,
+          "intensity_range": [
+            0.383581,
+            0.69688
+          ],
+          "max_once_abs_m": 8.881784197001252e-16,
+          "excludes_zero_and_twice": 174479
+        },
+        "e57": {
+          "kept": 174479,
+          "state_0_1_2": [
+            174479,
+            0,
+            246359
+          ],
+          "pose_provided": true,
+          "zero_intensity": 0,
+          "valid_xyz_black": 0,
+          "intensity_range": [
+            0.3835566270943327,
+            0.6968901638843958
+          ],
+          "max_once_abs_m": 8.881784197001252e-16,
+          "excludes_zero_and_twice": 174479
+        },
+        "paired_cells": {
+          "validity_mismatches": 0,
+          "paired": 174479,
+          "exact_local_at_1e_12": 173614,
+          "same_rgb": 174479,
+          "reversed_row_matches": 111,
+          "reversed_matches_at_distinct_cells": 0,
+          "max_local_abs_m": 0.000001000000000001,
+          "max_world_abs_m": 0.000001966366123484775,
+          "max_intensity_abs": 0.000024559953611835716
+        }
+      },
+      {
+        "ptx_station": 2,
+        "e57_station": 2,
+        "columns": 345,
+        "rows": 1074,
+        "rotation_max_abs": 0,
+        "translation_max_abs_m": 0,
+        "ptx": {
+          "kept": 155201,
+          "no_return": 215329,
+          "zero_intensity": 0,
+          "valid_xyz_black": 0,
+          "intensity_range": [
+            0.383825,
+            0.698405
+          ],
+          "max_once_abs_m": 0,
+          "excludes_zero_and_twice": 0
+        },
+        "e57": {
+          "kept": 155201,
+          "state_0_1_2": [
+            155201,
+            0,
+            215329
+          ],
+          "pose_provided": false,
+          "zero_intensity": 0,
+          "valid_xyz_black": 0,
+          "intensity_range": [
+            0.38380077517014066,
+            0.6983855708487198
+          ],
+          "max_once_abs_m": 0,
+          "excludes_zero_and_twice": 0
+        },
+        "paired_cells": {
+          "validity_mismatches": 0,
+          "paired": 155201,
+          "exact_local_at_1e_12": 154389,
+          "same_rgb": 155201,
+          "reversed_row_matches": 0,
+          "reversed_matches_at_distinct_cells": 0,
+          "max_local_abs_m": 0.000001000000000139778,
+          "max_world_abs_m": 0.000001000000000139778,
+          "max_intensity_abs": 0.00002463252662737725
+        }
+      },
+      {
+        "ptx_station": 3,
+        "e57_station": 3,
+        "columns": 233,
+        "rows": 1672,
+        "rotation_max_abs": 5.353270287056233e-7,
+        "translation_max_abs_m": 0,
+        "ptx": {
+          "kept": 161619,
+          "no_return": 227957,
+          "zero_intensity": 0,
+          "valid_xyz_black": 0,
+          "intensity_range": [
+            0.384009,
+            0.694194
+          ],
+          "max_once_abs_m": 8.881784197001252e-16,
+          "excludes_zero_and_twice": 161619
+        },
+        "e57": {
+          "kept": 161619,
+          "state_0_1_2": [
+            161619,
+            0,
+            227957
+          ],
+          "pose_provided": true,
+          "zero_intensity": 0,
+          "valid_xyz_black": 0,
+          "intensity_range": [
+            0.3840144047364727,
+            0.6942045350505082
+          ],
+          "max_once_abs_m": 2.4424906541753444e-15,
+          "excludes_zero_and_twice": 161619
+        },
+        "paired_cells": {
+          "validity_mismatches": 0,
+          "paired": 161619,
+          "exact_local_at_1e_12": 160752,
+          "same_rgb": 161619,
+          "reversed_row_matches": 0,
+          "reversed_matches_at_distinct_cells": 0,
+          "max_local_abs_m": 0.000001000000000139778,
+          "max_world_abs_m": 0.0000028785379500018138,
+          "max_intensity_abs": 0.00002463252662737725
+        }
+      },
+      {
+        "ptx_station": 4,
+        "e57_station": 4,
+        "columns": 190,
+        "rows": 1358,
+        "rotation_max_abs": 2.474037769095716e-7,
+        "translation_max_abs_m": 0,
+        "ptx": {
+          "kept": 118053,
+          "no_return": 139967,
+          "zero_intensity": 0,
+          "valid_xyz_black": 0,
+          "intensity_range": [
+            0.383642,
+            0.691508
+          ],
+          "max_once_abs_m": 8.881784197001252e-16,
+          "excludes_zero_and_twice": 118053
+        },
+        "e57": {
+          "kept": 118053,
+          "state_0_1_2": [
+            118053,
+            0,
+            139967
+          ],
+          "pose_provided": true,
+          "zero_intensity": 0,
+          "valid_xyz_black": 0,
+          "intensity_range": [
+            0.3836176641132847,
+            0.6914883877071444
+          ],
+          "max_once_abs_m": 1.7763568394002505e-15,
+          "excludes_zero_and_twice": 118053
+        },
+        "paired_cells": {
+          "validity_mismatches": 0,
+          "paired": 118053,
+          "exact_local_at_1e_12": 117529,
+          "same_rgb": 118053,
+          "reversed_row_matches": 0,
+          "reversed_matches_at_distinct_cells": 0,
+          "max_local_abs_m": 0.000001000000000139778,
+          "max_world_abs_m": 0.000002007709655860168,
+          "max_intensity_abs": 0.00002463252662737725
+        }
+      },
+      {
+        "ptx_station": 5,
+        "e57_station": 5,
+        "columns": 720,
+        "rows": 2000,
+        "rotation_max_abs": 4.0502749133536006e-7,
+        "translation_max_abs_m": 0,
+        "ptx": {
+          "kept": 604638,
+          "no_return": 835362,
+          "zero_intensity": 0,
+          "valid_xyz_black": 0,
+          "intensity_range": [
+            0.383642,
+            0.699077
+          ],
+          "max_once_abs_m": 8.881784197001252e-16,
+          "excludes_zero_and_twice": 604638
+        },
+        "e57": {
+          "kept": 604638,
+          "state_0_1_2": [
+            604638,
+            0,
+            835362
+          ],
+          "pose_provided": true,
+          "zero_intensity": 0,
+          "valid_xyz_black": 0,
+          "intensity_range": [
+            0.3836176641132847,
+            0.6990874965666677
+          ],
+          "max_once_abs_m": 1.7763568394002505e-15,
+          "excludes_zero_and_twice": 604638
+        },
+        "paired_cells": {
+          "validity_mismatches": 0,
+          "paired": 604638,
+          "exact_local_at_1e_12": 601951,
+          "same_rgb": 604638,
+          "reversed_row_matches": 0,
+          "reversed_matches_at_distinct_cells": 0,
+          "max_local_abs_m": 0.000001000000000001,
+          "max_world_abs_m": 0.000002505883582859525,
+          "max_intensity_abs": 0.00002463252662737725
+        }
+      }
+    ],
+    "crop": {
+      "station": 1,
+      "source_points": 174479,
+      "kept": 1745,
+      "source_digest_verified": true,
+      "row_bytes_and_order_equal": true,
+      "closed_bounds": true,
+      "export_exit": 0,
+      "existing_directory_exit": 2,
+      "original_and_export_unchanged": true,
+      "gsw_reopened_same_layer_id_station_and_bytes": true
+    },
+    "source_hash_size_and_mtime_unchanged": true,
+    "app_sha256": "bb590866294185729cd4b6fe2128faf2d6b78e034622b918447c1766f0b9a888",
+    "probe_sha256": "879e808601659e8213ff18d370b4d7bd5c31476da8d52afd64d907279d27f857",
+    "block": 16384,
+    "import_process_peak_rss_kib": 25976,
+    "driver_peak_rss_kib": 136864,
+    "max_child_rss_kib": 136864,
+    "work_ply_bytes": 184539550
+  }
+}
