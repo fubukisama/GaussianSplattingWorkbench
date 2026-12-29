@@ -45,6 +45,11 @@ private slots:
   void mixedE57StationRoundTrip();
   void removesMultipleModelsWithoutDeletingFiles();
   void loadsAsciiPointColorsAndSamplesDeterministically();
+  void residentPreviewChecksSparseIntervals();
+  void sparsePreviewWorkspacePaging_data();
+  void sparsePreviewWorkspacePaging();
+  void residentPreviewKeepsFiniteSourceRows_data();
+  void residentPreviewKeepsFiniteSourceRows();
   void loadsOversizedBinaryPointCloudAtFullResolution();
   void diagnosticPointPagingIsOptIn();
   void diagnosticPagingDoesNotReplaceGaussianOrSurfelAttributes_data();
@@ -1050,6 +1055,485 @@ void WorkspaceDocumentTests::
   QCOMPARE(data.vertices.at(1).blue, 1.0F);
   QCOMPARE(data.boundsMinimum, QVector3D(0.0F, 0.0F, 0.0F));
   QCOMPARE(data.boundsMaximum, QVector3D(3.0F, 0.0F, 0.0F));
+}
+
+void WorkspaceDocumentTests::sparsePreviewWorkspacePaging_data() {
+  QTest::addColumn<bool>("binary");
+  QTest::newRow("ascii") << false;
+  QTest::newRow("little-endian") << true;
+}
+
+void WorkspaceDocumentTests::sparsePreviewWorkspacePaging() {
+  QFETCH(bool, binary);
+  using Loader = gsw::PlyPointCloudLoader;
+  QTemporaryDir tmp;
+  QVERIFY(tmp.isValid());
+  QDir dir(tmp.path());
+  QVERIFY(dir.mkpath("working") && dir.mkpath("moved") && dir.mkpath("sessions"));
+  const auto oldRoot = qgetenv("GSW_UNTITLED_ROOT");
+  const auto oldPaging = qgetenv("GSW_FORCE_POINT_PAGING");
+  const auto restore = qScopeGuard([&] {
+    if (oldPaging.isNull()) qunsetenv("GSW_FORCE_POINT_PAGING");
+    else qputenv("GSW_FORCE_POINT_PAGING", oldPaging);
+    if (oldRoot.isNull()) qunsetenv("GSW_UNTITLED_ROOT");
+    else qputenv("GSW_UNTITLED_ROOT", oldRoot);
+  });
+  qputenv("GSW_UNTITLED_ROOT", dir.filePath("sessions").toUtf8());
+  qunsetenv("GSW_FORCE_POINT_PAGING");
+  const auto put = [](const QString &path, const QByteArray &bytes) {
+    QFile f(path);
+    return f.open(QIODevice::WriteOnly | QIODevice::NewOnly) && f.write(bytes) == bytes.size();
+  };
+  const auto read = [](const QString &path) {
+    QFile f(path);
+    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray{};
+  };
+
+  // Cap 4 schedules 0,3,6,9. All four are missing. Rows 1 and 4 coincide
+  // but have distinct attributes. Row 2 is selectable outside the preview.
+  const QVector<quint32> finite{1, 2, 4, 8, 10, 11}, sample{1, 4, 8, 10}, kept{1, 4, 10, 11};
+  const auto x = [](int i) {
+    return i == 2 ? -.75f : i == 8 ? -.875f : i == 10 ? .25f : i == 11 ? .5f : -.5f;
+  };
+  const auto y = [](int i) { return -float((i == 4 ? 1 : i) % 5) / 8.f; };
+  const auto code = [](int i) { return i == 4 ? 0 : 100 + i; };
+  const QByteArray header = QByteArray("ply\nformat ") + (binary ? "binary_little_endian" : "ascii") +
+      " 1.0\nelement vertex 12\nproperty float x\nproperty float y\nproperty float z\n"
+      "property uchar red\nproperty uchar green\nproperty uchar blue\n"
+      "property uchar gsw_point_intensity_code\nproperty ushort sensor_slot\nend_header\n";
+  const auto row = [&](int i, bool valid) {
+    const float px = valid ? x(i) : std::numeric_limits<float>::quiet_NaN();
+    QByteArray bytes;
+    if (binary) {
+      QDataStream s(&bytes, QIODevice::WriteOnly);
+      s.setByteOrder(QDataStream::LittleEndian);
+      s.setFloatingPointPrecision(QDataStream::SinglePrecision);
+      s << px << y(i) << .25f << quint8(10+i) << quint8(150-i) << quint8(17+i)
+        << quint8(code(i)) << quint16(500+i);
+    } else {
+      bytes = QByteArray::number(px) + ' ' + QByteArray::number(y(i)) + " 0.25 " +
+          QByteArray::number(10+i) + ' ' + QByteArray::number(150-i) + ' ' +
+          QByteArray::number(17+i) + ' ' + QByteArray::number(code(i)) + ' ' +
+          QByteArray::number(500+i) + '\n';
+    }
+    return bytes;
+  };
+  QByteArray original = header, invalid = header, other = header;
+  QByteArray expected = QByteArray(header).replace("element vertex 12", "element vertex 10");
+  for (int i = 0; i < 12; ++i) {
+    const auto bytes = row(i, finite.contains(i));
+    original += bytes;
+    if (i != 2 && i != 8) expected += bytes;
+    invalid += row(i, false);
+    other += row(i, true);
+  }
+  const auto src = dir.filePath("sparse.ply"), second = dir.filePath("independent.ply");
+  const auto empty = dir.filePath("missing.ply");
+  QVERIFY(put(src, original) && put(second, other) && put(empty, invalid));
+  QVERIFY(!Loader::load(empty, 4).isValid());
+  const auto data = Loader::load(src, 4);
+  QVERIFY2(data.isValid() && !data.previewOnly, qPrintable(data.error));
+  QCOMPARE(data.sourceVertexCount, 12);
+  QCOMPARE(data.sourcePositions.size(), 12);
+  QCOMPARE(data.vertices.size(), sample.size());
+  for (qsizetype j = 0; j < sample.size(); ++j) {
+    const auto &v = data.vertices.at(j);
+    const int i = sample.at(j);
+    QCOMPARE(v.sourceIndex, sample.at(j));
+    QCOMPARE(v.red, (10+i) / 255.f);
+    QCOMPARE(v.rotationX, code(i) / 255.f);
+  }
+  gsw::SceneEditModel edit;
+  edit.reset(data.sourcePositions.size());
+  gsw::ScreenSelectionRequest box;
+  box.visibleOnly = false;
+  box.rectangle = QRectF(0, 0, 20, 96);
+  const auto selected = gsw::selectSourcePoints(data.sourcePositions, edit.deletedBits(),
+                                                 QMatrix4x4(), QSize(128, 96), box);
+  QCOMPARE(selected, QVector<quint32>({2, 8}));
+  edit.applySelection(selected, gsw::SelectionOperation::Replace);
+  QCOMPARE(edit.deleteSelection(), 2);
+  QBitArray mask(12);
+  mask.setBit(2);
+  mask.setBit(8);
+  QCOMPARE(edit.deletedBits(), mask);
+
+  QString error;
+  gsw::WorkspaceDocument doc;
+  QVERIFY2(doc.createUntitled(dir.filePath("working"), "sparse", &error), qPrintable(error));
+  QVERIFY2(doc.addScenePath(src, &error), qPrintable(error));
+  const auto id = doc.activeSceneId();
+  QVERIFY2(doc.addScenePath(second, &error, false), qPrintable(error));
+  QCOMPARE(doc.activeSceneId(), id);
+  const auto snapshot = [](const gsw::WorkspaceDocument &owner, const QBitArray &deleted) {
+    const QFileInfo info(owner.scenePath());
+    return gsw::ScenePointEditSnapshot{owner.activeSceneId(), owner.scenePath(), deleted,
+                                     info.size(), info.lastModified().toMSecsSinceEpoch()};
+  };
+  const auto archive = dir.filePath("one.gsw"), moved = dir.filePath("moved/測量 2.gsw");
+  QVERIFY2(doc.saveWithScenePointEdits({snapshot(doc, edit.deletedBits())},
+      [&] { return doc.save(archive, &error); }, &error), qPrintable(error));
+  const auto saved = read(archive);
+  QVERIFY(saved.contains("gsw.portable_project/2"));
+  QVERIFY(QFile::copy(archive, moved));
+  gsw::WorkspaceDocument reopened;
+  QVERIFY2(reopened.load(moved, &error), qPrintable(error));
+  const auto layers = reopened.sceneObjects();
+  QCOMPARE(layers.size(), 2);
+  QCOMPARE(layers.first().id, id);
+  QCOMPARE(reopened.activeSceneId(), id);
+  QCOMPARE(layers.first().savedDeletion, mask);
+  QVERIFY(layers.last().savedDeletion.isEmpty() && layers.last().pointEditKey.isEmpty());
+  QCOMPARE(read(layers.last().path), other);
+  const auto path = reopened.scenePath();
+  QVERIFY(path != src);
+  QCOMPARE(read(path), original);
+  const auto key = layers.first().pointEditKey;
+  const auto sourceSha = QCryptographicHash::hash(original, QCryptographicHash::Sha256).toHex();
+  QCOMPARE(gsw::pointEdits::boundSourceSha256(reopened.rootPath(), key, 12),
+           QString::fromLatin1(sourceSha));
+  qInfo("Sparse fixture SHA-256 %s", sourceSha.constData());
+  const auto resident = Loader::load(path, 4);
+  QVERIFY2(resident.isValid(), qPrintable(resident.error));
+  gsw::SceneEditModel restored;
+  QCOMPARE(resident.vertices.size(), sample.size());
+  for (qsizetype j = 0; j < sample.size(); ++j)
+    QCOMPARE(resident.vertices.at(j).sourceIndex, sample.at(j));
+  restored.reset(resident.sourcePositions.size());
+  QVERIFY(restored.restoreProjectDeletion(layers.first().savedDeletion));
+  const auto remainingIds = [&] {
+    auto allRows = box;
+    allRows.rectangle = QRectF(0, 0, 128, 96);
+    return gsw::selectSourcePoints(resident.sourcePositions, restored.deletedBits(),
+                                    QMatrix4x4(), QSize(128, 96), allRows);
+  };
+  QCOMPARE(restored.deletedBits(), mask);
+  QCOMPARE(remainingIds(), kept);
+  QVERIFY(!restored.hasUnsavedChanges());
+  QCOMPARE(restored.undo(), 2);
+  QCOMPARE(remainingIds(), finite);
+  QCOMPARE(restored.redo(), 2);
+  QCOMPARE(restored.deletedBits(), mask);
+  QCOMPARE(remainingIds(), kept);
+  QVERIFY(!restored.hasUnsavedChanges());
+
+  // Pages carry display attributes, not row IDs. Check each leaf exactly
+  // once using the independent RGB tag, without assuming any octree order.
+  qputenv("GSW_FORCE_POINT_PAGING", "1");
+  const auto page = [](const QString &file, const QBitArray &deleted = {}) {
+    gsw::LoaderResourcePolicy policy;
+    policy.savedPointDeletion = deleted;
+    return Loader::load(file, 4, Loader::DefaultMaximumEditablePoints,
+        Loader::DefaultMaximumResidentMeshVertices, Loader::DefaultMaximumResidentMeshFaces,
+        Loader::DefaultMaximumResidentMeshBytes, policy);
+  };
+  const auto check = [&](const gsw::PointCloudData &p, const QVector<quint32> &ids,
+                         const QBitArray &deleted) {
+    QVERIFY2(p.isValid() && p.previewOnly && p.pointCache.isValid(), qPrintable(p.error));
+    QCOMPARE(p.sourceVertexCount, 12);
+    QCOMPARE(p.appliedPagedDeletion, deleted);
+    QVERIFY(p.vertices.isEmpty() && p.sourcePositions.isEmpty());
+    QCOMPARE(p.pointCache.fullPointCount, ids.size());
+    auto missing = ids;
+    for (const auto &node : p.pointCache.nodes) {
+      if (!node.isLeaf() || !node.pointCount) continue;
+      const auto leaf = gsw::PointCloudCache::readNode(p.pointCache, node.id);
+      QVERIFY2(leaf.isValid(), qPrintable(leaf.error));
+      for (const auto &v : leaf.vertices) {
+        const int i = int(v.red) - 10;
+        QVERIFY(missing.removeOne(i));
+        QCOMPARE(v.x, x(i));
+        QCOMPARE(v.y, y(i));
+        QCOMPARE(v.z, .25f);
+        QCOMPARE(v.green, 150-i);
+        QCOMPARE(v.blue, 17+i);
+        QCOMPARE(v.intensityCode, code(i));
+      }
+    }
+    QVERIFY(missing.isEmpty());
+  };
+  const auto all = page(path);
+  check(all, finite, {});
+  const auto masked = page(path, restored.deletedBits());
+  check(masked, kept, mask);
+  QVERIFY(masked.pointCache.indexPath != all.pointCache.indexPath);
+  const auto again = page(path, mask);
+  check(again, kept, mask);
+  QCOMPARE(again.pointCache.dataPath, masked.pointCache.dataPath);
+  QVERIFY(!page(path, QBitArray(4, true)).isValid()); // preview length is not a source mask
+  QBitArray offSample(12);
+  offSample.setBit(11);
+  check(page(path, offSample), {1, 2, 4, 8, 10}, offSample);
+  check(page(path), finite, {});
+  check(page(layers.last().path), {0,1,2,3,4,5,6,7,8,9,10,11}, {});
+  QVERIFY(!page(empty).isValid());
+  const auto previousIndex = read(all.pointCache.indexPath);
+  const auto previousPayload = read(all.pointCache.dataPath);
+  QVERIFY(!previousIndex.isEmpty() && !previousPayload.isEmpty());
+  gsw::LoaderResourcePolicy refresh;
+  refresh.pointCacheRefresh.emplace();
+  int polls = 0;
+  refresh.pointCacheRefresh->cancelled = [&] { return ++polls >= 8; };
+  const auto refreshSource = [&] {
+    return Loader::load(path, 4, Loader::DefaultMaximumEditablePoints,
+        Loader::DefaultMaximumResidentMeshVertices, Loader::DefaultMaximumResidentMeshFaces,
+        Loader::DefaultMaximumResidentMeshBytes, refresh);
+  };
+  const auto cancelled = refreshSource();
+  QVERIFY(!cancelled.isValid());
+  QCOMPARE(cancelled.error, QStringLiteral("point_cache_refresh_cancelled"));
+  QCOMPARE(read(all.pointCache.indexPath), previousIndex);
+  QCOMPARE(read(all.pointCache.dataPath), previousPayload);
+  refresh.pointCacheRefresh->cancelled = {};
+  refresh.savedPointDeletion = mask;
+  QCOMPARE(refreshSource().error, QStringLiteral("point_cache_refresh_requires_standalone_source"));
+  refresh.savedPointDeletion.clear();
+  check(refreshSource(), finite, {});
+  check(page(path, mask), kept, mask);
+  qunsetenv("GSW_FORCE_POINT_PAGING");
+
+  // Equal length and count cannot authorize applying a saved mask to other bytes.
+  const auto state = reopened.sceneCollectionJson();
+  const bool dirty = reopened.isModified();
+  auto stale = original;
+  // Change one byte of the final sensor_slot, retaining the header and all XYZ.
+  stale[stale.size() - 2] = binary ? char(0xfe) : '0';
+  QCOMPARE(stale.size(), original.size());
+  QVERIFY(stale != original);
+  const auto stalePath = dir.filePath("stale.ply");
+  QVERIFY(put(stalePath, stale));
+  QBitArray rejected;
+  QVERIFY(!gsw::pointEdits::read(reopened.rootPath(), key, stalePath, 12, &rejected, &error));
+  auto wrong = state;
+  auto objects = state.value("objects").toArray();
+  auto item = objects.at(0).toObject();
+  item["path"] = stalePath;
+  objects[0] = item;
+  wrong["objects"] = objects;
+  QVERIFY(!reopened.restoreSceneCollection(wrong, &error));
+  QCOMPARE(reopened.sceneCollectionJson(), state);
+  QCOMPARE(reopened.isModified(), dirty);
+  QCOMPARE(reopened.sceneObjects().first().savedDeletion, mask);
+  const auto retry = dir.filePath("retry.gsw");
+  auto changed = mask;
+  changed.setBit(4);
+  reopened.setPackageProgress([](qint64, qint64) { return false; });
+  QVERIFY(!reopened.saveWithScenePointEdits({snapshot(reopened, changed)},
+      [&] { return reopened.save(retry, &error); }, &error));
+  reopened.setPackageProgress({});
+  QVERIFY(!QFile::exists(retry));
+  QCOMPARE(reopened.sceneCollectionJson(), state);
+  QCOMPARE(reopened.isModified(), dirty);
+  QCOMPARE(read(moved), saved);
+  const auto out = dir.filePath("filtered.ply");
+  QVERIFY(!Loader::writeFiltered(path, path, mask, &error));
+  QVERIFY(!QFile::exists(out));
+  QVERIFY2(Loader::writeFiltered(path, out, restored.deletedBits(), &error), qPrintable(error));
+  QCOMPARE(read(out), expected); // All ten undeleted source rows, including six missing positions.
+  const auto loaded = Loader::load(out);
+  QVERIFY2(loaded.isValid(), qPrintable(loaded.error));
+  QCOMPARE(loaded.sourceVertexCount, 10);
+  QCOMPARE(loaded.vertices.size(), kept.size());
+  for (qsizetype j = 0; j < kept.size(); ++j)
+    QCOMPARE(loaded.vertices.at(j).red, (10 + kept.at(j)) / 255.f);
+  QCOMPARE(read(path), original);
+  QVERIFY2(reopened.save(retry, &error), qPrintable(error));
+  gsw::WorkspaceDocument finalDoc;
+  QVERIFY2(finalDoc.load(retry, &error), qPrintable(error));
+  const auto finalLayers = finalDoc.sceneObjects();
+  QCOMPARE(finalLayers.size(), 2);
+  QCOMPARE(finalLayers.first().savedDeletion, mask);
+  QCOMPARE(finalLayers.first().pointEditKey, key);
+  QCOMPARE(finalLayers.last().id, layers.last().id);
+  QVERIFY(finalLayers.last().savedDeletion.isEmpty());
+  QCOMPARE(read(finalLayers.last().path), other);
+  QCOMPARE(read(finalDoc.scenePath()), original);
+  QCOMPARE(read(archive), saved);
+  QCOMPARE(read(moved), saved);
+  QCOMPARE(read(src), original);
+  QCOMPARE(read(second), other);
+  QCOMPARE(read(stalePath), stale);
+}
+
+void WorkspaceDocumentTests::residentPreviewChecksSparseIntervals() {
+  QTemporaryDir tmp;
+  QVERIFY(tmp.isValid());
+  // All possible missing-row patterns for seven records. Boundaries are
+  // handwritten, with the last one exclusive, independent of the loader.
+  const QVector<QVector<int>> cuts{{0,7}, {0,3,7}, {0,2,4,7}, {0,1,3,5,7},
+      {0,1,2,4,5,7}, {0,1,2,3,4,5,7}, {0,1,2,3,4,5,6,7}};
+  const QByteArray header = "ply\nformat ascii 1.0\nelement vertex 7\n"
+      "property float x\nproperty float y\nproperty float z\nend_header\n";
+  for (int mask = 0; mask < 128; ++mask) {
+    const auto valid = [mask](int i) { return (mask & (1 << i)) != 0; };
+    QByteArray bytes = header;
+    for (int i = 0; i < 7; ++i)
+      bytes += (valid(i) ? QByteArray::number(i) : QByteArray("nan")) + " 0 1\n";
+    QFile file(tmp.filePath(QString::number(mask) + QStringLiteral(".ply")));
+    QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::NewOnly));
+    QCOMPARE(file.write(bytes), bytes.size());
+    file.close();
+    for (const auto &edges : cuts) {
+      const auto data = gsw::PlyPointCloudLoader::load(file.fileName(), edges.size() - 1);
+      if (!mask) {
+        QVERIFY(!data.isValid() && !data.error.isEmpty() && data.vertices.isEmpty());
+        continue;
+      }
+      QVERIFY2(data.isValid(), qPrintable(data.error));
+      QVector<quint32> scheduled, alternates, actual;
+      for (int j = 0; j + 1 < edges.size(); ++j) {
+        if (valid(edges[j])) scheduled.append(edges[j]);
+        for (int i = edges[j]; i < edges[j+1]; ++i)
+          if (valid(i)) { alternates.append(i); break; }
+      }
+      for (const auto &v : data.vertices) actual.append(v.sourceIndex);
+      QCOMPARE(actual, scheduled.isEmpty() ? alternates : scheduled);
+    }
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    QCOMPARE(file.readAll(), bytes);
+  }
+  QFile shortFile(tmp.filePath(QStringLiteral("short.ply")));
+  QVERIFY(shortFile.open(QIODevice::WriteOnly | QIODevice::NewOnly));
+  const QByteArray truncated = header + "nan 0 1\n3 0 1\n";
+  QCOMPARE(shortFile.write(truncated), truncated.size());
+  shortFile.close();
+  for (int limit : {0, 1}) {
+    const auto rejected = gsw::PlyPointCloudLoader::load(shortFile.fileName(), limit);
+    QVERIFY(!rejected.isValid() && !rejected.error.isEmpty());
+    QVERIFY(rejected.vertices.isEmpty() && rejected.sourcePositions.isEmpty());
+  }
+  QVERIFY(shortFile.open(QIODevice::ReadOnly));
+  QCOMPARE(shortFile.readAll(), truncated);
+}
+
+void WorkspaceDocumentTests::residentPreviewKeepsFiniteSourceRows_data() {
+  QTest::addColumn<int>("format");
+  QTest::addColumn<int>("axes");
+  QTest::addColumn<bool>("badFirstSh");
+  QTest::addColumn<bool>("missingTargets");
+  for (int format : {0, 1, 2}) {
+    for (int axes : {0, 2, 3}) {
+      for (bool miss : {false, true}) {
+        QTest::addRow("format%d-axes%d-%s", format, axes, miss ? "fallback" : "normal")
+            << format << axes << false << miss;
+      }
+    }
+  }
+  // An invalid coefficient in a discarded candidate cannot disable normal SH.
+  QTest::newRow("discard-invalid-sh") << 1 << 3 << true << false;
+  QTest::newRow("retain-invalid-sh") << 1 << 3 << true << true;
+}
+
+void WorkspaceDocumentTests::residentPreviewKeepsFiniteSourceRows() {
+  QFETCH(int, format);
+  QFETCH(int, axes);
+  QFETCH(bool, badFirstSh);
+  QFETCH(bool, missingTargets);
+  QTemporaryDir tmp;
+  QVERIFY(tmp.isValid());
+  QByteArray bytes = "ply\nformat " + QByteArray(format == 0 ? "ascii" :
+      format == 1 ? "binary_little_endian" : "binary_big_endian") + " 1.0\nelement vertex 12\n";
+  for (const auto *key : {"x", "y", "z", "red", "green", "blue", "gsw_point_intensity_code"})
+    bytes += QByteArray("property float ") + key + '\n';
+  if (axes) {
+    for (const auto *key : {"opacity", "scale_0", "scale_1", "rot_0", "rot_1", "rot_2", "rot_3",
+                            "f_dc_0", "f_dc_1", "f_dc_2"})
+      bytes += QByteArray("property float ") + key + '\n';
+    if (axes == 3) bytes += "property float scale_2\n";
+    for (int j = 0; j < 9; ++j) bytes += "property float f_rest_" + QByteArray::number(j) + '\n';
+  }
+  bytes += "end_header\n";
+  const float nan = std::numeric_limits<float>::quiet_NaN();
+  const QVector<quint32> finite{1, 2, 4, 8, 10, 11};
+  QDataStream stream(&bytes, QIODevice::Append);
+  stream.setFloatingPointPrecision(QDataStream::SinglePrecision);
+  stream.setByteOrder(format == 2 ? QDataStream::BigEndian : QDataStream::LittleEndian);
+  for (int i = 0; i < 12; ++i) {
+    const int p = i == 4 ? 1 : i; // independent observations at the same location
+    QVector<float> values{finite.contains(i) ? p / 16.f : nan, -p / 32.f, .25f,
+                          float(30+i), float(90-i), float(2*i), float(100+i)};
+    if (axes) {
+      values << 0.f << -1.f << -2.f << 3.f << 0.f << 4.f << 0.f << float(i) << 1.f << 2.f;
+      if (axes == 3) values << -3.f;
+      for (int j = 0; j < 9; ++j) values << (badFirstSh && i == 1 && j == 2 ? nan : float(10*i+j));
+    }
+    for (float v : values) {
+      if (format) stream << v;
+      else bytes += QByteArray::number(v, 'g', 9) + ' ';
+    }
+    if (!format) bytes += '\n';
+  }
+  QCOMPARE(stream.status(), QDataStream::Ok);
+  QFile file(tmp.filePath(QStringLiteral("sparse.ply")));
+  QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::NewOnly));
+  QCOMPARE(file.write(bytes), bytes.size());
+  file.close();
+
+  // Caps 1, 2 and 4 hit only missing rows. Other caps must retain exactly
+  // their old scheduled rows, even when the first valid one follows a gap.
+  const QVector<int> caps = missingTargets ? QVector<int>{4, 1, 2, 4} : QVector<int>{3, 6, 12, 3};
+  for (int cap : caps) {
+    const auto data = cap == 12 ? gsw::PlyPointCloudLoader::load(file.fileName())
+                               : gsw::PlyPointCloudLoader::load(file.fileName(), cap);
+    QVERIFY2(data.isValid(), qPrintable(data.error));
+    const QVector<quint32> expected = cap == 1 ? QVector<quint32>{1} :
+        cap == 2 ? QVector<quint32>{1, 8} : cap == 3 ? QVector<quint32>{4, 8} :
+        cap == 4 ? QVector<quint32>{1, 4, 8, 10} : cap == 6 ? QVector<quint32>{2, 4, 8, 10} : finite;
+    QCOMPARE(data.sourceVertexCount, 12);
+    QCOMPARE(data.sourcePositions.size(), 12);
+    QCOMPARE(data.vertices.size(), expected.size());
+    QCOMPARE(data.hasSurfelAttributes, axes == 2);
+    QCOMPARE(data.hasGaussianAttributes, axes != 0);
+    const auto &sh = data.sphericalHarmonics;
+    const bool goodSh = axes && !(badFirstSh && expected.contains(1));
+    QCOMPARE(sh.degree, goodSh ? 1 : -1);
+    QCOMPARE(sh.sourceIndices, goodSh ? expected : QVector<quint32>{});
+    QCOMPARE(sh.coefficients.size(), goodSh ? 12 * expected.size() : 0);
+    if (!goodSh) {
+      QCOMPARE(sh.coefficients.capacity(), 0);
+      QCOMPARE(sh.sourceIndices.capacity(), 0);
+    }
+    for (int k = 0; k < expected.size(); ++k) {
+      const int i = expected.at(k);
+      const auto &v = data.vertices.at(k);
+      QCOMPARE(v.sourceIndex, quint32(i));
+      QCOMPARE(v.x, (i == 4 ? 1 : i) / 16.f);
+      QCOMPARE(v.red, (30+i) / 255.f);
+      QCOMPARE(v.green, (90-i) / 255.f);
+      QCOMPARE(v.blue, (2*i) / 255.f);
+      if (!axes) QCOMPARE(v.rotationX, (100+i) / 255.f);
+      else {
+        QCOMPARE(v.opacity, .5f);
+        QCOMPARE(v.rotationW, .6f);
+        QCOMPARE(v.rotationY, .8f);
+        QCOMPARE(v.scaleX, std::exp(-1.f));
+        QCOMPARE(v.scaleY, std::exp(-2.f));
+        if (axes == 3) QCOMPARE(v.scaleZ, std::exp(-3.f));
+      }
+      if (goodSh) {
+        QCOMPARE(sh.coefficients.at(k * 12), float(i));
+        for (int j = 0; j < 9; ++j)
+          QCOMPARE(sh.coefficients.at(k * 12 + 3 * (1 + j % 3) + j / 3), float(10*i+j));
+      }
+    }
+    gsw::SceneEditModel edits;
+    edits.reset(12);
+    gsw::ScreenSelectionRequest request;
+    request.visibleOnly = false;
+    request.rectangle = QRectF(0, 0, 128, 96);
+    const auto selectAll = [&] {
+      return gsw::selectSourcePoints(data.sourcePositions, edits.deletedBits(),
+          QMatrix4x4(), QSize(128, 96), request);
+    };
+    QCOMPARE(selectAll(), finite);
+    edits.applySelection({1}, gsw::SelectionOperation::Replace);
+    QCOMPARE(edits.deleteSelection(), 1);
+    QCOMPARE(selectAll(), QVector<quint32>({2, 4, 8, 10, 11}));
+    QCOMPARE(edits.undo(), 1);
+    QCOMPARE(selectAll(), finite);
+  }
+  QVERIFY(file.open(QIODevice::ReadOnly));
+  QCOMPARE(file.readAll(), bytes);
 }
 
 void WorkspaceDocumentTests::loadsOversizedBinaryPointCloudAtFullResolution() {
