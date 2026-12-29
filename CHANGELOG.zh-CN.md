@@ -17,6 +17,10 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 以后新增、修改或修复面向用户的功能，必须在同一变更中同步更新三语日志，写明影响能力、
 限制及验证或交付状态。“已实现、已验证、已发布、已安装”分别记录，不相互替代。
 
+## 2026-12-29
+
+- **[OpenGL 不可用时的视口重绘](docs/validation/rc121-render-readiness-2026-12-29.zh-CN.md)** OpenGL 控件无效时，视口暂停连续请求上传重绘，保留待处理工作。Linux 离屏测试仍明确报告上下文失败，未进入导出。有效渲染与 Windows 待验，未发布或安装。
+
 ## 2026-12-28
 
 - **[Python 隔离导入预检](docs/validation/rc112-isolated-python-preflight-2026-12-28.zh-CN.md)** 可用可信的验收解释器单独检查 NumPy、Pillow 和 plyfile，排除外层 Python 搜索路径和用户包目录，另列扩展验收依赖。仅在 Linux CPU 环境验证。未修改桌面运行环境，未安装或发布。

@@ -698,6 +698,11 @@ NativeViewport::NativeViewport(QWidget *parent) : QOpenGLWidget(parent) {
   mFrameRefreshTimer->setInterval(0);
   connect(mFrameRefreshTimer, &QTimer::timeout, this,
           [this] {
+            // The context may have been lost since this timer was armed.
+            if (!isValid()) {
+              mFrameRefreshTimer->stop();
+              return;
+            }
             if (isVisible() && !window()->isMinimized()) update();
           });
   mLiveFrameRefreshTimer = new QTimer(this);
@@ -6129,8 +6134,10 @@ void NativeViewport::updateFrameRefreshPolicy() {
                                    mTrainingGpuPreview.attached());
   if (pollTraining && !mTrainingGpuPreviewTimer->isActive()) mTrainingGpuPreviewTimer->start();
   else if (!pollTraining && mTrainingGpuPreviewTimer->isActive()) mTrainingGpuPreviewTimer->stop();
+  // Pending clears need a working GL widget. Leave them queued until Qt
+  // supplies a context. showEvent and paintGL re-evaluate this policy.
   const bool shouldRefreshContinuously =
-      exposed && !(mProcessingPreviewPaused && mProcessingPreviewVisible) &&
+      exposed && isValid() && !(mProcessingPreviewPaused && mProcessingPreviewVisible) &&
       hasPendingFrameUploads();
   if (shouldRefreshContinuously && !mFrameRefreshTimer->isActive()) {
     mFrameRefreshTimer->start();

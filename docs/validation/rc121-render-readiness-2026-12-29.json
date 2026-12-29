@@ -1,0 +1,494 @@
+{
+  "date": "2026-12-29",
+  "scope": "RC121 Linux x86_64 Qt 6.8.2 offscreen. Both groups use the same instrumented smoke, original predicates and timeouts. File history controls use the candidate. QtTest controls use existing binaries.",
+  "base_commit": "3c22499babd10c51853d40f00e11687f2e135590",
+  "base_tree": "821c2e9410037d1e1d1ef83b6f6580bfd33a8fc5",
+  "base_native_tree": "a9182867429d0c96402eb1be4a063a16bec19dd2",
+  "history_only_rc119": "6d2a93252c45fd58a8f1c93c8431097d4e2a3d70",
+  "platform": {
+    "os": "Debian 13 x86_64",
+    "compiler": "GCC 14.2.0",
+    "qt": "6.8.2",
+    "qpa": "offscreen",
+    "context_valid": false,
+    "valid_context_acceptance": "not_run",
+    "x11": "not_run",
+    "windows": "not_run",
+    "hardware_gpu": "not_run"
+  },
+  "method": {
+    "collection": "serial zh_CN, en_US, ja_JP, before then after. No discarded runs. No CTest invocation with Windows QPA.",
+    "probe": "viewportUploadRefreshTimer.timeout connected during the fixture wait only",
+    "ready_timeout_ms": 12000,
+    "process_timeout_seconds": 90,
+    "wall": "monotonic from launch to process exit, including the wait",
+    "cpu": "RUSAGE_CHILDREN deltas in seconds, including logging, excluding post-processing",
+    "evidence": "SHA-256 and exact per-line frequencies of combined stdout and stderr for multi-model runs. Raw logs remain local.",
+    "export_action_reached": false
+  },
+  "sources": {
+    "native/src/MultiModelExportSmokeTest.cpp": {
+      "RC117": {
+        "git_blob": "32577885b092ebe5016833abc81f120c0f9589fd",
+        "bytes": 18813,
+        "sha256": "b889ccf40ea70ac9449ae2f23cce3a4d24825a554d6725c64e312edac3a1cf5f"
+      },
+      "RC121": {
+        "git_blob": "9b02c8f6e09c89416d2b97edaf74d5dfb388746f",
+        "bytes": 19891,
+        "sha256": "26a5c2973171c6d2b4b516d5fa10b12a9dfcb485bf8c4a7bc4588a855ac20699"
+      }
+    },
+    "native/src/NativeViewport.cpp": {
+      "RC117": {
+        "git_blob": "0120c025c6328823f473fc479f62b8b7387d2423",
+        "bytes": 599306,
+        "sha256": "5cec14e5549ca3705b26a8f895099fb3c04f2b76850edcd402ed1316e912b7f2"
+      },
+      "RC121": {
+        "git_blob": "58bd2abdb9153c1ee16e8d73098376c77663f128",
+        "bytes": 599646,
+        "sha256": "7ee1383139b37a20f8c5f6d649d4e1842d69e9fbd0880dd216e72bd8ccdeda5e"
+      }
+    }
+  },
+  "collector": {
+    "git_blob": "88316663898d6dfcfb9a826d26170330c070e185",
+    "bytes": 3904,
+    "sha256": "8965cf3496d031a0caa1f967c60872e216f5fe0d6aa2d6d8a042a0b840943ad3"
+  },
+  "build": {
+    "elf_sha256": {
+      "historical": "ce6cfc56c5837018e53050c4f9841b836c800544c028cc3de9ecd5184a6d45c7",
+      "before": "b94a5adafbb6f51b504e920e3bc41b5d8ae7a98d16c0dd2ea700070d5f4feff6",
+      "after": "a332b25eeae975c315f730d2e85cdc69d21e1299276f41abb3ec64d28d921422"
+    },
+    "objects_linked_per_build": 145,
+    "unchanged_others": 143,
+    "smoke_object_sha256": "3d8b22b0826ba8cac0a89b08bf438ee2d0967cab4dd1331669f600f08bef2640",
+    "viewport_candidate_object_sha256": "b87bf1960324df71b430560396876ccb39d10dad7021dd6f231270c1e15a1939",
+    "compile_commands_sha256": "b186b999a4e56a49a4b5b7451ec76edf40eeea9c9d19d9980a900396a8e37044",
+    "build_ninja_sha256": "5f06d6ed2450639bd110ccd6405d3d971898a5eb73d6533202698f2dccd96d7e"
+  },
+  "multi_model": [
+    {
+      "label": "before",
+      "n": 3,
+      "app_pass": 0,
+      "app_fail": 3,
+      "aggregate_collector_exit": 1,
+      "runs": [
+        {
+          "ordinal": 94,
+          "name": "native_multi_model_export_zh_CN",
+          "args": [
+            "--smoke-test-multi-model-export",
+            "--language",
+            "zh_CN"
+          ],
+          "timeout_seconds": 90,
+          "language": "zh_CN",
+          "exit": 2,
+          "timeout": false,
+          "wall_seconds": 13.2341,
+          "cpu_user_seconds": 8.7783,
+          "cpu_system_seconds": 1.1847,
+          "cpu_seconds": 9.9629,
+          "log_sha256": "0b7d11ccdcfca3a6e131e8bf31e1ffc2950c545882b57b0e66f90b792066598c",
+          "log_bytes": 8115721,
+          "lines": 202888,
+          "context_failures": 202884,
+          "log_counts": {
+            "QOpenGLWidget is not supported on this platform.": 1,
+            "QOpenGLWidget: Failed to create context": 202884,
+            "This plugin does not support propagateSizeHints()": 1,
+            "BATCH_EXPORT FAIL: complete owned source loaded": 1,
+            "BATCH_EXPORT readiness index 0 activeMatch true exportable false pathMatch true widgetValid false contextPresent true contextValid false uploadTimerMs 0 uploadTimerActive true uploadWakeups 202879 renderedSerial 0": 1
+          },
+          "upload_wakeups": 202879
+        },
+        {
+          "ordinal": 95,
+          "name": "native_multi_model_export_en_US",
+          "args": [
+            "--smoke-test-multi-model-export",
+            "--language",
+            "en_US"
+          ],
+          "timeout_seconds": 90,
+          "language": "en_US",
+          "exit": 2,
+          "timeout": false,
+          "wall_seconds": 13.2538,
+          "cpu_user_seconds": 9.0969,
+          "cpu_system_seconds": 0.9443,
+          "cpu_seconds": 10.0412,
+          "log_sha256": "df68b6b6312b2dd3dc41a90451f4038c952d65fa5f7c3e8c5478f318c3685740",
+          "log_bytes": 8368241,
+          "lines": 209201,
+          "context_failures": 209197,
+          "log_counts": {
+            "QOpenGLWidget is not supported on this platform.": 1,
+            "QOpenGLWidget: Failed to create context": 209197,
+            "This plugin does not support propagateSizeHints()": 1,
+            "BATCH_EXPORT FAIL: complete owned source loaded": 1,
+            "BATCH_EXPORT readiness index 0 activeMatch true exportable false pathMatch true widgetValid false contextPresent true contextValid false uploadTimerMs 0 uploadTimerActive true uploadWakeups 209192 renderedSerial 0": 1
+          },
+          "upload_wakeups": 209192
+        },
+        {
+          "ordinal": 96,
+          "name": "native_multi_model_export_ja_JP",
+          "args": [
+            "--smoke-test-multi-model-export",
+            "--language",
+            "ja_JP"
+          ],
+          "timeout_seconds": 90,
+          "language": "ja_JP",
+          "exit": 2,
+          "timeout": false,
+          "wall_seconds": 13.2227,
+          "cpu_user_seconds": 9.0317,
+          "cpu_system_seconds": 1.0038,
+          "cpu_seconds": 10.0355,
+          "log_sha256": "38165fc82dd6c8b35d807d48e77afe43453ef952b2dfa0bdd2231f1873922bc1",
+          "log_bytes": 7468121,
+          "lines": 186698,
+          "context_failures": 186694,
+          "log_counts": {
+            "QOpenGLWidget is not supported on this platform.": 1,
+            "QOpenGLWidget: Failed to create context": 186694,
+            "This plugin does not support propagateSizeHints()": 1,
+            "BATCH_EXPORT FAIL: complete owned source loaded": 1,
+            "BATCH_EXPORT readiness index 0 activeMatch true exportable false pathMatch true widgetValid false contextPresent true contextValid false uploadTimerMs 0 uploadTimerActive true uploadWakeups 186689 renderedSerial 0": 1
+          },
+          "upload_wakeups": 186689
+        }
+      ],
+      "medians": {
+        "wall_seconds": 13.2341,
+        "cpu_seconds": 10.0355,
+        "lines": 202888,
+        "context_failures": 202884,
+        "upload_wakeups": 202879,
+        "log_bytes": 8115721
+      }
+    },
+    {
+      "label": "after",
+      "n": 3,
+      "app_pass": 0,
+      "app_fail": 3,
+      "aggregate_collector_exit": 1,
+      "runs": [
+        {
+          "ordinal": 94,
+          "name": "native_multi_model_export_zh_CN",
+          "args": [
+            "--smoke-test-multi-model-export",
+            "--language",
+            "zh_CN"
+          ],
+          "timeout_seconds": 90,
+          "language": "zh_CN",
+          "exit": 2,
+          "timeout": false,
+          "wall_seconds": 13.1816,
+          "cpu_user_seconds": 0.6616,
+          "cpu_system_seconds": 0.2332,
+          "cpu_seconds": 0.8948,
+          "log_sha256": "24ee65ca4946b6b10a2c637ecaa5b5591b02f1368d6297a56f4d740e51d6afa2",
+          "log_bytes": 597,
+          "lines": 10,
+          "context_failures": 6,
+          "log_counts": {
+            "QOpenGLWidget is not supported on this platform.": 1,
+            "QOpenGLWidget: Failed to create context": 6,
+            "This plugin does not support propagateSizeHints()": 1,
+            "BATCH_EXPORT FAIL: complete owned source loaded": 1,
+            "BATCH_EXPORT readiness index 0 activeMatch true exportable false pathMatch true widgetValid false contextPresent true contextValid false uploadTimerMs 0 uploadTimerActive false uploadWakeups 0 renderedSerial 0": 1
+          },
+          "upload_wakeups": 0
+        },
+        {
+          "ordinal": 95,
+          "name": "native_multi_model_export_en_US",
+          "args": [
+            "--smoke-test-multi-model-export",
+            "--language",
+            "en_US"
+          ],
+          "timeout_seconds": 90,
+          "language": "en_US",
+          "exit": 2,
+          "timeout": false,
+          "wall_seconds": 13.0402,
+          "cpu_user_seconds": 0.6654,
+          "cpu_system_seconds": 0.1127,
+          "cpu_seconds": 0.7781,
+          "log_sha256": "24ee65ca4946b6b10a2c637ecaa5b5591b02f1368d6297a56f4d740e51d6afa2",
+          "log_bytes": 597,
+          "lines": 10,
+          "context_failures": 6,
+          "log_counts": {
+            "QOpenGLWidget is not supported on this platform.": 1,
+            "QOpenGLWidget: Failed to create context": 6,
+            "This plugin does not support propagateSizeHints()": 1,
+            "BATCH_EXPORT FAIL: complete owned source loaded": 1,
+            "BATCH_EXPORT readiness index 0 activeMatch true exportable false pathMatch true widgetValid false contextPresent true contextValid false uploadTimerMs 0 uploadTimerActive false uploadWakeups 0 renderedSerial 0": 1
+          },
+          "upload_wakeups": 0
+        },
+        {
+          "ordinal": 96,
+          "name": "native_multi_model_export_ja_JP",
+          "args": [
+            "--smoke-test-multi-model-export",
+            "--language",
+            "ja_JP"
+          ],
+          "timeout_seconds": 90,
+          "language": "ja_JP",
+          "exit": 2,
+          "timeout": false,
+          "wall_seconds": 13.117,
+          "cpu_user_seconds": 0.6295,
+          "cpu_system_seconds": 0.1178,
+          "cpu_seconds": 0.7473,
+          "log_sha256": "24ee65ca4946b6b10a2c637ecaa5b5591b02f1368d6297a56f4d740e51d6afa2",
+          "log_bytes": 597,
+          "lines": 10,
+          "context_failures": 6,
+          "log_counts": {
+            "QOpenGLWidget is not supported on this platform.": 1,
+            "QOpenGLWidget: Failed to create context": 6,
+            "This plugin does not support propagateSizeHints()": 1,
+            "BATCH_EXPORT FAIL: complete owned source loaded": 1,
+            "BATCH_EXPORT readiness index 0 activeMatch true exportable false pathMatch true widgetValid false contextPresent true contextValid false uploadTimerMs 0 uploadTimerActive false uploadWakeups 0 renderedSerial 0": 1
+          },
+          "upload_wakeups": 0
+        }
+      ],
+      "medians": {
+        "wall_seconds": 13.117,
+        "cpu_seconds": 0.7781,
+        "lines": 10,
+        "context_failures": 6,
+        "upload_wakeups": 0,
+        "log_bytes": 597
+      }
+    }
+  ],
+  "history_controls": [
+    {
+      "ordinal": 35,
+      "name": "native_file_dialog_history",
+      "args": [
+        "--smoke-test-file-dialog-history",
+        "--language",
+        "zh_CN"
+      ],
+      "timeout_seconds": 30,
+      "wall_seconds": 1.6013,
+      "exit": 0,
+      "proof": [
+        "File dialog history smoke: PASS"
+      ],
+      "context_failure_count": 4,
+      "log_sha256": "899cccbb79e3a7551a8e37ed67a3526046eff58fe9b3e1739ebfe78b94272702",
+      "lines": 10
+    },
+    {
+      "ordinal": 36,
+      "name": "native_file_dialog_history_persistence",
+      "args": [
+        "--smoke-test-file-dialog-history-persistence",
+        "--language",
+        "zh_CN"
+      ],
+      "timeout_seconds": 40,
+      "wall_seconds": 1.7805,
+      "exit": 0,
+      "proof": [
+        "File dialog history persistence child: PASS",
+        "File dialog history persistence smoke: PASS"
+      ],
+      "context_failure_count": 8,
+      "log_sha256": "8531dd9bbb8014b84af942d39840313fab1611f53d722b47d24f663eebbb9698",
+      "lines": 17
+    },
+    {
+      "ordinal": 37,
+      "name": "native_file_dialog_history_ranking",
+      "args": [
+        "--smoke-test-file-dialog-history-ranking",
+        "--language",
+        "zh_CN"
+      ],
+      "timeout_seconds": 30,
+      "wall_seconds": 1.3259,
+      "exit": 0,
+      "proof": [
+        "File dialog history ranking smoke: PASS"
+      ],
+      "context_failure_count": 4,
+      "log_sha256": "09085263c4276f61c5eaf30472c127a55ada785ad4f92f0684cde5ecf016ec3a",
+      "lines": 14
+    },
+    {
+      "ordinal": 38,
+      "name": "native_file_dialog_history_filter",
+      "args": [
+        "--smoke-test-file-dialog-history-filter",
+        "--language",
+        "zh_CN"
+      ],
+      "timeout_seconds": 30,
+      "wall_seconds": 2.5328,
+      "exit": 0,
+      "proof": [
+        "File dialog history filter smoke: PASS"
+      ],
+      "context_failure_count": 4,
+      "log_sha256": "2cbaa744a8eb90dc6004cbd1fc1bf10fca6cdec63a06aaa997533e4373cc8e86",
+      "lines": 17
+    },
+    {
+      "ordinal": 39,
+      "name": "native_file_dialog_history_guard",
+      "args": [
+        "--smoke-test-file-dialog-history-guard",
+        "--language",
+        "zh_CN"
+      ],
+      "timeout_seconds": 30,
+      "wall_seconds": 2.7566,
+      "exit": 0,
+      "proof": [
+        "File dialog history guard smoke: PASS"
+      ],
+      "context_failure_count": 4,
+      "log_sha256": "cd5088952d3e9b53ac21141da75ac53232665587e91b2048a90e3d983f69ea15",
+      "lines": 14
+    },
+    {
+      "ordinal": 40,
+      "name": "native_file_dialog_history_ui_zh_CN",
+      "args": [
+        "--smoke-test-file-dialog-history-ui",
+        "--language",
+        "zh_CN"
+      ],
+      "timeout_seconds": 90,
+      "wall_seconds": 7.6082,
+      "exit": 0,
+      "proof": [
+        "File dialog history UI smoke: \"zh_CN\" PASS"
+      ],
+      "context_failure_count": 32,
+      "log_sha256": "2376448cb4319f30e68328998f099d459919522b0150f8df2ec562f7f62d130f",
+      "lines": 78
+    },
+    {
+      "ordinal": 41,
+      "name": "native_file_dialog_history_ui_en_US",
+      "args": [
+        "--smoke-test-file-dialog-history-ui",
+        "--language",
+        "en_US"
+      ],
+      "timeout_seconds": 90,
+      "wall_seconds": 7.7381,
+      "exit": 0,
+      "proof": [
+        "File dialog history UI smoke: \"en_US\" PASS"
+      ],
+      "context_failure_count": 32,
+      "log_sha256": "827f09c634e5233c05ccc99cf68d7bf78c5547745c413006709fb04e86610682",
+      "lines": 87
+    },
+    {
+      "ordinal": 42,
+      "name": "native_file_dialog_history_ui_ja_JP",
+      "args": [
+        "--smoke-test-file-dialog-history-ui",
+        "--language",
+        "ja_JP"
+      ],
+      "timeout_seconds": 90,
+      "wall_seconds": 8.035,
+      "exit": 0,
+      "proof": [
+        "File dialog history UI smoke: \"ja_JP\" PASS"
+      ],
+      "context_failure_count": 28,
+      "log_sha256": "855f8d3ab9afedad6b4c4895502b806a15f6249fc8eded70a4ff98b2987eb068",
+      "lines": 84
+    }
+  ],
+  "existing_guiless_binaries": [
+    {
+      "test": "upload_drain_budget",
+      "exit": 0,
+      "elf_sha256": "0682d9af13ecff080daded29f6f9e90cfb92dc7ffb76e09f095856e5bf0e3fa7",
+      "log_sha256": "eb24f6c08227adb0a8ca182de266115d11ff72bb90e30d580c35fe8447ac3a0e",
+      "qt_totals": "Totals: 12 passed, 0 failed, 0 skipped, 0 blacklisted, 1ms",
+      "passed_including_init_cleanup": [
+        "initTestCase()",
+        "smallCompletedPagesDrainTogether()",
+        "wholePagesStopAtByteAllowance()",
+        "elapsedAllowanceStopsAdditionalWork()",
+        "byteAccountingCannotWrapIntoMoreAllowance()",
+        "oversizedFirstPageStillMakesProgress()",
+        "unlimitedBytesStillHonorsTimeAllowance()",
+        "failedOrInvalidAttemptsConsumeWorkAllowance()",
+        "zeroAttemptAllowanceDisablesWork()",
+        "newBatchCanContinueRemainingPages()",
+        "defaultByteAllowanceIsThirtyTwoMiB()",
+        "cleanupTestCase()"
+      ]
+    },
+    {
+      "test": "viewport_camera",
+      "exit": 0,
+      "elf_sha256": "6b485ffdd1ae812315a8e43d98259fb98f20ae24a838c0e02444afa6453357f8",
+      "log_sha256": "69375d96ec1586bc31fc5ad4004cb1f0f8dfaa037d9e6d06447ad0ac2fd8da8d",
+      "qt_totals": "Totals: 32 passed, 0 failed, 0 skipped, 0 blacklisted, 7ms",
+      "passed_including_init_cleanup": [
+        "initTestCase()",
+        "cameraSnapUsesElapsedRequestTime()",
+        "mapsHorizontalAndVerticalLeftDragDirections()",
+        "recognizesTemporaryTrimOrbitShortcut()",
+        "allowsVerticalOrbitPastBothPoles()",
+        "wrapsAnglesAfterCompleteTurns()",
+        "usesZAsWorldUpAxis()",
+        "keepsCameraFrameContinuousAcrossPoles()",
+        "preservesTrackballCameraRollAndPoleContinuity()",
+        "observesFromAnyCameraOrientationWithoutDeadZones()",
+        "framesModelBoundsAtCurrentOrbit()",
+        "rejectsInvalidFocusBounds()",
+        "selectsScreenParallelGridForAxisOrthographicViews()",
+        "keepsWorldGroundGridForObliqueOrthographicViews()",
+        "keepsWorldGroundGridForPerspectiveViews()",
+        "clampsZoomToSceneAwareFiniteLimits()",
+        "keepsGridStepsOnConcreteDecimalScales()",
+        "enforcesMinimumGridStepAtClosestZoom()",
+        "keepsColoredAxesInsideRenderedGridCoverage()",
+        "producesLiteralBlenderSubdivisionLevels()",
+        "rejectsInvalidBlenderSubdivisionInputs()",
+        "keepsBlenderSubdivisionLevelsWithinNormalFloatRange()",
+        "roundTripsStrictViewportGridSettings()",
+        "rejectsInvalidViewportGridSettings()",
+        "usesMetashapeStylePointPreviewDiameter()",
+        "formatsGridScaleWithReadableMetricUnits()",
+        "keepsReferenceAxesAtExactWorldLength()",
+        "clipsReferenceAxesWithoutResizing()",
+        "keepsOrthographicAxisLengthIndependentOfCameraDistance()",
+        "keepsReferenceMarkerConsistentAcrossSceneUnits()",
+        "hidesReferenceMarkerOutsideView()",
+        "cleanupTestCase()"
+      ]
+    }
+  ]
+}

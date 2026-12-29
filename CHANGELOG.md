@@ -20,6 +20,10 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-29
+
+- **[Viewport redraws when OpenGL is unavailable](docs/validation/rc121-render-readiness-2026-12-29.zh-CN.md)** When the OpenGL widget is invalid, the viewport stops requesting repeated upload redraws and keeps pending work queued. The Linux offscreen check still reports the failed context and blocks export. Valid rendering and Windows remain unverified. No release or installation.
+
 ## 2026-12-28
 
 - **[Isolated Python import check](docs/validation/rc112-isolated-python-preflight-2026-12-28.zh-CN.md)** Run this optional read-only tool with a trusted QA interpreter to check NumPy, Pillow and plyfile without the outer Python search path or user site. Additional QA packages are reported separately. Linux CPU checks only. No change to the desktop runtime, installation or release.
