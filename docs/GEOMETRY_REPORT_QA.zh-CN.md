@@ -2,7 +2,7 @@
 
 2026-12-26 · 基于 [RC19 `4703c9b1`](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/4703c9b1aabfce691993e098d3571dece0e783f3) · Linux 云端合成验证
 
-[闭合 ROI 边界对照与复跑方法](validation/rc157-geometry-roi-2026-12-29.md)说明了为什么候选区域内查询点为 0 时，参考覆盖仍可能达到 2/2。比较前请先看报告状态和双向查询数。
+[闭合 ROI 边界对照与复跑方法](validation/rc157-geometry-roi-2026-12-29.md)说明了为什么候选区域内查询点为 0 时，参考覆盖仍可能达到 2/2。比较前请先看报告状态和双向查询数。对保留了原始评价记录的点云对点云结果，可用[只读区域内外复核](validation/rc159-roi-support-2026-12-29.md)检查哪些查询只能匹配到区域外的点。
 
 ## 用相同样本区分两次测量
 
