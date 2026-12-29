@@ -1,0 +1,534 @@
+{
+  "source": {
+    "parent": "77aae604ef0775f693f412e0b8f481edef70dbf5",
+    "tree": "fda6c5abc4a5ca7ccfa46888d525f8e24c317d32",
+    "native_tree": "557fc1fc7e0853ac6d0792a35f87f3ec2597efa9",
+    "unchanged_git_blobs": {
+      "scripts/check_colmap_validity_masks.py": "4d8c2ca2d4ed122a89c88dbb0a9bbb30b002fb20",
+      "native/worker/quality_supervision.py": "0242251f2c9543b5e2799fbc5987521e35b45519",
+      "native/worker/quality_training_runtime.py": "dc916ac40217885112405996d23b634d38c7f396",
+      "native/backend/camera_admission.py": "e77dde2e0d80e0d82e5fd19e187b8cc12e09a704",
+      "native/backend/camera_dataset.py": "68f2fe43a198a1cce66b9d4ffb6ef3ce4256594b",
+      "native/worker/canonical_training.py": "795ecd2d8cd14b4503eca293d032e2738cded004",
+      "native/worker/training_checkpoint.py": "6092a695ebd610e5d4dd9515322e2e889ea860e5",
+      "native/backend/training_batch_plan.py": "3450b7db6cb34dafebf79fd2e04a0d714295a047"
+    },
+    "scripts_sha256": {
+      "scripts/check_supervision_mask_bindings.py": "4269937f925aa137adc69fe4d80a07a2bfb84d0c3607fd82719f61a0673fa37f",
+      "scripts/test_check_supervision_mask_bindings.py": "416f96b20f37def961ce1904caf475481152e074d65558327bb38c5a2171b39e"
+    }
+  },
+  "scope": "Linux CPU synthetic original-grid train masks, independent declaration only. No training, scoring, authentication, hardware, desktop or installation test.",
+  "test_run": {
+    "cli_suite": {
+      "argv": "python3 -I -B scripts/test_check_supervision_mask_bindings.py -v",
+      "tests": [
+        "test_ambiguous_receipt_and_label_code",
+        "test_changed_image_and_stale_declared_image",
+        "test_independent_digest_and_no_output_option",
+        "test_independent_geometry_and_image_pins",
+        "test_manifest_members",
+        "test_old_crop_and_exact_original_grid",
+        "test_original_order_and_reordered_declarations",
+        "test_real_provider_new_declarations_reverse_semantics_without_count_change",
+        "test_receipt_members",
+        "test_swapped_paths_and_redefined_labels",
+        "test_two_masks_rehashed_in_place_and_original_restored",
+        "test_unreviewed_geometry_or_weights",
+        "test_wrong_dataset_identity_on_either_side"
+      ],
+      "exit": 0,
+      "passed": 13,
+      "failed": 0,
+      "skipped": 0
+    },
+    "unchanged_regressions": {
+      "argv_prefix": "python3 -B -m unittest -v",
+      "temp_roots": [
+        "GSW_SUPERVISION_TEST_ROOT",
+        "GSW_CAMERA_P1_TEST_ROOT"
+      ],
+      "tests": [
+        "native.worker.test_quality_supervision.QualitySupervisionTests.test_manifest_binds_mask_regions_to_exact_train_view_and_exposes_readonly_weights",
+        "native.worker.test_quality_supervision.QualitySupervisionTests.test_different_intrinsics_resolution_or_distortion_requires_real_reprojection",
+        "native.worker.test_quality_supervision.QualitySupervisionTests.test_training_manifest_rejects_heldout_duplicate_missing_and_unbound_views",
+        "native.worker.test_quality_supervision.QualitySupervisionTests.test_mask_rejects_ambiguous_labels_unclassified_pixels_or_all_invalid_weights",
+        "native.worker.test_quality_supervision.QualitySupervisionTests.test_png_l8_regions_and_opencv_integer_k_preserve_explicit_label_semantics",
+        "native.worker.test_quality_supervision.QualitySupervisionTests.test_hash_changes_missing_assets_path_escape_duplicates_and_midload_cancel_fail_explicitly",
+        "native.worker.test_quality_supervision.QualitySupervisionTests.test_registered_mask_inverse_rays_respect_offcenter_k_and_unknown_instead_of_resize",
+        "native.worker.test_quality_supervision.QualitySupervisionTests.test_registered_mask_skew_and_pixel_convention_keep_outside_rays_invalid",
+        "native.worker.test_training_batch.TrainingBatchWorkerTests.test_preview_does_not_launch_or_persist_training_and_create_plan_requires_pins"
+      ],
+      "exit": 0,
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "notes": {
+    "trace": "Second execution of the same 13 tests with a test subclass recording the verified CLI exit and report fields. No additional case credit. Each command compares before/after fixture file SHA-256 and entry list including an existing output.",
+    "provider_controls": "Original, swapped full mask records, relabeled A. Provider identities differ as expected. Foreground and background weights show A pixels (0,0) and (1,0).",
+    "receipt": "example_review is a data example only. review_sha256 is the digest of the exact file bytes written by fixture(), not of this pretty-printed object.",
+    "identity": "Synthetic source comparison only. Read-only expand_training_batch for one dataset id example, 3dgs quick, iterations 1000, resolution 1, trainingSeed [17,23], declared_splits, dataset_declared. training_identity on the same fresh source path with the original-resolution camera contract, training_seed=17, default 3dgs quality plan, optimization iterations=1000 and empty pipeline. No stored checkpoint replay."
+  },
+  "platform": "Linux",
+  "python": "3.12.16",
+  "numpy": "2.3.5",
+  "Pillow": "13.0.0",
+  "cli_equivalence_trace": [
+    {
+      "case": "test_ambiguous_receipt_and_label_code",
+      "exit": 2,
+      "status": "rejected",
+      "code": "invalid_receipt_view",
+      "index": 0
+    },
+    {
+      "case": "test_ambiguous_receipt_and_label_code",
+      "exit": 2,
+      "status": "rejected",
+      "code": "supervision_duplicate_json_key"
+    },
+    {
+      "case": "test_changed_image_and_stale_declared_image",
+      "exit": 2,
+      "status": "rejected",
+      "code": "camera_image_hash_mismatch"
+    },
+    {
+      "case": "test_changed_image_and_stale_declared_image",
+      "exit": 2,
+      "status": "rejected",
+      "code": "supervision_image_hash_mismatch"
+    },
+    {
+      "case": "test_independent_digest_and_no_output_option",
+      "exit": 2,
+      "status": "rejected",
+      "code": "receipt_hash_mismatch"
+    },
+    {
+      "case": "test_independent_digest_and_no_output_option",
+      "exit": 2,
+      "status": "rejected",
+      "code": "expected_receipt_hash_required"
+    },
+    {
+      "case": "test_independent_digest_and_no_output_option",
+      "exit": 2,
+      "status": "rejected",
+      "code": "repeated_option"
+    },
+    {
+      "case": "test_independent_digest_and_no_output_option",
+      "exit": 2,
+      "status": "rejected",
+      "code": "invalid_arguments"
+    },
+    {
+      "case": "test_independent_geometry_and_image_pins",
+      "exit": 2,
+      "status": "rejected",
+      "code": "binding_mismatch",
+      "differences": [
+        {
+          "fields": [
+            "K",
+            "height",
+            "image_sha256",
+            "width"
+          ],
+          "view_id": "A"
+        }
+      ]
+    },
+    {
+      "case": "test_manifest_members",
+      "exit": 2,
+      "status": "rejected",
+      "code": "supervision_view_missing"
+    },
+    {
+      "case": "test_manifest_members",
+      "exit": 2,
+      "status": "rejected",
+      "code": "supervision_view_duplicate_or_invalid"
+    },
+    {
+      "case": "test_manifest_members",
+      "exit": 2,
+      "status": "rejected",
+      "code": "supervision_view_not_train"
+    },
+    {
+      "case": "test_old_crop_and_exact_original_grid",
+      "exit": 2,
+      "status": "rejected",
+      "code": "supervision_reprojection_required"
+    },
+    {
+      "case": "test_old_crop_and_exact_original_grid",
+      "exit": 2,
+      "status": "rejected",
+      "code": "binding_mismatch",
+      "differences": [
+        {
+          "fields": [
+            "K"
+          ],
+          "view_id": "A"
+        }
+      ]
+    },
+    {
+      "case": "test_old_crop_and_exact_original_grid",
+      "exit": 3,
+      "status": "hold"
+    },
+    {
+      "case": "test_old_crop_and_exact_original_grid",
+      "exit": 2,
+      "status": "rejected",
+      "code": "supervision_reprojection_required"
+    },
+    {
+      "case": "test_original_order_and_reordered_declarations",
+      "exit": 3,
+      "status": "hold"
+    },
+    {
+      "case": "test_original_order_and_reordered_declarations",
+      "exit": 3,
+      "status": "hold"
+    },
+    {
+      "case": "test_original_order_and_reordered_declarations",
+      "exit": 2,
+      "status": "rejected",
+      "code": "receipt_hash_mismatch"
+    },
+    {
+      "case": "test_original_order_and_reordered_declarations",
+      "exit": 3,
+      "status": "hold"
+    },
+    {
+      "case": "test_receipt_members",
+      "exit": 2,
+      "status": "rejected",
+      "code": "receipt_members_mismatch",
+      "extra": [],
+      "missing": [
+        "B"
+      ]
+    },
+    {
+      "case": "test_receipt_members",
+      "exit": 2,
+      "status": "rejected",
+      "code": "receipt_members_mismatch",
+      "extra": [
+        "held"
+      ],
+      "missing": []
+    },
+    {
+      "case": "test_receipt_members",
+      "exit": 2,
+      "status": "rejected",
+      "code": "invalid_receipt_view",
+      "index": 2
+    },
+    {
+      "case": "test_swapped_paths_and_redefined_labels",
+      "exit": 2,
+      "status": "rejected",
+      "code": "binding_mismatch",
+      "differences": [
+        {
+          "fields": [
+            "mask_sha256"
+          ],
+          "view_id": "A"
+        },
+        {
+          "fields": [
+            "mask_sha256"
+          ],
+          "view_id": "B"
+        }
+      ]
+    },
+    {
+      "case": "test_swapped_paths_and_redefined_labels",
+      "exit": 2,
+      "status": "rejected",
+      "code": "binding_mismatch",
+      "differences": [
+        {
+          "fields": [
+            "labels"
+          ],
+          "view_id": "A"
+        }
+      ]
+    },
+    {
+      "case": "test_swapped_paths_and_redefined_labels",
+      "exit": 2,
+      "status": "rejected",
+      "code": "receipt_hash_mismatch"
+    },
+    {
+      "case": "test_swapped_paths_and_redefined_labels",
+      "exit": 3,
+      "status": "hold"
+    },
+    {
+      "case": "test_two_masks_rehashed_in_place_and_original_restored",
+      "exit": 2,
+      "status": "rejected",
+      "code": "supervision_asset_hash_mismatch"
+    },
+    {
+      "case": "test_two_masks_rehashed_in_place_and_original_restored",
+      "exit": 2,
+      "status": "rejected",
+      "code": "binding_mismatch",
+      "differences": [
+        {
+          "fields": [
+            "mask_sha256"
+          ],
+          "view_id": "A"
+        },
+        {
+          "fields": [
+            "mask_sha256"
+          ],
+          "view_id": "B"
+        }
+      ]
+    },
+    {
+      "case": "test_two_masks_rehashed_in_place_and_original_restored",
+      "exit": 3,
+      "status": "hold"
+    },
+    {
+      "case": "test_unreviewed_geometry_or_weights",
+      "exit": 2,
+      "status": "rejected",
+      "code": "unreviewed_registration_or_weights",
+      "index": 0
+    },
+    {
+      "case": "test_unreviewed_geometry_or_weights",
+      "exit": 2,
+      "status": "rejected",
+      "code": "unreviewed_registration_or_weights",
+      "index": 0
+    },
+    {
+      "case": "test_wrong_dataset_identity_on_either_side",
+      "exit": 2,
+      "status": "rejected",
+      "code": "camera_data_identity_mismatch"
+    },
+    {
+      "case": "test_wrong_dataset_identity_on_either_side",
+      "exit": 2,
+      "status": "rejected",
+      "code": "supervision_dataset_identity_mismatch"
+    }
+  ],
+  "trace_tests": 13,
+  "test_skipped": 0,
+  "trace_counts": {
+    "commands": 34,
+    "hold": 6,
+    "rejected": 28
+  },
+  "example_review": {
+    "schema": "gsw.reviewed_mask_bindings/1",
+    "dataset_identity": "d4334e8032208d03124d6d49011ef482001d7928a41a3c91ad3a38a5c810a9cc",
+    "pixel_coordinates": "pixel_border",
+    "views": [
+      {
+        "view_id": "A",
+        "image_sha256": "5924287697d5ac35d182046b48ffe576f3874f59f057babd5e6ff75830bf1bd6",
+        "width": 8,
+        "height": 6,
+        "K": [
+          [
+            8,
+            0,
+            3.25
+          ],
+          [
+            0,
+            9,
+            2.75
+          ],
+          [
+            0,
+            0,
+            1
+          ]
+        ],
+        "mask_sha256": "b534fd6147b5f8ac14909a5d86201a7383ec6249a91c2f78ba3cf478a7af0025",
+        "labels": {
+          "invalid": 0,
+          "foreground": 255,
+          "background": 127
+        }
+      },
+      {
+        "view_id": "B",
+        "image_sha256": "974f8011aba0ef343e8d2f7cfc34f8ed3703925f9077befe7920ee048dbf30b3",
+        "width": 8,
+        "height": 6,
+        "K": [
+          [
+            8,
+            0,
+            3.25
+          ],
+          [
+            0,
+            9,
+            2.75
+          ],
+          [
+            0,
+            0,
+            1
+          ]
+        ],
+        "mask_sha256": "35b9fa09b0e63f06f13df834bbd030b8a783f45ac306e00399df7dbbea84aa95",
+        "labels": {
+          "invalid": 0,
+          "foreground": 255,
+          "background": 127
+        }
+      }
+    ]
+  },
+  "review_sha256": "a0f0cfbcfaeddc3590799060294c5e051aff916784ecf56566ca08d974906504",
+  "provider_controls": [
+    {
+      "identity": "e23449057aec4ffdb5404e3c48c416a560323f0d1eecf7c983742497bc8e40ad",
+      "counts": {
+        "foreground_pixels": 2,
+        "background_pixels": 92,
+        "invalid_pixels": 2
+      },
+      "foreground": [
+        1,
+        0
+      ],
+      "background": [
+        0,
+        0
+      ]
+    },
+    {
+      "identity": "8a44f63e8cc5bf3d13498c2d2af2322c2b6ff82a6801b08e7abb8b87f78db1e0",
+      "counts": {
+        "foreground_pixels": 2,
+        "background_pixels": 92,
+        "invalid_pixels": 2
+      },
+      "foreground": [
+        0,
+        1
+      ],
+      "background": [
+        0,
+        0
+      ]
+    },
+    {
+      "identity": "cbb60e77e5846790ecaf14fb2af06ed150a5772a94f499d654796d2654937894",
+      "counts": {
+        "foreground_pixels": 2,
+        "background_pixels": 92,
+        "invalid_pixels": 2
+      },
+      "foreground": [
+        0,
+        1
+      ],
+      "background": [
+        0,
+        0
+      ]
+    }
+  ],
+  "hold_example": {
+    "bindings_match": true,
+    "counts": {
+      "background_pixels": 92,
+      "foreground_pixels": 2,
+      "invalid_pixels": 2
+    },
+    "dataset_identity": "d4334e8032208d03124d6d49011ef482001d7928a41a3c91ad3a38a5c810a9cc",
+    "depth_checked": false,
+    "fair_scoring_admitted": false,
+    "manual_review": {
+      "en": "Verify receipt origin, crop, resize, pixel alignment and the source of invalid labels manually.",
+      "ja": "記録の出所、切り抜き、拡縮、画素の対応と無効ラベルの根拠を人手で確認してください。",
+      "zh-CN": "请人工核实记录来源、裁剪、缩放、像素对齐和无效标签的依据。"
+    },
+    "masks_applied": false,
+    "message": {
+      "en": "Bindings match the supplied declaration. Keep training and scoring on hold.",
+      "ja": "指定された申告と対応が一致しました。学習と採点は保留してください。",
+      "zh-CN": "绑定与所给声明一致。请暂缓训练与计分。"
+    },
+    "provenance_verified": false,
+    "receipt_sha256": "a0f0cfbcfaeddc3590799060294c5e051aff916784ecf56566ca08d974906504",
+    "schema": "gsw.mask_binding_check/1",
+    "scope": "original_grid_train_masks",
+    "status": "hold",
+    "supervision_sha256": "f86ac281cf96bbb043ea3a7f6844c8ac3ea009620e20e4572c6b021f988c1f80",
+    "train_views": 2,
+    "training_admitted": false
+  },
+  "same_plan_and_identity_on_both_sources": {
+    "source_fingerprints": {
+      "native/backend/atomic_file.py": "cc64d8ab0dc3667190cec904d30c045a3055210175ab396a14a9aa05b5c9d2cb",
+      "native/backend/training_batch_plan.py": "053e64ef95677a2e64b73a2a81785b1498b540a822bfba9692c06a7f7a77636c",
+      "native/backend/camera_dataset.py": "14e09a96fceebaea88c76d5a00c05bd9ed8cc17786b5d857ac34f18180775fba",
+      "native/worker/canonical_training.py": "7cf35c7eb65c48ce889b5070ffdae7b4866b9f46c8a589e48e7d295403ff9ae9",
+      "native/backend/compute.py": "6cd5c975ed7b7b195803ce3796927c003c9146affcef8d16324d0da0cb242e47",
+      "native/worker/gsw_worker.py": "55d790b155c2fccdf0a4a4860cd34eaf1a534d1fb6473b9427b3194d8d733f16",
+      "native/worker/training_runtime.py": "220c99708889a4c5b3851af68ebd370921c1133c0e4d532acacc641e0f16fcd5",
+      "native/worker/training_checkpoint.py": "626935b8615645e245aaef15034af94b2a080132668cf993c872991578b0cf9b",
+      "native/worker/training_configuration.py": "6a7d95636ac35ff229889f397d02492fb2ce22cfd58ccba0b1893e488e422f11",
+      "native/worker/training_resource_policy.py": "45a48c6fcc3b5bb68068b56f8a6edafc378d0b32573b53c2d7c9332be751c97e",
+      "native/worker/training_failure.py": "1ea902be33f520401fea799f0302889bd12821e0870796c2bc3fa689c4e114c7",
+      "native/worker/two_dgs_train.py": "df93001739af3d57f4d0e890891bb903394870de6ccff0ce41631bbcbc99f839",
+      "gaussian-splatting/train.py": "71a1b04d0072733283662721e71fdc4234f0b45083644018bc3994958969ea3d",
+      "native/worker/training_seed.py": "88b9e3fad307d869b58c024bbe584357d053a66afd01f906ccd578a2b9b19b0d",
+      "native/worker/training_batch.py": "ced40ee593ab9760f7ab08f34a529235d41698031b98cbf78eb97cee02541a15",
+      "native/backend/camera_admission.py": "4e07ff4d9307bb1df3d117d9caf0167dc0fc5cd03b515d27a9fe3c1be2292494",
+      "native/backend/scale_constraints.py": "9c02e237b4efeaeeec7cbdb3a9b0482d646ab2bd0cde053d576686256c23d3b1",
+      "native/backend/initialization.py": "cee516a52f77e1cfb736b70e03404b04c7aea7572554780de8c05b7681b0fa8f"
+    },
+    "plan_sha256": "0f74b3e484c85c1abe610b5b901fb38688414d1e72cc573fa26d3856a34d0d1c",
+    "checkpoint_training_identity": "c970a645d8821b9bb2362857e0a73455ef1bb6f35b13a601b3e82abb1cf655dd",
+    "runs": 2,
+    "torch_loaded": false
+  },
+  "immutable_inputs": {
+    "mask-A.png": "b534fd6147b5f8ac14909a5d86201a7383ec6249a91c2f78ba3cf478a7af0025",
+    "held.png": "5733b7ecc091fd8252d40f4217e4606c2300344dcca16b65adc7bc662e6239de",
+    "A.png": "5924287697d5ac35d182046b48ffe576f3874f59f057babd5e6ff75830bf1bd6",
+    "masks.json": "f86ac281cf96bbb043ea3a7f6844c8ac3ea009620e20e4572c6b021f988c1f80",
+    "camera_dataset.json": "3855c3724aaa050a6affd7814db8162666564d6b20a960eff006b34670828638",
+    "mask-B.png": "35b9fa09b0e63f06f13df834bbd030b8a783f45ac306e00399df7dbbea84aa95",
+    "B.png": "974f8011aba0ef343e8d2f7cfc34f8ed3703925f9077befe7920ee048dbf30b3",
+    "review.json": "a0f0cfbcfaeddc3590799060294c5e051aff916784ecf56566ca08d974906504"
+  }
+}

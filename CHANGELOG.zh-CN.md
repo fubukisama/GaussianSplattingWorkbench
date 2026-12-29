@@ -19,6 +19,12 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-29
 
+- **[RC147 可选命令](docs/OPT_IN_TOOLS.md)** 可分别使用 E57/PTX 追溯、几何检查和掩膜复核。裁剪和快速诊断默认关闭，掩膜匹配仍须人工确认。仅做 Linux CPU 验证，桌面端未改，未安装或发布。
+
+- **[对照解读两项只读诊断](docs/validation/rc144-training-diagnostics-2026-12-29.md)** 请按各自命令解读退出码。掩膜记录匹配后仍须人工复核，几何检查未通过或结果未知时均应暂缓。
+- **[按独立记录复核训练掩膜](docs/validation/rc142-mask-binding-preflight-2026-12-29.zh-CN.md)** 新增只读命令，逐视图核对原图网格、图像和掩膜摘要及标签定义。匹配后仍需人工确认像素对齐及无效区域依据。命令不会应用掩膜或启动训练。
+- **[可选的初始化快速检查](docs/validation/rc139-inspection-only-optimization-2026-12-29.zh-CN.md)** 3DGS 和 2DGS 的只读诊断可显式加上 `--fast-diagnostic`，适用于较大点集。逐点计算后由原实现逐相机复核。小样本或大量视图未通过时可能更慢，不能据此判定训练就绪。默认路径、已有批次和检查点校验不变。仅完成 Linux CPU 合成测试，未发布或安装。
+
 - **[E57 裁剪相对输出路径](docs/validation/rc145-e57-relative-output-2026-12-29.json)** Linux 可选命令 `crop-create` 的 `--bundle` 现支持含空格和中日文的相对路径。请在已有父目录下指定新目录。旧版 [RC143](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/a92c08131c30b0bcc775134ff57c66761557208d) 仍需绝对路径。裁剪默认关闭，Linux CPU 验证通过，未安装或发布。
 
 - **[E57 与 PTX 追溯工具](docs/STRUCTURED_SCAN_TOOLS.md)** 两个独立命令现可在同一源码中使用，裁剪默认关闭。请用绝对输出路径，尤其是 E57。仅在 Linux CPU 验证，桌面端未改，未安装或发布。

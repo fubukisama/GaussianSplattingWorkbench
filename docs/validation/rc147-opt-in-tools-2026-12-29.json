@@ -1,0 +1,476 @@
+{
+  "schema": "gsw.optional_tool_handoff/1",
+  "date_utc": "2026-12-29",
+  "base": {
+    "commit": "77aae604ef0775f693f412e0b8f481edef70dbf5",
+    "native_tree": "557fc1fc7e0853ac6d0792a35f87f3ec2597efa9"
+  },
+  "parents": [
+    {
+      "commit": "5b32ea82ffc5e7dd372853913f77e67dde7d7e38",
+      "tree": "3aa2f6b39d8c4cb174a6bd942f8ce3ed9cb002a6",
+      "role": "E57 and PTX station and optional crop utilities"
+    },
+    {
+      "commit": "fc4b1775d20c074605ae0703221c5eec138372cc",
+      "tree": "8a31c0406e16501a8af7448734559078787ddc96",
+      "role": "Optional geometry diagnostic and independent mask binding review"
+    }
+  ],
+  "changes": "All 26 tool files use the exact inherited Git blobs. Only the three changelogs overlap. The new handoff, this record and the synthetic 2DGS check are documentation and validation materials.",
+  "identities": {
+    "e57_tree": "18c5cb326a89f13bd48941bb8b3a06ebae48e8b1",
+    "ptx_tree": "3e4090fcb0e869ecf7055ba13283d4a2b02152ee",
+    "tool_blobs": {
+      "scripts/e57_provenance/CMakeLists.txt": "610a7ef6f014a70d11d003767dfd22a1a22c6703",
+      "scripts/e57_provenance/CROP.md": "fbe389e9d4cb34f53b146613ae77c06984f868c8",
+      "scripts/e57_provenance/README.md": "38f1b38361df97c7c3f669949fc7cd11c938c32e",
+      "scripts/e57_provenance/control.cpp": "cbf8ed6e0c3fbeedb84ab165ad49c1a613654700",
+      "scripts/e57_provenance/crop.cpp": "4665cb8dee4b3bc8a0d3c875a3708d5a5aae87c2",
+      "scripts/e57_provenance/crop.hpp": "76a8c304853f21295dbadf148e6838354238b052",
+      "scripts/e57_provenance/fixture.cpp": "ebae4bac3fea45542ab547fb2b572efad89437c1",
+      "scripts/e57_provenance/main.cpp": "8d898e52768d6cbcf25dc13c8601de1ebffdc8a5",
+      "scripts/e57_provenance/test_crop.py": "f49c54d09694503aa3ce6108b5fa48eadc0f5d63",
+      "scripts/e57_provenance/verify.py": "8e7fa4a61df8109fe1f5f1ca570c7dfbe0d54d9f",
+      "scripts/ptx_provenance/CMakeLists.txt": "2700b503d9ed7a6341275c181188d07b3c4d9fc7",
+      "scripts/ptx_provenance/CROP.md": "542da8532b9684ab32e935977f78588e38c495e8",
+      "scripts/ptx_provenance/README.md": "0171075a5d1dd5b4f735d803bc82fc30b6e6ae68",
+      "scripts/ptx_provenance/control.cpp": "cbf8ed6e0c3fbeedb84ab165ad49c1a613654700",
+      "scripts/ptx_provenance/crop.cpp": "35feedf3b3b31e494fc511ca58422faf95aed659",
+      "scripts/ptx_provenance/crop.hpp": "f31d9f46c67132f94298ab6b952f0f4e0c793a8a",
+      "scripts/ptx_provenance/fixture.cpp": "cb6f104fc004e8b6c4abe97e334e29b6d3c6de3b",
+      "scripts/ptx_provenance/main.cpp": "33c78953232f85a0a1de16d418e5057e4b19116d",
+      "scripts/ptx_provenance/test_crop.py": "2ada43dbefb4d5138777f725c540feb096574c1a",
+      "scripts/ptx_provenance/verify.py": "e8d15453b17598a8da4d332cda830d36547037fc",
+      "scripts/check_supervision_mask_bindings.py": "42d38f19beaa33a7dc623c709e5b0768f075b896",
+      "scripts/check_training_initialization.py": "a496a34244b22c717b76d8bb62cabbd8a2412a26",
+      "scripts/initialization_projection.py": "60d785e77287bcaa8105db46479cf3cf0322d7e9",
+      "scripts/test_check_supervision_mask_bindings.py": "80c5934f5af87091011ed02718051190b2ed2ade",
+      "scripts/test_initialization_projection.py": "33aea07ae890af8b5fa3aad769615a5813f040f3",
+      "scripts/test_training_diagnostic_handoff.py": "723a130651a88988a349d11ac683519c6e366e71"
+    },
+    "source_hash_mode": "text-lf-v1",
+    "training_source_sha256": {
+      "native/backend/atomic_file.py": "cc64d8ab0dc3667190cec904d30c045a3055210175ab396a14a9aa05b5c9d2cb",
+      "native/backend/training_batch_plan.py": "053e64ef95677a2e64b73a2a81785b1498b540a822bfba9692c06a7f7a77636c",
+      "native/backend/camera_dataset.py": "14e09a96fceebaea88c76d5a00c05bd9ed8cc17786b5d857ac34f18180775fba",
+      "native/worker/canonical_training.py": "7cf35c7eb65c48ce889b5070ffdae7b4866b9f46c8a589e48e7d295403ff9ae9",
+      "native/backend/compute.py": "6cd5c975ed7b7b195803ce3796927c003c9146affcef8d16324d0da0cb242e47",
+      "native/worker/gsw_worker.py": "55d790b155c2fccdf0a4a4860cd34eaf1a534d1fb6473b9427b3194d8d733f16",
+      "native/worker/training_runtime.py": "220c99708889a4c5b3851af68ebd370921c1133c0e4d532acacc641e0f16fcd5",
+      "native/worker/training_checkpoint.py": "626935b8615645e245aaef15034af94b2a080132668cf993c872991578b0cf9b",
+      "native/worker/training_configuration.py": "6a7d95636ac35ff229889f397d02492fb2ce22cfd58ccba0b1893e488e422f11",
+      "native/worker/training_resource_policy.py": "45a48c6fcc3b5bb68068b56f8a6edafc378d0b32573b53c2d7c9332be751c97e",
+      "native/worker/training_failure.py": "1ea902be33f520401fea799f0302889bd12821e0870796c2bc3fa689c4e114c7",
+      "native/worker/two_dgs_train.py": "df93001739af3d57f4d0e890891bb903394870de6ccff0ce41631bbcbc99f839",
+      "gaussian-splatting/train.py": "71a1b04d0072733283662721e71fdc4234f0b45083644018bc3994958969ea3d",
+      "native/worker/training_seed.py": "88b9e3fad307d869b58c024bbe584357d053a66afd01f906ccd578a2b9b19b0d",
+      "native/worker/training_batch.py": "ced40ee593ab9760f7ab08f34a529235d41698031b98cbf78eb97cee02541a15",
+      "native/backend/camera_admission.py": "4e07ff4d9307bb1df3d117d9caf0167dc0fc5cd03b515d27a9fe3c1be2292494",
+      "native/backend/scale_constraints.py": "9c02e237b4efeaeeec7cbdb3a9b0482d646ab2bd0cde053d576686256c23d3b1",
+      "native/backend/initialization.py": "cee516a52f77e1cfb736b70e03404b04c7aea7572554780de8c05b7681b0fa8f"
+    },
+    "training_note": "All 18 files listed in native/backend/training_batch_plan.py. Checked against RC135 and both parents. Source identity check only. No locked plan was modified or run."
+  },
+  "platform": {
+    "system": "Linux x86_64 CPU",
+    "qt_core": "6.8.2",
+    "cmake": "3.31.6",
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "pillow": "13.0.0",
+    "inputs": "Synthetic only. No public scan or benchmark rerun."
+  },
+  "scanner": {
+    "scope": "Reused RC145 E57 and RC143 PTX executables after checking binary hashes and matching 92 native files plus 8 build/test sources per tool with the candidate Git blobs. Used unchanged generated CTestTestfile.cmake copies in isolated test directories. Tests executed again, no rebuild. The two earlier station controls are RC136 and RC140.",
+    "binary_sha256": {
+      "rc145/e57-on/gsw-e57-structure": "0079478e6191d66247419aca1c88e26decba2fc7263b9bd7513f6efa789494e4",
+      "rc145/e57-off/gsw-e57-structure": "1da2df1336cb3b6c8c43e8401152a552ddd1a2411ae076c073befc3351a2a6cb",
+      "rc143/ptx-on/gsw-ptx-structure": "5b5b3b7407c5dcc7b239c23ece9eb4d39908569b03b9ef8c27de4e3f093364e1",
+      "rc143/ptx-off/gsw-ptx-structure": "172493f7973bf7b2b5323c987e3946cd4d8153fbd272e130045e12653be25310"
+    },
+    "default_crop": false,
+    "ctest": {
+      "e57": {
+        "passed": [
+          "existing_e57_fields",
+          "e57_structure_cli",
+          "e57_crop_bridge"
+        ],
+        "exit": 0,
+        "failed": 0,
+        "skipped": 0,
+        "station_refusals": 10,
+        "crop": {
+          "verified_bundles": 7,
+          "relative": {
+            "byte_identical": 4,
+            "verified": 4,
+            "overwrite_refusals": 4,
+            "invalid_destinations": 3,
+            "symlink_refusals": 4
+          },
+          "unmasked_grid_counts": [
+            3,
+            3
+          ],
+          "masked_grid_counts": [
+            2,
+            3
+          ],
+          "other_station_counts": [
+            4,
+            6,
+            5
+          ],
+          "outside_count": 2,
+          "identical_native_outputs_with_opposite_masks": true,
+          "distinct_provenance": true,
+          "unchanged_inputs_and_existing_outputs": true,
+          "refusals": [
+            "legacy_crop_no_mask_identity",
+            "no_edit_choice",
+            "both_edit_choices",
+            "swapped_mask",
+            "other_mask_same_tile_bytes",
+            "missing_mask",
+            "same_count_foreign_mask",
+            "same_ply_foreign_source",
+            "replaced_source_pin",
+            "missing_receipt",
+            "other_station_ledger",
+            "no_lineage_pin",
+            "wrong_lineage_pin",
+            "old_target",
+            "changed_grid",
+            "empty_selection",
+            "manifest",
+            "reordered_tile",
+            "swapped_rows",
+            "missing_rows",
+            "replaced_index"
+          ],
+          "deterministic_retry": true,
+          "unmasked_lineage_sha256": "57786a6e8ebe99133b83e12944b796cbcd9df416446ba0159bbf408aae9c5606"
+        }
+      },
+      "ptx": {
+        "passed": [
+          "original_ptx_import",
+          "ptx_structure_cli",
+          "ptx_crop_bridge"
+        ],
+        "exit": 0,
+        "failed": 0,
+        "skipped": 0,
+        "station_refusals": 17,
+        "crop": {
+          "distinct_small_bundles": 7,
+          "unmasked_grid_counts": [
+            3,
+            3
+          ],
+          "masked_grid_counts": [
+            2,
+            3
+          ],
+          "alternate_station_counts": [
+            6,
+            6
+          ],
+          "outside_count": 2,
+          "same_manifest_opposite_deletions": true,
+          "different_tile_cells": true,
+          "identical_native_crop_when_edit_excluded": true,
+          "distinct_lineage_when_edit_excluded": true,
+          "unchanged_inputs_and_existing_outputs": true,
+          "refused_exit_2": [
+            "legacy_crop_no_mask_identity",
+            "no_edit_choice",
+            "both_edit_choices",
+            "swapped_mask",
+            "other_mask_same_tile_bytes",
+            "missing_mask",
+            "same_count_foreign_mask",
+            "wrong_source_pin",
+            "wrong_ply_pin",
+            "wrong_receipt_pin",
+            "wrong_station_same_payload",
+            "no_full_receipt",
+            "station_receipt_swap",
+            "missing_cell",
+            "duplicate_cell",
+            "hole_cell",
+            "wrong_station_header",
+            "no_lineage_pin",
+            "wrong_lineage_pin",
+            "old_target",
+            "changed_grid",
+            "empty_selection",
+            "manifest",
+            "reordered_tile",
+            "replicated_cell",
+            "different_station_tile",
+            "swapped_rows",
+            "missing_rows",
+            "extra_file",
+            "replaced_index"
+          ],
+          "relative_target_retry_verified": true,
+          "cancel_after_native_crop_exit": 130,
+          "concurrent_directory_exit": 2,
+          "retry_after_cancel_verified": 96000
+        }
+      }
+    },
+    "station_compatibility_and_relative_paths": {
+      "e57": {
+        "old_station_verified_by_both": true,
+        "both_exports_identical": true,
+        "old_reader_verified_both": true,
+        "default_crop_disabled": true,
+        "cross_format_receipt_rejected": true,
+        "absolute_bundle_verified": true,
+        "changed_grid_rejected": true,
+        "overwrite_refused": true,
+        "relative_bundle_exit": 0,
+        "relative_bundle_result": "identical",
+        "existing_files_unchanged": true
+      },
+      "ptx": {
+        "old_station_verified_by_both": true,
+        "both_exports_identical": true,
+        "old_reader_verified_both": true,
+        "default_crop_disabled": true,
+        "cross_format_receipt_rejected": true,
+        "absolute_bundle_verified": true,
+        "changed_grid_rejected": true,
+        "overwrite_refused": true,
+        "relative_bundle_exit": 0,
+        "relative_bundle_result": "identical",
+        "existing_files_unchanged": true
+      }
+    },
+    "compatibility_cli_exit": 0,
+    "limits": "This confirms deterministic replay using independently retained source and complete station PLY hashes, a full receipt and an explicit selection and edit policy. Legacy crops cannot acquire historical proof."
+  },
+  "diagnostics": {
+    "scope": "Ran the unchanged RC144 3DGS handoff test and the focused 2DGS validation script with the same synthetic fixture definitions. Each backend has five cases and 15 actual CLI calls, including a full check, fast diagnostic and independent mask check per case. The mask CLI has no backend switch. The two counts represent scenarios, not ten unit-test methods.",
+    "synthetic_fixture": "Original grid, 8 by 6 RGB images with two training views and one held-out view, explicit mask declarations. Expected hashes come from the synthetic setup only. Live checks require independently reviewed, saved pins.",
+    "unit_test_3dgs": {
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "exit": 0,
+      "scenarios": [
+        {
+          "case": "control",
+          "fast_exit": 0,
+          "files": 8,
+          "full_exit": 0,
+          "geometry": "geometry_pass_only",
+          "mask_exit": 3,
+          "mask_status": "hold"
+        },
+        {
+          "case": "mask_swap",
+          "fast_exit": 0,
+          "files": 9,
+          "full_exit": 0,
+          "geometry": "geometry_pass_only",
+          "mask_exit": 2,
+          "mask_status": "rejected"
+        },
+        {
+          "case": "missing_bounds",
+          "fast_exit": 2,
+          "files": 11,
+          "full_exit": 2,
+          "geometry": "needs_input",
+          "mask_exit": 3,
+          "mask_status": "hold"
+        },
+        {
+          "case": "stale_identity",
+          "fast_exit": 3,
+          "files": 8,
+          "full_exit": 3,
+          "geometry": "not_checked",
+          "mask_exit": 3,
+          "mask_status": "hold"
+        },
+        {
+          "case": "outside",
+          "fast_exit": 2,
+          "files": 11,
+          "full_exit": 2,
+          "geometry": "rejected",
+          "mask_exit": 3,
+          "mask_status": "hold",
+          "preparation_error": "camera_no_visible_initialization",
+          "view_id": "B"
+        }
+      ]
+    },
+    "script_2dgs": {
+      "exit": 0,
+      "scenarios": [
+        {
+          "case": "control",
+          "fast_exit": 0,
+          "files": 8,
+          "full_exit": 0,
+          "geometry": "geometry_pass_only",
+          "mask_exit": 3,
+          "mask_status": "hold"
+        },
+        {
+          "case": "mask_swap",
+          "fast_exit": 0,
+          "files": 9,
+          "full_exit": 0,
+          "geometry": "geometry_pass_only",
+          "mask_exit": 2,
+          "mask_status": "rejected"
+        },
+        {
+          "case": "missing_bounds",
+          "fast_exit": 2,
+          "files": 11,
+          "full_exit": 2,
+          "geometry": "needs_input",
+          "mask_exit": 3,
+          "mask_status": "hold"
+        },
+        {
+          "case": "stale_identity",
+          "fast_exit": 3,
+          "files": 8,
+          "full_exit": 3,
+          "geometry": "not_checked",
+          "mask_exit": 3,
+          "mask_status": "hold"
+        },
+        {
+          "case": "outside",
+          "fast_exit": 2,
+          "files": 11,
+          "full_exit": 2,
+          "geometry": "rejected",
+          "mask_exit": 3,
+          "mask_status": "hold"
+        }
+      ]
+    },
+    "checks": "The default and fast JSON objects matched after removing only the extra fast_diagnostic field. Source file sets and SHA-256 stayed unchanged. The 3DGS test also exercised preparation refusal for the outside view, without creating a target. Neither command applies masks, verifies origin, or authorizes training or scoring.",
+    "rc135_comparison": {
+      "rc135_default_cli_blob": "776b468963ca35aab5896d73b412e8b9610ce6f4",
+      "compared": "10 additional pairs. Same synthetic input files for each pair, default full inspection, resolution 1 and default language. Matched stdout bytes, exit codes and empty stderr. No training.",
+      "results": [
+        {
+          "case": "control",
+          "backend": "3dgs",
+          "exit": 0,
+          "bytes_equal": true,
+          "bytes": 914
+        },
+        {
+          "case": "control",
+          "backend": "2dgs",
+          "exit": 0,
+          "bytes_equal": true,
+          "bytes": 914
+        },
+        {
+          "case": "mask_swap",
+          "backend": "3dgs",
+          "exit": 0,
+          "bytes_equal": true,
+          "bytes": 914
+        },
+        {
+          "case": "mask_swap",
+          "backend": "2dgs",
+          "exit": 0,
+          "bytes_equal": true,
+          "bytes": 914
+        },
+        {
+          "case": "outside",
+          "backend": "3dgs",
+          "exit": 2,
+          "bytes_equal": true,
+          "bytes": 1241
+        },
+        {
+          "case": "outside",
+          "backend": "2dgs",
+          "exit": 2,
+          "bytes_equal": true,
+          "bytes": 1241
+        },
+        {
+          "case": "missing_bounds",
+          "backend": "3dgs",
+          "exit": 2,
+          "bytes_equal": true,
+          "bytes": 323
+        },
+        {
+          "case": "missing_bounds",
+          "backend": "2dgs",
+          "exit": 2,
+          "bytes_equal": true,
+          "bytes": 323
+        },
+        {
+          "case": "stale_identity",
+          "backend": "3dgs",
+          "exit": 3,
+          "bytes_equal": true,
+          "bytes": 154
+        },
+        {
+          "case": "stale_identity",
+          "backend": "2dgs",
+          "exit": 3,
+          "bytes_equal": true,
+          "bytes": 154
+        }
+      ]
+    }
+  },
+  "reproduce": [
+    "Use separate clean Linux build directories and SDK parameters from docs/STRUCTURED_SCAN_TOOLS.md and each tool README. Omit test and crop options for the OFF controls. ON builds add -DGSW_STRUCTURE_TESTS=ON -DGSW_STRUCTURE_CROP=ON for E57 and -DGSW_PTX_TESTS=ON -DGSW_PTX_CROP=ON for PTX.",
+    "ctest --test-dir <e57-on> -V --output-on-failure",
+    "ctest --test-dir <ptx-on> -V --output-on-failure",
+    "python3 -I -B docs/validation/rc143-structured-tools-2026-12-29.py --e57-old <rc136-with-fixture> --ptx-old <rc140-with-fixture> --e57-off <e57-off> --e57-on <e57-on> --ptx-off <ptx-off> --ptx-on <ptx-on>",
+    "python3 -B -m scripts.test_training_diagnostic_handoff -v",
+    "python3 -I -B docs/validation/rc147-opt-in-tools-2026-12-29.py",
+    "To repeat the default-output check with the two source roots named legacy (RC135) and src (RC147), run the following Python from their common parent with python3 -I -B. Use the same NumPy and Pillow environment."
+  ],
+  "default_check_python": [
+    "from pathlib import Path",
+    "import hashlib, json, sys, subprocess, tempfile",
+    "sys.path.insert(0,str(Path('src').resolve()))",
+    "from scripts.test_training_diagnostic_handoff import inputs,snapshot",
+    "out=[]",
+    "for case,want in ((\"control\",0),(\"mask_swap\",0),(\"outside\",2),(\"missing_bounds\",2),(\"stale_identity\",3)):",
+    "    with tempfile.TemporaryDirectory() as work:",
+    "        root=Path(work).resolve()",
+    "        dataset,_,_,identity=inputs(root,case)",
+    "        before=snapshot(root)",
+    "        for backend in (\"3dgs\",\"2dgs\"):",
+    "            results=[]",
+    "            for revision in (\"legacy\",\"src\"):",
+    "                script=(Path(revision)/'scripts/check_training_initialization.py').resolve()",
+    "                r=subprocess.run([sys.executable,'-I','-B',script,'--dataset',dataset,'--expected-identity',identity,",
+    "                                  '--resolution','1','--backend',backend],input=b'',capture_output=True,cwd=root,timeout=20)",
+    "                assert r.returncode==want and r.stderr==b'' and snapshot(root)==before",
+    "                results.append(r.stdout)",
+    "            assert results[0]==results[1] and \"fast_diagnostic\" not in json.loads(results[1])",
+    "            out.append(dict(case=case,backend=backend,exit=want,bytes_equal=True,bytes=len(results[1])))",
+    "print(json.dumps(out))"
+  ],
+  "limits": "No native desktop build, GUI, rendering, GPU, Windows, installation, release, actual training, field accuracy, performance or historical provenance acceptance."
+}

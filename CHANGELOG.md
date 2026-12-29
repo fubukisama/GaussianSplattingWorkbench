@@ -22,6 +22,12 @@ separate claims.
 
 ## 2026-12-29
 
+- **[RC147 optional commands](docs/OPT_IN_TOOLS.md)** Choose E57/PTX provenance or run the geometry and mask checks independently. Cropping and fast diagnostics remain opt-in. A mask match still requires review. Linux CPU tests only. No desktop changes, installation or release.
+
+- **[Read the two diagnostics together](docs/validation/rc144-training-diagnostics-2026-12-29.md)** Match the exit code to its command. A matching mask record still requires review, including when geometry fails or remains unknown.
+- **[Review training masks against an independent record](docs/validation/rc142-mask-binding-preflight-2026-12-29.zh-CN.md)** A read-only command checks the original image grid, per-view image and mask hashes, and label meanings. A match still requires manual review of alignment and invalid regions. The command never applies masks or starts training.
+- **[Optional faster initialization check](docs/validation/rc139-inspection-only-optimization-2026-12-29.zh-CN.md)** Use `--fast-diagnostic` with the read-only 3DGS/2DGS command for larger point sets. It projects every center and checks every camera against the original implementation. Small or mostly rejected cases may take longer. Training readiness remains unverified. Defaults, saved batches and checkpoint checks stay unchanged. Tested on synthetic Linux CPU data only. No release or installation.
+
 - **[E57 relative output paths](docs/validation/rc145-e57-relative-output-2026-12-29.json)** The optional Linux `crop-create` command now accepts a relative `--bundle`, including spaces and Unicode. Use a new directory under an existing parent. The previous [RC143](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/a92c08131c30b0bcc775134ff57c66761557208d) build needs an absolute path. Cropping stays off by default. Linux CPU checks passed. No installation or release.
 
 - **[E57 and PTX provenance tools](docs/STRUCTURED_SCAN_TOOLS.md)** Both standalone tools are available together. Cropping stays off by default. Use an absolute output directory, especially for E57. Linux CPU checks only. No desktop changes, installation or release.
