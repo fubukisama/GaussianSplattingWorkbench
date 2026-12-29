@@ -20,6 +20,10 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-29
+
+- **[PLY scene export](docs/validation/rc122-survey-scale-2026-12-29.zh-CN.md)** A plain point cloud with one isolated `scale_0` survey column can now be saved with its scene transform. The column keeps its original values. Existing Gaussian and partial-field checks remain in place. Tested on synthetic Linux CPU data. Windows verification, release and installation remain pending.
+
 ## 2026-12-28
 
 - **[Isolated Python import check](docs/validation/rc112-isolated-python-preflight-2026-12-28.zh-CN.md)** Run this optional read-only tool with a trusted QA interpreter to check NumPy, Pillow and plyfile without the outer Python search path or user site. Additional QA packages are reported separately. Linux CPU checks only. No change to the desktop runtime, installation or release.

@@ -77,6 +77,9 @@ class ModelExportTests final : public QObject {
   Q_OBJECT
 private slots:
   void exportsEditedStationMeasurements();
+  void bakesSurveyScalar_data();
+  void bakesSurveyScalar();
+  void rejectsNonIsolatedSurveyScale();
   void preservesPlyAndCroppedGaussianAttributes();
   void bakesCroppedAscii3dGaussianTransformAndPreservesAttributes();
   void bakesBinary2dGaussianNonUniformTransformWithoutInventingThickness();
@@ -453,6 +456,116 @@ void ModelExportTests::exportsEditedStationMeasurements() {
   station["pointFrame"] = "scene";
   QCOMPARE(metadata(read(o.destinationPath)),station);
   QCOMPARE(read(o.sourcePath),header+rows);
+}
+
+void ModelExportTests::bakesSurveyScalar_data() {
+  QTest::addColumn<QByteArray>("encoding");
+  QTest::addColumn<QByteArray>("field");
+  QTest::addColumn<QString>("representation");
+  for (const QByteArray &encoding : {QByteArray("ascii"), QByteArray("binary_little_endian"), QByteArray("binary_big_endian")})
+    for (const QByteArray &field : {QByteArray("scale_0"), QByteArray("survey_size")})
+      for (const auto &kind : {QStringLiteral("auto"), QStringLiteral("point_cloud")})
+        QTest::newRow((encoding + "-" + field + "-" + kind.toLatin1()).constData()) << encoding << field << kind;
+}
+
+void ModelExportTests::bakesSurveyScalar() {
+  QFETCH(QByteArray, encoding);
+  QFETCH(QByteArray, field);
+  QFETCH(QString, representation);
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  ModelExportOptions o;
+  o.sourcePath = dir.filePath("survey.ply");
+  o.destinationPath = dir.filePath("edited.ply");
+  o.recordedRepresentation = representation;
+  const QByteArray header = "ply\nformat " + encoding + " 1.0\ncomment units m\nelement vertex 4\n"
+      "property double x\nproperty double y\nproperty double z\nproperty double " + field + "\n"
+      "property uint source_id\nproperty double intensity\nproperty uchar intensity_valid\n"
+      "property ushort red\nproperty ushort green\nproperty ushort blue\nproperty uchar text_color_valid\nend_header\n";
+  auto row = [&](double x, double y, double z, double survey, quint32 id, double reading,
+                 quint8 valid, quint16 red, quint16 green, quint16 blue, quint8 rgb) {
+    QByteArray bytes;
+    if (encoding == "ascii") {
+      for (double value : {x, y, z, survey, double(id), reading, double(valid), double(red), double(green), double(blue), double(rgb)})
+        bytes += QByteArray::number(value, 'g', 17) + ' ';
+      bytes.back() = '\n';
+    } else {
+      QDataStream stream(&bytes, QIODevice::WriteOnly);
+      stream.setByteOrder(encoding == "binary_little_endian" ? QDataStream::LittleEndian : QDataStream::BigEndian);
+      stream << x << y << z << survey << id << reading << valid << red << green << blue << rgb;
+    }
+    return bytes;
+  };
+  const auto source = header
+      + row(650000.125, 4500000.25, 1.5, .125, 91, 0, 1, 0, 0, 0, 1)
+      + row(650000.375, 4500000.75, -.5, .25, 44, 6, 1, 2, 3, 4, 1)
+      + row(650000.375, 4500000.75, -.5, .75, 13, 999, 0, 88, 77, 66, 0)
+      + row(650002.625, 4500001.25, -1, 1.25, 4000000123U, 12.5, 1, 65535, 257, 7, 1);
+  QVERIFY(save(o.sourcePath, source));
+  QString error;
+  PlyGeometryVisitor visitor;
+  visitor.begin = [](const PlySourceGeometry &g) { return !g.gaussian && !g.hasSplatFields && g.colors; };
+  QVERIFY2(PlyPointCloudLoader::visitSourceGeometry(o.sourcePath, visitor, error), qPrintable(error));
+  QVERIFY(exportModelFile(o).success);
+  QCOMPARE(read(o.destinationPath), source);
+  o.applyTransform = true;
+  o.transform.scale = {2, 2, 2};
+  o.transform.translation = {.5F, -.25F, 1};
+  o.pivot = {650000.125, 4500000.25, 0};
+  o.deletedVertices = QBitArray(4);
+  o.deletedVertices.setBit(1);
+  const auto result = exportModelFile(o);
+  QCOMPARE(read(o.sourcePath), source);
+  QVERIFY2(result.success, qPrintable(result.error));
+  auto expected = header;
+  expected.replace("vertex 4", "vertex 3");
+  expected += row(650000.625, 4500000, 4, .125, 91, 0, 1, 0, 0, 0, 1)
+            + row(650001.125, 4500001, 0, .75, 13, 999, 0, 88, 77, 66, 0)
+            + row(650005.625, 4500002, -1, 1.25, 4000000123U, 12.5, 1, 65535, 257, 7, 1);
+  const auto actual = read(o.destinationPath);
+  QCOMPARE(actual, expected);
+  qInfo().noquote() << "Survey SHA256" << QCryptographicHash::hash(source, QCryptographicHash::Sha256).toHex()
+                    << QCryptographicHash::hash(actual, QCryptographicHash::Sha256).toHex();
+  const auto reloaded = PlyPointCloudLoader::load(o.destinationPath);
+  QVERIFY2(reloaded.isValid(), qPrintable(reloaded.error));
+  QCOMPARE(reloaded.sourceVertexCount, 3);
+  QCOMPARE(reloaded.coordinates.globalMinimum.x, 650000.625);
+  QCOMPARE(reloaded.coordinates.globalMaximum.x, 650005.625);
+  QCOMPARE(reloaded.coordinates.unit, SceneLengthUnit::Metres);
+  QVERIFY(!reloaded.hasGaussianAttributes);
+  QVERIFY(save(o.destinationPath, "previous"));
+  o.progress = [](int n) { return n >= 99; };
+  const auto cancelled = exportModelFile(o);
+  QVERIFY(cancelled.cancelled && !cancelled.success);
+  QCOMPARE(read(o.destinationPath), QByteArray("previous"));
+  o.progress = {};
+  QVERIFY(exportModelFile(o).success);
+  QCOMPARE(read(o.destinationPath), expected);
+  QCOMPARE(read(o.sourcePath), source);
+}
+
+void ModelExportTests::rejectsNonIsolatedSurveyScale() {
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  ModelExportOptions o;
+  o.sourcePath = dir.filePath("ambiguous.ply");
+  o.destinationPath = dir.filePath("protected.ply");
+  o.applyTransform = true;
+  o.transform.scale = {2, 2, 2};
+  const QByteArray header = "ply\nformat ascii 1.0\nelement vertex 1\nproperty double x\n"
+      "property double y\nproperty double z\nproperty float scale_0\n";
+  QVERIFY(save(o.destinationPath, "previous"));
+  for (const char *extra : {"scale_0", "SCALE_0", "scale_1", "rot_0", "rot_3", "opacity", "f_dc_0",
+                            "f_rest_0", "filter_3D", "filter_width", ""}) {
+    const auto source = *extra ? header + "property float " + extra + "\nend_header\n0 1 2 0.125 1\n"
+                               : header + "end_header\n0 1 2 0.125\n";
+    o.recordedRepresentation = *extra ? QStringLiteral("auto") : QStringLiteral("gaussian");
+    QVERIFY(save(o.sourcePath, source));
+    const auto result = exportModelFile(o);
+    QVERIFY2(!result.success && !result.cancelled && !result.error.isEmpty(), extra);
+    QCOMPARE(read(o.destinationPath), QByteArray("previous"));
+    QCOMPARE(read(o.sourcePath), source);
+  }
 }
 
 void ModelExportTests::preservesPlyAndCroppedGaussianAttributes() {

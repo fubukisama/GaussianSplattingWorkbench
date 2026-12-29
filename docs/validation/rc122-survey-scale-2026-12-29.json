@@ -1,0 +1,244 @@
+{
+  "parent": "3c22499babd10c51853d40f00e11687f2e135590",
+  "parentTree": "821c2e9410037d1e1d1ef83b6f6580bfd33a8fc5",
+  "nativeBefore": "a9182867429d0c96402eb1be4a063a16bec19dd2",
+  "nativeAfter": "e652f98da14098e08791320d70a6e0aaef5a8080",
+  "nativeChanges": {
+    "native/src/PlyPointCloudLoader.cpp": {
+      "blob": "d7abf9963553a9e4271cbefd59912a4c30eae7e3",
+      "sha256": "c86c03751b9762c5bce7035e5588a73f24c4ad5cff844213666dfeade1d17ebe",
+      "baseBlob": "9be55716e058254712ddcdeaa0bafce3a24ed82f",
+      "baseSha256": "208e5aada069b01dc05dacab6354b1d269269700bf92b66679958d1348bf23e4"
+    },
+    "native/tests/ModelExportTests.cpp": {
+      "blob": "3529e61f97aae82c5807ee30b27636cad4daf25a",
+      "sha256": "2417758fd33f6a3951625376cc4179e0f6eb082f510f4c604185ba9ceb414fdf",
+      "baseBlob": "b620034a49eefa80d0958c5d6e161d5d98295c51",
+      "baseSha256": "067e97c096efb84dd91730a8e75940f40e5229a7f4ff41a82f820a11701b4b9b"
+    }
+  },
+  "platform": "Linux x86-64, CPU, Qt 6.8.2, GCC 14.2.0, Python 3.12.16",
+  "entry": "gsw::exportModelFile, ModelExportFormat::Ply, QTEST_GUILESS_MAIN",
+  "entrySourceSha256": "90b73adba184c02bc0300024eebbc5a5ef49de533513af8973995ed1636bc160",
+  "incrementalBuild": "Existing CMake model_export target objects with revised QtTest unit. Final pair differs only in PlyPointCloudLoader.cpp.o.",
+  "objectsSha256": {
+    "export": "17e6ffec2e902ffb1108bd9e929287a624c6705a497198f6eb029764132ed8b1",
+    "loaderBefore": "a4e9c144ca2c96b9d62f80a9bf525a1c55dccdaf1933bdbc1007fdba87d41fa9",
+    "loaderAfter": "83ab0418d5d250c73326883d2527bb9de427a07228c026bae9adca2f8d35a64e",
+    "commonTest": "87871c58a6716d7e25fb205d1dce4908b85a7628ac679b36c68a3fdd5a897b16"
+  },
+  "initialDiagnosticAutoOnly": {
+    "baseline": {
+      "testElfSha256": "98ee308a058dc0ce92c04c4ea8699b8273e89956cdd694d4f314e1a667f9d9c3",
+      "exit": 3,
+      "qtTotals": "Totals: 6 passed, 3 failed, 0 skipped, 0 blacklisted, 41ms",
+      "passedExcludingInitCleanup": 4,
+      "failedExcludingInitCleanup": 3,
+      "assertionsOrNames": [
+        "bakesSurveyScalar(ascii-scale_0) 'result.success' returned FALSE. (Gaussian transform baking requires complete floating-point scale, quaternion and SH fields (degree 0–4).)",
+        "bakesSurveyScalar(ascii-survey_size)",
+        "bakesSurveyScalar(binary_little_endian-scale_0) 'result.success' returned FALSE. (Gaussian transform baking requires complete floating-point scale, quaternion and SH fields (degree 0–4).)",
+        "bakesSurveyScalar(binary_little_endian-survey_size)",
+        "bakesSurveyScalar(binary_big_endian-scale_0) 'result.success' returned FALSE. (Gaussian transform baking requires complete floating-point scale, quaternion and SH fields (degree 0–4).)",
+        "bakesSurveyScalar(binary_big_endian-survey_size)",
+        "rejectsNonIsolatedSurveyScale()"
+      ],
+      "sourceAndOutputSha256": {}
+    },
+    "candidate": {
+      "testElfSha256": "b7570f358b62ef3f792fe89a6991b58a8f936bdeb4732a208a5992a93eac8d16",
+      "exit": 0,
+      "qtTotals": "Totals: 9 passed, 0 failed, 0 skipped, 0 blacklisted, 1118ms",
+      "passedExcludingInitCleanup": 7,
+      "failedExcludingInitCleanup": 0,
+      "assertionsOrNames": [
+        "bakesSurveyScalar(ascii-scale_0)",
+        "bakesSurveyScalar(ascii-survey_size)",
+        "bakesSurveyScalar(binary_little_endian-scale_0)",
+        "bakesSurveyScalar(binary_little_endian-survey_size)",
+        "bakesSurveyScalar(binary_big_endian-scale_0)",
+        "bakesSurveyScalar(binary_big_endian-survey_size)",
+        "rejectsNonIsolatedSurveyScale()"
+      ],
+      "sourceAndOutputSha256": {}
+    }
+  },
+  "finalTestPair": {
+    "before": {
+      "testElfSha256": "1c7bb673bb2d842893de3c159126bb23159765596a20037689b59ca57459c3be",
+      "exit": 6,
+      "qtTotals": "Totals: 9 passed, 6 failed, 0 skipped, 0 blacklisted, 82ms",
+      "passedExcludingInitCleanup": 7,
+      "failedExcludingInitCleanup": 6,
+      "assertionsOrNames": [
+        "bakesSurveyScalar(ascii-scale_0-auto) 'result.success' returned FALSE. (Gaussian transform baking requires complete floating-point scale, quaternion and SH fields (degree 0–4).)",
+        "bakesSurveyScalar(ascii-scale_0-point_cloud) 'result.success' returned FALSE. (Gaussian transform baking requires complete floating-point scale, quaternion and SH fields (degree 0–4).)",
+        "bakesSurveyScalar(ascii-survey_size-auto)",
+        "bakesSurveyScalar(ascii-survey_size-point_cloud)",
+        "bakesSurveyScalar(binary_little_endian-scale_0-auto) 'result.success' returned FALSE. (Gaussian transform baking requires complete floating-point scale, quaternion and SH fields (degree 0–4).)",
+        "bakesSurveyScalar(binary_little_endian-scale_0-point_cloud) 'result.success' returned FALSE. (Gaussian transform baking requires complete floating-point scale, quaternion and SH fields (degree 0–4).)",
+        "bakesSurveyScalar(binary_little_endian-survey_size-auto)",
+        "bakesSurveyScalar(binary_little_endian-survey_size-point_cloud)",
+        "bakesSurveyScalar(binary_big_endian-scale_0-auto) 'result.success' returned FALSE. (Gaussian transform baking requires complete floating-point scale, quaternion and SH fields (degree 0–4).)",
+        "bakesSurveyScalar(binary_big_endian-scale_0-point_cloud) 'result.success' returned FALSE. (Gaussian transform baking requires complete floating-point scale, quaternion and SH fields (degree 0–4).)",
+        "bakesSurveyScalar(binary_big_endian-survey_size-auto)",
+        "bakesSurveyScalar(binary_big_endian-survey_size-point_cloud)",
+        "rejectsNonIsolatedSurveyScale()"
+      ],
+      "sourceAndOutputSha256": {
+        "ascii-survey_size-auto": [
+          "925c7ca27e028c8edf76206b712190b46f4213568a43d6b753f9472e50de1a38",
+          "bcbe889fdf8dc0f3578ac8fc1429b168e3437c42e1147530c5f6323c9fadee00"
+        ],
+        "ascii-survey_size-point_cloud": [
+          "925c7ca27e028c8edf76206b712190b46f4213568a43d6b753f9472e50de1a38",
+          "bcbe889fdf8dc0f3578ac8fc1429b168e3437c42e1147530c5f6323c9fadee00"
+        ],
+        "binary_little_endian-survey_size-auto": [
+          "eabbbfbf933eb44646ac47d4da8a4d3a913d9295fe904b177778acfb28c1935a",
+          "10774b337d5de372b6d083c2addc4c8719d09c5e3b7b78dca2e00e1663adadef"
+        ],
+        "binary_little_endian-survey_size-point_cloud": [
+          "eabbbfbf933eb44646ac47d4da8a4d3a913d9295fe904b177778acfb28c1935a",
+          "10774b337d5de372b6d083c2addc4c8719d09c5e3b7b78dca2e00e1663adadef"
+        ],
+        "binary_big_endian-survey_size-auto": [
+          "7cb9c17778d29bc5632019697d7607340cd3a8eb029a950e081584b79e2a7699",
+          "33b3fc2193bed61aba6fc0c2fe1a1baa0a6e9766d7b28cb3d1260720ca69f794"
+        ],
+        "binary_big_endian-survey_size-point_cloud": [
+          "7cb9c17778d29bc5632019697d7607340cd3a8eb029a950e081584b79e2a7699",
+          "33b3fc2193bed61aba6fc0c2fe1a1baa0a6e9766d7b28cb3d1260720ca69f794"
+        ]
+      }
+    },
+    "after": {
+      "testElfSha256": "a88a61f885612e5586da00459ce07b5afc62b6e6d65ee09a46d58b4b9e0978cf",
+      "exit": 0,
+      "qtTotals": "Totals: 15 passed, 0 failed, 0 skipped, 0 blacklisted, 135ms",
+      "passedExcludingInitCleanup": 13,
+      "failedExcludingInitCleanup": 0,
+      "assertionsOrNames": [
+        "bakesSurveyScalar(ascii-scale_0-auto)",
+        "bakesSurveyScalar(ascii-scale_0-point_cloud)",
+        "bakesSurveyScalar(ascii-survey_size-auto)",
+        "bakesSurveyScalar(ascii-survey_size-point_cloud)",
+        "bakesSurveyScalar(binary_little_endian-scale_0-auto)",
+        "bakesSurveyScalar(binary_little_endian-scale_0-point_cloud)",
+        "bakesSurveyScalar(binary_little_endian-survey_size-auto)",
+        "bakesSurveyScalar(binary_little_endian-survey_size-point_cloud)",
+        "bakesSurveyScalar(binary_big_endian-scale_0-auto)",
+        "bakesSurveyScalar(binary_big_endian-scale_0-point_cloud)",
+        "bakesSurveyScalar(binary_big_endian-survey_size-auto)",
+        "bakesSurveyScalar(binary_big_endian-survey_size-point_cloud)",
+        "rejectsNonIsolatedSurveyScale()"
+      ],
+      "sourceAndOutputSha256": {
+        "ascii-scale_0-auto": [
+          "3e40dadc25c28bf9f0bf88822e57c59da6c64b00bd304658f6fb2de78edab902",
+          "ec0ba04048a2c359307e134cc1e4e4e64d25064839386ff87e1fb70653c91b0c"
+        ],
+        "ascii-scale_0-point_cloud": [
+          "3e40dadc25c28bf9f0bf88822e57c59da6c64b00bd304658f6fb2de78edab902",
+          "ec0ba04048a2c359307e134cc1e4e4e64d25064839386ff87e1fb70653c91b0c"
+        ],
+        "ascii-survey_size-auto": [
+          "925c7ca27e028c8edf76206b712190b46f4213568a43d6b753f9472e50de1a38",
+          "bcbe889fdf8dc0f3578ac8fc1429b168e3437c42e1147530c5f6323c9fadee00"
+        ],
+        "ascii-survey_size-point_cloud": [
+          "925c7ca27e028c8edf76206b712190b46f4213568a43d6b753f9472e50de1a38",
+          "bcbe889fdf8dc0f3578ac8fc1429b168e3437c42e1147530c5f6323c9fadee00"
+        ],
+        "binary_little_endian-scale_0-auto": [
+          "9dcdef61bb2a39e13411e21225d427f5eacf2964c3a6fecbecb6d0787a0ce4b7",
+          "bc717fe9895607f70d69965e73cd10d2f71abda58f89e5f15ea26bbf6868c22c"
+        ],
+        "binary_little_endian-scale_0-point_cloud": [
+          "9dcdef61bb2a39e13411e21225d427f5eacf2964c3a6fecbecb6d0787a0ce4b7",
+          "bc717fe9895607f70d69965e73cd10d2f71abda58f89e5f15ea26bbf6868c22c"
+        ],
+        "binary_little_endian-survey_size-auto": [
+          "eabbbfbf933eb44646ac47d4da8a4d3a913d9295fe904b177778acfb28c1935a",
+          "10774b337d5de372b6d083c2addc4c8719d09c5e3b7b78dca2e00e1663adadef"
+        ],
+        "binary_little_endian-survey_size-point_cloud": [
+          "eabbbfbf933eb44646ac47d4da8a4d3a913d9295fe904b177778acfb28c1935a",
+          "10774b337d5de372b6d083c2addc4c8719d09c5e3b7b78dca2e00e1663adadef"
+        ],
+        "binary_big_endian-scale_0-auto": [
+          "f4594712a6e5c603dfa87990c2216bfa8c6bf0a14071faf6e8f7c2ab3fec0685",
+          "e80957efaca0ba920ccf13e0cf47aa95e44f2cd305d341b949d69d805b5430a0"
+        ],
+        "binary_big_endian-scale_0-point_cloud": [
+          "f4594712a6e5c603dfa87990c2216bfa8c6bf0a14071faf6e8f7c2ab3fec0685",
+          "e80957efaca0ba920ccf13e0cf47aa95e44f2cd305d341b949d69d805b5430a0"
+        ],
+        "binary_big_endian-survey_size-auto": [
+          "7cb9c17778d29bc5632019697d7607340cd3a8eb029a950e081584b79e2a7699",
+          "33b3fc2193bed61aba6fc0c2fe1a1baa0a6e9766d7b28cb3d1260720ca69f794"
+        ],
+        "binary_big_endian-survey_size-point_cloud": [
+          "7cb9c17778d29bc5632019697d7607340cd3a8eb029a950e081584b79e2a7699",
+          "33b3fc2193bed61aba6fc0c2fe1a1baa0a6e9766d7b28cb3d1260720ca69f794"
+        ]
+      }
+    }
+  },
+  "previousCasesOnFinalTarget": {
+    "testElfSha256": "a88a61f885612e5586da00459ce07b5afc62b6e6d65ee09a46d58b4b9e0978cf",
+    "exit": 0,
+    "qtTotals": "Totals: 17 passed, 0 failed, 0 skipped, 0 blacklisted, 145ms",
+    "passedExcludingInitCleanup": 15,
+    "failedExcludingInitCleanup": 0,
+    "assertionsOrNames": [
+      "preservesPlyAndCroppedGaussianAttributes()",
+      "bakesCroppedAscii3dGaussianTransformAndPreservesAttributes()",
+      "bakesBinary2dGaussianNonUniformTransformWithoutInventingThickness()",
+      "recordedCameraMetadataCannotBeBypassedByPlainGaussianBake()",
+      "gaussianTranslationPreservesDoublePrecisionNormalValues()",
+      "nonUniformGaussianBakeRejectsOnlyRetainedDirectionalHarmonics()",
+      "gaussianBakeRejectsDuplicateScaleAndRotationProperties()",
+      "gaussianBakeCancellationKeepsDestinationAndBothSourceKinds()",
+      "transformsBinaryEndianPly()",
+      "exportsEditedStationMeasurements()",
+      "ordinaryGlbKeepsCustomScaleAndRotationMetadataOutOfSplatRouting()",
+      "scenePlyDoesNotPublishSourceCrs()",
+      "protectsExistingProjectionSidecars()",
+      "rejectsSourceChangesBeforeCommit()",
+      "keepsExistingFilesOnCancellationAndFailure()"
+    ],
+    "sourceAndOutputSha256": {}
+  },
+  "controls": [
+    "scale_0",
+    "SCALE_0",
+    "scale_1",
+    "rot_0",
+    "rot_3",
+    "opacity",
+    "f_dc_0",
+    "f_rest_0",
+    "filter_3D",
+    "filter_width",
+    "explicit gaussian"
+  ],
+  "independentPythonOracle": {
+    "sha256PairsMatched": 12,
+    "unchangedControls": 6,
+    "keptSourceIds": [
+      91,
+      13,
+      4000000123
+    ],
+    "deletedId": 44,
+    "exit": 0
+  },
+  "catalog": {
+    "exit": 0,
+    "messages": 2978,
+    "entries": 3116
+  },
+  "fullCtestRun": false,
+  "rebuiltMain": false
+}
