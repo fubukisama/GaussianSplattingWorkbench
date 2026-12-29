@@ -19,7 +19,10 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-29
 
+- **[RC156 Linux 源码候选](docs/validation/rc156-cumulative-clean-linux-2026-12-29.md)** 已在新目录编译并链接主程序，定向 CTest 通过 11/12 组。独立 LAS 核查仍缺 laspy 和 lazrs。未验 Windows、图形界面和安装。
 - **[RC153 大坐标下的网格覆盖率](docs/validation/rc153-geometry-offset-2026-12-29.md)** 三角面采样保留三个顶点完全相同的坐标分量，修正边界附近部分覆盖数误判。距离阈值不变。请保留旧报告，用同一版评价器复算对照双方。仅验证 Linux CPU 合成样本。
+- **[RC150 显示间距估算](docs/SCENE_COORDINATES.md#float32-display-spacing)** 新增独立只读命令，按坐标报告 JSON 估算局部 float32 缓冲的各轴间距。请用原始记录复核细小差异。桌面程序和报告格式不变。仅在 Linux CPU 验证，未发布或安装。
+
 - **[RC149 图层位置与可选工具](docs/OPT_IN_TOOLS.md)** 新建裁剪图层采用 RC146 的位置修正，已有图层保留原变换。可选 Linux E57 和 PTX 工具需按当前源码重编。合成样本的回执与公开裁剪文件和 RC147 逐字节相同，工具的裁剪开关默认关闭。
 - **[RC147 可选命令](docs/OPT_IN_TOOLS.md)** 可分别使用 E57/PTX 追溯、几何检查和掩膜复核。裁剪和快速诊断默认关闭，掩膜匹配仍须人工确认。仅做 Linux CPU 验证，桌面端未改，未安装或发布。
 - **[裁剪后保持图层位置](docs/validation/rc146-layer-transform-2026-12-29.zh-CN.md)** 修正旋转或缩放过的点云裁成新图层后因旋转中心变化造成的错位。保留源文件坐标、原有工程和另存目录的输出规则。

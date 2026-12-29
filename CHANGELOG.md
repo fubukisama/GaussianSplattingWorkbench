@@ -22,7 +22,10 @@ separate claims.
 
 ## 2026-12-29
 
+- **[RC156 Linux source candidate](docs/validation/rc156-cumulative-clean-linux-2026-12-29.md)** A clean build linked the application. Eleven of twelve focused CTest entries passed. The independent LAS check still needs laspy and lazrs. Windows, graphics and installation remain unverified.
 - **[RC153 mesh coverage at large origins](docs/validation/rc153-geometry-offset-2026-12-29.md)** Sampling now preserves each coordinate shared exactly by all three vertices of a face. This corrects some boundary counts without changing the distance threshold. Keep prior reports and rerun both sides with the same evaluator. Synthetic Linux CPU checks only.
+- **[RC150 display spacing](docs/SCENE_COORDINATES.md#float32-display-spacing)** An optional read-only command estimates local float32 buffer spacing per axis from a coordinate report JSON. Check close points against the source records. Desktop defaults and reports are unchanged. Tested on Linux CPU only. No release or installation.
+
 - **[RC149 layer placement and optional tools](docs/OPT_IN_TOOLS.md)** Newly cropped project layers use RC146 placement. Existing layers retain their saved transforms. Rebuild the optional Linux E57 and PTX tools against this source. The tested receipts and public crop files match RC147. Cropping in those tools remains off by default.
 - **[RC147 optional commands](docs/OPT_IN_TOOLS.md)** Choose E57/PTX provenance or run the geometry and mask checks independently. Cropping and fast diagnostics remain opt-in. A mask match still requires review. Linux CPU tests only. No desktop changes, installation or release.
 - **[Keep cropped layers aligned](docs/validation/rc146-layer-transform-2026-12-29.zh-CN.md)** Corrected a shift when cropping a rotated or scaled cloud into new layers with different pivot points. Source coordinates, existing projects and crop-to-folder behavior are unchanged.
