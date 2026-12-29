@@ -1,4 +1,4 @@
-# RC189 · 源码候选索引 / ソース候補一覧 / Source candidate
+# RC190 · 源码候选索引 / ソース候補一覧 / Source candidate
 
 **[RC188 固定源码 · 固定ソース · Pinned source](https://github.com/fubukisama/GaussianSplattingWorkbench/tree/c18f35400869e0b11ca7604da628581dbb999b19)** · [机读清单 · 検証データ · Manifest](manifest.json)
 
@@ -8,11 +8,35 @@
 | Tree | `b0a605459c0d23d8bb965cc55b05417eff04155e` |
 | native | `f6e90b4238c7fa466b44c9fa16e0ec9e0e27431f` |
 
-**中文**　RC189 在 Linux 上从空目录构建了上表 RC188 源码。RC188 与 RC187 的原生树相同。配置 1.729 秒，编译与链接 159.985 秒，243 条编译器警告。只对下列三组小型合成数据做了直接检查。CTest 仅列出 190 项，全部未选。未上传程序，未发布或安装。Windows、可见界面、GPU 和真实训练仍待实机验收。
+## RC190 · 工程保全 / プロジェクト保全 / Project integrity
 
-**日本語**　RC188 の固定ソースを Linux の空のディレクトリからビルドしました。RC187 と同じネイティブツリーです。構成 1.729 秒、コンパイルとリンク 159.985 秒、警告 243 件。合成データによる下記 3 組のみを直接確認しました。CTest 190 件は一覧取得のみです。実行形式の配布、リリース、インストールは行っていません。Windows、実画面、GPU、実学習は未確認です。
+[RC189 · 核对版本 / 確認した版 / Verified revision](https://github.com/fubukisama/GaussianSplattingWorkbench/tree/02936eda61490336d595395d243e83b9efdf2165) · `02936eda61490336d595395d243e83b9efdf2165`
 
-**English**　RC189 built the pinned RC188 source in an empty Linux build directory. The native tree matches RC187. Configuration took 1.729 s and compilation and linking took 159.985 s, with 243 compiler warnings. Only the three synthetic checks below ran directly. All 190 CTest registrations were listed and left unselected. No binary upload, release or installation. Windows, visible UI, GPU and real training remain unverified.
+**中文**　Linux CPU 首轮 CTest **4/4 通过**，耗时 7.42 秒，其余 186 项未选。覆盖另存与重开、打包途中模型或掩码变化、裁切属性保留和导出失败时保护已有文件。沿用 RC189 构建目录和主程序，仅补编三个测试目标（20.209 秒）。主程序哈希未变。
+
+**日本語**　Linux CPU で選んだ CTest **4 件すべてが初回合格**（7.42 秒）。残り 186 件は未実行です。別名保存と再読込、保存中のモデルやマスクの変更、切り出した属性の保持、出力失敗時の既存ファイル保護を確認しました。RC189 のビルド先でテスト 3 本のみを追加ビルドし（20.209 秒）、本体のハッシュは変わっていません。
+
+**English**　All **4/4 selected CTest registrations passed** on the first Linux CPU run in 7.42 s. The other 186 were unselected. Checks covered Save As and reopen, model or mask changes during packing, cropped attributes and existing output protection on export failure. Only three additional test targets were built in the RC189 directory (20.209 s). The app hash was unchanged.
+
+| # | CTest | 函数通过 / 関数合格 / Functions passed | 用例通过 / ケース合格 / Rows passed | 失败 / 失敗 / Failed | 跳过 / スキップ / Skipped |
+|---:|---|---:|---:|---:|---:|
+| 148 | `workspace_document` | 80 | 117 | 0 | 2 |
+| 152 | `model_export` | 60 | 71 | 0 | 3 |
+| 170 | `workspace_scene_format` | 10 | 10 | 0 | 0 |
+| 190 | `native_portable_project` | 19 | 33 | 0 | 0 |
+| | **合计 / 計 / Total** | **169** | **231** | **0** | **5** |
+
+- 中文　同一函数的多组参数分别计入用例。Qt 原始通过数 239 含 8 项初始化与清理。未提供真实网格、坐标 PLY、高斯 PLY、SPZ 和 GPU 训练输出，相关 5 项跳过。
+- 日本語　引数別のケースを個別に数えました。Qt の合格 239 件には初期化と後処理の 8 件が含まれます。実メッシュ、座標 PLY、ガウシアン PLY、SPZ、GPU 学習出力を使う 5 件は資料がないためスキップしました。
+- English　Rows count each parameter set. Qt's 239 passes include eight setup and teardown calls. Five checks skipped for absent real inputs (mesh, coordinate PLY, Gaussian PLY, SPZ and GPU training output).
+
+## RC189 · 构建时记录 / ビルド時の記録 / At build time
+
+**中文**　RC189 在 Linux 上从空目录构建了上表 RC188 源码。RC188 与 RC187 的原生树相同。配置 1.729 秒，编译与链接 159.985 秒，243 条编译器警告。只对下列三组小型合成数据做了直接检查。RC189 当时仅列出 190 项 CTest，后续 RC190 单列在上表。未上传程序，未发布或安装。Windows、可见界面、GPU 和真实训练仍待实机验收。
+
+**日本語**　RC188 の固定ソースを Linux の空のディレクトリからビルドしました。RC187 と同じネイティブツリーです。構成 1.729 秒、コンパイルとリンク 159.985 秒、警告 243 件。合成データによる下記 3 組のみを直接確認しました。RC189 での CTest 190 件は一覧取得のみで、後日の RC190 は上表に記載しました。実行形式の配布、リリース、インストールは行っていません。Windows、実画面、GPU、実学習は未確認です。
+
+**English**　RC189 built the pinned RC188 source in an empty Linux build directory. The native tree matches RC187. Configuration took 1.729 s and compilation and linking took 159.985 s, with 243 compiler warnings. Only the three synthetic checks below ran directly. RC189 only listed the 190 CTest registrations. The table above records the later RC190 run. No binary upload, release or installation. Windows, visible UI, GPU and real training remain unverified.
 
 ## 构建归属 / ビルドの対象 / Build provenance
 
