@@ -23,6 +23,7 @@ separate claims.
 ## 2026-12-29
 
 - **[Crop and Tile Source Point Cloud](docs/validation/rc120-ply-crop-axes-2026-12-29.zh-CN.md)** Scalar PLY coordinates now accept either case. A file with both `X` and `x`, for example, stops before output. The existing Gaussian field checks also ignore case. Retained rows keep their original attributes and spelling. Verified on synthetic Linux CPU inputs. Windows checks, installation and release remain pending.
+- **[PLY scene export](docs/validation/rc122-survey-scale-2026-12-29.zh-CN.md)** A plain point cloud with one isolated `scale_0` survey column can now be saved with its scene transform. The column keeps its original values. Existing Gaussian and partial-field checks remain in place. Tested on synthetic Linux CPU data. Windows verification, release and installation remain pending.
 
 ## 2026-12-28
 

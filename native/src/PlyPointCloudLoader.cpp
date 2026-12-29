@@ -3435,7 +3435,26 @@ ModelExportResult PlyPointCloudLoader::exportSourcePly(
   }
   std::optional<detail::GaussianPlyTransform> gaussianBake;
   QVector<int> gaussianScales, gaussianRotations, gaussianSh;
-  if (options.applyTransform && findProperty(*vertex, {QStringLiteral("scale_0")}) >= 0) {
+  // A lone scale_0 on a survey point is a source scalar, not a log radius.
+  // Keep the strict bake checks for ambiguous layouts and partial splats.
+  const int firstScale = options.applyTransform ? findProperty(*vertex, {QStringLiteral("scale_0")}) : -1;
+  const auto isolatedSurveyScale = [&] {
+    if (quality.enabled || vertex->properties[firstScale].isList ||
+        (options.recordedRepresentation != QStringLiteral("auto") &&
+         options.recordedRepresentation != QStringLiteral("point_cloud"))) return false;
+    if (std::any_of(header.elements.cbegin(), header.elements.cend(),
+        [](const auto &e) { return e.name != QStringLiteral("vertex") && e.count > 0; })) return false;
+    for (qsizetype j = 0; j < vertex->properties.size(); ++j) {
+      if (j == firstScale) continue;
+      const auto key = vertex->properties[j].name.toLower();
+      if (key == QStringLiteral("opacity") || key.startsWith(QStringLiteral("scale_")) ||
+          key.startsWith(QStringLiteral("rot_")) || key.startsWith(QStringLiteral("f_dc_")) ||
+          key.startsWith(QStringLiteral("f_rest_")) || key.startsWith(QStringLiteral("filter_3d")) ||
+          key.startsWith(QStringLiteral("filter_width"))) return false;
+    }
+    return true;
+  };
+  if (firstScale >= 0 && !isolatedSurveyScale()) {
     const auto floating = [&](int index) {
       return index >= 0 && !vertex->properties[index].isList &&
           (vertex->properties[index].valueType == ScalarType::Float32 ||
