@@ -20,6 +20,10 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-29
+
+- **[Crop and Tile Source Point Cloud](docs/validation/rc120-ply-crop-axes-2026-12-29.zh-CN.md)** Scalar PLY coordinates now accept either case. A file with both `X` and `x`, for example, stops before output. The existing Gaussian field checks also ignore case. Retained rows keep their original attributes and spelling. Verified on synthetic Linux CPU inputs. Windows checks, installation and release remain pending.
+
 ## 2026-12-28
 
 - **[Isolated Python import check](docs/validation/rc112-isolated-python-preflight-2026-12-28.zh-CN.md)** Run this optional read-only tool with a trusted QA interpreter to check NumPy, Pillow and plyfile without the outer Python search path or user site. Additional QA packages are reported separately. Linux CPU checks only. No change to the desktop runtime, installation or release.

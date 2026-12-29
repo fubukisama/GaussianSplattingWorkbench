@@ -55,6 +55,8 @@ def main(mode,exe):
         # Controller subprocesses inherit the same owned scratch location.
         os.environ.update({k:env[k] for k in ("TEMP","TMP","TMPDIR")})
         if mode=="files":
+            from ply_axes import verify as verify_ply_axes
+            verify_ply_axes(exe,root/"ply-axes")
             witnesses=sparse(exe,root/"sparse");grid=edges(exe,root);las=fields(exe,root)
             integrity=source_boundaries(exe,root);rss=memory(exe,root)
             if retained:

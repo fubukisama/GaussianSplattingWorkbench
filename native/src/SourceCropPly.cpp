@@ -1,4 +1,5 @@
 #include "SourceCropPartition.h"
+#include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QFileInfo>
@@ -57,17 +58,23 @@ Layout layout(QFile &f,QCryptographicHash &hash){
       require(p.size()==3&&h.fields.size()<1024,unsuitable());const auto name=p[2];const auto st=type(p[1]);
       require(std::none_of(h.fields.cbegin(),h.fields.cend(),[&](const auto &a){return a.name==name;}),unsuitable());
       const int i=h.fields.size();
-      if(name=="x")h.ix=i;else if(name=="y")h.iy=i;else if(name=="z")h.iz=i;
-      else if(name=="intensity")h.intensity=i;else if(name=="intensity_valid"||name=="e57_intensity_valid")h.ivalid=i;
+      // Match the native reader without folding arbitrary survey fields or rewriting the header.
+      const auto key=name.toLower();
+      if(key=="x"||key=="y"||key=="z"){
+        int &axis=key=="x"?h.ix:(key=="y"?h.iy:h.iz);
+        if(axis>=0)throw Error{QCoreApplication::translate("Workbench",
+            "Multiple PLY vertex fields match coordinate %1. "
+            "Check the source and keep one column per axis in a separate copy.").arg(QString::fromLatin1(key))};
+        axis=i;
+      }else if(name=="intensity")h.intensity=i;else if(name=="intensity_valid"||name=="e57_intensity_valid")h.ivalid=i;
       else if(name=="text_color_valid"||name=="e57_color_valid")h.cvalid=i;
       else {
         // Match the PLY loader's case-insensitive RGB aliases. A single survey scalar is not RGB.
-        const auto channel=name.toLower();
-        red|=channel=="red"||channel=="r"||channel=="diffuse_red";
-        green|=channel=="green"||channel=="g"||channel=="diffuse_green";
-        blue|=channel=="blue"||channel=="b"||channel=="diffuse_blue";
+        red|=key=="red"||key=="r"||key=="diffuse_red";
+        green|=key=="green"||key=="g"||key=="diffuse_green";
+        blue|=key=="blue"||key=="b"||key=="diffuse_blue";
       }
-      scale|=name=="scale_0";rotation|=name=="rot_0";dc|=name=="f_dc_0";sh|=name.startsWith("f_rest_");opacity|=name=="opacity";
+      scale|=key=="scale_0";rotation|=key=="rot_0";dc|=key=="f_dc_0";sh|=key.startsWith("f_rest_");opacity|=key=="opacity";
       h.fields.append({name,st,h.width});h.width+=bytes(st);
     }else if(s=="end_header"){ended=true;break;}else throw Error{unsuitable()};
   }
