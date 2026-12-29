@@ -1,0 +1,122 @@
+{
+  "buffers": "Test oracle only: count actual distinct local XYZ and check nextafterf gaps",
+  "direct_ply": {
+    "cm": {
+      "automatic_shift": false,
+      "distinct_in_test_buffer": 3,
+      "float32_spacing_source_units": {
+        "x": 0.00390625,
+        "y": 2.384185791015625e-07,
+        "z": 9.5367431640625e-07
+      },
+      "records": 3,
+      "source_unit": "cm"
+    },
+    "conflict": {
+      "rejected": "metadata_warning"
+    },
+    "m": {
+      "automatic_shift": false,
+      "distinct_in_test_buffer": 3,
+      "float32_spacing_source_units": {
+        "x": 0.00390625,
+        "y": 2.384185791015625e-07,
+        "z": 9.5367431640625e-07
+      },
+      "records": 3,
+      "source_unit": "m"
+    },
+    "mm": {
+      "automatic_shift": false,
+      "distinct_in_test_buffer": 3,
+      "float32_spacing_source_units": {
+        "x": 0.00390625,
+        "y": 2.384185791015625e-07,
+        "z": 9.5367431640625e-07
+      },
+      "records": 3,
+      "source_unit": "mm"
+    },
+    "zero": {
+      "automatic_shift": false,
+      "distinct_in_test_buffer": 1,
+      "float32_spacing_source_units": {
+        "x": 1.401298464324817e-45,
+        "y": 1.401298464324817e-45,
+        "z": 1.401298464324817e-45
+      },
+      "records": 1,
+      "source_unit": "u"
+    }
+  },
+  "files": "Each coordinate report and sibling files unchanged across the diagnostic",
+  "paired_las_laz": {
+    "above_first": {
+      "automatic_shift": true,
+      "distinct_in_test_buffer": 6,
+      "float32_spacing_source_units": {
+        "x": 4.656612873077393e-10,
+        "y": 1.862645149230957e-09,
+        "z": 2.384185791015625e-07
+      },
+      "records": 6,
+      "source_unit": "u"
+    },
+    "at_first": {
+      "automatic_shift": true,
+      "distinct_in_test_buffer": 6,
+      "float32_spacing_source_units": {
+        "x": 4.656612873077393e-10,
+        "y": 1.862645149230957e-09,
+        "z": 2.384185791015625e-07
+      },
+      "records": 6,
+      "source_unit": "u"
+    },
+    "below_first": {
+      "automatic_shift": false,
+      "distinct_in_test_buffer": 2,
+      "float32_spacing_source_units": {
+        "x": 0.0078125,
+        "y": 0.00390625,
+        "z": 9.5367431640625e-07
+      },
+      "records": 6,
+      "source_unit": "u"
+    },
+    "large_signed": {
+      "automatic_shift": true,
+      "distinct_in_test_buffer": 6,
+      "float32_spacing_source_units": {
+        "x": 5.820766091346741e-11,
+        "y": 4.656612873077393e-10,
+        "z": 7.450580596923828e-09
+      },
+      "records": 6,
+      "source_unit": "u"
+    },
+    "negative_edge": {
+      "automatic_shift": true,
+      "distinct_in_test_buffer": 6,
+      "float32_spacing_source_units": {
+        "x": 4.656612873077393e-10,
+        "y": 1.862645149230957e-09,
+        "z": 2.384185791015625e-07
+      },
+      "records": 6,
+      "source_unit": "u"
+    },
+    "small": {
+      "automatic_shift": false,
+      "distinct_in_test_buffer": 6,
+      "float32_spacing_source_units": {
+        "x": 4.656612873077393e-10,
+        "y": 1.862645149230957e-09,
+        "z": 2.384185791015625e-07
+      },
+      "records": 6,
+      "source_unit": "u"
+    }
+  },
+  "source": "164c5f9cc635403a7a0413f99a2847b1c1a4c080"
+}

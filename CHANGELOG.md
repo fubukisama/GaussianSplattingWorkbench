@@ -22,6 +22,8 @@ separate claims.
 
 ## 2026-12-29
 
+- **[RC150 display spacing](docs/SCENE_COORDINATES.md#float32-display-spacing)** An optional read-only command estimates local float32 buffer spacing per axis from a coordinate report JSON. Check close points against the source records. Desktop defaults and reports are unchanged. Tested on Linux CPU only. No release or installation.
+
 - **[RC147 optional commands](docs/OPT_IN_TOOLS.md)** Choose E57/PTX provenance or run the geometry and mask checks independently. Cropping and fast diagnostics remain opt-in. A mask match still requires review. Linux CPU tests only. No desktop changes, installation or release.
 
 - **[Read the two diagnostics together](docs/validation/rc144-training-diagnostics-2026-12-29.md)** Match the exit code to its command. A matching mask record still requires review, including when geometry fails or remains unknown.

@@ -110,6 +110,24 @@ The shared reference plane elevation is converted back from scene-reference unit
 to the active source units in that report. The report does not claim that the
 active source CRS and another model's CRS have been transformed or registered.
 
+## Float32 display spacing
+
+For one active source, export its **coordinate and dimension report** as JSON from the Scene menu. From the source checkout, pass exactly that file to the [read-only diagnostic](../scripts/check_display_precision.py) with Python 3.10+.
+
+```sh
+python -I -B scripts/check_display_precision.py "survey-coordinates.json"
+```
+
+- Read `float32_spacing_source_units` per axis. The estimate uses the coarsest adjacent float32 spacing at the reported local bounds, divided by the display scale. Compare the **axis component** you need to distinguish with this value. If it is close or smaller, check the original records. A smaller step cannot certify accuracy, picking or GPU behavior. No point losses are counted.
+- `source_unit` follows the report's m, cm or mm label. `u` is unlabeled. No conversion or CRS inference. `constant_axes` have zero extent. Even at zero, the mathematical step is positive and says nothing about measurable detail.
+- UTF-8 JSON on stdout. Exit 0 gives an estimate for the report only. Exit 2 with no estimate covers invalid input, conflicts, unsupported versions and files above 1 MiB. The tool never opens the source named inside the report or changes the scene. The report may be stale. Export a fresh one after a source change.
+
+**简体中文**　在「场景 → 导出坐标与尺寸报告」选 JSON，用上面的命令检查当前文件。看 `float32_spacing_source_units` 的 X、Y、Z 分量。若需区分的轴向间隔接近或小于对应值，请回查原始测量记录。即使间距很小，也无法据此推断测量、拾取或 GPU 精度，工具不统计丢点。单位沿用报告声明，`u` 无单位标签。`constant_axes` 表示该轴范围为零，此时的正数间距仅代表浮点格式。命令只读指定的 v1 报告，不打开其中的源路径。退出 0 给出估算，退出 2 表示无法可靠估算，例如单位冲突或文件超过 1 MiB。换源后请重新导出报告。
+
+**日本語**　シーンメニューから対象の座標・寸法レポートを JSON で保存し、上のコマンドで確認します。`float32_spacing_source_units` を軸別に読みます。区別したい軸方向の差が推定間隔に近いか小さい場合は元の記録を確認してください。測量精度、選択精度、GPU の挙動や欠落点数は判断できません。単位はレポートの宣言に従い、`u` は単位名なしです。`constant_axes` の軸は範囲がゼロで、正の間隔は浮動小数点形式の性質だけを示します。指定の v1 レポートだけを読み、内部の参照先は開きません。終了コード 0 は推定あり、2 は単位の矛盾や 1 MiB 超過などで推定不可です。元データの変更後はレポートを再出力してください。
+
+[Linux CPU checks / 合成验证 / 合成データでの検証](validation/rc150-display-precision-2026-12-29.zh-CN.md)
+
 ## Comparison with other software
 
 ### Reported project: source evidence

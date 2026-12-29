@@ -19,6 +19,8 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-29
 
+- **[RC150 显示间距估算](docs/SCENE_COORDINATES.md#float32-display-spacing)** 新增独立只读命令，按坐标报告 JSON 估算局部 float32 缓冲的各轴间距。请用原始记录复核细小差异。桌面程序和报告格式不变。仅在 Linux CPU 验证，未发布或安装。
+
 - **[RC147 可选命令](docs/OPT_IN_TOOLS.md)** 可分别使用 E57/PTX 追溯、几何检查和掩膜复核。裁剪和快速诊断默认关闭，掩膜匹配仍须人工确认。仅做 Linux CPU 验证，桌面端未改，未安装或发布。
 
 - **[对照解读两项只读诊断](docs/validation/rc144-training-diagnostics-2026-12-29.md)** 请按各自命令解读退出码。掩膜记录匹配后仍须人工复核，几何检查未通过或结果未知时均应暂缓。
