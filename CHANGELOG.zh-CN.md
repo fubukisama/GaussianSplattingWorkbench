@@ -22,6 +22,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 - **Windows 首次安装：** 遇到短暂占用时，安装器仅重试最后的目录重命名，
   并重新核对暂存文件与目标位置。不会覆盖已有目录，也不会重复下载签名包。
   持续失败仍会报错。已有安装和预览更新通道不变。
+  [修复提交](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/bd0a087124780e9410d67ae119b40a9c1eb778b1) ·
   [此前的安装实现](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/8ef45bb5b224fb339f3739cac0c34e308ebe1166/native/src/NativeFirstInstall.cpp)
 
 ## 2026-12-23

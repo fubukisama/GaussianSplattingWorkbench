@@ -27,6 +27,7 @@ separate claims.
   destination again. It will not overwrite an existing folder or repeat the
   signed download. A persistent failure is still reported. Existing installations
   and the preview update channel are unchanged.
+  [Fix commit](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/bd0a087124780e9410d67ae119b40a9c1eb778b1) ·
   [Previous installer](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/8ef45bb5b224fb339f3739cac0c34e308ebe1166/native/src/NativeFirstInstall.cpp)
 
 ## 2026-12-23

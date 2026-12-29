@@ -24,6 +24,7 @@ CI 成果物やローカルプレビューの配布は、自動的に公開 Rele
   一時ファイルと移動先を再確認し、最後のフォルダー名変更だけを再試行します。
   既存フォルダーの上書きや署名付きパッケージの再ダウンロードは行いません。
   失敗が続く場合はエラーを報告します。既存の環境とプレビュー更新経路に変更はありません。
+  [修正コミット](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/bd0a087124780e9410d67ae119b40a9c1eb778b1) ·
   [従来のインストール処理](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/8ef45bb5b224fb339f3739cac0c34e308ebe1166/native/src/NativeFirstInstall.cpp)
 
 ## 2026-12-23
