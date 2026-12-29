@@ -19,6 +19,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-29
 
+- **[RC162 · PLY 预览](docs/validation/rc162-resident-preview-2026-12-29.md)** 常驻内存的点云、2DGS 和 3DGS 在预定行全部缺测时，改用各区间内第一条有效记录，空区间留空。原抽样只要命中一个有效点，就完整保留原结果。源文件和点数上限不变。仅为 Linux CPU 验证候选。
 - **[RC158 Linux 交接](docs/validation/rc158-las-independent-and-paired-geometry-2026-12-29.md)** 独立解码器已通过原 LAS/LAZ 交换测试。符合条件的两份旧 PLY 报告可通过独立命令同版复算。仅 Linux CPU 验证，未安装或发布。
 - **[RC156 Linux 源码候选](docs/validation/rc156-cumulative-clean-linux-2026-12-29.md)** 已在新目录编译并链接主程序，定向 CTest 通过 11/12 组。独立 LAS 核查仍缺 laspy 和 lazrs。未验 Windows、图形界面和安装。
 - **[成对复算几何报告](docs/validation/rc155-geometry-pair-2026-12-29.md)** 新增可选 Python 命令。先核对两份旧报告的声明、显式选择的 PLY 和测量条件，再用同一版评价器复算。仅在条件与分母保持一致且通过现有比较检查时交付新结果。仅验证 Linux CPU 合成输入。

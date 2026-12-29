@@ -2812,6 +2812,12 @@ PointCloudData PlyPointCloudLoader::load(const QString &filePath,
     result.meshCornerTextured.reserve(result.meshIndices.capacity());
   }
   qsizetype nextSampleIndex = 0;
+  // Keep at most one finite alternative per sampling interval in the existing
+  // preview buffers, only until the first scheduled row maps successfully.
+  // A successful original sample always wins, even after a long run of holes.
+  bool awaitingScheduled = sampleCount < vertexElement.count;
+  bool intervalOpen = false;
+  const int admittedShDegree = result.sphericalHarmonics.degree;
   bool hasFiniteBounds = false;
   SceneCoordinateTracker coordinateTracker(coordinateMetadata);
 
@@ -2909,21 +2915,38 @@ PointCloudData PlyPointCloudLoader::load(const QString &filePath,
                                Qt::CaseInsensitive) != 0) {
         continue;
       }
-      const bool appendPreview = shouldSampleVertex(
+      const bool scheduled = shouldSampleVertex(
           recordIndex, vertexElement.count, sampleCount, nextSampleIndex);
-      const qsizetype previousSize = result.vertices.size();
-      appendVertex(element, values, xIndex, yIndex, zIndex, redIndex, greenIndex,
-                   blueIndex, sphericalHarmonicColor, opacityIndex,
-                   scaleIndices, rotationIndices, result.hasGaussianAttributes,
-                   recordIndex, appendPreview, hasFiniteBounds,
-                   coordinateTracker, result);
-      if(displayIntensityIndex>=0 && !result.hasGaussianAttributes && result.vertices.size()>previousSize) {
+      if (awaitingScheduled && scheduled) intervalOpen = true;
+      const bool include = scheduled || intervalOpen;
+      const bool mapped = appendVertex(
+          element, values, xIndex, yIndex, zIndex, redIndex, greenIndex, blueIndex,
+          sphericalHarmonicColor, opacityIndex, scaleIndices, rotationIndices,
+          result.hasGaussianAttributes, recordIndex, include, hasFiniteBounds,
+          coordinateTracker, result);
+      if (!mapped || !include) continue;
+      if (awaitingScheduled) {
+        intervalOpen = false;
+        if (scheduled) {
+          awaitingScheduled = false;
+          if (result.vertices.size() > 1) {
+            // Discard alternatives without touching full-resolution positions.
+            result.vertices.first() = result.vertices.constLast();
+            result.vertices.resize(1);
+            auto &sh = result.sphericalHarmonics;
+            sh.coefficients.clear();
+            sh.sourceIndices.clear();
+            sh.degree = admittedShDegree;
+          }
+        }
+      }
+      if (displayIntensityIndex >= 0 && !result.hasGaussianAttributes) {
         const double v=values.at(displayIntensityIndex);
         // Plain points do not use Gaussian rotation attributes. Preserve the
         // existing packed stride across all GPU paths without a second VBO.
         result.vertices.last().rotationX=std::isfinite(v)?static_cast<float>(std::clamp(v,0.,255.)/255.):0.f;
       }
-      if (!shProperties.isEmpty() && result.vertices.size() > previousSize) {
+      if (result.sphericalHarmonics.degree >= 0) {
         auto &sh = result.sphericalHarmonics;
         bool finite = true;
         for (int property : shProperties) {
@@ -2934,14 +2957,17 @@ PointCloudData PlyPointCloudLoader::load(const QString &filePath,
         if (finite) {
           sh.sourceIndices.append(static_cast<quint32>(recordIndex));
         } else {
-          // Keep geometry usable, but do not advertise corrupt SH as full SH.
-          sh = {};
-          shProperties.clear();
+          // Keep the admitted capacity and property map until the provisional
+          // set is either discarded or finalized. Never expose partial SH.
+          if (awaitingScheduled) sh.degree = -1;
+          else sh = {};
         }
       }
     }
   }
 
+  if (awaitingScheduled && result.sphericalHarmonics.degree < 0)
+    result.sphericalHarmonics = {};
   if (!hasFiniteBounds || result.vertices.isEmpty()) {
     result.error = QCoreApplication::translate("Workbench", "The PLY file contains no finite vertices.");
     return result;
