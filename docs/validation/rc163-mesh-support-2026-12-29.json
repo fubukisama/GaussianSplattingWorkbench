@@ -1,0 +1,294 @@
+{
+  "baseline": "46bc646ca6c0871c4e5d121850482d77427b94e3",
+  "scope": "Synthetic Linux CPU only, new CLI process per sample, both input roles pinned in each run",
+  "versions": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "plyfile": "1.0.3"
+  },
+  "env": {
+    "OPENBLAS_NUM_THREADS": 1,
+    "OMP_NUM_THREADS": 1,
+    "MKL_NUM_THREADS": 1
+  },
+  "sha256": {
+    "native/backend/geometry_evaluation.py": "5e14a36c7b9ab0d4a3144bf3aa92e5c604184be6086c1c1f6ff1bf8dc3d957bd",
+    "scripts/audit_geometry_roi_support.py": "7b27dc1a36ed8b505c0829d57e6487bca31f98dd100f33391e2393b43d3cd2c9",
+    "scripts/audit_mesh_roi_support.py": "b15a26c12cf84e60975722cd1d96b22d978f61c9769e69846ff3665b637d87e7",
+    "scripts/test_audit_geometry_roi_support.py": "cf96a8ab6e248f36ff0123299199680fee5f15127ffd790c212e968a186ca4f5",
+    "scripts/test_audit_mesh_roi_support.py": "ac8740459b128600f8336702ff32cd1ef7bd57f545779ebf9bf092bde2697b8e",
+    "scripts/test_mesh_roi_box_certification.py": "9997ffa8c5dbb0a9c6bbf4fa8c8d66a64a96a89a856fa2dc0ab08bf65f8184e2",
+    "docs/validation/rc163-mesh-support-2026-12-29.py": "238cccefb5a05f413cd88461e4b8c9fbbd6ad0ebe7a93576ef28b05f925ff64c"
+  },
+  "before_changes": {
+    "source": "RC161",
+    "workload": "separated 64 x 64 BVH, cProfile, cumulative durations overlap",
+    "total_s": 1.188099073999998,
+    "calls_and_inclusive_s": {
+      "locate": [
+        64,
+        0.563059085
+      ],
+      "classify": [
+        2,
+        0.5780978880000001
+      ],
+      "nearest": [
+        4096,
+        0.46916814100000004
+      ],
+      "_replay": [
+        1,
+        1.145015692
+      ],
+      "_triangle_squared": [
+        65,
+        0.052744951000000005
+      ],
+      "_distances": [
+        2,
+        0.393535495
+      ],
+      "_sample": [
+        2,
+        0.008729895000000001
+      ],
+      "_load": [
+        2,
+        0.011589582000000001
+      ],
+      "_source_digest": [
+        2,
+        0.035518942000000005
+      ]
+    }
+  },
+  "order": [
+    "default,boxes",
+    "boxes,default",
+    "default,boxes",
+    "boxes,default"
+  ],
+  "runs": {
+    "separated": {
+      "faces": 128,
+      "queries": 96,
+      "overlap": false,
+      "archive": "f4d15fefd8b75b7ace94ab65932b1daa175671ef51d5e3c7a233beef9e98eda3",
+      "work": {
+        "full_pairs": 12288,
+        "exact_projections": 96,
+        "excluded_projections": 12192
+      },
+      "trials": [
+        {
+          "default": {
+            "wall_s": 0.9353058090000559,
+            "cpu_s": 0.923454,
+            "rss_KiB": 58196
+          },
+          "boxes": {
+            "wall_s": 0.41815316999964125,
+            "cpu_s": 0.41787799999999997,
+            "rss_KiB": 58428
+          }
+        },
+        {
+          "boxes": {
+            "wall_s": 0.5142672900001344,
+            "cpu_s": 0.513784,
+            "rss_KiB": 58348
+          },
+          "default": {
+            "wall_s": 0.8873279760009609,
+            "cpu_s": 0.883575,
+            "rss_KiB": 58400
+          }
+        },
+        {
+          "default": {
+            "wall_s": 0.7808738540006743,
+            "cpu_s": 0.780586,
+            "rss_KiB": 58532
+          },
+          "boxes": {
+            "wall_s": 0.4365616940012842,
+            "cpu_s": 0.435975,
+            "rss_KiB": 58420
+          }
+        },
+        {
+          "boxes": {
+            "wall_s": 0.40330568100034725,
+            "cpu_s": 0.403043,
+            "rss_KiB": 58540
+          },
+          "default": {
+            "wall_s": 0.9716157980001299,
+            "cpu_s": 0.951056,
+            "rss_KiB": 58348
+          }
+        }
+      ]
+    },
+    "overlap": {
+      "faces": 64,
+      "queries": 64,
+      "overlap": true,
+      "archive": "342491fecc04c7f148327ab9ffb576670ec66997924f220d8a846f74be6f5b26",
+      "work": {
+        "full_pairs": 4096,
+        "exact_projections": 4096,
+        "excluded_projections": 0
+      },
+      "trials": [
+        {
+          "default": {
+            "wall_s": 0.5112652530006017,
+            "cpu_s": 0.510507,
+            "rss_KiB": 58268
+          },
+          "boxes": {
+            "wall_s": 0.5858450819996506,
+            "cpu_s": 0.568637,
+            "rss_KiB": 58280
+          }
+        },
+        {
+          "boxes": {
+            "wall_s": 0.4946128730007331,
+            "cpu_s": 0.49429899999999993,
+            "rss_KiB": 58404
+          },
+          "default": {
+            "wall_s": 0.49236698700042325,
+            "cpu_s": 0.492004,
+            "rss_KiB": 58388
+          }
+        },
+        {
+          "default": {
+            "wall_s": 0.5320315859989933,
+            "cpu_s": 0.5317419999999999,
+            "rss_KiB": 58392
+          },
+          "boxes": {
+            "wall_s": 0.6318995700003143,
+            "cpu_s": 0.631155,
+            "rss_KiB": 58272
+          }
+        },
+        {
+          "boxes": {
+            "wall_s": 0.520500851000179,
+            "cpu_s": 0.519616,
+            "rss_KiB": 58412
+          },
+          "default": {
+            "wall_s": 0.47487231100058125,
+            "cpu_s": 0.474496,
+            "rss_KiB": 58396
+          }
+        }
+      ]
+    }
+  },
+  "medians": {
+    "separated": {
+      "wall_s": {
+        "baseline": 0.9113168925005084,
+        "option": 0.4273574320004627,
+        "change_percent": -53.10550747853888
+      },
+      "cpu_s": {
+        "baseline": 0.9035145,
+        "option": 0.4269265,
+        "change_percent": -52.74824034368015
+      },
+      "rss_KiB": {
+        "baseline": 58374,
+        "option": 58424,
+        "change_percent": 0.08565457224105621
+      }
+    },
+    "overlap": {
+      "wall_s": {
+        "baseline": 0.5018161200005125,
+        "option": 0.5531729664999148,
+        "change_percent": 10.234196242908622
+      },
+      "cpu_s": {
+        "baseline": 0.5012555000000001,
+        "option": 0.5441265,
+        "change_percent": 8.552724109760357
+      },
+      "rss_KiB": {
+        "baseline": 58390,
+        "option": 58342,
+        "change_percent": -0.08220585716732787
+      }
+    }
+  },
+  "first_test_results": {
+    "new": {
+      "cases": 13,
+      "passed": 13,
+      "exit": 0
+    },
+    "existing_mesh": {
+      "cases": 20,
+      "passed": 20,
+      "exit": 0
+    },
+    "existing_points": {
+      "cases": 17,
+      "passed": 17,
+      "exit": 0
+    }
+  },
+  "frozen_RC161_extra_checks": [
+    {
+      "mode": 0,
+      "archive": "10340a8e7b7ae0751c33008ecbf171b4bfbf209febc854ffe241e91ce816fe67",
+      "identical_except_box_work": true,
+      "full_pairs": 507,
+      "exact_projections": 101,
+      "excluded_projections": 406
+    },
+    {
+      "mode": 1,
+      "archive": "a6c2b1b22a2da518f3ce831255b503ea2bbfd79ecddff90a5cdc63f4a7411838",
+      "identical_except_box_work": true,
+      "full_pairs": 507,
+      "exact_projections": 101,
+      "excluded_projections": 406
+    },
+    {
+      "mode": 2,
+      "archive": "e784bb7b0be9e131a4c4f73ff5f92dc169ab8315902f04d23051f0ad8c174858",
+      "identical_except_box_work": true,
+      "full_pairs": 936,
+      "exact_projections": 307,
+      "excluded_projections": 629
+    }
+  ],
+  "maximum_test": {
+    "faces": 1024,
+    "queries": 512,
+    "full_pairs": 524288,
+    "exact_projections": 512,
+    "all_hit": true,
+    "reference_distance": 0.0001220703125,
+    "ambiguous_boundary": 1,
+    "inside_only": 511,
+    "reference_default": "mesh_pair_limit",
+    "comparison": "analytic at this size, no expanded exhaustive run"
+  },
+  "limits_test": {
+    "full_pairs": 524800,
+    "reason": "mesh_box_pair_limit",
+    "overlap_pairs": 16512,
+    "overlap_reason": "mesh_projection_limit"
+  }
+}

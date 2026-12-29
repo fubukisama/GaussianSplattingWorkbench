@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Finite-triangle ROI support / 复核有限三角面的最近点 / 有限三角形上の最近点を照合"""
 from fractions import Fraction
+from functools import partial
 import math
 from pathlib import Path
 import sys
@@ -64,27 +65,81 @@ class Triangle:
         return best
 
 
-def locate(engine, row, distance, faces, kernel, box, extent, cancelled):
+class ProjectionBudget:
+    """One shared allowance for both directions, including every seed."""
+    def __init__(self):
+        self.used = 0
+
+    def project(self, face, point):
+        replay.require(self.used < replay.MAX_MESH_PAIRS, "mesh_projection_limit")
+        self.used += 1
+        return face.nearest(point)
+
+
+def retained(np, boxes, point, seed_squared, band):
+    """Keep every possible winner and tie under both RC161 distance comparisons."""
+    lo, hi = boxes
+    fallback = range(len(lo))
+    # A seed on any actual triangle upper-bounds the exact global minimum.
+    # Also bound RC161's rounded sqrt(float(d2)) + 2*band test explicitly.
+    cutoff = math.sqrt(float(seed_squared)) + 2*band
+    radius = Fraction(cutoff) + Fraction(band)
+    inner = radius - 2*Fraction(band)
+    if (inner < 0 or inner*inner < seed_squared or math.sqrt(float(radius*radius)) <= cutoff):
+        return fallback
+    lower, upper = [], []
+    for x in point:
+        a, b = x-radius, x+radius
+        left = math.nextafter(float(a), -math.inf)
+        right = math.nextafter(float(b), math.inf)
+        if Fraction(left) > a or Fraction(right) < b:
+            return fallback
+        lower.append(left)
+        upper.append(right)
+    # Bounds are original binary64 extrema. Strict separation on one axis
+    # proves distance > radius for the entire finite triangle. Keep contact.
+    return np.flatnonzero(np.all((lo <= upper) & (hi >= lower), axis=1))
+
+
+def locate(engine, row, distance, faces, kernel, box, extent, cancelled, *, budget=None, boxes=None):
     np = engine.np
     point = exact(row)
-    choices = []
-    for index, triangle in enumerate(faces):
-        if index % 32 == 0:
-            engine._poll(cancelled)
-        choices.append(triangle.nearest(point))
-    winner = min(range(len(choices)), key=lambda i: choices[i][0])
+    band = max(1e-140, 128*math.ulp(max(extent, max(map(abs, row)))))
+    if budget is None:
+        choices = []
+        for index, triangle in enumerate(faces):
+            if index % 32 == 0:
+                engine._poll(cancelled)
+            choices.append(triangle.nearest(point))
+        winner = min(range(len(choices)), key=lambda i: choices[i][0])
+        rows = enumerate(choices)
+        actual = np.sqrt(engine._triangle_squared(row, kernel))
+    else:
+        # Evaluate ALL faces, including ones the production BVH skipped.
+        # The floating winner is just a starting point for exact projection.
+        engine._poll(cancelled)
+        actual = np.sqrt(engine._triangle_squared(row, kernel))
+        seed = int(actual.argmin())
+        seed_choice = budget.project(faces[seed], point)
+        indices = retained(np, boxes, point, seed_choice[0], band)
+        replay.require(budget.used + len(indices)-1 <= replay.MAX_MESH_PAIRS, "mesh_projection_limit")
+        choices = {}
+        for slot, i in enumerate(indices):
+            if slot % 32 == 0:
+                engine._poll(cancelled)
+            choices[i] = seed_choice if i == seed else budget.project(faces[i], point)
+        replay.require(seed in choices, "mesh_box_inconsistent")
+        # Ascending original indices preserve even the exhaustive first-minimum order.
+        winner = min(choices, key=lambda i: choices[i][0])
+        rows = choices.items()
     minimum, nearest, feature = choices[winner]
-    # Also require agreement with the full production kernel, including
-    # faces a BVH run may have pruned. It supplies no support coordinates.
-    actual = np.sqrt(engine._triangle_squared(row, kernel))
     if not math.isfinite(distance) or not np.isfinite(actual).all():
         return "unknown", "nonfinite", None
     best = math.sqrt(float(minimum))
-    band = max(1e-140, 128*math.ulp(max(extent, max(map(abs, row)))))
     if abs(distance-best) > band or abs(distance-float(actual.min())) > band:
         return "unknown", "distance_disagreement", None
     if (any(i != winner and math.sqrt(float(choice[0])) <= best + 2*band
-            for i, choice in enumerate(choices)) or
+            for i, choice in rows) or
             np.count_nonzero(actual <= actual.min() + 2*band) > 1):
         return "tied_or_ambiguous", "multiple_faces", None
     if actual.argmin() != winner or abs(float(actual[winner])-best) > band:
@@ -97,7 +152,7 @@ def locate(engine, row, distance, faces, kernel, box, extent, cancelled):
     return ("inside_only" if margin > 0 else "outside_only"), "resolved", feature
 
 
-def classify(engine, query, target, archived, box, threshold, cancelled):
+def classify(engine, query, target, archived, box, threshold, cancelled, *, budget=None):
     np = engine.np
     hits = np.isfinite(archived) & (archived <= threshold)
     base = dict(query_count=len(query), threshold_hit_count=int(hits.sum()),
@@ -114,10 +169,12 @@ def classify(engine, query, target, archived, box, threshold, cancelled):
             engine._poll(cancelled)
         faces.append(Triangle(*map(exact, vertices)))
     bounds = tuple(map(exact, box))
+    boxes = (kernel.min(axis=1), kernel.max(axis=1)) if budget is not None else None
     support, within = (dict.fromkeys(replay.CLASSES, 0) for _ in range(2))
     labels, reasons, features = [], [], []
     for row, distance, hit in zip(query, archived, hits):
-        label, reason, feature = locate(engine, row, distance, faces, kernel, bounds, extent, cancelled)
+        label, reason, feature = locate(engine, row, distance, faces, kernel, bounds, extent, cancelled,
+                                        budget=budget, boxes=boxes)
         labels.append(label)
         reasons.append(reason)
         features.append(feature)
@@ -130,8 +187,15 @@ def classify(engine, query, target, archived, box, threshold, cancelled):
 
 
 def audit(args):
-    return replay._replay(args, mesh_classifier=classify)
+    if not getattr(args, "certify_boxes", False):
+        return replay._replay(args, mesh_classifier=classify)
+    budget = ProjectionBudget()
+    result = replay._replay(args, mesh_classifier=partial(classify, budget=budget), certified=True)
+    pairs = sum(d.get("pairs", 0) for d in result["directions"].values())
+    result["box_work"] = dict(full_pairs=pairs, exact_projections=budget.used,
+                              excluded_projections=pairs-budget.used)
+    return result
 
 
 if __name__ == "__main__":
-    sys.exit(replay._cli(audit, __doc__))
+    sys.exit(replay._cli(audit, __doc__, mesh=True))

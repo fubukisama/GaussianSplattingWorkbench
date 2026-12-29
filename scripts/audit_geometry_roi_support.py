@@ -22,6 +22,7 @@ MAX_POINTS = 250_000
 MAX_QUERIES = 65_536
 MAX_FACES = 4096
 MAX_MESH_PAIRS = 16_384
+MAX_BOX_PAIRS = 524_288
 
 
 def same(actual, expected, reason):
@@ -111,7 +112,7 @@ def audit(args):
     return _replay(args)
 
 
-def _replay(args, mesh_classifier=None):
+def _replay(args, mesh_classifier=None, *, certified=False):
     """Both entry points must reproduce the entire original archive before any classification."""
     mesh_mode = mesh_classifier is not None
     source = record.SOURCE.read_bytes()
@@ -212,7 +213,10 @@ def _replay(args, mesh_classifier=None):
     directions = (ROLES, ROLES[::-1])
     if mesh_mode:
         pairs = sum(len(queries[r]) * len(geometry[t]["faces"]) for r, t in directions)
-        require(pairs <= MAX_MESH_PAIRS, "mesh_pair_limit")
+        if certified:
+            require(pairs <= MAX_BOX_PAIRS, "mesh_box_pair_limit")
+        else:
+            require(pairs <= MAX_MESH_PAIRS, "mesh_pair_limit")
     for role, target in directions:
         d, method = engine._distances(queries[role], geometry[target], cancelled, mesh_search=search)
         distances[role] = d
@@ -259,12 +263,16 @@ def main():
     return _cli(audit, __doc__)
 
 
-def _cli(auditor, description):
+def _cli(auditor, description, *, mesh=False):
     parser = argparse.ArgumentParser(description=description, allow_abbrev=False)
     for name in ("evaluator-records", "report", "distances", "candidate", "reference"):
         parser.add_argument("--"+name, type=Path, required=True)
     parser.add_argument("--records-sha256", required=True)
     parser.add_argument("--label", required=True)
+    if mesh:
+        parser.add_argument("--certify-boxes", action="store_true",
+                            help="Exact box pruning / 严格包围盒排除 / 厳密な境界箱による除外 "
+                                 "(524288 pairs, 16384 projections)")
     args = parser.parse_args()
     try:
         result = auditor(args)
