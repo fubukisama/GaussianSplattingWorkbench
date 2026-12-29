@@ -19,6 +19,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-29
 
+- **[ASCII PLY 原始点云分块裁剪](docs/validation/rc126-crop-performance-2026-12-29.zh-CN.md)** 复用一块有上限的读行缓冲区，保留原始行、校验及取消检查位置。Linux CPU 中等和较大合成 ASCII 样本耗时下降，峰值常驻内存略增。最大二进制对照总体变慢，仍需复核。默认值、文件格式及二进制读取逻辑不变。Windows 待验，未发布或安装。
 - **[原始点云分块裁剪](docs/validation/rc120-ply-crop-axes-2026-12-29.zh-CN.md)** 普通标量 PLY 的坐标列可用大写或小写。若同时出现 `X` 和 `x` 等冲突列，裁剪会停止且不写出结果。原有高斯字段组合检查也忽略大小写。保留行的原始属性和列名不变。已用 Linux CPU 合成输入验证，Windows 待验，未安装或发布。
 - **[点云 PLY 场景导出](docs/validation/rc122-survey-scale-2026-12-29.zh-CN.md)** 普通点云仅带一个独立的 `scale_0` 测量字段时，现在可以将场景变换写入 PLY，该列保留原值。高斯模型和不完整高斯字段仍按原规则检查。已用 Linux CPU 合成数据验证，Windows 待验，未发布或安装。
 

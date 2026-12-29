@@ -144,9 +144,15 @@ void cropPly(const Request &r,const QDir &out,Partition &b,const Progress &progr
     }
   }else{
     QVector<double> v(h.fields.size());
+    // Reuse the bounded read buffer. readLine reserves one byte for its terminator.
+    QByteArray buffer(MaxRow+1,Qt::Uninitialized);
     for(qint64 i=0;i<h.count;){
       if(!(i&2047))poll(progress,int(62.*f.pos()/std::max<qint64>(1,length)));
-      auto row=f.readLine(MaxRow+1);require(!row.isEmpty()&&row.size()<MaxRow,unsuitable());hash.addData(row);
+      const auto n=f.readLine(buffer.data(),buffer.size());
+      require(n>0&&n<MaxRow,unsuitable());
+      // All consumers finish before the next read. Partition copies the original bytes.
+      const auto row=QByteArray::fromRawData(buffer.constData(),n);
+      hash.addData(row);
       auto stripped=row.simplified();if(stripped.isEmpty())continue;
       const auto words=stripped.split(' ');require(words.size()==v.size(),unsuitable());
       for(qsizetype k=0;k<v.size();++k)v[k]=number(words[k],h.fields[k].type);

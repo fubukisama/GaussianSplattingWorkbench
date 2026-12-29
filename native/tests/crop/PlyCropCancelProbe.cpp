@@ -24,21 +24,29 @@ int main(int argc, char **argv) {
     if (!root.isValid()) return 1;
     const auto source = root.filePath("survey.ply");
     const auto destination = root.filePath("published");
-    const QByteArray header = "ply\nformat ascii 1.0\nelement vertex 4\nproperty double X\n"
+    const bool scan = app.arguments().contains(QStringLiteral("--scan"));
+    const int count = scan ? 8192 : 4;
+    QByteArray header = "ply\nformat ascii 1.0\nelement vertex 4\nproperty double X\n"
                               "property double y\nproperty double Z\nproperty uint id\nend_header\n";
-    const QByteArray rows = "10 0 0 9\n11 0 0 7\n11 0 0 8\n13 0 0 11\n";
+    header.replace("vertex 4", "vertex " + QByteArray::number(count));
+    QByteArray rows = "10 0 0 9\n11 0 0 7\n11 0 0 8\n13 0 0 11\n";
+    // Keep the same two output rows while exercising in-scan cancellation polls.
+    rows += QByteArray("13 0 0 11\n").repeated(count - 4);
+    QByteArray mask((count + 7) / 8, '\0');
+    mask[0] = 2;
     const auto original = header + rows;
     const auto sha = QCryptographicHash::hash(original, QCryptographicHash::Sha256).toHex();
     if (!put(source, original)) return 2;
-    for (int stop : {59, 78, -1, 0}) {
+    for (int stop : {10, 25, 40, 59, 78, -1, 0}) {
+        if (!scan && stop > 0 && stop < 59) continue;
         QTemporaryDir txn(root.filePath("cloud-crop-XXXXXX"));
         QTemporaryDir spool(root.filePath("cloud-crop-spool-XXXXXX"));
         if (!txn.isValid() || !spool.isValid() || QFileInfo::exists(destination)
-            || !put(txn.filePath("mask.bits"), QByteArray(1, 2))) return 3;
+            || !put(txn.filePath("mask.bits"), mask)) return 3;
         Request request;
         request.source = source;
         request.ownedSpool = spool.path();
-        request.maskBits = 4;
+        request.maskBits = count;
         request.editSourceSha256 = QString::fromLatin1(stop < 0 ? QByteArray(64, '0') : sha);
         request.region.low = {10, -1, -1};
         request.region.high = {12, 1, 1};
@@ -49,11 +57,12 @@ int main(int argc, char **argv) {
         });
         std::printf("stop=%d last=%d cancelled=%d ok=%d\n", stop, last,
                     int(result.cancelled), int(result.ok));
-        if (get(source) != original || get(txn.filePath("mask.bits")) != QByteArray(1, 2)) return 4;
+        if (get(source) != original || get(txn.filePath("mask.bits")) != mask) return 4;
         if (stop) {
             if (result.ok || !result.manifest.isEmpty() || QFileInfo::exists(destination)
                 || QFileInfo::exists(txn.filePath("tiles/crop.json"))) return 5;
             if (stop > 0 && (!result.cancelled || last < stop || last == 100)) return 6;
+            if (stop > 0 && stop < 59 && last >= 59) return 11;
             if (stop < 0 && (result.cancelled || result.error != changed())) return 7;
             continue;
         }
@@ -61,7 +70,7 @@ int main(int argc, char **argv) {
             || result.manifest["sourceSha256"].toString() != QString::fromLatin1(sha)
             || !publishDirectory(QDir(txn.path()), destination)) return 8;
         auto expected = header;
-        expected.replace("vertex 4", "vertex 2");
+        expected.replace("vertex " + QByteArray::number(count), "vertex 2");
         if (get(QDir(destination).filePath("crop.ply")) != expected + "10 0 0 9\n11 0 0 8\n") return 9;
     }
     return get(source) == original ? 0 : 10;

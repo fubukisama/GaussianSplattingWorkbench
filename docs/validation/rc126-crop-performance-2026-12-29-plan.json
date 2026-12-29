@@ -1,0 +1,44 @@
+{
+  "baseline": "aed8048e76e632483f119acbf96932a7128de1c3",
+  "elf": "bb590866294185729cd4b6fe2128faf2d6b78e034622b918447c1766f0b9a888",
+  "freezeUtc": "2026-12-29 02:48:04 UTC",
+  "profile": "Instrument a diagnostic copy of the source worker and compare against unmodified CLI on 65,536 ASCII rows. Measure stage costs including QIODevice read, checks, both hash passes, row splitting, numeric validation, partition/spooling and tile publishing before selecting any change. Diagnostic run excluded from matched runs.",
+  "cases": [
+    [
+      "ascii",
+      4096
+    ],
+    [
+      "binary_little_endian",
+      4096
+    ],
+    [
+      "ascii",
+      65536
+    ],
+    [
+      "binary_little_endian",
+      65536
+    ],
+    [
+      "ascii",
+      196608
+    ],
+    [
+      "binary_little_endian",
+      196608
+    ],
+    [
+      "binary_big_endian",
+      65536
+    ]
+  ],
+  "grid": [
+    4,
+    4,
+    1
+  ],
+  "columns": "11 scalars, mixed axes, independent scale_0, uint32 row ID, RGB16, color flag, double intensity and flag, metres and .prj, repeated positions, edge and out-of-frame rows",
+  "runs": "Real --crop-point-cloud. Six pairs per case AB BA AB BA AB BA, new processes, no filtered samples. Report elapsed and CPU milliseconds and Linux wait4 ru_maxrss KiB (largest process incl. reaped worker, not sum). Main A is the RC124 linked app. Match existing no-explicit-optimization flags. Secondary A/B at 65,536 ASCII with only SourceCropPly.cpp recompiled at -O2 both sides, same six pairs. Same fixtures in local temporary storage, process startup included, no cache flush.",
+  "gate": "Improve ASCII only if stage measured significant. Require at least 12% median paired wall reduction at both 65,536 and 196,608, at least five of six wall wins in each and lower median CPU, secondary -O2 at least 10% median paired gain and five of six wins. Inspect controls and all RSS, no claims for small or binary. No adoption if consistent material binary or memory regression. Require equal stdout, full files and manifests, input SHA and sidecar, original grid, mask, cancellation and retry checks. Never alter validation, data ordering or precision."
+}
