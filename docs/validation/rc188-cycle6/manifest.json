@@ -2,11 +2,11 @@
   "schema": "gsw.candidate_index/1",
   "repository": "fubukisama/GaussianSplattingWorkbench",
   "source": {
-    "rc": 187,
-    "commit": "f9bd1f8603be9fb0aa82c5e8861e942bafe583ea",
-    "tree": "92992bda142cdaa0d65f93aa864d2e364174d55c",
+    "rc": 188,
+    "commit": "c18f35400869e0b11ca7604da628581dbb999b19",
+    "tree": "b0a605459c0d23d8bb965cc55b05417eff04155e",
     "native": "f6e90b4238c7fa466b44c9fa16e0ec9e0e27431f",
-    "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/tree/f9bd1f8603be9fb0aa82c5e8861e942bafe583ea",
+    "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/tree/c18f35400869e0b11ca7604da628581dbb999b19",
     "evaluatorBlob": "5f49e9ad99ad9e13da16318e6ea8cc7ca910f97a",
     "trainingPins": {
       "count": 18,
@@ -14,8 +14,8 @@
       "detail": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/96991c06fb33580c836ba5348c77e96f20b4314f/docs/validation/rc186-training-fingerprint-handoff-2026-12-29.json"
     }
   },
-  "audit": "RC188 documentation only. Historical tests belong to the linked builds. No build, tests, merge, release or installation performed here.",
-  "checks": "Git parent traversal from source. Each linked report and evidence file fetched at its listed commit and matched to the same path/blob in RC187. files.then and files.atCandidate are Git blob IDs for selected paths, not whole-application equivalence. Follow the parent edges below only within this bounded set.",
+  "audit": "RC189 fresh Linux CPU link and targeted synthetic tests of the unchanged RC188 native tree. No install, release, external merge or live training.",
+  "checks": "RC188 links and milestone graph retained. The RC188 parent is RC187. Git tree reconstruction verifies all native source files. Additional build and probe inputs verified by individual Git blobs. files.then and files.atCandidate are selected blob IDs, not assertions of runtime equivalence.",
   "builds": [
     {
       "kind": "clean",
@@ -40,13 +40,170 @@
         "qrc_workbench_languages.cpp"
       ],
       "sameNativeAsCandidate": true
+    },
+    {
+      "kind": "clean",
+      "reportedBy": 189,
+      "source": "c18f35400869e0b11ca7604da628581dbb999b19",
+      "tree": "b0a605459c0d23d8bb965cc55b05417eff04155e",
+      "native": "f6e90b4238c7fa466b44c9fa16e0ec9e0e27431f",
+      "elfSHA256": "b72e763aba4e9ac9d46e3ec632479d00cd3ea26b2a00bacf045f097be6e9dda4",
+      "sameNativeAsCandidate": true,
+      "platform": "Linux x86-64 CPU, synthetic inputs only",
+      "toolchain": "GNU 14.2.0, Qt 6.8.2, CMake 3.31.6, Ninja 1.12.1, Python 3.12.16. Reused existing SDK, libraries and isolated Python. Same 18 toolchain file hashes as RC180. No earlier build objects or compiler cache.",
+      "inputNotes": "Full native tree plus required external source and probe files only. inputs_hash is SHA-256 of sorted repository-relative paths followed by a space, lowercase file SHA-256 and LF. toolchain_hash is SHA-256 of the RC180 filename-to-SHA256 dictionary encoded by Python json.dumps(sort_keys=True).",
+      "inputVerification": {
+        "files": 1170,
+        "native": 1052,
+        "tools": 18,
+        "inputs_hash": "f590a24346b58b8ba2fe728cf5e90ce495c2320f3f40137db51d4a2b656a3ca3",
+        "toolchain_hash": "528fb2fd164b46589ee5332c52ae02a923ded6e36f3a8635c9aee30f73e630cf",
+        "unchangedAfter": true,
+        "trainingSourceBlobs": 18,
+        "evaluator": "5f49e9ad99ad9e13da16318e6ea8cc7ca910f97a"
+      },
+      "method": "RC180 setup and configure with empty source-independent build directory. BUILD_TESTING=ON, empty CMAKE_BUILD_TYPE. Only the first build command used, five jobs. No install. 294 s process budget before shutdown grace, 1 GiB workspace limit and 3 GiB free-space floor.",
+      "build": {
+        "configure": {
+          "exit": 0,
+          "elapsed": 1.729,
+          "maxWorkspaceKiB": 34136,
+          "stop": null
+        },
+        "build": {
+          "exit": 0,
+          "elapsed": 159.985,
+          "maxWorkspaceKiB": 202512,
+          "stop": null
+        }
+      },
+      "objectsInFreshNinjaLog": 221,
+      "compilerWarnings": 243,
+      "localElfSHA256": {
+        "Gaussian Scene Workbench": "b72e763aba4e9ac9d46e3ec632479d00cd3ea26b2a00bacf045f097be6e9dda4",
+        "gsw_native_tests": "370340a6a7e7b50625803bf269a83b9f2cea477899c2547ccac38a4e10f90d8c",
+        "probe183": "577265b378b113405dbc944cabf9b5e6b331403dfc156a13617e97c8fe3b6ab3",
+        "probe184": "62fca8a95a220cfd9fd4c6de145d96fa7a4e38851af5e1cd61b25176726b55b7"
+      },
+      "ctest": {
+        "inventoryOnly": true,
+        "registered": 190,
+        "selected": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "unselected": 190,
+        "orderedNamesLFsha256": "3f7b678114c0c8e8f153a063db8e8c1d7d2aa667fcef54be5c7243d43c7df8c6"
+      },
+      "probes": "Use RC180 adapterLines with the two RC183/184 C++ probes replacing the two probe entry sources. Retain all new gsw_native_tests objects except the WorkspaceDocumentTests entry object. The verified RC182 executable is used only as the reference side of the RC184 Python driver.",
+      "directChecks": {
+        "rc183": {
+          "app": "--rebuild-point-cache, bad third vertex / pre-existing cancel file / retry on complete source",
+          "observations": {
+            "full": {
+              "error": "Invalid or missing ASCII PLY value. Expected vertex 3, property y.",
+              "status": "failed",
+              "exit": 1
+            },
+            "cancel": {
+              "status": "cancelled",
+              "exit": 3
+            },
+            "success": {
+              "coordinates": {
+                "automaticDisplayShift": false,
+                "coordinateReferenceSystem": "",
+                "dataIdentity": "",
+                "displayScale": 1,
+                "displayShift": [
+                  0,
+                  0,
+                  0
+                ],
+                "globalMaximum": [
+                  1,
+                  2,
+                  0
+                ],
+                "globalMinimum": [
+                  0,
+                  0,
+                  0
+                ],
+                "provenance": {},
+                "scaleStatus": "",
+                "sourceUnit": "",
+                "sourceUsesFloat64": true,
+                "unit": "unknown",
+                "unitDeclared": false,
+                "valid": true,
+                "validationError": ""
+              },
+              "points": 3,
+              "status": "rebuilt",
+              "exit": 0
+            }
+          },
+          "expected": 3,
+          "matched": 3,
+          "native": "Chinese catalog. Invalid record accepted by layout check, refused by load, visit and CSV. A complete copy reopens twice in separate processes. Both CSV digests match the RC183 control. Inputs preserved.",
+          "nativeError": "ASCII PLY 记录包含无效数值。 元素 vertex 的第 3 条记录，属性 y。",
+          "readbackCsvSHA256": "94636c0d79823514a6cb7f039af6f2fd8b9ba8c21a80c3c533a05c3fc6b78122",
+          "matchedProbeCalls": 3
+        },
+        "rc184": {
+          "controlProbeSHA256": "4e01ec6ae69638117c8cc3a2bedae7dde8187ced1eef03cc3c1f7168a154c502",
+          "driverExit": 0,
+          "driverOutputSHA256": "01ab4b3f8cf7f889533b5a2ec161c5141a92940d05b8afe5001500c7f38a4912",
+          "rows": 12,
+          "pairedCases": 3,
+          "exactOutputPairs": 6,
+          "refusedWritesPerVersion": 8,
+          "successfulRetriesPerVersion": 2,
+          "shChecks": 5472,
+          "types": [
+            "2DGS ASCII double",
+            "3DGS ASCII double",
+            "3DGS little-endian mixed precision"
+          ]
+        },
+        "rc187": {
+          "command": "python -B -m unittest -v scripts.test_summarize_masked_psnr",
+          "exit": 0,
+          "tests": 3,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0,
+          "hold": 3,
+          "refused": 17
+        }
+      },
+      "warningsByFlag": {
+        "-Wmissing-field-initializers": 193,
+        "-Wmisleading-indentation": 35,
+        "-Wunused-function": 5,
+        "-Wunused-parameter": 2,
+        "-Wrange-loop-construct": 2,
+        "-Wdeprecated-declarations": 2,
+        "-Wunused-variable": 1,
+        "-Wunused-result": 1,
+        "-Wunused-but-set-variable": 1,
+        "-Wsign-compare": 1
+      },
+      "localLogSHA256": {
+        "configuration": "07bc9f0b653f6b665799931651d391052f047f25cc6c349a81884a962d7d0be8",
+        "build": "d58cfc53eeb13c3ff440ebbcb446f3915728bd10bca93d0a9928d3e8bda83e50",
+        "checks": "306491589013e75995ebd907c0e31ffb2435fd9e56e0a4e8e1c1f81a3cf369b8"
+      },
+      "workspaceKiBAfterProbes": 216764,
+      "probeEntryLinkSeconds": 8.63
     }
   ],
   "mainSnapshot": {
     "sha": "483c7cceffaa87a08112198d95be408fc20141b6",
     "base": "8ef45bb5b224fb339f3739cac0c34e308ebe1166",
     "externalOnly": 3,
-    "candidateOnly": 230,
+    "candidateOnly": 231,
     "status": "diverged",
     "overlap": [
       "CHANGELOG.ja.md",
@@ -67,7 +224,6 @@
     "recheckedConflicts": false
   },
   "unverified": [
-    "Clean build of current source",
     "Windows installation and rollback",
     "Visible GUI and hardware GPU rendering",
     "Live training and old batch compatibility",
@@ -655,6 +811,22 @@
     ],
     "9ecd4969e993794d981b83eeed0ea8d065cc4b7e": [
       "14a9c8a2282057b933fd94fdfde22d561385facb"
+    ],
+    "c18f35400869e0b11ca7604da628581dbb999b19": [
+      "f9bd1f8603be9fb0aa82c5e8861e942bafe583ea"
     ]
+  },
+  "previousSource": {
+    "rc": 187,
+    "commit": "f9bd1f8603be9fb0aa82c5e8861e942bafe583ea",
+    "tree": "92992bda142cdaa0d65f93aa864d2e364174d55c",
+    "native": "f6e90b4238c7fa466b44c9fa16e0ec9e0e27431f",
+    "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/tree/f9bd1f8603be9fb0aa82c5e8861e942bafe583ea",
+    "evaluatorBlob": "5f49e9ad99ad9e13da16318e6ea8cc7ca910f97a",
+    "trainingPins": {
+      "count": 18,
+      "differentFromMain": 10,
+      "detail": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/96991c06fb33580c836ba5348c77e96f20b4314f/docs/validation/rc186-training-fingerprint-handoff-2026-12-29.json"
+    }
   }
 }

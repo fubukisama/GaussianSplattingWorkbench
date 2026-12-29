@@ -1,25 +1,34 @@
-# RC188 · 源码候选索引 / ソース候補一覧 / Source candidate
+# RC189 · 源码候选索引 / ソース候補一覧 / Source candidate
 
-**[RC187 固定源码 · 固定ソース · Pinned source](https://github.com/fubukisama/GaussianSplattingWorkbench/tree/f9bd1f8603be9fb0aa82c5e8861e942bafe583ea)** · [机读清单 · 検証データ · Manifest](manifest.json)
+**[RC188 固定源码 · 固定ソース · Pinned source](https://github.com/fubukisama/GaussianSplattingWorkbench/tree/c18f35400869e0b11ca7604da628581dbb999b19)** · [机读清单 · 検証データ · Manifest](manifest.json)
 
 | Git | SHA |
 |---|---|
-| Commit | `f9bd1f8603be9fb0aa82c5e8861e942bafe583ea` |
-| Tree | `92992bda142cdaa0d65f93aa864d2e364174d55c` |
+| Commit | `c18f35400869e0b11ca7604da628581dbb999b19` |
+| Tree | `b0a605459c0d23d8bb965cc55b05417eff04155e` |
 | native | `f6e90b4238c7fa466b44c9fa16e0ec9e0e27431f` |
 
-**中文**　采用源码时固定上表提交。RC188 只追加索引，未构建、发布或安装。下表链接指向各自版本的 Linux CPU 合成验证或源码审查。当前原生树仅有增量重链证据，仍待洁净构建和实机验收。
+**中文**　RC189 在 Linux 上从空目录构建了上表 RC188 源码。RC188 与 RC187 的原生树相同。配置 1.729 秒，编译与链接 159.985 秒，243 条编译器警告。只对下列三组小型合成数据做了直接检查。CTest 仅列出 190 项，全部未选。未上传程序，未发布或安装。Windows、可见界面、GPU 和真实训练仍待实机验收。
 
-**日本語**　上記コミットを固定してください。RC188 は索引のみです。各記録は当時の Linux CPU 合成試験またはソース調査です。現行のネイティブ版は差分リンクまで確認済みです。クリーンビルドと実機検証は未実施で、未リリース、未インストールです。
+**日本語**　RC188 の固定ソースを Linux の空のディレクトリからビルドしました。RC187 と同じネイティブツリーです。構成 1.729 秒、コンパイルとリンク 159.985 秒、警告 243 件。合成データによる下記 3 組のみを直接確認しました。CTest 190 件は一覧取得のみです。実行形式の配布、リリース、インストールは行っていません。Windows、実画面、GPU、実学習は未確認です。
 
-**English**　Pin the source commit above. RC188 adds an index only. The links cover synthetic Linux CPU checks or source reviews at their own revisions. The current native tree has incremental link evidence. A fresh build and device acceptance remain pending. No release or installation.
+**English**　RC189 built the pinned RC188 source in an empty Linux build directory. The native tree matches RC187. Configuration took 1.729 s and compilation and linking took 159.985 s, with 243 compiler warnings. Only the three synthetic checks below ran directly. All 190 CTest registrations were listed and left unselected. No binary upload, release or installation. Windows, visible UI, GPU and real training remain unverified.
 
 ## 构建归属 / ビルドの対象 / Build provenance
 
 | 证据 / 記録 / Report | 对应源码 / 対象 / Source | Linux ELF SHA-256 |
 |---|---|---|
+| RC189 洁净 / クリーン / Clean | RC188 · current native `f6e90b4238c7` · 221 new objects | `b72e763aba4e9ac9d46e3ec632479d00cd3ea26b2a00bacf045f097be6e9dda4` |
 | [RC180](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/1d5103e09b66dea51aa64968fe49aed6e242fe11/docs/validation/rc180-current-clean-cpu-handoff-2026-12-29.md) 洁净 / クリーン / Clean | RC179 · old native `d2cf0fdbe39e` · CTest 5/190 passed, 185 unselected | `c290980382d4dce6cd3ce8ae3f6e1ff0b5f67c45229a3cb7f8cb0af3426f9b8d` |
 | [RC183](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/967f38182901ff34dd3961b4e7cd61572c1c3e6f/docs/validation/rc183-ply-read-diagnostics-2026-12-29.md) 增量 / 差分 / Incremental | RC183 · current native `f6e90b4238c7` · PLY + i18n · CLI 6/6 | `18b389b5d606d6109510e812512b416de6dd523927c65d1d4674714905294dbf` |
+
+## RC189 · 直接复核 / 個別確認 / Direct checks
+
+| 入口 / 対象 / Entry | 中文 | 日本語 | English |
+|---|---|---|---|
+| RC183 · `--rebuild-point-cache` | 坏值、取消、重试退出 1、3、0。原生加载和 CSV 指向第 3 个顶点 y。完整副本两次重开 CSV 一致。 | 不正値・取消・再試行は 1・3・0。頂点 3 の y を特定し、正常な複製を再度開いて CSV 一致。 | Bad value, cancel, retry returned 1, 3, 0. Probe identified vertex 3, property y. Two reopens produced identical CSV. |
+| RC184 · 2DGS / 3DGS | 新编探针对照已核验的 RC182 探针。3 份样本，6 对输出一致，5,472 项球谐对照。 | 新規ビルドと RC182 の比較で 3 試料、6 組の出力が一致。球面調和関数 5,472 項を確認。 | Fresh probe against the verified RC182 control. Three fixtures, six matched output pairs and 5,472 SH checks. |
+| RC187 · PSNR | 3/3 通过，3 个待复核结果、17 个拒绝。 | 3/3 合格。保留 3 件、拒否 17 件。 | 3/3 passed. Three hold results and 17 refusals. |
 
 ## 按任务核查 / 用途別の記録 / Evidence by task
 
