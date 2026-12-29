@@ -19,6 +19,8 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-29
 
+- **[可选 E57 点记录追溯](scripts/e57_provenance/README.md)** 指定已核实的 E57 和未编辑的整站 PLY，可另存或复核 JSONL 对应表。追溯行列和回波仍需原件。裁剪件、扩展字段和历史编辑不在范围内。桌面默认行为和文件格式不变。[仅 Linux CPU 验证](docs/validation/rc136-structured-provenance-2026-12-29.zh-CN.md)，未安装或发布。
+
 [RC130 累计源码和 Windows A/B 验收清单](docs/validation/rc130-cumulative-2026-12-29.zh-CN.md)
 
 - **[原始点云分块裁剪](docs/validation/rc120-ply-crop-axes-2026-12-29.zh-CN.md)** 普通标量 PLY 的坐标列可用大写或小写。若同时出现 `X` 和 `x` 等冲突列，裁剪会停止且不写出结果。原有高斯字段组合检查也忽略大小写。保留行的原始属性和列名不变。已用 Linux CPU 合成输入验证，Windows 待验，未安装或发布。

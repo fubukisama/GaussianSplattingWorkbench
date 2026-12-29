@@ -22,6 +22,8 @@ separate claims.
 
 ## 2026-12-29
 
+- **[Optional E57 record mapping](scripts/e57_provenance/README.md)** Export or verify a separate JSONL for a pinned E57 and its unchanged full station PLY. Keep the original to trace rows, columns and returns. No mapping of crops, extensions or past edits. Desktop defaults and formats are unchanged. [Linux CPU checks](docs/validation/rc136-structured-provenance-2026-12-29.zh-CN.md) only. No release or installation.
+
 [RC130 combined source and Windows A/B checklist](docs/validation/rc130-cumulative-2026-12-29.zh-CN.md)
 
 - **[Crop and Tile Source Point Cloud](docs/validation/rc120-ply-crop-axes-2026-12-29.zh-CN.md)** Scalar PLY coordinates now accept either case. A file with both `X` and `x`, for example, stops before output. The existing Gaussian field checks also ignore case. Retained rows keep their original attributes and spelling. Verified on synthetic Linux CPU inputs. Windows checks, installation and release remain pending.
