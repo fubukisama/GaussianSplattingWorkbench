@@ -2,6 +2,8 @@
 
 2026-12-26 · 基于 [RC19 `4703c9b1`](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/4703c9b1aabfce691993e098d3571dece0e783f3) · Linux 云端合成验证
 
+[闭合 ROI 边界对照与复跑方法](validation/rc157-geometry-roi-2026-12-29.md)说明了为什么候选区域内查询点为 0 时，参考覆盖仍可能达到 2/2。比较前请先看报告状态和双向查询数。
+
 ## 用相同样本区分两次测量
 
 在 **工作流 → 质量对照… → 独立几何评价…** 中，选择评价请求和结果父目录。运行结束后直接查看摘要，也可点 **查看已有报告…** 读取 `report.json`。
