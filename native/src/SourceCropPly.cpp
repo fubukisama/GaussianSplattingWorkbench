@@ -133,11 +133,17 @@ void cropPly(const Request &r,const QDir &out,Partition &b,const Progress &progr
   if(hasPrj){require(projection.size()<=MaxHeader&&projection.open(QIODevice::ReadOnly),io());prj=projection.readAll();require(prj.size()==projection.size(),io());}
   QFile f(r.source);require(f.open(QIODevice::ReadOnly),io());const auto length=f.size();const auto stamp=si.lastModified();
   QCryptographicHash hash(QCryptographicHash::Sha256);auto h=layout(f,hash);b.begin(h.count);
+  const auto incomplete=[&](){return QCoreApplication::translate("Workbench","未能读完 PLY 文件头声明的 %1 个点。请检查源文件是否完整且可读后重试。").arg(h.count);};
   if(!h.ascii){
-    const auto remainder=length-f.pos();require(remainder>=0&&remainder%h.width==0&&remainder/h.width==h.count,changed());
+    const auto remainder=length-f.pos();
+    require(remainder>=0,changed());
+    if(remainder%h.width!=0||remainder/h.width!=h.count)
+      throw Error{QCoreApplication::translate("Workbench","二进制 PLY 数据长度与文件头声明的 %1 个点及字段布局不符。请检查源文件是否完整。").arg(h.count)};
     const qint64 per=std::max<qint64>(1,Block/h.width);
     for(qint64 i=0;i<h.count;){poll(progress,int(62.*i/h.count));auto n=std::min(per,h.count-i);
-      const auto raw=f.read(n*h.width);require(raw.size()==n*h.width,io());hash.addData(raw);
+      const auto raw=f.read(n*h.width);
+      if(raw.size()!=n*h.width)throw Error{incomplete()};
+      hash.addData(raw);
       for(qint64 j=0;j<n;++j,++i){
         const char *row=raw.constData()+j*h.width;route(h,b,i,QByteArrayView(row,h.width),[&](int k){return binary(h.fields[k],row,h.big);});
       }
@@ -146,7 +152,9 @@ void cropPly(const Request &r,const QDir &out,Partition &b,const Progress &progr
     QVector<double> v(h.fields.size());
     for(qint64 i=0;i<h.count;){
       if(!(i&2047))poll(progress,int(62.*f.pos()/std::max<qint64>(1,length)));
-      auto row=f.readLine(MaxRow+1);require(!row.isEmpty()&&row.size()<MaxRow,unsuitable());hash.addData(row);
+      auto row=f.readLine(MaxRow+1);
+      if(row.isEmpty())throw Error{incomplete()};
+      require(row.size()<MaxRow,unsuitable());hash.addData(row);
       auto stripped=row.simplified();if(stripped.isEmpty())continue;
       const auto words=stripped.split(' ');require(words.size()==v.size(),unsuitable());
       for(qsizetype k=0;k<v.size();++k)v[k]=number(words[k],h.fields[k].type);

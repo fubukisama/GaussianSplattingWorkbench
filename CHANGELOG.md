@@ -22,6 +22,7 @@ separate claims.
 
 ## 2026-12-29
 
+- **[RC176 source crop diagnostics](docs/validation/rc176-source-crop-diagnostics-2026-12-29.md)** A non-finite XYZ coordinate now identifies the first affected source point (counting from 1). Back up the original and filter a separate copy before retrying. Mask size and PLY read errors are reported separately. Linux CPU CLI verified. No release or installation.
 - **[RC170 portable project handoff](docs/validation/rc170-cumulative-save-integrity-2026-12-29.md)** Combined recorded camera checks, sparse previews and protection for saved point deletions. Keep your last working package and reopen a new copy after restoring matching originals. Existing damage cannot be repaired by this change. Linux CPU source candidate only.
 - **[RC169 recorded models and sparse previews](docs/validation/rc169-cumulative-recorded-preview-2026-12-29.md)** Combines RC166 companion checks with RC167 sparse preview recovery. Keep each export together and restore missing companions before retrying. Linux CPU candidate. No release or installation.
 - **[RC168 · Portable save integrity](docs/validation/rc168-portable-asset-packing-2026-12-29.md)** Save and Save As now recheck the bytes packed for each model with saved point deletions and its deletion record. A mismatch after preflight stops publication even when size and modification time are unchanged. Separate paths still have separate payloads. Additional checks can increase save time. Linux CPU source candidate only.

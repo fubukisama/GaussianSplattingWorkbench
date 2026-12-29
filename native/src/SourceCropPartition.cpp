@@ -12,6 +12,7 @@ QString changed(){return QCoreApplication::translate("Workbench","原始点云�
 void require(bool b,const QString &s){if(!b)throw Error{s};}
 void poll(const Progress &p,int x){if(p&&p(std::clamp(x,0,100)))throw Cancel{};}
 namespace {
+QString maskReadError(){return QCoreApplication::translate("Workbench","无法完整读取删除掩码。请检查删除记录是否存在且可读后重试。");}
 // Rounding j/n before interpolation can move an exactly representable plane
 // (e.g. 7 in [0,100] or 0 in [-2,3]) across a source point. Use integer
 // weights and compensate the product, sum and division errors. Scaling both
@@ -46,8 +47,17 @@ Partition::Partition(const Request &r,const QDir &work,const QString &maskFile):
     mPlanes[k].append(plane(mRegion.low[k],mRegion.high[k],j,mRegion.grid[k]));
 }
 void Partition::begin(qint64 n){
-  require(n>0&&mExpected==0&&(mMaskBits==0||mMaskBits==n),changed());mExpected=n;
-  if(mMaskBits){const QFileInfo f(mMask);require(f.isFile()&&!f.isSymLink()&&!f.isJunction()&&mMask.open(QIODevice::ReadOnly)&&mMask.size()==(n/8+(n%8!=0)),changed());}
+  require(n>0&&mExpected==0,changed());
+  if(mMaskBits&&mMaskBits!=n)
+    throw Error{QCoreApplication::translate("Workbench","删除掩码记录了 %1 个点，源点云声明了 %2 个点。请核对源文件与删除记录是否配套。").arg(mMaskBits).arg(n)};
+  mExpected=n;
+  if(mMaskBits){
+    const QFileInfo f(mMask);
+    if(!f.isFile()||f.isSymLink()||f.isJunction()||!mMask.open(QIODevice::ReadOnly))
+      throw Error{maskReadError()};
+    if(mMask.size()!=(n/8+(n%8!=0)))
+      throw Error{QCoreApplication::translate("Workbench","删除掩码的字节数与 %1 个源点不符。请检查删除记录是否完整。").arg(n)};
+  }
 }
 QString Partition::spool(int k)const{return mWork.filePath(QStringLiteral("cell-%1.rows").arg(k));}
 QString Partition::stem(int k)const{
@@ -56,11 +66,14 @@ QString Partition::stem(int k)const{
   return QStringLiteral("tile_%1_%2_%3").arg(x).arg(y).arg(z);
 }
 void Partition::append(qint64 i,const Point &v,QByteArrayView row,const Measurements &m,const Point *asciiPosition){
-  if(i!=mRead||i>=mExpected||!std::all_of(v.begin(),v.end(),[](double x){return std::isfinite(x);}))throw Error{changed()};
+  if(i!=mRead||i>=mExpected)throw Error{changed()};
+  // Report the source ordinal before applying either the deletion mask or the box.
+  if(!std::all_of(v.begin(),v.end(),[](double x){return std::isfinite(x);}))
+    throw Error{QCoreApplication::translate("Workbench","第 %1 个源点的 XYZ 坐标含非有限值（NaN 或无穷大），未生成裁剪结果。请备份原件，在副本中仅保留坐标均为有限值的点后重试。").arg(i+1)};
   ++mRead;
   if(mMaskBits){
     constexpr qint64 page=65536;
-    if(i%(8*page)==0){const auto n=std::min<qint64>(page,mMask.size()-mMask.pos());mMaskPage=mMask.read(n);if(mMaskPage.size()!=n)throw Error{changed()};}
+    if(i%(8*page)==0){const auto n=std::min<qint64>(page,mMask.size()-mMask.pos());mMaskPage=mMask.read(n);if(mMaskPage.size()!=n)throw Error{maskReadError()};}
     if(quint8(mMaskPage[(i/8)%page])&(1u<<(i%8)))return;
   }
   const bool inside=cc_crop::contains(mRegion.low,mRegion.high,v);
