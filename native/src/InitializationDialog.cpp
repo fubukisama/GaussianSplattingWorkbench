@@ -402,7 +402,7 @@ bool InitializationDialog::saveReport(const QString &path) {
   const QJsonDocument report(m->report);
   auto bytes = report.toJson(QJsonDocument::Indented);
   // Qt indents more deeply than the worker. Keep the full report and the same size limit.
-  if (bytes.size() > maximumBytes && m->report.contains(QStringLiteral("training_view_diagnostics")))
+  if (bytes.size() > maximumBytes)
     bytes = report.toJson(QJsonDocument::Compact);
   return writeNew(path, bytes);
 }

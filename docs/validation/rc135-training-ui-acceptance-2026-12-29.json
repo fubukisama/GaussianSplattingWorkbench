@@ -1,0 +1,947 @@
+{
+  "branch": "cloud/gsw-rc135-training-ui-acceptance-20261229",
+  "scope": "Independent Linux CPU integration evidence, synthetic inputs only. Baseline RC133 and one conditional change in InitializationDialog::saveReport. No installer or release.",
+  "source": {
+    "ancestry": [
+      {
+        "sha": "337cddf2795a4b793a6f5712634675c8078d00fc",
+        "tree": "02beae827757c01c46876a8699c49ad0a25e5282",
+        "parents": [
+          "aed8048e76e632483f119acbf96932a7128de1c3",
+          "86ce9444cea39b9530f9f6aed070d7d0b83d8ff1"
+        ]
+      },
+      {
+        "sha": "fe82c350212505cc58e0d82ee6dfb4ab9f05a8be",
+        "tree": "b015029fadd59f625c848d4ddee29487d89d2c83",
+        "parents": [
+          "337cddf2795a4b793a6f5712634675c8078d00fc"
+        ]
+      },
+      {
+        "sha": "e619ee9598d8e9f87f8a03d0f8c4782487a12e1e",
+        "tree": "453733b017ad3bde10c284e38d9560ff9dabba55",
+        "parents": [
+          "fe82c350212505cc58e0d82ee6dfb4ab9f05a8be"
+        ]
+      }
+    ],
+    "rc133_native": "66bf85818fa6f5de1922eb6f31af9a3573f31768",
+    "rc135_native": "557fc1fc7e0853ac6d0792a35f87f3ec2597efa9",
+    "changed_native_file": "native/src/InitializationDialog.cpp",
+    "changed_native_sha256": "816a4d3b2b97d5f5deee06bfe7ad5106236bfc0f468c8fe14f93e8751c795727",
+    "auxiliary_blobs": 26,
+    "native_blobs": 1050,
+    "unchanged_locked_sources": [
+      "native/backend/atomic_file.py",
+      "native/backend/training_batch_plan.py",
+      "native/backend/camera_dataset.py",
+      "native/worker/canonical_training.py",
+      "native/backend/compute.py",
+      "native/worker/gsw_worker.py",
+      "native/worker/training_runtime.py",
+      "native/worker/training_checkpoint.py",
+      "native/worker/training_configuration.py",
+      "native/worker/training_resource_policy.py",
+      "native/worker/training_failure.py",
+      "native/worker/two_dgs_train.py",
+      "gaussian-splatting/train.py",
+      "native/worker/training_seed.py",
+      "native/worker/training_batch.py",
+      "native/backend/camera_admission.py",
+      "native/backend/scale_constraints.py",
+      "native/backend/initialization.py"
+    ],
+    "excluded": [
+      "RC121",
+      "RC126",
+      "RC128",
+      "RC129",
+      "RC131"
+    ]
+  },
+  "environment": {
+    "platform": "Linux x86_64 Debian 13, Qt 6.8.2 offscreen, GCC 14.2.0, CMake 3.31.6, Ninja 1.12.1, Python 3.12.16, NumPy 2.3.5, Pillow 13.0.0",
+    "trusted_plyfile_wheel_sha256": "66255dca882553f1fcd0c01fd8444bb4c6cf3965c7659106bf7c6c1ac6793a08",
+    "qt_offscreen_sha256": "11f045568fa1c53b708a06ffd0a42bbe7353e47d37d1ecf2e78e398216a50742",
+    "archives_checked_against": "RC96 recorded archive SHA-256 list. Three already present. No system changes.",
+    "debian_archives": [
+      [
+        "cmake",
+        "3.31.6-2",
+        "dee2fc94973325240604ffbca677a3f16b462fb6520946bd81be1ecbac770a02"
+      ],
+      [
+        "cmake-data",
+        "3.31.6-2",
+        "d9060145be892f43cd1888024114ceab019c81479d4b0a3383fe14cebe2295cb"
+      ],
+      [
+        "libgl-dev",
+        "1.7.0-1+b2",
+        "2c5044a44bc7cd7a196d554ca6ff78ae0358fbb98b7d2cce49176bdc6a816fe4"
+      ],
+      [
+        "libglvnd-core-dev",
+        "1.7.0-1+b2",
+        "260d9dad9d9f17b0ca355dc18699893c8d9ea8600e31d048e86f7323dcb57939"
+      ],
+      [
+        "libglx-dev",
+        "1.7.0-1+b2",
+        "93d456321c07009491b942783db8c57065b616db713ef5f6a0c629ca078c4ea0"
+      ],
+      [
+        "libqt6concurrent6",
+        "6.8.2+dfsg-9+deb13u2",
+        "b0b67257b4b70ac3e035f21d40e498055e9b0807e5f35e3e58b122267e8043d5"
+      ],
+      [
+        "libqt6test6",
+        "6.8.2+dfsg-9+deb13u2",
+        "4d5f32084e925b9e38ff0dc764088094fd5185e7fa02c5cfa6214334fb62e66d"
+      ],
+      [
+        "librhash1",
+        "1.4.5-1",
+        "9bf56d7d8ce3e7680a0dd8e3cfe8acdf50e0aa3b98b0a907cf744a4d1711af72"
+      ],
+      [
+        "libuv1t64",
+        "1.50.0-2",
+        "5fec8035002e0c745b64d1c5b3e1dc42790d1a77574315b976cf3e4aab9ddc0a"
+      ],
+      [
+        "libvulkan-dev",
+        "1.4.309.0-1",
+        "8d329d465e16168afff58b1bd0dd6db46aac2cc3f56054a481b25a04e90b345a"
+      ],
+      [
+        "libxerces-c-dev",
+        "3.2.4+debian-1.3+b2",
+        "7c935f12a661e173e95a2b57429fb6ca07595f61cfb5811203a35d14a54e5a6b"
+      ],
+      [
+        "libxkbcommon-dev",
+        "1.7.0-2",
+        "b62327152ae59bec442c0d7ae893520a3a3a2381100c83332e4a3497157ce5ec"
+      ],
+      [
+        "ninja-build",
+        "1.12.1-1",
+        "bc172ce9270bd6fcd6d5335a83ff9d3c7ba0d13ec624cfdfa1b5aa06901dc453"
+      ],
+      [
+        "qmake6",
+        "6.8.2+dfsg-9+deb13u2",
+        "7c2a35c10d40eb82dff3f43282f328f6a5d13d68b7af2f2c8f169794b9e04ef7"
+      ],
+      [
+        "qmake6-bin",
+        "6.8.2+dfsg-9+deb13u2",
+        "6f27555500c5ae5eb9ab036e28bfe34aa6de3223b8c04926e9dfc24da1943f0e"
+      ],
+      [
+        "qt6-base-dev",
+        "6.8.2+dfsg-9+deb13u2",
+        "63660073c1f113ea2e9370ebf4cb0cbf198195093e4520f958783e20eac163f2"
+      ],
+      [
+        "qt6-base-dev-tools",
+        "6.8.2+dfsg-9+deb13u2",
+        "7f2b2e72d3f42d08bdc132b53d661ca86723895d797ff9c44c28987e49398f4c"
+      ],
+      [
+        "qt6-l10n-tools",
+        "6.8.2-5",
+        "ba7a18dc725d76f7b59b712b9e7b743bef6f3a0b8f36775582f687e8f5443127"
+      ],
+      [
+        "qt6-svg-dev",
+        "6.8.2-3",
+        "05c276d233d75f434c6ee2aebaeee526a83c258173031521362f004ee31783be"
+      ],
+      [
+        "qt6-tools-dev",
+        "6.8.2-5",
+        "95a1673dab939886fb32cb1d8ddce6cd770a287c99373e9ffc865c3e8b8dfffd"
+      ],
+      [
+        "qt6-tools-dev-tools",
+        "6.8.2-5",
+        "a67765bcf3ec5f3a277433c3dd1612bae8e9a4d438a7c794809d7ada4e5d9abc"
+      ]
+    ],
+    "verified_runtime_and_sdk_files": 28,
+    "reused_files": 19,
+    "codec": {
+      "source": "https://codeload.github.com/asmaloney/libE57Format/tar.gz/refs/tags/v3.5.0",
+      "sha512": "68d0849ca422d6def27cc40e98e30e81e3e6460330f81fbedc69013042261f5787bde95ce845f1f9b0fc560253358fe1e826adf998356980a8e6bbbec5e61929",
+      "sha256_rebuilt_static_library": "562377cf15c56889c856630256489764bc10fd9e8569e6e6fc7197464ef83d07",
+      "prior_static_library": "cac4c652097df2542da4b71f89535aab5390feb864f75a090959cc6461792f20",
+      "prior_sha256_equal": false,
+      "other_codec_records_match": 12,
+      "build": "Upstream E57Format v3.5.0, static Release, bundled CRCpp, LTO and upstream test targets off, validation level 1, Xerces-C 3.2.4."
+    }
+  },
+  "build": {
+    "targets": [
+      "GaussianSceneWorkbench",
+      "gsw_native_tests",
+      "gsw_generation_history_tests",
+      "gsw_workspace_scene_format_tests",
+      "gsw_project_package_tests",
+      "gsw_model_export_tests",
+      "gsw_initialization_dialog_ui_tests",
+      "gsw_e57_field_tests"
+    ],
+    "configure_exit": 0,
+    "rc133_full_build_exit": 0,
+    "rc135_incremental_build_exit": 0,
+    "rc133_elapsed_s": 236,
+    "rc135_elapsed_s": 12,
+    "rc133_warnings": {
+      "total": 247,
+      "missing_field_initializers": 193,
+      "misleading_indentation": 38,
+      "other": 16
+    },
+    "relinked": [
+      "[0/2] Re-checking globbed directories...",
+      "[1/12] Generating i18n/workbench_zh_CN.qm, i18n/workbench_en_US.qm, i18n/workbench_ja_JP.qm",
+      "[2/12] Running rcc for resource workbench_languages",
+      "[3/12] Building CXX object CMakeFiles/gsw_native_language_resources.dir/.qt/rcc/qrc_workbench_languages.cpp.o",
+      "[4/12] Automatic MOC and UIC for target gsw_initialization_dialog_ui_tests",
+      "[5/11] Automatic MOC and UIC for target GaussianSceneWorkbench",
+      "[6/10] Building CXX object CMakeFiles/gsw_initialization_dialog_ui_tests.dir/src/InitializationDialog.cpp.o",
+      "[7/10] Building CXX object CMakeFiles/GaussianSceneWorkbench.dir/src/InitializationDialog.cpp.o",
+      "[8/10] Linking CXX executable gsw_initialization_dialog_ui_tests",
+      "[9/10] Linking CXX executable \"Gaussian Scene Workbench\""
+    ],
+    "sha256": {
+      "baseline/Gaussian Scene Workbench": {
+        "bytes": 31592200,
+        "sha256": "4912cab4bfc8503f1cc5a4a25e25ee820ce7df8203cf2c98fa87d51aac58ec7a"
+      },
+      "build/Gaussian Scene Workbench": {
+        "bytes": 31592200,
+        "sha256": "39f07764bfdf2e0050b650889da5ff8bfcadde25e23821997869cc619c8d0482"
+      },
+      "baseline/gsw_initialization_dialog_ui_tests": {
+        "bytes": 2669648,
+        "sha256": "5cdcb0053c52f9dd8f4cb01f30379cb9d6de48637b5405d0daa5d705d3cedecb"
+      },
+      "build/gsw_initialization_dialog_ui_tests": {
+        "bytes": 2669648,
+        "sha256": "368f56ce7b2b719198ace6994a3409dccc6918191f7d57e303ef716e18f3a2f4"
+      },
+      "limit132": {
+        "bytes": 2016904,
+        "sha256": "4b8e62864853f4411ca850542d8d5bb5fef351839bb0923c7f586c93094e1a28"
+      },
+      "baseline/limit": {
+        "bytes": 2364096,
+        "sha256": "25c90666877efd14ee912125da0893bf7a9c15e33b3d998881b14fdd788a7917"
+      },
+      "limit": {
+        "bytes": 2364096,
+        "sha256": "c53a433179ea3ec32f5327c2501beb1cc6e713ab8f99770e3b50c937f5e6a7b7"
+      },
+      "coverage": {
+        "bytes": 2377808,
+        "sha256": "c8663462e2b78e4fae3927adf7eb7167cb80e1c0e85ae36a8e38a754ad387bb8"
+      },
+      "cross": {
+        "bytes": 5650808,
+        "sha256": "5f4aedbc43bda7966fefda8c6010eb314b03bb1b7289252068a6af3a4c7aa9a1"
+      },
+      "cancel": {
+        "bytes": 1858672,
+        "sha256": "efba4a9fd81e8755beb65dcfcbdb33262ceea13e803863da747cc06817c69949"
+      }
+    },
+    "translation_check": {
+      "ui_messages": 2987,
+      "catalog_entries": 3125,
+      "locales": [
+        "zh_CN",
+        "en_US",
+        "ja_JP"
+      ]
+    }
+  },
+  "save_as": {
+    "limit_bytes": 16777216,
+    "entry": "InitializationDialog::loadRequest, Inspect button -> worker subprocess -> status and Save button -> saveReport to an occupied and a new path. Driver exit 1 for any accepted report that fails to save. Probe exit 4 for that individual failure.",
+    "rc132_dialog_rc133_worker": {
+      "driver_exit": 1,
+      "passed": 2,
+      "cases": [
+        {
+          "case": "ordinary",
+          "core_bytes": 10251,
+          "optional_bytes": 255,
+          "worker_bytes": 10506,
+          "ui_exit": 0,
+          "compact_bytes": 5066,
+          "create_enabled": true,
+          "details": true,
+          "indented_bytes": 14655,
+          "prior_unchanged": true,
+          "save": true,
+          "save_enabled": true,
+          "saved_bytes": 14655,
+          "worker_exit": 0
+        },
+        {
+          "case": "with_details",
+          "core_bytes": 16776960,
+          "optional_bytes": 255,
+          "worker_bytes": 16777215,
+          "ui_exit": 4,
+          "compact_bytes": 16607450,
+          "create_enabled": true,
+          "details": true,
+          "indented_bytes": 16929739,
+          "prior_unchanged": true,
+          "save": false,
+          "save_enabled": true,
+          "saved_bytes": 0,
+          "worker_exit": 0
+        },
+        {
+          "case": "fallback",
+          "core_bytes": 16777215,
+          "optional_bytes": 255,
+          "worker_bytes": 16777215,
+          "ui_exit": 4,
+          "compact_bytes": 16607511,
+          "create_enabled": true,
+          "details": false,
+          "indented_bytes": 16929695,
+          "prior_unchanged": true,
+          "save": false,
+          "save_enabled": true,
+          "saved_bytes": 0,
+          "worker_exit": 0
+        },
+        {
+          "case": "over",
+          "core_bytes": 16777218,
+          "optional_bytes": 255,
+          "worker_bytes": 0,
+          "ui_exit": 0,
+          "compact_bytes": 0,
+          "create_enabled": false,
+          "details": false,
+          "indented_bytes": 0,
+          "prior_unchanged": true,
+          "save": false,
+          "save_enabled": false,
+          "saved_bytes": 0,
+          "worker_exit": 2
+        }
+      ]
+    },
+    "rc133": {
+      "driver_exit": 1,
+      "passed": 3,
+      "cases": [
+        {
+          "case": "ordinary",
+          "core_bytes": 10251,
+          "optional_bytes": 255,
+          "worker_bytes": 10506,
+          "ui_exit": 0,
+          "compact_bytes": 5066,
+          "create_enabled": true,
+          "details": true,
+          "indented_bytes": 14655,
+          "prior_unchanged": true,
+          "save": true,
+          "save_enabled": true,
+          "saved_bytes": 14655,
+          "worker_exit": 0
+        },
+        {
+          "case": "with_details",
+          "core_bytes": 16776960,
+          "optional_bytes": 255,
+          "worker_bytes": 16777215,
+          "ui_exit": 0,
+          "compact_bytes": 16607450,
+          "create_enabled": true,
+          "details": true,
+          "indented_bytes": 16929739,
+          "prior_unchanged": true,
+          "save": true,
+          "save_enabled": true,
+          "saved_bytes": 16607450,
+          "worker_exit": 0
+        },
+        {
+          "case": "fallback",
+          "core_bytes": 16777215,
+          "optional_bytes": 255,
+          "worker_bytes": 16777215,
+          "ui_exit": 4,
+          "compact_bytes": 16607511,
+          "create_enabled": true,
+          "details": false,
+          "indented_bytes": 16929695,
+          "prior_unchanged": true,
+          "save": false,
+          "save_enabled": true,
+          "saved_bytes": 0,
+          "worker_exit": 0
+        },
+        {
+          "case": "over",
+          "core_bytes": 16777218,
+          "optional_bytes": 255,
+          "worker_bytes": 0,
+          "ui_exit": 0,
+          "compact_bytes": 0,
+          "create_enabled": false,
+          "details": false,
+          "indented_bytes": 0,
+          "prior_unchanged": true,
+          "save": false,
+          "save_enabled": false,
+          "saved_bytes": 0,
+          "worker_exit": 2
+        }
+      ]
+    },
+    "rc135": {
+      "driver_exit": 0,
+      "passed": 4,
+      "cases": [
+        {
+          "case": "ordinary",
+          "core_bytes": 10251,
+          "optional_bytes": 255,
+          "worker_bytes": 10506,
+          "ui_exit": 0,
+          "compact_bytes": 5066,
+          "create_enabled": true,
+          "details": true,
+          "indented_bytes": 14655,
+          "prior_unchanged": true,
+          "save": true,
+          "save_enabled": true,
+          "saved_bytes": 14655,
+          "worker_exit": 0
+        },
+        {
+          "case": "with_details",
+          "core_bytes": 16776960,
+          "optional_bytes": 255,
+          "worker_bytes": 16777215,
+          "ui_exit": 0,
+          "compact_bytes": 16607450,
+          "create_enabled": true,
+          "details": true,
+          "indented_bytes": 16929739,
+          "prior_unchanged": true,
+          "save": true,
+          "save_enabled": true,
+          "saved_bytes": 16607450,
+          "worker_exit": 0
+        },
+        {
+          "case": "fallback",
+          "core_bytes": 16777215,
+          "optional_bytes": 255,
+          "worker_bytes": 16777215,
+          "ui_exit": 0,
+          "compact_bytes": 16607511,
+          "create_enabled": true,
+          "details": false,
+          "indented_bytes": 16929695,
+          "prior_unchanged": true,
+          "save": true,
+          "save_enabled": true,
+          "saved_bytes": 16607511,
+          "worker_exit": 0
+        },
+        {
+          "case": "over",
+          "core_bytes": 16777218,
+          "optional_bytes": 255,
+          "worker_bytes": 0,
+          "ui_exit": 0,
+          "compact_bytes": 0,
+          "create_enabled": false,
+          "details": false,
+          "indented_bytes": 0,
+          "prior_unchanged": true,
+          "save": false,
+          "save_enabled": false,
+          "saved_bytes": 0,
+          "worker_exit": 2
+        }
+      ]
+    }
+  },
+  "ctest": {
+    "registered": 190,
+    "selected": [
+      "native_initialization_dialog_ui",
+      "native_translation_catalog",
+      "workspace_document",
+      "generation_history",
+      "workspace_scene_format",
+      "native_portable_project",
+      "e57_station_fields"
+    ],
+    "unselected": 183,
+    "rc133": {
+      "exit": 0,
+      "lines": [
+        "1/7 Test   #1: native_translation_catalog ........   Passed    0.60 sec",
+        "2/7 Test  #15: native_initialization_dialog_ui ...   Passed    3.64 sec",
+        "99: E57 FIELD PASS: invalid coordinates, raw amplitudes, zero vs missing, spherical coordinates, absent fields/pose, atomic failure",
+        "3/7 Test  #99: e57_station_fields ................   Passed    0.03 sec",
+        "148: Totals: 91 passed, 0 failed, 2 skipped, 0 blacklisted, 2689ms",
+        "4/7 Test #148: workspace_document ................   Passed    2.72 sec",
+        "150: Totals: 39 passed, 0 failed, 0 skipped, 0 blacklisted, 532ms",
+        "5/7 Test #150: generation_history ................   Passed    0.55 sec",
+        "170: Totals: 12 passed, 0 failed, 0 skipped, 0 blacklisted, 28ms",
+        "6/7 Test #170: workspace_scene_format ............   Passed    0.06 sec",
+        "190: Totals: 29 passed, 0 failed, 0 skipped, 0 blacklisted, 1424ms",
+        "7/7 Test #190: native_portable_project ...........   Passed    1.44 sec",
+        "100% tests passed, 0 tests failed out of 7",
+        "Total Test time (real) =   9.04 sec",
+        "148: SKIP   : WorkspaceDocumentTests::loadsConfiguredRealMeshFixture() GSW_REAL_MESH_FIXTURE is not configured.",
+        "148: SKIP   : WorkspaceDocumentTests::loadsConfiguredRealCoordinateFixture() GSW_REAL_COORDINATE_PLY is not configured."
+      ]
+    },
+    "rc135": {
+      "exit": 0,
+      "lines": [
+        "1/7 Test   #1: native_translation_catalog ........   Passed    0.64 sec",
+        "2/7 Test  #15: native_initialization_dialog_ui ...   Passed    3.04 sec",
+        "99: E57 FIELD PASS: invalid coordinates, raw amplitudes, zero vs missing, spherical coordinates, absent fields/pose, atomic failure",
+        "3/7 Test  #99: e57_station_fields ................   Passed    0.03 sec",
+        "148: Totals: 91 passed, 0 failed, 2 skipped, 0 blacklisted, 2239ms",
+        "4/7 Test #148: workspace_document ................   Passed    2.27 sec",
+        "150: Totals: 39 passed, 0 failed, 0 skipped, 0 blacklisted, 308ms",
+        "5/7 Test #150: generation_history ................   Passed    0.32 sec",
+        "170: Totals: 12 passed, 0 failed, 0 skipped, 0 blacklisted, 29ms",
+        "6/7 Test #170: workspace_scene_format ............   Passed    0.05 sec",
+        "190: Totals: 29 passed, 0 failed, 0 skipped, 0 blacklisted, 1104ms",
+        "7/7 Test #190: native_portable_project ...........   Passed    1.18 sec",
+        "100% tests passed, 0 tests failed out of 7",
+        "Total Test time (real) =   7.53 sec",
+        "148: SKIP   : WorkspaceDocumentTests::loadsConfiguredRealMeshFixture() GSW_REAL_MESH_FIXTURE is not configured.",
+        "148: SKIP   : WorkspaceDocumentTests::loadsConfiguredRealCoordinateFixture() GSW_REAL_COORDINATE_PLY is not configured."
+      ]
+    },
+    "dialog_pass_messages_per_run": [
+      66,
+      66
+    ],
+    "workspace_qt_rows_excluding_setup_and_cleanup_each_run": {
+      "passed": 163,
+      "failed": 0,
+      "skipped": 2
+    }
+  },
+  "interactions": {
+    "baseline16": {
+      "description": "RC132 and RC133 dialogs crossed with the RC132 and RC133 workers using both backends, invalid and ready fixtures. Each inspection switched three locales then checked needs_input, cancel and retry.",
+      "exit": 0,
+      "passed": 16
+    },
+    "candidate8": {
+      "description": "Newly linked candidate dialog and both workers. legacy-root denotes RC132, source denotes RC133/RC135. starts preceding the next inspection counts only the initial check, including locale switches.",
+      "exit": 0,
+      "lines": [
+        "current:legacy-root:legacy mixed 3dgs",
+        "zh_CN invalid starts=1 rows=5 names=0 reasons=0 create=0",
+        "en_US invalid starts=1 rows=5 names=0 reasons=0 create=0",
+        "ja_JP invalid starts=1 rows=5 names=0 reasons=0 create=0",
+        "3dgs needs_input, cancel and retry OK",
+        "exit=0",
+        "current:legacy-root:legacy mixed 2dgs",
+        "zh_CN invalid starts=1 rows=5 names=0 reasons=0 create=0",
+        "en_US invalid starts=1 rows=5 names=0 reasons=0 create=0",
+        "ja_JP invalid starts=1 rows=5 names=0 reasons=0 create=0",
+        "2dgs needs_input, cancel and retry OK",
+        "exit=0",
+        "current:legacy-root:legacy good 3dgs",
+        "zh_CN ready starts=1 rows=2 names=0 reasons=0 create=1",
+        "en_US ready starts=1 rows=2 names=0 reasons=0 create=1",
+        "ja_JP ready starts=1 rows=2 names=0 reasons=0 create=1",
+        "3dgs needs_input, cancel and retry OK",
+        "exit=0",
+        "current:legacy-root:legacy good 2dgs",
+        "zh_CN ready starts=1 rows=2 names=0 reasons=0 create=1",
+        "en_US ready starts=1 rows=2 names=0 reasons=0 create=1",
+        "ja_JP ready starts=1 rows=2 names=0 reasons=0 create=1",
+        "2dgs needs_input, cancel and retry OK",
+        "exit=0",
+        "current:source:details mixed 3dgs",
+        "zh_CN invalid starts=1 rows=5 names=5 reasons=5 create=0",
+        "en_US invalid starts=1 rows=5 names=5 reasons=5 create=0",
+        "ja_JP invalid starts=1 rows=5 names=5 reasons=5 create=0",
+        "3dgs needs_input, cancel and retry OK",
+        "exit=0",
+        "current:source:details mixed 2dgs",
+        "zh_CN invalid starts=1 rows=5 names=5 reasons=5 create=0",
+        "en_US invalid starts=1 rows=5 names=5 reasons=5 create=0",
+        "ja_JP invalid starts=1 rows=5 names=5 reasons=5 create=0",
+        "2dgs needs_input, cancel and retry OK",
+        "exit=0",
+        "current:source:details good 3dgs",
+        "zh_CN ready starts=1 rows=2 names=2 reasons=2 create=1",
+        "en_US ready starts=1 rows=2 names=2 reasons=2 create=1",
+        "ja_JP ready starts=1 rows=2 names=2 reasons=2 create=1",
+        "3dgs needs_input, cancel and retry OK",
+        "exit=0",
+        "current:source:details good 2dgs",
+        "zh_CN ready starts=1 rows=2 names=2 reasons=2 create=1",
+        "en_US ready starts=1 rows=2 names=2 reasons=2 create=1",
+        "ja_JP ready starts=1 rows=2 names=2 reasons=2 create=1",
+        "2dgs needs_input, cancel and retry OK",
+        "exit=0",
+        "failures=0",
+        "mixed 25 matched",
+        "good 19 matched"
+      ]
+    },
+    "python_unchanged_from_rc133": {
+      "exit": 0,
+      "tests": [
+        "test_accepted_geometry_and_reopen_preserve_artifacts",
+        "test_all_rejections_and_existing_worker_contract",
+        "test_identity_and_changed_image_are_not_geometry_results",
+        "test_missing_bounds_are_unknown",
+        "test_uncertain_near_is_never_counted_twice",
+        "test_all_training_rows_are_bound_to_ids_without_replacing_statistics",
+        "test_identity_cancel_retry_and_existing_report",
+        "test_missing_bounds_and_incomplete_counts_do_not_label_cameras_as_behind",
+        "test_ready_inspection_hints_do_not_enter_version_or_archive"
+      ],
+      "archive_comparison": [
+        "mixed 3dgs inspect report 1a29a42c856ae1cf0cd76d30f2c04611b5e489122fcfeb8980be5a943c9832e8 archive 0",
+        "mixed 3dgs create-version report refused x2 (no output) archive 0",
+        "mixed 2dgs inspect report 8f7c3fcd8c50771bd7851b14d108ec473304ce8cfc180ea3f78a9a4d96a4a6ce archive 0",
+        "mixed 2dgs create-version report refused x2 (no output) archive 0",
+        "matched input snapshots mixed 25",
+        "good 3dgs inspect report af87b12eb5ee178d6e97ca740a4ff9d54278b8489003ccd19c7023164489daf6 archive 0",
+        "good 3dgs create-version report 7d11fe78e8992dadd4e56c50265f8779222912f1a19bfab644ba57a7bdd10454 archive 12",
+        "good 2dgs inspect report a687ca669f5a4ec345f4cc928b1ec973bbc3ff5c9f16655a733ffc4b2d95c7f1 archive 0",
+        "good 2dgs create-version report 547aa4cf99ec989cff9c0d5b23d13f0210e6ddefc14e295614d93f2988daae43 archive 12",
+        "matched input snapshots good 19"
+      ]
+    }
+  },
+  "data": {
+    "cli_fixture": "native/tests/crop/ply_axes.py",
+    "crop_case_exit": {
+      "missing": 2,
+      "occupied": 2,
+      "outside": 0,
+      "retry": 0,
+      "same": 2,
+      "splat": 2,
+      "splat-case": 2,
+      "splat-mixed": 2,
+      "x-first": 2,
+      "x-last": 2,
+      "x-mixed": 0,
+      "x-normal": 0,
+      "y-first": 2,
+      "y-last": 2,
+      "y-mixed": 0,
+      "y-normal": 0,
+      "z-first": 2,
+      "z-last": 2,
+      "z-mixed": 0,
+      "z-normal": 0
+    },
+    "receipt_sha256_matching_before_after": {
+      "axes": "e6d86728db5a6974b5f34ec7b461eae7dd004f0a990660d7f5d6ab3e1f4c9cab",
+      "cross": "664a06a494ea3555f1ec76703b0df602c176addd2a05ea420b6e053349dc7c3b",
+      "cancel": "f57187b61cc685f926e824bd8de145220841b800d95b9677213d5a0133d33a13",
+      "serial": "cb602c22a8bdbb017f29cb6d15a09ba13cc4e2da90c94600bab150dc0c06d208"
+    },
+    "per_stage": "Both application builds. Axis result receipt, cross and serial receipts matched byte-for-byte. Cancellation probe uses unchanged worker and was run once. The serial operation stops after generation of the RC130 project sequence input.",
+    "cross_rc124": {
+      "ascii": {
+        "ids": [
+          91,
+          13,
+          4000000123,
+          42
+        ],
+        "rows": [
+          [
+            4,
+            650000.625,
+            4500000,
+            0.125,
+            91,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ],
+          [
+            0,
+            650001.125,
+            4500001,
+            0.75,
+            13,
+            88,
+            77,
+            66,
+            0,
+            999,
+            0
+          ],
+          [
+            -1,
+            650005.625,
+            4500002,
+            1.25,
+            4000000123,
+            65535,
+            257,
+            7,
+            1,
+            12.5,
+            1
+          ],
+          [
+            1,
+            650002.625,
+            4500000,
+            0.5,
+            42,
+            42,
+            2,
+            1,
+            0,
+            42.25,
+            1
+          ]
+        ],
+        "sha256": {
+          "crop": "6c49b26eda28d15259f66900a8c81420300191ca0cc360b402297a2bc0e75258",
+          "input": "3c9c9a5938fa2b540efd7bc9cf7226be3dfcb5a78d6208ae5a0e9c80260c5c29",
+          "projection": "b7cbbad5d358b4c21f8c7cec55343da96296355d3df261f244356514ef3e25e7",
+          "recrop": "3845500be27c314fef5a20ac4cb101f28d21099037fb186d45a565b16bb7097f",
+          "scene": "3845500be27c314fef5a20ac4cb101f28d21099037fb186d45a565b16bb7097f"
+        }
+      },
+      "binary_little_endian": {
+        "ids": [
+          91,
+          13,
+          4000000123,
+          42
+        ],
+        "rows": [
+          [
+            4,
+            650000.625,
+            4500000,
+            0.125,
+            91,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ],
+          [
+            0,
+            650001.125,
+            4500001,
+            0.75,
+            13,
+            88,
+            77,
+            66,
+            0,
+            999,
+            0
+          ],
+          [
+            -1,
+            650005.625,
+            4500002,
+            1.25,
+            4000000123,
+            65535,
+            257,
+            7,
+            1,
+            12.5,
+            1
+          ],
+          [
+            1,
+            650002.625,
+            4500000,
+            0.5,
+            42,
+            42,
+            2,
+            1,
+            0,
+            42.25,
+            1
+          ]
+        ],
+        "sha256": {
+          "crop": "8a6ef91310c57bf4b5914845a468e2d496800a05f742ee4f3686f43197c80d25",
+          "input": "f619ea5979ec0ca98a1db19795a9cb772840713dbfd4f1eb0b71afdd0a6041b1",
+          "projection": "b7cbbad5d358b4c21f8c7cec55343da96296355d3df261f244356514ef3e25e7",
+          "recrop": "5e114c55f84d11538a3c78a07b335d0bd529d32140f252a8a270db2667a425e4",
+          "scene": "5e114c55f84d11538a3c78a07b335d0bd529d32140f252a8a270db2667a425e4"
+        }
+      },
+      "binary_big_endian": {
+        "ids": [
+          91,
+          13,
+          4000000123,
+          42
+        ],
+        "rows": [
+          [
+            4,
+            650000.625,
+            4500000,
+            0.125,
+            91,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ],
+          [
+            0,
+            650001.125,
+            4500001,
+            0.75,
+            13,
+            88,
+            77,
+            66,
+            0,
+            999,
+            0
+          ],
+          [
+            -1,
+            650005.625,
+            4500002,
+            1.25,
+            4000000123,
+            65535,
+            257,
+            7,
+            1,
+            12.5,
+            1
+          ],
+          [
+            1,
+            650002.625,
+            4500000,
+            0.5,
+            42,
+            42,
+            2,
+            1,
+            0,
+            42.25,
+            1
+          ]
+        ],
+        "sha256": {
+          "crop": "925bd0361517329a4176a67e31d5782dde4aadb694f8f98248f24ea36232fdb7",
+          "input": "b460af1196eb270cf58718e3effabf3ff62ed033a8bf2300f2c76a1fdaea45d8",
+          "projection": "b7cbbad5d358b4c21f8c7cec55343da96296355d3df261f244356514ef3e25e7",
+          "recrop": "a69288b029d2525eff5b204fc5186a0189a5e4bb2e652546e1b24b3fd0134eff",
+          "scene": "a69288b029d2525eff5b204fc5186a0189a5e4bb2e652546e1b24b3fd0134eff"
+        }
+      }
+    },
+    "serial_input_rc130": {
+      "sourceSha256": "f58f86fbc8d840988549209dc1fa36980e44627dba3868f0714d6b204d4dc581",
+      "cropSha256": "c57acbaa9bc2c41f232592bd1819cce348bb8d98ed6d0cc80437d18ef0119989",
+      "driverSha256": "4bd9a9850f1de724a435b56bd2b630e4b7b029f75fb696a31df38778b4328090",
+      "ids": [
+        91,
+        44,
+        13,
+        4000000123
+      ],
+      "deletedBit": 1
+    },
+    "rc120_cancel_worker": [
+      "stop=59 last=59 cancelled=1 ok=0",
+      "stop=78 last=78 cancelled=1 ok=0",
+      "stop=-1 last=78 cancelled=0 ok=0",
+      "stop=0 last=100 cancelled=0 ok=1"
+    ],
+    "model_export_selected": {
+      "export": [
+        "bakesSurveyScalar(ascii-scale_0-auto)",
+        "bakesSurveyScalar(ascii-scale_0-point_cloud)",
+        "bakesSurveyScalar(ascii-survey_size-auto)",
+        "bakesSurveyScalar(ascii-survey_size-point_cloud)",
+        "bakesSurveyScalar(binary_little_endian-scale_0-auto)",
+        "bakesSurveyScalar(binary_little_endian-scale_0-point_cloud)",
+        "bakesSurveyScalar(binary_little_endian-survey_size-auto)",
+        "bakesSurveyScalar(binary_little_endian-survey_size-point_cloud)",
+        "bakesSurveyScalar(binary_big_endian-scale_0-auto)",
+        "bakesSurveyScalar(binary_big_endian-scale_0-point_cloud)",
+        "bakesSurveyScalar(binary_big_endian-survey_size-auto)",
+        "bakesSurveyScalar(binary_big_endian-survey_size-point_cloud)",
+        "rejectsNonIsolatedSurveyScale()"
+      ],
+      "export_related": [
+        "preservesPlyAndCroppedGaussianAttributes()",
+        "bakesCroppedAscii3dGaussianTransformAndPreservesAttributes()",
+        "bakesBinary2dGaussianNonUniformTransformWithoutInventingThickness()",
+        "recordedCameraMetadataCannotBeBypassedByPlainGaussianBake()",
+        "gaussianTranslationPreservesDoublePrecisionNormalValues()",
+        "nonUniformGaussianBakeRejectsOnlyRetainedDirectionalHarmonics()",
+        "gaussianBakeRejectsDuplicateScaleAndRotationProperties()",
+        "gaussianBakeCancellationKeepsDestinationAndBothSourceKinds()",
+        "transformsBinaryEndianPly()",
+        "exportsEditedStationMeasurements()",
+        "ordinaryGlbKeepsCustomScaleAndRotationMetadataOutOfSplatRouting()",
+        "scenePlyDoesNotPublishSourceCrs()",
+        "protectsExistingProjectionSidecars()",
+        "rejectsSourceChangesBeforeCommit()",
+        "keepsExistingFilesOnCancellationAndFailure()"
+      ]
+    },
+    "rc133_export_and_related": [
+      "logs/export:Totals: 15 passed, 0 failed, 0 skipped, 0 blacklisted, 299ms",
+      "logs/export_related:Totals: 17 passed, 0 failed, 0 skipped, 0 blacklisted, 122ms"
+    ],
+    "rc135_export_and_related": [
+      "logs/export:Totals: 15 passed, 0 failed, 0 skipped, 0 blacklisted, 108ms",
+      "logs/export_related:Totals: 17 passed, 0 failed, 0 skipped, 0 blacklisted, 84ms"
+    ]
+  },
+  "limitations": [
+    "Real mesh and coordinate fixtures skipped. No external scan input or actual training.",
+    "Full executable linked and crop CLI run. Dialog tested offscreen through actual production units, not by driving the main window or platform file picker.",
+    "No full CTest sweep, GPU, Windows, interactive main-window/unload or undo tests, desktop package, installation or release."
+  ]
+}
