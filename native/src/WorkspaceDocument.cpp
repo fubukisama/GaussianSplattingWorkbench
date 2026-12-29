@@ -830,8 +830,35 @@ bool WorkspaceDocument::restorePackageSnapshot(const QByteArray &snapshot,QStrin
   if (!snapshotPly::verify(state, mRootPath, error)) return false;
   state.remove(snapshotPly::key);
   state["packageRevision"]=mPackageRevision;state["packageFormat"]=portable::manifestFormat(state);state["rootPath"]=".";
-  if(!applyManifest(state,workingManifestPath(),mPackageSession,mProjectFilePath,true,error))return false;
-  return saveManifest({},error);
+  // Live change signals refresh the viewport and create new history entries.
+  // Verify and commit the normalized working manifest before publishing either.
+  WorkspaceDocument staged;
+  staged.mPackageLease = mPackageLease;
+  if (!staged.applyManifest(state, workingManifestPath(), mPackageSession, mProjectFilePath, true, error) ||
+      !staged.saveManifest({}, error)) return false;
+
+  // Keep the current session, revision, paths and progress callback. Adopt the
+  // exact state just written without a second, fallible read of the assets.
+  mProjectName = std::move(staged.mProjectName);
+  mDatasetPath = std::move(staged.mDatasetPath);
+  mCameraDatasetInfo = std::move(staged.mCameraDatasetInfo);
+  mImageCount = staged.mImageCount;
+  mViewportGridSettings = std::move(staged.mViewportGridSettings);
+  mHasViewportGridSettings = staged.mHasViewportGridSettings;
+  mWorkflowArtifacts = std::move(staged.mWorkflowArtifacts);
+  mPendingDataRoot = std::move(staged.mPendingDataRoot);
+  mSceneObjects = std::move(staged.mSceneObjects);
+  mActiveSceneId = std::move(staged.mActiveSceneId);
+  mScenePath = std::move(staged.mScenePath);
+  mSceneMetadata = std::move(staged.mSceneMetadata);
+  mSceneTranslation = staged.mSceneTranslation;
+  mSceneRotation = staged.mSceneRotation;
+  mSceneScale = staged.mSceneScale;
+  setProperty(glbImport::Layers, staged.property(glbImport::Layers));
+  setModified(true);
+  emit viewportGridSettingsChanged();
+  emit changed();
+  return true;
 }
 bool WorkspaceDocument::applyManifest(const QJsonObject &root,const QString &filePath,
     const std::optional<RecoveryWorkspace> &session,const QString &publicPath,bool recovered,QString *errorMessage) {

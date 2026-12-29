@@ -20,6 +20,10 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-29
+
+- **[Restore a project version safely](docs/validation/rc125-workspace-transaction-2026-12-29.zh-CN.md)** If a single-file project's working manifest cannot be written, Version History keeps the current edits and history intact. Save a separate copy of any edits you want to keep before a successful restore. Verified with Linux Qt offscreen dialogs and project package tests. Windows remains untested. No release or installation.
+
 ## 2026-12-28
 
 - **[Isolated Python import check](docs/validation/rc112-isolated-python-preflight-2026-12-28.zh-CN.md)** Run this optional read-only tool with a trusted QA interpreter to check NumPy, Pillow and plyfile without the outer Python search path or user site. Additional QA packages are reported separately. Linux CPU checks only. No change to the desktop runtime, installation or release.

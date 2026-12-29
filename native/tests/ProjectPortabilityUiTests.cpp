@@ -15,6 +15,9 @@
 #include <QCryptographicHash>
 #include <QDir>
 #include <QDockWidget>
+#include <QDialogButtonBox>
+#include <QSettings>
+#include <QTableWidget>
 #include <QFileDialog>
 #include <QLineEdit>
 #include <QListWidget>
@@ -65,6 +68,113 @@ void choose(QAction *action,const QString &path) {
     QTimer::singleShot(4000,dialog,[dialog]{dialog->reject();});
   });
   action->trigger();
+}
+
+// A version can be readable while its working checkpoint cannot be published.
+// Exercise the real Version History action in a disposable opened package.
+void snapshotTransaction(gsw::MainWindow &window, gsw::WorkspaceDocument &doc,
+                         gsw::NativeViewport &view, const QDir &root, QAction *saveAs) {
+  drain(100);
+  const QString archive = doc.projectFilePath(), working = doc.workingManifestPath();
+  const auto published = bytes(archive), checkpoint = bytes(working);
+  const auto base = doc.sceneCollectionJson();
+  const auto retained = doc.scenePath();
+  const auto ply = bytes(retained);
+  QString error;
+  gsw::RecoveryStore store(root.filePath("second/cache"));
+  const auto versions = store.projectSnapshots(doc.rootPath(), &error);
+  auto *history = window.findChild<QAction *>("snapshotHistoryAction");
+  check(history && history->isEnabled() && !versions.isEmpty() && !doc.isModified() &&
+        !published.isEmpty() && !checkpoint.isEmpty() && !ply.isEmpty(), "saved version available");
+  const auto selected = versions.first();
+  const auto snapshot = bytes(selected.snapshotPath);
+  const auto extra = root.filePath("input/unsaved.ply");
+  const auto second = QByteArray(ply).replace("2 3 0","2 5 0");
+  writeFile(extra, second);
+  check(doc.addScenePath(extra, &error) && doc.setSceneTranslation({7,-2,4}, &error) &&
+        doc.isModified() && doc.sceneObjects().size() == 2, "current unsaved layer and translation");
+  drain(100);
+  const auto current = doc.sceneCollectionJson();
+  const auto cursor = view.editHistoryPosition();
+  const auto edits = view.editHistory();
+  const auto baseline = store.projectSnapshots(doc.rootPath(), &error);
+  const auto savedDirectory = QSettings().value("project/lastSaveDirectory");
+  int changes = 0, dirty = 0, grids = 0, prompts = 0, failures = 0;
+  QObject observer;
+  QObject::connect(&doc, &gsw::WorkspaceDocument::changed, &observer, [&] { ++changes; });
+  QObject::connect(&doc, &gsw::WorkspaceDocument::modifiedChanged, &observer, [&] { ++dirty; });
+  QObject::connect(&doc, &gsw::WorkspaceDocument::viewportGridSettingsChanged, &observer, [&] { ++grids; });
+  const auto restore = [&](bool cancel) {
+    const auto list = store.projectSnapshots(doc.rootPath(), &error);
+    int index = -1;
+    for (int i=0; i<list.size(); ++i)
+      if (list[i].snapshotId == selected.snapshotId) index=i;
+    check(index >= 0, "exact original snapshot still present");
+    QTimer respond;
+    QObject::connect(&respond, &QTimer::timeout, &observer, [&] {
+      auto *modal = QApplication::activeModalWidget();
+      if (!modal || modal->parentWidget() != &window) return;
+      if (auto *box = qobject_cast<QMessageBox *>(modal)) {
+        check(box->icon()==QMessageBox::Critical, "explicit restore failure");
+        ++failures;
+        box->reject();
+        return;
+      }
+      auto *table = modal->findChild<QTableWidget *>("snapshotRecords");
+      auto *buttons = modal->findChild<QDialogButtonBox *>();
+      check(table && buttons && table->rowCount()==list.size(), "real version list");
+      table->selectRow(index);
+      for (auto *b : buttons->buttons()) {
+        if (buttons->buttonRole(b) == (cancel ? QDialogButtonBox::RejectRole : QDialogButtonBox::AcceptRole)) {
+          ++prompts;
+          b->click();
+          return;
+        }
+      }
+    });
+    respond.start(10);
+    history->trigger();
+    respond.stop();
+    drain(50);
+  };
+  const auto intact = [&] {
+    return doc.isModified() && doc.projectFilePath()==archive && doc.workingManifestPath()==working &&
+           doc.sceneCollectionJson()==current && view.editHistoryPosition()==cursor && view.editHistory()==edits &&
+           store.projectSnapshots(doc.rootPath(), &error).size()==baseline.size() &&
+           !changes && !dirty && !grids && bytes(archive)==published && bytes(extra)==second &&
+           bytes(selected.snapshotPath)==snapshot && QSettings().value("project/lastSaveDirectory")==savedDirectory;
+  };
+  restore(true);
+  check(prompts==1 && !failures && intact() && bytes(working)==checkpoint, "cancel preserves unsaved work");
+  check(QFile::rename(retained,retained+".held"), "temporarily unavailable retained working PLY");
+  restore(false);
+  check(QFile::rename(retained+".held",retained) && bytes(retained)==ply && prompts==2 && failures==1 &&
+        intact() && bytes(working)==checkpoint, "missing dependency refuses restore without changing work");
+  // Occupy the checkpoint name with an empty directory only in this temporary copy.
+  check(QFile::rename(working,working+".held") && QDir().mkdir(working), "checkpoint path conflict");
+  restore(false);
+  const bool kept = intact();
+  const bool files = bytes(archive)==published && bytes(working+".held")==checkpoint &&
+      bytes(selected.snapshotPath)==snapshot && bytes(retained)==ply && bytes(extra)==second;
+  std::fprintf(stderr, "OBSERVED checkpoint_conflict prompts=%d failures=%d changes=%d dirty_events=%d grid_events=%d modified=%d layers=%lld same_scene=%d cursor=%lld->%lld snapshots=%lld->%lld files=%d\n",
+               prompts,failures,changes,dirty,grids,int(doc.isModified()),(long long)doc.sceneObjects().size(),
+               int(doc.sceneCollectionJson()==current),(long long)cursor,(long long)view.editHistoryPosition(),
+               (long long)baseline.size(),(long long)store.projectSnapshots(doc.rootPath(),&error).size(),int(files));
+  check(QDir().rename(working,working+".empty") && QFile::rename(working+".held",working) &&
+        bytes(working)==checkpoint, "exact working checkpoint restored");
+  check(prompts==3 && failures==2 && kept && files, "failed checkpoint commit leaves live work intact");
+  restore(false);
+  check(prompts==4 && failures==2 && changes==1 && grids==1 && !dirty && doc.isModified() &&
+        doc.sceneCollectionJson()==base && bytes(archive)==published && bytes(selected.snapshotPath)==snapshot &&
+        QJsonDocument::fromJson(bytes(working)).object().value("sceneCollection")==base,
+        "retry publishes the selected state once without changing the original package");
+  const auto copy=root.filePath("second/recovered.gsw");
+  choose(saveAs,copy);
+  gsw::WorkspaceDocument reopened;
+  check(doc.projectFilePath()==copy && reopened.load(copy,&error) && reopened.sceneObjects().size()==1 &&
+        reopened.activeSceneId()==doc.activeSceneId() && reopened.sceneTranslation()==QVector3D{} &&
+        bytes(reopened.scenePath())==ply && bytes(archive)==published && bytes(extra)==second,
+        "Save As and reopen the recovered version with original inputs preserved");
 }
 
 // Attach a plain data set with recorded view and report hashes. Add one
@@ -261,6 +371,10 @@ int main(int argc,char **argv) {
   int ready=0;
   QObject::connect(view,&gsw::NativeViewport::cameraTrajectoryChanged,[&]{++ready;});
   choose(open,moved);
+  if (app.arguments().contains("--snapshot-transaction")) {
+    snapshotTransaction(window, *doc, *view, root, saveAs);
+    return 0;
+  }
   auto *dock=window.findChild<QDockWidget *>("cameraPhotoDock");
   check(dock,"Camera Photos dock");
   dock->setFloating(true);
