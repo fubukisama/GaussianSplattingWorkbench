@@ -19,6 +19,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-29
 
+- **[RC179 点云分页缓存](docs/validation/rc179-paged-cache-throughput-2026-12-29.md)** 新建缓存时，完整留在内存的叶节点直接写入缓存。已写过临时文件的叶节点沿用原流程。Linux CPU 合成配对测试中，构建耗时下降，页数据逐字节一致。分页阈值和命中逻辑不变。未发布、未安装。
 - **[RC177 二进制 PLY 删点导出](docs/validation/rc177-binary-row-filter-throughput-2026-12-29.md)** “裁剪另存为”和原坐标 PLY 导出可按块复制固定长度的顶点。保留源序、属性字节和原有拒绝条件。仅在 Linux CPU 合成样本上验证，未发布或安装。
 - **[RC176 原始点云裁剪提示](docs/validation/rc176-source-crop-diagnostics-2026-12-29.md)** 遇到非有限坐标会指出第一个异常源点（从 1 计数），并分别提示掩码长度不符和 PLY 读取异常。请备份原件，在副本中明确筛选后重试。仅完成 Linux CPU 命令行验证，未发布或安装。
 - **[RC170 单文件工程交接](docs/validation/rc170-cumulative-save-integrity-2026-12-29.md)** 已合并记录式相机附件检查、稀疏预览与删点保存保护。请保留最后能正常打开的工程，恢复配套原件后另存新副本并重开核对。无法修复此前损坏的存档。仅完成 Linux CPU 源码验收。

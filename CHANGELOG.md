@@ -22,6 +22,7 @@ separate claims.
 
 ## 2026-12-29
 
+- **[RC179 paged point-cloud cache](docs/validation/rc179-paged-cache-throughput-2026-12-29.md)** Building a cache now writes fully buffered leaves directly to the new payload. Leaves that already spilled to disk keep their original path. Paired synthetic Linux CPU tests verified faster builds with identical page bytes. No change to paging limits or cache hits. No release or installation.
 - **[RC177 binary PLY export after point deletion](docs/validation/rc177-binary-row-filter-throughput-2026-12-29.md)** Crop Save As and source-coordinate PLY export can now copy fixed-width vertices in blocks, preserving source order, attribute bytes and existing refusals. Tested with synthetic inputs on Linux CPU. No release or installation.
 - **[RC176 source crop diagnostics](docs/validation/rc176-source-crop-diagnostics-2026-12-29.md)** A non-finite XYZ coordinate now identifies the first affected source point (counting from 1). Back up the original and filter a separate copy before retrying. Mask size and PLY read errors are reported separately. Linux CPU CLI verified. No release or installation.
 - **[RC170 portable project handoff](docs/validation/rc170-cumulative-save-integrity-2026-12-29.md)** Combined recorded camera checks, sparse previews and protection for saved point deletions. Keep your last working package and reopen a new copy after restoring matching originals. Existing damage cannot be repaired by this change. Linux CPU source candidate only.

@@ -1,0 +1,604 @@
+{
+  "scope": "Linux CPU, little-endian synthetic PLY. No Windows, GPU, GUI, full test suite, installation or real scan.",
+  "parent": "d1d65630ffc0dadddda3c866e9aad1eaed0f2ab0",
+  "parentTree": "4f34b24faf35abb4270bc94d3c082e99a5afa37c",
+  "parentNative": "da4c4dbe7cb1c10b9babf006b657680535c64fa1",
+  "parentCacheBlob": "99add3e228cf6ecae82acf8ca6350def3eff47f2",
+  "native": "d2cf0fdbe39ee713d46662365ea3ac7c4975814e",
+  "blob": {
+    "docs/validation/rc179-paged-cache-throughput-2026-12-29.cpp": "a14f0dfdf443e2e3fef4b4552a62c03cac7fb086",
+    "docs/validation/rc179-paged-cache-throughput-2026-12-29.py": "35ce06890ec502e3861cf410eee4222e473250c8",
+    "native/src/PointCloudCache.cpp": "4ee8e64b6e427c0d687aa7ba6c41bc4ca8d0faea",
+    "native/src/PlyPointCloudLoader.cpp": "02aeb067e2ee546c16d9328d180948d3e8817569",
+    "native/src/SceneCoordinates.cpp": "724ea066d0e56c2f0f417740e1fb67548249a30e",
+    "native/src/PointCloudCache.h": "fde91b816a68485994e913f4e23e9701d72b9abc",
+    "native/tests/WorkspaceDocumentTests.cpp": "eb34e41fdb23e8f174a5ccb68e91a29b8a3d4efd",
+    "native/src/PointCacheRefreshCommand.h": "cc2ed10482db712aad125433e3b7c903feed150b",
+    "native/backend/geometry_evaluation.py": "5f49e9ad99ad9e13da16318e6ea8cc7ca910f97a"
+  },
+  "sha256": {
+    "docs/validation/rc179-paged-cache-throughput-2026-12-29.cpp": "79c1b42ca2bf962dd346f7b578b3230fa59c792c8960282ae12cc24e5c330711",
+    "docs/validation/rc179-paged-cache-throughput-2026-12-29.py": "04495dcedb139bf5e666f52766f7224182b6d5376ee819fdae53a9e2108691a9",
+    "native/src/PointCloudCache.cpp": "6a161a835a883a384a2b4d7612df0ce98d38a926ad54228f3752bf90bfbf668c",
+    "native/src/PlyPointCloudLoader.cpp": "ff190b26d70f43a0fae993aaa6acde764294f120b14d21a6224fe01acb7befaa",
+    "native/src/SceneCoordinates.cpp": "8c232df99c27e4da3e3afe92cd989b541bcd19f4da3e09842bc80a1d36599c31",
+    "native/src/PointCloudCache.h": "713a404adfd1d2a56e93664eccda8607d4b384acc5cd2b20c363dc4902c175ef",
+    "native/tests/WorkspaceDocumentTests.cpp": "e2e999a3722e80866ba869d85b20b0e149c1e079f22420019f5789dd1ef1d771",
+    "native/src/PointCacheRefreshCommand.h": "65d6b4b5078dea8015ba7446dc6f5b86ed60ae7138af1760f90931ba1881d306",
+    "native/backend/geometry_evaluation.py": "5e14a36c7b9ab0d4a3144bf3aa92e5c604184be6086c1c1f6ff1bf8dc3d957bd"
+  },
+  "binaries": {
+    "before": "af818110a1f53389ac540b828ec5f7a5b9d1f6f9a53ab54cf29971b5ee57a30f",
+    "after": "25313c87eff1b6c27fd82ba04a1205a44cc6b62bfe798cb90f5c472306dfcf14",
+    "logs/before_cache.o": "6e2dcc080563ccccb751a11e64c8fcaaa7fb395b08f4ca3d14b8443a79a8e8e8",
+    "logs/after_cache.o": "8ba5a988d2ca6bea2b5c617ca0eb541bff438d97d936e9371e92ce88bab4698c",
+    "logs/probe.o": "39589d56e566d1d532b48b78003c4807716937cc3e4e18385ec046227b76b1c2",
+    "logs/coord.o": "1f15ec71d4653a468a6757b970c54df190560b400da7260887f44194f6502f7b",
+    "logs/app_cache.o": "1510de001ee107718c2e9f248627923709e41a511b49823a6b8f8101185b9cd3",
+    "gsw_native_tests": "7a82eae03375233203b51b93542eaccf9f6d7e253fc7e3971fc0beb93d21c30e",
+    "Gaussian Scene Workbench": "cce2d39fca84915d0ff6291a26058feadba8cd147e5bf108349153ad9e9e7e79"
+  },
+  "qtest": {
+    "total": 8,
+    "cases": [
+      "initTestCase()",
+      "loadsOversizedBinaryPointCloudAtFullResolution()",
+      "loadsOversizedAsciiPointCloudIntoDiskCache()",
+      "preservesGlobalCoordinatesWhilePagingLocalDisplayData()",
+      "buildsAndInvalidatesDiskResidentPointOctree()",
+      "sparsePreviewWorkspacePaging(ascii)",
+      "sparsePreviewWorkspacePaging(little-endian)",
+      "cleanupTestCase()"
+    ],
+    "exit": 0,
+    "log": "8322fe04b0752a23414e71d6dae9f8688669ce4a0c3d5b439be545b33bc4e407"
+  },
+  "cli": [
+    {
+      "program": "RC178-native",
+      "code": 0,
+      "status": "rebuilt",
+      "points": 4231
+    },
+    {
+      "program": "RC179",
+      "code": 3,
+      "status": "cancelled",
+      "points": null
+    },
+    {
+      "program": "RC179",
+      "code": 0,
+      "status": "rebuilt",
+      "points": 4231
+    }
+  ],
+  "build": {
+    "arch": "x86_64",
+    "gcc": "14.2.0",
+    "qt": "6.8.2",
+    "python": "3.12.16",
+    "probe": "Incremental gsw_native_tests link. Identical -O2 probe, SceneCoordinates, RC177/178 PlyPointCloudLoader. Only PointCloudCache -O2 object differs.",
+    "loaderObject": "9b61e253d832067ce80f97eee3db5a2b0ba05b6b8b3510477e272ae33710b57a",
+    "application": "Incremental unoptimized CLI smoke, separate from paired timing. Rebuilt PointCloudCache with the original application flags.",
+    "oldApp": "7f864fe4ee4acc185e85e75be82b2ab4663f1a34bfb41b9425f76bb174da189e",
+    "appLoaderObject": "4d0ebc2c40367c7f0f34ba5445cf44f101c8d56ff1b533a566d24fe0e3d55217"
+  },
+  "method": {
+    "threshold": "Test-only maximumEditablePoints=1 for both probes. Official CLI uses explicit --rebuild-point-cache. Defaults unchanged.",
+    "format": "XYZ float32 metres, RGB8 row ID, display intensity code, raw uint16 intensity. Source raw values not stored as raw intensities in .bin.",
+    "cold": "Fresh process and no .gsw-cache. OS cache not flushed. Program 0 = parent, 1 = candidate. AB BA AB BA. Medians in program order.",
+    "peakKiB": "Linux process VmHWM immediately after cold load, before cache hit and page validation",
+    "hitMs": "Second native load in same process. Checks data and index paths. No rendering or page traversal timed.",
+    "profile": "Explicit refresh cancellation polls. Bounds includes builder setup, append includes decoding, assembly includes data commit and index preparation before final source verification. Directory enumeration subtracted from assembly. Profile runs excluded from cold timings.",
+    "hash": "SHA-256. All synthetic source bytes pinned before and after. Exact payload = .bin = concatenated pages. Full parsed index equality after checking dataFile separately, path placeholder for reporting only.",
+    "probeLimits": {
+      "addressMiB": 512,
+      "maxFileMiB": 32,
+      "cpuSeconds": 12,
+      "timeoutSeconds": 20
+    },
+    "cases": [
+      "loadsOversizedBinaryPointCloudAtFullResolution",
+      "loadsOversizedAsciiPointCloudIntoDiskCache",
+      "preservesGlobalCoordinatesWhilePagingLocalDisplayData",
+      "buildsAndInvalidatesDiskResidentPointOctree",
+      "sparsePreviewWorkspacePaging"
+    ]
+  },
+  "initial": {
+    "dense-profile": {
+      "rows": 131101,
+      "source": "544007c81c88687a369081cd4a2a1377ed4fde3e5ac7835f264dbeed7e47f38d",
+      "size": 2360079,
+      "samples": [
+        {
+          "prog": 0,
+          "cpuMs": 147.537,
+          "hitMs": 1.680362,
+          "peakKiB": 25624,
+          "profile": {
+            "appendMs": 57.831497,
+            "assemblyMs": 30.167166,
+            "boundsMs": 11.029839,
+            "flushMs": 13.281791,
+            "inspectionMs": 0.856235,
+            "polls": 1621,
+            "temporaryFiles": 512
+          },
+          "wallMs": 150.375172,
+          "cancel": {
+            "error": "point_cache_refresh_cancelled",
+            "polls": 593
+          }
+        }
+      ],
+      "nodes": 585,
+      "leaves": 512,
+      "full": 131101,
+      "payload": "a934eeaf89e05f511abfe23a956de758b1853517935c179cd2b21e6033c6a51a",
+      "indexWithoutPathOrDataFile": "f4b47d36a82700230fcb8ea8866eab394f8108e720c2eae3510f97df097636fa"
+    },
+    "sparse-profile": {
+      "rows": 131101,
+      "source": "b8fc398283e10a8b0ed5100c6b88736ba4466e87b2234db4b9a9c2452a1c50bc",
+      "size": 2360079,
+      "samples": [
+        {
+          "prog": 0,
+          "cpuMs": 59.81,
+          "hitMs": 1.837015,
+          "peakKiB": 16744,
+          "profile": {
+            "appendMs": 7.894211,
+            "assemblyMs": 8.805618,
+            "boundsMs": 7.149403,
+            "flushMs": 6.119159,
+            "inspectionMs": 0.752019,
+            "polls": 1621,
+            "temporaryFiles": 512
+          },
+          "wallMs": 65.527814
+        }
+      ],
+      "nodes": 585,
+      "leaves": 512,
+      "full": 4231,
+      "payload": "f87cecc0c36ec418f2303ccc26edd5693b16b110aa3dbc7f3edf886d742b9f73",
+      "indexWithoutPathOrDataFile": "1a5881b605f1a840d080523d0f4985d2563765144926a710145ff4284399e6a4"
+    },
+    "spill-profile": {
+      "rows": 24581,
+      "source": "87d8792407f441370eeaec94b4ead71f8090dcd51e53b6c511dabc1c342cf8f8",
+      "size": 442718,
+      "samples": [
+        {
+          "prog": 0,
+          "cpuMs": 19.569,
+          "hitMs": 1.354536,
+          "peakKiB": 15060,
+          "profile": {
+            "appendMs": 3.680789,
+            "assemblyMs": 5.046392,
+            "boundsMs": 1.784727,
+            "flushMs": 0.122282,
+            "inspectionMs": 0.099718,
+            "polls": 532,
+            "temporaryFiles": 3
+          },
+          "wallMs": 20.118338
+        }
+      ],
+      "nodes": 9,
+      "leaves": 3,
+      "full": 24581,
+      "payload": "26b365917cfeaad316b9151831eb70101923071545730f12826c0943a7c1ce17",
+      "indexWithoutPathOrDataFile": "354b54dac93547fc2ee4cb1f4e1fa0950fcc737bc2b7cfc9196849f6ac1427f9"
+    }
+  },
+  "paired": {
+    "dense-profile": {
+      "rows": 131101,
+      "source": "544007c81c88687a369081cd4a2a1377ed4fde3e5ac7835f264dbeed7e47f38d",
+      "size": 2360079,
+      "samples": [
+        {
+          "prog": 0,
+          "cpuMs": 97.792,
+          "hitMs": 1.80035,
+          "peakKiB": 25284,
+          "profile": {
+            "appendMs": 21.77237,
+            "assemblyMs": 25.733621,
+            "boundsMs": 8.59188,
+            "flushMs": 10.335645,
+            "inspectionMs": 0.876305,
+            "polls": 1621,
+            "temporaryFiles": 512
+          },
+          "wallMs": 104.288326,
+          "cancel": {
+            "error": "point_cache_refresh_cancelled",
+            "polls": 593
+          }
+        },
+        {
+          "prog": 1,
+          "cpuMs": 65.502,
+          "hitMs": 1.878105,
+          "peakKiB": 25624,
+          "profile": {
+            "appendMs": 19.089937,
+            "assemblyMs": 11.154745,
+            "boundsMs": 8.469888,
+            "flushMs": 0.182792,
+            "inspectionMs": 0.139498,
+            "polls": 1621,
+            "temporaryFiles": 0
+          },
+          "wallMs": 70.689657,
+          "cancel": {
+            "error": "point_cache_refresh_cancelled",
+            "polls": 593
+          }
+        }
+      ],
+      "nodes": 585,
+      "leaves": 512,
+      "full": 131101,
+      "payload": "a934eeaf89e05f511abfe23a956de758b1853517935c179cd2b21e6033c6a51a",
+      "indexWithoutPathOrDataFile": "f4b47d36a82700230fcb8ea8866eab394f8108e720c2eae3510f97df097636fa"
+    },
+    "sparse-profile": {
+      "rows": 131101,
+      "source": "b8fc398283e10a8b0ed5100c6b88736ba4466e87b2234db4b9a9c2452a1c50bc",
+      "size": 2360079,
+      "samples": [
+        {
+          "prog": 0,
+          "cpuMs": 61.36,
+          "hitMs": 1.911526,
+          "peakKiB": 16792,
+          "profile": {
+            "appendMs": 7.242482,
+            "assemblyMs": 6.449641,
+            "boundsMs": 7.38319,
+            "flushMs": 5.68395,
+            "inspectionMs": 0.770918,
+            "polls": 1621,
+            "temporaryFiles": 512
+          },
+          "wallMs": 63.017087
+        },
+        {
+          "prog": 1,
+          "cpuMs": 55.861,
+          "hitMs": 1.987899,
+          "peakKiB": 16324,
+          "profile": {
+            "appendMs": 9.053937,
+            "assemblyMs": 4.387732,
+            "boundsMs": 10.557876,
+            "flushMs": 0.152708,
+            "inspectionMs": 0.134219,
+            "polls": 1621,
+            "temporaryFiles": 0
+          },
+          "wallMs": 57.744828
+        }
+      ],
+      "nodes": 585,
+      "leaves": 512,
+      "full": 4231,
+      "payload": "f87cecc0c36ec418f2303ccc26edd5693b16b110aa3dbc7f3edf886d742b9f73",
+      "indexWithoutPathOrDataFile": "1a5881b605f1a840d080523d0f4985d2563765144926a710145ff4284399e6a4"
+    },
+    "spill-profile": {
+      "rows": 24581,
+      "source": "87d8792407f441370eeaec94b4ead71f8090dcd51e53b6c511dabc1c342cf8f8",
+      "size": 442718,
+      "samples": [
+        {
+          "prog": 0,
+          "cpuMs": 19.845,
+          "hitMs": 1.658198,
+          "peakKiB": 15260,
+          "profile": {
+            "appendMs": 3.749652,
+            "assemblyMs": 4.429243,
+            "boundsMs": 1.883924,
+            "flushMs": 0.106238,
+            "inspectionMs": 0.10104,
+            "polls": 532,
+            "temporaryFiles": 3
+          },
+          "wallMs": 19.556942
+        },
+        {
+          "prog": 1,
+          "cpuMs": 18.779,
+          "hitMs": 1.353995,
+          "peakKiB": 15136,
+          "profile": {
+            "appendMs": 3.847257,
+            "assemblyMs": 4.59461,
+            "boundsMs": 1.897535,
+            "flushMs": 0.094581,
+            "inspectionMs": 0.103163,
+            "polls": 532,
+            "temporaryFiles": 2
+          },
+          "wallMs": 18.767366
+        }
+      ],
+      "nodes": 9,
+      "leaves": 3,
+      "full": 24581,
+      "payload": "26b365917cfeaad316b9151831eb70101923071545730f12826c0943a7c1ce17",
+      "indexWithoutPathOrDataFile": "354b54dac93547fc2ee4cb1f4e1fa0950fcc737bc2b7cfc9196849f6ac1427f9"
+    },
+    "spill-short": {
+      "rows": 24581,
+      "source": "f54c9f222fa777ff566f3d08ea0ddff53eafb04472ac1f45df9f43f311b957bf",
+      "size": 442717,
+      "samples": [
+        {
+          "prog": 0,
+          "error": "Unexpected end of binary PLY data while reading the large cloud.",
+          "polls": 0
+        },
+        {
+          "prog": 1,
+          "error": "Unexpected end of binary PLY data while reading the large cloud.",
+          "polls": 0
+        }
+      ]
+    },
+    "dense-ordinary": {
+      "rows": 131101,
+      "source": "544007c81c88687a369081cd4a2a1377ed4fde3e5ac7835f264dbeed7e47f38d",
+      "size": 2360079,
+      "samples": [
+        {
+          "prog": 0,
+          "cpuMs": 51.749,
+          "hitMs": 1.738418,
+          "peakKiB": 25872,
+          "wallMs": 57.188615
+        },
+        {
+          "prog": 1,
+          "cpuMs": 39.225,
+          "hitMs": 1.910243,
+          "peakKiB": 25528,
+          "wallMs": 43.376529
+        },
+        {
+          "prog": 1,
+          "cpuMs": 44.941,
+          "hitMs": 1.739209,
+          "peakKiB": 25616,
+          "wallMs": 49.878088
+        },
+        {
+          "prog": 0,
+          "cpuMs": 46.842,
+          "hitMs": 1.8745,
+          "peakKiB": 25896,
+          "wallMs": 53.821944
+        },
+        {
+          "prog": 0,
+          "cpuMs": 48.702,
+          "hitMs": 1.826529,
+          "peakKiB": 25780,
+          "wallMs": 56.640415
+        },
+        {
+          "prog": 1,
+          "cpuMs": 42.259,
+          "hitMs": 1.789063,
+          "peakKiB": 25832,
+          "wallMs": 46.002939
+        },
+        {
+          "prog": 1,
+          "cpuMs": 40.721,
+          "hitMs": 1.798908,
+          "peakKiB": 25768,
+          "wallMs": 44.775778
+        },
+        {
+          "prog": 0,
+          "cpuMs": 87.786,
+          "hitMs": 1.630788,
+          "peakKiB": 25676,
+          "wallMs": 88.797272
+        }
+      ],
+      "nodes": 585,
+      "leaves": 512,
+      "full": 131101,
+      "payload": "a934eeaf89e05f511abfe23a956de758b1853517935c179cd2b21e6033c6a51a",
+      "indexWithoutPathOrDataFile": "f4b47d36a82700230fcb8ea8866eab394f8108e720c2eae3510f97df097636fa",
+      "medians": [
+        {
+          "wallMs": 56.914514999999994,
+          "cpuMs": 50.2255,
+          "hitMs": 1.7824735,
+          "peakKiB": 25826
+        },
+        {
+          "wallMs": 45.3893585,
+          "cpuMs": 41.489999999999995,
+          "hitMs": 1.7939855,
+          "peakKiB": 25692
+        }
+      ]
+    },
+    "sparse-ordinary": {
+      "rows": 131101,
+      "source": "b8fc398283e10a8b0ed5100c6b88736ba4466e87b2234db4b9a9c2452a1c50bc",
+      "size": 2360079,
+      "samples": [
+        {
+          "prog": 0,
+          "cpuMs": 33.212,
+          "hitMs": 1.884035,
+          "peakKiB": 16676,
+          "wallMs": 36.344497
+        },
+        {
+          "prog": 1,
+          "cpuMs": 25.912,
+          "hitMs": 1.653852,
+          "peakKiB": 16536,
+          "wallMs": 25.421166
+        },
+        {
+          "prog": 1,
+          "cpuMs": 21.762,
+          "hitMs": 1.508967,
+          "peakKiB": 16632,
+          "wallMs": 24.369916
+        },
+        {
+          "prog": 0,
+          "cpuMs": 33.3,
+          "hitMs": 1.77306,
+          "peakKiB": 16324,
+          "wallMs": 35.660168
+        },
+        {
+          "prog": 0,
+          "cpuMs": 37.324,
+          "hitMs": 1.597738,
+          "peakKiB": 16616,
+          "wallMs": 40.77072
+        },
+        {
+          "prog": 1,
+          "cpuMs": 22.345,
+          "hitMs": 1.603527,
+          "peakKiB": 16476,
+          "wallMs": 23.574242
+        },
+        {
+          "prog": 1,
+          "cpuMs": 22.561,
+          "hitMs": 1.468336,
+          "peakKiB": 16680,
+          "wallMs": 21.149642
+        },
+        {
+          "prog": 0,
+          "cpuMs": 32.801,
+          "hitMs": 1.582205,
+          "peakKiB": 16664,
+          "wallMs": 35.3222
+        }
+      ],
+      "nodes": 585,
+      "leaves": 512,
+      "full": 4231,
+      "payload": "f87cecc0c36ec418f2303ccc26edd5693b16b110aa3dbc7f3edf886d742b9f73",
+      "indexWithoutPathOrDataFile": "1a5881b605f1a840d080523d0f4985d2563765144926a710145ff4284399e6a4",
+      "medians": [
+        {
+          "wallMs": 36.002332499999994,
+          "cpuMs": 33.256,
+          "hitMs": 1.685399,
+          "peakKiB": 16640
+        },
+        {
+          "wallMs": 23.972079,
+          "cpuMs": 22.453,
+          "hitMs": 1.556247,
+          "peakKiB": 16584
+        }
+      ]
+    },
+    "sparse-mask": {
+      "rows": 131101,
+      "source": "b8fc398283e10a8b0ed5100c6b88736ba4466e87b2234db4b9a9c2452a1c50bc",
+      "size": 2360079,
+      "samples": [
+        {
+          "prog": 0,
+          "cpuMs": 29.748,
+          "hitMs": 1.68602,
+          "peakKiB": 16452,
+          "wallMs": 31.483546
+        },
+        {
+          "prog": 1,
+          "cpuMs": 25.809,
+          "hitMs": 1.685729,
+          "peakKiB": 16528,
+          "wallMs": 27.197516
+        },
+        {
+          "prog": 1,
+          "cpuMs": 20.699,
+          "hitMs": 2.032736,
+          "peakKiB": 16500,
+          "wallMs": 23.877284
+        },
+        {
+          "prog": 0,
+          "cpuMs": 29.887,
+          "hitMs": 1.957584,
+          "peakKiB": 16440,
+          "wallMs": 30.735793
+        },
+        {
+          "prog": 0,
+          "cpuMs": 37.656,
+          "hitMs": 1.6858,
+          "peakKiB": 16628,
+          "wallMs": 37.297765
+        },
+        {
+          "prog": 1,
+          "cpuMs": 20.757,
+          "hitMs": 1.738728,
+          "peakKiB": 16492,
+          "wallMs": 20.399856
+        },
+        {
+          "prog": 1,
+          "cpuMs": 18.705,
+          "hitMs": 1.809103,
+          "peakKiB": 16376,
+          "wallMs": 20.652643
+        },
+        {
+          "prog": 0,
+          "cpuMs": 29.986,
+          "hitMs": 1.924534,
+          "peakKiB": 16580,
+          "wallMs": 33.396273
+        }
+      ],
+      "nodes": 585,
+      "leaves": 512,
+      "full": 4046,
+      "payload": "5472f5c227a611670d5787a991f34128db8dde5a7a2fed7d429dd014a4cb5127",
+      "indexWithoutPathOrDataFile": "c1141c23ebba97bba49dbeb31f6255ca2c9b33a2816ff197a9719f33da196e57",
+      "medians": [
+        {
+          "wallMs": 32.4399095,
+          "cpuMs": 29.936500000000002,
+          "hitMs": 1.805277,
+          "peakKiB": 16516
+        },
+        {
+          "wallMs": 22.2649635,
+          "cpuMs": 20.728,
+          "hitMs": 1.7739155,
+          "peakKiB": 16496
+        }
+      ]
+    }
+  }
+}

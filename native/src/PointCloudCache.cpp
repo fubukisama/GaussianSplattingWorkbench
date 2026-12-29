@@ -372,6 +372,12 @@ struct PointCloudCacheBuilder::Impl {
   bool started = false;
   bool finished = false;
 
+  bool fullyBuffered(int leafCode) const {
+    // A spill clears the buffer but never reduces the leaf's source count.
+    const int id = nodeIndex(PointCloudCacheIndex::OctreeDepth, leafCode);
+    return nodes.at(id).sourcePointCount == bucketBuffers.at(leafCode).size();
+  }
+
   bool flushBucket(int leafCode, QString &error) {
     QVector<PointPreviewVertex> &buffer = bucketBuffers[leafCode];
     if (buffer.isEmpty()) {
@@ -570,7 +576,8 @@ PointCloudCacheIndex PointCloudCacheBuilder::finish(
     error = QCoreApplication::translate("Workbench", "The point-cache builder is not active.");
   }
   for (int leaf = 0; error.isEmpty() && leaf < kLeafCount; ++leaf) {
-    if (checks.stopped(error) || !mImpl->flushBucket(leaf, error)) {
+    if (checks.stopped(error) ||
+        (!mImpl->fullyBuffered(leaf) && !mImpl->flushBucket(leaf, error))) {
       break;
     }
   }
@@ -611,6 +618,17 @@ PointCloudCacheIndex PointCloudCacheBuilder::finish(
                byteCount, error);
     } else {
       const int leaf = node.id - kInternalNodeCount;
+      if (mImpl->fullyBuffered(leaf)) {
+        // A nonempty, unspilled leaf fits in one copyFileInto block.
+        // Keep its cancellation check even without a temporary file.
+        if (checks.stopped(error)) break;
+        const auto &points = mImpl->bucketBuffers.at(leaf);
+        node.pointCount = points.size();
+        writeAll(data, reinterpret_cast<const char *>(points.constData()),
+                 node.pointCount * static_cast<qint64>(sizeof(PointPreviewVertex)),
+                 error);
+        continue;
+      }
       QFile bucket(mImpl->bucketPaths.at(leaf));
       if (!bucket.open(QIODevice::ReadOnly)) {
         error = QCoreApplication::translate("Workbench", "Unable to read a completed point-cache bucket.");
