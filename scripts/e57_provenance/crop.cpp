@@ -210,6 +210,8 @@ QJsonObject cropProof(const QStringList &args) {
   QTemporaryDir stage(parent.filePath(".gsw-structure-crop-XXXXXX"));
   require(stage.isValid(), "scratch_failed");
   QDir dir(stage.path());
+  // runWorker requires both an absolute source and an absolute private spool.
+  require(dir.isAbsolute() || dir.makeAbsolute(), "scratch_failed");
   require(dir.mkdir("original"), "scratch_failed");
   checkCompanions(job.get("ply"));
   const auto full = dir.filePath("original/" + QFileInfo(job.get("ply")).fileName());

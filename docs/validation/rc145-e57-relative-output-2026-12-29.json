@@ -1,0 +1,312 @@
+{
+  "schema": "gsw.rc145.e57-relative-output/1",
+  "date_utc": "2026-12-29",
+  "baseline": {
+    "commit": "a92c08131c30b0bcc775134ff57c66761557208d",
+    "tree": "3ef3983b1364e5c62775f688be4c8512826e5169",
+    "native_tree_unchanged": "557fc1fc7e0853ac6d0792a35f87f3ec2597efa9",
+    "ptx_tree_unchanged": "3e4090fcb0e869ecf7055ba13283d4a2b02152ee",
+    "unchanged_frozen_training_source_blobs": 18,
+    "worker_blob": "df6fc3b815611477f9d9fe508f67f6a789075d91"
+  },
+  "scope": "Only the opt-in Linux E57 crop code changes. No change to the native worker, project format, station-only source, PTX, or training. The post-change build hashes below identify isolated runs.",
+  "cause": {
+    "original": "A relative --bundle made the temporary stage under dest.dir() relative. Its private PLY and scratchFor spool paths failed the absolute path requirements of native/src/SourceCloudCrop.cpp runWorker, lines 40 and 47. cropProof reported native_crop_failed.",
+    "fix": "Check or make the stage QDir absolute after successful creation, before deriving either private path. Match PTX. Keep target checks, input pins, final poll and renameat2 RENAME_NOREPLACE unchanged.",
+    "qt_control": "Independent Qt Core probe with the same stage and spool templates. For a bare name and a nested relative path, stage/source/spool absolute predicates all changed from false to true. Absolute control stayed true. Canonical stage location unchanged in all three."
+  },
+  "environment": {
+    "os": "Linux x86_64 Debian 13 CPU",
+    "compiler": "GCC 14.2.0 C++20",
+    "cmake": "3.31.6",
+    "configuration": "Release",
+    "python": "3.12.16",
+    "qt_core": "6.8.2",
+    "qt_core_sha256": "4b54b2e9d67a5fcf670b28e32144fd8c84d86d48f5f18e28e60bd91368d7a54a",
+    "e57_codec": "libE57Format 3.5.0",
+    "e57_codec_static_sha256": "de51cac1b00c4d04a518bf7a1f1cc70d02fea1c1c54027c9044ae4c011bd61f9",
+    "xerces": "3.2.4",
+    "xerces_sha256": "a4c2b234fb38209123cd702e6269e7dfd0dd77c819da319dfc031881b770d1a6"
+  },
+  "source_sha256": {
+    "scripts/e57_provenance/crop.cpp": "92785dc281213a5cd4a0897380c3970cfe177121d14ac736a00db2d8093b5367",
+    "scripts/e57_provenance/test_crop.py": "b59fca386d802909eeb3a88e5c130ab0145b5eaa4513c53518fa2b9e565930aa"
+  },
+  "builds": {
+    "e57_release_default_off_exit": 0,
+    "e57_release_tests_and_crop_on_exit": 0,
+    "rc143_off_exe_sha256": "c345780d4ea3dd204491ebdf58e5796ee28e963e75783798caf0e3c6edbf590d",
+    "candidate_off_exe_sha256": "1da2df1336cb3b6c8c43e8401152a552ddd1a2411ae076c073befc3351a2a6cb",
+    "default_note": "Default crop and tests remain OFF. The two station-only ELF files differ in embedded build paths and GNU build IDs. Receipt bytes match.",
+    "compiler_flags": "-O3 -DNDEBUG, C++20"
+  },
+  "paired": {
+    "description": "One synthetic four-station fixture. Use station 4, a two-cell grid and either --no-edits or the native saved deletion of the first duplicate. Compare absolute control, bare name and a relative Unicode subdirectory with spaces. Per case array is [exit, error or lineage SHA-256, kept if successful, file count if successful]. All six files in every successful output matched the original absolute control by name and digest. Successful outputs passed crop-verify. Failed creations left no target.",
+    "before": {
+      "binary": "327d1fa001c10593b2385cdd5c77e0f2f95628d0c205986da199581c63bc1ba3",
+      "phase": "old",
+      "sourceSha256": "a93190aaf766f470157a1a599ea738ba57e6be4761a3e413a48f09fe714e7bbf",
+      "plySha256": "4c8f6e0f162db1d423ed830a832d984d87ae0d9b5430f2443f817cecec58144a",
+      "receiptSha256": "12f9cb62d6521ead9ab5b53f71eb1e0f64bd818af68645a38003d25f67d467cf",
+      "maskSha256": "528fb9772fa675bb2fbd8826d91583c1ced3f1507813fab849800d989d7f9ae7",
+      "inputs_retained": true,
+      "scratch_clean": true,
+      "checks": {
+        "whole_absolute": [
+          0,
+          "57786a6e8ebe99133b83e12944b796cbcd9df416446ba0159bbf408aae9c5606",
+          6,
+          6
+        ],
+        "whole_bare": [
+          2,
+          "native_crop_failed"
+        ],
+        "whole_nested": [
+          2,
+          "native_crop_failed"
+        ],
+        "edited_absolute": [
+          0,
+          "0446b15fe4fcdcf1e121b90afe0fba729602c9d7deafb39931598e8361d68735",
+          5,
+          6
+        ],
+        "edited_bare": [
+          2,
+          "native_crop_failed"
+        ],
+        "edited_nested": [
+          2,
+          "native_crop_failed"
+        ]
+      }
+    },
+    "after": {
+      "binary": "0079478e6191d66247419aca1c88e26decba2fc7263b9bd7513f6efa789494e4",
+      "phase": "new",
+      "sourceSha256": "a93190aaf766f470157a1a599ea738ba57e6be4761a3e413a48f09fe714e7bbf",
+      "plySha256": "4c8f6e0f162db1d423ed830a832d984d87ae0d9b5430f2443f817cecec58144a",
+      "receiptSha256": "12f9cb62d6521ead9ab5b53f71eb1e0f64bd818af68645a38003d25f67d467cf",
+      "maskSha256": "528fb9772fa675bb2fbd8826d91583c1ced3f1507813fab849800d989d7f9ae7",
+      "inputs_retained": true,
+      "scratch_clean": true,
+      "checks": {
+        "whole_absolute": [
+          0,
+          "57786a6e8ebe99133b83e12944b796cbcd9df416446ba0159bbf408aae9c5606",
+          6,
+          6
+        ],
+        "whole_bare": [
+          0,
+          "57786a6e8ebe99133b83e12944b796cbcd9df416446ba0159bbf408aae9c5606",
+          6,
+          6
+        ],
+        "whole_nested": [
+          0,
+          "57786a6e8ebe99133b83e12944b796cbcd9df416446ba0159bbf408aae9c5606",
+          6,
+          6
+        ],
+        "edited_absolute": [
+          0,
+          "0446b15fe4fcdcf1e121b90afe0fba729602c9d7deafb39931598e8361d68735",
+          5,
+          6
+        ],
+        "edited_bare": [
+          0,
+          "0446b15fe4fcdcf1e121b90afe0fba729602c9d7deafb39931598e8361d68735",
+          5,
+          6
+        ],
+        "edited_nested": [
+          0,
+          "0446b15fe4fcdcf1e121b90afe0fba729602c9d7deafb39931598e8361d68735",
+          5,
+          6
+        ]
+      }
+    },
+    "additional": "Both old and new tools accepted relative verification of the same unedited crop with the old pin. The new tool refused symlinks for E57, PLY and full receipt with unreadable_input. The 58 regular files in that probe retained size, mtime and SHA-256."
+  },
+  "ctest": {
+    "exit": 0,
+    "passed": [
+      "existing_e57_fields",
+      "e57_structure_cli",
+      "e57_crop_bridge"
+    ],
+    "failed": 0,
+    "skipped": 0,
+    "cli": {
+      "stations": [
+        {
+          "invalid": 2,
+          "nonfinite": 0,
+          "records": 6,
+          "rowsSha256": "0dab5842954cf9ddea7705704cd73041576523a4aac9b13f936827a3df7ce44e",
+          "vertices": 4
+        },
+        {
+          "invalid": 0,
+          "nonfinite": 0,
+          "records": 6,
+          "rowsSha256": "1dc0a2734fa3208e4a4a11666c1c58b06d8bc7776ffdbc70844b16855e47a70b",
+          "vertices": 6
+        },
+        {
+          "invalid": 1,
+          "nonfinite": 0,
+          "records": 6,
+          "rowsSha256": "dd02b17b21953f707fcae93db7d41536ce10be01fd3542d060b5e950475f4c3d",
+          "vertices": 5
+        },
+        {
+          "invalid": 0,
+          "nonfinite": 0,
+          "records": 6,
+          "rowsSha256": "841aa152ecb2b615202337b286f2d20dd75350bd802856ea749e37c73f97576e",
+          "vertices": 6
+        }
+      ],
+      "refusals": [
+        "same_ply_different_e57",
+        "other_structure_vs_receipt",
+        "wrong_station",
+        "station_absent",
+        "old_output",
+        "wrong_ply_pin",
+        "missing_pin",
+        "new_pin_reordered",
+        "subset",
+        "reordered_receipt"
+      ],
+      "equal_ply_distinct_source": true,
+      "deterministic_retry": true,
+      "unchanged_inputs_and_receipts": true
+    },
+    "crop": {
+      "verified_bundles": 7,
+      "relative": {
+        "byte_identical": 4,
+        "verified": 4,
+        "overwrite_refusals": 4,
+        "invalid_destinations": 3,
+        "symlink_refusals": 4
+      },
+      "unmasked_grid_counts": [
+        3,
+        3
+      ],
+      "masked_grid_counts": [
+        2,
+        3
+      ],
+      "other_station_counts": [
+        4,
+        6,
+        5
+      ],
+      "outside_count": 2,
+      "identical_native_outputs_with_opposite_masks": true,
+      "distinct_provenance": true,
+      "unchanged_inputs_and_existing_outputs": true,
+      "refusals": [
+        "legacy_crop_no_mask_identity",
+        "no_edit_choice",
+        "both_edit_choices",
+        "swapped_mask",
+        "other_mask_same_tile_bytes",
+        "missing_mask",
+        "same_count_foreign_mask",
+        "same_ply_foreign_source",
+        "replaced_source_pin",
+        "missing_receipt",
+        "other_station_ledger",
+        "no_lineage_pin",
+        "wrong_lineage_pin",
+        "old_target",
+        "changed_grid",
+        "empty_selection",
+        "manifest",
+        "reordered_tile",
+        "swapped_rows",
+        "missing_rows",
+        "replaced_index"
+      ],
+      "deterministic_retry": true,
+      "unmasked_lineage_sha256": "57786a6e8ebe99133b83e12944b796cbcd9df416446ba0159bbf408aae9c5606"
+    }
+  },
+  "compatibility": {
+    "description": "Ran the RC143 compatibility script against fresh E57 ON/OFF builds, RC136 and RC140 station binaries, and the two unchanged RC143 PTX binaries. No PTX rebuild or PTX CTest in this run.",
+    "exit": 0,
+    "e57": {
+      "old_station_verified_by_both": true,
+      "both_exports_identical": true,
+      "old_reader_verified_both": true,
+      "default_crop_disabled": true,
+      "cross_format_receipt_rejected": true,
+      "absolute_bundle_verified": true,
+      "changed_grid_rejected": true,
+      "overwrite_refused": true,
+      "relative_bundle_exit": 0,
+      "relative_bundle_result": "identical",
+      "existing_files_unchanged": true
+    },
+    "ptx": {
+      "old_station_verified_by_both": true,
+      "both_exports_identical": true,
+      "old_reader_verified_both": true,
+      "default_crop_disabled": true,
+      "cross_format_receipt_rejected": true,
+      "absolute_bundle_verified": true,
+      "changed_grid_rejected": true,
+      "overwrite_refused": true,
+      "relative_bundle_exit": 0,
+      "relative_bundle_result": "identical",
+      "existing_files_unchanged": true
+    }
+  },
+  "public_case": {
+    "attribution": "Pump A, generated three-return test fixture, © Copyright 2008, Carnahan-Proctor and Cross, Inc. https://e57-3d-imgfmt.sourceforge.net/data.html sections 5 and 17. Reused local pinned file. No point data included.",
+    "evidence": "After private crop.json appeared, separate runs sent SIGINT and created a competing directory with a marker. No cancelled destination, replacement or leftover staging. Same cancelled destination retried and verified, including the same lineage SHA as the absolute control.",
+    "exit": 0,
+    "source_sha256": "c705b2d16098a97d902f39363e227a4356f308279a016bc956457e680663607b",
+    "station_ply_sha256": "34df9eda4cf3ded71068a9364dabb856dd4be96a1de388b4a1511ae429211fdb",
+    "station_receipt_sha256": "60f22a8625d5791d18c7a7b6fe94dae7c4b89e4b46a2efa31801d2354de2c188",
+    "station_vertices": 465603,
+    "retained": 4657,
+    "per_return": [
+      914,
+      1530,
+      2213
+    ],
+    "compared_with_independent_bitstreams": true,
+    "unchanged_inputs": true,
+    "identical_native_crop_and_manifest": true,
+    "verified_lineage_sha256": "1e7248dbfc72050a3deb6e043505b9dd2f45fb1ea07ccf1af4388b1da3b3fffe",
+    "cancellation_after_native_crop_exit": 130,
+    "publication_race_exit": 2,
+    "retry": true,
+    "relative_cancel_exit": 130,
+    "relative_publication_race_exit": 2,
+    "relative_retry_verified": true
+  },
+  "reproduce": [
+    "See scripts/e57_provenance/README.md and CROP.md for matching SDK arguments. Configure two separate Release builds, default OFF and -DGSW_STRUCTURE_CROP=ON -DGSW_STRUCTURE_TESTS=ON.",
+    "cmake --build <build> --parallel 3",
+    "ctest --test-dir <on> -V --output-on-failure",
+    "python3 -I -B docs/validation/rc143-structured-tools-2026-12-29.py --e57-old <RC136> --ptx-old <RC140> --e57-off <off> --e57-on <on> --ptx-off <RC143-ptx-off> --ptx-on <RC143-ptx-on>",
+    "For a direct baseline compare, substitute RC143 E57 ON for <on> in the previous command. Check relative_bundle_exit and relative_bundle_result.",
+    "Optional local public test with the exact publisher filename and pinned bytes only. python3 -I -B scripts/e57_provenance/test_crop.py --exe <on>/gsw-e57-structure --control <on>/crop_control --fixture <on>/structure_fixture --pump <local>/pumpARowColumnIndex3ReturnIndex.e57"
+  ],
+  "limits": [
+    "Use an existing private parent and a new name. A missing or non-directory parent retains the generic output_exists refusal. Verification uses the same working directory for relative paths or the corresponding absolute path. No claim about untrusted or changing parents.",
+    "Cancellation is cooperative through the last poll before atomic publication. Historical crops cannot be authenticated from these results.",
+    "Linux CPU only. No Windows, GUI, GPU, field accuracy, training, installation or release acceptance."
+  ]
+}

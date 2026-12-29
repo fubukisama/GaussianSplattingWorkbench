@@ -20,6 +20,8 @@ CI 成果物やローカルプレビューの配布は、自動的に公開 Rele
 
 ## 2026-12-29
 
+- **[E57 切り抜きの出力先](docs/validation/rc145-e57-relative-output-2026-12-29.json)** Linux の任意コマンド `crop-create` で、空白や日本語を含む相対パスを `--bundle` に指定できるようになりました。既存の親ディレクトリの下に新しい名前を指定してください。旧版 [RC143](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/a92c08131c30b0bcc775134ff57c66761557208d) では絶対パスが必要です。切り抜きは既定で無効です。Linux CPU で確認済みです。インストールとリリースは行っていません。
+
 - **[E57 と PTX の記録ツール](docs/STRUCTURED_SCAN_TOOLS.md)** 2 つの独立ツールを同じソースで利用できます。切り抜きは既定で無効です。特に E57 では出力先に絶対パスを使用してください。Linux CPU のみで確認し、デスクトップの変更、インストール、リリースは行っていません。
 
 - **[PTX の切り抜き記録](scripts/ptx_provenance/CROP.md)** 任意の Linux コマンドでスキャン全体から新しい切り抜きを作り、削除の選択と元の格子番号を照合します。旧結果への追記や変更はありません。インストールとリリースは行っていません。

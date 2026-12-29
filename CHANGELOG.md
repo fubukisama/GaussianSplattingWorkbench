@@ -22,6 +22,8 @@ separate claims.
 
 ## 2026-12-29
 
+- **[E57 relative output paths](docs/validation/rc145-e57-relative-output-2026-12-29.json)** The optional Linux `crop-create` command now accepts a relative `--bundle`, including spaces and Unicode. Use a new directory under an existing parent. The previous [RC143](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/a92c08131c30b0bcc775134ff57c66761557208d) build needs an absolute path. Cropping stays off by default. Linux CPU checks passed. No installation or release.
+
 - **[E57 and PTX provenance tools](docs/STRUCTURED_SCAN_TOOLS.md)** Both standalone tools are available together. Cropping stays off by default. Use an absolute output directory, especially for E57. Linux CPU checks only. No desktop changes, installation or release.
 
 - **[PTX crop verification](scripts/ptx_provenance/CROP.md)** An optional Linux command creates and replays new crops against the full station, saved deletion policy and original cell numbers. Existing output stays unchanged. No historical backfill, installer or release.

@@ -19,6 +19,8 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-29
 
+- **[E57 裁剪相对输出路径](docs/validation/rc145-e57-relative-output-2026-12-29.json)** Linux 可选命令 `crop-create` 的 `--bundle` 现支持含空格和中日文的相对路径。请在已有父目录下指定新目录。旧版 [RC143](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/a92c08131c30b0bcc775134ff57c66761557208d) 仍需绝对路径。裁剪默认关闭，Linux CPU 验证通过，未安装或发布。
+
 - **[E57 与 PTX 追溯工具](docs/STRUCTURED_SCAN_TOOLS.md)** 两个独立命令现可在同一源码中使用，裁剪默认关闭。请用绝对输出路径，尤其是 E57。仅在 Linux CPU 验证，桌面端未改，未安装或发布。
 
 - **[PTX 裁剪追溯](scripts/ptx_provenance/CROP.md)** 可选 Linux 命令从整站资料新建并复核裁剪，核对删点选择和原始格位。保留原有输出，不为旧结果补写记录。未安装或发布。

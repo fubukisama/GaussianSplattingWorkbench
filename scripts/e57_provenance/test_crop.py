@@ -28,8 +28,8 @@ def replace(args, flag, value):
     return cmd
 
 
-def run(args, error=None):
-    proc = subprocess.run(args, capture_output=True, timeout=100)
+def run(args, error=None, *, cwd=None):
+    proc = subprocess.run(args, cwd=cwd, capture_output=True, timeout=100)
     if error:
         assert proc.returncode == 2 and not proc.stdout, error
         assert json.loads(proc.stderr)["code"] == error, (error, proc.stderr[:120])
@@ -84,6 +84,43 @@ def accept(args, control, expected):
 def cli(tools, ply, control, region):
     assert run([tools.control, "--crop-point-cloud", ply, control, *region])["ok"]
     return control
+
+
+def relative_outputs(root, plain, edited):
+    # Use a private cwd for the CLI only. Keep both absolute controls intact.
+    parent = Path("測定 数据")
+    (root/parent).mkdir()
+    for policy, args in (("whole", plain), ("edited", edited)):
+        control = args[-1]
+        pin = sha(control/"lineage.json")
+        expected = {p.name: sha(p) for p in control.iterdir()}
+        for dest in (Path(policy), parent/(policy+" 結果")):
+            cmd = replace(args, "--bundle", dest)
+            status = run(cmd, cwd=root)
+            assert status["lineageSha256"] == pin
+            assert {p.name:sha(p) for p in (root/dest).iterdir()} == expected
+            saved = {p:identity(p) for p in (root/dest).iterdir()}
+            assert run(verify(cmd,pin), cwd=root) == dict(status, status="verified")
+            run(cmd, "output_exists", cwd=root)
+            assert saved == {p:identity(p) for p in (root/dest).iterdir()}
+
+    occupied = parent/"file"
+    (root/occupied).write_bytes(b"preserve")
+    before = identity(root/occupied)
+    for dest in (parent/"missing"/"out", occupied/"out", occupied):
+        run(replace(plain,"--bundle",dest), "output_exists", cwd=root)
+    assert identity(root/occupied) == before and not (root/parent/"missing").exists()
+    for name, target in (("existing", plain[-1]), ("dangling", root/"absent")):
+        link = parent/name
+        (root/link).symlink_to(target, target_is_directory=True)
+        cmd = replace(plain, "--bundle", link)
+        run(cmd, "output_exists", cwd=root)
+        run(verify(cmd,sha(plain[-1]/"lineage.json")), "missing_lineage", cwd=root)
+        assert (root/link).readlink() == target
+    assert not (root/"absent").exists()
+    assert not list((root/parent).glob(".gsw-structure-crop-*"))
+    return dict(byte_identical=4, verified=4, overwrite_refusals=4,
+                invalid_destinations=3, symlink_refusals=4)
 
 
 def synthetic(tools, root):
@@ -154,6 +191,7 @@ def synthetic(tools, root):
         rejected.append(label)
 
     first = commands[0]
+    relative = relative_outputs(root, direct, first)
     candidate = replace(first,"--bundle",fresh)
     check = verify(first,pins[0])
     refuse("legacy_crop_no_mask_identity",replace(check,"--bundle",controls[0]),"missing_lineage")
@@ -208,15 +246,15 @@ def synthetic(tools, root):
     assert run(candidate)["lineageSha256"] == pins[0]
     assert not list(root.glob(".gsw-structure-crop-*"))
     assert all(identity(p) == v for p,v in (inputs|protected).items())
-    return dict(verified_bundles=7,unmasked_grid_counts=[3,3],masked_grid_counts=[2,3],
+    return dict(verified_bundles=7,relative=relative,unmasked_grid_counts=[3,3],masked_grid_counts=[2,3],
                 other_station_counts=cases,outside_count=2,identical_native_outputs_with_opposite_masks=True,
                 distinct_provenance=True,unchanged_inputs_and_existing_outputs=True,
                 refusals=rejected,deterministic_retry=True,unmasked_lineage_sha256=unedited_pin)
 
 
-def interrupt(args, race):
-    dest = args[-1]
-    with subprocess.Popen(args,stdout=subprocess.PIPE,stderr=subprocess.PIPE) as p:
+def interrupt(args, race, *, cwd=None):
+    dest = args[-1] if cwd is None else cwd/args[-1]
+    with subprocess.Popen(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.PIPE) as p:
         deadline = time.monotonic()+90
         while time.monotonic() < deadline and p.poll() is None:
             # Observe only an isolated synthetic output parent. The native crop
@@ -287,12 +325,22 @@ def pump(tools, root):
     by_return = [sum(r[4] == i for r in expected) for i in range(3)]
     assert len(expected) == 4657 and by_return == [914,1530,2213]
     pin = accept(cmd,original,{0:expected})
+    subdir = Path("測定 数据")
+    (root/subdir).mkdir()
+    relative = replace(cmd, "--bundle", subdir/"retry 結果")
+    rel_cancel = interrupt(relative, False, cwd=root)
+    rel_race = interrupt([*relative[:-1], subdir/"competing"], True, cwd=root)
+    assert run(relative, cwd=root)["lineageSha256"] == pin
+    assert run(verify(relative,pin), cwd=root)["status"] == "verified"
+    assert not list((root/subdir).glob(".gsw-structure-crop-*"))
     assert identity(source) == before and [identity(ply),identity(ledger)] == full
     return dict(source_sha256=before[0],station_ply_sha256=full[0][0],station_receipt_sha256=full[1][0],
                 station_vertices=465603,retained=len(expected),per_return=by_return,
                 compared_with_independent_bitstreams=True,unchanged_inputs=True,
                 identical_native_crop_and_manifest=True,verified_lineage_sha256=pin,
-                cancellation_after_native_crop_exit=cancel,publication_race_exit=collision,retry=True)
+                cancellation_after_native_crop_exit=cancel,publication_race_exit=collision,retry=True,
+                relative_cancel_exit=rel_cancel,relative_publication_race_exit=rel_race,
+                relative_retry_verified=True)
 
 
 def main():
