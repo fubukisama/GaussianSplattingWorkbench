@@ -1,0 +1,333 @@
+{
+  "schema": "gsw.pump_a_e57_acceptance/1",
+  "date_utc": "2026-12-29",
+  "scope": "Linux x86-64 CPU only. Public working-group examples. No supplied product code changes.",
+  "baseline": {
+    "commit": "aed8048e76e632483f119acbf96932a7128de1c3",
+    "tree": "f070ee8d10e985f18e1fe25bdb54164c71a0fb81",
+    "native_tree": "c4579f0bbebcfdbfd15fff2e1d363475a4d92f97",
+    "selected_git_blobs_verified_before_and_after": 114,
+    "primary_blobs": {
+      "native/LasCodec.cmake": "ad8794f35190417a1705793a016fc0a05118e451",
+      "native/src/E57Import.cpp": "b20e93d031f84593c9c34b9a62f418b4307248ff",
+      "native/src/PortableProject.cpp": "84b9862397d4094cb2a7806081c7862533068a9d",
+      "native/src/SourceCloudCrop.cpp": "df6fc3b815611477f9d9fe508f67f6a789075d91",
+      "native/src/SourceCropPartition.cpp": "4220df3035a350d81cfe9056d58ba97447dc51db",
+      "native/src/SourceCropPly.cpp": "becac3948eeba84898c46e0703e6451aaaeb7c08",
+      "native/src/SourceCropProcess.cpp": "4b36281454a3f0f1d1a080dceca8fac60c6d2fb1",
+      "native/src/WorkspaceDocument.cpp": "7c611b05fa79885c933da418de10a26072bf76c7",
+      "native/tests/E57FieldTests.cpp": "d2e45fc8b27bd9776df85e5f1fe872867221ada9",
+      "native/third_party/cloudcompare-e57/ScanFields.h": "b3777ca63f855d4817fc1243b3a806be27cbbaec"
+    }
+  },
+  "data": {
+    "catalog": "https://e57-3d-imgfmt.sourceforge.net/data.html",
+    "sections": [
+      2,
+      3,
+      4,
+      17
+    ],
+    "copyright": "© Copyright 2008, Carnahan-Proctor and Cross, Inc.",
+    "published_sha256_checked_before_download": true,
+    "verified_files": [
+      {
+        "file": "pumpACartesian.e57",
+        "url": "https://sourceforge.net/projects/e57-3d-imgfmt/files/E57Example-data/pumpACartesian.e57/download",
+        "section": 2,
+        "version": 2,
+        "bytes": 5261312,
+        "sha256": "cb062c6630033a654745c52ef32a1981405be6e41b15c28b5482dc85a2bb1af6",
+        "https_http_status": 200,
+        "bytes_and_sha256_match": true
+      },
+      {
+        "file": "pumpASpherical.e57",
+        "url": "https://sourceforge.net/projects/e57-3d-imgfmt/files/E57Example-data/pumpASpherical.e57/download",
+        "section": 3,
+        "version": 2,
+        "bytes": 5168128,
+        "sha256": "268b42e69bbbad85703933f24626b97736ec703b0a7c34550dcb6ed0830317e3",
+        "https_http_status": 200,
+        "bytes_and_sha256_match": true
+      },
+      {
+        "file": "pumpARowColumnIndex.e57",
+        "url": "https://sourceforge.net/projects/e57-3d-imgfmt/files/E57Example-data/pumpARowColumnIndex.e57/download",
+        "section": 4,
+        "version": 1,
+        "bytes": 6192128,
+        "sha256": "6779a214e1a642a14aa449aaeb3348cc747d32bf7a1f43be96c161bf355e5334",
+        "https_http_status": 200,
+        "bytes_and_sha256_match": true
+      },
+      {
+        "file": "pumpARowColumnIndexNoInvalidPoints.e57",
+        "url": "https://sourceforge.net/projects/e57-3d-imgfmt/files/E57Example-data/pumpARowColumnIndexNoInvalidPoints.e57/download",
+        "section": 4,
+        "version": 1,
+        "bytes": 2596864,
+        "sha256": "a3cb24cfbfa62bea2f6d27831f3ea4e5b3fcb065ae2b364595a4eb6e6c7f1783",
+        "https_http_status": 200,
+        "bytes_and_sha256_match": true
+      }
+    ],
+    "included_scan_data": false
+  },
+  "build": {
+    "platform": "Debian 13 Linux x86_64 CPU",
+    "compiler": "GCC 14.2.0",
+    "cxx_standard": 20,
+    "qt": "6.8.2",
+    "cmake": "3.31.6",
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "sdk_provenance": "Archive hashes compared with the Debian records in RC86 and RC96. Private extraction only. No system installation or fresh Debian signature assertion.",
+    "sdk_columns": [
+      "package",
+      "version",
+      "sha256"
+    ],
+    "sdk_archives": [
+      [
+        "cmake",
+        "3.31.6-2",
+        "dee2fc94973325240604ffbca677a3f16b462fb6520946bd81be1ecbac770a02"
+      ],
+      [
+        "cmake-data",
+        "3.31.6-2",
+        "d9060145be892f43cd1888024114ceab019c81479d4b0a3383fe14cebe2295cb"
+      ],
+      [
+        "librhash1",
+        "1.4.5-1",
+        "9bf56d7d8ce3e7680a0dd8e3cfe8acdf50e0aa3b98b0a907cf744a4d1711af72"
+      ],
+      [
+        "libuv1t64",
+        "1.50.0-2",
+        "5fec8035002e0c745b64d1c5b3e1dc42790d1a77574315b976cf3e4aab9ddc0a"
+      ],
+      [
+        "libxerces-c-dev",
+        "3.2.4+debian-1.3+b2",
+        "7c935f12a661e173e95a2b57429fb6ca07595f61cfb5811203a35d14a54e5a6b"
+      ],
+      [
+        "libxerces-c3.2t64",
+        "3.2.4+debian-1.3+b2",
+        "3dd7d060f116d9396f087d6c4e26d0f8a549e596e5e0845e10ed686a900e2033"
+      ],
+      [
+        "qt6-base-dev",
+        "6.8.2+dfsg-9+deb13u2",
+        "63660073c1f113ea2e9370ebf4cb0cbf198195093e4520f958783e20eac163f2"
+      ],
+      [
+        "qt6-base-dev-tools",
+        "6.8.2+dfsg-9+deb13u2",
+        "7f2b2e72d3f42d08bdc132b53d661ca86723895d797ff9c44c28987e49398f4c"
+      ]
+    ],
+    "qt_core_sha256": "4b54b2e9d67a5fcf670b28e32144fd8c84d86d48f5f18e28e60bd91368d7a54a",
+    "qt_gui_sha256": "0c608f37f3eee52c8903fe0112f858c9f90df79058a1cef04489c9d7a954e960",
+    "libE57Format": {
+      "version": "3.5.0",
+      "upstream": "https://codeload.github.com/asmaloney/libE57Format/tar.gz/refs/tags/v3.5.0",
+      "archive_sha512": "68d0849ca422d6def27cc40e98e30e81e3e6460330f81fbedc69013042261f5787bde95ce845f1f9b0fc560253358fe1e826adf998356980a8e6bbbec5e61929",
+      "archive_sha256": "57020c10e5711be87c60f99c60394b86e333236187f7de90374da02394d3ec4b",
+      "compiled": "Release, static, bundled CRCpp, E57_VALIDATION_LEVEL=1, release LTO off",
+      "checksums": "ChecksumAll (upstream default)",
+      "xerces": "3.2.4",
+      "xerces_sha256": "a4c2b234fb38209123cd702e6269e7dfd0dd77c819da319dfc031881b770d1a6",
+      "static_lib_sha256": "de51cac1b00c4d04a518bf7a1f1cc70d02fea1c1c54027c9044ae4c011bd61f9"
+    },
+    "probe_source_sha256": {
+      "CMakeLists.txt": "11db746989495b16c345c3fb815774384812c8f43dee9b6ac5f7ad8f33e34146",
+      "pump_a.cpp": "d44a25b2ef8f256d1ee632711a17685b48d78b19c3fcfb7041e93dcd8cbaee0d",
+      "verify.py": "4bd059dbd6014a78d5bb2b58356f73463e116b1245cfd1aeadb55c401cc59c2d"
+    },
+    "native_probe": "RC124 readE57Stations, crop::commandLine/workerMain and WorkspaceDocument linked into a standalone QA executable, no GUI.",
+    "previous_binary_available": false,
+    "full_app_rebuilt": false
+  },
+  "synthetic": {
+    "name": "e57_station_fields",
+    "registered_in": "isolated QA CTest",
+    "production_test": "native/tests/E57FieldTests.cpp",
+    "sha256": "ccf8fd62c2e6a1d985d0a839d34a33a68201aea6505c8586407e55f8c1541fbd",
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "exit": 0,
+    "includes": [
+      "spherical radians and nonidentity translation",
+      "zero intensity versus flagged invalid intensity",
+      "atomic failed decode"
+    ]
+  },
+  "criteria": {
+    "positions_abs_per_axis_m": 1e-10,
+    "inverse_range_m": 1e-10,
+    "inverse_angles_rad": 1e-10,
+    "intensity_abs": 1e-15,
+    "spatial_tick_m": 0.000001,
+    "angular_tick_rad": 0.000001,
+    "intensity_tick": 0.00003051850947599719,
+    "bridge": "Four-file singleton raw intensity and RGB, shared scan GUID, indexed rows cross-checked by cell and exact stored cartesian measurements. No geometric fitting or common-order assumption.",
+    "file_comparison_envelope_m": "(sqrt(3)+1+2*range_m)*1e-6 + 1e-12",
+    "shared_codec": true,
+    "independent_raw_and_xml_math": true,
+    "original_grid_archived_in_work_ply": false
+  },
+  "observations": {
+    "runs": 2,
+    "each_exit": 0,
+    "aggregate_results_repeat": true,
+    "final": {
+      "files": [
+        {
+          "file": "pumpACartesian.e57",
+          "stored": 370530,
+          "state_0_1_2": [
+            155201,
+            0,
+            215329
+          ],
+          "kept": 155201,
+          "pose_provided": false,
+          "indexed": false,
+          "original_valid_order": true,
+          "valid_zero_intensity": 0,
+          "valid_black": 0,
+          "import_max_component_m": 0,
+          "intensity_range": [
+            0.38380077517014066,
+            0.6983855708487198
+          ]
+        },
+        {
+          "file": "pumpASpherical.e57",
+          "stored": 370530,
+          "state_0_1_2": [
+            155201,
+            0,
+            215329
+          ],
+          "kept": 155201,
+          "pose_provided": false,
+          "indexed": false,
+          "original_valid_order": true,
+          "valid_zero_intensity": 0,
+          "valid_black": 0,
+          "import_max_component_m": 0,
+          "intensity_range": [
+            0.38380077517014066,
+            0.6983855708487198
+          ],
+          "inverse_range_max_m": 1.7763568394002505e-15,
+          "inverse_azimuth_max_rad": 4.440892098500626e-16,
+          "inverse_elevation_max_rad": 2.220446049250313e-16
+        },
+        {
+          "file": "pumpARowColumnIndex.e57",
+          "stored": 370530,
+          "state_0_1_2": [
+            155201,
+            0,
+            215329
+          ],
+          "kept": 155201,
+          "pose_provided": false,
+          "indexed": true,
+          "original_valid_order": true,
+          "valid_zero_intensity": 0,
+          "valid_black": 0,
+          "import_max_component_m": 0,
+          "intensity_range": [
+            0.38380077517014066,
+            0.6983855708487198
+          ]
+        },
+        {
+          "file": "pumpARowColumnIndexNoInvalidPoints.e57",
+          "stored": 155201,
+          "state_0_1_2": [
+            155201,
+            0,
+            0
+          ],
+          "kept": 155201,
+          "pose_provided": false,
+          "indexed": true,
+          "original_valid_order": true,
+          "valid_zero_intensity": 0,
+          "valid_black": 0,
+          "import_max_component_m": 0,
+          "intensity_range": [
+            0.38380077517014066,
+            0.6983855708487198
+          ]
+        }
+      ],
+      "comparisons": {
+        "distinct_file_guids": 4,
+        "shared_nonempty_scan_guid": true,
+        "indexed": {
+          "rows": 1074,
+          "columns": 345,
+          "dense_cells": 370530,
+          "sparse_cells": 155201,
+          "omitted": 215329,
+          "omitted_equals_invalid": true,
+          "common_exact_integer_rows": 155201,
+          "equal_valid_stream_order": true
+        },
+        "unique_bridge": {
+          "unique_keys_by_file": [
+            131374,
+            131374,
+            131374,
+            131374
+          ],
+          "common_unique_intensity_rgb": 131374,
+          "exact_indexed_cartesian_rows": 131374,
+          "excluded_valid_cartesian": 23827,
+          "within_tick_envelope": 131374,
+          "outside_tick_envelope": 0,
+          "shifted_control_within_envelope": 0,
+          "max_abs_component_m": 0.0000026564758974778613,
+          "max_norm_m": 0.000003663186108354668,
+          "median_norm_m": 0.0000011319519355780684,
+          "p95_norm_m": 0.000002156687401952949,
+          "max_fraction_of_tick_envelope": 0.2793168394640318
+        }
+      },
+      "crop": {
+        "source": "pumpASpherical.e57",
+        "station": 1,
+        "source_points": 155201,
+        "kept": 1553,
+        "source_digest_verified": true,
+        "row_bytes_and_order_equal": true,
+        "closed_bounds": true,
+        "export_exit": 0,
+        "existing_directory_exit": 2,
+        "original_and_export_unchanged": true,
+        "gsw_reopened_same_layer_id_station_and_bytes": true
+      },
+      "original_size_digest_and_mtime_preserved": true,
+      "probe_sha256": "f0d0aef513e1b11d0f3a959ce31f12d10d185e3a26c742eaf700ab2fe3507349",
+      "block_records": 16384,
+      "driver_peak_rss_kib": 125256,
+      "working_ply_bytes": 38494292
+    }
+  },
+  "limitations": [
+    "All four poses absent. No real nonidentity pose case here.",
+    "The two unstructured lists have no per-record indices. Duplicate attribute keys excluded from the four-way comparison.",
+    "No actual valid black or zero-intensity observation. No invalid state 1 in these four samples.",
+    "No Windows, GUI, GPU, training, survey accuracy or other device certification. No E57 writer round trip."
+  ]
+}
