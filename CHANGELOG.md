@@ -22,6 +22,8 @@ separate claims.
 
 ## 2026-12-29
 
+- **[Read-only initialization check](docs/validation/rc132-init-diagnostics-2026-12-29.zh-CN.md)** The optional command lists every rejected training image with depth, near-plane and framing counts. It distinguishes a geometry check from training readiness and does not infer measured RGB or mask use. Existing jobs and thresholds are unchanged. Tested with synthetic Linux CPU inputs. Windows remains unverified. No installation or release.
+
 [RC130 combined source and Windows A/B checklist](docs/validation/rc130-cumulative-2026-12-29.zh-CN.md)
 
 - **[Crop and Tile Source Point Cloud](docs/validation/rc120-ply-crop-axes-2026-12-29.zh-CN.md)** Scalar PLY coordinates now accept either case. A file with both `X` and `x`, for example, stops before output. The existing Gaussian field checks also ignore case. Retained rows keep their original attributes and spelling. Verified on synthetic Linux CPU inputs. Windows checks, installation and release remain pending.

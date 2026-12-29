@@ -19,6 +19,8 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-29
 
+- **[只读初始化检查](docs/validation/rc132-init-diagnostics-2026-12-29.zh-CN.md)** 可选命令一次列出所有未通过的训练图像及深度、近裁剪和画幅计数。仅反映几何检查，不推断掩码绑定、实测颜色或训练就绪。任务和门槛不变。已用 Linux CPU 合成数据验证，Windows 待验，未安装或发布。
+
 [RC130 累计源码和 Windows A/B 验收清单](docs/validation/rc130-cumulative-2026-12-29.zh-CN.md)
 
 - **[原始点云分块裁剪](docs/validation/rc120-ply-crop-axes-2026-12-29.zh-CN.md)** 普通标量 PLY 的坐标列可用大写或小写。若同时出现 `X` 和 `x` 等冲突列，裁剪会停止且不写出结果。原有高斯字段组合检查也忽略大小写。保留行的原始属性和列名不变。已用 Linux CPU 合成输入验证，Windows 待验，未安装或发布。
