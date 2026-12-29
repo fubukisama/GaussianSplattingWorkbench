@@ -1,0 +1,291 @@
+{
+  "date": "2026-12-29",
+  "scope": "Linux CPU synthetic scripts on exact input blobs of the merged tree. No new desktop build or CTest in RC164.",
+  "parents": [
+    "73e0c09676758a3ab08aed0dba08dbb512f18e21",
+    "231db68cbaf959d20516ae8220195fd9746c96b5"
+  ],
+  "merge_base": "4707c4b4d3323bc633b8d5ef13acbe9a9270893c",
+  "overlap_resolved": [
+    "CHANGELOG.ja.md",
+    "CHANGELOG.md",
+    "CHANGELOG.zh-CN.md"
+  ],
+  "identities": {
+    "rc160": {
+      "native": "ef583962722ce22c1143f294d631576308bded53",
+      "native/backend/geometry_evaluation.py": "5f49e9ad99ad9e13da16318e6ea8cc7ca910f97a",
+      "native/src": "20fb6bc01ad39e0c88dcf456372b7cbcc3ad9cbe",
+      "scripts/check_display_precision.py": "baa1b2de1cec7775b1146ce31adb839c6c7c1f45",
+      "scripts/e57_provenance": "18c5cb326a89f13bd48941bb8b3a06ebae48e8b1",
+      "scripts/ptx_provenance": "3e4090fcb0e869ecf7055ba13283d4a2b02152ee",
+      "scripts/recompute_geometry_pair.py": "cba77f6359be6b990696512eb0578efcef347792"
+    },
+    "rc163": {
+      "native": "ef583962722ce22c1143f294d631576308bded53",
+      "native/backend/geometry_evaluation.py": "5f49e9ad99ad9e13da16318e6ea8cc7ca910f97a",
+      "native/src": "20fb6bc01ad39e0c88dcf456372b7cbcc3ad9cbe",
+      "scripts/e57_provenance": "18c5cb326a89f13bd48941bb8b3a06ebae48e8b1",
+      "scripts/ptx_provenance": "3e4090fcb0e869ecf7055ba13283d4a2b02152ee",
+      "scripts/recompute_geometry_pair.py": "cba77f6359be6b990696512eb0578efcef347792"
+    },
+    "locked_training_blobs_unchanged": 18
+  },
+  "python": {
+    "version": "3.12.16",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "plyfile": "1.0.3",
+    "thread_limit": 1
+  },
+  "files_sha256": {
+    "native/backend/__init__.py": "5104309d5c956a70f1a55f5601558884db407bdb880327730c9ab6b60c257d95",
+    "native/backend/geometry_evaluation.py": "5e14a36c7b9ab0d4a3144bf3aa92e5c604184be6086c1c1f6ff1bf8dc3d957bd",
+    "native/backend/atomic_file.py": "cc64d8ab0dc3667190cec904d30c045a3055210175ab396a14a9aa05b5c9d2cb",
+    "native/worker/geometry_evaluation.py": "82e5ba63392d3a083dd9889de838168d77e191f0c94806e67fcc0f1f88fbc40e",
+    "native/worker/camera_import.py": "7dcfc2e5820f75726d1003b9bd82ecba2cc3013f780b0005da70ea71f20863e3",
+    "scripts/compare_geometry_reports.py": "e8ce0d9f1d522b0d617e560eb18cdc6e5f07e3fbd6de7767a4c300fd36bcacd4",
+    "scripts/run_geometry_with_record.py": "422655248f70447d6c6a381d69aab146f9884305240cb7d1c97cf9fd4befc703",
+    "scripts/recompute_geometry_pair.py": "96ff4c22092c3c5d4e58077fa85cd7e40673831165e0e4d35acd0a86748ab648",
+    "docs/validation/rc157-geometry-roi-2026-12-29.py": "cdbd5dcf5526b60d07ac0c191c5b68c56749272670f77d9c341fd3b2effdea80",
+    "scripts/audit_geometry_roi_support.py": "7b27dc1a36ed8b505c0829d57e6487bca31f98dd100f33391e2393b43d3cd2c9",
+    "scripts/test_audit_geometry_roi_support.py": "cf96a8ab6e248f36ff0123299199680fee5f15127ffd790c212e968a186ca4f5",
+    "scripts/audit_mesh_roi_support.py": "b15a26c12cf84e60975722cd1d96b22d978f61c9769e69846ff3665b637d87e7",
+    "scripts/test_audit_mesh_roi_support.py": "ac8740459b128600f8336702ff32cd1ef7bd57f545779ebf9bf092bde2697b8e",
+    "scripts/test_mesh_roi_box_certification.py": "9997ffa8c5dbb0a9c6bbf4fa8c8d66a64a96a89a856fa2dc0ab08bf65f8184e2",
+    "scripts/test_run_geometry_with_record.py": "eec6e0027b88472a6a73185e81f02b0eeee47e342fe80b63e426f86e3d1c2f12",
+    "scripts/test_compare_geometry_reports.py": "53e05241327167c7869ed0b34d3848074eb268f41c599cec1f860be67379ab51",
+    "scripts/test_recompute_geometry_pair.py": "ec4b95ef262df7ec6d4321fedc261bd954dfbadcb47784333b31991ee7ea1b42",
+    "scripts/check_display_precision.py": "1b38d3688308193c49302d5a57aac0474fb7a76e88fa85013c0ef801544def24",
+    "scripts/test_check_display_precision.py": "442803d64cbf3512be21f10c730537780aaa86180dd873dc4a03e9e67d5570f5",
+    "docs/validation/rc164-cumulative-roi-2026-12-29.py": "84551039d5e4b990bd8313fd7e6f23ee0f74be353231e021c53253b6c5397435"
+  },
+  "tests": {
+    "scripts/test_audit_geometry_roi_support.py": {
+      "exit": 0,
+      "tests": 17,
+      "seconds": 15.337,
+      "skipped": 0
+    },
+    "scripts/test_audit_mesh_roi_support.py": {
+      "exit": 0,
+      "tests": 20,
+      "seconds": 14.562,
+      "skipped": 0
+    },
+    "scripts/test_mesh_roi_box_certification.py": {
+      "exit": 0,
+      "tests": 13,
+      "seconds": 23.163,
+      "skipped": 0
+    },
+    "scripts/test_recompute_geometry_pair.py": {
+      "exit": 0,
+      "tests": 7,
+      "seconds": 5.874,
+      "skipped": 0
+    },
+    "scripts/test_compare_geometry_reports.py": {
+      "exit": 0,
+      "tests": 14,
+      "seconds": 0.162,
+      "skipped": 0
+    },
+    "scripts/test_run_geometry_with_record.py": {
+      "exit": 0,
+      "tests": 3,
+      "seconds": 1.473,
+      "skipped": 0
+    },
+    "scripts/test_check_display_precision.py": {
+      "exit": 0,
+      "tests": 10,
+      "seconds": 1.443,
+      "skipped": 0
+    }
+  },
+  "paired_rc151_to_current": {
+    "oldComparisonExit": 4,
+    "oldCovered": [
+      60,
+      0
+    ],
+    "newCovered": [
+      64,
+      0
+    ],
+    "denominator": 64,
+    "newComparisonExit": 0,
+    "status": "comparable",
+    "complete": true,
+    "stage": "published",
+    "priorDeclarations": "different",
+    "changed_roi_denominator": {
+      "exit": 2,
+      "oldDenominator": 60,
+      "currentDenominator": 64,
+      "status": "incomplete",
+      "complete": false,
+      "stage": "run_1",
+      "priorDeclarations": "same",
+      "reason": "remeasurement_contract_changed"
+    },
+    "source_before": "ab43aaf435970242719c6f984d0bf6f169b6db105fe0bc8a033cbce841796af5",
+    "source_after": "5e14a36c7b9ab0d4a3144bf3aa92e5c604184be6086c1c1f6ff1bf8dc3d957bd"
+  },
+  "combined": {
+    "audit": {
+      "P": {
+        "status": "measured",
+        "archive": "7bf15a3c11b48c71ce7620282fdf17ade9626ae06d8622eb52919af4859013b4",
+        "queries": 5,
+        "hits": 5,
+        "exterior_hits": 3
+      },
+      "Q": {
+        "status": "measured",
+        "archive": "346711f1908700ba410aca0c02cf29d5db8b13d65297b93e09a3b2e1e0aea867",
+        "queries": 5,
+        "hits": 4,
+        "exterior_hits": 3
+      },
+      "empty": {
+        "status": "no_reconstruction_samples_in_roi",
+        "archive": "c31e38ac0daa630e9cfff82a52397821e0085ec3f729305133da4849d38fd2e9",
+        "queries": 2,
+        "hits": 2,
+        "exterior_hits": 2
+      },
+      "M": {
+        "status": "measured",
+        "archive": "9824c861acbe60e23337728c72e1b13b2f4560b24fac2c40a87378e3075f5cae",
+        "queries": 5,
+        "hits": 4,
+        "exterior_hits": 3
+      },
+      "N": {
+        "status": "measured",
+        "archive": "2e557a04f41496683b3ee3cb6ff32c0117b1b7347a2fafd28aee258121a9c3ef",
+        "queries": 5,
+        "hits": 3,
+        "exterior_hits": 2
+      }
+    },
+    "comparisons": [
+      {
+        "labels": [
+          "P",
+          "Q"
+        ],
+        "exit": 0,
+        "status": "comparable",
+        "byte_identical": true
+      },
+      {
+        "labels": [
+          "M",
+          "N"
+        ],
+        "exit": 0,
+        "status": "comparable",
+        "byte_identical": true
+      },
+      {
+        "labels": [
+          "P",
+          "empty"
+        ],
+        "exit": 3,
+        "status": "unknown",
+        "byte_identical": true
+      },
+      {
+        "labels": [
+          "P",
+          "M"
+        ],
+        "exit": 4,
+        "status": "not_comparable",
+        "byte_identical": true
+      }
+    ],
+    "archived_inputs_unchanged": true,
+    "pair": {
+      "complete": true,
+      "comparison": "comparable",
+      "measurements_and_npz_identical": true
+    }
+  },
+  "inherited_not_rerun": {
+    "rc156": {
+      "commit": "f6c8be0e2c69442e7f1b50c0088af468b1b7296c",
+      "binary": {
+        "filename": "Gaussian Scene Workbench",
+        "size": 31608872,
+        "sha256": "768927e2b61df5a305e17b01bf6a4ccf72e47191a05e565c48a980fe7108ca46"
+      },
+      "native": "ef583962722ce22c1143f294d631576308bded53",
+      "src": "20fb6bc01ad39e0c88dcf456372b7cbcc3ad9cbe",
+      "first_ctest_passed": 11,
+      "selected": 12,
+      "model_export_skips": [
+        "realGaussianPlyBakeWhenRequested",
+        "spzRealModelWhenRequested",
+        "realGpuTrainingModelMeasurementAndCoordinateExports"
+      ]
+    },
+    "rc158": {
+      "commit": "4605794325670bba73d2e65ae07fc1d333db7e10",
+      "las_rerun_exit": 0,
+      "additional_passed": 5,
+      "internal_skip": "CameraTrajectoryTests::loadsConfiguredNativeBundleSample()"
+    },
+    "rc160": {
+      "commit": "73e0c09676758a3ab08aed0dba08dbb512f18e21",
+      "selected": [
+        3,
+        4,
+        6,
+        9,
+        29,
+        65,
+        149,
+        153,
+        159,
+        162,
+        163,
+        164,
+        172,
+        178,
+        181,
+        182,
+        187,
+        189
+      ],
+      "passed": 18,
+      "prior_selection": [
+        12,
+        28,
+        99,
+        100,
+        103,
+        104,
+        150,
+        152,
+        155,
+        156,
+        158,
+        161,
+        170,
+        175,
+        176,
+        180,
+        190
+      ],
+      "distinct": 35,
+      "inventory": 190,
+      "not_selected": 155,
+      "internal_skip": "actualTrainingArtifactLoadsAndReexportsWithoutSourceMutation"
+    }
+  }
+}

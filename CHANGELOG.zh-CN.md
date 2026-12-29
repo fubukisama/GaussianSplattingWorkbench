@@ -19,7 +19,12 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-29
 
+- **[RC167 源码交接](docs/validation/rc167-preview-roi-2026-12-29.md)** 合并 RC165 稀疏预览和 RC164 可选 ROI 复核。保留原有抽样和评价设置。已在 Linux CPU 上核对工程删点与同版本复算，未安装或发布。
+- **[RC164 几何评价交接](docs/validation/rc164-cumulative-roi-2026-12-29.md)** 汇集 RC160 的 CPU 验收记录和 RC163 的可选 ROI 复核工具。合成命令行对照的比较结果与拒绝状态均保持一致。本次未重新构建或安装桌面程序。
+- **[可选网格 ROI 包围盒排除](docs/validation/rc163-mesh-support-2026-12-29.md)** 只读网格复核可显式选用 `--certify-boxes`，最多核对 524,288 对，精确投影仍限 16,384 次，保留全部浮点检查。分散三角面合成测试提速，完全重叠时变慢。默认逐面复核和原评分不变。仅验证 Linux CPU。
 - **[RC162 · PLY 预览](docs/validation/rc162-resident-preview-2026-12-29.md)** 常驻内存的点云、2DGS 和 3DGS 在预定行全部缺测时，改用各区间内第一条有效记录，空区间留空。原抽样只要命中一个有效点，就完整保留原结果。源文件和点数上限不变。仅为 Linux CPU 验证候选。
+- **[有限三角面最近点与 ROI](docs/validation/rc161-mesh-roi-support-2026-12-29.md)** 新增可选只读命令。核对归档后复算完整网格上的最近位置，单列等距和边界难分结果。双向合计最多 16,384 个查询点与三角面配对。原评分不变，点云命令仍拒绝网格。仅验证 Linux CPU 合成样本。
+- **[点云最近点的区域内外分布](docs/validation/rc159-roi-support-2026-12-29.md)** 新增可选只读 Python 命令，核对留存记录、报告、距离归档和显式指定的两份点云，分别统计双向查询的仅区域内、仅区域外、两侧难分与未知结果。原有评分与报告不变。仅验证 Linux CPU 合成样本。
 - **[RC158 Linux 交接](docs/validation/rc158-las-independent-and-paired-geometry-2026-12-29.md)** 独立解码器已通过原 LAS/LAZ 交换测试。符合条件的两份旧 PLY 报告可通过独立命令同版复算。仅 Linux CPU 验证，未安装或发布。
 - **[RC156 Linux 源码候选](docs/validation/rc156-cumulative-clean-linux-2026-12-29.md)** 已在新目录编译并链接主程序，定向 CTest 通过 11/12 组。独立 LAS 核查仍缺 laspy 和 lazrs。未验 Windows、图形界面和安装。
 - **[成对复算几何报告](docs/validation/rc155-geometry-pair-2026-12-29.md)** 新增可选 Python 命令。先核对两份旧报告的声明、显式选择的 PLY 和测量条件，再用同一版评价器复算。仅在条件与分母保持一致且通过现有比较检查时交付新结果。仅验证 Linux CPU 合成输入。
