@@ -1,0 +1,1604 @@
+{
+  "base": "77aae604ef0775f693f412e0b8f481edef70dbf5",
+  "baseTree": "fda6c5abc4a5ca7ccfa46888d525f8e24c317d32",
+  "unchangedNativeTree": "557fc1fc7e0853ac6d0792a35f87f3ec2597efa9",
+  "scope": "Non-default experimental patch on synthetic data. No user projects, training, GPU, Windows or field measurements.",
+  "decision": "Keep RC135 default. Candidate in isolated comparison copy changes one of eighteen pinned sources and the canonical full-resume identity. Do not mix or re-sign locked jobs.",
+  "checks": {
+    "filesEach": 190,
+    "changed": [
+      "native/backend/initialization.py"
+    ],
+    "applyAndReverseExact": true
+  },
+  "freeze": "Small 4096 x 5, medium 65537 x 17, large 262147 x 32 mixed; 131071 x 13 front / rear controls. All plus one test view, deterministic seed 1977. Profile RC135 worker CLI separately. Consider candidate only when coverage dominates large-case profile. Require exact report bytes across all pairs, additional around image/near boundaries, cancellation and retry, and identity checks. Six alternating fresh process pairs per size plus warmups. Require >=10% reduction in median wall and CPU, >=5/6 wall wins on large and medium, no >5 MiB peak regression, no control median wall slowdown exceeding both 10% and 15ms. Do not modify any lock comparison. Keep any changed pinned source as opt-in isolated experiment, never default.",
+  "toolsSha256": {
+    "bench.py": "4bd9789acba693edaa60c62cbbb25ad01d737339777fc638dc29831f6457b1bf",
+    "controls.py": "a783dab6cf99fd5dac74500284d70c0bf9c5880ea9999480a720d32ee997ed1d",
+    "coverage.patch": "2b4222f9a64da2023255329fbb407c37458777f5ad66e045e22471b8d7d02b0f",
+    "criteria.txt": "ae69da12605487e1b9aa6fbcf57c4bc7cf05f3c490276bf6c492e7b4fa0187cb",
+    "suites.py": "522063c46cab76aab9db9cca8871b6210692595b1fcb1183d6097508d94b6b56"
+  },
+  "runtime": {
+    "os": "Linux x86_64",
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "pillow": "13.0.0",
+    "threads": "OPENBLAS_NUM_THREADS=OMP_NUM_THREADS=MKL_NUM_THREADS=1",
+    "measurement": "fresh production inspect subprocess (start to wait4 exit), elapsed perf_counter, CPU user + system, ru_maxrss in KiB. Profiles and one warm-up per build excluded. No repeated large setup.",
+    "plyfileOnlyThreeTests": {
+      "version": "1.0.3",
+      "wheelSha256": "66255dca882553f1fcd0c01fd8444bb4c6cf3965c7659106bf7c6c1ac6793a08"
+    }
+  },
+  "baselineSource": "cee516a52f77e1cfb736b70e03404b04c7aea7572554780de8c05b7681b0fa8f",
+  "candidate": {
+    "sha256": "bb6a450bbd7e74b370fc23be37dc268c242dda175d1b429a30fb65563fce4506",
+    "worker": "c8a2c1b43d9aa7902f439f8507d3c3587cfaa9626a1a7d507b02a18950fc5cf7"
+  },
+  "worker": "c8a2c1b43d9aa7902f439f8507d3c3587cfaa9626a1a7d507b02a18950fc5cf7",
+  "fixtureHashes": {
+    "front.json": "e706baa2cf073fec2f071dc2a673723d47d0db0d21c3fd6021b7e7039d44e467",
+    "front/camera_dataset.json": "befe8aa9a69561ec7a9aff72d70dbe57d51546d6a965b422a738cd4f2d9a6da3",
+    "front/視点 0.png": "57b9f60698e0f4f24d9244408e676bac64f6698636555e5919b1ee5e75a3ae95",
+    "front/視点 1.png": "397712b450e53555b749273fba287435c98734e61dc0267cb47492761dd479ae",
+    "front/視点 10.png": "76df6350472564148526f00ebc5b99e1a3b2a5c9bbbc4b16909533351915d92b",
+    "front/視点 11.png": "0b348b2484a3f7073f598acc7112b0270795c952018f1c12d21a9d46e69f6c5c",
+    "front/視点 12.png": "38eb931bb1e455951b063f4d337511faf3f6c48be5351ad1deea7b6a232e7976",
+    "front/視点 13.png": "1191ade74aa7187bf43325d6bf6539a9efd672dbc6bf65739bb98deb2ec76406",
+    "front/視点 2.png": "c249789a59e5d85954d7820942a40e5cbd6b6580358c3673ed730b98d593429a",
+    "front/視点 3.png": "380ebcc582ff1073d2cc6b94f0863372714b0f52ebef793a8566c4ddd7abea28",
+    "front/視点 4.png": "a7a803e32ee7801a1693ff1e2e2c935be2485cd38f070abe6dda8c2559dd92b1",
+    "front/視点 5.png": "3969159d172f92563628db9770a1ca0eecaca10b2dd3889514b7bdced3d4859c",
+    "front/視点 6.png": "acbaf2dc41cb960c1237b3f0777aa33558672361c398644512f3234ff6b6a24c",
+    "front/視点 7.png": "340b591422ead065cb25fbfec17fed7a0bbaaa13986b171189afbfefb757ea2c",
+    "front/視点 8.png": "f0322b32a6714b2433ea4d593fea71728bf874358d0aa350e4d5ee93c7fd1e66",
+    "front/視点 9.png": "70b127b79274a6b2c138baa220bbb3fed5dae07593c545b6ecf53b4dd0a02476",
+    "large.json": "f8cf7e0d9d3d2b269ada187c0507f338936248f14363cf771460340f7eebb19a",
+    "large/camera_dataset.json": "1ef24030151b554930c9110b4532decf0fea7ebf64f2f421b46a7380225e6027",
+    "large/視点 0.png": "57b9f60698e0f4f24d9244408e676bac64f6698636555e5919b1ee5e75a3ae95",
+    "large/視点 1.png": "397712b450e53555b749273fba287435c98734e61dc0267cb47492761dd479ae",
+    "large/視点 10.png": "76df6350472564148526f00ebc5b99e1a3b2a5c9bbbc4b16909533351915d92b",
+    "large/視点 11.png": "0b348b2484a3f7073f598acc7112b0270795c952018f1c12d21a9d46e69f6c5c",
+    "large/視点 12.png": "38eb931bb1e455951b063f4d337511faf3f6c48be5351ad1deea7b6a232e7976",
+    "large/視点 13.png": "1191ade74aa7187bf43325d6bf6539a9efd672dbc6bf65739bb98deb2ec76406",
+    "large/視点 14.png": "45fc91219769d3580eed608eb9394f1c5b67fb221e15efdec00748479544e5ab",
+    "large/視点 15.png": "7509c49575d1b7973e2e0228a39bffdba2705760538a9b117843a4403c094575",
+    "large/視点 16.png": "d294a3ffda810dadda6234766e0998b329d38fc587c024d0e7e224392369dd3c",
+    "large/視点 17.png": "e558bc0fac9a40b2bf59aa4dd898464734ad6abe9cd483cbe92a9bf9bd838e4a",
+    "large/視点 18.png": "5a5c211eccc109a44686a480833724ae9b9e61dfe9523d7e561e03f8b04cebf6",
+    "large/視点 19.png": "140fa30c71e180103f20cf778a9511eb56e72bebfd12129952e0c147855ee1fe",
+    "large/視点 2.png": "c249789a59e5d85954d7820942a40e5cbd6b6580358c3673ed730b98d593429a",
+    "large/視点 20.png": "1a8f39fbd340d223c9d24974831ef3357f4fd1390e3f0e65d45c7ba5091c1390",
+    "large/視点 21.png": "e11a04d9e97b2e4e20be1449a7eae32d38e9c802514422391056a1ccb67b85cd",
+    "large/視点 22.png": "d6d5d29041a585000f967c0d57223916f14b30a03d3af05d4b07df5923d2bff5",
+    "large/視点 23.png": "6af64446e2bad154305aa79f16c68f44406d3752ebbaf0ce063ac32d308f05d0",
+    "large/視点 24.png": "71abd5c240c9b8a0f6326e77c9659b71bc3897223526d7a0c9f9c22383a155b5",
+    "large/視点 25.png": "7aafa1b9ce1829425cc51c89daec0f3b25bf0c0af9a83191a6f0193a48181c1e",
+    "large/視点 26.png": "3eb01721f705037203d86fa7ac9077bc5de4ec83a9a396c5f6a710a369bea312",
+    "large/視点 27.png": "1e964375c44f49681bb2148120ced7e89ebbd9c46ba3c45b3f857433f9493a0b",
+    "large/視点 28.png": "bd174be12b64816c6817dbab2cfb970e936b7f63367e77223ab16937269a6068",
+    "large/視点 29.png": "f9f0813fe306450b9b1d5e91e218531ea691f4e2f6168b4d1030dd75ee6dad18",
+    "large/視点 3.png": "380ebcc582ff1073d2cc6b94f0863372714b0f52ebef793a8566c4ddd7abea28",
+    "large/視点 30.png": "c684ed4ac91fb2e0602d1fc13f35b0cab5f36a52db7b9e7e4cc1534c05a76052",
+    "large/視点 31.png": "6741e219fefb555c0a4adb29d9d9f9bf232d3195cd976c9540e6d65e5a58c935",
+    "large/視点 32.png": "ab04ffda567f5cf0bbf0bc586dde4794b73c0ae0eabee71b43aa28c54e8acf6c",
+    "large/視点 4.png": "a7a803e32ee7801a1693ff1e2e2c935be2485cd38f070abe6dda8c2559dd92b1",
+    "large/視点 5.png": "3969159d172f92563628db9770a1ca0eecaca10b2dd3889514b7bdced3d4859c",
+    "large/視点 6.png": "acbaf2dc41cb960c1237b3f0777aa33558672361c398644512f3234ff6b6a24c",
+    "large/視点 7.png": "340b591422ead065cb25fbfec17fed7a0bbaaa13986b171189afbfefb757ea2c",
+    "large/視点 8.png": "f0322b32a6714b2433ea4d593fea71728bf874358d0aa350e4d5ee93c7fd1e66",
+    "large/視点 9.png": "70b127b79274a6b2c138baa220bbb3fed5dae07593c545b6ecf53b4dd0a02476",
+    "medium.json": "091491a68dc2996ffdd1c629172d36179a984cc6eec89a2d1b44d02cb87c3e42",
+    "medium/camera_dataset.json": "1d84879b3686fc280a4be0e1e69f0f3304f39a4d674f63759770e59ef1518b7c",
+    "medium/視点 0.png": "57b9f60698e0f4f24d9244408e676bac64f6698636555e5919b1ee5e75a3ae95",
+    "medium/視点 1.png": "397712b450e53555b749273fba287435c98734e61dc0267cb47492761dd479ae",
+    "medium/視点 10.png": "76df6350472564148526f00ebc5b99e1a3b2a5c9bbbc4b16909533351915d92b",
+    "medium/視点 11.png": "0b348b2484a3f7073f598acc7112b0270795c952018f1c12d21a9d46e69f6c5c",
+    "medium/視点 12.png": "38eb931bb1e455951b063f4d337511faf3f6c48be5351ad1deea7b6a232e7976",
+    "medium/視点 13.png": "1191ade74aa7187bf43325d6bf6539a9efd672dbc6bf65739bb98deb2ec76406",
+    "medium/視点 14.png": "45fc91219769d3580eed608eb9394f1c5b67fb221e15efdec00748479544e5ab",
+    "medium/視点 15.png": "7509c49575d1b7973e2e0228a39bffdba2705760538a9b117843a4403c094575",
+    "medium/視点 16.png": "d294a3ffda810dadda6234766e0998b329d38fc587c024d0e7e224392369dd3c",
+    "medium/視点 17.png": "e558bc0fac9a40b2bf59aa4dd898464734ad6abe9cd483cbe92a9bf9bd838e4a",
+    "medium/視点 2.png": "c249789a59e5d85954d7820942a40e5cbd6b6580358c3673ed730b98d593429a",
+    "medium/視点 3.png": "380ebcc582ff1073d2cc6b94f0863372714b0f52ebef793a8566c4ddd7abea28",
+    "medium/視点 4.png": "a7a803e32ee7801a1693ff1e2e2c935be2485cd38f070abe6dda8c2559dd92b1",
+    "medium/視点 5.png": "3969159d172f92563628db9770a1ca0eecaca10b2dd3889514b7bdced3d4859c",
+    "medium/視点 6.png": "acbaf2dc41cb960c1237b3f0777aa33558672361c398644512f3234ff6b6a24c",
+    "medium/視点 7.png": "340b591422ead065cb25fbfec17fed7a0bbaaa13986b171189afbfefb757ea2c",
+    "medium/視点 8.png": "f0322b32a6714b2433ea4d593fea71728bf874358d0aa350e4d5ee93c7fd1e66",
+    "medium/視点 9.png": "70b127b79274a6b2c138baa220bbb3fed5dae07593c545b6ecf53b4dd0a02476",
+    "rear.json": "b70c0444de2e4fce4c983c427f503088d70f100b6936efaeba4c85a84e5a39ba",
+    "rear/camera_dataset.json": "befe8aa9a69561ec7a9aff72d70dbe57d51546d6a965b422a738cd4f2d9a6da3",
+    "rear/視点 0.png": "57b9f60698e0f4f24d9244408e676bac64f6698636555e5919b1ee5e75a3ae95",
+    "rear/視点 1.png": "397712b450e53555b749273fba287435c98734e61dc0267cb47492761dd479ae",
+    "rear/視点 10.png": "76df6350472564148526f00ebc5b99e1a3b2a5c9bbbc4b16909533351915d92b",
+    "rear/視点 11.png": "0b348b2484a3f7073f598acc7112b0270795c952018f1c12d21a9d46e69f6c5c",
+    "rear/視点 12.png": "38eb931bb1e455951b063f4d337511faf3f6c48be5351ad1deea7b6a232e7976",
+    "rear/視点 13.png": "1191ade74aa7187bf43325d6bf6539a9efd672dbc6bf65739bb98deb2ec76406",
+    "rear/視点 2.png": "c249789a59e5d85954d7820942a40e5cbd6b6580358c3673ed730b98d593429a",
+    "rear/視点 3.png": "380ebcc582ff1073d2cc6b94f0863372714b0f52ebef793a8566c4ddd7abea28",
+    "rear/視点 4.png": "a7a803e32ee7801a1693ff1e2e2c935be2485cd38f070abe6dda8c2559dd92b1",
+    "rear/視点 5.png": "3969159d172f92563628db9770a1ca0eecaca10b2dd3889514b7bdced3d4859c",
+    "rear/視点 6.png": "acbaf2dc41cb960c1237b3f0777aa33558672361c398644512f3234ff6b6a24c",
+    "rear/視点 7.png": "340b591422ead065cb25fbfec17fed7a0bbaaa13986b171189afbfefb757ea2c",
+    "rear/視点 8.png": "f0322b32a6714b2433ea4d593fea71728bf874358d0aa350e4d5ee93c7fd1e66",
+    "rear/視点 9.png": "70b127b79274a6b2c138baa220bbb3fed5dae07593c545b6ecf53b4dd0a02476",
+    "small.json": "6d92fcf648ab2a7717bc425fdb32070b0334d9fbd444cfc1bb044fc510eaf8fa",
+    "small/camera_dataset.json": "635765d5486aff172f6ace08c59ae0b741fc5f6d367a575b74a4e8bf56f85b2a",
+    "small/視点 0.png": "57b9f60698e0f4f24d9244408e676bac64f6698636555e5919b1ee5e75a3ae95",
+    "small/視点 1.png": "397712b450e53555b749273fba287435c98734e61dc0267cb47492761dd479ae",
+    "small/視点 2.png": "c249789a59e5d85954d7820942a40e5cbd6b6580358c3673ed730b98d593429a",
+    "small/視点 3.png": "380ebcc582ff1073d2cc6b94f0863372714b0f52ebef793a8566c4ddd7abea28",
+    "small/視点 4.png": "a7a803e32ee7801a1693ff1e2e2c935be2485cd38f070abe6dda8c2559dd92b1",
+    "small/視点 5.png": "3969159d172f92563628db9770a1ca0eecaca10b2dd3889514b7bdced3d4859c"
+  },
+  "fixtureFields": [
+    "points",
+    "train_views",
+    "backend",
+    "resolution",
+    "distribution"
+  ],
+  "alsoTestViewsPerFixture": 1,
+  "fixedCases": {
+    "front": [
+      131071,
+      13,
+      "3dgs",
+      4,
+      "front"
+    ],
+    "large": [
+      262147,
+      32,
+      "2dgs",
+      1,
+      "mixed"
+    ],
+    "medium": [
+      65537,
+      17,
+      "3dgs",
+      2,
+      "mixed"
+    ],
+    "rear": [
+      131071,
+      13,
+      "2dgs",
+      1,
+      "rear"
+    ],
+    "small": [
+      4096,
+      5,
+      "2dgs",
+      1,
+      "mixed"
+    ]
+  },
+  "baselineBeforeEdit": {
+    "front": {
+      "cpu_ms": 617.332,
+      "exit": 0,
+      "peak_kib": 63384,
+      "point_sha256": "239be2529425324c5323e11830eaae52b8c53ef3f3f71b762937066ebf869b41",
+      "report_sha256": "f4a768bec663c75eb8170166eb08a88512ac7b70e067874b087fa709a15e167b",
+      "status": "ready",
+      "union": 131071,
+      "wall_ms": 620.009
+    },
+    "large": {
+      "cpu_ms": 2152.643,
+      "exit": 0,
+      "peak_kib": 101256,
+      "point_sha256": "c77578a37b8c38bd764f6e0ba79b37c6c4d9de395d64e38af319e53531c099cd",
+      "report_sha256": "abd8d81df66270cbd41079ce51a3db4003d4abd376b79f2a8fc0a051d7d86103",
+      "status": "ready",
+      "union": 181309,
+      "wall_ms": 2159.348
+    },
+    "medium": {
+      "cpu_ms": 592.451,
+      "exit": 0,
+      "peak_kib": 49512,
+      "point_sha256": "08cc5b1b604cb44eea59caf965608e64bc3c313c543bf9a5568e44ac828a9822",
+      "report_sha256": "869b09fdb817d4b4786c3ea273e09c3a9c35f340c113ff124ca3ce3f8a0d668c",
+      "status": "ready",
+      "union": 44627,
+      "wall_ms": 595.273
+    },
+    "rear": {
+      "cpu_ms": 455.405,
+      "exit": 0,
+      "peak_kib": 63408,
+      "point_sha256": "92f61a8591883978c379e65bac64e1e004d67f40b371cc3b162d9fbd3eb931f7",
+      "report_sha256": "5243e1108bbf88d286df2ff31986839e778a2ff7c6c2c0b9eb3b9ea5305c374f",
+      "status": "invalid",
+      "union": 0,
+      "wall_ms": 458.109
+    },
+    "small": {
+      "cpu_ms": 292.752,
+      "exit": 0,
+      "peak_kib": 33308,
+      "point_sha256": "8ee3303d383a4d717b3b7ef44663379a03644a0dd8d1176b470af7d6f8fc42d0",
+      "report_sha256": "9fb3ef4d4a71e19e359544744c724ea6e8be2afb132826925075412f29f505c8",
+      "status": "ready",
+      "union": 2706,
+      "wall_ms": 295.472
+    }
+  },
+  "profileBase": {
+    "large": {
+      "_coverage": {
+        "calls": 1,
+        "cumulative_ms": 1568.009,
+        "self_ms": 1321.538
+      },
+      "_publish_json": {
+        "calls": 1,
+        "cumulative_ms": 35.138,
+        "self_ms": 0.107
+      },
+      "admit_locked_dataset": {
+        "calls": 1,
+        "cumulative_ms": 83.324,
+        "self_ms": 0.029
+      },
+      "inspect_initialization": {
+        "calls": 1,
+        "cumulative_ms": 1707.536,
+        "self_ms": 2.337
+      },
+      "resolve_initialization_points": {
+        "calls": 1,
+        "cumulative_ms": 53.707,
+        "self_ms": 14.464
+      },
+      "total_ms": 1940.656,
+      "training_normalization": {
+        "calls": 1,
+        "cumulative_ms": 28.741,
+        "self_ms": 4.934
+      }
+    },
+    "medium": {
+      "_coverage": {
+        "calls": 1,
+        "cumulative_ms": 233.359,
+        "self_ms": 197.39
+      },
+      "_publish_json": {
+        "calls": 1,
+        "cumulative_ms": 35.367,
+        "self_ms": 0.062
+      },
+      "admit_locked_dataset": {
+        "calls": 1,
+        "cumulative_ms": 62.571,
+        "self_ms": 0.023
+      },
+      "inspect_initialization": {
+        "calls": 1,
+        "cumulative_ms": 274.901,
+        "self_ms": 1.114
+      },
+      "resolve_initialization_points": {
+        "calls": 1,
+        "cumulative_ms": 18.006,
+        "self_ms": 4.433
+      },
+      "total_ms": 505.199,
+      "training_normalization": {
+        "calls": 1,
+        "cumulative_ms": 7.719,
+        "self_ms": 1.761
+      }
+    }
+  },
+  "profileCandidate": {
+    "large": {
+      "_coverage": {
+        "calls": 1,
+        "cumulative_ms": 320.375,
+        "self_ms": 251.917
+      },
+      "_publish_json": {
+        "calls": 1,
+        "cumulative_ms": 36.451,
+        "self_ms": 0.053
+      },
+      "admit_locked_dataset": {
+        "calls": 1,
+        "cumulative_ms": 85.097,
+        "self_ms": 0.03
+      },
+      "inspect_initialization": {
+        "calls": 1,
+        "cumulative_ms": 473.03,
+        "self_ms": 0.952
+      },
+      "resolve_initialization_points": {
+        "calls": 1,
+        "cumulative_ms": 73.432,
+        "self_ms": 21.967
+      },
+      "total_ms": 747.699,
+      "training_normalization": {
+        "calls": 1,
+        "cumulative_ms": 50.965,
+        "self_ms": 10.206
+      }
+    },
+    "medium": {
+      "_coverage": {
+        "calls": 1,
+        "cumulative_ms": 49.062,
+        "self_ms": 36.941
+      },
+      "_publish_json": {
+        "calls": 1,
+        "cumulative_ms": 34.026,
+        "self_ms": 0.06
+      },
+      "admit_locked_dataset": {
+        "calls": 1,
+        "cumulative_ms": 59.873,
+        "self_ms": 0.028
+      },
+      "inspect_initialization": {
+        "calls": 1,
+        "cumulative_ms": 122.507,
+        "self_ms": 0.455
+      },
+      "resolve_initialization_points": {
+        "calls": 1,
+        "cumulative_ms": 36.72,
+        "self_ms": 13.87
+      },
+      "total_ms": 383.103,
+      "training_normalization": {
+        "calls": 1,
+        "cumulative_ms": 18.514,
+        "self_ms": 6.911
+      }
+    }
+  },
+  "warm": {
+    "front": [
+      {
+        "cpu_ms": 506.91,
+        "exit": 0,
+        "peak_kib": 67196,
+        "point_sha256": "239be2529425324c5323e11830eaae52b8c53ef3f3f71b762937066ebf869b41",
+        "report_sha256": "f4a768bec663c75eb8170166eb08a88512ac7b70e067874b087fa709a15e167b",
+        "status": "ready",
+        "union": 131071,
+        "wall_ms": 508.5
+      },
+      {
+        "cpu_ms": 438.019,
+        "exit": 0,
+        "peak_kib": 52772,
+        "point_sha256": "239be2529425324c5323e11830eaae52b8c53ef3f3f71b762937066ebf869b41",
+        "report_sha256": "f4a768bec663c75eb8170166eb08a88512ac7b70e067874b087fa709a15e167b",
+        "status": "ready",
+        "union": 131071,
+        "wall_ms": 471.163
+      }
+    ],
+    "large": [
+      {
+        "cpu_ms": 1957.621,
+        "exit": 0,
+        "peak_kib": 100200,
+        "point_sha256": "c77578a37b8c38bd764f6e0ba79b37c6c4d9de395d64e38af319e53531c099cd",
+        "report_sha256": "abd8d81df66270cbd41079ce51a3db4003d4abd376b79f2a8fc0a051d7d86103",
+        "status": "ready",
+        "union": 181309,
+        "wall_ms": 1966.833
+      },
+      {
+        "cpu_ms": 595.973,
+        "exit": 0,
+        "peak_kib": 73404,
+        "point_sha256": "c77578a37b8c38bd764f6e0ba79b37c6c4d9de395d64e38af319e53531c099cd",
+        "report_sha256": "abd8d81df66270cbd41079ce51a3db4003d4abd376b79f2a8fc0a051d7d86103",
+        "status": "ready",
+        "union": 181309,
+        "wall_ms": 599.814
+      }
+    ],
+    "medium": [
+      {
+        "cpu_ms": 524.474,
+        "exit": 0,
+        "peak_kib": 49504,
+        "point_sha256": "08cc5b1b604cb44eea59caf965608e64bc3c313c543bf9a5568e44ac828a9822",
+        "report_sha256": "869b09fdb817d4b4786c3ea273e09c3a9c35f340c113ff124ca3ce3f8a0d668c",
+        "status": "ready",
+        "union": 44627,
+        "wall_ms": 527.816
+      },
+      {
+        "cpu_ms": 289.754,
+        "exit": 0,
+        "peak_kib": 42564,
+        "point_sha256": "08cc5b1b604cb44eea59caf965608e64bc3c313c543bf9a5568e44ac828a9822",
+        "report_sha256": "869b09fdb817d4b4786c3ea273e09c3a9c35f340c113ff124ca3ce3f8a0d668c",
+        "status": "ready",
+        "union": 44627,
+        "wall_ms": 291.974
+      }
+    ],
+    "rear": [
+      {
+        "cpu_ms": 410.387,
+        "exit": 0,
+        "peak_kib": 67260,
+        "point_sha256": "92f61a8591883978c379e65bac64e1e004d67f40b371cc3b162d9fbd3eb931f7",
+        "report_sha256": "5243e1108bbf88d286df2ff31986839e778a2ff7c6c2c0b9eb3b9ea5305c374f",
+        "status": "invalid",
+        "union": 0,
+        "wall_ms": 411.994
+      },
+      {
+        "cpu_ms": 268.675,
+        "exit": 0,
+        "peak_kib": 52780,
+        "point_sha256": "92f61a8591883978c379e65bac64e1e004d67f40b371cc3b162d9fbd3eb931f7",
+        "report_sha256": "5243e1108bbf88d286df2ff31986839e778a2ff7c6c2c0b9eb3b9ea5305c374f",
+        "status": "invalid",
+        "union": 0,
+        "wall_ms": 270.191
+      }
+    ],
+    "small": [
+      {
+        "cpu_ms": 190.917,
+        "exit": 0,
+        "peak_kib": 33308,
+        "point_sha256": "8ee3303d383a4d717b3b7ef44663379a03644a0dd8d1176b470af7d6f8fc42d0",
+        "report_sha256": "9fb3ef4d4a71e19e359544744c724ea6e8be2afb132826925075412f29f505c8",
+        "status": "ready",
+        "union": 2706,
+        "wall_ms": 192.44
+      },
+      {
+        "cpu_ms": 240.971,
+        "exit": 0,
+        "peak_kib": 33316,
+        "point_sha256": "8ee3303d383a4d717b3b7ef44663379a03644a0dd8d1176b470af7d6f8fc42d0",
+        "report_sha256": "9fb3ef4d4a71e19e359544744c724ea6e8be2afb132826925075412f29f505c8",
+        "status": "ready",
+        "union": 2706,
+        "wall_ms": 246.801
+      }
+    ]
+  },
+  "summary": {
+    "front": {
+      "wall_ms": {
+        "median": [
+          608.16,
+          390.79
+        ],
+        "deltaPctRatioOfMedians": -35.742,
+        "strictCandidateWins": 6,
+        "pairedDeltaPctMedian": -42.622,
+        "minMax": [
+          [
+            528.549,
+            824.332
+          ],
+          [
+            285.056,
+            476.883
+          ]
+        ]
+      },
+      "cpu_ms": {
+        "median": [
+          606.764,
+          387.414
+        ],
+        "deltaPctRatioOfMedians": -36.151,
+        "strictCandidateWins": 6,
+        "pairedDeltaPctMedian": -42.377,
+        "minMax": [
+          [
+            527.269,
+            822.051
+          ],
+          [
+            283.847,
+            472.697
+          ]
+        ]
+      },
+      "peak_kib": {
+        "median": [
+          63342.0,
+          52776.0
+        ],
+        "deltaPctRatioOfMedians": -16.681,
+        "strictCandidateWins": 6,
+        "pairedDeltaPctMedian": -16.697,
+        "minMax": [
+          [
+            63316,
+            63412
+          ],
+          [
+            52688,
+            52784
+          ]
+        ]
+      }
+    },
+    "large": {
+      "wall_ms": {
+        "median": [
+          1998.297,
+          707.7835
+        ],
+        "deltaPctRatioOfMedians": -64.581,
+        "strictCandidateWins": 6,
+        "pairedDeltaPctMedian": -65.816,
+        "minMax": [
+          [
+            1656.324,
+            2383.996
+          ],
+          [
+            578.542,
+            832.799
+          ]
+        ]
+      },
+      "cpu_ms": {
+        "median": [
+          1977.7525,
+          696.6975
+        ],
+        "deltaPctRatioOfMedians": -64.773,
+        "strictCandidateWins": 6,
+        "pairedDeltaPctMedian": -65.743,
+        "minMax": [
+          [
+            1646.492,
+            2369.854
+          ],
+          [
+            577.072,
+            810.195
+          ]
+        ]
+      },
+      "peak_kib": {
+        "median": [
+          100248.0,
+          73354.0
+        ],
+        "deltaPctRatioOfMedians": -26.827,
+        "strictCandidateWins": 6,
+        "pairedDeltaPctMedian": -26.855,
+        "minMax": [
+          [
+            100196,
+            100312
+          ],
+          [
+            73288,
+            73424
+          ]
+        ]
+      }
+    },
+    "medium": {
+      "wall_ms": {
+        "median": [
+          443.5295,
+          308.469
+        ],
+        "deltaPctRatioOfMedians": -30.451,
+        "strictCandidateWins": 6,
+        "pairedDeltaPctMedian": -36.843,
+        "minMax": [
+          [
+            421.669,
+            714.705
+          ],
+          [
+            235.528,
+            388.369
+          ]
+        ]
+      },
+      "cpu_ms": {
+        "median": [
+          442.3025,
+          299.2345
+        ],
+        "deltaPctRatioOfMedians": -32.346,
+        "strictCandidateWins": 6,
+        "pairedDeltaPctMedian": -36.853,
+        "minMax": [
+          [
+            420.378,
+            706.779
+          ],
+          [
+            234.131,
+            386.265
+          ]
+        ]
+      },
+      "peak_kib": {
+        "median": [
+          49500.0,
+          42568.0
+        ],
+        "deltaPctRatioOfMedians": -14.004,
+        "strictCandidateWins": 6,
+        "pairedDeltaPctMedian": -14.003,
+        "minMax": [
+          [
+            49496,
+            49504
+          ],
+          [
+            42568,
+            42572
+          ]
+        ]
+      }
+    },
+    "rear": {
+      "wall_ms": {
+        "median": [
+          443.1385,
+          286.4175
+        ],
+        "deltaPctRatioOfMedians": -35.366,
+        "strictCandidateWins": 6,
+        "pairedDeltaPctMedian": -38.253,
+        "minMax": [
+          [
+            347.954,
+            746.666
+          ],
+          [
+            239.126,
+            422.812
+          ]
+        ]
+      },
+      "cpu_ms": {
+        "median": [
+          438.636,
+          281.735
+        ],
+        "deltaPctRatioOfMedians": -35.77,
+        "strictCandidateWins": 6,
+        "pairedDeltaPctMedian": -38.251,
+        "minMax": [
+          [
+            346.328,
+            737.128
+          ],
+          [
+            237.781,
+            403.762
+          ]
+        ]
+      },
+      "peak_kib": {
+        "median": [
+          63340.0,
+          52774.0
+        ],
+        "deltaPctRatioOfMedians": -16.681,
+        "strictCandidateWins": 6,
+        "pairedDeltaPctMedian": -16.678,
+        "minMax": [
+          [
+            63188,
+            63348
+          ],
+          [
+            52728,
+            52784
+          ]
+        ]
+      }
+    },
+    "small": {
+      "wall_ms": {
+        "median": [
+          211.744,
+          193.5375
+        ],
+        "deltaPctRatioOfMedians": -8.598,
+        "strictCandidateWins": 5,
+        "pairedDeltaPctMedian": -10.371,
+        "minMax": [
+          [
+            188.024,
+            313.445
+          ],
+          [
+            161.345,
+            255.145
+          ]
+        ]
+      },
+      "cpu_ms": {
+        "median": [
+          205.553,
+          191.9985
+        ],
+        "deltaPctRatioOfMedians": -6.594,
+        "strictCandidateWins": 5,
+        "pairedDeltaPctMedian": -9.557,
+        "minMax": [
+          [
+            186.102,
+            311.172
+          ],
+          [
+            160.034,
+            252.669
+          ]
+        ]
+      },
+      "peak_kib": {
+        "median": [
+          33312.0,
+          33374.0
+        ],
+        "deltaPctRatioOfMedians": 0.186,
+        "strictCandidateWins": 1,
+        "pairedDeltaPctMedian": 0.0,
+        "minMax": [
+          [
+            33312,
+            33444
+          ],
+          [
+            33312,
+            33440
+          ]
+        ]
+      }
+    }
+  },
+  "samples": {
+    "front": [
+      {
+        "candidate": {
+          "cpu_ms": 297.937,
+          "exit": 0,
+          "peak_kib": 52776,
+          "wall_ms": 299.855
+        },
+        "order": [
+          "candidate",
+          "source"
+        ],
+        "source": {
+          "cpu_ms": 542.505,
+          "exit": 0,
+          "peak_kib": 63344,
+          "wall_ms": 544.001
+        }
+      },
+      {
+        "candidate": {
+          "cpu_ms": 283.847,
+          "exit": 0,
+          "peak_kib": 52776,
+          "wall_ms": 285.056
+        },
+        "order": [
+          "source",
+          "candidate"
+        ],
+        "source": {
+          "cpu_ms": 582.989,
+          "exit": 0,
+          "peak_kib": 63412,
+          "wall_ms": 584.258
+        }
+      },
+      {
+        "candidate": {
+          "cpu_ms": 418.36,
+          "exit": 0,
+          "peak_kib": 52688,
+          "wall_ms": 420.249
+        },
+        "order": [
+          "candidate",
+          "source"
+        ],
+        "source": {
+          "cpu_ms": 630.539,
+          "exit": 0,
+          "peak_kib": 63316,
+          "wall_ms": 632.062
+        }
+      },
+      {
+        "candidate": {
+          "cpu_ms": 472.697,
+          "exit": 0,
+          "peak_kib": 52784,
+          "wall_ms": 476.883
+        },
+        "order": [
+          "source",
+          "candidate"
+        ],
+        "source": {
+          "cpu_ms": 822.051,
+          "exit": 0,
+          "peak_kib": 63340,
+          "wall_ms": 824.332
+        }
+      },
+      {
+        "candidate": {
+          "cpu_ms": 404.959,
+          "exit": 0,
+          "peak_kib": 52772,
+          "wall_ms": 406.412
+        },
+        "order": [
+          "candidate",
+          "source"
+        ],
+        "source": {
+          "cpu_ms": 701.306,
+          "exit": 0,
+          "peak_kib": 63360,
+          "wall_ms": 714.194
+        }
+      },
+      {
+        "candidate": {
+          "cpu_ms": 369.869,
+          "exit": 0,
+          "peak_kib": 52780,
+          "wall_ms": 375.168
+        },
+        "order": [
+          "source",
+          "candidate"
+        ],
+        "source": {
+          "cpu_ms": 527.269,
+          "exit": 0,
+          "peak_kib": 63340,
+          "wall_ms": 528.549
+        }
+      }
+    ],
+    "large": [
+      {
+        "candidate": {
+          "cpu_ms": 626.669,
+          "exit": 0,
+          "peak_kib": 73356,
+          "wall_ms": 645.241
+        },
+        "order": [
+          "source",
+          "candidate"
+        ],
+        "source": {
+          "cpu_ms": 1973.156,
+          "exit": 0,
+          "peak_kib": 100264,
+          "wall_ms": 1995.184
+        }
+      },
+      {
+        "candidate": {
+          "cpu_ms": 595.378,
+          "exit": 0,
+          "peak_kib": 73320,
+          "wall_ms": 596.728
+        },
+        "order": [
+          "candidate",
+          "source"
+        ],
+        "source": {
+          "cpu_ms": 1646.492,
+          "exit": 0,
+          "peak_kib": 100312,
+          "wall_ms": 1656.324
+        }
+      },
+      {
+        "candidate": {
+          "cpu_ms": 774.922,
+          "exit": 0,
+          "peak_kib": 73424,
+          "wall_ms": 782.267
+        },
+        "order": [
+          "source",
+          "candidate"
+        ],
+        "source": {
+          "cpu_ms": 1982.349,
+          "exit": 0,
+          "peak_kib": 100196,
+          "wall_ms": 2001.41
+        }
+      },
+      {
+        "candidate": {
+          "cpu_ms": 810.195,
+          "exit": 0,
+          "peak_kib": 73376,
+          "wall_ms": 832.799
+        },
+        "order": [
+          "candidate",
+          "source"
+        ],
+        "source": {
+          "cpu_ms": 2146.935,
+          "exit": 0,
+          "peak_kib": 100204,
+          "wall_ms": 2155.465
+        }
+      },
+      {
+        "candidate": {
+          "cpu_ms": 766.726,
+          "exit": 0,
+          "peak_kib": 73352,
+          "wall_ms": 770.326
+        },
+        "order": [
+          "source",
+          "candidate"
+        ],
+        "source": {
+          "cpu_ms": 2369.854,
+          "exit": 0,
+          "peak_kib": 100308,
+          "wall_ms": 2383.996
+        }
+      },
+      {
+        "candidate": {
+          "cpu_ms": 577.072,
+          "exit": 0,
+          "peak_kib": 73288,
+          "wall_ms": 578.542
+        },
+        "order": [
+          "candidate",
+          "source"
+        ],
+        "source": {
+          "cpu_ms": 1809.758,
+          "exit": 0,
+          "peak_kib": 100232,
+          "wall_ms": 1829.769
+        }
+      }
+    ],
+    "medium": [
+      {
+        "candidate": {
+          "cpu_ms": 297.095,
+          "exit": 0,
+          "peak_kib": 42568,
+          "wall_ms": 298.35
+        },
+        "order": [
+          "candidate",
+          "source"
+        ],
+        "source": {
+          "cpu_ms": 422.642,
+          "exit": 0,
+          "peak_kib": 49500,
+          "wall_ms": 423.972
+        }
+      },
+      {
+        "candidate": {
+          "cpu_ms": 234.131,
+          "exit": 0,
+          "peak_kib": 42572,
+          "wall_ms": 235.528
+        },
+        "order": [
+          "source",
+          "candidate"
+        ],
+        "source": {
+          "cpu_ms": 452.205,
+          "exit": 0,
+          "peak_kib": 49504,
+          "wall_ms": 453.32
+        }
+      },
+      {
+        "candidate": {
+          "cpu_ms": 254.186,
+          "exit": 0,
+          "peak_kib": 42568,
+          "wall_ms": 255.505
+        },
+        "order": [
+          "candidate",
+          "source"
+        ],
+        "source": {
+          "cpu_ms": 420.378,
+          "exit": 0,
+          "peak_kib": 49496,
+          "wall_ms": 421.669
+        }
+      },
+      {
+        "candidate": {
+          "cpu_ms": 365.623,
+          "exit": 0,
+          "peak_kib": 42568,
+          "wall_ms": 367.594
+        },
+        "order": [
+          "source",
+          "candidate"
+        ],
+        "source": {
+          "cpu_ms": 555.414,
+          "exit": 0,
+          "peak_kib": 49500,
+          "wall_ms": 559.337
+        }
+      },
+      {
+        "candidate": {
+          "cpu_ms": 386.265,
+          "exit": 0,
+          "peak_kib": 42568,
+          "wall_ms": 388.369
+        },
+        "order": [
+          "candidate",
+          "source"
+        ],
+        "source": {
+          "cpu_ms": 706.779,
+          "exit": 0,
+          "peak_kib": 49504,
+          "wall_ms": 714.705
+        }
+      },
+      {
+        "candidate": {
+          "cpu_ms": 301.374,
+          "exit": 0,
+          "peak_kib": 42572,
+          "wall_ms": 318.588
+        },
+        "order": [
+          "source",
+          "candidate"
+        ],
+        "source": {
+          "cpu_ms": 432.4,
+          "exit": 0,
+          "peak_kib": 49500,
+          "wall_ms": 433.739
+        }
+      }
+    ],
+    "rear": [
+      {
+        "candidate": {
+          "cpu_ms": 237.781,
+          "exit": 0,
+          "peak_kib": 52776,
+          "wall_ms": 239.126
+        },
+        "order": [
+          "source",
+          "candidate"
+        ],
+        "source": {
+          "cpu_ms": 384.79,
+          "exit": 0,
+          "peak_kib": 63348,
+          "wall_ms": 386.336
+        }
+      },
+      {
+        "candidate": {
+          "cpu_ms": 308.743,
+          "exit": 0,
+          "peak_kib": 52728,
+          "wall_ms": 316.884
+        },
+        "order": [
+          "candidate",
+          "source"
+        ],
+        "source": {
+          "cpu_ms": 346.328,
+          "exit": 0,
+          "peak_kib": 63344,
+          "wall_ms": 347.954
+        }
+      },
+      {
+        "candidate": {
+          "cpu_ms": 403.762,
+          "exit": 0,
+          "peak_kib": 52780,
+          "wall_ms": 422.812
+        },
+        "order": [
+          "source",
+          "candidate"
+        ],
+        "source": {
+          "cpu_ms": 474.977,
+          "exit": 0,
+          "peak_kib": 63304,
+          "wall_ms": 477.118
+        }
+      },
+      {
+        "candidate": {
+          "cpu_ms": 367.656,
+          "exit": 0,
+          "peak_kib": 52784,
+          "wall_ms": 369.423
+        },
+        "order": [
+          "candidate",
+          "source"
+        ],
+        "source": {
+          "cpu_ms": 737.128,
+          "exit": 0,
+          "peak_kib": 63348,
+          "wall_ms": 746.666
+        }
+      },
+      {
+        "candidate": {
+          "cpu_ms": 254.727,
+          "exit": 0,
+          "peak_kib": 52772,
+          "wall_ms": 255.951
+        },
+        "order": [
+          "source",
+          "candidate"
+        ],
+        "source": {
+          "cpu_ms": 412.829,
+          "exit": 0,
+          "peak_kib": 63336,
+          "wall_ms": 415.52
+        }
+      },
+      {
+        "candidate": {
+          "cpu_ms": 245.384,
+          "exit": 0,
+          "peak_kib": 52764,
+          "wall_ms": 246.668
+        },
+        "order": [
+          "candidate",
+          "source"
+        ],
+        "source": {
+          "cpu_ms": 464.443,
+          "exit": 0,
+          "peak_kib": 63188,
+          "wall_ms": 470.757
+        }
+      }
+    ],
+    "small": [
+      {
+        "candidate": {
+          "cpu_ms": 191.042,
+          "exit": 0,
+          "peak_kib": 33312,
+          "wall_ms": 192.62
+        },
+        "order": [
+          "source",
+          "candidate"
+        ],
+        "source": {
+          "cpu_ms": 186.102,
+          "exit": 0,
+          "peak_kib": 33312,
+          "wall_ms": 188.024
+        }
+      },
+      {
+        "candidate": {
+          "cpu_ms": 160.034,
+          "exit": 0,
+          "peak_kib": 33316,
+          "wall_ms": 161.345
+        },
+        "order": [
+          "candidate",
+          "source"
+        ],
+        "source": {
+          "cpu_ms": 211.538,
+          "exit": 0,
+          "peak_kib": 33316,
+          "wall_ms": 222.387
+        }
+      },
+      {
+        "candidate": {
+          "cpu_ms": 169.91,
+          "exit": 0,
+          "peak_kib": 33440,
+          "wall_ms": 171.715
+        },
+        "order": [
+          "source",
+          "candidate"
+        ],
+        "source": {
+          "cpu_ms": 196.67,
+          "exit": 0,
+          "peak_kib": 33444,
+          "wall_ms": 202.536
+        }
+      },
+      {
+        "candidate": {
+          "cpu_ms": 192.955,
+          "exit": 0,
+          "peak_kib": 33312,
+          "wall_ms": 194.455
+        },
+        "order": [
+          "candidate",
+          "source"
+        ],
+        "source": {
+          "cpu_ms": 199.568,
+          "exit": 0,
+          "peak_kib": 33312,
+          "wall_ms": 201.163
+        }
+      },
+      {
+        "candidate": {
+          "cpu_ms": 252.669,
+          "exit": 0,
+          "peak_kib": 33432,
+          "wall_ms": 255.145
+        },
+        "order": [
+          "source",
+          "candidate"
+        ],
+        "source": {
+          "cpu_ms": 311.172,
+          "exit": 0,
+          "peak_kib": 33312,
+          "wall_ms": 313.445
+        }
+      },
+      {
+        "candidate": {
+          "cpu_ms": 206.84,
+          "exit": 0,
+          "peak_kib": 33440,
+          "wall_ms": 208.746
+        },
+        "order": [
+          "candidate",
+          "source"
+        ],
+        "source": {
+          "cpu_ms": 218.894,
+          "exit": 0,
+          "peak_kib": 33312,
+          "wall_ms": 220.952
+        }
+      }
+    ]
+  },
+  "pairedReportBytesEqual": 30,
+  "pairedReports": 30,
+  "controlOracleFirstAttempt": {
+    "exit": 1,
+    "where": "baseline only (3dgs)",
+    "reason": "Hand expectation of 2 for shifted camera missed tie to even in float32. 1 - 2^-24 minus 2 rounds to -1. Three inside, union still 12. Changed only the test oracle and added tie assertion."
+  },
+  "controls": {
+    "3dgs": {
+      "sha256": "c405736decfe66df0f5067f528eaf5bcbe58da96562dcdeafe48ec12d4d6ad41",
+      "counts": {
+        "ref": [
+          25,
+          23,
+          16,
+          5,
+          10
+        ],
+        "same": [
+          25,
+          23,
+          16,
+          5,
+          10
+        ],
+        "shift": [
+          25,
+          23,
+          16,
+          5,
+          3
+        ],
+        "outside": [
+          25,
+          23,
+          16,
+          5,
+          0
+        ],
+        "near": [
+          25,
+          14,
+          0,
+          0,
+          0
+        ],
+        "behind": [
+          25,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "union": 12,
+      "reasons": {
+        "behind": "behind",
+        "near": "near",
+        "outside": "outside",
+        "ref": "inside",
+        "same": "inside",
+        "shift": "inside"
+      },
+      "source_sha256": "ee3d43bbbe604a5d3133180c4f3f9d7648e186786696c3f6ccf67b7719f6c7de"
+    },
+    "2dgs": {
+      "sha256": "ab0cbef3778b9f2d68ef9264773c3c0dc40f700524edee3694978c70191c742c",
+      "counts": {
+        "ref": [
+          25,
+          23,
+          16,
+          5,
+          10
+        ],
+        "same": [
+          25,
+          23,
+          16,
+          5,
+          10
+        ],
+        "shift": [
+          25,
+          23,
+          16,
+          5,
+          3
+        ],
+        "outside": [
+          25,
+          23,
+          16,
+          5,
+          0
+        ],
+        "near": [
+          25,
+          14,
+          0,
+          0,
+          0
+        ],
+        "behind": [
+          25,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "union": 12,
+      "reasons": {
+        "behind": "behind",
+        "near": "near",
+        "outside": "outside",
+        "ref": "inside",
+        "same": "inside",
+        "shift": "inside"
+      },
+      "source_sha256": "ee3d43bbbe604a5d3133180c4f3f9d7648e186786696c3f6ccf67b7719f6c7de"
+    },
+    "locks": {
+      "batch_source": [
+        "cee516a52f77e1cfb736b70e03404b04c7aea7572554780de8c05b7681b0fa8f",
+        "bb6a450bbd7e74b370fc23be37dc268c242dda175d1b429a30fb65563fce4506"
+      ],
+      "checkpoint_identities": [
+        "fbc2a67f80c4f07874b44100139b02a6c9aadbdae5a0c3c9af56e4368d2b71c6",
+        "fd8e98c64b4da6543c5dd592b5233d531ac6c292397d1f7477dc32b77b2af11e"
+      ],
+      "replay": [
+        [
+          "source",
+          "same-source ok",
+          "batch_source_fingerprint_changed"
+        ],
+        [
+          "candidate",
+          "same-source ok",
+          "batch_source_fingerprint_changed"
+        ]
+      ]
+    },
+    "source_files_unchanged": 9,
+    "grid": {
+      "equal": 78,
+      "sha256": "094a24f7a55999268453cd30b2f05ddd615af8d53c06d25f297fc325aa126580",
+      "cancel_poll": 7
+    },
+    "source": {
+      "cancel_exit": 130,
+      "sent_ms": 350.58,
+      "reply_ms": 57.0,
+      "retry": 0,
+      "occupied_target": 2,
+      "versions": {
+        "3dgs": {
+          "files": 11,
+          "sha256": "0c71bb158242c4ab5f566cb9f4e7d4b97d9fbbbde2cc5876de915cfd52649376",
+          "response": "6a610c2dc598b0c4f914c075fa2a2e304ecebac7c3b3411d58f8518c848c5156"
+        },
+        "2dgs": {
+          "files": 11,
+          "sha256": "f5fb85827f885afb79ceb9b12e3063ff9b90fe1640ad5c0af676afcea957612e",
+          "response": "229b21d1e3ec3d6684a4e70560d3c5070b6a7fd5ce49010e6fb8aa8222d1eb76"
+        }
+      }
+    },
+    "candidate": {
+      "cancel_exit": 130,
+      "sent_ms": 350.47,
+      "reply_ms": 27.95,
+      "retry": 0,
+      "occupied_target": 2,
+      "versions": {
+        "3dgs": {
+          "files": 11,
+          "sha256": "0c71bb158242c4ab5f566cb9f4e7d4b97d9fbbbde2cc5876de915cfd52649376",
+          "response": "6a610c2dc598b0c4f914c075fa2a2e304ecebac7c3b3411d58f8518c848c5156"
+        },
+        "2dgs": {
+          "files": 11,
+          "sha256": "f5fb85827f885afb79ceb9b12e3063ff9b90fe1640ad5c0af676afcea957612e",
+          "response": "229b21d1e3ec3d6684a4e70560d3c5070b6a7fd5ce49010e6fb8aa8222d1eb76"
+        }
+      }
+    },
+    "fixture_files_unchanged": 95
+  },
+  "controlExit": 0,
+  "tests": {
+    "firstExit": 1,
+    "firstPass": 59,
+    "firstSkip": 2,
+    "firstError": "ModuleNotFoundError: plyfile",
+    "firstCases": [
+      "test_accepted_geometry_and_reopen_preserve_artifacts (scripts.test_check_training_initialization.InitializationDiagnosticsTests.test_accepted_geometry_and_reopen_preserve_artifacts) ... ok",
+      "test_all_rejections_and_existing_worker_contract (scripts.test_check_training_initialization.InitializationDiagnosticsTests.test_all_rejections_and_existing_worker_contract) ... ok",
+      "test_identity_and_changed_image_are_not_geometry_results (scripts.test_check_training_initialization.InitializationDiagnosticsTests.test_identity_and_changed_image_are_not_geometry_results) ... ok",
+      "test_missing_bounds_are_unknown (scripts.test_check_training_initialization.InitializationDiagnosticsTests.test_missing_bounds_are_unknown) ... ok",
+      "test_uncertain_near_is_never_counted_twice (scripts.test_check_training_initialization.InitializationDiagnosticsTests.test_uncertain_near_is_never_counted_twice) ... ok",
+      "test_all_training_rows_are_bound_to_ids_without_replacing_statistics (scripts.test_initialization_view_report.InspectorReportTests.test_all_training_rows_are_bound_to_ids_without_replacing_statistics) ... ok",
+      "test_identity_cancel_retry_and_existing_report (scripts.test_initialization_view_report.InspectorReportTests.test_identity_cancel_retry_and_existing_report) ... ok",
+      "test_missing_bounds_and_incomplete_counts_do_not_label_cameras_as_behind (scripts.test_initialization_view_report.InspectorReportTests.test_missing_bounds_and_incomplete_counts_do_not_label_cameras_as_behind) ... ok",
+      "test_ready_inspection_hints_do_not_enter_version_or_archive (scripts.test_initialization_view_report.InspectorReportTests.test_ready_inspection_hints_do_not_enter_version_or_archive) ... ok",
+      "test_axis_intersection_suggests_only_a_hypothesis_and_requires_explicit_extent (native.backend.tests.test_initialization.InitializationTests.test_axis_intersection_suggests_only_a_hypothesis_and_requires_explicit_extent) ... ok",
+      "test_bad_suggestion_view_selectors_are_typed_rejections (native.backend.tests.test_initialization.InitializationTests.test_bad_suggestion_view_selectors_are_typed_rejections) ... ok",
+      "test_camera_coverage_alone_does_not_become_a_guessed_object_box (native.backend.tests.test_initialization.InitializationTests.test_camera_coverage_alone_does_not_become_a_guessed_object_box) ... ok",
+      "test_camera_preview_is_bounded_without_subsampling_training_coverage (native.backend.tests.test_initialization.InitializationTests.test_camera_preview_is_bounded_without_subsampling_training_coverage) ... ok",
+      "test_cancelled_inspection_exits_before_reading_any_declared_geometry (native.backend.tests.test_initialization.InitializationTests.test_cancelled_inspection_exits_before_reading_any_declared_geometry) ... ok",
+      "test_declared_geometry_prior_uses_the_same_explicit_binary64_sim3_as_random_points (native.backend.tests.test_initialization.InitializationTests.test_declared_geometry_prior_uses_the_same_explicit_binary64_sim3_as_random_points) ... ERROR",
+      "test_depth_interval_uses_the_selected_training_camera_full_k_not_an_object_guess (native.backend.tests.test_initialization.InitializationTests.test_depth_interval_uses_the_selected_training_camera_full_k_not_an_object_guess) ... ok",
+      "test_finite_but_unrepresentable_sampling_intervals_are_typed_rejections (native.backend.tests.test_initialization.InitializationTests.test_finite_but_unrepresentable_sampling_intervals_are_typed_rejections) ... ok",
+      "test_heldout_cameras_do_not_change_initial_points_normalization_or_training_coverage (native.backend.tests.test_initialization.InitializationTests.test_heldout_cameras_do_not_change_initial_points_normalization_or_training_coverage) ... ok",
+      "test_initialization_input_transform_is_validated_and_cannot_be_silently_ignored (native.backend.tests.test_initialization.InitializationTests.test_initialization_input_transform_is_validated_and_cannot_be_silently_ignored) ... ok",
+      "test_inspection_refuses_a_recipe_bound_to_another_input_identity (native.backend.tests.test_initialization.InitializationTests.test_inspection_refuses_a_recipe_bound_to_another_input_identity) ... ok",
+      "test_metric_unit_conversion_rotation_and_large_origin_preserve_the_declared_physical_volume (native.backend.tests.test_initialization.InitializationTests.test_metric_unit_conversion_rotation_and_large_origin_preserve_the_declared_physical_volume) ... ok",
+      "test_orbit_parallel_and_outward_layouts_do_not_share_a_guessed_object_volume (native.backend.tests.test_initialization.InitializationTests.test_orbit_parallel_and_outward_layouts_do_not_share_a_guessed_object_volume) ... ok",
+      "test_random_points_are_sampled_in_declared_box_before_a_single_similarity (native.backend.tests.test_initialization.InitializationTests.test_random_points_are_sampled_in_declared_box_before_a_single_similarity) ... ok",
+      "test_report_echoes_the_exact_original_request_separately_from_normalized_defaults (native.backend.tests.test_initialization.InitializationTests.test_report_echoes_the_exact_original_request_separately_from_normalized_defaults) ... ok",
+      "test_shared_resolver_returns_the_actual_points_inspected_for_both_backends (native.backend.tests.test_initialization.InitializationTests.test_shared_resolver_returns_the_actual_points_inspected_for_both_backends) ... ok",
+      "test_stock_near_clip_and_float32_boundary_fail_with_actual_coverage_diagnostics (native.backend.tests.test_initialization.InitializationTests.test_stock_near_clip_and_float32_boundary_fail_with_actual_coverage_diagnostics) ... ok",
+      "test_unsupported_or_unsafe_recipe_options_are_rejected_not_silently_ignored (native.backend.tests.test_initialization.InitializationTests.test_unsupported_or_unsafe_recipe_options_are_rejected_not_silently_ignored) ... ok",
+      "test_a_second_immutable_version_reuses_identical_actual_point_bytes_without_overwriting (native.worker.test_initialization.InitializationWorkerTests.test_a_second_immutable_version_reuses_identical_actual_point_bytes_without_overwriting) ... ok",
+      "test_actual_training_preparation_uses_the_same_float32_near_boundary_as_inspection (native.worker.test_initialization.InitializationWorkerTests.test_actual_training_preparation_uses_the_same_float32_near_boundary_as_inspection) ... ok",
+      "test_editing_a_saved_random_recipe_invalidates_its_old_point_artifact_explicitly (native.worker.test_initialization.InitializationWorkerTests.test_editing_a_saved_random_recipe_invalidates_its_old_point_artifact_explicitly) ... ok",
+      "test_full_resume_identity_changes_when_only_the_initializer_implementation_changes (native.worker.test_initialization.InitializationWorkerTests.test_full_resume_identity_changes_when_only_the_initializer_implementation_changes) ... ok",
+      "test_initializer_only_replay_rejects_rehashed_non_initializer_data_changes (native.worker.test_initialization.InitializationWorkerTests.test_initializer_only_replay_rejects_rehashed_non_initializer_data_changes) ... ok",
+      "test_long_final_artifact_paths_are_refused_before_short_staging_can_publish_an_unusable_version (native.worker.test_initialization.InitializationWorkerTests.test_long_final_artifact_paths_are_refused_before_short_staging_can_publish_an_unusable_version) ... skipped 'Windows legacy final-path publication boundary'",
+      "test_machine_json_is_utf8_even_when_parent_requests_cp932 (native.worker.test_initialization.InitializationWorkerTests.test_machine_json_is_utf8_even_when_parent_requests_cp932) ... ok",
+      "test_mixed_initializer_and_scale_versions_share_one_eight_level_replay_limit (native.worker.test_initialization.InitializationWorkerTests.test_mixed_initializer_and_scale_versions_share_one_eight_level_replay_limit) ... ok",
+      "test_new_version_persists_actual_random_points_without_claiming_an_external_prior (native.worker.test_initialization.InitializationWorkerTests.test_new_version_persists_actual_random_points_without_claiming_an_external_prior) ... ok",
+      "test_published_report_bytes_are_bound_in_the_replayable_version (native.worker.test_initialization.InitializationWorkerTests.test_published_report_bytes_are_bound_in_the_replayable_version) ... ok",
+      "test_real_create_version_returns_an_admittable_identity_and_an_immutable_actual_report (native.worker.test_initialization.InitializationWorkerTests.test_real_create_version_returns_an_admittable_identity_and_an_immutable_actual_report) ... ok",
+      "test_real_inspection_finishes_while_parent_stdin_is_open_and_preserves_source (native.worker.test_initialization.InitializationWorkerTests.test_real_inspection_finishes_while_parent_stdin_is_open_and_preserves_source) ... ok",
+      "test_real_pipe_cancel_returns_130_without_publishing_or_changing_source (native.worker.test_initialization.InitializationWorkerTests.test_real_pipe_cancel_returns_130_without_publishing_or_changing_source) ... ok",
+      "test_real_reimport_preserves_the_point_artifact_report_and_every_replayable_ancestor (native.worker.test_initialization.InitializationWorkerTests.test_real_reimport_preserves_the_point_artifact_report_and_every_replayable_ancestor) ... ok",
+      "test_real_suggestion_returns_an_explicit_candidate_without_creating_a_dataset (native.worker.test_initialization.InitializationWorkerTests.test_real_suggestion_returns_an_explicit_candidate_without_creating_a_dataset) ... ok",
+      "test_recomputed_dataset_sha_cannot_forge_ancestor_records (native.worker.test_initialization.InitializationWorkerTests.test_recomputed_dataset_sha_cannot_forge_ancestor_records) ... ok",
+      "test_rehashing_arbitrary_point_bytes_cannot_impersonate_the_declared_random_recipe (native.worker.test_initialization.InitializationWorkerTests.test_rehashing_arbitrary_point_bytes_cannot_impersonate_the_declared_random_recipe) ... ok",
+      "test_report_conflict_leaves_version_name_available_for_retry (native.worker.test_initialization.InitializationWorkerTests.test_report_conflict_leaves_version_name_available_for_retry) ... ok",
+      "test_scaled_then_initialized_then_rescaled_data_keep_exact_actual_points_on_prepare_and_reopen (native.worker.test_initialization.InitializationWorkerTests.test_scaled_then_initialized_then_rescaled_data_keep_exact_actual_points_on_prepare_and_reopen) ... ok",
+      "test_utf8_report_through_a_real_short_parent_alias_identifies_the_same_file (native.worker.test_initialization.InitializationWorkerTests.test_utf8_report_through_a_real_short_parent_alias_identifies_the_same_file) ... skipped 'Windows real 8.3 alias behavior'",
+      "test_complete_checkpoint_carries_and_rejects_changed_camera_scale_contract (native.worker.test_canonical_training.CanonicalCheckpointTests.test_complete_checkpoint_carries_and_rejects_changed_camera_scale_contract) ... ok",
+      "test_explicit_holdouts_are_never_folded_into_training_and_default_keeps_pixels (native.worker.test_canonical_training.CanonicalPreparationTests.test_explicit_holdouts_are_never_folded_into_training_and_default_keeps_pixels) ... ok",
+      "test_explicit_solve_strategy_ignores_old_nearby_locked_manifest (native.worker.test_canonical_training.CanonicalPreparationTests.test_explicit_solve_strategy_ignores_old_nearby_locked_manifest) ... ok",
+      "test_explicit_unlocalized_near_geometry_is_rejected_not_silently_culled (native.worker.test_canonical_training.CanonicalPreparationTests.test_explicit_unlocalized_near_geometry_is_rejected_not_silently_culled) ... ok",
+      "test_opencv_integer_principal_point_projects_exactly_after_canonical_conversion (native.worker.test_canonical_training.CanonicalPreparationTests.test_opencv_integer_principal_point_projects_exactly_after_canonical_conversion) ... ok",
+      "test_preparation_publishes_legal_long_output_without_longer_initialization_temp_path (native.worker.test_canonical_training.CanonicalPreparationTests.test_preparation_publishes_legal_long_output_without_longer_initialization_temp_path) ... ok",
+      "test_prepared_manifest_reloads_without_relocalizing_and_checks_current_image_bytes (native.worker.test_canonical_training.CanonicalPreparationTests.test_prepared_manifest_reloads_without_relocalizing_and_checks_current_image_bytes) ... ok",
+      "test_rgba_composition_uses_unsigned_bytes_for_pillow_12_compatibility (native.worker.test_canonical_training.CanonicalPreparationTests.test_rgba_composition_uses_unsigned_bytes_for_pillow_12_compatibility) ... ok",
+      "test_test_camera_pose_cannot_change_training_normalization_or_initial_points (native.worker.test_canonical_training.CanonicalPreparationTests.test_test_camera_pose_cannot_change_training_normalization_or_initial_points) ... ok",
+      "test_user_resolution_is_recorded_with_scaled_full_k (native.worker.test_canonical_training.CanonicalPreparationTests.test_user_resolution_is_recorded_with_scaled_full_k) ... ok",
+      "test_explicit_training_transform_is_not_recomputed_or_applied_twice (native.worker.test_canonical_training.CanonicalProjectionTests.test_explicit_training_transform_is_not_recomputed_or_applied_twice) ... ok",
+      "test_large_origin_is_localized_in_double_precision_and_round_trips (native.worker.test_canonical_training.CanonicalProjectionTests.test_large_origin_is_localized_in_double_precision_and_round_trips) ... ok",
+      "test_off_center_full_k_reaches_rasterizer_pixel_centers (native.worker.test_canonical_training.CanonicalProjectionTests.test_off_center_full_k_reaches_rasterizer_pixel_centers) ... ok",
+      "test_scaling_intrinsics_preserves_noncentral_principal_point (native.worker.test_canonical_training.CanonicalProjectionTests.test_scaling_intrinsics_preserves_noncentral_principal_point) ... ok",
+      "test_zero_coverage_without_declared_bounds_is_rejected (native.worker.test_canonical_training.CanonicalProjectionTests.test_zero_coverage_without_declared_bounds_is_rejected) ... ok"
+    ],
+    "firstNotSelected": [
+      "not selected (plyfile): native.backend.tests.test_initialization.InitializationTests.test_explicit_point_cloud_is_hash_bound_and_remains_a_declared_geometry_prior",
+      "not selected (plyfile): native.worker.test_initialization.InitializationWorkerTests.test_external_prior_outside_source_directory_survives_random_replacement_rescale_and_real_reimport"
+    ],
+    "withPinnedWheelExit": 0,
+    "withPinnedWheelTests": [
+      "test_declared_geometry_prior_uses_the_same_explicit_binary64_sim3_as_random_points (native.backend.tests.test_initialization.InitializationTests.test_declared_geometry_prior_uses_the_same_explicit_binary64_sim3_as_random_points) ... ok",
+      "test_explicit_point_cloud_is_hash_bound_and_remains_a_declared_geometry_prior (native.backend.tests.test_initialization.InitializationTests.test_explicit_point_cloud_is_hash_bound_and_remains_a_declared_geometry_prior) ... ok",
+      "test_external_prior_outside_source_directory_survives_random_replacement_rescale_and_real_reimport (native.worker.test_initialization.InitializationWorkerTests.test_external_prior_outside_source_directory_survives_random_replacement_rescale_and_real_reimport) ... ok"
+    ],
+    "uniqueTestsPassedAfterRetry": 62,
+    "skippedWindows": 2
+  }
+}
