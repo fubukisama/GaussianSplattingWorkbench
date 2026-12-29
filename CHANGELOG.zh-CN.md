@@ -19,6 +19,10 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-29
 
+[工程连续操作验证](docs/validation/rc127-workspace-integration-2026-12-29.zh-CN.md)已在 Linux Qt 离屏环境覆盖同一会话中的卸载拒绝、恢复失败、重试与另存。Windows 和非空撤销栈仍待验证。
+
+- **[工程版本恢复失败时保留编辑](docs/validation/rc125-workspace-transaction-2026-12-29.zh-CN.md)** 恢复单文件工程的版本时，若工作清单写入失败，当前编辑和版本历史保持不变。成功恢复会切换编辑，想保留的修改请先另存。已通过 Linux Qt 离屏对话框与工程包选测。未在 Windows 验证，未发布、未安装。
+
 - **[卸载所选模型](docs/validation/rc123-project-workflow-2026-12-29.zh-CN.md)** 若无法核验保留图层的删点记录，界面会提示错误，维持工程原有修改状态，不再误报卸载成功。已通过 Linux Qt 离屏合成工程验证，Windows 待验。未发布或安装。
 
 ## 2026-12-28

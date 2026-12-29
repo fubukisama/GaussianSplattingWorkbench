@@ -22,6 +22,10 @@ separate claims.
 
 ## 2026-12-29
 
+[Combined workspace verification](docs/validation/rc127-workspace-integration-2026-12-29.zh-CN.md) on Linux Qt offscreen covered rejected unload, failed restore, retry and Save As in the same session. Windows and nonempty undo history still need verification.
+
+- **[Restore a project version safely](docs/validation/rc125-workspace-transaction-2026-12-29.zh-CN.md)** If a single-file project's working manifest cannot be written, Version History keeps the current edits and history intact. Save a separate copy of any edits you want to keep before a successful restore. Verified with Linux Qt offscreen dialogs and project package tests. Windows remains untested. No release or installation.
+
 - **[Unloading selected models](docs/validation/rc123-project-workflow-2026-12-29.zh-CN.md)** If a retained layer’s saved point deletions cannot be verified, the workbench now reports the error and preserves the document’s modified state. The false success log is gone. Verified with synthetic projects on Linux Qt offscreen. Windows remains untested. No release or installation.
 
 ## 2026-12-28
