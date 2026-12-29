@@ -24,6 +24,7 @@ struct Measurements {
 struct Bucket {
   qint64 count=0,validIntensity=0,validColor=0,payloadBytes=0;
   double minIntensity=0,maxIntensity=0;
+  Point first{},low{},high{}; // retained source rows, private layer placement only
 };
 class Partition {
 public:
@@ -31,7 +32,8 @@ public:
   static constexpr qsizetype BufferBudget=4*1024*1024;
   Partition(const Request &,const QDir &privateSpool,const QString &maskFile);
   void begin(qint64 sourceCount);
-  void append(qint64 sourceIndex,const Point &,QByteArrayView row,const Measurements &m={});
+  void append(qint64 sourceIndex,const Point &,QByteArrayView row,const Measurements &m={},
+              const Point *asciiPosition=nullptr);
   void finish();
   QString spool(int key) const;
   QString stem(int key) const;
@@ -44,6 +46,7 @@ public:
 private:
   void flush();
   Region mRegion;
+  bool mPrepareLayers=false;
   QDir mWork;
   std::array<QVector<double>,3> mPlanes;
   QFile mMask;

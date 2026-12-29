@@ -1833,10 +1833,14 @@ bool WorkspaceDocument::adoptLasPointCloud(const QString &path,const QJsonObject
   object.lasCloud=attributes;object.intensityView=!attributes.value("hasRgb").toBool();
   publishImportedLayers({object},meta,append,activateNew);return true;
 }
-bool WorkspaceDocument::appendSourceCrop(const QString &parentId,QList<SceneObject> layers,bool activateNew,QString *error){
+bool WorkspaceDocument::appendSourceCrop(const QString &parentId,QList<SceneObject> layers,bool activateNew,
+                                          QString *error,const QList<QVector3D> &tileTranslations){
   if(!hasProject()||parentId!=activeSceneId()||layers.isEmpty()||layers.size()>4096)return false;
   const auto objects=sceneObjects();const auto parent=std::find_if(objects.cbegin(),objects.cend(),[&](const auto &s){return s.id==parentId;});
   if(parent==objects.cend())return false;
+  if(tileTranslations.isEmpty()){
+    if(parent->rotation!=QQuaternion()||parent->scale!=QVector3D(1,1,1))return false;
+  }else if(tileTranslations.size()!=layers.size())return false;
   PlyMetadata first;QSet<QString> files;
   for(auto &obj:layers){
     QFileInfo f(obj.path);
@@ -1849,7 +1853,9 @@ bool WorkspaceDocument::appendSourceCrop(const QString &parentId,QList<SceneObje
          obj.lasCloud["schema"]!="gsw.las_points/1"||obj.lasCloud["pointCount"].toInteger()!=meta.vertexCount)return false;}
     if(files.isEmpty())first=meta;
     obj.path=normalizedAbsolutePath(obj.path);obj.id=QUuid::createUuid().toString(QUuid::WithoutBraces);
-    obj.translation=parent->translation;obj.rotation=parent->rotation;obj.scale=parent->scale;
+    obj.translation=tileTranslations.isEmpty()?parent->translation:tileTranslations.at(files.size());
+    if(!finiteVector(obj.translation))return false;
+    obj.rotation=parent->rotation;obj.scale=parent->scale;
     obj.visible=files.isEmpty();obj.savedDeletion.clear();obj.pointEditKey.clear();files.insert(f.canonicalFilePath());
   }
   // One notification for the complete validated group. A failed late tile does not publish earlier tiles.

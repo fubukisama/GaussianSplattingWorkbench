@@ -101,17 +101,17 @@ double number(const QByteArray &s,Type t){
   if(t==Type::F32||t==Type::F64){
     auto a=std::from_chars(p,end,d,std::chars_format::general);
     if(a.ec!=std::errc()||a.ptr!=end||(t==Type::F32&&std::isfinite(d)&&std::abs(d)>std::numeric_limits<float>::max()))throw Error{unsuitable()};
-    return t==Type::F32?double(float(d)):d;
+    return d; // The PLY loader reads ASCII positions as doubles, even under a float header.
   }
   qint64 k=0;auto a=std::from_chars(p,end,k);
   constexpr qint64 lo[]{-128,0,-32768,0,INT32_MIN,0},hi[]{127,255,32767,65535,INT32_MAX,UINT32_MAX};
   if(a.ec!=std::errc()||a.ptr!=end||k<lo[int(t)]||k>hi[int(t)])throw Error{unsuitable()};return double(k);
 }
-template<class Value> void route(const Layout &h,Partition &b,qint64 i,QByteArrayView raw,const Value &v){
+template<class Value> void route(const Layout &h,Partition &b,qint64 i,QByteArrayView raw,const Value &v,const Point *asciiPosition=nullptr){
   Measurements m;
   if(h.intensity>=0){m.intensity=v(h.intensity);m.intensityValid=std::isfinite(m.intensity)&&(h.ivalid<0||v(h.ivalid)==1);}
   m.colorValid=h.rgb&&(h.cvalid<0||v(h.cvalid)==1);
-  b.append(i,{v(h.ix),v(h.iy),v(h.iz)},raw,m);
+  b.append(i,{v(h.ix),v(h.iy),v(h.iz)},raw,m,asciiPosition);
 }
 void copy(QFile &f,QFile &to,qint64 expected,const Progress &progress,int pc){
   // Row lengths vary in ASCII. EOF alone is not proof of a complete spool.
@@ -150,7 +150,10 @@ void cropPly(const Request &r,const QDir &out,Partition &b,const Progress &progr
       auto stripped=row.simplified();if(stripped.isEmpty())continue;
       const auto words=stripped.split(' ');require(words.size()==v.size(),unsuitable());
       for(qsizetype k=0;k<v.size();++k)v[k]=number(words[k],h.fields[k].type);
-      route(h,b,i++,row,[&](int k){return v[k];});
+      // Keep the declared scalar conversion for selection and measurements.
+      // Only the new layer's pivot uses the unrounded XYZ the loader will read.
+      const Point loaded{v[h.ix],v[h.iy],v[h.iz]};
+      route(h,b,i++,row,[&](int k){return h.fields[k].type==Type::F32?double(float(v[k])):v[k];},&loaded);
     }
     while(!f.atEnd()){auto tail=f.read(Block);require(!tail.isEmpty()&&tail.trimmed().isEmpty(),unsuitable());hash.addData(tail);poll(progress,62);}
   }

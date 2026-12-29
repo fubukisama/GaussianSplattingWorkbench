@@ -54,6 +54,7 @@ Result runWorker(const Request &r,const QDir &dir,const Progress &progress){
       const auto name=b.stem(it.key())+'.'+ext;const auto absolute=out.filePath(name);
       require(QFileInfo(absolute).isFile(),io());
       QJsonObject t{{"file",name},{"count",it->count},{"cell",it.key()},{"validIntensityCount",it->validIntensity},{"validColorCount",it->validColor}};
+      if(r.prepareLayers)t["placementBounds"]=QJsonArray{xyz(it->first),xyz(it->low),xyz(it->high)};
       if(it->validIntensity)t["intensityRange"]=QJsonArray{it->minIntensity,it->maxIntensity};
       if(r.prepareLayers&&survey){
         poll(progress,78+20*tileNumber/int(b.buckets().size()));
@@ -70,7 +71,7 @@ Result runWorker(const Request &r,const QDir &dir,const Progress &progress){
       {"sourceName",snapshot?r.survey["name"].toString():source.fileName()},{"sourceSha256",QString::fromLatin1(b.sourceDigest)},
       {"blockPayloadLimit",Partition::BufferBudget},{"peakBufferedPayload",b.peakDataBytes()},{"tiles",tiles}};
     auto portable=published;QJsonArray plain;
-    for(const auto &v:tiles){auto t=v.toObject();t.remove("working");t.remove("lasCloud");plain.append(t);}portable["tiles"]=plain;
+    for(const auto &v:tiles){auto t=v.toObject();t.remove("working");t.remove("lasCloud");t.remove("placementBounds");plain.append(t);}portable["tiles"]=plain;
     require(put(out.filePath("crop.json"),QJsonDocument(portable).toJson()),io());
     poll(progress,100);result.manifest=published;result.ok=true;
   }catch(const Error &e){result.error=e.text;}catch(const Cancel &){result.cancelled=true;}

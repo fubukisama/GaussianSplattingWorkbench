@@ -39,7 +39,7 @@ bool Partition::valid(const Region &r){
   }
   return true;
 }
-Partition::Partition(const Request &r,const QDir &work,const QString &maskFile):mRegion(r.region),mWork(work),
+Partition::Partition(const Request &r,const QDir &work,const QString &maskFile):mRegion(r.region),mPrepareLayers(r.prepareLayers),mWork(work),
  mMask(maskFile),mMaskBits(r.maskBits){
   require(valid(r.region),invalid());
   for(int k=0;k<3;++k)for(int j=1;j<mRegion.grid[k];++j)
@@ -55,7 +55,7 @@ QString Partition::stem(int k)const{
   int x=k%mRegion.grid[0];k/=mRegion.grid[0];const int y=k%mRegion.grid[1],z=k/mRegion.grid[1];
   return QStringLiteral("tile_%1_%2_%3").arg(x).arg(y).arg(z);
 }
-void Partition::append(qint64 i,const Point &v,QByteArrayView row,const Measurements &m){
+void Partition::append(qint64 i,const Point &v,QByteArrayView row,const Measurements &m,const Point *asciiPosition){
   if(i!=mRead||i>=mExpected||!std::all_of(v.begin(),v.end(),[](double x){return std::isfinite(x);}))throw Error{changed()};
   ++mRead;
   if(mMaskBits){
@@ -71,6 +71,11 @@ void Partition::append(qint64 i,const Point &v,QByteArrayView row,const Measurem
   if(row.size()<=0||row.size()>BufferBudget)throw Error{unsuitable()};
   if(mBytes>BufferBudget-row.size())flush();
   auto &b=mBuckets[key];++b.count;++mWritten;b.payloadBytes+=row.size();
+  if(mPrepareLayers){
+    const auto &p=asciiPosition?*asciiPosition:v;
+    if(b.count==1)b.first=b.low=b.high=p;
+    else for(int k=0;k<3;++k){b.low[k]=std::min(b.low[k],p[k]);b.high[k]=std::max(b.high[k],p[k]);}
+  }
   if(m.intensityValid){if(!b.validIntensity)b.minIntensity=b.maxIntensity=m.intensity;
     else{b.minIntensity=std::min(b.minIntensity,m.intensity);b.maxIntensity=std::max(b.maxIntensity,m.intensity);}++b.validIntensity;}
   if(m.colorValid)++b.validColor;

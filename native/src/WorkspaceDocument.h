@@ -116,7 +116,10 @@ public:
   bool adoptTextPointCloud(const QString &path, const QJsonObject &attributes, bool append,
                           bool activateNew, QString *errorMessage=nullptr);
   bool adoptLasPointCloud(const QString &path,const QJsonObject &attributes,bool append,bool activateNew,QString *errorMessage=nullptr);
-  bool appendSourceCrop(const QString &parentId, QList<SceneObject> layers, bool activateNew, QString *errorMessage);
+  // Source-unit translations by tile. A rotated or scaled parent requires
+  // explicit translations because every new layer has a different pivot.
+  bool appendSourceCrop(const QString &parentId, QList<SceneObject> layers, bool activateNew,
+                        QString *errorMessage, const QList<QVector3D> &tileTranslations = {});
   bool setPointIntensityView(const QString &id, bool enabled);
   // A generation result owns a stable object slot, independent of selection.
   bool publishGeneratedScene(const QString &path, const QString &resultSceneId,
