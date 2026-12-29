@@ -22,11 +22,17 @@ separate claims.
 
 ## 2026-12-29
 
+- **[E57 and PTX provenance tools](docs/STRUCTURED_SCAN_TOOLS.md)** Both standalone tools are available together. Cropping stays off by default. Use an absolute output directory, especially for E57. Linux CPU checks only. No desktop changes, installation or release.
+
 - **[PTX crop verification](scripts/ptx_provenance/CROP.md)** An optional Linux command creates and replays new crops against the full station, saved deletion policy and original cell numbers. Existing output stays unchanged. No historical backfill, installer or release.
 - **[Cyclone PTX station receipts](scripts/ptx_provenance/README.md)** The optional standalone tool checks an original PTX and its complete native PLY, including source slots with no returns. It needs both trusted hashes and the original PTX path. Default import and project files stay unchanged. Linux CPU tests only. No installer or release.
 - **[Saving large initialization reports](docs/validation/rc135-training-ui-acceptance-2026-12-29.zh-CN.md)** If indentation alone would exceed 16 MiB, Save As also tries compact JSON when optional per-image hints are absent. The full accepted report, size cap and protection against overwriting files are preserved. Tested on Linux with synthetic data and Qt offscreen. Windows and installation remain unverified.
 - **[Initialization coverage by image](docs/validation/rc133-initialization-ui-report-2026-12-29.zh-CN.md)** The inspector shows training images by dataset-relative path and explains the point center projection for each view in 3DGS and 2DGS. An explicitly saved inspection report can now include those names. The checks, defaults and version archives are unchanged. Tested with synthetic Linux CPU and Qt offscreen inputs. Windows and training remain unverified.
 - **[Read-only initialization check](docs/validation/rc132-init-diagnostics-2026-12-29.zh-CN.md)** The optional command lists every rejected training image with depth, near-plane and framing counts. It distinguishes a geometry check from training readiness and does not infer measured RGB or mask use. Existing jobs and thresholds are unchanged. Tested with synthetic Linux CPU inputs. Windows remains unverified. No installation or release.
+
+- **[Provenance for new E57 crops](scripts/e57_provenance/CROP.md)** Optional Linux standalone build, off by default. Bind a new crop to a verified station receipt, explicit saved deletions or none, and individual tiles. Legacy crops cannot be certified. Desktop output is unchanged. [CPU checks](docs/validation/rc138-crop-structure-2026-12-29.zh-CN.md) only. No release or installation.
+
+- **[Optional E57 record mapping](scripts/e57_provenance/README.md)** Export or verify a separate JSONL for a pinned E57 and its unchanged full station PLY. Keep the original to trace rows, columns and returns. No mapping of crops, extensions or past edits. Desktop defaults and formats are unchanged. [Linux CPU checks](docs/validation/rc136-structured-provenance-2026-12-29.zh-CN.md) only. No release or installation.
 
 [RC130 combined source and Windows A/B checklist](docs/validation/rc130-cumulative-2026-12-29.zh-CN.md)
 
