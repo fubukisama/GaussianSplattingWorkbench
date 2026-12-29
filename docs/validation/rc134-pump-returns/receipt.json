@@ -1,0 +1,347 @@
+{
+  "schema": "gsw.rc134.pump-returns.qa/1",
+  "date_utc": "2026-12-29",
+  "scope": "Linux x86_64 CPU, three pinned E57 examples, one source crop and packaged project. Aggregate QA only. No product change.",
+  "baseline": {
+    "commit": "337cddf2795a4b793a6f5712634675c8078d00fc",
+    "tree": "02beae827757c01c46876a8699c49ad0a25e5282",
+    "native_tree": "d8a628140e1dfa0ff5d6941966d9bfd8d0acf09c",
+    "selected_git_blobs_verified_before_and_after": 114,
+    "primary_blobs": {
+      "native/LasCodec.cmake": "ad8794f35190417a1705793a016fc0a05118e451",
+      "native/src/E57Import.cpp": "b20e93d031f84593c9c34b9a62f418b4307248ff",
+      "native/src/PortableProject.cpp": "84b9862397d4094cb2a7806081c7862533068a9d",
+      "native/src/SourceCloudCrop.cpp": "df6fc3b815611477f9d9fe508f67f6a789075d91",
+      "native/src/SourceCropPartition.cpp": "4220df3035a350d81cfe9056d58ba97447dc51db",
+      "native/src/SourceCropPly.cpp": "becac3948eeba84898c46e0703e6451aaaeb7c08",
+      "native/src/SourceCropProcess.cpp": "4b36281454a3f0f1d1a080dceca8fac60c6d2fb1",
+      "native/src/WorkspaceDocument.cpp": "d5d4da662a6868a3437253450b9e4e0acfbac0bd",
+      "native/tests/E57FieldTests.cpp": "d2e45fc8b27bd9776df85e5f1fe872867221ada9",
+      "native/third_party/cloudcompare-e57/ScanFields.h": "b3777ca63f855d4817fc1243b3a806be27cbbaec",
+      "native/src/WorkspaceDocument.h": "0583b9f7f6311b7b3eb9f4edfff61b42d460b56e"
+    }
+  },
+  "data": {
+    "publisher": "https://e57-3d-imgfmt.sourceforge.net/data.html",
+    "sections": [
+      5,
+      8,
+      9,
+      17
+    ],
+    "copyright": "© Copyright 2008, Carnahan-Proctor and Cross, Inc.",
+    "license": "Test data license, section 17. Include attribution on non-binary copies. As-is, no warranty. No scan or imagery included.",
+    "sources": [
+      {
+        "file": "pumpARowColumnIndex3ReturnIndex.e57",
+        "url": "https://sourceforge.net/projects/e57-3d-imgfmt/files/E57Example-data/pumpARowColumnIndex3ReturnIndex.e57/download",
+        "sha256": "c705b2d16098a97d902f39363e227a4356f308279a016bc956457e680663607b",
+        "section": 5,
+        "version": 1,
+        "bytes": 8131584
+      },
+      {
+        "file": "pumpAVisualReferenceImage.e57",
+        "url": "https://sourceforge.net/projects/e57-3d-imgfmt/files/E57Example-data/pumpAVisualReferenceImage.e57/download",
+        "sha256": "d45bebb09f7326610f950b2808103824187c20260bcc498ba9c4873d5ff1689a",
+        "section": 8,
+        "version": 1,
+        "bytes": 4110336
+      },
+      {
+        "file": "pumpARowColumnIndexWithExtensions.e57",
+        "url": "https://sourceforge.net/projects/e57-3d-imgfmt/files/E57Example-data/pumpARowColumnIndexWithExtensions.e57/download",
+        "sha256": "b0995500601caf80bd0c30ff7a0c1e8fa6db383fd788a82b5fe1904645b439fb",
+        "section": 9,
+        "version": 1,
+        "bytes": 3067904
+      }
+    ],
+    "all_published_sha256_matched": true
+  },
+  "build": {
+    "platform": "Debian 13 Linux x86_64 CPU",
+    "compiler": "GCC 14.2.0",
+    "cxx_standard": 20,
+    "qt": "6.8.2",
+    "cmake": "3.31.6",
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "sdk_provenance": "Archive hashes compared with the Debian records in RC86 and RC96. Private extraction only. No system installation or fresh Debian signature assertion.",
+    "sdk_columns": [
+      "package",
+      "version",
+      "sha256"
+    ],
+    "sdk_archives": [
+      [
+        "cmake",
+        "3.31.6-2",
+        "dee2fc94973325240604ffbca677a3f16b462fb6520946bd81be1ecbac770a02"
+      ],
+      [
+        "cmake-data",
+        "3.31.6-2",
+        "d9060145be892f43cd1888024114ceab019c81479d4b0a3383fe14cebe2295cb"
+      ],
+      [
+        "librhash1",
+        "1.4.5-1",
+        "9bf56d7d8ce3e7680a0dd8e3cfe8acdf50e0aa3b98b0a907cf744a4d1711af72"
+      ],
+      [
+        "libuv1t64",
+        "1.50.0-2",
+        "5fec8035002e0c745b64d1c5b3e1dc42790d1a77574315b976cf3e4aab9ddc0a"
+      ],
+      [
+        "libxerces-c-dev",
+        "3.2.4+debian-1.3+b2",
+        "7c935f12a661e173e95a2b57429fb6ca07595f61cfb5811203a35d14a54e5a6b"
+      ],
+      [
+        "libxerces-c3.2t64",
+        "3.2.4+debian-1.3+b2",
+        "3dd7d060f116d9396f087d6c4e26d0f8a549e596e5e0845e10ed686a900e2033"
+      ],
+      [
+        "qt6-base-dev",
+        "6.8.2+dfsg-9+deb13u2",
+        "63660073c1f113ea2e9370ebf4cb0cbf198195093e4520f958783e20eac163f2"
+      ],
+      [
+        "qt6-base-dev-tools",
+        "6.8.2+dfsg-9+deb13u2",
+        "7f2b2e72d3f42d08bdc132b53d661ca86723895d797ff9c44c28987e49398f4c"
+      ]
+    ],
+    "qt_core_sha256": "4b54b2e9d67a5fcf670b28e32144fd8c84d86d48f5f18e28e60bd91368d7a54a",
+    "qt_gui_sha256": "0c608f37f3eee52c8903fe0112f858c9f90df79058a1cef04489c9d7a954e960",
+    "libE57Format": {
+      "version": "3.5.0",
+      "upstream": "https://codeload.github.com/asmaloney/libE57Format/tar.gz/refs/tags/v3.5.0",
+      "archive_sha512": "68d0849ca422d6def27cc40e98e30e81e3e6460330f81fbedc69013042261f5787bde95ce845f1f9b0fc560253358fe1e826adf998356980a8e6bbbec5e61929",
+      "archive_sha256": "57020c10e5711be87c60f99c60394b86e333236187f7de90374da02394d3ec4b",
+      "compiled": "Release, static, bundled CRCpp, E57_VALIDATION_LEVEL=1, release LTO off",
+      "checksums": "ChecksumAll (upstream default)",
+      "xerces": "3.2.4",
+      "xerces_sha256": "a4c2b234fb38209123cd702e6269e7dfd0dd77c819da319dfc031881b770d1a6",
+      "static_lib_sha256": "de51cac1b00c4d04a518bf7a1f1cc70d02fea1c1c54027c9044ae4c011bd61f9"
+    },
+    "probe_source_sha256": {
+      "CMakeLists.txt": "628067767087dd179c008540610235d31a5a1dd5fe56f7b7480cb6448c0a6798",
+      "pump_a.cpp": "683e8f5c86b3a98cd40208810b6fb8ee31040e0ae3b5788cb311a85421940a53",
+      "verify.py": "03c7b9f9a29d83aba57b370c2d7898eaca0ee78c7bbae3de01d3f30a23a2d8fe"
+    },
+    "native_probe": "Fresh build from RC130 using existing isolated RC131 dependencies, including RC130 WorkspaceDocument. The probe links readE57Stations, crop::commandLine/workerMain, WorkspaceDocument. No GUI.",
+    "full_app_rebuilt": false,
+    "configure_exit": 0,
+    "compile_exit": 0
+  },
+  "synthetic": {
+    "name": "e57_station_fields",
+    "registered_in": "isolated QA CTest",
+    "production_test": "native/tests/E57FieldTests.cpp",
+    "sha256": "07ec80f35050af77b7f652a588456f6ad31e62e53451ba021765980408e82f0f",
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "exit": 0,
+    "includes": [
+      "spherical radians and nonidentity translation",
+      "zero intensity versus flagged invalid intensity",
+      "atomic failed decode"
+    ],
+    "sha256_scope": "pump_fields executable",
+    "ctest_seconds": 0.03
+  },
+  "criteria": {
+    "direct": "Independent Python physical pages, XML, packets and integer bitstreams for these exact SHA-256 only. Compare all columns in stored order to unscaled libE57Format CompressedVector integers. Source identity and normal codec checksums remain mandatory.",
+    "product": "Sequential comparison in original order. Standard workstation PLY metadata and 13 fields, exact RGB, display intensity codes and flags. Grid, returns, extensions and image excluded by design.",
+    "positions_abs_per_axis_m": 1e-10,
+    "within_cell_separation_abs_m": 1e-10,
+    "intensity_abs": 1e-15,
+    "spatial_tick_m": 0.000001,
+    "intensity_tick": 0.00003051850947599719,
+    "independent_correspondence": "Within each file, validate bounds and multiplicity first. Match cell sets only for numerical tuple comparisons across distinct GUIDs. No physical point identity inferred.",
+    "crop": "Closed box with full Y/Z ranges, inclusive X cutoff at order statistic floor(N/100), zero-based. Original sequence and packed records checked byte-for-byte. Return counts derived in QA using input order only."
+  },
+  "totals": {
+    "files": 3,
+    "verified_integers": 9156859,
+    "stored_records": 776005,
+    "working_records": 776005,
+    "driver_exit": 0
+  },
+  "observations": {
+    "files": [
+      {
+        "file": "pumpARowColumnIndex3ReturnIndex.e57",
+        "stored": 465603,
+        "state_0_1_2": [
+          465603,
+          0,
+          0
+        ],
+        "kept": 465603,
+        "distinct_cells": 155201,
+        "direct_bitstream": {
+          "data_packets": 164,
+          "fields": 12,
+          "integers_matched": 5587236
+        },
+        "pose_provided": false,
+        "original_valid_order": true,
+        "valid_zero_intensity": 0,
+        "valid_black": 0,
+        "import_max_component_m": 0,
+        "intensity_max_error": 0,
+        "rgb_and_display_exact": true,
+        "flags_and_display_codes_exact": true,
+        "station_identity_checked": true,
+        "visual_reference_jpeg_declared": false,
+        "work_ply_fields": 13,
+        "work_ply_grid_returns_and_extensions": false,
+        "repeated_xyz_beyond_first": 0,
+        "cyclic_negative_control_xyz_matches": 0,
+        "returns_by_index": [
+          155201,
+          155201,
+          155201
+        ],
+        "complete_triples": 155201,
+        "same_intensity_rgb_in_each_triple": true,
+        "separation_min_median_max_m": {
+          "0_to_1": [
+            0.09999917616160645,
+            0.100000000575,
+            0.10000080826673352
+          ],
+          "1_to_2": [
+            0.09999876832241485,
+            0.09999999779999998,
+            0.10000126731696952
+          ],
+          "0_to_2": [
+            0.19999916237324594,
+            0.19999999867249998,
+            0.20000082800078603
+          ]
+        }
+      },
+      {
+        "file": "pumpAVisualReferenceImage.e57",
+        "stored": 155201,
+        "state_0_1_2": [
+          155201,
+          0,
+          0
+        ],
+        "kept": 155201,
+        "distinct_cells": 155201,
+        "direct_bitstream": {
+          "data_packets": 53,
+          "fields": 10,
+          "integers_matched": 1552010
+        },
+        "pose_provided": false,
+        "original_valid_order": true,
+        "valid_zero_intensity": 0,
+        "valid_black": 0,
+        "import_max_component_m": 0,
+        "intensity_max_error": 0,
+        "rgb_and_display_exact": true,
+        "flags_and_display_codes_exact": true,
+        "station_identity_checked": true,
+        "visual_reference_jpeg_declared": true,
+        "work_ply_fields": 13,
+        "work_ply_grid_returns_and_extensions": false,
+        "repeated_xyz_beyond_first": 0
+      },
+      {
+        "file": "pumpARowColumnIndexWithExtensions.e57",
+        "stored": 155201,
+        "state_0_1_2": [
+          155201,
+          0,
+          0
+        ],
+        "kept": 155201,
+        "distinct_cells": 155201,
+        "direct_bitstream": {
+          "data_packets": 62,
+          "fields": 13,
+          "integers_matched": 2017613
+        },
+        "pose_provided": false,
+        "original_valid_order": true,
+        "valid_zero_intensity": 0,
+        "valid_black": 0,
+        "import_max_component_m": 0,
+        "intensity_max_error": 0,
+        "rgb_and_display_exact": true,
+        "flags_and_display_codes_exact": true,
+        "station_identity_checked": true,
+        "visual_reference_jpeg_declared": false,
+        "work_ply_fields": 13,
+        "work_ply_grid_returns_and_extensions": false,
+        "repeated_xyz_beyond_first": 0,
+        "extension_cardinalities": [
+          256,
+          256,
+          256
+        ],
+        "extension_positions_zero_based": [
+          2,
+          4,
+          11
+        ]
+      }
+    ],
+    "comparisons": {
+      "distinct_scan_guids": 3,
+      "distinct_file_guids": 3,
+      "identical_cell_sets": true,
+      "return0_vs_visual_exact_tuples": 155201,
+      "visual_vs_extensions_exact_tuples": 149089,
+      "visual_vs_extensions_xyz_unequal": 6112,
+      "visual_vs_extensions_max_component_ticks": 2,
+      "visual_vs_extensions_intensity_rgb_unequal": 0
+    },
+    "crop": {
+      "source": "pumpARowColumnIndex3ReturnIndex.e57",
+      "station": 1,
+      "source_points": 465603,
+      "kept": 4657,
+      "source_digest_verified": true,
+      "per_return": [
+        914,
+        1530,
+        2213
+      ],
+      "distinct_cells": 2213,
+      "cells_by_1_2_3_kept": [
+        683,
+        616,
+        914
+      ],
+      "row_bytes_and_order_equal": true,
+      "closed_bounds": true,
+      "export_exit": 0,
+      "existing_directory_exit": 2,
+      "original_and_export_unchanged": true,
+      "gsw_reopened_same_layer_id_station_and_bytes": true
+    },
+    "original_size_digest_and_mtime_preserved": true,
+    "probe_sha256": "420a86164360255d0b1094311e6b34bad4803325e0fa0e0e304bb2b60f581428",
+    "block_records": 16384,
+    "driver_peak_rss_kib": 212812,
+    "working_ply_bytes": 48115684
+  },
+  "limitations": [
+    "No explicit poses, CRS, invalid coordinates, coincident XYZ, black or zero intensity in these three samples. Same-cell readings differ spatially.",
+    "Section 5 is generated. Stored adjacent separation is about 0.10 m, first-to-last about 0.20 m, despite 0.20 m each in web prose.",
+    "No embedded JPEG decoding, grid/return reconstruction in PLY or E57 write-back. No device, metrology or general extension certification.",
+    "No Windows, GUI, GPU, complete application build or training run. Driver peak RSS excludes child processes."
+  ]
+}
