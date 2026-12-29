@@ -1,0 +1,56 @@
+# Explicit, separate build. This is not linked into the desktop application.
+cmake_minimum_required(VERSION 3.24)
+project(GswE57Provenance LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+set(GSW_NATIVE "${CMAKE_CURRENT_LIST_DIR}/../../native" CACHE PATH "Native source directory")
+foreach(item QT_HEADERS QT_CORE CODEC_HEADERS CODEC_BUILD XERCES_LIB)
+  if(NOT EXISTS "${${item}}")
+    message(FATAL_ERROR "Set ${item} to a matching dependency")
+  endif()
+endforeach()
+add_library(station_reader STATIC "${GSW_NATIVE}/src/E57Import.cpp")
+target_include_directories(station_reader PUBLIC "${GSW_NATIVE}/src"
+  "${QT_HEADERS}" "${QT_HEADERS}/QtCore" "${CODEC_HEADERS}" "${CODEC_BUILD}")
+target_link_libraries(station_reader PUBLIC "${CODEC_BUILD}/libE57Format.a" "${XERCES_LIB}" "${QT_CORE}")
+add_executable(gsw-e57-structure main.cpp)
+target_link_libraries(gsw-e57-structure PRIVATE station_reader)
+option(GSW_STRUCTURE_TESTS "Build isolated E57 fixture and field checks" OFF)
+if(GSW_STRUCTURE_TESTS)
+  enable_testing()
+  find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
+  add_executable(structure_fixture fixture.cpp)
+  target_link_libraries(structure_fixture PRIVATE station_reader)
+  add_executable(structure_fields "${GSW_NATIVE}/tests/E57FieldTests.cpp")
+  target_link_libraries(structure_fields PRIVATE station_reader)
+  add_test(NAME existing_e57_fields COMMAND structure_fields)
+  add_test(NAME e57_structure_cli COMMAND "${Python3_EXECUTABLE}" -I -B
+    "${CMAKE_CURRENT_LIST_DIR}/verify.py" --exe $<TARGET_FILE:gsw-e57-structure>
+    --fixture $<TARGET_FILE:structure_fixture>)
+endif()
+
+# Separate opt-in dependency. Never change the native application or the
+# station-only executable when this option is disabled.
+option(GSW_STRUCTURE_CROP "Enable new Linux crop bundles and deterministic replay" OFF)
+if(GSW_STRUCTURE_CROP)
+  if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    message(FATAL_ERROR "Crop bundle publication currently requires Linux RENAME_NOREPLACE")
+  endif()
+  set(N "${GSW_NATIVE}/src")
+  include("${GSW_NATIVE}/LasCodec.cmake")
+  add_library(structure_crop STATIC "${N}/SourceCloudCrop.cpp" "${N}/SourceCropPartition.cpp"
+    "${N}/SourceCropPly.cpp" "${N}/ScenePointEdits.cpp" "${N}/LasPointIO.cpp")
+  target_link_libraries(structure_crop PUBLIC station_reader gsw_laszip)
+  target_sources(gsw-e57-structure PRIVATE crop.cpp)
+  target_compile_definitions(gsw-e57-structure PRIVATE GSW_STRUCTURE_CROP=1)
+  target_link_libraries(gsw-e57-structure PRIVATE structure_crop)
+  if(GSW_STRUCTURE_TESTS)
+    add_executable(crop_control control.cpp "${N}/SourceCropProcess.cpp")
+    target_link_libraries(crop_control PRIVATE structure_crop)
+    add_test(NAME e57_crop_bridge COMMAND "${Python3_EXECUTABLE}" -I -B
+      "${CMAKE_CURRENT_LIST_DIR}/test_crop.py" --exe $<TARGET_FILE:gsw-e57-structure>
+      --fixture $<TARGET_FILE:structure_fixture> --control $<TARGET_FILE:crop_control>)
+  endif()
+endif()

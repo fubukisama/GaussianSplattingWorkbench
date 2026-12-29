@@ -19,10 +19,27 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-29
 
+- **[RC149 图层位置与可选工具](docs/OPT_IN_TOOLS.md)** 新建裁剪图层采用 RC146 的位置修正，已有图层保留原变换。可选 Linux E57 和 PTX 工具需按当前源码重编。合成样本的回执与公开裁剪文件和 RC147 逐字节相同，工具的裁剪开关默认关闭。
+- **[RC147 可选命令](docs/OPT_IN_TOOLS.md)** 可分别使用 E57/PTX 追溯、几何检查和掩膜复核。裁剪和快速诊断默认关闭，掩膜匹配仍须人工确认。仅做 Linux CPU 验证，桌面端未改，未安装或发布。
 - **[裁剪后保持图层位置](docs/validation/rc146-layer-transform-2026-12-29.zh-CN.md)** 修正旋转或缩放过的点云裁成新图层后因旋转中心变化造成的错位。保留源文件坐标、原有工程和另存目录的输出规则。
+
+- **[对照解读两项只读诊断](docs/validation/rc144-training-diagnostics-2026-12-29.md)** 请按各自命令解读退出码。掩膜记录匹配后仍须人工复核，几何检查未通过或结果未知时均应暂缓。
+- **[按独立记录复核训练掩膜](docs/validation/rc142-mask-binding-preflight-2026-12-29.zh-CN.md)** 新增只读命令，逐视图核对原图网格、图像和掩膜摘要及标签定义。匹配后仍需人工确认像素对齐及无效区域依据。命令不会应用掩膜或启动训练。
+- **[可选的初始化快速检查](docs/validation/rc139-inspection-only-optimization-2026-12-29.zh-CN.md)** 3DGS 和 2DGS 的只读诊断可显式加上 `--fast-diagnostic`，适用于较大点集。逐点计算后由原实现逐相机复核。小样本或大量视图未通过时可能更慢，不能据此判定训练就绪。默认路径、已有批次和检查点校验不变。仅完成 Linux CPU 合成测试，未发布或安装。
+
+- **[E57 裁剪相对输出路径](docs/validation/rc145-e57-relative-output-2026-12-29.json)** Linux 可选命令 `crop-create` 的 `--bundle` 现支持含空格和中日文的相对路径。请在已有父目录下指定新目录。旧版 [RC143](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/a92c08131c30b0bcc775134ff57c66761557208d) 仍需绝对路径。裁剪默认关闭，Linux CPU 验证通过，未安装或发布。
+
+- **[E57 与 PTX 追溯工具](docs/STRUCTURED_SCAN_TOOLS.md)** 两个独立命令现可在同一源码中使用，裁剪默认关闭。请用绝对输出路径，尤其是 E57。仅在 Linux CPU 验证，桌面端未改，未安装或发布。
+
+- **[PTX 裁剪追溯](scripts/ptx_provenance/CROP.md)** 可选 Linux 命令从整站资料新建并复核裁剪，核对删点选择和原始格位。保留原有输出，不为旧结果补写记录。未安装或发布。
+- **[Cyclone PTX 整站回执](scripts/ptx_provenance/README.md)** 可选独立工具核对原 PTX 与完整工作 PLY，保留无回波格位。需两份可信摘要和原 PTX 路径。默认导入和工程文件不变。仅做 Linux CPU 验证，未安装或发布。
 - **[接近上限的初始化报告另存](docs/validation/rc135-training-ui-acceptance-2026-12-29.zh-CN.md)** 即使没有逐图说明，若缩进导致超出 16 MiB，另存也会尝试紧凑 JSON。保留完整报告、原大小上限和禁止覆盖规则。已用 Linux 合成数据与 Qt 离屏组件验证，Windows 与安装待验。
 - **[按图像查看初始化结果](docs/validation/rc133-initialization-ui-report-2026-12-29.zh-CN.md)** 3DGS 和 2DGS 的检查表按训练图像相对路径说明点中心投影结果。主动另存的检查报告可能包含这些相对图名。检查门槛、默认参数和版本归档保持原样。已用 Linux CPU 合成数据和 Qt 离屏对话框验证，Windows 和实际训练待验。
 - **[只读初始化检查](docs/validation/rc132-init-diagnostics-2026-12-29.zh-CN.md)** 可选命令一次列出所有未通过的训练图像及深度、近裁剪和画幅计数。仅反映几何检查，不推断掩码绑定、实测颜色或训练就绪。任务和门槛不变。已用 Linux CPU 合成数据验证，Windows 待验，未安装或发布。
+
+- **[新建 E57 裁剪时保留逐点来源](scripts/e57_provenance/CROP.md)** 独立 Linux 工具默认关闭此选项。新裁剪绑定整站回执、明确的删点选择和各分块。不能为历史裁剪补认来源。桌面输出不变。[仅 CPU 验证](docs/validation/rc138-crop-structure-2026-12-29.zh-CN.md)，未安装或发布。
+
+- **[可选 E57 点记录追溯](scripts/e57_provenance/README.md)** 指定已核实的 E57 和未编辑的整站 PLY，可另存或复核 JSONL 对应表。追溯行列和回波仍需原件。裁剪件、扩展字段和历史编辑不在范围内。桌面默认行为和文件格式不变。[仅 Linux CPU 验证](docs/validation/rc136-structured-provenance-2026-12-29.zh-CN.md)，未安装或发布。
 
 [RC130 累计源码和 Windows A/B 验收清单](docs/validation/rc130-cumulative-2026-12-29.zh-CN.md)
 

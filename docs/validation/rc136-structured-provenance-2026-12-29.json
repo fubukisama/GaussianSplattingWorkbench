@@ -1,0 +1,145 @@
+{
+  "schema": "gsw.rc136.e57_structure.acceptance/1",
+  "date_utc": "2026-12-29",
+  "scope": "Separate opt-in Linux CPU utility. Existing desktop importer and station PLY contract unchanged.",
+  "source": {
+    "revision": "337cddf2795a4b793a6f5712634675c8078d00fc",
+    "tree": "02beae827757c01c46876a8699c49ad0a25e5282",
+    "native_tree": "d8a628140e1dfa0ff5d6941966d9bfd8d0acf09c",
+    "native_blobs": {
+      "native/src/E57Import.cpp": "b20e93d031f84593c9c34b9a62f418b4307248ff",
+      "native/src/E57Import.h": "3c9df0b697b37791834405b2836dfba37bf09b85",
+      "native/third_party/cloudcompare-e57/ScanFields.h": "b3777ca63f855d4817fc1243b3a806be27cbbaec",
+      "native/tests/E57FieldTests.cpp": "d2e45fc8b27bd9776df85e5f1fe872867221ada9"
+    },
+    "tool_sha256": {
+      "scripts/e57_provenance/CMakeLists.txt": "f341394b5169b393daa84afcfb89961506d261a32c03bda7f58faec02af92cb7",
+      "scripts/e57_provenance/main.cpp": "5a729d050e5a096e9dda839c1965c3c31d411c0dffb4607df44a136133763218",
+      "scripts/e57_provenance/fixture.cpp": "2d7c7cf47da3181d799bcbd1381dacc55eceaf02d8a7c5e14de3dc02c4b426f7",
+      "scripts/e57_provenance/verify.py": "700b76454828339ee7ed8cefb41bdc6b9777ffee9590eee37480b3df3118ae7d"
+    }
+  },
+  "build": {
+    "os": "Debian 13 Linux x86_64",
+    "compiler": "GCC 14.2.0, C++20",
+    "cmake": "3.31.6",
+    "python": "3.12.16",
+    "dependencies": "Reused isolated, previously verified RC131/RC134 SDK and static E57 library. Fresh compilation of RC130 readE57Stations, existing E57 field checks, new tool and fixture only.",
+    "qt_core": "6.8.2",
+    "qt_core_sha256": "4b54b2e9d67a5fcf670b28e32144fd8c84d86d48f5f18e28e60bd91368d7a54a",
+    "xerces_c": "3.2.4",
+    "xerces_c_sha256": "a4c2b234fb38209123cd702e6269e7dfd0dd77c819da319dfc031881b770d1a6",
+    "codec": "libE57Format 3.5.0, static, validation level 1",
+    "codec_static_sha256": "de51cac1b00c4d04a518bf7a1f1cc70d02fea1c1c54027c9044ae4c011bd61f9",
+    "fixture_sha256": "195f0e050ef9b0fe1a71e6d238268c3e4516e3de48dc987bea721a4511b86431",
+    "existing_e57_fields_sha256": "7cd7e47ed3e1a643753db5decd1f181364a4c445af9e874c8586aa6361567f2e",
+    "complete_app": false
+  },
+  "ctest": {
+    "command": "ctest --test-dir build --output-on-failure",
+    "exit": 0,
+    "passed": [
+      "existing_e57_fields",
+      "e57_structure_cli"
+    ],
+    "failed": 0,
+    "skipped": 0
+  },
+  "pump_qa": {
+    "command": "python3 -I -B qa/verify.py --exe build/gsw-e57-structure --fixture build/structure_fixture --pump <local-pinned-file>",
+    "exit": 0,
+    "includes_synthetic_rerun": true,
+    "copyright": "© Copyright 2008, Carnahan-Proctor and Cross, Inc.",
+    "publisher": "https://e57-3d-imgfmt.sourceforge.net/data.html",
+    "sections": [
+      5,
+      17
+    ],
+    "file": "https://sourceforge.net/projects/e57-3d-imgfmt/files/E57Example-data/pumpARowColumnIndex3ReturnIndex.e57/download",
+    "version": 1,
+    "source_bytes": 8131584,
+    "generated_repeated_returns": true,
+    "independent_integer_comparisons": 2328015,
+    "independent_columns": [
+      "rowIndex",
+      "columnIndex",
+      "returnIndex",
+      "returnCount",
+      "cartesianInvalidState"
+    ],
+    "comparison": "Independent integer bitstreams on this pinned sample plus checks of record and PLY ordinals, validity, GUIDs, row and full sidecar digests. No scan, coordinate, image or receipt rows included."
+  },
+  "observations": {
+    "executable_sha256": "f8f597ca8b255a20767d0f9fc310e7240fe3b3c91faed148b276e1c02092a02c",
+    "synthetic": {
+      "stations": [
+        {
+          "invalid": 2,
+          "nonfinite": 0,
+          "records": 6,
+          "rowsSha256": "0dab5842954cf9ddea7705704cd73041576523a4aac9b13f936827a3df7ce44e",
+          "vertices": 4
+        },
+        {
+          "invalid": 0,
+          "nonfinite": 0,
+          "records": 6,
+          "rowsSha256": "1dc0a2734fa3208e4a4a11666c1c58b06d8bc7776ffdbc70844b16855e47a70b",
+          "vertices": 6
+        },
+        {
+          "invalid": 1,
+          "nonfinite": 0,
+          "records": 6,
+          "rowsSha256": "dd02b17b21953f707fcae93db7d41536ce10be01fd3542d060b5e950475f4c3d",
+          "vertices": 5
+        },
+        {
+          "invalid": 0,
+          "nonfinite": 0,
+          "records": 6,
+          "rowsSha256": "841aa152ecb2b615202337b286f2d20dd75350bd802856ea749e37c73f97576e",
+          "vertices": 6
+        }
+      ],
+      "refusals": [
+        "same_ply_different_e57",
+        "other_structure_vs_receipt",
+        "wrong_station",
+        "station_absent",
+        "old_output",
+        "wrong_ply_pin",
+        "missing_pin",
+        "new_pin_reordered",
+        "subset",
+        "reordered_receipt"
+      ],
+      "equal_ply_distinct_source": true,
+      "deterministic_retry": true,
+      "unchanged_inputs_and_receipts": true
+    },
+    "pump": {
+      "source_sha256": "c705b2d16098a97d902f39363e227a4356f308279a016bc956457e680663607b",
+      "invalid": 0,
+      "nonfinite": 0,
+      "records": 465603,
+      "rowsSha256": "970b1ed5ee827e351143b4f48b2583577dc3f4b86e58783672ed63a1744a0255",
+      "vertices": 465603,
+      "receipt_sha256": "60f22a8625d5791d18c7a7b6fe94dae7c4b89e4b46a2efa31801d2354de2c188",
+      "station_ply_sha256": "34df9eda4cf3ded71068a9364dabb856dd4be96a1de388b4a1511ae429211fdb",
+      "receipt_bytes": 16830924,
+      "native_cancel_exit": 130,
+      "simultaneous_target_exit": 2,
+      "retry_and_verify": true,
+      "inputs_unchanged": true,
+      "direct_fields": 5
+    }
+  },
+  "limits": [
+    "No mapping for edited, cropped, reordered or partial PLY. Byte-identical rows cannot prove past ordering.",
+    "No implicit project, visibility, deletion, grid, grouping, image or extension recovery.",
+    "No nonfinite transformed row in fixtures. No hardware, physical accuracy, Windows, GUI, GPU or training verification.",
+    "Input digests require trusted external provenance. Replay establishes byte consistency, not historical capture or operator identity.",
+    "Local cooperative cancellation before final publication. No crash, network file system or concurrent adversary guarantees."
+  ]
+}
