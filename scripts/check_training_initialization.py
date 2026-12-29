@@ -13,6 +13,9 @@ from native.backend.camera_dataset import CameraDatasetError
 
 TEXT = {
     "en_US": {
+        "fast": "Read-only. Recheck the first view and failures in full, and a visible point for each other view.",
+        "mismatch": "Cannot confirm this projection. Retry without --fast-diagnostic.",
+        "cancelled": "Inspection cancelled.",
         "not_checked": "Cannot check this dataset. Verify the input, identity and dependencies.",
         "needs_input": "Initialization bounds are missing. Visibility was not evaluated.",
         "geometry_pass_only": "Every training view contains a point center. Training readiness is unverified.",
@@ -24,6 +27,9 @@ TEXT = {
         "limits": "Geometry only. Masks are not used. Black alone cannot establish whether RGB was measured.",
     },
     "zh_CN": {
+        "fast": "只读。完整复核首个训练视图和所有失败视图，对其余视图逐一复核一个图内点。",
+        "mismatch": "无法确认投影结果。请移除 --fast-diagnostic 后重试。",
+        "cancelled": "检查已取消。",
         "not_checked": "无法检查，请核对输入、数据身份和依赖。",
         "needs_input": "缺少初始化范围，未计算可见性。",
         "geometry_pass_only": "每个训练视图内都有初始点中心。尚未验证训练就绪状态。",
@@ -35,6 +41,9 @@ TEXT = {
         "limits": "仅检查几何。未使用掩码，不能凭黑色判断 RGB 是否实测。",
     },
     "ja_JP": {
+        "fast": "読み取り専用。最初の学習ビューとすべての不合格ビューは全点で、その他の各ビューは画像内の一点で再確認します。",
+        "mismatch": "投影結果を確認できません。--fast-diagnostic を外して再試行してください。",
+        "cancelled": "確認をキャンセルしました。",
         "not_checked": "確認できません。入力、データの識別子、依存関係を確認してください。",
         "needs_input": "初期化範囲が未指定のため、可視性を評価していません。",
         "geometry_pass_only": "すべての学習ビューに初期点の中心があります。学習の準備状況は未確認です。",
@@ -58,14 +67,18 @@ def color_basis(recipe):
     return "source_rgb_or_neutral_gray"
 
 
-def diagnose(args, text):
+def diagnose(args, text, cancelled=None):
     from native.backend.initialization import REQUEST_SCHEMA, inspect_initialization
 
     admission = admit_locked_dataset(args.dataset, args.expected_identity)
     data = admission["dataset"]
     request = dict(schema=REQUEST_SCHEMA, input_data_identity=data["data_identity"],
                    initialization=data["initialization"], backend=args.backend, resolution=args.resolution)
-    report = inspect_initialization(data, Path(admission["root"]), request)
+    if getattr(args, "fast_diagnostic", False):
+        from scripts.initialization_projection import inspect_diagnostic
+        report = inspect_diagnostic(data, Path(admission["root"]), request, cancelled)
+    else:
+        report = inspect_initialization(data, Path(admission["root"]), request)
     result = dict(data_identity=data["data_identity"], backend=args.backend, resolution=args.resolution,
                   errors=report["errors"], geometry_only=True, training_verified=False)
     if report["status"] == "needs_input":
@@ -90,7 +103,10 @@ def diagnose(args, text):
                              positive_excluded_by_near=positive - safe,
                              near_boundary_uncertain=row["near_boundary_uncertain"],
                              outside_after_near=safe, inside_image=0))
-    if not train or report["status"] != ("invalid" if rejected else "ready"):
+    if "fast_diagnostic" in report:
+        result["fast_diagnostic"] = dict(report["fast_diagnostic"], scope=text["fast"])
+    positive_status = "geometry_pass_only" if "fast_diagnostic" in report else "ready"
+    if not train or report["status"] != ("invalid" if rejected else positive_status):
         raise ValueError("unrecognized inspection result")
     near = report["clipping"]["minimum_positive_view_z"]
     result.update(status="rejected" if rejected else "geometry_pass_only", training_views=len(train),
@@ -105,23 +121,39 @@ def diagnose(args, text):
 
 
 def main():
+    # argparse can print multilingual help before any diagnostic runs.
+    sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--dataset", required=True, type=Path, help="Absolute managed directory or manifest")
     parser.add_argument("--expected-identity", required=True, help="Pinned dataIdentity")
     parser.add_argument("--backend", required=True, choices=("3dgs", "2dgs"))
     parser.add_argument("--resolution", required=True, type=int, help="1 to preserve, or the job resolution")
     parser.add_argument("--language", choices=TEXT, default="en_US")
+    parser.add_argument("--fast-diagnostic", action="store_true",
+                        help=" ".join(t["fast"] for t in TEXT.values()))
     args = parser.parse_args()
     text = TEXT[args.language]
     try:
-        result, code = diagnose(args, text)
+        cancelled = None
+        if args.fast_diagnostic and sys.stdin is not None and not sys.stdin.isatty():
+            from native.worker.camera_import import _InputCancellation
+            cancelled = _InputCancellation()
+            if cancelled():
+                raise CameraDatasetError("camera_import_cancelled")
+        result, code = diagnose(args, text, cancelled)
         payload = json.dumps(dict(result, message=text[result["status"]]), ensure_ascii=False, allow_nan=False)
-    except (ValueError, OSError, ImportError, KeyError, TypeError, OverflowError) as exc:
+        if cancelled and cancelled():
+            raise CameraDatasetError("camera_import_cancelled")
+    except (ValueError, OSError, ImportError, KeyError, TypeError, ArithmeticError, KeyboardInterrupt) as exc:
         error = exc.code if isinstance(exc, CameraDatasetError) else "initialization_check_failed"
-        payload = json.dumps(dict(status="not_checked", error=error, message=text["not_checked"]),
-                             ensure_ascii=False)
-        code = 3
-    sys.stdout.reconfigure(encoding="utf-8")
+        if isinstance(exc, KeyboardInterrupt):
+            if not args.fast_diagnostic:
+                raise
+            error = "camera_import_cancelled"
+        reason = {"camera_import_cancelled": "cancelled", "initialization_reference_mismatch": "mismatch"}
+        message = text[reason.get(error, "not_checked")]
+        payload = json.dumps(dict(status="not_checked", error=error, message=message), ensure_ascii=False)
+        code = 130 if error == "camera_import_cancelled" else 3
     print(payload)
     return code
 
