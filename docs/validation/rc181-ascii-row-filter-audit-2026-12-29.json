@@ -1,0 +1,715 @@
+{
+  "scope": "Evidence only. No product change. Keep the RC180 source.",
+  "parent": "1d5103e09b66dea51aa64968fe49aed6e242fe11",
+  "parentTree": "18dc88a5673c2de585c4468da3f9f18c7491381c",
+  "native": "d2cf0fdbe39ee713d46662365ea3ac7c4975814e",
+  "blob": {
+    "docs/validation/rc181-ascii-row-filter-audit-2026-12-29.cpp": "e9969fe89078a970b5a2b0bf55d527ab7525ce20",
+    "docs/validation/rc181-ascii-row-filter-audit-2026-12-29.py": "3a211239bbe338d2a2a879f79e149a4909ae15e2",
+    "native/src/PlyPointCloudLoader.cpp": "02aeb067e2ee546c16d9328d180948d3e8817569",
+    "native/tests/WorkspaceDocumentTests.cpp": "eb34e41fdb23e8f174a5ccb68e91a29b8a3d4efd",
+    "native/src/ModelExport.cpp": "67bdfda7964a3c69a198ead962b5d3c84e5324ae",
+    "docs/validation/rc177-binary-row-filter-throughput-2026-12-29.cpp": "f8a650397613ff691e2924c8ab0188533eb499f5",
+    "docs/validation/rc177-binary-row-filter-throughput-2026-12-29.py": "8b11e2360f1e2310a71836d42421f889e783ce38",
+    "native/backend/geometry_evaluation.py": "5f49e9ad99ad9e13da16318e6ea8cc7ca910f97a"
+  },
+  "originalLoaderSha256": "ff190b26d70f43a0fae993aaa6acde764294f120b14d21a6224fe01acb7befaa",
+  "experimentOnly": {
+    "loaderGitBlob": "b640755fc05100752e481aeb49db337756dd56dc",
+    "nativeTreeInScratch": "b1da6bcf9126129d963509265763506ff148d068",
+    "sourceSHA256": "b48b0a0852a1b48649108e720febc7b31f27d57ee36b0d5d50e6dcbd6804ad62",
+    "singleLine": "In readAsciiRawRecord replace !line.trimmed().isEmpty() with !QByteArrayView(line).trimmed().isEmpty() in an isolated experimental copy only.",
+    "restored": true
+  },
+  "adoption": "Accept only if both operations have at least three of four pairs faster on wall and CPU respectively, at least 5 percent lower median wall and CPU time, no material RSS increase, byte/error/cancellation parity and targeted Qt passes.",
+  "decision": "Decline. Sparse cold operation was slower by median. Only 2/4 lower CPU times on each path. Not enough to infer a general regression or a general speedup.",
+  "method": {
+    "environment": "Linux x86_64, CPU, GCC 14.2, Qt 6.8.2. RC180 Ninja test rules, existing RC180 dependencies. Same RC177 test entry and both loader objects compiled with -O2. No LTO change or prebuilt app timing.",
+    "phase": "QtCore-only attribution. Four in-memory scans of the generated physical lines, old/view/view/old. Distinct storage count compares the addresses of simultaneously live trimmed strings and slices. Very short CPU readings may round to zero. No allocator count or RSS inference.",
+    "pairing": "0 = unchanged RC180, 1 = experimental. Independent processes, one generated source per run, real QSaveFile outputs, AB BA AB BA per call path. Timer around real native call. Peak KiB from VmHWM. Same expected bytes checked after each call. Source hashed after each trial. Empty output except sentinel targets for guarded tests.",
+    "controls": "One expected byte sequence or refusal per control. Kept means selected by mask, not publication. No new validation added. Raw copy of opaque malformed rows is pre-existing and limited to these fixtures. Error strings, return values, callbacks and outputs must match.",
+    "limits": "512 MiB address space, 32 MiB file, 12 CPU seconds and 20 wall seconds per native probe. No large binary, rendering, training, Windows or real user data."
+  },
+  "identity": {
+    "probes": {
+      "logs/probe.o": "8fd33a712f89717d762f2563437d221d2fc253666d40b3da43ebb8926ed2016c",
+      "logs/before_loader.o": "9b61e253d832067ce80f97eee3db5a2b0ba05b6b8b3510477e272ae33710b57a",
+      "logs/after_loader.o": "d9c60dda53e0e39a0a82f9258de30137cc50d3af5eb7a0a4393c3fa53692e5c1",
+      "before": "93fbf50c90fe308bdbad039d5c3b97d1c408305595afe74881ea7623b84de5f0",
+      "after": "86db314435eed8f9472daed220e62873c59a527006665799709b302d14fedf24",
+      "phase": "150564f36809573991d033b7e6f7eae36854743f10ab1be1a2ea9d6dd4ab80ad",
+      "gsw_native_tests": "1d1e4fa24df20770f055223236932b6eda00671371faa2e7cca2f8812e50c08d"
+    },
+    "commonInputs": {
+      "docs/validation/rc181-ascii-row-filter-audit-2026-12-29.cpp": "da806bd24c93800edf936dd1cf751b5496989e53a2a0e9e997f9b68c9dcdc221",
+      "docs/validation/rc181-ascii-row-filter-audit-2026-12-29.py": "71f6b6d4232be1c6e8505da45987f0a18647bfad3689d565e959c20bc349a20c",
+      "native/tests/WorkspaceDocumentTests.cpp": "e2e999a3722e80866ba869d85b20b0e149c1e079f22420019f5789dd1ef1d771",
+      "native/src/ModelExport.cpp": "90b73adba184c02bc0300024eebbc5a5ef49de533513af8973995ed1636bc160",
+      "docs/validation/rc177-binary-row-filter-throughput-2026-12-29.cpp": "cc5392474d4b43c92457e70fa205c5d1981ca4702eb3df0c1db92fcc2826fb85",
+      "docs/validation/rc177-binary-row-filter-throughput-2026-12-29.py": "9d2088d48deb097c76e69d31246f91d5fd1eff9381c6c54507268b755454c94c",
+      "native/backend/geometry_evaluation.py": "5e14a36c7b9ab0d4a3144bf3aa92e5c604184be6086c1c1f6ff1bf8dc3d957bd"
+    }
+  },
+  "initial": {
+    "attribution": {
+      "pairsChecked": 65536,
+      "lines": 101255,
+      "nonempty": 98317,
+      "separateTrimStorage": 98317,
+      "runs": [
+        {
+          "view": 0,
+          "cpuMs": 3.141,
+          "wallMs": 2.0276
+        },
+        {
+          "view": 1,
+          "cpuMs": 0,
+          "wallMs": 0.7904
+        },
+        {
+          "view": 1,
+          "cpuMs": 0,
+          "wallMs": 0.5411
+        },
+        {
+          "view": 0,
+          "cpuMs": 4.141,
+          "wallMs": 3.1399
+        }
+      ]
+    },
+    "filter": {
+      "output": "7dbeca6265c130c2ce3d0f3fdab9209780a411580a067d49a01a13fc8601a3c5",
+      "result": {
+        "ok": true,
+        "exit": 0,
+        "cancelled": false,
+        "progress": [],
+        "kept": 395,
+        "error": ""
+      },
+      "samples": [
+        {
+          "version": 0,
+          "cpuMs": 17.834,
+          "wallMs": 16.25239,
+          "peakKiB": 10568
+        }
+      ],
+      "medians": [
+        {
+          "wallMs": 16.25239,
+          "cpuMs": 17.834,
+          "peakKiB": 10568
+        }
+      ]
+    },
+    "export": {
+      "output": "d472ae82f931fdd4bda2e6cde14a5dac2c5799b59ef3bc972eb5317fc6bb5c65",
+      "result": {
+        "ok": true,
+        "exit": 0,
+        "cancelled": false,
+        "progress": [
+          0,
+          4,
+          8,
+          12,
+          16,
+          20,
+          24,
+          28,
+          32,
+          37,
+          41,
+          45,
+          49,
+          53,
+          57,
+          61,
+          65,
+          70,
+          74,
+          78,
+          82,
+          86,
+          90,
+          94,
+          98,
+          98,
+          99
+        ],
+        "kept": 86027,
+        "error": ""
+      },
+      "samples": [
+        {
+          "version": 0,
+          "cpuMs": 28.954,
+          "wallMs": 31.41876,
+          "peakKiB": 11480
+        }
+      ],
+      "medians": [
+        {
+          "wallMs": 31.41876,
+          "cpuMs": 28.954,
+          "peakKiB": 11480
+        }
+      ]
+    }
+  },
+  "results": {
+    "n": 98317,
+    "source": "0bcb67a82ec92dfe564d5ed3773a7d060f7ee4370502488dfb31078daf1235ec",
+    "bytes": 5911179,
+    "filter": {
+      "output": "7dbeca6265c130c2ce3d0f3fdab9209780a411580a067d49a01a13fc8601a3c5",
+      "result": {
+        "ok": true,
+        "exit": 0,
+        "cancelled": false,
+        "progress": [],
+        "kept": 395,
+        "error": ""
+      },
+      "samples": [
+        {
+          "version": 0,
+          "cpuMs": 20.678,
+          "wallMs": 19.653438,
+          "peakKiB": 10564
+        },
+        {
+          "version": 1,
+          "cpuMs": 23.699,
+          "wallMs": 25.3097,
+          "peakKiB": 10504
+        },
+        {
+          "version": 1,
+          "cpuMs": 34.587,
+          "wallMs": 35.712946,
+          "peakKiB": 10440
+        },
+        {
+          "version": 0,
+          "cpuMs": 17.669,
+          "wallMs": 15.644672,
+          "peakKiB": 10440
+        },
+        {
+          "version": 0,
+          "cpuMs": 16.615,
+          "wallMs": 16.245285,
+          "peakKiB": 10536
+        },
+        {
+          "version": 1,
+          "cpuMs": 15.875,
+          "wallMs": 14.636439,
+          "peakKiB": 10220
+        },
+        {
+          "version": 1,
+          "cpuMs": 13.915,
+          "wallMs": 14.580046,
+          "peakKiB": 10480
+        },
+        {
+          "version": 0,
+          "cpuMs": 17.359,
+          "wallMs": 16.163633,
+          "peakKiB": 10428
+        }
+      ],
+      "medians": [
+        {
+          "wallMs": 16.204459,
+          "cpuMs": 17.514000000000003,
+          "peakKiB": 10488
+        },
+        {
+          "wallMs": 19.9730695,
+          "cpuMs": 19.787,
+          "peakKiB": 10460
+        }
+      ]
+    },
+    "export": {
+      "output": "d472ae82f931fdd4bda2e6cde14a5dac2c5799b59ef3bc972eb5317fc6bb5c65",
+      "result": {
+        "ok": true,
+        "exit": 0,
+        "cancelled": false,
+        "progress": [
+          0,
+          4,
+          8,
+          12,
+          16,
+          20,
+          24,
+          28,
+          32,
+          37,
+          41,
+          45,
+          49,
+          53,
+          57,
+          61,
+          65,
+          70,
+          74,
+          78,
+          82,
+          86,
+          90,
+          94,
+          98,
+          98,
+          99
+        ],
+        "kept": 86027,
+        "error": ""
+      },
+      "samples": [
+        {
+          "version": 0,
+          "cpuMs": 27.369,
+          "wallMs": 29.360149,
+          "peakKiB": 11536
+        },
+        {
+          "version": 1,
+          "cpuMs": 23.603,
+          "wallMs": 24.950349,
+          "peakKiB": 11508
+        },
+        {
+          "version": 1,
+          "cpuMs": 22.504,
+          "wallMs": 23.001062,
+          "peakKiB": 11584
+        },
+        {
+          "version": 0,
+          "cpuMs": 24.51,
+          "wallMs": 25.683617,
+          "peakKiB": 11592
+        },
+        {
+          "version": 0,
+          "cpuMs": 22.354,
+          "wallMs": 28.489949,
+          "peakKiB": 11252
+        },
+        {
+          "version": 1,
+          "cpuMs": 24.899,
+          "wallMs": 23.938734,
+          "peakKiB": 11252
+        },
+        {
+          "version": 1,
+          "cpuMs": 27.669,
+          "wallMs": 29.114648,
+          "peakKiB": 11508
+        },
+        {
+          "version": 0,
+          "cpuMs": 27.345,
+          "wallMs": 28.122121,
+          "peakKiB": 11504
+        }
+      ],
+      "medians": [
+        {
+          "wallMs": 28.306035,
+          "cpuMs": 25.927500000000002,
+          "peakKiB": 11520
+        },
+        {
+          "wallMs": 24.4445415,
+          "cpuMs": 24.251,
+          "peakKiB": 11508
+        }
+      ]
+    },
+    "cancel": {
+      "ok": false,
+      "exit": 3,
+      "cancelled": true,
+      "progress": [
+        0,
+        4,
+        8,
+        12,
+        16,
+        20,
+        24,
+        28,
+        32,
+        37,
+        41
+      ],
+      "kept": 86027,
+      "error": "",
+      "retry": "d472ae82f931fdd4bda2e6cde14a5dac2c5799b59ef3bc972eb5317fc6bb5c65"
+    },
+    "late": {
+      "ok": false,
+      "exit": 3,
+      "cancelled": true,
+      "progress": [
+        0,
+        4,
+        8,
+        12,
+        16,
+        20,
+        24,
+        28,
+        32,
+        37,
+        41,
+        45,
+        49,
+        53,
+        57,
+        61,
+        65,
+        70,
+        74,
+        78,
+        82,
+        86,
+        90,
+        94,
+        98,
+        98,
+        99
+      ],
+      "kept": 86027,
+      "error": ""
+    },
+    "controls": {
+      "filter_spaces_eof": {
+        "ok": true,
+        "exit": 0,
+        "cancelled": false,
+        "progress": [],
+        "kept": 4,
+        "error": "",
+        "source": "9b40c4cda1a007acbd2dfaef06b2b8b0e38b26a36f77fdd174bb39bb4026e6c2",
+        "output": "7822ea73461b2f91c76983614f310dd3c0d38e6b8e0ef64049162bb9eeab1e42"
+      },
+      "filter_crlf_tail": {
+        "ok": true,
+        "exit": 0,
+        "cancelled": false,
+        "progress": [],
+        "kept": 4,
+        "error": "",
+        "source": "3477b1dabdaed301686cb81cb5f4e79cbe42b8ed311725680b319e9b392af651",
+        "output": "0f038268eb28af03167dfa8ee942ba07d3c3724d2b64bc1621d5923095c7a7a3"
+      },
+      "filter_long": {
+        "ok": true,
+        "exit": 0,
+        "cancelled": false,
+        "progress": [],
+        "kept": 4,
+        "error": "",
+        "source": "7df7c3ad984754f4b508912b017f8b64c69fb8aaf4a56a5c9778271a26b31d20",
+        "output": "6ff55e9bc371e2201028c043a6911d28f8a3a12412a20d1dbca90f265af4a113"
+      },
+      "filter_empty_last": {
+        "ok": false,
+        "exit": 2,
+        "cancelled": false,
+        "progress": [],
+        "kept": 4,
+        "error": "Unexpected end of ASCII PLY data while exporting.",
+        "source": "1fc151ffa0863713ad88a357abd100ae9e5f91758945aaa343ddc1b58ba47f17",
+        "output": null
+      },
+      "filter_wrong_mask": {
+        "ok": false,
+        "exit": 2,
+        "cancelled": false,
+        "progress": [],
+        "kept": 3,
+        "error": "The edit state no longer matches the source PLY vertex count.",
+        "source": "9b40c4cda1a007acbd2dfaef06b2b8b0e38b26a36f77fdd174bb39bb4026e6c2",
+        "output": null
+      },
+      "filter_remove_all": {
+        "ok": false,
+        "exit": 2,
+        "cancelled": false,
+        "progress": [],
+        "kept": 0,
+        "error": "A cropped PLY must retain at least one vertex.",
+        "source": "9b40c4cda1a007acbd2dfaef06b2b8b0e38b26a36f77fdd174bb39bb4026e6c2",
+        "output": null
+      },
+      "filter_bad_type": {
+        "ok": false,
+        "exit": 2,
+        "cancelled": false,
+        "progress": [],
+        "kept": 4,
+        "error": "Unsupported PLY property declaration: property unknown x",
+        "source": "2c80a0d0961c914c01d3eae1381d3856891ce1fa8651d9a24ed22212ac64d2fc",
+        "output": null
+      },
+      "filter_bad_list_type": {
+        "ok": false,
+        "exit": 2,
+        "cancelled": false,
+        "progress": [],
+        "kept": 4,
+        "error": "Unsupported PLY property declaration: property list uchar unknown samples",
+        "source": "cec635ea4bd8ab7a39c042d79e7dbbfa267046ab9e36ffdf48fd72cd563bf903",
+        "output": null
+      },
+      "filter_list": {
+        "ok": true,
+        "exit": 0,
+        "cancelled": false,
+        "progress": [],
+        "kept": 4,
+        "error": "",
+        "source": "04d25f189dec3d0d9c30163ffe7fe7400f3ef54f7a6eab8806fa567834a089bf",
+        "output": "3b96a3e08ccbf85debbc8bf553529670adf945bb9c40d739db01a60ae24bef36"
+      },
+      "filter_opaque_list": {
+        "ok": true,
+        "exit": 0,
+        "cancelled": false,
+        "progress": [],
+        "kept": 4,
+        "error": "",
+        "source": "39922dd077dd15245e7dc168a04e0646ea509e0aeec2ca487ec8cbaf8a55ed89",
+        "output": "c957f9a307f24630ccd4cf0ff250b71ee1989bc2a74025672ccf6291095285da"
+      },
+      "filter_opaque_scalar": {
+        "ok": true,
+        "exit": 0,
+        "cancelled": false,
+        "progress": [],
+        "kept": 4,
+        "error": "",
+        "source": "a171338317da59e32f97ea0e4f331726a7da62b629c1281be0850e57a4db0410",
+        "output": "50b3dfe6af116139753cbc1e897a50bf02b4129a787674032b8745181bfcf9bf"
+      },
+      "export_spaces_eof": {
+        "ok": true,
+        "exit": 0,
+        "cancelled": false,
+        "progress": [
+          64,
+          99
+        ],
+        "kept": 4,
+        "error": "",
+        "source": "9b40c4cda1a007acbd2dfaef06b2b8b0e38b26a36f77fdd174bb39bb4026e6c2",
+        "output": "7822ea73461b2f91c76983614f310dd3c0d38e6b8e0ef64049162bb9eeab1e42"
+      },
+      "export_crlf_tail": {
+        "ok": true,
+        "exit": 0,
+        "cancelled": false,
+        "progress": [
+          67,
+          97,
+          99
+        ],
+        "kept": 4,
+        "error": "",
+        "source": "3477b1dabdaed301686cb81cb5f4e79cbe42b8ed311725680b319e9b392af651",
+        "output": "6352f4b20a532097a236cc733f103c54fce72876a65c21ff253cecdf16758df7"
+      },
+      "export_long": {
+        "ok": true,
+        "exit": 0,
+        "cancelled": false,
+        "progress": [
+          0,
+          99
+        ],
+        "kept": 4,
+        "error": "",
+        "source": "7df7c3ad984754f4b508912b017f8b64c69fb8aaf4a56a5c9778271a26b31d20",
+        "output": "6ff55e9bc371e2201028c043a6911d28f8a3a12412a20d1dbca90f265af4a113"
+      },
+      "export_empty_last": {
+        "ok": false,
+        "exit": 2,
+        "cancelled": false,
+        "progress": [
+          68
+        ],
+        "kept": 4,
+        "error": "Unexpected end of ASCII PLY data while exporting.",
+        "source": "1fc151ffa0863713ad88a357abd100ae9e5f91758945aaa343ddc1b58ba47f17",
+        "output": null
+      },
+      "export_wrong_mask": {
+        "ok": false,
+        "exit": 2,
+        "cancelled": false,
+        "progress": [],
+        "kept": 3,
+        "error": "The edit state no longer matches the source PLY vertex count.",
+        "source": "9b40c4cda1a007acbd2dfaef06b2b8b0e38b26a36f77fdd174bb39bb4026e6c2",
+        "output": null
+      },
+      "export_remove_all": {
+        "ok": false,
+        "exit": 2,
+        "cancelled": false,
+        "progress": [],
+        "kept": 0,
+        "error": "The edit state no longer matches the source PLY vertex count.",
+        "source": "9b40c4cda1a007acbd2dfaef06b2b8b0e38b26a36f77fdd174bb39bb4026e6c2",
+        "output": null
+      },
+      "export_bad_type": {
+        "ok": false,
+        "exit": 2,
+        "cancelled": false,
+        "progress": [],
+        "kept": 4,
+        "error": "Unsupported PLY property declaration: property unknown x",
+        "source": "2c80a0d0961c914c01d3eae1381d3856891ce1fa8651d9a24ed22212ac64d2fc",
+        "output": null
+      },
+      "export_bad_list_type": {
+        "ok": false,
+        "exit": 2,
+        "cancelled": false,
+        "progress": [],
+        "kept": 4,
+        "error": "Unsupported PLY property declaration: property list uchar unknown samples",
+        "source": "cec635ea4bd8ab7a39c042d79e7dbbfa267046ab9e36ffdf48fd72cd563bf903",
+        "output": null
+      },
+      "export_list": {
+        "ok": true,
+        "exit": 0,
+        "cancelled": false,
+        "progress": [
+          68,
+          99
+        ],
+        "kept": 4,
+        "error": "",
+        "source": "04d25f189dec3d0d9c30163ffe7fe7400f3ef54f7a6eab8806fa567834a089bf",
+        "output": "3b96a3e08ccbf85debbc8bf553529670adf945bb9c40d739db01a60ae24bef36"
+      },
+      "export_opaque_list": {
+        "ok": true,
+        "exit": 0,
+        "cancelled": false,
+        "progress": [
+          69,
+          99
+        ],
+        "kept": 4,
+        "error": "",
+        "source": "39922dd077dd15245e7dc168a04e0646ea509e0aeec2ca487ec8cbaf8a55ed89",
+        "output": "c957f9a307f24630ccd4cf0ff250b71ee1989bc2a74025672ccf6291095285da"
+      },
+      "export_opaque_scalar": {
+        "ok": true,
+        "exit": 0,
+        "cancelled": false,
+        "progress": [
+          67,
+          99
+        ],
+        "kept": 4,
+        "error": "",
+        "source": "a171338317da59e32f97ea0e4f331726a7da62b629c1281be0850e57a4db0410",
+        "output": "50b3dfe6af116139753cbc1e897a50bf02b4129a787674032b8745181bfcf9bf"
+      }
+    }
+  },
+  "comparison": {
+    "filter": {
+      "wallMs": {
+        "old": 16.204459,
+        "experiment": 19.9730695,
+        "percent": 23.25662646312352,
+        "lowerPairs": 2,
+        "high": [
+          19.653438,
+          35.712946
+        ]
+      },
+      "cpuMs": {
+        "old": 17.514000000000003,
+        "experiment": 19.787,
+        "percent": 12.978188877469421,
+        "lowerPairs": 2,
+        "high": [
+          20.678,
+          34.587
+        ]
+      },
+      "peakKiB": {
+        "old": 10488,
+        "experiment": 10460,
+        "percent": -0.2669717772692648,
+        "lowerPairs": 2,
+        "high": [
+          10564,
+          10504
+        ]
+      }
+    },
+    "export": {
+      "wallMs": {
+        "old": 28.306035,
+        "experiment": 24.4445415,
+        "percent": -13.641944200238576,
+        "lowerPairs": 3,
+        "high": [
+          29.360149,
+          29.114648
+        ]
+      },
+      "cpuMs": {
+        "old": 25.927500000000002,
+        "experiment": 24.251,
+        "percent": -6.466107414906952,
+        "lowerPairs": 2,
+        "high": [
+          27.369,
+          27.669
+        ]
+      },
+      "peakKiB": {
+        "old": 11520,
+        "experiment": 11508,
+        "percent": -0.10416666666667185,
+        "lowerPairs": 2,
+        "high": [
+          11592,
+          11584
+        ]
+      }
+    }
+  },
+  "qt": {
+    "target": "gsw_native_tests exportsFilteredAsciiPlyWithOriginalFields",
+    "exit": 0,
+    "bodyPasses": 1,
+    "experimentOnly": true,
+    "summary": "Totals: 3 passed, 0 failed, 0 skipped, 0 blacklisted, 3ms"
+  }
+}
