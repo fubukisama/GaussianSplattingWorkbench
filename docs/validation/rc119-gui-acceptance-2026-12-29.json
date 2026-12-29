@@ -1,0 +1,681 @@
+{
+  "date_utc": "2026-12-29",
+  "source": {
+    "commit": "3c22499babd10c51853d40f00e11687f2e135590",
+    "tree": "821c2e9410037d1e1d1ef83b6f6580bfd33a8fc5",
+    "native_tree": "a9182867429d0c96402eb1be4a063a16bec19dd2",
+    "verified_native_files_unchanged_before_and_after": 1047,
+    "blobs": {
+      "native/CMakeLists.txt": "115a5800d01ed7b85fc8c0fa9cdf8087d16bee54",
+      "native/src/main.cpp": "4a56a3ea38886a6265a70e97e8ef29888ce3721f",
+      "native/src/WindowUi.cpp": "9fcae5a6f7207540b9b4ac2be767516a46d4f488",
+      "native/src/FileDialogHistory.cpp": "0520c6dfa37901983974552188d9b74cfcfc224c",
+      "native/src/FileDialogHistorySmokeTest.cpp": "e92e5b871e089c9b1666a53fe4c1426d91dd45c0",
+      "native/src/FileDialogHistoryGuardSmokeTest.cpp": "64a6c6daf1d569528b5697bf3ed740bbad217e89",
+      "native/src/MultiModelExportSmokeTest.cpp": "32577885b092ebe5016833abc81f120c0f9589fd",
+      "native/src/NativeViewport.cpp": "0120c025c6328823f473fc479f62b8b7387d2423"
+    }
+  },
+  "application": {
+    "name": "Gaussian Scene Workbench",
+    "linux_elf_from": "RC107",
+    "bytes": 31547344,
+    "sha256": "ce6cfc56c5837018e53050c4f9841b836c800544c028cc3de9ecd5184a6d45c7",
+    "original_and_isolated_copy_match_before_after": true,
+    "rebuilt": false
+  },
+  "registration": {
+    "ctest": "3.31.6",
+    "ctest_sha256": "1ddd40c3d50e0662e98413f06d2742f5839f56c8b25e2035043066d6a047eeba",
+    "source": "byte copy of RC107 CTestTestfile.cmake",
+    "source_sha256": "4c68ad782f7fc47387b28453b1b55c1ebc2314660b5e103b1270610bf7581912",
+    "registry_total": 190,
+    "selector": "--tests-from-file",
+    "selector_sha256": "19e68169f4edd83b3691390773ea0aae74911f04550ffeaf4666bd8ce9d7b031",
+    "show_only_exit": 0,
+    "show_only_selected": 11,
+    "name_command_properties_and_order_match": true,
+    "registered_qpa": "windows",
+    "registered_opengl": "desktop",
+    "executed_by_ctest": 0,
+    "old_tests_reclassified": 0
+  },
+  "display": {
+    "DISPLAY_set": false,
+    "WAYLAND_DISPLAY_set": false,
+    "existing_x11_display": false,
+    "existing_qpa_override": false,
+    "xcb_plugin_sha256": "fbdf6e4e1b7c11f70c0019066ccef290eb9bf9aa306b8b67d2a8e91bade22962",
+    "probe": {
+      "source": "RC98 Debian package extraction, archives and executables rechecked",
+      "packages": [
+        {
+          "name": "mesa-utils-bin",
+          "version": "9.0.0-2+b2",
+          "filename": "pool/main/m/mesa-demos/mesa-utils-bin_9.0.0-2+b2_amd64.deb",
+          "size": 158032,
+          "sha256": "26ab6bf7ff781cb903a6b1b3518a1926a799024289853cc3693ee0dd922e1e13"
+        },
+        {
+          "name": "xvfb",
+          "version": "2:21.1.16-1.3+deb13u4",
+          "filename": "pool/main/x/xorg-server/xvfb_21.1.16-1.3+deb13u4_amd64.deb",
+          "size": 3198660,
+          "sha256": "893d87bf159b6de077a929fc796a73c39f837d45310b2076e3eeebebb80552b6"
+        }
+      ],
+      "xvfb_sha256": "16667b1eaafbe0b09527c2152e45f81b4b8e977012281062fc2fb2427afa66ce",
+      "xvfb_run_sha256": "97e86a102eee7212bfa3bf87d452b27dd4f16ef6e68658eeae20bca63db2ceee",
+      "glxinfo_sha256": "c4f5cc9da33226f35a8f23c852f3a25b353fb4567946685ed2211685a1d8ed82",
+      "screen": "1600x1024x24",
+      "dpi": 96,
+      "tcp": false,
+      "wrapper_calls": 1,
+      "wrapper_exit": 1,
+      "server_log_sha256": "2f4da3a3931baf980b07db8a96522e961fbaf5442e20c4f6163fbd9eeaab872d",
+      "wrapper_stderr_sha256": "e6bf0a0c17260f6c4a119316631c9eff46371958f961e235ec6832c2d0bee59e",
+      "errors": [
+        "Unable to open socket for local",
+        "Unable to open socket for unix",
+        "Cannot establish any listening sockets",
+        "xvfb-run: error: Xvfb failed to start"
+      ],
+      "xdpyinfo_executed": false,
+      "glxinfo_executed": false
+    },
+    "actual_x11_app_tests": 0,
+    "actual_renderer": null
+  },
+  "direct_execution": {
+    "os": "Debian 13.7 x86_64",
+    "qt": "6.8.2",
+    "qpa": "offscreen",
+    "qpa_sha256": "11f045568fa1c53b708a06ffd0a42bbe7353e47d37d1ecf2e78e398216a50742",
+    "QT_OPENGL": "desktop",
+    "LIBGL_ALWAYS_SOFTWARE": "1",
+    "GALLIUM_DRIVER": "llvmpipe",
+    "LP_NUM_THREADS": "2",
+    "opengl_context_created": false,
+    "mode": "direct serial CLI with original registered arguments and timeouts, separate synthetic HOME, Desktop, XDG, temporary project and working directories",
+    "runner_sha256": "33ca9b67b600badb5b8daef4f5ee818bca0b6012efb9b0afce6430ca60e2c92c",
+    "runner_exit": 0,
+    "runner_exit_meaning": "collector completed, see individual process exits",
+    "plan_sha256": "19e5fc76349d3058a56a9c856f05230e80328062a698a4a62dcc290e7311cfcf",
+    "pass": 8,
+    "fail": 3,
+    "timeout": 0,
+    "skipped": 0,
+    "history": {
+      "pass": 8,
+      "total": 8,
+      "persistence_child_pass": true
+    },
+    "multi_model": {
+      "pass": 0,
+      "total": 3,
+      "fail_stage": "complete owned source loaded",
+      "source_ready_check_ms": 12000,
+      "action_reached": false,
+      "failed_predicate_component": null
+    },
+    "log_encoding": "Combined stdout/stderr SHA-256 and byte length before redaction. Counts of every distinct UTF-8 line, including blank lines, in first occurrence order. Synthetic run root and random session suffix redacted.",
+    "results": [
+      {
+        "ordinal": 35,
+        "name": "native_file_dialog_history",
+        "args": [
+          "--smoke-test-file-dialog-history",
+          "--language",
+          "zh_CN"
+        ],
+        "timeout_seconds": 30,
+        "exit": 0,
+        "timeout": false,
+        "elapsed_seconds": 1.521,
+        "bytes": 737,
+        "sha256": "b4f7735859ed3ecaaa29e89ae757637638c93884eb387315ac936f48e15e8e3b",
+        "lines": 10,
+        "log_lines_with_counts": [
+          [
+            "QOpenGLWidget is not supported on this platform.",
+            1
+          ],
+          [
+            "QOpenGLWidget: Failed to create context",
+            4
+          ],
+          [
+            "This plugin does not support propagateSizeHints()",
+            3
+          ],
+          [
+            "History file click public state: \"<run>/app/test-file-dialog-history/session-<id>/GSW History Folder 日本語\" QList(\"<run>/app/test-file-dialog-history/session-<id>/GSW History Folder 日本語/sample-history.ply\") true",
+            1
+          ],
+          [
+            "File dialog history smoke: PASS",
+            1
+          ]
+        ]
+      },
+      {
+        "ordinal": 36,
+        "name": "native_file_dialog_history_persistence",
+        "args": [
+          "--smoke-test-file-dialog-history-persistence",
+          "--language",
+          "zh_CN"
+        ],
+        "timeout_seconds": 40,
+        "exit": 0,
+        "timeout": false,
+        "elapsed_seconds": 1.779,
+        "bytes": 707,
+        "sha256": "8531dd9bbb8014b84af942d39840313fab1611f53d722b47d24f663eebbb9698",
+        "lines": 17,
+        "log_lines_with_counts": [
+          [
+            "QOpenGLWidget is not supported on this platform.",
+            2
+          ],
+          [
+            "QOpenGLWidget: Failed to create context",
+            8
+          ],
+          [
+            "This plugin does not support propagateSizeHints()",
+            4
+          ],
+          [
+            "File dialog history persistence child: PASS",
+            1
+          ],
+          [
+            "",
+            1
+          ],
+          [
+            "File dialog history persistence smoke: PASS",
+            1
+          ]
+        ]
+      },
+      {
+        "ordinal": 37,
+        "name": "native_file_dialog_history_ranking",
+        "args": [
+          "--smoke-test-file-dialog-history-ranking",
+          "--language",
+          "zh_CN"
+        ],
+        "timeout_seconds": 30,
+        "exit": 0,
+        "timeout": false,
+        "elapsed_seconds": 1.32,
+        "bytes": 766,
+        "sha256": "09085263c4276f61c5eaf30472c127a55ada785ad4f92f0684cde5ecf016ec3a",
+        "lines": 14,
+        "log_lines_with_counts": [
+          [
+            "QOpenGLWidget is not supported on this platform.",
+            1
+          ],
+          [
+            "QOpenGLWidget: Failed to create context",
+            4
+          ],
+          [
+            "This plugin does not support propagateSizeHints()",
+            6
+          ],
+          [
+            "History ranking visible positions: QList(\"rank-A.ply\", \"rank-B.ply\", \"rank-C.ply\") QList(255, 278, 301)",
+            1
+          ],
+          [
+            "History ranking visible positions: QList(\"Rank Folder A\", \"Rank Folder B\", \"Rank Folder C\") QList(163, 186, 209)",
+            1
+          ],
+          [
+            "File dialog history ranking smoke: PASS",
+            1
+          ]
+        ]
+      },
+      {
+        "ordinal": 38,
+        "name": "native_file_dialog_history_filter",
+        "args": [
+          "--smoke-test-file-dialog-history-filter",
+          "--language",
+          "zh_CN"
+        ],
+        "timeout_seconds": 30,
+        "exit": 0,
+        "timeout": false,
+        "elapsed_seconds": 2.332,
+        "bytes": 786,
+        "sha256": "2cbaa744a8eb90dc6004cbd1fc1bf10fca6cdec63a06aaa997533e4373cc8e86",
+        "lines": 17,
+        "log_lines_with_counts": [
+          [
+            "QOpenGLWidget is not supported on this platform.",
+            1
+          ],
+          [
+            "QOpenGLWidget: Failed to create context",
+            4
+          ],
+          [
+            "This plugin does not support propagateSizeHints()",
+            9
+          ],
+          [
+            "This plugin does not support raise()",
+            1
+          ],
+          [
+            "This plugin does not support grabbing the keyboard",
+            1
+          ],
+          [
+            "File dialog history filter smoke: PASS",
+            1
+          ]
+        ]
+      },
+      {
+        "ordinal": 39,
+        "name": "native_file_dialog_history_guard",
+        "args": [
+          "--smoke-test-file-dialog-history-guard",
+          "--language",
+          "zh_CN"
+        ],
+        "timeout_seconds": 30,
+        "exit": 0,
+        "timeout": false,
+        "elapsed_seconds": 2.851,
+        "bytes": 647,
+        "sha256": "cd5088952d3e9b53ac21141da75ac53232665587e91b2048a90e3d983f69ea15",
+        "lines": 14,
+        "log_lines_with_counts": [
+          [
+            "QOpenGLWidget is not supported on this platform.",
+            1
+          ],
+          [
+            "QOpenGLWidget: Failed to create context",
+            4
+          ],
+          [
+            "This plugin does not support propagateSizeHints()",
+            8
+          ],
+          [
+            "File dialog history guard smoke: PASS",
+            1
+          ]
+        ]
+      },
+      {
+        "ordinal": 40,
+        "name": "native_file_dialog_history_ui_zh_CN",
+        "args": [
+          "--smoke-test-file-dialog-history-ui",
+          "--language",
+          "zh_CN"
+        ],
+        "timeout_seconds": 90,
+        "exit": 0,
+        "timeout": false,
+        "elapsed_seconds": 7.424,
+        "bytes": 4180,
+        "sha256": "94467ceefad95c5bd52d5f2ebfdd8592bd7a1c8c4432fdf8f5a00814e2c79255",
+        "lines": 82,
+        "log_lines_with_counts": [
+          [
+            "QOpenGLWidget is not supported on this platform.",
+            1
+          ],
+          [
+            "QOpenGLWidget: Failed to create context",
+            32
+          ],
+          [
+            "This plugin does not support propagateSizeHints()",
+            36
+          ],
+          [
+            "History UI font: \"zh_CN\" 100 \"常用文件夹\" \"OpenAI Sans\" 13 \"OpenAI Sans\" 13",
+            1
+          ],
+          [
+            "History UI font: \"zh_CN\" 100 \"常用文件\" \"OpenAI Sans\" 13 \"OpenAI Sans\" 13",
+            1
+          ],
+          [
+            "History UI font: \"zh_CN\" 150 \"常用文件夹\" \"OpenAI Sans\" 20 \"OpenAI Sans\" 20",
+            1
+          ],
+          [
+            "History UI font: \"zh_CN\" 150 \"常用文件\" \"OpenAI Sans\" 20 \"OpenAI Sans\" 20",
+            1
+          ],
+          [
+            "History UI font: \"en_US\" 100 \"Frequent Folders\" \"OpenAI Sans\" 13 \"OpenAI Sans\" 13",
+            1
+          ],
+          [
+            "History UI font: \"en_US\" 100 \"Frequent Files\" \"OpenAI Sans\" 13 \"OpenAI Sans\" 13",
+            1
+          ],
+          [
+            "History UI font: \"en_US\" 150 \"Frequent Folders\" \"OpenAI Sans\" 20 \"OpenAI Sans\" 20",
+            1
+          ],
+          [
+            "History UI font: \"en_US\" 150 \"Frequent Files\" \"OpenAI Sans\" 20 \"OpenAI Sans\" 20",
+            1
+          ],
+          [
+            "History UI font: \"ja_JP\" 100 \"よく使うフォルダー\" \"OpenAI Sans\" 13 \"OpenAI Sans\" 13",
+            1
+          ],
+          [
+            "History UI font: \"ja_JP\" 100 \"よく使うファイル\" \"OpenAI Sans\" 13 \"OpenAI Sans\" 13",
+            1
+          ],
+          [
+            "History UI font: \"ja_JP\" 150 \"よく使うフォルダー\" \"OpenAI Sans\" 20 \"OpenAI Sans\" 20",
+            1
+          ],
+          [
+            "History UI font: \"ja_JP\" 150 \"よく使うファイル\" \"OpenAI Sans\" 20 \"OpenAI Sans\" 20",
+            1
+          ],
+          [
+            "File dialog history UI smoke: \"zh_CN\" PASS",
+            1
+          ]
+        ]
+      },
+      {
+        "ordinal": 41,
+        "name": "native_file_dialog_history_ui_en_US",
+        "args": [
+          "--smoke-test-file-dialog-history-ui",
+          "--language",
+          "en_US"
+        ],
+        "timeout_seconds": 90,
+        "exit": 0,
+        "timeout": false,
+        "elapsed_seconds": 7.526,
+        "bytes": 4480,
+        "sha256": "d6c5249bd1d98a3aa0c0410bb65d2eabce13a2fab50354c9df8851e35df31db6",
+        "lines": 88,
+        "log_lines_with_counts": [
+          [
+            "QOpenGLWidget is not supported on this platform.",
+            1
+          ],
+          [
+            "QOpenGLWidget: Failed to create context",
+            32
+          ],
+          [
+            "This plugin does not support propagateSizeHints()",
+            42
+          ],
+          [
+            "History UI font: \"zh_CN\" 100 \"常用文件夹\" \"OpenAI Sans\" 13 \"OpenAI Sans\" 13",
+            1
+          ],
+          [
+            "History UI font: \"zh_CN\" 100 \"常用文件\" \"OpenAI Sans\" 13 \"OpenAI Sans\" 13",
+            1
+          ],
+          [
+            "History UI font: \"zh_CN\" 150 \"常用文件夹\" \"OpenAI Sans\" 20 \"OpenAI Sans\" 20",
+            1
+          ],
+          [
+            "History UI font: \"zh_CN\" 150 \"常用文件\" \"OpenAI Sans\" 20 \"OpenAI Sans\" 20",
+            1
+          ],
+          [
+            "History UI font: \"en_US\" 100 \"Frequent Folders\" \"OpenAI Sans\" 13 \"OpenAI Sans\" 13",
+            1
+          ],
+          [
+            "History UI font: \"en_US\" 100 \"Frequent Files\" \"OpenAI Sans\" 13 \"OpenAI Sans\" 13",
+            1
+          ],
+          [
+            "History UI font: \"en_US\" 150 \"Frequent Folders\" \"OpenAI Sans\" 20 \"OpenAI Sans\" 20",
+            1
+          ],
+          [
+            "History UI font: \"en_US\" 150 \"Frequent Files\" \"OpenAI Sans\" 20 \"OpenAI Sans\" 20",
+            1
+          ],
+          [
+            "History UI font: \"ja_JP\" 100 \"よく使うフォルダー\" \"OpenAI Sans\" 13 \"OpenAI Sans\" 13",
+            1
+          ],
+          [
+            "History UI font: \"ja_JP\" 100 \"よく使うファイル\" \"OpenAI Sans\" 13 \"OpenAI Sans\" 13",
+            1
+          ],
+          [
+            "History UI font: \"ja_JP\" 150 \"よく使うフォルダー\" \"OpenAI Sans\" 20 \"OpenAI Sans\" 20",
+            1
+          ],
+          [
+            "History UI font: \"ja_JP\" 150 \"よく使うファイル\" \"OpenAI Sans\" 20 \"OpenAI Sans\" 20",
+            1
+          ],
+          [
+            "File dialog history UI smoke: \"en_US\" PASS",
+            1
+          ]
+        ]
+      },
+      {
+        "ordinal": 42,
+        "name": "native_file_dialog_history_ui_ja_JP",
+        "args": [
+          "--smoke-test-file-dialog-history-ui",
+          "--language",
+          "ja_JP"
+        ],
+        "timeout_seconds": 90,
+        "exit": 0,
+        "timeout": false,
+        "elapsed_seconds": 7.259,
+        "bytes": 4770,
+        "sha256": "7e286bbb6e891daf63555d404ea9afcd81471196455b3bbc3a79c31f66b28dd2",
+        "lines": 93,
+        "log_lines_with_counts": [
+          [
+            "QOpenGLWidget is not supported on this platform.",
+            1
+          ],
+          [
+            "QOpenGLWidget: Failed to create context",
+            28
+          ],
+          [
+            "This plugin does not support propagateSizeHints()",
+            51
+          ],
+          [
+            "History UI font: \"zh_CN\" 100 \"常用文件夹\" \"OpenAI Sans\" 13 \"OpenAI Sans\" 13",
+            1
+          ],
+          [
+            "History UI font: \"zh_CN\" 100 \"常用文件\" \"OpenAI Sans\" 13 \"OpenAI Sans\" 13",
+            1
+          ],
+          [
+            "History UI font: \"zh_CN\" 150 \"常用文件夹\" \"OpenAI Sans\" 20 \"OpenAI Sans\" 20",
+            1
+          ],
+          [
+            "History UI font: \"zh_CN\" 150 \"常用文件\" \"OpenAI Sans\" 20 \"OpenAI Sans\" 20",
+            1
+          ],
+          [
+            "History UI font: \"en_US\" 100 \"Frequent Folders\" \"OpenAI Sans\" 13 \"OpenAI Sans\" 13",
+            1
+          ],
+          [
+            "History UI font: \"en_US\" 100 \"Frequent Files\" \"OpenAI Sans\" 13 \"OpenAI Sans\" 13",
+            1
+          ],
+          [
+            "History UI font: \"en_US\" 150 \"Frequent Folders\" \"OpenAI Sans\" 20 \"OpenAI Sans\" 20",
+            1
+          ],
+          [
+            "History UI font: \"en_US\" 150 \"Frequent Files\" \"OpenAI Sans\" 20 \"OpenAI Sans\" 20",
+            1
+          ],
+          [
+            "History UI font: \"ja_JP\" 100 \"よく使うフォルダー\" \"OpenAI Sans\" 13 \"OpenAI Sans\" 13",
+            1
+          ],
+          [
+            "History UI font: \"ja_JP\" 100 \"よく使うファイル\" \"OpenAI Sans\" 13 \"OpenAI Sans\" 13",
+            1
+          ],
+          [
+            "History UI font: \"ja_JP\" 150 \"よく使うフォルダー\" \"OpenAI Sans\" 20 \"OpenAI Sans\" 20",
+            1
+          ],
+          [
+            "History UI font: \"ja_JP\" 150 \"よく使うファイル\" \"OpenAI Sans\" 20 \"OpenAI Sans\" 20",
+            1
+          ],
+          [
+            "File dialog history UI smoke: \"ja_JP\" PASS",
+            1
+          ]
+        ]
+      },
+      {
+        "ordinal": 94,
+        "name": "native_multi_model_export_zh_CN",
+        "args": [
+          "--smoke-test-multi-model-export",
+          "--language",
+          "zh_CN"
+        ],
+        "timeout_seconds": 90,
+        "exit": 2,
+        "timeout": false,
+        "elapsed_seconds": 13.144,
+        "bytes": 9284307,
+        "sha256": "181594aafb9f4f8f235a9aa0e7b034bedd2ea09b000a43f42000430b96790c38",
+        "lines": 232107,
+        "log_lines_with_counts": [
+          [
+            "QOpenGLWidget is not supported on this platform.",
+            1
+          ],
+          [
+            "QOpenGLWidget: Failed to create context",
+            232104
+          ],
+          [
+            "This plugin does not support propagateSizeHints()",
+            1
+          ],
+          [
+            "BATCH_EXPORT FAIL: complete owned source loaded",
+            1
+          ]
+        ]
+      },
+      {
+        "ordinal": 95,
+        "name": "native_multi_model_export_en_US",
+        "args": [
+          "--smoke-test-multi-model-export",
+          "--language",
+          "en_US"
+        ],
+        "timeout_seconds": 90,
+        "exit": 2,
+        "timeout": false,
+        "elapsed_seconds": 13.014,
+        "bytes": 8967187,
+        "sha256": "c16d642e2cc267ea2a2a85a2a33d054763d83fae60b63625460d176bed4f6a4f",
+        "lines": 224179,
+        "log_lines_with_counts": [
+          [
+            "QOpenGLWidget is not supported on this platform.",
+            1
+          ],
+          [
+            "QOpenGLWidget: Failed to create context",
+            224176
+          ],
+          [
+            "This plugin does not support propagateSizeHints()",
+            1
+          ],
+          [
+            "BATCH_EXPORT FAIL: complete owned source loaded",
+            1
+          ]
+        ]
+      },
+      {
+        "ordinal": 96,
+        "name": "native_multi_model_export_ja_JP",
+        "args": [
+          "--smoke-test-multi-model-export",
+          "--language",
+          "ja_JP"
+        ],
+        "timeout_seconds": 90,
+        "exit": 2,
+        "timeout": false,
+        "elapsed_seconds": 13.278,
+        "bytes": 8166187,
+        "sha256": "172acb0d0a841e93adf095161defca9bfd32f2bb11a204ec5c457dbb30dc8306",
+        "lines": 204154,
+        "log_lines_with_counts": [
+          [
+            "QOpenGLWidget is not supported on this platform.",
+            1
+          ],
+          [
+            "QOpenGLWidget: Failed to create context",
+            204151
+          ],
+          [
+            "This plugin does not support propagateSizeHints()",
+            1
+          ],
+          [
+            "BATCH_EXPORT FAIL: complete owned source loaded",
+            1
+          ]
+        ]
+      }
+    ]
+  },
+  "not_verified": [
+    "X11 window and focus behavior",
+    "Windows CTest",
+    "OS file chooser",
+    "3D rendering and hardware GPU",
+    "multi-model export action and output",
+    "Ctrl+E and cross-application clipboard",
+    "real data and training",
+    "installation and release"
+  ]
+}
