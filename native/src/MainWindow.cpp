@@ -4297,10 +4297,13 @@ void MainWindow::clearSceneImport() {
   if (!confirmListRemoval(this,
       QCoreApplication::translate("Workbench", "仅从工程卸载所选模型，不删除原始模型或训练输出文件。"), names)) return;
   if (mProcessSupervisor.isRunning() || mSelectionBusy) return;
-  if (mWorkspace.removeSceneObjects(ids)) {
-    appendTaskEvent(QCoreApplication::translate("Workbench", "已卸载 %1 个模型；原始文件保持不变。").arg(ids.size()));
-    updateActionAvailability();
+  QString error;
+  if (!mWorkspace.removeSceneObjects(ids, &error)) {
+    if (!error.isEmpty()) showError(mClearSceneAction->text(), error);
+    return;
   }
+  appendTaskEvent(QCoreApplication::translate("Workbench", "已卸载 %1 个模型；原始文件保持不变。").arg(ids.size()));
+  updateActionAvailability();
 }
 
 void MainWindow::removeSelectedTaskRecords() {

@@ -1,0 +1,223 @@
+{
+  "platform": "Debian 13 x86_64, Qt/QtTest 6.8.2, GCC 14.2.0, QT_QPA_PLATFORM=offscreen for UI only",
+  "base_commit": "3c22499babd10c51853d40f00e11687f2e135590",
+  "base_tree": "821c2e9410037d1e1d1ef83b6f6580bfd33a8fc5",
+  "base_native_tree": "a9182867429d0c96402eb1be4a063a16bec19dd2",
+  "sources": {
+    "native/src/WorkspaceDocument.cpp": {
+      "base": {
+        "bytes": 114901,
+        "git_blob": "7c611b05fa79885c933da418de10a26072bf76c7",
+        "sha256": "8ff78c96d08333efaa51257c6542c914a564e775b8e119014d83bcc3feb34288"
+      },
+      "candidate": {
+        "bytes": 116240,
+        "git_blob": "b4452daeea42f5a8cce06f2f4515d2c775ac2b53",
+        "sha256": "c6873086b022c8f89c5e8cc5763a44b0739162afada4ed5b18efea153038b7f2"
+      }
+    },
+    "native/tests/ProjectPortabilityUiTests.cpp": {
+      "base": {
+        "bytes": 17534,
+        "git_blob": "46954391406ce8cfeb537188e2772da9cb173aab",
+        "sha256": "3eded3fe6eea05291cd57d84a0c99eb0ecb10cad2d7adee2cd35b0148e8f1c3f"
+      },
+      "candidate": {
+        "bytes": 24336,
+        "git_blob": "ed7396cbb3f58a2f167cf450937f2f93c57f338e",
+        "sha256": "0ee49a114c3c154e0acf278f5c4e762b31fe0d9109832a3daf073ac49c43830e"
+      }
+    },
+    "native/tests/PortableProjectTests.cpp": {
+      "base": {
+        "bytes": 48409,
+        "git_blob": "3ccc879ad4b9c02feddef7932d3b92af32705252",
+        "sha256": "11a09f1a26303adfb6582fa7d8e5806ef1aaa29df28f6be6f4e7ac5166d0c3d6"
+      },
+      "candidate": {
+        "bytes": 49519,
+        "git_blob": "4e959bdeef1e9d22012c5a33bd818785e53a4efb",
+        "sha256": "a5708ab1989cfb3decedbc00d3553f58f1a449460daaacefa6ffcc8a091007b9"
+      }
+    }
+  },
+  "build_inputs_sha256": {
+    "compile_commands.json": "b186b999a4e56a49a4b5b7451ec76edf40eeea9c9d19d9980a900396a8e37044",
+    "build.ninja": "5f06d6ed2450639bd110ccd6405d3d971898a5eb73d6533202698f2dccd96d7e",
+    "Gaussian Scene Workbench": "ce6cfc56c5837018e53050c4f9841b836c800544c028cc3de9ecd5184a6d45c7"
+  },
+  "opt_in_qt_menu_probe": {
+    "name": "gsw_project_portability_probe",
+    "source_slot": "src/main.cpp replaced by tests/ProjectPortabilityUiTests.cpp per existing opt-in QA recipe; linked with desktop objects. The standard application binary is a build input identity only.",
+    "before": {
+      "elf": "74a05c3f889da32b4d2070304926dde3b4b8b0542c68ee39ed188b0edff0b9ae",
+      "args": [
+        "--snapshot-transaction"
+      ],
+      "timeout_seconds": 45,
+      "wall_seconds": 1.2421,
+      "exit": 1,
+      "context_failure_count": 0,
+      "log_sha256": "cb1a8251ecfaea9917ad620183a225d547ef54b9cee7a69522cab957d7cb0ac5",
+      "lines": 34,
+      "objects_sha256": {
+        "ProjectPortabilityUiTests.cpp": "f571cbf54d169d0ce049c46b6b81790ebbf5f353a1cd315425aeebfb049b5759"
+      },
+      "deduplicated_proof": [
+        "PASS native translations",
+        "PASS two isolated recovery locations",
+        "PASS original project saved with an external point cloud",
+        "PASS no cameras on the source workstation",
+        "PASS copied project unchanged, source folder offline",
+        "PASS real Open, Save and Save As actions and photo list",
+        "PASS File menu action is enabled",
+        "PASS Qt file dialog",
+        "PASS filename field",
+        "PASS saved version available",
+        "PASS current unsaved layer and translation",
+        "PASS exact original snapshot still present",
+        "PASS real version list",
+        "PASS cancel preserves unsaved work",
+        "PASS temporarily unavailable retained working PLY",
+        "PASS explicit restore failure",
+        "PASS missing dependency refuses restore without changing work",
+        "PASS checkpoint path conflict",
+        "OBSERVED checkpoint_conflict prompts=3 failures=2 changes=1 dirty_events=0 grid_events=1 modified=1 layers=1 same_scene=0 cursor=0->0 snapshots=3->4 files=1",
+        "PASS exact working checkpoint restored",
+        "FAIL failed checkpoint commit leaves live work intact"
+      ],
+      "qt_opengl_unsupported_notice_count": 1,
+      "ply_sha256": "1729dbd4f8e01e5bc8fc99be719df7cb5fbb5b33984bfb4ef7698d9582519d69"
+    },
+    "after": {
+      "elf": "81a277ea0b3501aeea715c43403b57fa5a8343bbdd721273b11b5cc612e70702",
+      "args": [
+        "--snapshot-transaction"
+      ],
+      "timeout_seconds": 45,
+      "wall_seconds": 1.7928,
+      "exit": 0,
+      "context_failure_count": 0,
+      "log_sha256": "d01b3fc4353de1fd166f883bfb4666f81d66fff2d6bc750cffdd34faa181e3d9",
+      "lines": 43,
+      "objects_sha256": {
+        "ProjectPortabilityUiTests.cpp": "f571cbf54d169d0ce049c46b6b81790ebbf5f353a1cd315425aeebfb049b5759",
+        "WorkspaceDocument.cpp": "5e33ea23f91df17942ec0f07fee67271bdada0abf2c765a8a0e06be7056163b3"
+      },
+      "deduplicated_proof": [
+        "PASS native translations",
+        "PASS two isolated recovery locations",
+        "PASS original project saved with an external point cloud",
+        "PASS no cameras on the source workstation",
+        "PASS copied project unchanged, source folder offline",
+        "PASS real Open, Save and Save As actions and photo list",
+        "PASS File menu action is enabled",
+        "PASS Qt file dialog",
+        "PASS filename field",
+        "PASS saved version available",
+        "PASS current unsaved layer and translation",
+        "PASS exact original snapshot still present",
+        "PASS real version list",
+        "PASS cancel preserves unsaved work",
+        "PASS temporarily unavailable retained working PLY",
+        "PASS explicit restore failure",
+        "PASS missing dependency refuses restore without changing work",
+        "PASS checkpoint path conflict",
+        "OBSERVED checkpoint_conflict prompts=3 failures=2 changes=0 dirty_events=0 grid_events=0 modified=1 layers=2 same_scene=1 cursor=0->0 snapshots=3->3 files=1",
+        "PASS exact working checkpoint restored",
+        "PASS failed checkpoint commit leaves live work intact",
+        "PASS retry publishes the selected state once without changing the original package",
+        "PASS Save As and reopen the recovered version with original inputs preserved"
+      ],
+      "qt_opengl_unsupported_notice_count": 1,
+      "ply_sha256": "1729dbd4f8e01e5bc8fc99be719df7cb5fbb5b33984bfb4ef7698d9582519d69"
+    },
+    "case": "Keep the original selected version. Cancel and absent PLY are controls. Temporarily park the working manifest and place a directory at its name in an isolated scratch session. Return the exact bytes before asserting. Retry, Save As and load on success. The edit cursor starts empty."
+  },
+  "qt_package": {
+    "name": "gsw_project_package_tests",
+    "selected": [
+      "historySelectionChecksOnlyLocalPlyPresence",
+      "unpackagedLayerTakesPriorityOverMissingWorkingPly",
+      "unavailableHistoryModelPreservesEdits",
+      "snapshotPlyAfterSaveAs",
+      "snapshotPlyLegacyJson",
+      "interruptedWorkingCopy",
+      "emptyProjectAndZeroVertexHistory",
+      "moveAndReopenWithoutSources",
+      "movedCropAndRejectedChangedSourcePreserveOriginalArchive"
+    ],
+    "baseline_extended_only": "emptyProjectAndZeroVertexHistory",
+    "candidate_with_original_tests": {
+      "exit": 0,
+      "elf": "2b461251dcdefecca694d0f80c8c37b049d34da17c0c2af1607e708e922bea04",
+      "log_sha256": "55a5d54e6fb4071a192801eb24e1ace9c4521c90d652297ce208cfbdf7027fb9",
+      "qt_totals": "Totals: 17 passed, 0 failed, 0 skipped, 0 blacklisted, 508ms",
+      "passed_rows": [
+        "historySelectionChecksOnlyLocalPlyPresence()",
+        "unpackagedLayerTakesPriorityOverMissingWorkingPly()",
+        "unavailableHistoryModelPreservesEdits()",
+        "snapshotPlyAfterSaveAs()",
+        "snapshotPlyLegacyJson()",
+        "interruptedWorkingCopy(binary-header)",
+        "interruptedWorkingCopy(binary-vertices)",
+        "interruptedWorkingCopy(binary-final-index)",
+        "interruptedWorkingCopy(legacy-scenePath)",
+        "interruptedWorkingCopy(big-endian-face)",
+        "interruptedWorkingCopy(ascii-vertices)",
+        "interruptedWorkingCopy(ascii-final-index)",
+        "emptyProjectAndZeroVertexHistory()",
+        "moveAndReopenWithoutSources()",
+        "movedCropAndRejectedChangedSourcePreserveOriginalArchive()"
+      ],
+      "failed_rows": [],
+      "objects_sha256": {
+        "WorkspaceDocument.cpp": "e5d76f6804343e4d5a07db32e6fe5e71e0e2ad45b7047cd38fb69ca77cbd43ee",
+        "PortableProjectTests.cpp": "ec751947d14ce9da633e65f19403dd0445be91f83f6cdbe057cce11f0b44432d"
+      }
+    },
+    "baseline_with_extended_test": {
+      "exit": 1,
+      "elf": "6ac9bd40af0ac364ffeee9f82c34c654f541a41a9a459e680b7d2a07c328c069",
+      "log_sha256": "8fcd336b6e073baa86b8cde6dbd0958e947145f35b41c1f95e48365c13fa9814",
+      "qt_totals": "Totals: 2 passed, 1 failed, 0 skipped, 0 blacklisted, 24ms",
+      "passed_rows": [],
+      "failed_rows": [
+        "emptyProjectAndZeroVertexHistory() Compared values are not the same"
+      ],
+      "objects_sha256": {
+        "PortableProjectTests.cpp": "2400185f826c1af537c0a99a1bf242b9eec95caf74fa79696ae472fc148165f3"
+      }
+    },
+    "candidate_with_extended_test": {
+      "exit": 0,
+      "elf": "ce23d56eb90fb9d1438de8b63b41183b3e58cd8f8993c27bfb9ce0363384ecdd",
+      "log_sha256": "92d54a44ab3b97f89c9aeed8b48f19bb7429b4b471fd1555810e406b03a8a409",
+      "qt_totals": "Totals: 17 passed, 0 failed, 0 skipped, 0 blacklisted, 619ms",
+      "passed_rows": [
+        "historySelectionChecksOnlyLocalPlyPresence()",
+        "unpackagedLayerTakesPriorityOverMissingWorkingPly()",
+        "unavailableHistoryModelPreservesEdits()",
+        "snapshotPlyAfterSaveAs()",
+        "snapshotPlyLegacyJson()",
+        "interruptedWorkingCopy(binary-header)",
+        "interruptedWorkingCopy(binary-vertices)",
+        "interruptedWorkingCopy(binary-final-index)",
+        "interruptedWorkingCopy(legacy-scenePath)",
+        "interruptedWorkingCopy(big-endian-face)",
+        "interruptedWorkingCopy(ascii-vertices)",
+        "interruptedWorkingCopy(ascii-final-index)",
+        "emptyProjectAndZeroVertexHistory()",
+        "moveAndReopenWithoutSources()",
+        "movedCropAndRejectedChangedSourcePreserveOriginalArchive()"
+      ],
+      "failed_rows": [],
+      "objects_sha256": {
+        "PortableProjectTests.cpp": "2400185f826c1af537c0a99a1bf242b9eec95caf74fa79696ae472fc148165f3",
+        "WorkspaceDocument.cpp": "e5d76f6804343e4d5a07db32e6fe5e71e0e2ad45b7047cd38fb69ca77cbd43ee"
+      }
+    },
+    "case": "Same 9 methods / 15 data rows in each candidate run; do not sum the repeated rows. Qt totals include init and cleanup. Baseline with extended test stopped at the changed scene (0 objects instead of 1)."
+  },
+  "catalog": "Native i18n: 2978 UI messages, 3116 catalog entries; zh_CN / en_US / ja_JP complete."
+}

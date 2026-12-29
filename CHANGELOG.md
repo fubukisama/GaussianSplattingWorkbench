@@ -22,8 +22,16 @@ separate claims.
 
 ## 2026-12-29
 
+[RC130 combined source and Windows A/B checklist](docs/validation/rc130-cumulative-2026-12-29.zh-CN.md)
+
 - **[Crop and Tile Source Point Cloud](docs/validation/rc120-ply-crop-axes-2026-12-29.zh-CN.md)** Scalar PLY coordinates now accept either case. A file with both `X` and `x`, for example, stops before output. The existing Gaussian field checks also ignore case. Retained rows keep their original attributes and spelling. Verified on synthetic Linux CPU inputs. Windows checks, installation and release remain pending.
 - **[PLY scene export](docs/validation/rc122-survey-scale-2026-12-29.zh-CN.md)** A plain point cloud with one isolated `scale_0` survey column can now be saved with its scene transform. The column keeps its original values. Existing Gaussian and partial-field checks remain in place. Tested on synthetic Linux CPU data. Windows verification, release and installation remain pending.
+
+[Combined workspace verification](docs/validation/rc127-workspace-integration-2026-12-29.zh-CN.md) on Linux Qt offscreen covered rejected unload, failed restore, retry and Save As in the same session. Windows and nonempty undo history still need verification.
+
+- **[Restore a project version safely](docs/validation/rc125-workspace-transaction-2026-12-29.zh-CN.md)** If a single-file project's working manifest cannot be written, Version History keeps the current edits and history intact. Save a separate copy of any edits you want to keep before a successful restore. Verified with Linux Qt offscreen dialogs and project package tests. Windows remains untested. No release or installation.
+
+- **[Unloading selected models](docs/validation/rc123-project-workflow-2026-12-29.zh-CN.md)** If a retained layer’s saved point deletions cannot be verified, the workbench now reports the error and preserves the document’s modified state. The false success log is gone. Verified with synthetic projects on Linux Qt offscreen. Windows remains untested. No release or installation.
 
 ## 2026-12-28
 
