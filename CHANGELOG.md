@@ -22,6 +22,7 @@ separate claims.
 
 ## 2026-12-29
 
+- **[RC183 ASCII PLY read errors](docs/validation/rc183-ply-read-diagnostics-2026-12-29.md)** Read errors now identify the one-based record within each element and the property when known. Paged reads show the expected vertex and property. Counts do not refer to file lines. Import checks and parsing rules are unchanged. Tested on synthetic Linux CPU data. Unreleased and not installed.
 - **[RC182 ASCII PLY readback](docs/validation/rc182-ascii-ply-readback-validation-2026-12-29.md)** An optional read-only command locates the first plyfile record error by line, vertex and property when available. Limited to small vertex-only ASCII files. Reopen the copy in Workbench to confirm. Import and export defaults are unchanged. Tested on synthetic Linux CPU fixtures. Unreleased and not installed.
 - **[RC179 paged point-cloud cache](docs/validation/rc179-paged-cache-throughput-2026-12-29.md)** Building a cache now writes fully buffered leaves directly to the new payload. Leaves that already spilled to disk keep their original path. Paired synthetic Linux CPU tests verified faster builds with identical page bytes. No change to paging limits or cache hits. No release or installation.
 - **[RC177 binary PLY export after point deletion](docs/validation/rc177-binary-row-filter-throughput-2026-12-29.md)** Crop Save As and source-coordinate PLY export can now copy fixed-width vertices in blocks, preserving source order, attribute bytes and existing refusals. Tested with synthetic inputs on Linux CPU. No release or installation.

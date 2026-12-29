@@ -19,6 +19,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-29
 
+- **[RC183 ASCII PLY 读取定位](docs/validation/rc183-ply-read-diagnostics-2026-12-29.md)** 读取错误会显示元素内从 1 起算的记录序号，已知时附属性名。分页提示预期的顶点和属性。序号不代表文件行号。预检和读取规则不变，已用 Linux CPU 合成数据验证，未发布、未安装。
 - **[RC182 ASCII PLY 重读检查](docs/validation/rc182-ascii-ply-readback-validation-2026-12-29.md)** 可选只读命令为小型纯顶点 ASCII 文件定位首个解析问题，并在可用时列出物理行、顶点序号和属性。仍需在应用中重开副本。默认导入导出不变，已用 Linux CPU 合成样本验证，未发布、未安装。
 - **[RC179 点云分页缓存](docs/validation/rc179-paged-cache-throughput-2026-12-29.md)** 新建缓存时，完整留在内存的叶节点直接写入缓存。已写过临时文件的叶节点沿用原流程。Linux CPU 合成配对测试中，构建耗时下降，页数据逐字节一致。分页阈值和命中逻辑不变。未发布、未安装。
 - **[RC177 二进制 PLY 删点导出](docs/validation/rc177-binary-row-filter-throughput-2026-12-29.md)** “裁剪另存为”和原坐标 PLY 导出可按块复制固定长度的顶点。保留源序、属性字节和原有拒绝条件。仅在 Linux CPU 合成样本上验证，未发布或安装。

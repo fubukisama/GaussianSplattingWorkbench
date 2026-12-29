@@ -7001,10 +7001,20 @@
     "en_US": "Unable to create the temporary ASCII point spool: %1",
     "ja_JP": "ASCII 点データの一時ファイルを作成できません: %1"
   },
-  "ASCII PLY vertex %1 has an invalid or missing value.": {
-    "zh_CN": "ASCII PLY 顶点 %1 的数值无效或缺失。",
-    "en_US": "ASCII PLY vertex %1 has an invalid or missing value.",
-    "ja_JP": "ASCII PLY 頂点 %1 の値が無効か欠落しています。"
+  "Element %1, record %2, property %3.": {
+    "zh_CN": "元素 %1 的第 %2 条记录，属性 %3。",
+    "en_US": "Element %1, record %2, property %3.",
+    "ja_JP": "要素 %1 の %2 件目、プロパティ %3。"
+  },
+  "Expected record %2 of element %1.": {
+    "zh_CN": "正在读取元素 %1 的第 %2 条记录。",
+    "en_US": "Expected record %2 of element %1.",
+    "ja_JP": "要素 %1 の %2 件目を読み込む際に発生しました。"
+  },
+  "Invalid or missing ASCII PLY value. Expected vertex %1, property %2.": {
+    "zh_CN": "ASCII PLY 数值无效或缺失。预期读取第 %1 个顶点的属性 %2。",
+    "en_US": "Invalid or missing ASCII PLY value. Expected vertex %1, property %2.",
+    "ja_JP": "ASCII PLY の値が無効か欠落しています。読み取り位置は %1 番目の頂点のプロパティ %2 です。"
   },
   "The PLY file contains no finite vertices.": {
     "zh_CN": "PLY 文件中没有坐标为有限值的顶点。",

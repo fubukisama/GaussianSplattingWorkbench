@@ -960,8 +960,22 @@ bool appendVertex(const ElementDefinition &element, const QVector<double> &value
   return true;
 }
 
+// Record numbers restart for each element. Blank lines do not count and
+// an absent record has no known failing property. Format only on failure.
+bool asciiRecordFailure(QString &error, const ElementDefinition &element,
+                        qint64 recordIndex, const PropertyDefinition *property = nullptr) {
+  const QString number = QString::number(recordIndex + 1);
+  error += QLatin1Char(' ');
+  error += property
+      ? QCoreApplication::translate("Workbench", "Element %1, record %2, property %3.")
+            .arg(element.name, number, property->name)
+      : QCoreApplication::translate("Workbench", "Expected record %2 of element %1.")
+            .arg(element.name, number);
+  return false;
+}
+
 bool readAsciiElementRecord(QFile &file, const ElementDefinition &element,
-                            QVector<double> &values,
+                            qint64 recordIndex, QVector<double> &values,
                             QVector<QVector<double>> &listValues,
                             QString &error,
                             const std::function<bool(qint64, qsizetype)> &
@@ -970,7 +984,7 @@ bool readAsciiElementRecord(QFile &file, const ElementDefinition &element,
   do {
     if (file.atEnd()) {
       error = QCoreApplication::translate("Workbench", "Unexpected end of ASCII PLY data.");
-      return false;
+      return asciiRecordFailure(error, element, recordIndex);
     }
     if (admitRecord) {
       // Qt's QByteArray readLine(maxSize) allocates maxSize before reading and
@@ -983,11 +997,11 @@ bool readAsciiElementRecord(QFile &file, const ElementDefinition &element,
         const qint64 count = file.readLine(segment.data(), segment.size());
         if (count <= 0) {
           error = QCoreApplication::translate("Workbench", "Unexpected end of ASCII PLY data.");
-          return false;
+          return asciiRecordFailure(error, element, recordIndex);
         }
         if (count > kMaximumRecordBytes - rawLine.size()) {
           error = QCoreApplication::translate("Workbench", "ASCII PLY list property is truncated.");
-          return false;
+          return asciiRecordFailure(error, element, recordIndex);
         }
         if (!admitRecord(rawLine.size() + count, -1)) {
           error = QCoreApplication::translate("Workbench", "Insufficient memory for the mesh preview and texture.");
@@ -1017,13 +1031,13 @@ bool readAsciiElementRecord(QFile &file, const ElementDefinition &element,
     }
     if (tokenIndex >= tokens.size()) {
       error = QCoreApplication::translate("Workbench", "ASCII PLY record has fewer values than its header declares.");
-      return false;
+      return asciiRecordFailure(error, element, recordIndex, &property);
     }
     bool ok = false;
     const double first = tokens.at(tokenIndex++).toDouble(&ok);
     if (!ok) {
       error = QCoreApplication::translate("Workbench", "ASCII PLY record contains an invalid number.");
-      return false;
+      return asciiRecordFailure(error, element, recordIndex, &property);
     }
     if (!property.isList) {
       values[propertyIndex] = first;
@@ -1031,12 +1045,12 @@ bool readAsciiElementRecord(QFile &file, const ElementDefinition &element,
     }
     if (!std::isfinite(first) || first < 0.0 || std::floor(first) != first) {
       error = QCoreApplication::translate("Workbench", "ASCII PLY list length is invalid.");
-      return false;
+      return asciiRecordFailure(error, element, recordIndex, &property);
     }
     const qint64 listCount = static_cast<qint64>(first);
     if (listCount > 100'000'000 || tokenIndex + listCount > tokens.size()) {
       error = QCoreApplication::translate("Workbench", "ASCII PLY list property is truncated.");
-      return false;
+      return asciiRecordFailure(error, element, recordIndex, &property);
     }
     if (admitRecord && !admitRecord(listCount, propertyIndex)) {
       error = QCoreApplication::translate("Workbench", "Insufficient memory for the mesh preview and texture.");
@@ -1048,7 +1062,7 @@ bool readAsciiElementRecord(QFile &file, const ElementDefinition &element,
       const double value = tokens.at(tokenIndex++).toDouble(&ok);
       if (!ok) {
         error = QCoreApplication::translate("Workbench", "ASCII PLY list contains an invalid number.");
-        return false;
+        return asciiRecordFailure(error, element, recordIndex, &property);
       }
       items.append(value);
     }
@@ -1758,9 +1772,11 @@ bool loadAsciiPointCache(
          propertyIndex < vertexElement.properties.size(); ++propertyIndex) {
       double value = 0.0;
       if (!reader.next(value)) {
-        result.error =
-            QCoreApplication::translate("Workbench", "ASCII PLY vertex %1 has an invalid or missing value.")
-                .arg(recordIndex);
+        // This reader consumes a token stream, so report the expected slot,
+        // never a physical line or an inferred source of an earlier omission.
+        result.error = QCoreApplication::translate(
+            "Workbench", "Invalid or missing ASCII PLY value. Expected vertex %1, property %2.")
+            .arg(QString::number(recordIndex + 1), vertexElement.properties.at(propertyIndex).name);
         return false;
       }
       const int property = static_cast<int>(propertyIndex);
@@ -2907,7 +2923,8 @@ PointCloudData PlyPointCloudLoader::load(const QString &filePath,
       if (stride && &element == &vertexElement) {
         read = readBinaryVertex(file, binaryRow, element, header.format, values, result.error);
       } else if (header.format == PlyFormat::Ascii) {
-        read = readAsciiElementRecord(file, element, values, listValues, result.error, admitRecord);
+        read = readAsciiElementRecord(file, element, recordIndex, values, listValues,
+                                      result.error, admitRecord);
       } else {
         read = readBinaryElementRecord(file, element, header.format, values, listValues,
                                        result.error, admitRecord);
@@ -3282,7 +3299,7 @@ bool PlyPointCloudLoader::visitSourceGeometry(const QString &sourcePath,
       if ((i & 4095) == 0 && visitor.cancelled &&
           visitor.cancelled(static_cast<int>(source.pos() * 100.0 / std::max<qint64>(1, source.size())))) return false;
       if (!(header.format == PlyFormat::Ascii
-              ? readAsciiElementRecord(source, e, values, lists, error)
+              ? readAsciiElementRecord(source, e, i, values, lists, error)
               : readBinaryElementRecord(source, e, header.format, values, lists, error))) return false;
       if (isVertex && visitor.vertex) {
         PlySourceVertex v;
@@ -3399,7 +3416,7 @@ bool PlyPointCloudLoader::visitSourceGaussians(const QString &path,
     for (qint64 i = 0; i < e.count; ++i) {
       if ((i & 4095) == 0 && visitor.cancelled && visitor.cancelled(
           static_cast<int>(file.pos() * 100.0 / std::max<qint64>(1, file.size())))) return false;
-      if (!(header.format == PlyFormat::Ascii ? readAsciiElementRecord(file, e, values, lists, error)
+      if (!(header.format == PlyFormat::Ascii ? readAsciiElementRecord(file, e, i, values, lists, error)
               : readBinaryElementRecord(file, e, header.format, values, lists, error))) return false;
       if (&e != &*vertex || !visitor.gaussian) continue;
       for (int j = 0; j < indices.size(); ++j) raw[j] = indices[j] < 0 ? 0.0 : values[indices[j]];
@@ -3752,7 +3769,7 @@ ModelExportResult PlyPointCloudLoader::exportSourcePly(
         QVector<double> values;
         QVector<QVector<double>> lists;
         if (!source.seek(offset) || !(header.format == PlyFormat::Ascii
-            ? readAsciiElementRecord(source, e, values, lists, error)
+            ? readAsciiElementRecord(source, e, i, values, lists, error)
             : readBinaryElementRecord(source, e, header.format, values, lists, error))) return result;
         const auto position = exportPosition({values[xyzNormal[0]], values[xyzNormal[1]], values[xyzNormal[2]]}, options);
         const bool normals = xyzNormal[3] >= 0 && xyzNormal[4] >= 0 && xyzNormal[5] >= 0;
