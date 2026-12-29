@@ -444,6 +444,30 @@ class GeometryEvaluationTests(unittest.TestCase):
                                  "analytic_patch_cell_centres" if grid else "uniform_analytic_patch")
                 self.assertEqual(roles["reference"]["seed_used"], None if grid else seed ^ 0x6A09E667)
 
+    def test_mesh_sampling_keeps_constant_face_axes_at_closed_threshold(self):
+        # Each inner sample projects inside the larger triangle. All stored
+        # coordinates and the separation are binary-exact, including at scale.
+        gap = 1 / 512
+        for offset, axis in ((0., 2), (6123456.25, 2), (-4310987.75, 0), (6123456.25, 1)):
+            with self.subTest(offset=offset, axis=axis), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                paths = root / "outer.ply", root / "inner.ply"
+                for path, height, xy in ((paths[0], offset, [(-8, -8), (18, -8), (-8, 20)]),
+                                         (paths[1], offset + gap, [(0, 0), (6, 0), (1, 4)])):
+                    rows = [[x + offset, y - offset] for x, y in xy]
+                    for row in rows:
+                        row.insert(axis, height)
+                    write_ply(path, rows, [(0, 1, 2)])
+                request = self._review_request(*paths)
+                request.update(sampling={"count": 64, "seed": 42}, coverage_threshold=gap)
+                report, data = self._measure_fixture(root, request)
+                self.assertEqual(report["completeness"]["covered_count"], 64)
+                self.assertEqual(report["completeness"]["reference_sample_count"], 64)
+                np.testing.assert_array_equal(data["candidate_points"][:, axis], offset)
+                np.testing.assert_array_equal(data["reference_points"][:, axis], offset + gap)
+                np.testing.assert_array_equal(data["reference_distances"], gap)
+                np.testing.assert_array_equal(data["reference_covered"], True)
+
     def test_oblique_patch_threshold_survives_shared_rigid_transform(self):
         # A displacement along x has normal component 4/5 x. All input
         # displacements, offsets and the threshold are exactly representable.

@@ -1,0 +1,1829 @@
+{
+  "baseCommit": "ccf43353825a725d81d51be7ef65f432ebe86922",
+  "baseTree": "f0b4e2deb86ddde133240c445e779b0f5a948c3d",
+  "scope": "Linux CPU, independent synthetic measurements only. No GUI, hardware, training, site, registration fit or physical accuracy test.",
+  "versions": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "plyfile": "1.0.3",
+    "plyfileWheelSha256": "66255dca882553f1fcd0c01fd8444bb4c6cf3965c7659106bf7c6c1ac6793a08"
+  },
+  "workflowScriptSha256": "b3f293715ada9ceda0aa0b81f51684f6ead4173eb5d93c28158c894c3d16f979",
+  "initialRegression": {
+    "engine": "RC151",
+    "test": "test_mesh_sampling_keeps_constant_face_axes_at_closed_threshold",
+    "exit": 1,
+    "subtestFailures": [
+      "z at 0 m: 3 of 64 reference heights rounded down",
+      "z at 6123456.25 m: 60 covered instead of 64",
+      "x at -4310987.75 m: 63 covered instead of 64",
+      "y at 6123456.25 m: 60 covered instead of 64"
+    ]
+  },
+  "candidateUnitModule": {
+    "module": "native.backend.tests.test_geometry_evaluation",
+    "exit": 0,
+    "passed": 40,
+    "skipped": 0,
+    "tests": [
+      "test_binary_triangle_lists_keep_order_across_batches_and_reject_invalid_tail",
+      "test_cancel_staged_report_before_publication_and_retry",
+      "test_cli_finishes_with_open_control_pipe_and_cancel_preserves_existing_data",
+      "test_cli_mixed_xyz_units_roles_and_replay_match_lowercase",
+      "test_cli_rejects_ambiguous_list_and_missing_axes_before_publication",
+      "test_cli_rotated_source_triangle_collinearity",
+      "test_depth_geometry_manifest_binds_actual_points_and_declared_frame",
+      "test_distant_plane_origin_preserves_edge_near_zero",
+      "test_empty_reconstruction_reports_all_reference_samples_missing_not_zero_error",
+      "test_equivalent_units_and_large_origin_preserve_known_frame_measurements",
+      "test_explicit_dimension_keeps_original_scale_bias_visible",
+      "test_explicit_roi_retains_missing_reference_region",
+      "test_fractional_mesh_indices_unknown_sampling_and_self_reference_are_refused",
+      "test_free_scale_fit_is_diagnostic_and_never_replaces_original_scale_result",
+      "test_known_plane_offset_reports_both_directions_and_missing_surface",
+      "test_mesh_sampling_keeps_constant_face_axes_at_closed_threshold",
+      "test_missing_half_plane_is_not_hidden_by_zero_one_way_error",
+      "test_native_mixed_case_gaussian_centres_are_refused_in_either_role",
+      "test_nested_transform_geometry_roi_and_dimension_controls_are_not_ignored",
+      "test_oblique_patch_threshold_survives_shared_rigid_transform",
+      "test_patch_transform_requires_finite_geometry_before_publication",
+      "test_point_pairs_use_the_same_closed_threshold_in_all_units",
+      "test_raw_gaussian_centres_are_not_silently_treated_as_surface_geometry",
+      "test_report_quantiles_keep_missing_counts_order_and_extremes",
+      "test_report_quantiles_use_one_batch_without_reordering_archived_distances",
+      "test_report_replay_requires_explicit_matching_roles_after_move",
+      "test_report_replay_retains_mesh_search_and_sampling",
+      "test_rmse_stays_finite_for_extreme_finite_distances",
+      "test_sampling_roles_distinguish_mesh_random_patch_and_fixed_grid",
+      "test_sampling_roles_keep_repeated_rows_and_distinct_denominators",
+      "test_sampling_roles_record_actual_seeds_before_roi",
+      "test_scaled_rotated_plane_centre_matches_identical_ply_point",
+      "test_similar_survey_fields_and_list_properties_do_not_make_a_splat",
+      "test_skinny_triangle_interior_is_surface_not_nearest_edge",
+      "test_translated_patch_still_clamps_edge_and_corner",
+      "test_unknown_controls_or_unknown_metric_units_are_not_silently_accepted",
+      "test_cli_boundary_roi_and_degenerate_input",
+      "test_exact_interior_edges_vertices_ties_skinny_and_empty",
+      "test_random_mesh_parity_with_odd_leaf_sizes_and_large_origin",
+      "test_search_budget_and_cancellation_stop_without_partial_distances"
+    ]
+  },
+  "pairedWorkflow": {
+    "exit": 0,
+    "pairs": 21,
+    "cliExits": {
+      "before": 0,
+      "after": 0
+    },
+    "archiveRepeatMatches": 42,
+    "exactFlatPairs": 8,
+    "unalteredControls": 13,
+    "explanation": "Each case uses one request and the same two PLY files for both evaluators. reportedCovered is always reference to candidate. analytic and maxAbsError concern fixedRole to the other side. For parallel faces the oracle is the constant exact gap anywhere on the inner face. For the fixed probes storedMetres uses exact file units, transformedMetres uses the declared binary64 scale once."
+  },
+  "beforeSource": "ab43aaf435970242719c6f984d0bf6f169b6db105fe0bc8a033cbce841796af5",
+  "afterSource": "5e14a36c7b9ab0d4a3144bf3aa92e5c604184be6086c1c1f6ff1bf8dc3d957bd",
+  "unchangedWorker": "82e5ba63392d3a083dd9889de838168d77e191f0c94806e67fcc0f1f88fbc40e",
+  "records": {
+    "exit": 4,
+    "status": "not_comparable",
+    "declarations": "different",
+    "environment": "Python=3.12.16 numpy=2.3.5 scipy=not-loaded plyfile=1.0.3"
+  },
+  "cases": [
+    {
+      "name": "flat0",
+      "origin": 0,
+      "unit": "m",
+      "width": 64,
+      "meshSearch": "default",
+      "fixedRole": "reference",
+      "n": 64,
+      "threshold": 0.001953125,
+      "inputs": {
+        "candidate.ply": "067ba9142cc0bc50bd14f1c28a446d11692f453f6ed21e7f1c1e1ae330c2cc44",
+        "config.json": "6fe213b69934c97363dcb0e445f6b9c26a305f2034a593e75069910f2e95fa4b",
+        "reference.ply": "1e56e49c9036abbac71557041c2717be3a20d6e5290983c90e704991377f1114"
+      },
+      "analytic": {
+        "rmse": 0.001953125,
+        "p95": 0.001953125,
+        "count": 64
+      },
+      "before": {
+        "archiveSha256": "cf871c47e9326dfa401bcc8181c0675e29a119c83f0aba5f0186b7a37535c4c1",
+        "maxAbsError": 2.168404344971009e-19,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.001953125,
+            "p95": 0.001953125,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "candidate_to_reference": {
+            "rmse": 7.0817246177136814,
+            "p95": 13.509237103556535,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          }
+        },
+        "queryWithinLimit": 64,
+        "reportedCovered": 64,
+        "coverageFraction": 1,
+        "offPlane": 3
+      },
+      "after": {
+        "archiveSha256": "907d18cf9bc8792674daefc72d4213758847a364137dccc826050c5df2d9ce8d",
+        "maxAbsError": 0,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.001953125,
+            "p95": 0.001953125,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "candidate_to_reference": {
+            "rmse": 7.0817246177136814,
+            "p95": 13.509237103556535,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          }
+        },
+        "queryWithinLimit": 64,
+        "reportedCovered": 64,
+        "coverageFraction": 1,
+        "offPlane": 0
+      }
+    },
+    {
+      "name": "tilt0",
+      "origin": 0,
+      "unit": "m",
+      "width": 64,
+      "meshSearch": "default",
+      "fixedRole": "reference",
+      "n": 6,
+      "threshold": 0.002,
+      "inputs": {
+        "candidate.ply": "ad7c3a20e7ab629111ad817e56798d815ba532ab0b99a0b6f601e985a1aaff43",
+        "config.json": "b9c295b6250f61c43c09fafeadff6771f94b402a9c88f5812e63e9c78f59e9d0",
+        "reference.ply": "e1d9c86878806b6d080b0157f411bd54eb5dbae3b8ab6798dc89345ffc99a140"
+      },
+      "storedMetres": [
+        0.0009999999999999788,
+        0.0019999999999999575,
+        0,
+        0.005,
+        0.006,
+        0.0030000000000000248
+      ],
+      "transformedMetres": [
+        0.0009999999999999788,
+        0.0019999999999999575,
+        0,
+        0.005,
+        0.006,
+        0.0030000000000000248
+      ],
+      "analytic": {
+        "rmse": 0.0035355339059327364,
+        "p95": 0.00575,
+        "count": 3
+      },
+      "before": {
+        "archiveSha256": "46abe4d82cbca52e36d1086dc328f8ff214eac463441117af8ef4142a3e89979",
+        "maxAbsError": 1.7780915628762273e-16,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.003535533905932733,
+            "p95": 0.00575,
+            "finite": 6,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "candidate_to_reference": {
+            "rmse": 1.1554770474002278,
+            "p95": 1.5544456322531435,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          }
+        },
+        "queryWithinLimit": 3,
+        "reportedCovered": 3,
+        "coverageFraction": 0.5,
+        "distances": [
+          0.0010000000000000009,
+          0.0019999999999997797,
+          1.1102230246251565e-16,
+          0.005,
+          0.006,
+          0.0030000000000001137
+        ]
+      },
+      "after": {
+        "archiveSha256": "46abe4d82cbca52e36d1086dc328f8ff214eac463441117af8ef4142a3e89979",
+        "maxAbsError": 1.7780915628762273e-16,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.003535533905932733,
+            "p95": 0.00575,
+            "finite": 6,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "candidate_to_reference": {
+            "rmse": 1.1554770474002278,
+            "p95": 1.5544456322531435,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          }
+        },
+        "queryWithinLimit": 3,
+        "reportedCovered": 3,
+        "coverageFraction": 0.5,
+        "distances": [
+          0.0010000000000000009,
+          0.0019999999999997797,
+          1.1102230246251565e-16,
+          0.005,
+          0.006,
+          0.0030000000000001137
+        ]
+      }
+    },
+    {
+      "name": "reverse0",
+      "origin": 0,
+      "unit": "m",
+      "width": 64,
+      "meshSearch": "default",
+      "fixedRole": "candidate",
+      "n": 6,
+      "threshold": 0.002,
+      "inputs": {
+        "candidate.ply": "e1d9c86878806b6d080b0157f411bd54eb5dbae3b8ab6798dc89345ffc99a140",
+        "config.json": "44ab17082c91c6479bfae483f35f056c8d0d53dbe7c4cd4615cebdef57b2c8e4",
+        "reference.ply": "ad7c3a20e7ab629111ad817e56798d815ba532ab0b99a0b6f601e985a1aaff43"
+      },
+      "storedMetres": [
+        0.0009999999999999788,
+        0.0019999999999999575,
+        0,
+        0.005,
+        0.006,
+        0.0030000000000000248
+      ],
+      "transformedMetres": [
+        0.0009999999999999788,
+        0.0019999999999999575,
+        0,
+        0.005,
+        0.006,
+        0.0030000000000000248
+      ],
+      "analytic": {
+        "rmse": 0.0035355339059327364,
+        "p95": 0.00575,
+        "count": 3
+      },
+      "before": {
+        "archiveSha256": "c9db433dec9afc0546fcca3e6f6ecfffedd1e0371ef03d5f6057b97df0322fe1",
+        "maxAbsError": 1.7780915628762273e-16,
+        "reportedStatistics": {
+          "candidate_to_reference": {
+            "rmse": 0.003535533905932733,
+            "p95": 0.00575,
+            "finite": 6,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "reference_to_candidate": {
+            "rmse": 1.3247013623176236,
+            "p95": 2.209665641944496,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          }
+        },
+        "queryWithinLimit": 3,
+        "reportedCovered": 0,
+        "coverageFraction": 0,
+        "distances": [
+          0.0010000000000000009,
+          0.0019999999999997797,
+          1.1102230246251565e-16,
+          0.005,
+          0.006,
+          0.0030000000000001137
+        ]
+      },
+      "after": {
+        "archiveSha256": "c9db433dec9afc0546fcca3e6f6ecfffedd1e0371ef03d5f6057b97df0322fe1",
+        "maxAbsError": 1.7780915628762273e-16,
+        "reportedStatistics": {
+          "candidate_to_reference": {
+            "rmse": 0.003535533905932733,
+            "p95": 0.00575,
+            "finite": 6,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "reference_to_candidate": {
+            "rmse": 1.3247013623176236,
+            "p95": 2.209665641944496,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          }
+        },
+        "queryWithinLimit": 3,
+        "reportedCovered": 0,
+        "coverageFraction": 0,
+        "distances": [
+          0.0010000000000000009,
+          0.0019999999999997797,
+          1.1102230246251565e-16,
+          0.005,
+          0.006,
+          0.0030000000000001137
+        ]
+      }
+    },
+    {
+      "name": "points0",
+      "origin": 0,
+      "unit": "m",
+      "width": 64,
+      "meshSearch": "default",
+      "fixedRole": "reference",
+      "n": 6,
+      "threshold": 0.002,
+      "inputs": {
+        "candidate.ply": "b053b435dd1a125649f578262666fa789ae18a380f39da9e753694c6323f473e",
+        "config.json": "86ef0bc8a992599edaf09134b98991777dc6ed4b1fdfba44bd3fcfc82f6e2e79",
+        "reference.ply": "f1361c165c01754e8d9c9c5b6e1373bbd53a17d12be98de434f6a8b45158b09c"
+      },
+      "storedMetres": [
+        0.0009999999999998899,
+        0.0019999999999997797,
+        0,
+        0.004999999999999893,
+        0.006,
+        0.0030000000000001137
+      ],
+      "transformedMetres": [
+        0.0009999999999998899,
+        0.0019999999999997797,
+        0,
+        0.004999999999999893,
+        0.006,
+        0.0030000000000001137
+      ],
+      "analytic": {
+        "rmse": 0.0035355339059327025,
+        "p95": 0.005749999999999974,
+        "count": 3
+      },
+      "before": {
+        "archiveSha256": "36bc5653f5f59575b1a36626ed573a17958da292854ff93b38097a2dc1e99917",
+        "maxAbsError": 0,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.0035355339059327025,
+            "p95": 0.005749999999999974,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          },
+          "candidate_to_reference": {
+            "rmse": 0.0035355339059327025,
+            "p95": 0.005749999999999974,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          }
+        },
+        "queryWithinLimit": 3,
+        "reportedCovered": 3,
+        "coverageFraction": 0.5,
+        "distances": [
+          0.0009999999999998899,
+          0.0019999999999997797,
+          0,
+          0.004999999999999893,
+          0.006,
+          0.0030000000000001137
+        ]
+      },
+      "after": {
+        "archiveSha256": "36bc5653f5f59575b1a36626ed573a17958da292854ff93b38097a2dc1e99917",
+        "maxAbsError": 0,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.0035355339059327025,
+            "p95": 0.005749999999999974,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          },
+          "candidate_to_reference": {
+            "rmse": 0.0035355339059327025,
+            "p95": 0.005749999999999974,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          }
+        },
+        "queryWithinLimit": 3,
+        "reportedCovered": 3,
+        "coverageFraction": 0.5,
+        "distances": [
+          0.0009999999999998899,
+          0.0019999999999997797,
+          0,
+          0.004999999999999893,
+          0.006,
+          0.0030000000000001137
+        ]
+      }
+    },
+    {
+      "name": "flat1",
+      "origin": 6123456.25,
+      "unit": "m",
+      "width": 64,
+      "meshSearch": "default",
+      "fixedRole": "reference",
+      "n": 64,
+      "threshold": 0.001953125,
+      "inputs": {
+        "candidate.ply": "450b8f92dc85cf3fb2873cdff664b7ec315fec9258f4e3f5fea06a1046989b54",
+        "config.json": "f056c33eaf960627802cd931cf7869b50f1b1af47422f4b4565d7172ec65fd30",
+        "reference.ply": "33ab5ad8444116d9b189a19e615fd80bfbb413978d5b9a8c3a23f1831f8fe69a"
+      },
+      "analytic": {
+        "rmse": 0.001953125,
+        "p95": 0.001953125,
+        "count": 64
+      },
+      "before": {
+        "archiveSha256": "283f08edf2342ed016aeb33e3d902a0a7b26a5cc9727791fde975dcd978bb900",
+        "maxAbsError": 9.313225746154785e-10,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.001953125029103851,
+            "p95": 0.0019531257916241885,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "candidate_to_reference": {
+            "rmse": 7.081724617670709,
+            "p95": 13.509237103473462,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          }
+        },
+        "queryWithinLimit": 60,
+        "reportedCovered": 60,
+        "coverageFraction": 0.9375,
+        "offPlane": 6
+      },
+      "after": {
+        "archiveSha256": "dbba33f4b907c7963868778f83865072efbc12c0d9ef521ce19c7a6cc9b8676e",
+        "maxAbsError": 0,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.001953125,
+            "p95": 0.001953125,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "candidate_to_reference": {
+            "rmse": 7.081724617670701,
+            "p95": 13.509237103473462,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          }
+        },
+        "queryWithinLimit": 64,
+        "reportedCovered": 64,
+        "coverageFraction": 1,
+        "offPlane": 0
+      }
+    },
+    {
+      "name": "tilt1",
+      "origin": 6123456.25,
+      "unit": "m",
+      "width": 64,
+      "meshSearch": "default",
+      "fixedRole": "reference",
+      "n": 6,
+      "threshold": 0.002,
+      "inputs": {
+        "candidate.ply": "90e3eb897098707a62c56c2781c7b428201da706ded8a87bc919f4682477b46b",
+        "config.json": "8cf1ebc9fa37d17742f7c6be7a9cabe5f9eec1cfe7065ab619704f576f8573c4",
+        "reference.ply": "81274f45406c7db0365da962b277e5c5cb3723b6bbd34f78785a0e5f93a025d7"
+      },
+      "storedMetres": [
+        0.0009999997913837434,
+        0.0020000003278255463,
+        0,
+        0.004999999515712264,
+        0.006000000052154064,
+        0.0030000001192092896
+      ],
+      "transformedMetres": [
+        0.0009999997913837434,
+        0.0020000003278255463,
+        0,
+        0.004999999515712264,
+        0.006000000052154064,
+        0.0030000001192092896
+      ],
+      "analytic": {
+        "rmse": 0.0035355338444685936,
+        "p95": 0.005749999918043614,
+        "count": 2
+      },
+      "before": {
+        "archiveSha256": "90b94778427e2c9ac7e50f218c028eb5f8739b9c53e1d536accedf9174d5db3e",
+        "maxAbsError": 1.1102230246251565e-16,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.0035355338444685975,
+            "p95": 0.005749999918043614,
+            "finite": 6,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "candidate_to_reference": {
+            "rmse": 1.1554770474520082,
+            "p95": 1.55444563241004,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          }
+        },
+        "queryWithinLimit": 2,
+        "reportedCovered": 2,
+        "coverageFraction": 0.3333333333333333,
+        "distances": [
+          0.0009999997913837655,
+          0.0020000003278255463,
+          1.1102230246251565e-16,
+          0.004999999515712264,
+          0.006000000052154064,
+          0.0030000001192093118
+        ]
+      },
+      "after": {
+        "archiveSha256": "90b94778427e2c9ac7e50f218c028eb5f8739b9c53e1d536accedf9174d5db3e",
+        "maxAbsError": 1.1102230246251565e-16,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.0035355338444685975,
+            "p95": 0.005749999918043614,
+            "finite": 6,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "candidate_to_reference": {
+            "rmse": 1.1554770474520082,
+            "p95": 1.55444563241004,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          }
+        },
+        "queryWithinLimit": 2,
+        "reportedCovered": 2,
+        "coverageFraction": 0.3333333333333333,
+        "distances": [
+          0.0009999997913837655,
+          0.0020000003278255463,
+          1.1102230246251565e-16,
+          0.004999999515712264,
+          0.006000000052154064,
+          0.0030000001192093118
+        ]
+      }
+    },
+    {
+      "name": "reverse1",
+      "origin": 6123456.25,
+      "unit": "m",
+      "width": 64,
+      "meshSearch": "default",
+      "fixedRole": "candidate",
+      "n": 6,
+      "threshold": 0.002,
+      "inputs": {
+        "candidate.ply": "81274f45406c7db0365da962b277e5c5cb3723b6bbd34f78785a0e5f93a025d7",
+        "config.json": "d9848bbcefcf285df3a060772f78c94319ebda08ca0cb1a23e8274809e72d454",
+        "reference.ply": "90e3eb897098707a62c56c2781c7b428201da706ded8a87bc919f4682477b46b"
+      },
+      "storedMetres": [
+        0.0009999997913837434,
+        0.0020000003278255463,
+        0,
+        0.004999999515712264,
+        0.006000000052154064,
+        0.0030000001192092896
+      ],
+      "transformedMetres": [
+        0.0009999997913837434,
+        0.0020000003278255463,
+        0,
+        0.004999999515712264,
+        0.006000000052154064,
+        0.0030000001192092896
+      ],
+      "analytic": {
+        "rmse": 0.0035355338444685936,
+        "p95": 0.005749999918043614,
+        "count": 2
+      },
+      "before": {
+        "archiveSha256": "93132cfc7715c457dfd42d860f8bed7fa221b1d912c2bdb99ea7d700e5c356fa",
+        "maxAbsError": 1.1102230246251565e-16,
+        "reportedStatistics": {
+          "candidate_to_reference": {
+            "rmse": 0.0035355338444685975,
+            "p95": 0.005749999918043614,
+            "finite": 6,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "reference_to_candidate": {
+            "rmse": 1.3247013624416504,
+            "p95": 2.2096656422525216,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          }
+        },
+        "queryWithinLimit": 2,
+        "reportedCovered": 0,
+        "coverageFraction": 0,
+        "distances": [
+          0.0009999997913837655,
+          0.0020000003278255463,
+          1.1102230246251565e-16,
+          0.004999999515712264,
+          0.006000000052154064,
+          0.0030000001192093118
+        ]
+      },
+      "after": {
+        "archiveSha256": "93132cfc7715c457dfd42d860f8bed7fa221b1d912c2bdb99ea7d700e5c356fa",
+        "maxAbsError": 1.1102230246251565e-16,
+        "reportedStatistics": {
+          "candidate_to_reference": {
+            "rmse": 0.0035355338444685975,
+            "p95": 0.005749999918043614,
+            "finite": 6,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "reference_to_candidate": {
+            "rmse": 1.3247013624416504,
+            "p95": 2.2096656422525216,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          }
+        },
+        "queryWithinLimit": 2,
+        "reportedCovered": 0,
+        "coverageFraction": 0,
+        "distances": [
+          0.0009999997913837655,
+          0.0020000003278255463,
+          1.1102230246251565e-16,
+          0.004999999515712264,
+          0.006000000052154064,
+          0.0030000001192093118
+        ]
+      }
+    },
+    {
+      "name": "points1",
+      "origin": 6123456.25,
+      "unit": "m",
+      "width": 64,
+      "meshSearch": "default",
+      "fixedRole": "reference",
+      "n": 6,
+      "threshold": 0.002,
+      "inputs": {
+        "candidate.ply": "04740e62384eb80d60e6ac1104d8c03b74da1224c0c43012323167f87580b74c",
+        "config.json": "f6520a6ebfd26ad276dc9629a5dfa78732372fde885843cde49e3c5b1b28b663",
+        "reference.ply": "ee5cc0e4d23f395b042a292f2cb99153bd39ccb4d6009e0b2e67e44fe18d2aaa"
+      },
+      "storedMetres": [
+        0.0010000001639127731,
+        0.0020000003278255463,
+        0,
+        0.004999999888241291,
+        0.006000000052154064,
+        0.0029999995604157448
+      ],
+      "transformedMetres": [
+        0.0010000001639127731,
+        0.0020000003278255463,
+        0,
+        0.004999999888241291,
+        0.006000000052154064,
+        0.0029999995604157448
+      ],
+      "analytic": {
+        "rmse": 0.0035355338708103717,
+        "p95": 0.005750000011175871,
+        "count": 2
+      },
+      "before": {
+        "archiveSha256": "fc3c0a8ef7cf810092853bc0f94198a5c8d178473f5a8063f185438222bd6fdc",
+        "maxAbsError": 0,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.0035355338708103717,
+            "p95": 0.005750000011175871,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          },
+          "candidate_to_reference": {
+            "rmse": 0.0035355338708103717,
+            "p95": 0.005750000011175871,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          }
+        },
+        "queryWithinLimit": 2,
+        "reportedCovered": 2,
+        "coverageFraction": 0.3333333333333333,
+        "distances": [
+          0.0010000001639127731,
+          0.0020000003278255463,
+          0,
+          0.004999999888241291,
+          0.006000000052154064,
+          0.0029999995604157448
+        ]
+      },
+      "after": {
+        "archiveSha256": "fc3c0a8ef7cf810092853bc0f94198a5c8d178473f5a8063f185438222bd6fdc",
+        "maxAbsError": 0,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.0035355338708103717,
+            "p95": 0.005750000011175871,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          },
+          "candidate_to_reference": {
+            "rmse": 0.0035355338708103717,
+            "p95": 0.005750000011175871,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          }
+        },
+        "queryWithinLimit": 2,
+        "reportedCovered": 2,
+        "coverageFraction": 0.3333333333333333,
+        "distances": [
+          0.0010000001639127731,
+          0.0020000003278255463,
+          0,
+          0.004999999888241291,
+          0.006000000052154064,
+          0.0029999995604157448
+        ]
+      }
+    },
+    {
+      "name": "flat2",
+      "origin": -4310987.75,
+      "unit": "m",
+      "width": 64,
+      "meshSearch": "default",
+      "fixedRole": "reference",
+      "n": 64,
+      "threshold": 0.001953125,
+      "inputs": {
+        "candidate.ply": "6dee3e3d405ac36b49205bea6fa32df752c36d67ac78ba4e8b8d573f4570d118",
+        "config.json": "7c7e96b6abe7d778496ad42220430f2669b6501500eb9d757a5c8e1cbdb78c2d",
+        "reference.ply": "21b465da015e36d6c1bf1bc35fe37bf3bd7f467b1a520066ae012bf517622cc3"
+      },
+      "analytic": {
+        "rmse": 0.001953125,
+        "p95": 0.001953125,
+        "count": 64
+      },
+      "before": {
+        "archiveSha256": "4f0f2744e7cdc4cc73eaca5ccc0ca7c7f3b3c3a6afe8118225fd4f64ec7f76c4",
+        "maxAbsError": 9.313225746154785e-10,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.0019531250145519187,
+            "p95": 0.001953125,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "candidate_to_reference": {
+            "rmse": 7.081724617630523,
+            "p95": 13.509237103677654,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          }
+        },
+        "queryWithinLimit": 63,
+        "reportedCovered": 63,
+        "coverageFraction": 0.984375,
+        "offPlane": 1
+      },
+      "after": {
+        "archiveSha256": "6d189d8de66757cbe94f3555d40b7b613dcf17312bbac2be18149c994ce512bd",
+        "maxAbsError": 0,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.001953125,
+            "p95": 0.001953125,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "candidate_to_reference": {
+            "rmse": 7.081724617630523,
+            "p95": 13.509237103677654,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          }
+        },
+        "queryWithinLimit": 64,
+        "reportedCovered": 64,
+        "coverageFraction": 1,
+        "offPlane": 0
+      }
+    },
+    {
+      "name": "tilt2",
+      "origin": -4310987.75,
+      "unit": "m",
+      "width": 64,
+      "meshSearch": "default",
+      "fixedRole": "reference",
+      "n": 6,
+      "threshold": 0.002,
+      "inputs": {
+        "candidate.ply": "bc1e8bdc9679c4615181dd09677ec53a76c7012f7c465ccfce0acf262ec111d2",
+        "config.json": "1ca75a63f2cd5fc459cd525466bd1b12bc5cc30e4fc7f428c9bfbe0daf130571",
+        "reference.ply": "92f6eb2b4c17815292c953e282f1100e8d22f0d9165592350144e41fb0f309e8"
+      },
+      "storedMetres": [
+        0.0009999997913837434,
+        0.0020000003278255463,
+        0,
+        0.004999999515712264,
+        0.006000000052154064,
+        0.0030000001192092896
+      ],
+      "transformedMetres": [
+        0.0009999997913837434,
+        0.0020000003278255463,
+        0,
+        0.004999999515712264,
+        0.006000000052154064,
+        0.0030000001192092896
+      ],
+      "analytic": {
+        "rmse": 0.0035355338444685936,
+        "p95": 0.005749999918043614,
+        "count": 2
+      },
+      "before": {
+        "archiveSha256": "138f5c526e806f89721122b2c95c3cf8528302395ff5d54e9ff5d920df1f0a70",
+        "maxAbsError": 1.1102230246251565e-16,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.0035355338444685975,
+            "p95": 0.005749999918043614,
+            "finite": 6,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "candidate_to_reference": {
+            "rmse": 1.1554770473440599,
+            "p95": 1.5544456321268343,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          }
+        },
+        "queryWithinLimit": 2,
+        "reportedCovered": 2,
+        "coverageFraction": 0.3333333333333333,
+        "distances": [
+          0.0009999997913837655,
+          0.0020000003278255463,
+          1.1102230246251565e-16,
+          0.004999999515712264,
+          0.006000000052154064,
+          0.0030000001192093118
+        ]
+      },
+      "after": {
+        "archiveSha256": "138f5c526e806f89721122b2c95c3cf8528302395ff5d54e9ff5d920df1f0a70",
+        "maxAbsError": 1.1102230246251565e-16,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.0035355338444685975,
+            "p95": 0.005749999918043614,
+            "finite": 6,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "candidate_to_reference": {
+            "rmse": 1.1554770473440599,
+            "p95": 1.5544456321268343,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          }
+        },
+        "queryWithinLimit": 2,
+        "reportedCovered": 2,
+        "coverageFraction": 0.3333333333333333,
+        "distances": [
+          0.0009999997913837655,
+          0.0020000003278255463,
+          1.1102230246251565e-16,
+          0.004999999515712264,
+          0.006000000052154064,
+          0.0030000001192093118
+        ]
+      }
+    },
+    {
+      "name": "reverse2",
+      "origin": -4310987.75,
+      "unit": "m",
+      "width": 64,
+      "meshSearch": "default",
+      "fixedRole": "candidate",
+      "n": 6,
+      "threshold": 0.002,
+      "inputs": {
+        "candidate.ply": "92f6eb2b4c17815292c953e282f1100e8d22f0d9165592350144e41fb0f309e8",
+        "config.json": "63bf911b9b0316bda74ac46b570a4b5e66e36fef5dbc0551a7d6b1d2eb67998e",
+        "reference.ply": "bc1e8bdc9679c4615181dd09677ec53a76c7012f7c465ccfce0acf262ec111d2"
+      },
+      "storedMetres": [
+        0.0009999997913837434,
+        0.0020000003278255463,
+        0,
+        0.004999999515712264,
+        0.006000000052154064,
+        0.0030000001192092896
+      ],
+      "transformedMetres": [
+        0.0009999997913837434,
+        0.0020000003278255463,
+        0,
+        0.004999999515712264,
+        0.006000000052154064,
+        0.0030000001192092896
+      ],
+      "analytic": {
+        "rmse": 0.0035355338444685936,
+        "p95": 0.005749999918043614,
+        "count": 2
+      },
+      "before": {
+        "archiveSha256": "e67c008d9f540ce9c02592e64b55ccb922fa2153b1b390e02d405c3d1dd01ca6",
+        "maxAbsError": 1.1102230246251565e-16,
+        "reportedStatistics": {
+          "candidate_to_reference": {
+            "rmse": 0.0035355338444685975,
+            "p95": 0.005749999918043614,
+            "finite": 6,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "reference_to_candidate": {
+            "rmse": 1.324701362593817,
+            "p95": 2.209665642327012,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          }
+        },
+        "queryWithinLimit": 2,
+        "reportedCovered": 0,
+        "coverageFraction": 0,
+        "distances": [
+          0.0009999997913837655,
+          0.0020000003278255463,
+          1.1102230246251565e-16,
+          0.004999999515712264,
+          0.006000000052154064,
+          0.0030000001192093118
+        ]
+      },
+      "after": {
+        "archiveSha256": "e67c008d9f540ce9c02592e64b55ccb922fa2153b1b390e02d405c3d1dd01ca6",
+        "maxAbsError": 1.1102230246251565e-16,
+        "reportedStatistics": {
+          "candidate_to_reference": {
+            "rmse": 0.0035355338444685975,
+            "p95": 0.005749999918043614,
+            "finite": 6,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "reference_to_candidate": {
+            "rmse": 1.324701362593817,
+            "p95": 2.209665642327012,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          }
+        },
+        "queryWithinLimit": 2,
+        "reportedCovered": 0,
+        "coverageFraction": 0,
+        "distances": [
+          0.0009999997913837655,
+          0.0020000003278255463,
+          1.1102230246251565e-16,
+          0.004999999515712264,
+          0.006000000052154064,
+          0.0030000001192093118
+        ]
+      }
+    },
+    {
+      "name": "points2",
+      "origin": -4310987.75,
+      "unit": "m",
+      "width": 64,
+      "meshSearch": "default",
+      "fixedRole": "reference",
+      "n": 6,
+      "threshold": 0.002,
+      "inputs": {
+        "candidate.ply": "f5b277004baafe2ce2790424bd6a683cd5d50b5074609069675bd8e6db3cc476",
+        "config.json": "644280886070622c8e71a6485e095fba30e58c7bac0499d64ed2731a7dac3a90",
+        "reference.ply": "12d59cd601359f86498a61ee5d72e54e8bf2bc71c9d05e0c6bfcb070df557c99"
+      },
+      "storedMetres": [
+        0.0010000001639127731,
+        0.0020000003278255463,
+        0,
+        0.004999999888241291,
+        0.006000000052154064,
+        0.0029999995604157448
+      ],
+      "transformedMetres": [
+        0.0010000001639127731,
+        0.0020000003278255463,
+        0,
+        0.004999999888241291,
+        0.006000000052154064,
+        0.0029999995604157448
+      ],
+      "analytic": {
+        "rmse": 0.0035355338708103717,
+        "p95": 0.005750000011175871,
+        "count": 2
+      },
+      "before": {
+        "archiveSha256": "856c6efd959aa5bd82355d760b53304d0be650bffa5c1c9a916377ead8798583",
+        "maxAbsError": 0,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.0035355338708103717,
+            "p95": 0.005750000011175871,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          },
+          "candidate_to_reference": {
+            "rmse": 0.0035355338708103717,
+            "p95": 0.005750000011175871,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          }
+        },
+        "queryWithinLimit": 2,
+        "reportedCovered": 2,
+        "coverageFraction": 0.3333333333333333,
+        "distances": [
+          0.0010000001639127731,
+          0.0020000003278255463,
+          0,
+          0.004999999888241291,
+          0.006000000052154064,
+          0.0029999995604157448
+        ]
+      },
+      "after": {
+        "archiveSha256": "856c6efd959aa5bd82355d760b53304d0be650bffa5c1c9a916377ead8798583",
+        "maxAbsError": 0,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.0035355338708103717,
+            "p95": 0.005750000011175871,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          },
+          "candidate_to_reference": {
+            "rmse": 0.0035355338708103717,
+            "p95": 0.005750000011175871,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          }
+        },
+        "queryWithinLimit": 2,
+        "reportedCovered": 2,
+        "coverageFraction": 0.3333333333333333,
+        "distances": [
+          0.0010000001639127731,
+          0.0020000003278255463,
+          0,
+          0.004999999888241291,
+          0.006000000052154064,
+          0.0029999995604157448
+        ]
+      }
+    },
+    {
+      "name": "below",
+      "origin": 6123456.25,
+      "unit": "m",
+      "width": 64,
+      "meshSearch": "default",
+      "fixedRole": "reference",
+      "n": 64,
+      "threshold": 0.0019531249999999998,
+      "inputs": {
+        "candidate.ply": "450b8f92dc85cf3fb2873cdff664b7ec315fec9258f4e3f5fea06a1046989b54",
+        "config.json": "1e4757ae5122c361e52e56dffd636b2b258de804d204eef7c01a8dcb722e47ad",
+        "reference.ply": "33ab5ad8444116d9b189a19e615fd80bfbb413978d5b9a8c3a23f1831f8fe69a"
+      },
+      "analytic": {
+        "rmse": 0.001953125,
+        "p95": 0.001953125,
+        "count": 0
+      },
+      "before": {
+        "archiveSha256": "8d2cb5585c87e3ef1b254c9b7fabbad7d5608d9a3c051e4d12ea791afb3e1fdb",
+        "maxAbsError": 9.313225746154785e-10,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.001953125029103851,
+            "p95": 0.0019531257916241885,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "candidate_to_reference": {
+            "rmse": 7.081724617670709,
+            "p95": 13.509237103473462,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          }
+        },
+        "queryWithinLimit": 2,
+        "reportedCovered": 2,
+        "coverageFraction": 0.03125,
+        "offPlane": 6
+      },
+      "after": {
+        "archiveSha256": "25d70528c942719ae7afb785be3c12f2d3f286e44772a1506490cc2e114bd4fe",
+        "maxAbsError": 0,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.001953125,
+            "p95": 0.001953125,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "candidate_to_reference": {
+            "rmse": 7.081724617670701,
+            "p95": 13.509237103473462,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          }
+        },
+        "queryWithinLimit": 0,
+        "reportedCovered": 0,
+        "coverageFraction": 0,
+        "offPlane": 0
+      }
+    },
+    {
+      "name": "above",
+      "origin": 6123456.25,
+      "unit": "m",
+      "width": 64,
+      "meshSearch": "default",
+      "fixedRole": "reference",
+      "n": 64,
+      "threshold": 0.0019531250000000004,
+      "inputs": {
+        "candidate.ply": "450b8f92dc85cf3fb2873cdff664b7ec315fec9258f4e3f5fea06a1046989b54",
+        "config.json": "fe20eaec7de095f5f80c82c5c078d88ef7b587f3deb88a7ecbd73acdd9563458",
+        "reference.ply": "33ab5ad8444116d9b189a19e615fd80bfbb413978d5b9a8c3a23f1831f8fe69a"
+      },
+      "analytic": {
+        "rmse": 0.001953125,
+        "p95": 0.001953125,
+        "count": 64
+      },
+      "before": {
+        "archiveSha256": "283f08edf2342ed016aeb33e3d902a0a7b26a5cc9727791fde975dcd978bb900",
+        "maxAbsError": 9.313225746154785e-10,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.001953125029103851,
+            "p95": 0.0019531257916241885,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "candidate_to_reference": {
+            "rmse": 7.081724617670709,
+            "p95": 13.509237103473462,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          }
+        },
+        "queryWithinLimit": 60,
+        "reportedCovered": 60,
+        "coverageFraction": 0.9375,
+        "offPlane": 6
+      },
+      "after": {
+        "archiveSha256": "dbba33f4b907c7963868778f83865072efbc12c0d9ef521ce19c7a6cc9b8676e",
+        "maxAbsError": 0,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.001953125,
+            "p95": 0.001953125,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "candidate_to_reference": {
+            "rmse": 7.081724617670701,
+            "p95": 13.509237103473462,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          }
+        },
+        "queryWithinLimit": 64,
+        "reportedCovered": 64,
+        "coverageFraction": 1,
+        "offPlane": 0
+      }
+    },
+    {
+      "name": "indexed",
+      "origin": 6123456.25,
+      "unit": "m",
+      "width": 64,
+      "meshSearch": "bvh",
+      "fixedRole": "reference",
+      "n": 64,
+      "threshold": 0.001953125,
+      "inputs": {
+        "candidate.ply": "450b8f92dc85cf3fb2873cdff664b7ec315fec9258f4e3f5fea06a1046989b54",
+        "config.json": "f056c33eaf960627802cd931cf7869b50f1b1af47422f4b4565d7172ec65fd30",
+        "reference.ply": "33ab5ad8444116d9b189a19e615fd80bfbb413978d5b9a8c3a23f1831f8fe69a"
+      },
+      "analytic": {
+        "rmse": 0.001953125,
+        "p95": 0.001953125,
+        "count": 64
+      },
+      "before": {
+        "archiveSha256": "283f08edf2342ed016aeb33e3d902a0a7b26a5cc9727791fde975dcd978bb900",
+        "maxAbsError": 9.313225746154785e-10,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.001953125029103851,
+            "p95": 0.0019531257916241885,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64_bvh_v1"
+          },
+          "candidate_to_reference": {
+            "rmse": 7.081724617670709,
+            "p95": 13.509237103473462,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64_bvh_v1"
+          }
+        },
+        "queryWithinLimit": 60,
+        "reportedCovered": 60,
+        "coverageFraction": 0.9375,
+        "offPlane": 6
+      },
+      "after": {
+        "archiveSha256": "dbba33f4b907c7963868778f83865072efbc12c0d9ef521ce19c7a6cc9b8676e",
+        "maxAbsError": 0,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.001953125,
+            "p95": 0.001953125,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64_bvh_v1"
+          },
+          "candidate_to_reference": {
+            "rmse": 7.081724617670701,
+            "p95": 13.509237103473462,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64_bvh_v1"
+          }
+        },
+        "queryWithinLimit": 64,
+        "reportedCovered": 64,
+        "coverageFraction": 1,
+        "offPlane": 0
+      }
+    },
+    {
+      "name": "flat_cm",
+      "origin": 6123456.25,
+      "unit": "cm",
+      "width": 64,
+      "meshSearch": "default",
+      "fixedRole": "reference",
+      "n": 64,
+      "threshold": 0.001953125,
+      "inputs": {
+        "candidate.ply": "4615f7f0230054eb29cfbaea341b1f2804cdfe7c0aea0ea5ecd9bf1ee89e9e5d",
+        "config.json": "d7cc06c0df65be8af760426ee815c6e1436ac8a54aaba8f2bfd20b0d53a83ca1",
+        "reference.ply": "c0e9001663b8fcb9c7c3be78f353d3b5ac6a592d2f6ad4e46800f5cfa038a316"
+      },
+      "analytic": {
+        "rmse": 0.001953125,
+        "p95": 0.001953125,
+        "count": 64
+      },
+      "before": {
+        "archiveSha256": "283f08edf2342ed016aeb33e3d902a0a7b26a5cc9727791fde975dcd978bb900",
+        "maxAbsError": 9.313225746154785e-10,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.001953125029103851,
+            "p95": 0.0019531257916241885,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "candidate_to_reference": {
+            "rmse": 7.081724617670709,
+            "p95": 13.509237103473462,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          }
+        },
+        "queryWithinLimit": 60,
+        "reportedCovered": 60,
+        "coverageFraction": 0.9375,
+        "offPlane": 6
+      },
+      "after": {
+        "archiveSha256": "dbba33f4b907c7963868778f83865072efbc12c0d9ef521ce19c7a6cc9b8676e",
+        "maxAbsError": 0,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.001953125,
+            "p95": 0.001953125,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "candidate_to_reference": {
+            "rmse": 7.081724617670701,
+            "p95": 13.509237103473462,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          }
+        },
+        "queryWithinLimit": 64,
+        "reportedCovered": 64,
+        "coverageFraction": 1,
+        "offPlane": 0
+      }
+    },
+    {
+      "name": "tilt_cm",
+      "origin": 6123456.25,
+      "unit": "cm",
+      "width": 64,
+      "meshSearch": "default",
+      "fixedRole": "reference",
+      "n": 6,
+      "threshold": 0.002,
+      "inputs": {
+        "candidate.ply": "6d306a13714f519e94acf343a47432c79c95680b06a027b0476020d5193d001d",
+        "config.json": "ec6b4f6a511131afb7dd67572d4f60418564b499537db404738cf495a2a4129d",
+        "reference.ply": "bcad99882c2c134b051e706c79657a1de8272c2332a9f2861c5e7ac672410462"
+      },
+      "storedMetres": [
+        0.001,
+        0.002,
+        0,
+        0.004999999523162848,
+        0.006000000238418579,
+        0.003
+      ],
+      "transformedMetres": [
+        0.0009999997913837434,
+        0.0019999995827674867,
+        0,
+        0.004999999515712264,
+        0.006000000052154064,
+        0.0030000001192092896
+      ],
+      "analytic": {
+        "rmse": 0.003535533774223845,
+        "p95": 0.005749999918043614,
+        "count": 3
+      },
+      "before": {
+        "archiveSha256": "2affb27f5d2296584f0295a546183a4c37f79f096b94cdcd212b8925a75d0a54",
+        "maxAbsError": 1.7780915628762273e-16,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.003535533774223833,
+            "p95": 0.005749999918043614,
+            "finite": 6,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "candidate_to_reference": {
+            "rmse": 1.1554770474449014,
+            "p95": 1.55444563241004,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          }
+        },
+        "queryWithinLimit": 3,
+        "reportedCovered": 3,
+        "coverageFraction": 0.5,
+        "distances": [
+          0.0009999997913837655,
+          0.001999999582767309,
+          1.1102230246251565e-16,
+          0.004999999515712264,
+          0.006000000052154064,
+          0.0030000001192093118
+        ]
+      },
+      "after": {
+        "archiveSha256": "2affb27f5d2296584f0295a546183a4c37f79f096b94cdcd212b8925a75d0a54",
+        "maxAbsError": 1.7780915628762273e-16,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.003535533774223833,
+            "p95": 0.005749999918043614,
+            "finite": 6,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "candidate_to_reference": {
+            "rmse": 1.1554770474449014,
+            "p95": 1.55444563241004,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          }
+        },
+        "queryWithinLimit": 3,
+        "reportedCovered": 3,
+        "coverageFraction": 0.5,
+        "distances": [
+          0.0009999997913837655,
+          0.001999999582767309,
+          1.1102230246251565e-16,
+          0.004999999515712264,
+          0.006000000052154064,
+          0.0030000001192093118
+        ]
+      }
+    },
+    {
+      "name": "flat_mm",
+      "origin": 6123456.25,
+      "unit": "mm",
+      "width": 64,
+      "meshSearch": "default",
+      "fixedRole": "reference",
+      "n": 64,
+      "threshold": 0.001953125,
+      "inputs": {
+        "candidate.ply": "d6c91f6648506ccf747a1889d89044a241c5344096a2c0c35015b51875c2df97",
+        "config.json": "43268ddf8578f170981d17882d48a4ba10789c1252bda7d4064956058fb07d90",
+        "reference.ply": "1b683d8af421e4a48f7277d4653763129a68d63057d54017eeb6f55aebd9993e"
+      },
+      "analytic": {
+        "rmse": 0.001953125,
+        "p95": 0.001953125,
+        "count": 64
+      },
+      "before": {
+        "archiveSha256": "283f08edf2342ed016aeb33e3d902a0a7b26a5cc9727791fde975dcd978bb900",
+        "maxAbsError": 9.313225746154785e-10,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.001953125029103851,
+            "p95": 0.0019531257916241885,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "candidate_to_reference": {
+            "rmse": 7.081724617670709,
+            "p95": 13.509237103473462,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          }
+        },
+        "queryWithinLimit": 60,
+        "reportedCovered": 60,
+        "coverageFraction": 0.9375,
+        "offPlane": 6
+      },
+      "after": {
+        "archiveSha256": "dbba33f4b907c7963868778f83865072efbc12c0d9ef521ce19c7a6cc9b8676e",
+        "maxAbsError": 0,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.001953125,
+            "p95": 0.001953125,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "candidate_to_reference": {
+            "rmse": 7.081724617670701,
+            "p95": 13.509237103473462,
+            "finite": 64,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          }
+        },
+        "queryWithinLimit": 64,
+        "reportedCovered": 64,
+        "coverageFraction": 1,
+        "offPlane": 0
+      }
+    },
+    {
+      "name": "tilt_mm",
+      "origin": 6123456.25,
+      "unit": "mm",
+      "width": 64,
+      "meshSearch": "default",
+      "fixedRole": "reference",
+      "n": 6,
+      "threshold": 0.002,
+      "inputs": {
+        "candidate.ply": "6089b9a384328af5088b044717733d16757ead6a108fc16222f11054fcb7a56c",
+        "config.json": "ea34dfe2887c7328fc344a54b594e52da113c354ca09205c424958a13223e850",
+        "reference.ply": "e29bea61661222ba02588c17c3e3ab21caa9225f7e77e0bdee3c1838c5ef3993"
+      },
+      "storedMetres": [
+        0.001,
+        0.002,
+        0,
+        0.005,
+        0.006,
+        0.003
+      ],
+      "transformedMetres": [
+        0.0009999997913837434,
+        0.0019999995827674867,
+        0,
+        0.005000000074505837,
+        0.006000000052154064,
+        0.0030000001192092896
+      ],
+      "analytic": {
+        "rmse": 0.0035355339059327507,
+        "p95": 0.005750000057742007,
+        "count": 3
+      },
+      "before": {
+        "archiveSha256": "7e636adbbeb5cb8f4a204cba24eb21cd730883c4b65cbedf88b467a693216f2c",
+        "maxAbsError": 1.7780915628762273e-16,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.003535533905932738,
+            "p95": 0.005750000057742007,
+            "finite": 6,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "candidate_to_reference": {
+            "rmse": 1.1554770474449014,
+            "p95": 1.55444563241004,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          }
+        },
+        "queryWithinLimit": 3,
+        "reportedCovered": 3,
+        "coverageFraction": 0.5,
+        "distances": [
+          0.0009999997913837655,
+          0.001999999582767309,
+          1.1102230246251565e-16,
+          0.005000000074505837,
+          0.006000000052154064,
+          0.0030000001192093118
+        ]
+      },
+      "after": {
+        "archiveSha256": "7e636adbbeb5cb8f4a204cba24eb21cd730883c4b65cbedf88b467a693216f2c",
+        "maxAbsError": 1.7780915628762273e-16,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.003535533905932738,
+            "p95": 0.005750000057742007,
+            "finite": 6,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "candidate_to_reference": {
+            "rmse": 1.1554770474449014,
+            "p95": 1.55444563241004,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          }
+        },
+        "queryWithinLimit": 3,
+        "reportedCovered": 3,
+        "coverageFraction": 0.5,
+        "distances": [
+          0.0009999997913837655,
+          0.001999999582767309,
+          1.1102230246251565e-16,
+          0.005000000074505837,
+          0.006000000052154064,
+          0.0030000001192093118
+        ]
+      }
+    },
+    {
+      "name": "tilt_float",
+      "origin": 6123456.25,
+      "unit": "m",
+      "width": 32,
+      "meshSearch": "default",
+      "fixedRole": "reference",
+      "n": 6,
+      "threshold": 0.002,
+      "inputs": {
+        "candidate.ply": "cfa5b61138d1465540750530e50e8dc5696bed31fda51d54cdb22040ab8168a3",
+        "config.json": "bb48263364a13c56f3b82c4ec6693e286f466349c44919f76a268ae220c1d6a3",
+        "reference.ply": "b62987740be5fcc2ad0339601f15d2d66f589b9af0a5e43f17af3c241f30fa9e"
+      },
+      "storedMetres": [
+        0.2,
+        0,
+        0.6,
+        0.7071067811865476,
+        0,
+        0.2
+      ],
+      "transformedMetres": [
+        0.2,
+        0,
+        0.6,
+        0.7071067811865476,
+        0,
+        0.2
+      ],
+      "analytic": {
+        "rmse": 0.39581140290126393,
+        "p95": 0.6803300858899106,
+        "count": 2
+      },
+      "before": {
+        "archiveSha256": "5156b9bfa21c3b65cc6ac13a5feeecb8e34524f0b6ccdea0ed105f86eed94091",
+        "maxAbsError": 2.220446049250313e-16,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.395811402901264,
+            "p95": 0.6803300858899107,
+            "finite": 6,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "candidate_to_reference": {
+            "rmse": 1.1560479606016987,
+            "p95": 1.6046349392399128,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          }
+        },
+        "queryWithinLimit": 2,
+        "reportedCovered": 2,
+        "coverageFraction": 0.3333333333333333,
+        "distances": [
+          0.20000000000000007,
+          2.220446049250313e-16,
+          0.6000000000000002,
+          0.7071067811865476,
+          0,
+          0.20000000000000007
+        ]
+      },
+      "after": {
+        "archiveSha256": "5156b9bfa21c3b65cc6ac13a5feeecb8e34524f0b6ccdea0ed105f86eed94091",
+        "maxAbsError": 2.220446049250313e-16,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.395811402901264,
+            "p95": 0.6803300858899107,
+            "finite": 6,
+            "definition": "point_to_triangle_surface_unsigned_float64"
+          },
+          "candidate_to_reference": {
+            "rmse": 1.1560479606016987,
+            "p95": 1.6046349392399128,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          }
+        },
+        "queryWithinLimit": 2,
+        "reportedCovered": 2,
+        "coverageFraction": 0.3333333333333333,
+        "distances": [
+          0.20000000000000007,
+          2.220446049250313e-16,
+          0.6000000000000002,
+          0.7071067811865476,
+          0,
+          0.20000000000000007
+        ]
+      }
+    },
+    {
+      "name": "points_float",
+      "origin": 6123456.25,
+      "unit": "m",
+      "width": 32,
+      "meshSearch": "default",
+      "fixedRole": "reference",
+      "n": 6,
+      "threshold": 0.002,
+      "inputs": {
+        "candidate.ply": "a0b2f26cd8af899536b9ea3c5a6de4e82adb57d39723753c868297c52a708c1b",
+        "config.json": "e51a856c6a2880071fdec53f24d4f46c55b55e45a016fa4e0c199eb4d55c097c",
+        "reference.ply": "653bf64bd6a118531a1dba259a0c60d7560d08efc6dfbaaa73452d4894f88d30"
+      },
+      "storedMetres": [
+        0,
+        0,
+        0,
+        0.5,
+        0,
+        0.5
+      ],
+      "transformedMetres": [
+        0,
+        0,
+        0,
+        0.5,
+        0,
+        0.5
+      ],
+      "analytic": {
+        "rmse": 0.28867513459481287,
+        "p95": 0.5,
+        "count": 4
+      },
+      "before": {
+        "archiveSha256": "ba7fbec49ee0262dc30263b1312540fefac9a2924a5b2c062728fe175d101b16",
+        "maxAbsError": 0,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.28867513459481287,
+            "p95": 0.5,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          },
+          "candidate_to_reference": {
+            "rmse": 0.28867513459481287,
+            "p95": 0.5,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          }
+        },
+        "queryWithinLimit": 4,
+        "reportedCovered": 4,
+        "coverageFraction": 0.6666666666666666,
+        "distances": [
+          0,
+          0,
+          0,
+          0.5,
+          0,
+          0.5
+        ]
+      },
+      "after": {
+        "archiveSha256": "ba7fbec49ee0262dc30263b1312540fefac9a2924a5b2c062728fe175d101b16",
+        "maxAbsError": 0,
+        "reportedStatistics": {
+          "reference_to_candidate": {
+            "rmse": 0.28867513459481287,
+            "p95": 0.5,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          },
+          "candidate_to_reference": {
+            "rmse": 0.28867513459481287,
+            "p95": 0.5,
+            "finite": 6,
+            "definition": "nearest_point_euclidean_scipy"
+          }
+        },
+        "queryWithinLimit": 4,
+        "reportedCovered": 4,
+        "coverageFraction": 0.6666666666666666,
+        "distances": [
+          0,
+          0,
+          0,
+          0.5,
+          0,
+          0.5
+        ]
+      }
+    }
+  ]
+}
