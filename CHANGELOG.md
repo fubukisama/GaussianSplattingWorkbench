@@ -20,6 +20,15 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-29
+
+- **Windows first installation.** If a file is briefly in use, the installer
+  retries only the final folder rename, checking the staged files and
+  destination again. It will not overwrite an existing folder or repeat the
+  signed download. A persistent failure is still reported. Existing installations
+  and the preview update channel are unchanged.
+  [Previous installer](https://github.com/fubukisama/GaussianSplattingWorkbench/blob/8ef45bb5b224fb339f3739cac0c34e308ebe1166/native/src/NativeFirstInstall.cpp)
+
 ## 2026-12-23
 
 - **Fitted photo coverage.** In 3DGS and 2DGS, Fit Photo with Surroundings

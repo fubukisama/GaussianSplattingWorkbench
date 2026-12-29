@@ -13,7 +13,7 @@
 #include <QLabel>
 #include <QPainter>
 #include <QProcess>
-#include <QSaveFile>
+#include "NativeUpdateFixtureMarker.h"
 #include <QTimer>
 #include <QVBoxLayout>
 #include <QWidget>
@@ -45,21 +45,7 @@ protected:
 private:
   bool mPainted = false;
 };
-bool marker(const QString &path, const QJsonObject &record, QJsonObject *diagnostic = nullptr) {
-  QSaveFile file(path);
-  file.setDirectWriteFallback(false);
-  const auto bytes = QJsonDocument(record).toJson(QJsonDocument::Compact);
-  const bool opened = file.open(QIODevice::WriteOnly);
-  const qint64 written = opened ? file.write(bytes) : -1;
-  const bool committed = written == bytes.size() && file.commit();
-  if (diagnostic) {
-    diagnostic->insert(QStringLiteral("opened"), opened);
-    diagnostic->insert(QStringLiteral("writtenBytes"), double(written));
-    diagnostic->insert(QStringLiteral("committed"), committed);
-    diagnostic->insert(QStringLiteral("fileError"), int(file.error()));
-  }
-  return committed;
-}
+using gsw::fixture::marker;
 void trace(const QString &path, const QElapsedTimer &clock, const char *phase,
     QJsonObject fields = {}) {
   // Remote-fixture diagnostics only. Separate from the polled atomic marker;

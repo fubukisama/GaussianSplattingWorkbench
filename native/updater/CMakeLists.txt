@@ -88,6 +88,12 @@ if(GSW_UPDATER_FIXTURE_BUILD)
   # Actual Qt windows, but NOT the GSW renderer/application. This separate
   # product exercises stable-entry A/B updates without a user's installation.
   find_package(Qt6 6.8 REQUIRED COMPONENTS Widgets)
+  if(WIN32)
+    add_executable(gsw_update_commit_tests ../tests/NativeUpdateCommitTests.cpp)
+    target_include_directories(gsw_update_commit_tests PRIVATE ../src)
+    target_compile_definitions(gsw_update_commit_tests PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+    target_link_libraries(gsw_update_commit_tests PRIVATE Qt6::Core)
+  endif()
   foreach(label A B)
     string(TOLOWER "${label}" lower)
     qt_add_executable(gsw_update_application_fixture_${lower} WIN32

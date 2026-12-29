@@ -49,7 +49,8 @@ def package(root: Path, executable: Path, label: str, repo: Path, tool: Path,
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(repo / name, destination)
     source_root = root / "source"
-    for relative in ("native/tests/NativeUpdateApplicationFixture.cpp", "native/src/NativeStartupHealth.cpp",
+    for relative in ("native/tests/NativeUpdateApplicationFixture.cpp", "native/tests/NativeUpdateFixtureMarker.h",
+            "native/src/NativeStartupHealth.cpp",
             "native/src/NativeStartupHealth.h", "native/src/NativeInstallation.h", "native/src/NativeUpdateLocalPath.h",
             "native/third_party/qt-process-quote/QtProcessQuote.h", "native/third_party/qt-process-quote/README.md",
             "native/third_party/qt-process-quote/LICENSE.txt"):

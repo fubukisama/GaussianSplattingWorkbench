@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "NativeFirstInstall.h"
+#include "NativeFirstInstallCommit.h"
 #include "json.hpp"
 #include <windows.h>
 #include <bcrypt.h>
@@ -329,14 +330,17 @@ struct Stage {
   const Path path;
   BY_HANDLE_FILE_INFORMATION identity{};
   bool owned = false;
+  bool matches(const BY_HANDLE_FILE_INFORMATION &current) const {
+    return owned && current.dwVolumeSerialNumber == identity.dwVolumeSerialNumber &&
+        current.nFileIndexHigh == identity.nFileIndexHigh && current.nFileIndexLow == identity.nFileIndexLow;
+  }
   ~Stage() {
     if (!owned) return;
     try {
       {
         const auto held = openDirectory(path);
         const auto current = exactInfo(held.value, path, true);
-        if (current.dwVolumeSerialNumber != identity.dwVolumeSerialNumber ||
-            current.nFileIndexHigh != identity.nFileIndexHigh || current.nFileIndexLow != identity.nFileIndexLow) return;
+        if (!matches(current)) return;
         // Only descend our exact freshly created tree; never traverse a link.
         for (const auto &entry : std::filesystem::recursive_directory_iterator(Path(api(path)))) {
           const auto flags = GetFileAttributesW(entry.path().c_str());
@@ -542,7 +546,8 @@ Result install(const std::wstring &destination) {
     need(exit == 0 && activated.is_object() && activated.value("schema", "") == "gsw.update_event/1" &&
         activated.value("phase", "") == "activated" && activated.value("code", "") == "NEXT_LAUNCH",
         "BOOTSTRAP_HELPER_FAILED");
-    const auto pointer = parse(bytes(stage.path / L"current.json", 16384));
+    const auto pointerBytes = bytes(stage.path / L"current.json", 16384);
+    const auto pointer = parse(pointerBytes);
     keys(pointer, {"schema", "version", "executableSha256"});
     result.buildId = pointer.at("version").get<std::string>();
     result.executableSha256 = pointer.at("executableSha256").get<std::string>();
@@ -554,24 +559,44 @@ Result install(const std::wstring &destination) {
       const auto exe = readFile(stage.path / L"versions" / build / L"bin/Gaussian Scene Workbench.exe");
       need(hashFile(exe.value) == result.executableSha256, "BOOTSTRAP_INSTALLED_IDENTITY_INVALID");
     }
-    const auto receipt = parse(bytes(stage.path / L"updates/receipts" / (build + L".json"), 4 * 1024 * 1024));
+    const auto receiptPath = stage.path / L"updates/receipts" / (build + L".json");
+    const auto receiptBytes = bytes(receiptPath, 4 * 1024 * 1024);
+    const auto receipt = parse(receiptBytes);
     need(receipt.value("schema", "") == "gsw.native_activation_receipt/1" && receipt.value("mode", "") == "online" &&
         receipt.at("executableSha256") == pointer.at("executableSha256") &&
         receipt.at("offer").at("buildId") == pointer.at("version") && receipt.at("offer").at("product") == product &&
         sha(receipt.at("descriptorSha256").get<std::string>()), "BOOTSTRAP_INSTALLED_IDENTITY_INVALID");
+    std::string anchorDigest;
     {
       const auto anchor = readFile(stage.path / L".update-trust-anchor");
       need(length(anchor.value) > 0, "BOOTSTRAP_INSTALLED_IDENTITY_INVALID");
+      anchorDigest = hashFile(anchor.value);
     }
-    // All installed-file handles are closed before renaming the root.
-    // The tested stable entry re-verifies all trust and slot bytes at use.
-    requireFresh(target);
-    result.code = "BOOTSTRAP_COMMITTED";
-    // Same-parent move, no replacement or cross-volume copy fallback.
-    win(MoveFileExW(api(stage.path).c_str(), api(target).c_str(), MOVEFILE_WRITE_THROUGH) != FALSE,
-        "BOOTSTRAP_COMMIT_FAILED");
+    // All handles opened for validation must close before the rename. If
+    // Windows held the stage open, do not trust a prior check across a wait.
+    const DWORD error = commitFreshDirectory(api(stage.path), api(target), [&](unsigned attempt) {
+      const auto held = openDirectory(stage.path);
+      need(stage.matches(exactInfo(held.value, stage.path, true)), "BOOTSTRAP_INSTALLED_IDENTITY_INVALID");
+      if (attempt) {
+        requireFresh(target);
+        need(bytes(stage.path / L"bootstrap.json", 16384) == raw &&
+             bytes(stage.path / L"current.json", 16384) == pointerBytes &&
+             bytes(receiptPath, 4 * 1024 * 1024) == receiptBytes &&
+             hashFile(readFile(stage.path / L".update-trust-anchor").value) == anchorDigest &&
+             hashFile(readFile(stage.path / L"versions" / build / L"bin/Gaussian Scene Workbench.exe").value)
+                 == result.executableSha256, "BOOTSTRAP_INSTALLED_IDENTITY_INVALID");
+        for (const auto &file : files) {
+          const auto item = readFile(stage.path / file.relative);
+          need(length(item.value) == file.size && hashFile(item.value) == file.digest,
+               "BOOTSTRAP_PAYLOAD_MISMATCH");
+        }
+      }
+      requireFresh(target);
+    });
+    if (error != ERROR_SUCCESS) fail("BOOTSTRAP_COMMIT_FAILED", error);
     stage.owned = false;
     result.committed = true;
+    result.code = "BOOTSTRAP_COMMITTED";
   } catch (const Failure &failure) { result.code = failure.code; result.systemCode = failure.osError; }
     catch (const Json::exception &) { result.code = "BOOTSTRAP_METADATA_INVALID"; }
     catch (const std::filesystem::filesystem_error &failure) {

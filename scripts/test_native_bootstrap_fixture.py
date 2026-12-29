@@ -55,7 +55,22 @@ def lab_preparation(path: Path):
     assert prep["schema"] == "gsw.update_end_to_end_preparation/1" and prep["testOnly"] is True
     assert prep["production"] is False and prep["formalGswAcceptance"] is False
     assert Path(prep["root"]).resolve() == path.resolve().parent == Path("D:/gb/lab").resolve()
-    assert prep["sourceCommit"] == os.environ["GITHUB_SHA"]
+    # A pre-push run uses the workflow on main, but builds its exact, pinned
+    # direct child. Keep that case separate from ordinary main acceptance.
+    expected = os.environ.get("GSW_COMMIT_CHECK_SOURCE")
+    if expected:
+        assert os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch"
+        assert os.environ["GITHUB_REF"] == "refs/heads/main"
+        assert os.environ["GITHUB_REPOSITORY_ID"] == "1286130219"
+        assert os.environ["RUNNER_ENVIRONMENT"] == "github-hosted"
+        assert re.fullmatch("[0-9a-f]{40}", expected)
+        identity = subprocess.check_output(
+            ["git", "show", "-s", "--format=%H%n%T%n%P", "HEAD"],
+            cwd=Path(__file__).resolve().parent.parent, text=True).splitlines()
+        assert identity == [expected, os.environ["GSW_COMMIT_CHECK_TREE"], os.environ["GITHUB_SHA"]]
+        assert prep["sourceCommit"] == expected and prep["sourceTree"] == identity[1]
+    else:
+        assert prep["sourceCommit"] == os.environ["GITHUB_SHA"]
     return prep
 
 
@@ -138,7 +153,7 @@ def main() -> int:
     # not an Authenticode certificate or product/release acceptance proof.
     write_json(args.evidence / "bootstrap-source-pin.json", {"schema": "gsw.bootstrap_fixture_authorization/1",
         "testOnly": True, "sourceAuthority": "root-approved-out-of-band-ci-artifact-pin",
-        "sourceCommit": os.environ.get("GITHUB_SHA"), "runId": os.environ.get("GITHUB_RUN_ID"),
+        "sourceCommit": prep["sourceCommit"], "runId": os.environ.get("GITHUB_RUN_ID"),
         "runAttempt": os.environ.get("GITHUB_RUN_ATTEMPT"), "bootstrapSha256": pinned,
         "bootstrapManifestSha256": manifest_hash,
         "authenticodeClaim": False, "production": False, "privateKeyCreated": False})
@@ -255,7 +270,7 @@ def main() -> int:
     write_json(args.evidence / "acceptance.json", {"schema": "gsw.bootstrap_first_install_acceptance/1",
         "testOnly": True, "production": False, "authenticodeClaim": False, "accepted": True,
         "scope": "restricted-native-first-install-fixture-only", "physicalToolRemovalClaim": False,
-        "sourceCommit": os.environ.get("GITHUB_SHA"), "sourceTree": prep["sourceTree"], "runId": os.environ.get("GITHUB_RUN_ID"),
+        "sourceCommit": prep["sourceCommit"], "sourceTree": prep["sourceTree"], "runId": os.environ.get("GITHUB_RUN_ID"),
         "bootstrapManifestSha256": manifest_hash, "executableSha256": expected_digest,
         "independentBootstrapFiles": len(source_files), "independentSlotFiles": len(slot_hashes),
         "firstInstallArchiveGets": first_archive_gets, "initialHelperRefusedExistingInstallation": True,
