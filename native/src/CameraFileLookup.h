@@ -1,10 +1,20 @@
 #pragma once
 
+#include <QByteArrayView>
 #include <QDir>
 #include <QFileInfo>
 #include <QString>
 
 namespace gsw {
+
+// These are the three frames written by camera_scale_export. A marker means
+// the binding is required. It never establishes a unit or verifies a camera.
+inline bool isRecordedCameraFrameComment(QByteArrayView line) {
+  line = line.trimmed();
+  return line == "comment gsw_coordinate_frame source" ||
+         line == "comment gsw_coordinate_frame canonical" ||
+         line == "comment gsw_coordinate_frame training";
+}
 
 // Unbound training outputs may share cameras.json with an ancestor. Use
 // exactly the same search for display and packaging. A recovery or package

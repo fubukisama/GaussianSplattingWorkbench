@@ -1,0 +1,422 @@
+{
+  "source_commit": "8e7363dd994bf313fbebfd2f6a21bb3cbf06a3d5",
+  "source_native": "ef583962722ce22c1143f294d631576308bded53",
+  "subject": "RC166 recorded Gaussian PLY project round trip",
+  "date": "2026-12-29",
+  "scope": "Linux x86_64. Synthetic only. QCoreApplication and QtTest with incremental linking, unchanged official Python exporter via native QProcess. No linked desktop application or CTest run here.",
+  "native": "e71d4100f00274be4197cc0549e86fafa7b50011",
+  "blob": {
+    "native/src/CameraFileLookup.h": "cd8c52fd248a4474a2c8c0fc01cd9295cf9b1b63",
+    "native/src/CameraTrajectory.cpp": "69ef40af0fd5094294082e3f9618920a7e970655",
+    "native/src/PortableProject.cpp": "fbe4371765b63495dd6c2446a2063aa2f1a5a097",
+    "native/src/PlyPointCloudLoader.cpp": "8082d278eff1fce99ddcc01d59b7ca8fd5f276c6",
+    "native/tests/WorkspaceDocumentTests.cpp": "cbe026d1cc06667f87bdcd55ec81a75104dc8350",
+    "docs/validation/rc166-recorded-roundtrip-2026-12-29.cpp": "3175d535df8633e18a63f0fd2d41263f41c015b3",
+    "docs/validation/rc166-recorded-roundtrip-2026-12-29.py": "e86e187c6d852716635074bfa199a8bc14b3ecd3"
+  },
+  "env": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "plyfile": "1.0.3",
+    "plyfile_py_sha256": "e62226d143a19cddbacf8f75df275f0238edd4df2ff82a70f3a316bd7fd44d11",
+    "qt": "6.8.2"
+  },
+  "source_sha256": {
+    "native/src/CameraFileLookup.h": "d1fdd1d52b7eae356aab29c6ffa68d7c3122e1367bd40c8ac59c27654547db1c",
+    "native/src/CameraTrajectory.cpp": "277c92da3c28076831bb3794505f9768772cc3fe54c7b61dc4a5827484aa625d",
+    "native/src/PortableProject.cpp": "44a61e69a1ea5cc4f7ba091c9401b9b63725a66178c9b85295e07d43fa20b19c",
+    "native/src/PlyPointCloudLoader.cpp": "069c81c9c7291b84cbd5c0f40d5615f2be405abd64b8c4fb6cc5158612ee61d2",
+    "native/tests/WorkspaceDocumentTests.cpp": "654b90dc787e6c4057c75eb09619d6e04c34a66c4284d10543b33376ba1208ae",
+    "docs/validation/rc166-recorded-roundtrip-2026-12-29.cpp": "4ca8827ade06b352c1bf092a4da51ae06c7c02bcbb238ab2cd744485409a5c71",
+    "docs/validation/rc166-recorded-roundtrip-2026-12-29.py": "1b93bf00e18d0c784ab2d6af2abf5117c46374cfe83b6111ba8bb891c3683707",
+    "native/backend/camera_scale_export.py": "5316d79ed0925a560c1c8d35e03e6a88ed7b70e9b0da4b9a4452c1cb0bdf396a",
+    "native/backend/tests/test_camera_scale_export.py": "833a65eb1dcd5a894669ad83f4b8e13bfe3469a0ac737d5205808e1bbe7fac6d",
+    "native/src/ModelExport.cpp": "90b73adba184c02bc0300024eebbc5a5ef49de533513af8973995ed1636bc160",
+    "native/src/WorkspaceDocument.cpp": "86224636cf787637e60be1056eda7e0276dba70a0f8c82f17cd02063101e24a2",
+    "native/i18n/catalog.json": "b41f83a423941bb9070f6ce89099927d4880420e32c8a4ebfe1188f5b3e2bce1"
+  },
+  "executable_sha256": {
+    "before": "3da4dfd0fc2df07966c80f55b175f3d1b9f8951a5c4ac6ad3fe813a45be10ca4",
+    "after": "c1f32fb3605439105c443749956b429bb9d23187aea2d2b6cbc4f10d862329fc",
+    "testBefore": "4058c9f89d78a65d961c28e31d4b5c7703f5d9ec03e3611b44884c32ea6dd4b2",
+    "testAfter": "49812c4bc1740d5c1688f8ecd0ebb0727591a76ac6093fba5e4b3c4f480aafd6",
+    "models": "516d9df51b814ddbad57b1d3ff2c9cb494c7e056649e4b0d0dee6d84099b7264",
+    "projects": "e69ff29ee0c8ffbd147d9c617b311ea88a17f3fa8f7c58f11142c62c462936fd"
+  },
+  "baseline": {
+    "exit": 1,
+    "cases": {
+      "canonical": {
+        "cameraError": true,
+        "cameras": 0,
+        "packed": false,
+        "plainBake": true,
+        "recordedRefused": true,
+        "verified": false
+      },
+      "changedCamera": {
+        "cameraError": true,
+        "cameras": 0,
+        "packed": false,
+        "plainBake": false,
+        "recordedRefused": true,
+        "verified": false
+      },
+      "legacy": {
+        "cameraError": false,
+        "cameras": 1,
+        "packed": true,
+        "plainBake": true,
+        "recordedRefused": true,
+        "verified": false
+      },
+      "missingCamera": {
+        "cameraError": true,
+        "cameras": 0,
+        "packed": false,
+        "plainBake": false,
+        "recordedRefused": true,
+        "verified": false
+      },
+      "missingScale": {
+        "cameraError": true,
+        "cameras": 0,
+        "packed": false,
+        "plainBake": true,
+        "recordedRefused": true,
+        "verified": false
+      },
+      "source": {
+        "cameraError": true,
+        "cameras": 0,
+        "packed": false,
+        "plainBake": true,
+        "recordedRefused": true,
+        "verified": false
+      },
+      "swappedCamera": {
+        "cameraError": true,
+        "cameras": 0,
+        "packed": false,
+        "plainBake": false,
+        "recordedRefused": true,
+        "verified": false
+      },
+      "swappedScale": {
+        "cameraError": true,
+        "cameras": 0,
+        "packed": false,
+        "plainBake": false,
+        "recordedRefused": true,
+        "verified": false
+      },
+      "training2": {
+        "cameraError": false,
+        "cameras": 1,
+        "packed": true,
+        "plainBake": true,
+        "recordedRefused": true,
+        "verified": false
+      },
+      "training3": {
+        "cameraError": false,
+        "cameras": 1,
+        "packed": true,
+        "plainBake": true,
+        "recordedRefused": true,
+        "verified": false
+      }
+    },
+    "lastSaveIntact": false,
+    "orphanSave": true,
+    "input_hashes": {
+      "A/sample.camera-scale.json": "c79baff59e14c75275666197b7448adece4e9af3d35da1f7dc60400cc8412cad",
+      "A/sample.cameras.json": "c8cd53b4bb9bb9a25c9be84e2e7126edf555a0e44ae3d65ab4bed2a0ed81428c",
+      "A/sample.ply": "d1617e8675dd1b38b0cde4080cc834e3a4c978daef47ef2611d3191981ffc667",
+      "B/sample.camera-scale.json": "bc7d4fc00ddfb3cd2ec0c4bca757e3c31f520bbedb868732a51ff1521fb870bd",
+      "B/sample.cameras.json": "baf6ef92b3ba7339f73bff8e5625b6b53058158cc16007615fd9efe85875d143",
+      "B/sample.ply": "55fa42c30d35fd45f16d41d9f93039395327750f6b54272bd3efaee579fb6c1c"
+    },
+    "outputs": {
+      "A-again.ply": "8d0b08d62e4299ff18f07e69c7152cc5dff8fe246f65e87c67fc847a055605cf",
+      "A.ply": "8d0b08d62e4299ff18f07e69c7152cc5dff8fe246f65e87c67fc847a055605cf",
+      "B-again.ply": "9b5a35299365af7427f1d8aff2c43a6ffc48053fcdf478daa62bcbdb8bcd8ca8",
+      "B.ply": "9b5a35299365af7427f1d8aff2c43a6ffc48053fcdf478daa62bcbdb8bcd8ca8"
+    },
+    "unchanged_inputs": 44
+  },
+  "candidate": {
+    "exit": 0,
+    "cases": {
+      "canonical": {
+        "cameraError": true,
+        "cameras": 0,
+        "packed": false,
+        "plainBake": false,
+        "recordedRefused": true,
+        "verified": false
+      },
+      "changedCamera": {
+        "cameraError": true,
+        "cameras": 0,
+        "packed": false,
+        "plainBake": false,
+        "recordedRefused": true,
+        "verified": false
+      },
+      "legacy": {
+        "cameraError": false,
+        "cameras": 1,
+        "packed": true,
+        "plainBake": true,
+        "recordedRefused": true,
+        "verified": false
+      },
+      "missingCamera": {
+        "cameraError": true,
+        "cameras": 0,
+        "packed": false,
+        "plainBake": false,
+        "recordedRefused": true,
+        "verified": false
+      },
+      "missingScale": {
+        "cameraError": true,
+        "cameras": 0,
+        "packed": false,
+        "plainBake": false,
+        "recordedRefused": true,
+        "verified": false
+      },
+      "source": {
+        "cameraError": true,
+        "cameras": 0,
+        "packed": false,
+        "plainBake": false,
+        "recordedRefused": true,
+        "verified": false
+      },
+      "swappedCamera": {
+        "cameraError": true,
+        "cameras": 0,
+        "packed": false,
+        "plainBake": false,
+        "recordedRefused": true,
+        "verified": false
+      },
+      "swappedScale": {
+        "cameraError": true,
+        "cameras": 0,
+        "packed": false,
+        "plainBake": false,
+        "recordedRefused": true,
+        "verified": false
+      },
+      "training2": {
+        "cameraError": true,
+        "cameras": 0,
+        "packed": false,
+        "plainBake": false,
+        "recordedRefused": true,
+        "verified": false
+      },
+      "training3": {
+        "cameraError": true,
+        "cameras": 0,
+        "packed": false,
+        "plainBake": false,
+        "recordedRefused": true,
+        "verified": false
+      }
+    },
+    "lastSaveIntact": true,
+    "orphanSave": false,
+    "input_hashes": {
+      "A/sample.camera-scale.json": "c79baff59e14c75275666197b7448adece4e9af3d35da1f7dc60400cc8412cad",
+      "A/sample.cameras.json": "c8cd53b4bb9bb9a25c9be84e2e7126edf555a0e44ae3d65ab4bed2a0ed81428c",
+      "A/sample.ply": "d1617e8675dd1b38b0cde4080cc834e3a4c978daef47ef2611d3191981ffc667",
+      "B/sample.camera-scale.json": "bc7d4fc00ddfb3cd2ec0c4bca757e3c31f520bbedb868732a51ff1521fb870bd",
+      "B/sample.cameras.json": "baf6ef92b3ba7339f73bff8e5625b6b53058158cc16007615fd9efe85875d143",
+      "B/sample.ply": "55fa42c30d35fd45f16d41d9f93039395327750f6b54272bd3efaee579fb6c1c"
+    },
+    "outputs": {
+      "A-again.ply": "8d0b08d62e4299ff18f07e69c7152cc5dff8fe246f65e87c67fc847a055605cf",
+      "A.ply": "8d0b08d62e4299ff18f07e69c7152cc5dff8fe246f65e87c67fc847a055605cf",
+      "B-again.ply": "9b5a35299365af7427f1d8aff2c43a6ffc48053fcdf478daa62bcbdb8bcd8ca8",
+      "B.ply": "9b5a35299365af7427f1d8aff2c43a6ffc48053fcdf478daa62bcbdb8bcd8ca8"
+    },
+    "unchanged_inputs": 44
+  },
+  "workspace_before": {
+    "exit": 4,
+    "totals": "9 passed, 4 failed, 0 skipped, 0 blacklisted, 23ms",
+    "failed": [
+      "guardsOrphanRecordedPly(training)",
+      "guardsOrphanRecordedPly(source)",
+      "guardsOrphanRecordedPly(canonical)",
+      "guardsOrphanRecordedPly(after-64KiB)"
+    ],
+    "passed": [
+      "guardsOrphanRecordedPly(legacy-note)",
+      "loadsStandardCameraSidecarAndBuildsLegacyAxes()",
+      "retainsSourceCameraCalibrationAndLegacyDefaults()",
+      "skipsMalformedCameraEntries()",
+      "reportsMalformedCameraDocument()",
+      "treatsMissingCameraSidecarAsOptional()",
+      "reloadsCameraSidecarAfterRepair()"
+    ]
+  },
+  "workspace_after": {
+    "exit": 0,
+    "totals": "13 passed, 0 failed, 0 skipped, 0 blacklisted, 30ms",
+    "failed": [],
+    "passed": [
+      "guardsOrphanRecordedPly(training)",
+      "guardsOrphanRecordedPly(source)",
+      "guardsOrphanRecordedPly(canonical)",
+      "guardsOrphanRecordedPly(after-64KiB)",
+      "guardsOrphanRecordedPly(legacy-note)",
+      "loadsStandardCameraSidecarAndBuildsLegacyAxes()",
+      "retainsSourceCameraCalibrationAndLegacyDefaults()",
+      "skipsMalformedCameraEntries()",
+      "reportsMalformedCameraDocument()",
+      "treatsMissingCameraSidecarAsOptional()",
+      "reloadsCameraSidecarAfterRepair()"
+    ]
+  },
+  "model_export": {
+    "exit": 0,
+    "totals": "14 passed, 0 failed, 0 skipped, 0 blacklisted, 2419ms",
+    "failed": [],
+    "passed": [
+      "recordedCameraMetadataCannotBeBypassedByPlainGaussianBake()",
+      "trainingCoordinateScaleReachesMeasurementAndJsonReport()",
+      "arbitraryCameraScaleDoesNotInventMetres()",
+      "cameraScaleSidecarIsBoundToExactPlyBytes()",
+      "cameraScaleMetadataRefreshesAnExistingGeometryCache()",
+      "recordedCameraCoordinatesUseRealNativeExportProcess()",
+      "recordedPointSceneEditUsesPivotOnceAndRetainsFrameHistory()",
+      "recordedKindsUseSharedNativeExportProcess()",
+      "bakesCroppedAscii3dGaussianTransformAndPreservesAttributes()",
+      "bakesBinary2dGaussianNonUniformTransformWithoutInventingThickness()",
+      "gaussianBakeCancellationKeepsDestinationAndBothSourceKinds()",
+      "protectsExistingProjectionSidecars()"
+    ]
+  },
+  "portable": {
+    "exit": 0,
+    "totals": "9 passed, 0 failed, 0 skipped, 0 blacklisted, 617ms",
+    "failed": [],
+    "passed": [
+      "recordedModelDependencies(ply)",
+      "recordedModelDependencies(cameras)",
+      "recordedModelDependencies(texture)",
+      "movedPackageDoesNotAdoptHostCameraPoses()",
+      "moveAndReopenWithoutSources()",
+      "cancellationRecoveryAndCrc()",
+      "linkedFullMipKeepsSidecarAndChecksWidths()"
+    ]
+  },
+  "build": {
+    "reused": "Existing CMake/Ninja gsw_native_tests, gsw_model_export_tests, gsw_project_package_tests object sets with matching native dependencies, including RC146 crop and document objects for workspace. Test-only entry replaced separately for before/after probe.",
+    "rebuilt": [
+      "CameraTrajectory.cpp",
+      "PortableProject.cpp",
+      "PlyPointCloudLoader.cpp",
+      "WorkspaceDocumentTests.cpp + moc",
+      "WorkspaceDocument.cpp (package tests)",
+      "probe"
+    ],
+    "warning": "Existing deprecated QDateTime::fromMSecsSinceEpoch Qt::UTC overload in PortableProject.cpp."
+  },
+  "qt_selection": {
+    "workspace": "guardsOrphanRecordedPly loadsStandardCameraSidecarAndBuildsLegacyAxes retainsSourceCameraCalibrationAndLegacyDefaults skipsMalformedCameraEntries reportsMalformedCameraDocument treatsMissingCameraSidecarAsOptional reloadsCameraSidecarAfterRepair",
+    "models": "recordedCameraMetadataCannotBeBypassedByPlainGaussianBake trainingCoordinateScaleReachesMeasurementAndJsonReport arbitraryCameraScaleDoesNotInventMetres cameraScaleSidecarIsBoundToExactPlyBytes cameraScaleMetadataRefreshesAnExistingGeometryCache recordedCameraCoordinatesUseRealNativeExportProcess recordedPointSceneEditUsesPivotOnceAndRetainsFrameHistory recordedKindsUseSharedNativeExportProcess bakesCroppedAscii3dGaussianTransformAndPreservesAttributes bakesBinary2dGaussianNonUniformTransformWithoutInventingThickness gaussianBakeCancellationKeepsDestinationAndBothSourceKinds protectsExistingProjectionSidecars",
+    "projects": "recordedModelDependencies movedPackageDoesNotAdoptHostCameraPoses moveAndReopenWithoutSources cancellationRecoveryAndCrc linkedFullMipKeepsSidecarAndChecksWidths",
+    "body_counts_exclude_init_and_cleanup": true,
+    "candidate_passed": [
+      11,
+      12,
+      7
+    ],
+    "candidate_failed": 0,
+    "candidate_skipped": 0
+  },
+  "validation": {
+    "catalog_messages": 3125,
+    "ui_messages": 2987,
+    "languages": [
+      "zh_CN",
+      "ja_JP",
+      "en_US"
+    ],
+    "exit": 0
+  },
+  "fixture": {
+    "from": "native/backend/tests/test_camera_scale_export.py CameraScaleExportTests.fixture plus its synthetic training camera settings, camera_scale_export.export_recorded_ply(mode='training')",
+    "k": [
+      [
+        250,
+        0,
+        100
+      ],
+      [
+        0,
+        300,
+        75
+      ],
+      [
+        0,
+        0,
+        1
+      ]
+    ],
+    "size": [
+      320,
+      240
+    ],
+    "A": {
+      "type": "3dgs",
+      "view": "view-A",
+      "edited": true,
+      "output_cm": [
+        10,
+        0,
+        20
+      ],
+      "camera_cm": [
+        0,
+        10,
+        30
+      ]
+    },
+    "B": {
+      "type": "2dgs",
+      "view": "view-B",
+      "edited": false,
+      "output_cm": [
+        10,
+        -5,
+        17.5
+      ],
+      "camera_cm": [
+        15,
+        -10,
+        22.5
+      ]
+    }
+  },
+  "checks": [
+    "same basename, distinct model and input identities, independent visibility, TRS and active ID",
+    "linked manifest reopened with sources available, embedded .gsw copied and reopened in independent working copy",
+    "cancellation before project commit, retry, swapped metadata with existing target preserved, missing pair on same target, restore exact attachments and retry",
+    "six original bundle members byte-equal in both archives at completion",
+    "recorded export via QProcess, nonuniform refusal, pre-start cancellation, existing camera-only target and complete target preserved",
+    "source centimetres and explicit preserve re-export, all four output PLY hashes equal across revisions"
+  ],
+  "limitations": [
+    "Only explicit source, canonical and training frame declarations. No recovery inference for unmarked files, substituted self-consistent bundles, legacy links without external data or unknown headers.",
+    "Linked JSON stores paths. No claim of validating every attachment when adopting a layer or opening a project.",
+    "No physical accuracy, real training, GUI, Windows, GPU, release, installation or full rebuild."
+  ]
+}

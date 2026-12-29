@@ -1,5 +1,6 @@
 #include <QCoreApplication>
 #include "PlyPointCloudLoader.h"
+#include "CameraFileLookup.h"
 #include "MeshTexturePath.h"
 #include "ModelExport.h"
 #include "GaussianPlyTransform.h"
@@ -3355,6 +3356,14 @@ ModelExportResult PlyPointCloudLoader::exportSourcePly(
   }
   PlyHeader header;
   if (!parseHeader(source, header, error)) return result;
+  // A moved PLY can retain its frame marker while both companion files
+  // are missing. A plain scene bake cannot carry that coordinate chain.
+  if (options.applyTransform && std::any_of(header.rawLines.cbegin(), header.rawLines.cend(),
+                                             isRecordedCameraFrameComment)) {
+    error = QCoreApplication::translate("Workbench",
+        "此模型的坐标来源记录尚未通过验证，不能绕过记录进行场景坐标烘焙。请检查来源记录后重试。");
+    return result;
+  }
   const auto quality = qualityForHeader(options.sourcePath, header);
   if (!quality.errorCode.isEmpty()) { error = quality.errorCode; return result; }
   // Embed only metadata that depends on a sidecar. Geometry/attributes still

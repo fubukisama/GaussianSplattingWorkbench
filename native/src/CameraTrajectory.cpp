@@ -425,6 +425,26 @@ QString bundleBinding(const QString &model,const QString &camera,const QString &
       ",\"model_sha256\":"+asciiJsonString(model)+'}');
 }
 
+bool declaresRecordedCameraFrame(const QString &path) {
+  QFile model(path);
+  if (!model.open(QIODevice::ReadOnly) || model.readLine(16).trimmed() != "ply") return false;
+  // Match the PLY reader's 1 MiB header budget. Skip continuations of long
+  // notes and never interpret payload bytes as frame declarations.
+  char chunk[4096];
+  bool start = true;
+  qint64 remaining = 1024 * 1024 - model.pos();
+  while (remaining > 0) {
+    const auto n = model.readLine(chunk, std::min<qint64>(sizeof(chunk), remaining + 1));
+    if (n <= 0) break;
+    const QByteArrayView line(chunk, n);
+    if (start && line.trimmed() == "end_header") break;
+    if (start && isRecordedCameraFrameComment(line)) return true;
+    start = chunk[n - 1] == '\n';
+    remaining -= n;
+  }
+  return false;
+}
+
 BoundTrajectory readBoundTrajectory(const QString &scenePath) {
   BoundTrajectory result;
   const QFileInfo scene(scenePath);
@@ -432,11 +452,7 @@ BoundTrajectory readBoundTrajectory(const QString &scenePath) {
   const QString metadata = scene.dir().filePath(scene.completeBaseName() + QStringLiteral(".camera-scale.json"));
   if (!metadataMayExist(metadata)) {
     const QString cameras=scene.dir().filePath(scene.completeBaseName()+QStringLiteral(".cameras.json"));
-    QFile model(scenePath);
-    QByteArray header;
-    if(model.open(QIODevice::ReadOnly)) header=model.read(65536);
-    if(metadataMayExist(cameras) || header.contains("comment gsw_coordinate_frame source") ||
-        header.contains("comment gsw_coordinate_frame canonical")) {
+    if (metadataMayExist(cameras) || declaresRecordedCameraFrame(scenePath)) {
       result.present=true;result.source=metadata;result.error=QStringLiteral("camera_metadata_binding_missing");
     }
     return result;

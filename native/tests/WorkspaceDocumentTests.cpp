@@ -119,6 +119,8 @@ private slots:
   void skipsMalformedCameraEntries();
   void reportsMalformedCameraDocument();
   void treatsMissingCameraSidecarAsOptional();
+  void guardsOrphanRecordedPly_data();
+  void guardsOrphanRecordedPly();
   void reloadsCameraSidecarAfterRepair();
   void decimatesLargeCameraVisualization();
 };
@@ -3306,6 +3308,62 @@ void WorkspaceDocumentTests::treatsMissingCameraSidecarAsOptional() {
   QCOMPARE(trajectory.error(), QString());
   QVERIFY(trajectory.geometry(1.0F).frustums.isEmpty());
   QVERIFY(trajectory.geometry(1.0F).path.isEmpty());
+}
+
+void WorkspaceDocumentTests::guardsOrphanRecordedPly_data() {
+  QTest::addColumn<QByteArray>("comments");
+  QTest::addColumn<bool>("recorded");
+  QTest::newRow("training") << QByteArray("comment gsw_coordinate_frame training\r\n") << true;
+  QTest::newRow("source") << QByteArray("comment gsw_coordinate_frame source\n") << true;
+  QTest::newRow("canonical") << QByteArray("comment gsw_coordinate_frame canonical\n") << true;
+  const auto note = QByteArray("comment ") + QByteArray(34000, 'a') + '\n';
+  QTest::newRow("after-64KiB") << (note + note + "comment gsw_coordinate_frame training\n") << true;
+  QTest::newRow("legacy-note") << QByteArray("comment note about gsw_coordinate_frame training\n") << false;
+}
+
+void WorkspaceDocumentTests::guardsOrphanRecordedPly() {
+  QFETCH(QByteArray, comments);
+  QFETCH(bool, recorded);
+  QTemporaryDir temp;
+  QVERIFY(temp.isValid());
+  QDir d(temp.path());
+  QVERIFY(d.mkdir("work") && d.mkdir("cache"));
+  const auto previous = qgetenv("GSW_UNTITLED_ROOT");
+  const auto restore = qScopeGuard([&] {
+    if (previous.isNull()) qunsetenv("GSW_UNTITLED_ROOT");
+    else qputenv("GSW_UNTITLED_ROOT", previous);
+  });
+  qputenv("GSW_UNTITLED_ROOT", d.filePath("cache").toUtf8());
+  const auto nearby = camera("legacy", vector3(9, 8, 7),
+      rotation(vector3(1, 0, 0), vector3(0, 1, 0), vector3(0, 0, 1)));
+  QVERIFY(writeJson(d.filePath("cameras.json"), QJsonDocument(QJsonArray{nearby})));
+  const auto model = d.filePath("sample.ply");
+  const QByteArray ply = "ply\nformat ascii 1.0\n" + comments +
+      "element vertex 1\nproperty double x\nproperty double y\nproperty double z\nend_header\n1 2 3\n";
+  QFile f(model);
+  QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::NewOnly));
+  QCOMPARE(f.write(ply), ply.size());
+  f.close();
+  const auto trajectory = gsw::CameraTrajectory::loadForScene(model);
+  QCOMPARE(trajectory.cameras().size(), recorded ? 0 : 1);
+  QCOMPARE(trajectory.error().contains("camera_metadata_binding_missing"), recorded);
+  QVERIFY(!trajectory.metadataVerified());
+  gsw::WorkspaceDocument doc;
+  QString error;
+  QVERIFY(doc.createUntitled(d.filePath("work"), "test", &error));
+  QVERIFY(doc.addScenePath(model, &error));
+  const auto package = d.filePath("project.gsw");
+  QCOMPARE(doc.save(package, &error), !recorded);
+  QCOMPARE(QFileInfo::exists(package), !recorded);
+  gsw::ModelExportOptions options;
+  options.sourcePath = model;
+  options.destinationPath = d.filePath("baked.ply");
+  options.applyTransform = true;
+  options.transform.translation = {2, 0, 0};
+  QCOMPARE(gsw::exportModelFile(options).success, !recorded);
+  QCOMPARE(QFileInfo::exists(options.destinationPath), !recorded);
+  QVERIFY(f.open(QIODevice::ReadOnly));
+  QCOMPARE(f.readAll(), ply);
 }
 
 void WorkspaceDocumentTests::reloadsCameraSidecarAfterRepair() {

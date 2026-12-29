@@ -268,8 +268,8 @@ struct Plan {
         }
       }
       if(!hasQuality&&l.startsWith("comment GSW_QUALITY_REQUIRES_SIDECAR "))resource(quality);
-      if((l=="comment gsw_coordinate_frame source"||l=="comment gsw_coordinate_frame canonical")&&
-         !QFileInfo::exists(parent.filePath(scale)))resource(parent.filePath(scale));
+      if (isRecordedCameraFrameComment(b) && !QFileInfo::exists(parent.filePath(scale)))
+        resource(parent.filePath(scale));
       static const QRegularExpression tex(QStringLiteral("^comment\\s+TextureFile\\s+(.+)$"),QRegularExpression::CaseInsensitiveOption);
       const auto match=tex.match(l);
       if(match.hasMatch()){declared=true;auto s=match.captured(1).trimmed();if(s.size()>1&&((s.front()=='"'&&s.back()=='"')||(s.front()==QChar(39)&&s.back()==QChar(39))))s=s.mid(1,s.size()-2);take(s);}
