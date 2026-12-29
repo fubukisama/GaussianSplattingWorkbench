@@ -1,0 +1,660 @@
+{
+  "schema": "gsw.candidate_index/1",
+  "repository": "fubukisama/GaussianSplattingWorkbench",
+  "source": {
+    "rc": 187,
+    "commit": "f9bd1f8603be9fb0aa82c5e8861e942bafe583ea",
+    "tree": "92992bda142cdaa0d65f93aa864d2e364174d55c",
+    "native": "f6e90b4238c7fa466b44c9fa16e0ec9e0e27431f",
+    "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/tree/f9bd1f8603be9fb0aa82c5e8861e942bafe583ea",
+    "evaluatorBlob": "5f49e9ad99ad9e13da16318e6ea8cc7ca910f97a",
+    "trainingPins": {
+      "count": 18,
+      "differentFromMain": 10,
+      "detail": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/96991c06fb33580c836ba5348c77e96f20b4314f/docs/validation/rc186-training-fingerprint-handoff-2026-12-29.json"
+    }
+  },
+  "audit": "RC188 documentation only. Historical tests belong to the linked builds. No build, tests, merge, release or installation performed here.",
+  "checks": "Git parent traversal from source. Each linked report and evidence file fetched at its listed commit and matched to the same path/blob in RC187. files.then and files.atCandidate are Git blob IDs for selected paths, not whole-application equivalence. Follow the parent edges below only within this bounded set.",
+  "builds": [
+    {
+      "kind": "clean",
+      "reportedBy": 180,
+      "source": "64202f9c56e2135da5a2f886083f54435c6767c4",
+      "native": "d2cf0fdbe39ee713d46662365ea3ac7c4975814e",
+      "elfSHA256": "c290980382d4dce6cd3ce8ae3f6e1ff0b5f67c45229a3cb7f8cb0af3426f9b8d",
+      "sameNativeAsCandidate": false,
+      "passedRegistrations": 5,
+      "skippedRegistrations": 0,
+      "unselectedRegistrations": 185,
+      "extraBodyCases": 9
+    },
+    {
+      "kind": "incremental",
+      "reportedBy": 183,
+      "source": "967f38182901ff34dd3961b4e7cd61572c1c3e6f",
+      "native": "f6e90b4238c7fa466b44c9fa16e0ec9e0e27431f",
+      "elfSHA256": "18b389b5d606d6109510e812512b416de6dd523927c65d1d4674714905294dbf",
+      "rebuilt": [
+        "PlyPointCloudLoader.cpp",
+        "qrc_workbench_languages.cpp"
+      ],
+      "sameNativeAsCandidate": true
+    }
+  ],
+  "mainSnapshot": {
+    "sha": "483c7cceffaa87a08112198d95be408fc20141b6",
+    "base": "8ef45bb5b224fb339f3739cac0c34e308ebe1166",
+    "externalOnly": 3,
+    "candidateOnly": 230,
+    "status": "diverged",
+    "overlap": [
+      "CHANGELOG.ja.md",
+      "CHANGELOG.md",
+      "CHANGELOG.zh-CN.md",
+      "native/tests/NativeUpdateApplicationFixture.cpp",
+      "scripts/test_native_bootstrap_fixture.py"
+    ],
+    "externalOnlyPaths": [
+      ".github/workflows/native-auto-update.yml",
+      "native/src/NativeFirstInstall.cpp",
+      "native/src/NativeFirstInstallCommit.h",
+      "native/tests/NativeUpdateCommitTests.cpp",
+      "native/tests/NativeUpdateFixtureMarker.h",
+      "native/updater/CMakeLists.txt",
+      "scripts/prepare_native_update_end_to_end.py"
+    ],
+    "recheckedConflicts": false
+  },
+  "unverified": [
+    "Clean build of current source",
+    "Windows installation and rollback",
+    "Visible GUI and hardware GPU rendering",
+    "Live training and old batch compatibility",
+    "User projects and field accuracy",
+    "Integration with external main"
+  ],
+  "milestones": [
+    {
+      "rc": 146,
+      "commit": "83751818e086e62d0726502e746956684ba491aa",
+      "tree": "f6e1f8cc48962d71fbe5377abf3e1911d64368d7",
+      "native": "37afb77f24bea91b44079bbfa5ad34675d311c4f",
+      "topic": "crop-child-placement",
+      "scope": "native CPU probe",
+      "observedThen": "Placed child points checked through save and reopen. Existing saved layers keep their old transforms.",
+      "report": {
+        "path": "docs/validation/rc146-layer-transform-2026-12-29.zh-CN.md",
+        "blob": "31c911d05d6da33a0cef92d08ddb6ae5a6a871f9",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/83751818e086e62d0726502e746956684ba491aa/docs/validation/rc146-layer-transform-2026-12-29.zh-CN.md"
+      },
+      "evidence": {
+        "path": "docs/validation/rc146-layer-transform-2026-12-29.json",
+        "blob": "bcb0f206ed89f94715ba51888848a96d51fe45fe",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/83751818e086e62d0726502e746956684ba491aa/docs/validation/rc146-layer-transform-2026-12-29.json"
+      },
+      "files": {
+        "native/src/SourceCropWindow.cpp": {
+          "then": "aedaf695968e9fe8b7b6638a99fb0ad1f996dd0e",
+          "atCandidate": "aedaf695968e9fe8b7b6638a99fb0ad1f996dd0e"
+        },
+        "native/src/SourceCropPlacement.h": {
+          "then": "f328825a9bba59eeecec6d8026e82a97ea775b38",
+          "atCandidate": "f328825a9bba59eeecec6d8026e82a97ea775b38"
+        }
+      }
+    },
+    {
+      "rc": 153,
+      "commit": "6447ced69d52613b4a24df170d7f9afe33a5dc37",
+      "tree": "f67e7aa25b5915ad9e3ba14b152f80ba42e66bce",
+      "native": "ef583962722ce22c1143f294d631576308bded53",
+      "topic": "geometry-closed-threshold",
+      "scope": "CPU worker + unit tests",
+      "observedThen": "40/40. Constant triangle components preserved. Closed-boundary synthetic control 60/64 to 64/64. No correction for quantized inputs.",
+      "report": {
+        "path": "docs/validation/rc153-geometry-offset-2026-12-29.md",
+        "blob": "4965fd3b8f32af3f06ce8cd7d67afcf54c8f3314",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/6447ced69d52613b4a24df170d7f9afe33a5dc37/docs/validation/rc153-geometry-offset-2026-12-29.md"
+      },
+      "evidence": {
+        "path": "docs/validation/rc153-geometry-offset-2026-12-29.json",
+        "blob": "40e936fe0b40231f5e3f497cc89f7fc12db743c0",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/6447ced69d52613b4a24df170d7f9afe33a5dc37/docs/validation/rc153-geometry-offset-2026-12-29.json"
+      },
+      "files": {
+        "native/backend/geometry_evaluation.py": {
+          "then": "5f49e9ad99ad9e13da16318e6ea8cc7ca910f97a",
+          "atCandidate": "5f49e9ad99ad9e13da16318e6ea8cc7ca910f97a"
+        }
+      }
+    },
+    {
+      "rc": 162,
+      "commit": "6f5a7275f20da54e329a3ad7a81f5d38b7408031",
+      "tree": "92967a9ea298b1541b0cd4095f3e32b95a72f0c6",
+      "native": "26b1d5cc93c2246ee65bd0463e2441e5059c512b",
+      "topic": "finite-resident-preview",
+      "scope": "native Qt CPU",
+      "observedThen": "Fallback only when all scheduled samples miss. 21 new + 19 existing body cases passed. No speed claim.",
+      "report": {
+        "path": "docs/validation/rc162-resident-preview-2026-12-29.md",
+        "blob": "a97fe60f9da74ff42fe515606278a0d7209bc96e",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/6f5a7275f20da54e329a3ad7a81f5d38b7408031/docs/validation/rc162-resident-preview-2026-12-29.md"
+      },
+      "evidence": {
+        "path": "docs/validation/rc162-resident-preview-2026-12-29.json",
+        "blob": "953e1a25afb936e0664726edfe7014a6b6a3390e",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/6f5a7275f20da54e329a3ad7a81f5d38b7408031/docs/validation/rc162-resident-preview-2026-12-29.json"
+      },
+      "files": {
+        "native/src/PlyPointCloudLoader.cpp": {
+          "then": "c21d87cc7b4afe7ee88740e39d6ec70c331babf0",
+          "atCandidate": "fa2bc490a34449f1cbead135a9ebfcaa2f1c6e93"
+        }
+      }
+    },
+    {
+      "rc": 166,
+      "commit": "77ab1806ebe836f4d1a099a42f8d087e65fc4988",
+      "tree": "03e9ad67b9659d3497cf3faee8d987747c7f5619",
+      "native": "e71d4100f00274be4197cc0549e86fafa7b50011",
+      "topic": "recorded-coordinate-companions",
+      "scope": "native Qt CPU",
+      "observedThen": "Workspace 11, model 12, project 7 passed. Marked PLY needs the original matching companions.",
+      "report": {
+        "path": "docs/validation/rc166-recorded-roundtrip-2026-12-29.md",
+        "blob": "5a8b2db4d1adf5872e7a117e010e3273d5bf7d8e",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/77ab1806ebe836f4d1a099a42f8d087e65fc4988/docs/validation/rc166-recorded-roundtrip-2026-12-29.md"
+      },
+      "evidence": {
+        "path": "docs/validation/rc166-recorded-roundtrip-2026-12-29.json",
+        "blob": "23aee505ea6e461d0bb55e2afa40cd566d711d83",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/77ab1806ebe836f4d1a099a42f8d087e65fc4988/docs/validation/rc166-recorded-roundtrip-2026-12-29.json"
+      },
+      "files": {
+        "native/src/CameraFileLookup.h": {
+          "then": "cd8c52fd248a4474a2c8c0fc01cd9295cf9b1b63",
+          "atCandidate": "cd8c52fd248a4474a2c8c0fc01cd9295cf9b1b63"
+        },
+        "native/src/PortableProject.cpp": {
+          "then": "fbe4371765b63495dd6c2446a2063aa2f1a5a097",
+          "atCandidate": "5bcef1261af025c806eb4465b7f682b95c40b430"
+        }
+      }
+    },
+    {
+      "rc": 168,
+      "commit": "9ecd4969e993794d981b83eeed0ea8d065cc4b7e",
+      "tree": "b2ddc961efcd92b53d94a1906a55c39bb8baaccc",
+      "native": "b512da0d539f00b7f6022ee072461858ec35f253",
+      "topic": "bound-asset-streams",
+      "scope": "native Qt CPU",
+      "observedThen": "33/33 portable cases. Model and deletion-mask stream changes refused before publication.",
+      "report": {
+        "path": "docs/validation/rc168-portable-asset-packing-2026-12-29.md",
+        "blob": "072d68b89bb22afdf8541492e9fa30b0a100da81",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/9ecd4969e993794d981b83eeed0ea8d065cc4b7e/docs/validation/rc168-portable-asset-packing-2026-12-29.md"
+      },
+      "evidence": {
+        "path": "docs/validation/rc168-portable-asset-packing-2026-12-29.json",
+        "blob": "e95c0003f3de7d9c610f878415dd26bd9adb7d73",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/9ecd4969e993794d981b83eeed0ea8d065cc4b7e/docs/validation/rc168-portable-asset-packing-2026-12-29.json"
+      },
+      "files": {
+        "native/src/PortableProject.cpp": {
+          "then": "c0462cfed5175cf9268691d7d8a99be2b606d12f",
+          "atCandidate": "5bcef1261af025c806eb4465b7f682b95c40b430"
+        }
+      }
+    },
+    {
+      "rc": 170,
+      "commit": "0f8058efea10dcaca004e5020f28c2a8d8f1a9a7",
+      "tree": "71ec5ced3c15c4f905ea5e90b2738bb5e763db6a",
+      "native": "0bdde2af962be5ec8481ae67e4c9afb2ea51ed58",
+      "topic": "combined-save-guards",
+      "scope": "incremental Linux link + Qt/CLI",
+      "observedThen": "Portable 33/33, workspace 39/39, cache/crop CLI 10/10. Results on this revision only.",
+      "report": {
+        "path": "docs/validation/rc170-cumulative-save-integrity-2026-12-29.md",
+        "blob": "8baa8f22aa30af1dd9646cf676a5f9e5f154728f",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/0f8058efea10dcaca004e5020f28c2a8d8f1a9a7/docs/validation/rc170-cumulative-save-integrity-2026-12-29.md"
+      },
+      "evidence": {
+        "path": "docs/validation/rc170-cumulative-save-integrity-2026-12-29.json",
+        "blob": "ad9d2b0cccb03d874c8f897878d63128c0a84553",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/0f8058efea10dcaca004e5020f28c2a8d8f1a9a7/docs/validation/rc170-cumulative-save-integrity-2026-12-29.json"
+      },
+      "files": {
+        "native/src/PortableProject.cpp": {
+          "then": "5bcef1261af025c806eb4465b7f682b95c40b430",
+          "atCandidate": "5bcef1261af025c806eb4465b7f682b95c40b430"
+        }
+      }
+    },
+    {
+      "rc": 171,
+      "commit": "888795fbb88ee6a85cbac6f51effabf34cac8fc4",
+      "tree": "60a6c4f4c63769d0cb16bb9097fb9d1c47e089fe",
+      "native": "0bdde2af962be5ec8481ae67e4c9afb2ea51ed58",
+      "topic": "companion-replacement",
+      "scope": "CPU probe only",
+      "observedThen": "44 synthetic cases including 40 failed/cancelled saves preserving the prior package and 40 successful retries. No new product change.",
+      "report": {
+        "path": "docs/validation/rc171-recorded-companion-save-integrity-2026-12-29.md",
+        "blob": "9156c09dc78b66ddd4d5fefa02ef6006c0f58491",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/888795fbb88ee6a85cbac6f51effabf34cac8fc4/docs/validation/rc171-recorded-companion-save-integrity-2026-12-29.md"
+      },
+      "evidence": {
+        "path": "docs/validation/rc171-recorded-companion-save-integrity-2026-12-29.json",
+        "blob": "0b2f33c32225bdb272f63900af4c87d5ec982e3a",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/888795fbb88ee6a85cbac6f51effabf34cac8fc4/docs/validation/rc171-recorded-companion-save-integrity-2026-12-29.json"
+      },
+      "files": {
+        "native/src/PortableProject.cpp": {
+          "then": "5bcef1261af025c806eb4465b7f682b95c40b430",
+          "atCandidate": "5bcef1261af025c806eb4465b7f682b95c40b430"
+        }
+      }
+    },
+    {
+      "rc": 176,
+      "commit": "6be29b2ac6e2c3e76137228cf3d3d592bc130f65",
+      "tree": "4a0043857d0f8eb865682240701d2e3d33965252",
+      "native": "07769464a2bc44c8e66e6af93b37207280d724ac",
+      "topic": "crop-refusal-diagnostics",
+      "scope": "Linux application + worker",
+      "observedThen": "17 decisions per language, 3 languages. Nonfinite XYZ stops even before masking. No automatic removal.",
+      "report": {
+        "path": "docs/validation/rc176-source-crop-diagnostics-2026-12-29.md",
+        "blob": "417f22479658dc4435b3dfab6575093befca3923",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/6be29b2ac6e2c3e76137228cf3d3d592bc130f65/docs/validation/rc176-source-crop-diagnostics-2026-12-29.md"
+      },
+      "evidence": {
+        "path": "docs/validation/rc176-source-crop-diagnostics-2026-12-29.json",
+        "blob": "7560984f215c989f5a623d9e284f4c11176ae8cd",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/6be29b2ac6e2c3e76137228cf3d3d592bc130f65/docs/validation/rc176-source-crop-diagnostics-2026-12-29.json"
+      },
+      "files": {
+        "native/src/SourceCropPartition.cpp": {
+          "then": "77163f1d606a124c867d66c307a1f677946c86bf",
+          "atCandidate": "77163f1d606a124c867d66c307a1f677946c86bf"
+        },
+        "native/src/SourceCropPly.cpp": {
+          "then": "bc5400aeee6faa1ba2f140313b4f1ce108dd6252",
+          "atCandidate": "bc5400aeee6faa1ba2f140313b4f1ce108dd6252"
+        },
+        "native/i18n/catalog.json": {
+          "then": "2b1c7b80ba6690dca8053774058bba0dbd00f807",
+          "atCandidate": "fed1c174fcd3bd4348426cba0e1423d741eb2562"
+        }
+      }
+    },
+    {
+      "rc": 177,
+      "commit": "3d217bccd8e4cf1884fbe9960aed9acb444d4d75",
+      "tree": "a4f2d110836622a07a2224144e4e92d8acd673d3",
+      "native": "da4c4dbe7cb1c10b9babf006b657680535c64fa1",
+      "topic": "binary-ply-row-filter",
+      "scope": "paired native CPU",
+      "observedThen": "16/16 pairs faster for synthetic fixed-width scalar binary PLY row filtering without coordinate transform. Median peak memory rose 108–264 KiB.",
+      "report": {
+        "path": "docs/validation/rc177-binary-row-filter-throughput-2026-12-29.md",
+        "blob": "80ae154514157d6c35728bcb11b46abebc195513",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/3d217bccd8e4cf1884fbe9960aed9acb444d4d75/docs/validation/rc177-binary-row-filter-throughput-2026-12-29.md"
+      },
+      "evidence": {
+        "path": "docs/validation/rc177-binary-row-filter-throughput-2026-12-29.json",
+        "blob": "ab38321891ed411e3aa57bec411d3c9549c060ac",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/3d217bccd8e4cf1884fbe9960aed9acb444d4d75/docs/validation/rc177-binary-row-filter-throughput-2026-12-29.json"
+      },
+      "files": {
+        "native/src/PlyPointCloudLoader.cpp": {
+          "then": "02aeb067e2ee546c16d9328d180948d3e8817569",
+          "atCandidate": "fa2bc490a34449f1cbead135a9ebfcaa2f1c6e93"
+        }
+      }
+    },
+    {
+      "rc": 178,
+      "commit": "d1d65630ffc0dadddda3c866e9aad1eaed0f2ab0",
+      "tree": "4f34b24faf35abb4270bc94d3c082e99a5afa37c",
+      "native": "da4c4dbe7cb1c10b9babf006b657680535c64fa1",
+      "topic": "large-filter-check",
+      "scope": "paired CPU evidence only",
+      "observedThen": "10,000,001 rows, 39,871 retained. 8/8 exact outputs. writeFiltered wall ms, RC176 [5139.09,5196.86], RC177 [36.71,46.91]. Two pairs per entry. No product change.",
+      "report": {
+        "path": "docs/validation/rc178-large-filter-integrity-2026-12-29.md",
+        "blob": "69f693ac54b3189de6d901d3437de6688518cf2a",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/d1d65630ffc0dadddda3c866e9aad1eaed0f2ab0/docs/validation/rc178-large-filter-integrity-2026-12-29.md"
+      },
+      "evidence": {
+        "path": "docs/validation/rc178-large-filter-integrity-2026-12-29.json",
+        "blob": "27c010b938c7bec51814e55b20d2640a812a6c3e",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/d1d65630ffc0dadddda3c866e9aad1eaed0f2ab0/docs/validation/rc178-large-filter-integrity-2026-12-29.json"
+      },
+      "files": {
+        "native/src/PlyPointCloudLoader.cpp": {
+          "then": "02aeb067e2ee546c16d9328d180948d3e8817569",
+          "atCandidate": "fa2bc490a34449f1cbead135a9ebfcaa2f1c6e93"
+        }
+      }
+    },
+    {
+      "rc": 179,
+      "commit": "64202f9c56e2135da5a2f886083f54435c6767c4",
+      "tree": "1bac14b59175e69cd27402d56b1fb92ca93ea956",
+      "native": "d2cf0fdbe39ee713d46662365ea3ac7c4975814e",
+      "topic": "cold-paging-cache",
+      "scope": "paired native CPU",
+      "observedThen": "131,101-row synthetic cases, 12 pairs. Cold-build median reductions 20.2%, 33.4%, 31.4%. Cache hit path unchanged.",
+      "report": {
+        "path": "docs/validation/rc179-paged-cache-throughput-2026-12-29.md",
+        "blob": "228582bdd4d247165590da0e019d09add0ef0ddf",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/64202f9c56e2135da5a2f886083f54435c6767c4/docs/validation/rc179-paged-cache-throughput-2026-12-29.md"
+      },
+      "evidence": {
+        "path": "docs/validation/rc179-paged-cache-throughput-2026-12-29.json",
+        "blob": "ce728bc002e26393812eebc7ce67f26c50b7aee5",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/64202f9c56e2135da5a2f886083f54435c6767c4/docs/validation/rc179-paged-cache-throughput-2026-12-29.json"
+      },
+      "files": {
+        "native/src/PointCloudCache.cpp": {
+          "then": "4ee8e64b6e427c0d687aa7ba6c41bc4ca8d0faea",
+          "atCandidate": "4ee8e64b6e427c0d687aa7ba6c41bc4ca8d0faea"
+        }
+      }
+    },
+    {
+      "rc": 180,
+      "commit": "1d5103e09b66dea51aa64968fe49aed6e242fe11",
+      "tree": "18dc88a5673c2de585c4468da3f9f18c7491381c",
+      "native": "d2cf0fdbe39ee713d46662365ea3ac7c4975814e",
+      "topic": "clean-linux-on-rc179",
+      "scope": "clean Linux link + targeted CTest",
+      "observedThen": "5/190 registrations passed, 185 unselected. 9 extra workspace body cases separately. Four QOpenGLWidget warnings, no rendering validation.",
+      "report": {
+        "path": "docs/validation/rc180-current-clean-cpu-handoff-2026-12-29.md",
+        "blob": "72174baa4ecf4f850a4548388e4246d5b9803d48",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/1d5103e09b66dea51aa64968fe49aed6e242fe11/docs/validation/rc180-current-clean-cpu-handoff-2026-12-29.md"
+      },
+      "evidence": {
+        "path": "docs/validation/rc180-current-clean-cpu-handoff-2026-12-29.json",
+        "blob": "4a8b249c632de3f65867ca77fb44f73b6346ca0b",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/1d5103e09b66dea51aa64968fe49aed6e242fe11/docs/validation/rc180-current-clean-cpu-handoff-2026-12-29.json"
+      },
+      "files": {
+        "native/src/PointCloudCache.cpp": {
+          "then": "4ee8e64b6e427c0d687aa7ba6c41bc4ca8d0faea",
+          "atCandidate": "4ee8e64b6e427c0d687aa7ba6c41bc4ca8d0faea"
+        },
+        "native/src/PlyPointCloudLoader.cpp": {
+          "then": "02aeb067e2ee546c16d9328d180948d3e8817569",
+          "atCandidate": "fa2bc490a34449f1cbead135a9ebfcaa2f1c6e93"
+        }
+      }
+    },
+    {
+      "rc": 182,
+      "commit": "ae0538d819fe570cab34dd23b8184908bd4bda2d",
+      "tree": "a08f9207a1cd8fcd379522b746a44e4c1ebff60c",
+      "native": "d2cf0fdbe39ee713d46662365ea3ac7c4975814e",
+      "topic": "ascii-ply-optional-check",
+      "scope": "read-only CLI + CPU",
+      "observedThen": "28 diagnostics, 7 parsed, 11 issues, 10 not checked. Vertex-only ASCII, maximum 8 MiB, requires plyfile.",
+      "report": {
+        "path": "docs/validation/rc182-ascii-ply-readback-validation-2026-12-29.md",
+        "blob": "0620a4f09fdddf5f065ed05f55bf0352cfdb6202",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/ae0538d819fe570cab34dd23b8184908bd4bda2d/docs/validation/rc182-ascii-ply-readback-validation-2026-12-29.md"
+      },
+      "evidence": {
+        "path": "docs/validation/rc182-ascii-ply-readback-validation-2026-12-29.json",
+        "blob": "2f98edb405e4c261f9eaa03c350f7a3344d8461c",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/ae0538d819fe570cab34dd23b8184908bd4bda2d/docs/validation/rc182-ascii-ply-readback-validation-2026-12-29.json"
+      },
+      "files": {
+        "scripts/check_ascii_ply_records.py": {
+          "then": "dc5cea6af22bdcaa76c0b9d042fda77d19be3044",
+          "atCandidate": "dc5cea6af22bdcaa76c0b9d042fda77d19be3044"
+        }
+      }
+    },
+    {
+      "rc": 183,
+      "commit": "967f38182901ff34dd3961b4e7cd61572c1c3e6f",
+      "tree": "39ac7cc11e2c28b629070eb2768a3558e1f5eef0",
+      "native": "f6e90b4238c7fa466b44c9fa16e0ec9e0e27431f",
+      "topic": "ascii-read-diagnostics",
+      "scope": "incremental Linux link + CPU",
+      "observedThen": "48/48 paired cases, CLI 6/6 expected outcomes per version. Element record index, not file line. No fresh full build.",
+      "report": {
+        "path": "docs/validation/rc183-ply-read-diagnostics-2026-12-29.md",
+        "blob": "979c92f465b6dbc806d8a3291d109d50aecbf2fb",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/967f38182901ff34dd3961b4e7cd61572c1c3e6f/docs/validation/rc183-ply-read-diagnostics-2026-12-29.md"
+      },
+      "evidence": {
+        "path": "docs/validation/rc183-ply-read-diagnostics-2026-12-29.json",
+        "blob": "98c7617dd993c8a502c1a6bfa6118e4766f97e3d",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/967f38182901ff34dd3961b4e7cd61572c1c3e6f/docs/validation/rc183-ply-read-diagnostics-2026-12-29.json"
+      },
+      "files": {
+        "native/i18n/catalog.json": {
+          "then": "fed1c174fcd3bd4348426cba0e1423d741eb2562",
+          "atCandidate": "fed1c174fcd3bd4348426cba0e1423d741eb2562"
+        },
+        "native/src/PlyPointCloudLoader.cpp": {
+          "then": "fa2bc490a34449f1cbead135a9ebfcaa2f1c6e93",
+          "atCandidate": "fa2bc490a34449f1cbead135a9ebfcaa2f1c6e93"
+        }
+      }
+    },
+    {
+      "rc": 184,
+      "commit": "d51ca03c9a99b4570d65c6a1cef5071344114498",
+      "tree": "76fef1d7f46b4133c7f403bf029f80d1ee7d50f7",
+      "native": "f6e90b4238c7fa466b44c9fa16e0ec9e0e27431f",
+      "topic": "gaussian-regression",
+      "scope": "linked CPU probe only",
+      "observedThen": "Three paired 2DGS/3DGS cases, six matched output pairs and eight refused writes per version. No camera-scale attachments or rendering.",
+      "report": {
+        "path": "docs/validation/rc184-gaussian-reader-regression-2026-12-29.md",
+        "blob": "dc42f1da0e6168351980383c5edf374e418cf304",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/d51ca03c9a99b4570d65c6a1cef5071344114498/docs/validation/rc184-gaussian-reader-regression-2026-12-29.md"
+      },
+      "evidence": {
+        "path": "docs/validation/rc184-gaussian-reader-regression-2026-12-29.json",
+        "blob": "a222de279462eba2cd6ca4e04b36e26b7e6411e8",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/d51ca03c9a99b4570d65c6a1cef5071344114498/docs/validation/rc184-gaussian-reader-regression-2026-12-29.json"
+      },
+      "files": {
+        "native/src/PlyPointCloudLoader.cpp": {
+          "then": "fa2bc490a34449f1cbead135a9ebfcaa2f1c6e93",
+          "atCandidate": "fa2bc490a34449f1cbead135a9ebfcaa2f1c6e93"
+        }
+      }
+    },
+    {
+      "rc": 185,
+      "commit": "b8be6f25912bbdf812ce8de0755f3a5450aab8f6",
+      "tree": "aecd083f6785da71aed5a040a6ec3e4ad6311b19",
+      "native": "f6e90b4238c7fa466b44c9fa16e0ec9e0e27431f",
+      "topic": "external-drift",
+      "scope": "Git audit only",
+      "observedThen": "Four file conflicts on RC184 versus the recorded main. Never treat this as a merge or as a conflict count for RC187.",
+      "report": {
+        "path": "docs/validation/rc185-main-drift-handoff-2026-12-29.md",
+        "blob": "1c3a170a1bb1838ff753717e560df3ae0ba474c4",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/b8be6f25912bbdf812ce8de0755f3a5450aab8f6/docs/validation/rc185-main-drift-handoff-2026-12-29.md"
+      },
+      "evidence": {
+        "path": "docs/validation/rc185-main-drift-handoff-2026-12-29.json",
+        "blob": "ec20bac615d1b24d9a67fca192e65ea8f24be878",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/b8be6f25912bbdf812ce8de0755f3a5450aab8f6/docs/validation/rc185-main-drift-handoff-2026-12-29.json"
+      },
+      "files": {
+        "native/tests/NativeUpdateApplicationFixture.cpp": {
+          "then": "d922dd48f9ab6315a02d4b4d5dbf23146a87eb09",
+          "atCandidate": "d922dd48f9ab6315a02d4b4d5dbf23146a87eb09"
+        }
+      }
+    },
+    {
+      "rc": 186,
+      "commit": "96991c06fb33580c836ba5348c77e96f20b4314f",
+      "tree": "4f13b807c7c09e6e3c9994891f87636b6d9a8c53",
+      "native": "f6e90b4238c7fa466b44c9fa16e0ec9e0e27431f",
+      "topic": "training-fingerprints",
+      "scope": "source audit + CPU fixture",
+      "observedThen": "10/18 differ from recorded main, one refusal test passed. No real training or equivalence proof.",
+      "report": {
+        "path": "docs/validation/rc186-training-fingerprint-handoff-2026-12-29.md",
+        "blob": "d71b7262a438494f09a9592304429b4ba3ad1a39",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/96991c06fb33580c836ba5348c77e96f20b4314f/docs/validation/rc186-training-fingerprint-handoff-2026-12-29.md"
+      },
+      "evidence": {
+        "path": "docs/validation/rc186-training-fingerprint-handoff-2026-12-29.json",
+        "blob": "2451a0a677abfc712a8487d5425fecc504620da6",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/96991c06fb33580c836ba5348c77e96f20b4314f/docs/validation/rc186-training-fingerprint-handoff-2026-12-29.json"
+      },
+      "files": {
+        "native/backend/training_batch_plan.py": {
+          "then": "3450b7db6cb34dafebf79fd2e04a0d714295a047",
+          "atCandidate": "3450b7db6cb34dafebf79fd2e04a0d714295a047"
+        },
+        "native/worker/training_batch_connection.py": {
+          "then": "ce4204889513a425e73d9bd7108c73ede4df7acf",
+          "atCandidate": "ce4204889513a425e73d9bd7108c73ede4df7acf"
+        }
+      }
+    },
+    {
+      "rc": 187,
+      "commit": "f9bd1f8603be9fb0aa82c5e8861e942bafe583ea",
+      "tree": "92992bda142cdaa0d65f93aa864d2e364174d55c",
+      "native": "f6e90b4238c7fa466b44c9fa16e0ec9e0e27431f",
+      "topic": "offline-psnr",
+      "scope": "Python CPU synthetic",
+      "observedThen": "3/3 tests, 3 hold results and 17 refusals. Single complete RC100 group. Aggregate dB alone insufficient. No admission.",
+      "report": {
+        "path": "docs/validation/rc187-psnr-metric-handoff-2026-12-29.md",
+        "blob": "db5de8f36ab096fdfe210cf7748c3ecbf339952b",
+        "url": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/f9bd1f8603be9fb0aa82c5e8861e942bafe583ea/docs/validation/rc187-psnr-metric-handoff-2026-12-29.md"
+      },
+      "files": {
+        "scripts/summarize_masked_psnr.py": {
+          "then": "753c6448a17b60574f7846e83de1425d2e21ea12",
+          "atCandidate": "753c6448a17b60574f7846e83de1425d2e21ea12"
+        },
+        "scripts/test_summarize_masked_psnr.py": {
+          "then": "342d5e888d18f79e38c0645e022120024a93c9c3",
+          "atCandidate": "342d5e888d18f79e38c0645e022120024a93c9c3"
+        }
+      }
+    }
+  ],
+  "parentEdges": {
+    "f9bd1f8603be9fb0aa82c5e8861e942bafe583ea": [
+      "96991c06fb33580c836ba5348c77e96f20b4314f"
+    ],
+    "96991c06fb33580c836ba5348c77e96f20b4314f": [
+      "b8be6f25912bbdf812ce8de0755f3a5450aab8f6"
+    ],
+    "b8be6f25912bbdf812ce8de0755f3a5450aab8f6": [
+      "d51ca03c9a99b4570d65c6a1cef5071344114498"
+    ],
+    "d51ca03c9a99b4570d65c6a1cef5071344114498": [
+      "967f38182901ff34dd3961b4e7cd61572c1c3e6f"
+    ],
+    "967f38182901ff34dd3961b4e7cd61572c1c3e6f": [
+      "ae0538d819fe570cab34dd23b8184908bd4bda2d"
+    ],
+    "ae0538d819fe570cab34dd23b8184908bd4bda2d": [
+      "a833f24221f7d590b514e20fb91fa21a1b941fbf"
+    ],
+    "a833f24221f7d590b514e20fb91fa21a1b941fbf": [
+      "1d5103e09b66dea51aa64968fe49aed6e242fe11"
+    ],
+    "1d5103e09b66dea51aa64968fe49aed6e242fe11": [
+      "64202f9c56e2135da5a2f886083f54435c6767c4"
+    ],
+    "64202f9c56e2135da5a2f886083f54435c6767c4": [
+      "d1d65630ffc0dadddda3c866e9aad1eaed0f2ab0"
+    ],
+    "d1d65630ffc0dadddda3c866e9aad1eaed0f2ab0": [
+      "3d217bccd8e4cf1884fbe9960aed9acb444d4d75"
+    ],
+    "3d217bccd8e4cf1884fbe9960aed9acb444d4d75": [
+      "6be29b2ac6e2c3e76137228cf3d3d592bc130f65"
+    ],
+    "6be29b2ac6e2c3e76137228cf3d3d592bc130f65": [
+      "6766bfb63428c2122e2dbcc2eb88f385fe474f62"
+    ],
+    "6766bfb63428c2122e2dbcc2eb88f385fe474f62": [
+      "bea01345c10f909082644e25a6f35c1395f72f83"
+    ],
+    "bea01345c10f909082644e25a6f35c1395f72f83": [
+      "093ce2f6ca2fb1d6cfabdf165b3c4018813a3805"
+    ],
+    "093ce2f6ca2fb1d6cfabdf165b3c4018813a3805": [
+      "c11b2568cd70425edb7bd96591887a3119b4c6f9"
+    ],
+    "c11b2568cd70425edb7bd96591887a3119b4c6f9": [
+      "888795fbb88ee6a85cbac6f51effabf34cac8fc4"
+    ],
+    "888795fbb88ee6a85cbac6f51effabf34cac8fc4": [
+      "0f8058efea10dcaca004e5020f28c2a8d8f1a9a7"
+    ],
+    "0f8058efea10dcaca004e5020f28c2a8d8f1a9a7": [
+      "6edbf2df1ddb67069b8218d1d2f0cc92e8ce243e",
+      "9ecd4969e993794d981b83eeed0ea8d065cc4b7e"
+    ],
+    "6edbf2df1ddb67069b8218d1d2f0cc92e8ce243e": [
+      "77ab1806ebe836f4d1a099a42f8d087e65fc4988",
+      "14a9c8a2282057b933fd94fdfde22d561385facb"
+    ],
+    "77ab1806ebe836f4d1a099a42f8d087e65fc4988": [
+      "8e7363dd994bf313fbebfd2f6a21bb3cbf06a3d5"
+    ],
+    "8e7363dd994bf313fbebfd2f6a21bb3cbf06a3d5": [
+      "73e0c09676758a3ab08aed0dba08dbb512f18e21",
+      "231db68cbaf959d20516ae8220195fd9746c96b5"
+    ],
+    "73e0c09676758a3ab08aed0dba08dbb512f18e21": [
+      "4605794325670bba73d2e65ae07fc1d333db7e10"
+    ],
+    "4605794325670bba73d2e65ae07fc1d333db7e10": [
+      "f6c8be0e2c69442e7f1b50c0088af468b1b7296c",
+      "4707c4b4d3323bc633b8d5ef13acbe9a9270893c"
+    ],
+    "4707c4b4d3323bc633b8d5ef13acbe9a9270893c": [
+      "6447ced69d52613b4a24df170d7f9afe33a5dc37"
+    ],
+    "6447ced69d52613b4a24df170d7f9afe33a5dc37": [
+      "ccf43353825a725d81d51be7ef65f432ebe86922"
+    ],
+    "ccf43353825a725d81d51be7ef65f432ebe86922": [
+      "1b24d69e60ddc593627b1ff943387966ba1912d8"
+    ],
+    "1b24d69e60ddc593627b1ff943387966ba1912d8": [
+      "83751818e086e62d0726502e746956684ba491aa",
+      "d37e006cf3e21a9da3b644de8574669731dfff77"
+    ],
+    "83751818e086e62d0726502e746956684ba491aa": [
+      "77aae604ef0775f693f412e0b8f481edef70dbf5"
+    ],
+    "14a9c8a2282057b933fd94fdfde22d561385facb": [
+      "666406b77b1d9d51894c08f56ecebf2af8089f09",
+      "8e7363dd994bf313fbebfd2f6a21bb3cbf06a3d5"
+    ],
+    "666406b77b1d9d51894c08f56ecebf2af8089f09": [
+      "6f5a7275f20da54e329a3ad7a81f5d38b7408031"
+    ],
+    "6f5a7275f20da54e329a3ad7a81f5d38b7408031": [
+      "73e0c09676758a3ab08aed0dba08dbb512f18e21"
+    ],
+    "9ecd4969e993794d981b83eeed0ea8d065cc4b7e": [
+      "14a9c8a2282057b933fd94fdfde22d561385facb"
+    ]
+  }
+}
