@@ -1,0 +1,550 @@
+{
+  "scope": "Linux CPU, synthetic, unmodified native import and PLY reopen. No GUI, GPU, site measurement, training, deployment or CRS validation.",
+  "parent": {
+    "commit": "1b24d69e60ddc593627b1ff943387966ba1912d8",
+    "tree": "eff69aa8ee2b86645b6250ec4184147267d532b9",
+    "native": "37afb77f24bea91b44079bbfa5ad34675d311c4f",
+    "native/third_party/spz": "eff40b5ebdd5af3cb4e3fa51d09e973c62987b1f",
+    "vendorBase": "affd0ecea7fbb4c265ee119475af7ee5b2997482",
+    "vendorLocalPatches": true
+  },
+  "producer": {
+    "repository": "nianticlabs/spz",
+    "pullRequest": 105,
+    "mergedUtc": "2026-11-02T21:40:33Z",
+    "commit": "83980b75bc008dda571fd2f98fed36fac6c6052e",
+    "tree": "50e2545379f4b36ab7074f89d2abb994d1199491",
+    "githubVerifiedSignature": true,
+    "specGitBlob": "66d14f7a24278b5e7684e751af732a969f06d3b7",
+    "build": "c++ -std=c++20 -pthread -DSPZ_BUILD_EXTENSIONS -Iupstream/src/cc -Iupstream/extensions/cc writer.cpp upstream/src/cc/*.cc upstream/extensions/cc/*.cc -lz -lzstd -o writer",
+    "officialSources": {
+      "LICENSE": {
+        "blob": "0a161ebec334e83539b823c56ae15a90942326ab",
+        "sha256": "d2b852220d1043148f523c4154e8bf7d9c5e419aede33b4c94115cfc457e4714"
+      },
+      "extensions/cc/coordinate-system-adobe.cc": {
+        "blob": "d017f155b51b4f4b7d03b154e11f9ed496d32438",
+        "sha256": "4788de67968183a3b4f203f3f394e53a70043aa7a829e6125aa44c2d89e8022f"
+      },
+      "extensions/cc/coordinate-system-adobe.h": {
+        "blob": "869ae7968d2d4cd7ca9878928138bb0b67892853",
+        "sha256": "5e90e78ae827ad73f03b318b95248a4b63b10093e4e37dbe0f1e448aba6fcb5d"
+      },
+      "extensions/cc/georeference-niantic.cc": {
+        "blob": "a67a8a72d52c48f87415abf0f1cec713c62b35cd",
+        "sha256": "d499858ebb43bec10a23d9d28bfbcc028a2e14a3849ff4f77556be421f687716"
+      },
+      "extensions/cc/georeference-niantic.h": {
+        "blob": "b90152a6ce5f6ccbe12014b4dacd5cfcbc850a60",
+        "sha256": "0f07c12de9f18d7055c52e31d7709ec91630226f6d16c5058400eed835586085"
+      },
+      "extensions/cc/safe-orbit-camera-adobe.cc": {
+        "blob": "5e425d032e624464e72baf2df2522067ebd60a65",
+        "sha256": "4815bd12e101fea908f191c69031c493bcdd01e765172e97e68e8c63fb648e56"
+      },
+      "extensions/cc/safe-orbit-camera-adobe.h": {
+        "blob": "1e68b239fab1be916a9e208addbc0cc49f93ebc1",
+        "sha256": "8f3d92f9fab3af37aced28fd05aac0049757117282510cc93eb4e9774908ca87"
+      },
+      "extensions/cc/splat-extensions.cc": {
+        "blob": "4132552ac2821b9b30c423dfcad7d787ef1fbeaa",
+        "sha256": "e16cf56af34965e9fe3f19d313e124064333613b6127a1ac2dcb0332234ef3b4"
+      },
+      "extensions/cc/splat-extensions.h": {
+        "blob": "8cb2ee5c8609f520fdd3e0159b39c49fa28fa865",
+        "sha256": "d4e9568000101e520c05d1d942c8c801308280059122a2f44fffbe638a450596"
+      },
+      "src/cc/load-spz.cc": {
+        "blob": "56d32293d5988f27e38ba4b3a017d91b3d77ed3e",
+        "sha256": "7dda5230b27ea4420a7099c5579693a21ef62ddf5342eae89214392e37e18761"
+      },
+      "src/cc/load-spz.h": {
+        "blob": "a20c94160945e63dedfd6d4f260417a987dcd42e",
+        "sha256": "2406981962dd1c78bcae9665f1d02095133e9b0e246b1a4b3e3e0ebd173d7359"
+      },
+      "src/cc/splat-c-types.cc": {
+        "blob": "94489f2389d474fef405ac9c8296ea7fa58ac58d",
+        "sha256": "f37b8a3d52fa5637d9899d32f873315e061e022fa9cb6cfbe3d76e07d0e966f7"
+      },
+      "src/cc/splat-c-types.h": {
+        "blob": "97ab5e935161db7b2cda7fda11428c11c5659ac7",
+        "sha256": "726aa56d344821e665db4e0191b67e2d34b24395629cc0bc824f06b28ccd6ee6"
+      },
+      "src/cc/splat-types.cc": {
+        "blob": "7369bc42e15ba3cc02eab76316faceb0ea358278",
+        "sha256": "c91f19bb96fbf89393bd07c336c93d96f5990dda12e348defbbf089f434cab7c"
+      },
+      "src/cc/splat-types.h": {
+        "blob": "4ac5606cbdf98727b1b5758add0f83c81ff6ca29",
+        "sha256": "a892a9b646b94dfef5ea76cd0b6a90471ea7fe5d0401ff46e9b76f74f37c0701"
+      },
+      "src/cc/splat-utils.h": {
+        "blob": "443d5c398c8d2b732af012b0b02794672fb6cba8",
+        "sha256": "bd61c7418d880ac909e9df14f8c8626fd9ee0e4cf740ce9a14e0c0e843ce4ab9"
+      }
+    }
+  },
+  "environment": {
+    "compiler": "GCC 14.2.0",
+    "qt": "6.8.2",
+    "python": "3.12.16",
+    "zlib": "1.3.1",
+    "zstd": "1.5.7",
+    "reader": "Incremental gsw_model_export_tests link, freshly compiled RC149 SpzIO.cpp and reader adapter. Existing Workbench vendor library and QM catalogs.",
+    "i18n": {
+      "messages": 2987,
+      "entries": 3125,
+      "validatorExit": 0
+    }
+  },
+  "nativeSha256": {
+    "native/src/SpzIO.cpp": "b4dbc0b0f911001b2eb22c186a79bfb99d603106b21ec63f5ad9e7b67d1bc909",
+    "native/src/SpzIO.h": "509c9ffeeb5fe999b38b978720438e6d7a0088eb455891d24134d258a9af50e7",
+    "native/src/MainWindow.cpp": "1d8aa9b1e47388927f8164e5cbfe62e9d652d37f9a6321003fdc0986aec81aec",
+    "native/src/PlyPointCloudLoader.cpp": "c86c03751b9762c5bce7035e5588a73f24c4ad5cff844213666dfeade1d17ebe",
+    "native/i18n/catalog.json": "b41f83a423941bb9070f6ce89099927d4880420e32c8a4ebfe1188f5b3e2bce1"
+  },
+  "toolsSha256": {
+    "libgsw_spz.a": "2753c1615a02f5c8b4d8afb6a0afc8fb3ec6045fdb731a5ee68f80acab4baf58",
+    "workbench_en_US.qm": "1bccd37dd6ce9e67e41b3c185ca21dfabd7afe25128083f7ff59fc1fb087e6e6",
+    "workbench_zh_CN.qm": "06f83223531f16db268a0d622e13f168d01221e2eb5c1b633ec2655fb89bf9fb",
+    "workbench_ja_JP.qm": "9ecd00e36113fa5ada26dd99f4bf827df4eb7179f649837af912e57ac4ec3cd8",
+    "writer": "9eaff4caead732c9681e38bfe4ebc4bc6ab2e9e98b71a92a10c5a738614c2be9",
+    "reader": "78e1442cf51c2b2b217ef5d5f0b64811c49478c6d2ece132af919927fbf77855",
+    "SpzIO.o": "aa9c018b379154285d20e3ee16a2b59bb2630a05993beee8a95384fa807a4a68",
+    "libz.so.1.3.1": "6c13931760210e8b391b63a337dfe4071346c4ad6e3827694edb7b6989bb16dd",
+    "libzstd.so.1.5.7": "2b6086dc619ad12d716a5a6a6cec162b7ff9a71bd772b1d07b51751c503afefd",
+    "libzstd.a": "e676109feb647fc46e658d9a85849723426dead95a487733fbfed06aff4060a4",
+    "rc151-spz-georeference-2026-12-29-reader.cpp": "8356b2043738eaba5c8768f7e48fd2d7a0acc54bf6c88491bf52d20ab77e7166",
+    "rc151-spz-georeference-2026-12-29-writer.cpp": "c5239bd4756902f579e12a40b4b95adcfbc934e78a76501805128fafec093859",
+    "rc151-spz-georeference-2026-12-29.py": "ba4e6be9afe2b77ee0dcb6772844a4869fbae227e26c06d28820bd1a4070d07c"
+  },
+  "referenceOnly": {
+    "frame": "ITRF2020 geocentric XYZ (EPSG:9988), synthetic",
+    "epoch": 2026.5,
+    "localAxes": "RUB",
+    "alternateStorage": "RDF",
+    "originMetres": [
+      4194304.03125,
+      -3145728.0625,
+      3620000.125
+    ],
+    "activeHamiltonXYZW": [
+      0.5,
+      0.5,
+      0.5,
+      0.5
+    ],
+    "metresPerLocalUnit": 1.125,
+    "transform": "binary64 origin + 1.125 * (z, x, y), applied to local RUB only. No CRS registry lookup or placement in Workbench."
+  },
+  "testExit": 0,
+  "results": {
+    "samples": {
+      "standard3": {
+        "bytes": 101,
+        "sha256": "1c7a131e7f99063f51cc6d25974e37220fbd12c0afe7cadbec75848595c3b670",
+        "version": 3,
+        "flags": 1,
+        "tags": []
+      },
+      "standard4": {
+        "bytes": 256,
+        "sha256": "806b99e3d63d9325379616cdd03cb58eb4856425f27519fea6e01a0997af06c3",
+        "version": 4,
+        "flags": 1,
+        "tags": [],
+        "tocOffset": 32,
+        "tocAndStreamsSha256": "fc266f1eb9e2dedf1ddd75f8adcd16f143a9736b2b3c16987d67a2156f0e1c38"
+      },
+      "geo4": {
+        "bytes": 349,
+        "sha256": "3020dd65822fc0621e574b2f6bf921c624d39fc8cd219d8bf1d1399fb3326b7f",
+        "version": 4,
+        "flags": 3,
+        "tags": [
+          "0x4E530001"
+        ],
+        "syntheticECEF64": [
+          [
+            4194308.25,
+            -3145726.65625,
+            3619997.3125
+          ],
+          [
+            4194303.46875,
+            -3145732.703125,
+            3620000.40625
+          ],
+          [
+            4194300.65625,
+            -3145727.921875,
+            3620003.21875
+          ]
+        ],
+        "tocOffset": 125,
+        "tocAndStreamsSha256": "fc266f1eb9e2dedf1ddd75f8adcd16f143a9736b2b3c16987d67a2156f0e1c38"
+      },
+      "axis4": {
+        "bytes": 281,
+        "sha256": "85e5e02de4cc9778727aa288937277c3bbcb1662cc53de636d9d3e2afbe9d6c3",
+        "version": 4,
+        "flags": 3,
+        "tags": [
+          "0xADBE0003"
+        ],
+        "tocOffset": 44,
+        "tocAndStreamsSha256": "5063dd95b9b9ac61fd83e5394a5d21422caa0b1532e1ec5b852181b023b11d2b"
+      },
+      "combined4": {
+        "bytes": 374,
+        "sha256": "b98eb5b2752e269e5fdc78d5f7808edcb3dfa9d0a0b8b1ff49447648425cb549",
+        "version": 4,
+        "flags": 3,
+        "tags": [
+          "0xADBE0003",
+          "0x4E530001"
+        ],
+        "syntheticECEF64": [
+          [
+            4194308.25,
+            -3145726.65625,
+            3619997.3125
+          ],
+          [
+            4194303.46875,
+            -3145732.703125,
+            3620000.40625
+          ],
+          [
+            4194300.65625,
+            -3145727.921875,
+            3620003.21875
+          ]
+        ],
+        "tocOffset": 137,
+        "tocAndStreamsSha256": "5063dd95b9b9ac61fd83e5394a5d21422caa0b1532e1ec5b852181b023b11d2b"
+      }
+    },
+    "localRUB": [
+      [
+        1.25,
+        -2.5,
+        3.75
+      ],
+      [
+        -4.125,
+        0.25,
+        -0.5
+      ],
+      [
+        0.125,
+        2.75,
+        -3
+      ]
+    ],
+    "workingRDF": [
+      [
+        1.25,
+        2.5,
+        -3.75
+      ],
+      [
+        -4.125,
+        -0.25,
+        0.5
+      ],
+      [
+        0.125,
+        -2.75,
+        3
+      ]
+    ],
+    "matchedSameStorageStreams": true,
+    "unchangedInputsAndPriorFiles": true,
+    "workflow": [
+      {
+        "sample": "standard3",
+        "operation": "import",
+        "locale": "en_US",
+        "priorPly": false,
+        "exit": 0,
+        "cancelled": false,
+        "error": "",
+        "lastProgress": 99,
+        "reopenedGaussians": 3,
+        "success": true,
+        "plySha256": "06ebd83651ebb36f813e8e891e01db33a55988f76f597ac9c156092c831c9e53"
+      },
+      {
+        "sample": "standard3",
+        "operation": "alias",
+        "locale": "en_US",
+        "priorPly": false,
+        "exit": 2,
+        "cancelled": false,
+        "error": "Choose a new file name; model export cannot overwrite its source.",
+        "lastProgress": -1,
+        "reopenedGaussians": 0,
+        "success": false
+      },
+      {
+        "sample": "standard3",
+        "operation": "cancel",
+        "locale": "en_US",
+        "priorPly": true,
+        "exit": 3,
+        "cancelled": true,
+        "error": "",
+        "lastProgress": 99,
+        "reopenedGaussians": 0,
+        "success": false
+      },
+      {
+        "sample": "standard3",
+        "operation": "cancel",
+        "locale": "en_US",
+        "priorPly": false,
+        "exit": 3,
+        "cancelled": true,
+        "error": "",
+        "lastProgress": 99,
+        "reopenedGaussians": 0,
+        "success": false
+      },
+      {
+        "sample": "standard3",
+        "operation": "import",
+        "locale": "en_US",
+        "priorPly": false,
+        "exit": 0,
+        "cancelled": false,
+        "error": "",
+        "lastProgress": 99,
+        "reopenedGaussians": 3,
+        "success": true,
+        "plySha256": "06ebd83651ebb36f813e8e891e01db33a55988f76f597ac9c156092c831c9e53"
+      },
+      {
+        "sample": "standard4",
+        "operation": "import",
+        "locale": "en_US",
+        "priorPly": false,
+        "exit": 0,
+        "cancelled": false,
+        "error": "",
+        "lastProgress": 99,
+        "reopenedGaussians": 3,
+        "success": true,
+        "plySha256": "06ebd83651ebb36f813e8e891e01db33a55988f76f597ac9c156092c831c9e53"
+      },
+      {
+        "sample": "standard4",
+        "operation": "alias",
+        "locale": "en_US",
+        "priorPly": false,
+        "exit": 2,
+        "cancelled": false,
+        "error": "Choose a new file name; model export cannot overwrite its source.",
+        "lastProgress": -1,
+        "reopenedGaussians": 0,
+        "success": false
+      },
+      {
+        "sample": "standard4",
+        "operation": "cancel",
+        "locale": "en_US",
+        "priorPly": true,
+        "exit": 3,
+        "cancelled": true,
+        "error": "",
+        "lastProgress": 99,
+        "reopenedGaussians": 0,
+        "success": false
+      },
+      {
+        "sample": "standard4",
+        "operation": "cancel",
+        "locale": "en_US",
+        "priorPly": false,
+        "exit": 3,
+        "cancelled": true,
+        "error": "",
+        "lastProgress": 99,
+        "reopenedGaussians": 0,
+        "success": false
+      },
+      {
+        "sample": "standard4",
+        "operation": "import",
+        "locale": "en_US",
+        "priorPly": false,
+        "exit": 0,
+        "cancelled": false,
+        "error": "",
+        "lastProgress": 99,
+        "reopenedGaussians": 3,
+        "success": true,
+        "plySha256": "06ebd83651ebb36f813e8e891e01db33a55988f76f597ac9c156092c831c9e53"
+      },
+      {
+        "sample": "geo4",
+        "operation": "import",
+        "locale": "zh_CN",
+        "priorPly": false,
+        "exit": 2,
+        "cancelled": false,
+        "error": "此 SPZ 使用了不受支持的扩展或标志。请导出不带扩展的标准 SPZ，或使用高斯 PLY；软件不会猜测坐标约定。",
+        "lastProgress": 0,
+        "reopenedGaussians": 0,
+        "success": false
+      },
+      {
+        "sample": "geo4",
+        "operation": "import",
+        "locale": "ja_JP",
+        "priorPly": false,
+        "exit": 2,
+        "cancelled": false,
+        "error": "この SPZ は未対応の拡張またはフラグを使用しています。拡張なしの標準 SPZ またはガウシアン PLY を使用してください。座標の規約は推測しません。",
+        "lastProgress": 0,
+        "reopenedGaussians": 0,
+        "success": false
+      },
+      {
+        "sample": "geo4",
+        "operation": "import",
+        "locale": "en_US",
+        "priorPly": false,
+        "exit": 2,
+        "cancelled": false,
+        "error": "This SPZ uses unsupported extensions or flags. Export a standard SPZ without extensions, or use Gaussian PLY; coordinate conventions will not be guessed.",
+        "lastProgress": 0,
+        "reopenedGaussians": 0,
+        "success": false
+      },
+      {
+        "sample": "geo4",
+        "operation": "import",
+        "locale": "zh_CN",
+        "priorPly": true,
+        "exit": 2,
+        "cancelled": false,
+        "error": "此 SPZ 使用了不受支持的扩展或标志。请导出不带扩展的标准 SPZ，或使用高斯 PLY；软件不会猜测坐标约定。",
+        "lastProgress": 0,
+        "reopenedGaussians": 0,
+        "success": false
+      },
+      {
+        "sample": "axis4",
+        "operation": "import",
+        "locale": "zh_CN",
+        "priorPly": false,
+        "exit": 2,
+        "cancelled": false,
+        "error": "此 SPZ 使用了不受支持的扩展或标志。请导出不带扩展的标准 SPZ，或使用高斯 PLY；软件不会猜测坐标约定。",
+        "lastProgress": 0,
+        "reopenedGaussians": 0,
+        "success": false
+      },
+      {
+        "sample": "axis4",
+        "operation": "import",
+        "locale": "ja_JP",
+        "priorPly": false,
+        "exit": 2,
+        "cancelled": false,
+        "error": "この SPZ は未対応の拡張またはフラグを使用しています。拡張なしの標準 SPZ またはガウシアン PLY を使用してください。座標の規約は推測しません。",
+        "lastProgress": 0,
+        "reopenedGaussians": 0,
+        "success": false
+      },
+      {
+        "sample": "axis4",
+        "operation": "import",
+        "locale": "en_US",
+        "priorPly": false,
+        "exit": 2,
+        "cancelled": false,
+        "error": "This SPZ uses unsupported extensions or flags. Export a standard SPZ without extensions, or use Gaussian PLY; coordinate conventions will not be guessed.",
+        "lastProgress": 0,
+        "reopenedGaussians": 0,
+        "success": false
+      },
+      {
+        "sample": "axis4",
+        "operation": "import",
+        "locale": "zh_CN",
+        "priorPly": true,
+        "exit": 2,
+        "cancelled": false,
+        "error": "此 SPZ 使用了不受支持的扩展或标志。请导出不带扩展的标准 SPZ，或使用高斯 PLY；软件不会猜测坐标约定。",
+        "lastProgress": 0,
+        "reopenedGaussians": 0,
+        "success": false
+      },
+      {
+        "sample": "combined4",
+        "operation": "import",
+        "locale": "zh_CN",
+        "priorPly": false,
+        "exit": 2,
+        "cancelled": false,
+        "error": "此 SPZ 使用了不受支持的扩展或标志。请导出不带扩展的标准 SPZ，或使用高斯 PLY；软件不会猜测坐标约定。",
+        "lastProgress": 0,
+        "reopenedGaussians": 0,
+        "success": false
+      },
+      {
+        "sample": "combined4",
+        "operation": "import",
+        "locale": "ja_JP",
+        "priorPly": false,
+        "exit": 2,
+        "cancelled": false,
+        "error": "この SPZ は未対応の拡張またはフラグを使用しています。拡張なしの標準 SPZ またはガウシアン PLY を使用してください。座標の規約は推測しません。",
+        "lastProgress": 0,
+        "reopenedGaussians": 0,
+        "success": false
+      },
+      {
+        "sample": "combined4",
+        "operation": "import",
+        "locale": "en_US",
+        "priorPly": false,
+        "exit": 2,
+        "cancelled": false,
+        "error": "This SPZ uses unsupported extensions or flags. Export a standard SPZ without extensions, or use Gaussian PLY; coordinate conventions will not be guessed.",
+        "lastProgress": 0,
+        "reopenedGaussians": 0,
+        "success": false
+      },
+      {
+        "sample": "combined4",
+        "operation": "import",
+        "locale": "zh_CN",
+        "priorPly": true,
+        "exit": 2,
+        "cancelled": false,
+        "error": "此 SPZ 使用了不受支持的扩展或标志。请导出不带扩展的标准 SPZ，或使用高斯 PLY；软件不会猜测坐标约定。",
+        "lastProgress": 0,
+        "reopenedGaussians": 0,
+        "success": false
+      }
+    ],
+    "exitCounts": {
+      "0": 4,
+      "2": 14,
+      "3": 4
+    }
+  },
+  "recipeReplay": {
+    "exitCode": 0,
+    "stdoutIdentical": true,
+    "sha256": {
+      "writer": "f7d13638c97c75b5dac6f2abb6715b9bbe5fb5c13091e07a98af66fd4a8fb4cc",
+      "reader": "f62aec53b6e661c3b1822cacd701ebdc2b21824846bfde61d06936511348e96a",
+      "stdout": "2c574f2146b3b84d99177b7bb1a24ed2f34ea6e9eb87d8c2fe59c6d38f5da2f4"
+    }
+  }
+}

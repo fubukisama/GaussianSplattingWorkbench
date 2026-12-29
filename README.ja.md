@@ -170,7 +170,7 @@ GSW は汎用ソフトウェアです。小物体、室内、建築は対象と�
 
 ### 既存モデル
 
-対応する PLY / SPZ ファイルを取り込み、独立したレイヤーを比較し、表示状態や変換を調整して、再学習せずに出力します。[複数モデル](docs/MULTI_SCENE_IMPORT.md) · [座標と単位](docs/SCENE_COORDINATES.md)
+対応する PLY / SPZ ファイルを取り込み、独立したレイヤーを比較し、表示状態や変換を調整して、再学習せずに出力します。[複数モデル](docs/MULTI_SCENE_IMPORT.md) · [座標と単位](docs/SCENE_COORDINATES.md) · [SPZ の座標軸と地理参照の制限](docs/SPZ_COORDINATES.md)
 
 ## 主な機能
 

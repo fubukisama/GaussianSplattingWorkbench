@@ -364,6 +364,12 @@ def _sample(geometry, count, seed, grid_shape=None):
         selected = triangles[rng.choice(len(triangles), count, p=area / area.sum())]
         u, v = np.sqrt(rng.uniform(size=(count, 1))), rng.uniform(size=(count, 1))
         samples = (1. - u) * selected[:, 0] + u * (1. - v) * selected[:, 1] + u * v * selected[:, 2]
+        # A shared vertex coordinate is exact on the entire face. Rounding
+        # three weighted world coordinates can move it by one ULP and flip
+        # closed coverage or ROI boundaries. Leave varying components alone.
+        constant = selected[:, 0] == selected[:, 1]
+        constant &= selected[:, 0] == selected[:, 2]
+        np.copyto(samples, selected[:, 0], where=constant)
         return samples, {"method": _MESH_SAMPLING, "seed_used": seed}
     weighting = "equal_per_selected_row_including_duplicate_coordinates"
     if len(points) <= count:
