@@ -20,6 +20,8 @@ CLASSES = ("inside_only", "outside_only", "tied_or_ambiguous", "unknown")
 MIB = 1024 * 1024
 MAX_POINTS = 250_000
 MAX_QUERIES = 65_536
+MAX_FACES = 4096
+MAX_MESH_PAIRS = 16_384
 
 
 def same(actual, expected, reason):
@@ -27,8 +29,8 @@ def same(actual, expected, reason):
     require(guard._signature(actual) == guard._signature(expected), reason)
 
 
-def check_ply(path, role, expected, engine, cancelled):
-    """Bound plyfile allocations before calling the evaluator on a direct scalar PLY."""
+def check_ply(path, role, expected, engine, cancelled, *, triangles=False):
+    """Bound plyfile allocations. Only the separate mesh audit accepts face lists."""
     require(path.is_file() and path.resolve().suffix.lower() == ".ply", role + "_ply_required")
     require(path.stat().st_size <= 16*MIB, "ply_too_large")
     require(engine._sha(path, cancelled) == expected, role + "_hash_mismatch")
@@ -40,9 +42,19 @@ def check_ply(path, role, expected, engine, cancelled):
         lines = header[:end].replace(b"\r\n", b"\n").split(b"\n")
         require(lines[0] == b"ply" and all(b"\r" not in line for line in lines), "unsupported_ply_header")
         fields, count = 0, None
+        face_element = face_list = False
         for line in lines[1:]:
             parts = line.split()
-            if parts[:1] == [b"element"]:
+            if triangles and parts[:2] == [b"element", b"face"]:
+                require(count is not None and not face_element and len(parts) == 3 and parts[2].isdigit()
+                        and len(parts[2]) <= 9 and 0 < int(parts[2]) <= MAX_FACES, "mesh_face_limit")
+                face_element = True
+            elif face_element and parts[:1] == [b"property"]:
+                require(not face_list and len(parts) == 5 and parts[1] == b"list"
+                        and parts[2] in (b"uchar", b"uint8") and parts[3] in (b"int", b"int32", b"uint", b"uint32")
+                        and parts[4] in (b"vertex_indices", b"vertex_index"), "unsupported_face_layout")
+                face_list = True
+            elif parts[:1] == [b"element"]:
                 require(count is None and len(parts) == 3 and parts[1] == b"vertex"
                         and parts[2].isdigit() and len(parts[2]) <= 9, "scalar_vertex_only")
                 count = int(parts[2])
@@ -51,6 +63,7 @@ def check_ply(path, role, expected, engine, cancelled):
                 fields += 1
             else:
                 require(parts and parts[0] in (b"format", b"comment", b"obj_info"), "unsupported_ply_header")
+        require(face_list == triangles, "unsupported_face_layout")
         require(count is not None and count <= MAX_POINTS and 3 <= fields <= 32, "ply_layout_limit")
         if any(line.split()[:2] == [b"format", b"ascii"] for line in lines):
             stream.seek(0)
@@ -95,6 +108,12 @@ def classify(engine, query, target, archived, box, threshold, cancelled):
 
 
 def audit(args):
+    return _replay(args)
+
+
+def _replay(args, mesh_classifier=None):
+    """Both entry points must reproduce the entire original archive before any classification."""
+    mesh_mode = mesh_classifier is not None
     source = record.SOURCE.read_bytes()
     from native.worker import geometry_evaluation as worker
     from native.backend import geometry_evaluation as engine
@@ -124,11 +143,16 @@ def audit(args):
                               "diagnostic_registration"} and original.get("diagnostic_registration") is None
             and "diagnostic_registration" not in report and original.get("dimensions", []) == report["dimensions"] == [],
             "main_distances_only")
+    kinds = {role: report[role]["kind"] for role in ROLES}
+    if mesh_mode:
+        require("mesh" in kinds.values(), "mesh_target_required")
     for role in ROLES:
         d = original[role]
         require(isinstance(d.get("path"), str) and d["path"] and "manifest_path" not in d
-                and d.get("kind", "points") == report[role]["kind"] == "points", "direct_c2c_ply_only")
-    request, identities, _ = worker._replay_request(report, roles)
+                and d.get("kind", kinds[role]) == kinds[role]
+                and (kinds[role] == "points" or (mesh_mode and kinds[role] == "mesh")),
+                "direct_mesh_or_points_only" if mesh_mode else "direct_c2c_ply_only")
+    request, identities, search = worker._replay_request(report, roles)
     evaluation = request["evaluation_frame"]
     require(set(evaluation) == {"id", "unit"} and isinstance(evaluation["id"], str) and evaluation["id"]
             and evaluation["unit"] in engine._UNITS, "known_evaluation_frame_required")
@@ -157,7 +181,7 @@ def audit(args):
         raw = stream.read(6*MIB+1)
     require(len(raw) <= 6*MIB and hashlib.sha256(raw).hexdigest() == distance_sha, "archive_hash_mismatch")
     for role, path in roles.items():
-        check_ply(path, role, identities[role][0], engine, cancelled)
+        check_ply(path, role, identities[role][0], engine, cancelled, triangles=kinds[role] == "mesh")
     require(not os.path.samefile(*roles.values()), "reference_is_candidate")
 
     geometry, queries, distances = {}, {}, {}
@@ -166,8 +190,10 @@ def audit(args):
                   reference_grid_shape=None, reference_grid_definition=None, filters="none",
                   point_sampling="all_points_or_seeded_without_replacement")
     for role, path in roles.items():
-        g = engine._load(request[role], evaluation, path.parent, cancelled, expected=identities[role])
-        require(g["kind"] == "points" and min(n, len(g["points"])) <= MAX_QUERIES, "query_limit")
+        g = engine._load(request[role], evaluation, path.parent, cancelled, mesh_search=search,
+                         expected=identities[role])
+        sample_size = n if g["kind"] == "mesh" else min(n, len(g["points"]))
+        require(g["kind"] == kinds[role] and sample_size <= MAX_QUERIES, "query_limit")
         geometry[role] = g
         # Paths may move. Every other source field, including the applied
         # transform, must match what the evaluator reconstructs today.
@@ -184,8 +210,11 @@ def audit(args):
               "no_reconstruction_samples_in_roi" if not len(a) else "measured")
     require(report["status"] == status, "status_mismatch")
     directions = (ROLES, ROLES[::-1])
+    if mesh_mode:
+        pairs = sum(len(queries[r]) * len(geometry[t]["faces"]) for r, t in directions)
+        require(pairs <= MAX_MESH_PAIRS, "mesh_pair_limit")
     for role, target in directions:
-        d, method = engine._distances(queries[role], geometry[target], cancelled)
+        d, method = engine._distances(queries[role], geometry[target], cancelled, mesh_search=search)
         distances[role] = d
         same(report[role+"_to_"+target], dict(definition=method, statistics=engine._statistics(d, levels)),
              "distance_summary_mismatch")
@@ -204,9 +233,15 @@ def audit(args):
              reference_distances=distances["reference"], reference_covered=covered)
     require(rebuilt.getvalue() == raw, "archive_replay_mismatch")
     engine._poll(cancelled)
-    result = {role+"_to_"+target: classify(engine, queries[role], geometry[target]["points"],
-                                           distances[role], box, threshold, cancelled)
-              for role, target in directions}
+    result = {}
+    for role, target in directions:
+        key = role+"_to_"+target
+        if mesh_mode:
+            result[key] = mesh_classifier(engine, queries[role], geometry[target], distances[role],
+                                          box, threshold, cancelled)
+        else:
+            result[key] = classify(engine, queries[role], geometry[target]["points"], distances[role],
+                                   box, threshold, cancelled)
     for path, pin in [(args.evaluator_records, args.records_sha256), (args.report, digest),
                       (args.distances, distance_sha), *[(roles[r], identities[r][0]) for r in ROLES]]:
         require(engine._sha(path, cancelled) == pin, "input_changed")
@@ -215,19 +250,24 @@ def audit(args):
     return dict(status="audited", report_status=status, records_sha256=args.records_sha256,
                 report_sha256=digest, source_sha256=declaration["source_sha256"], distances_sha256=distance_sha,
                 input_sha256={r: identities[r][0] for r in ROLES}, archive_bytes_match=True,
-                threshold=threshold, unit=evaluation["unit"], target_scope="full_point_cloud",
+                threshold=threshold, unit=evaluation["unit"],
+                target_scope="full_finite_triangles" if mesh_mode else "full_point_cloud",
                 external_provenance_verified=False, directions=result)
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    return _cli(audit, __doc__)
+
+
+def _cli(auditor, description):
+    parser = argparse.ArgumentParser(description=description, allow_abbrev=False)
     for name in ("evaluator-records", "report", "distances", "candidate", "reference"):
         parser.add_argument("--"+name, type=Path, required=True)
     parser.add_argument("--records-sha256", required=True)
     parser.add_argument("--label", required=True)
     args = parser.parse_args()
     try:
-        result = audit(args)
+        result = auditor(args)
     except KeyboardInterrupt:
         reason = "geometry_evaluation_cancelled"
     except Incomplete as error:

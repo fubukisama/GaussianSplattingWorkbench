@@ -22,6 +22,7 @@ separate claims.
 
 ## 2026-12-29
 
+- **[Finite-triangle ROI support](docs/validation/rc161-mesh-roi-support-2026-12-29.md)** An optional read-only command checks where the nearest point lies on a full mesh after replaying a pinned archive. Ties and near-boundary hits remain separate. At most 16,384 query–triangle pairs across both directions. No change to scores or to the point-cloud command’s refusal of meshes. Linux CPU synthetic checks only.
 - **[C2C nearest points across ROI boundaries](docs/validation/rc159-roi-support-2026-12-29.md)** An optional read-only Python command checks a pinned report and two explicit point clouds against the distance archive, then counts inside, exterior-only, ambiguous and unknown support in each direction. Existing scores and reports remain unchanged. Linux CPU synthetic checks only.
 - **[Paired geometry recomputation](docs/validation/rc155-geometry-pair-2026-12-29.md)** A new opt-in Python command checks two archived report declarations and explicit PLY inputs before recomputing under one pinned evaluator. It publishes a new pair only when protocols and denominators hold and the existing comparison check passes. Linux CPU synthetic validation only.
 - **[RC153 mesh coverage at large origins](docs/validation/rc153-geometry-offset-2026-12-29.md)** Sampling now preserves each coordinate shared exactly by all three vertices of a face. This corrects some boundary counts without changing the distance threshold. Keep prior reports and rerun both sides with the same evaluator. Synthetic Linux CPU checks only.
