@@ -1,0 +1,45 @@
+{
+  "frozenUtc": "2026-12-29 02:59:51 UTC",
+  "base": "afd82a6ccf7810ad7ff2ebce358fbfd116017b1d",
+  "labels": {
+    "A": "aed8048e76e632483f119acbf96932a7128de1c3",
+    "B": "afd82a6ccf7810ad7ff2ebce358fbfd116017b1d",
+    "C": "Experimental bounded ASCII scan, only if the diagnostic justifies a trial."
+  },
+  "diagnostic": "Measure a separate RC126 -O2 crop-unit copy with phase timers on 65,536 ASCII points. Require simplification/split/count check to cost at least 5% of the measured worker time and 5 ms. No timers in the matched comparison.",
+  "scenarios": [
+    [
+      "ascii",
+      65536,
+      11
+    ],
+    [
+      "binary_little_endian",
+      196608,
+      11
+    ],
+    [
+      "ascii",
+      65536,
+      24
+    ]
+  ],
+  "triples": [
+    "ABC",
+    "CBA",
+    "BCA",
+    "ACB",
+    "CAB",
+    "BAC"
+  ],
+  "extraAscii": [
+    "BC",
+    "CB",
+    "BC",
+    "CB",
+    "BC",
+    "CB"
+  ],
+  "method": "Real Linux app --crop-point-cloud, 4 x 4 x 1 grid. All three use -O2 in SourceCropPly.cpp only, same verified prebuilt objects otherwise. Execute the six counterbalanced orders per scenario, then also six direct B/C pairs immediately within each ASCII scenario. No filtering, retuning or performance reruns. Time process through exit. Linux wait4 reports CPU and per-process maximum RSS including reaped children, not a sum of RSS. Use the RC126 independent generator and full-output checks. Wide case adds 13 finite custom scalar columns.",
+  "decision": "C versus B. Require 12-pair medians of paired wall and CPU reductions >=8% on each ASCII case, with at least 8/12 wall wins each. Negative control is the largest LE case from RC126. Stop if both median paired wall and CPU are worse by >10% with >=5/6 wall losses, or if any scenario median RSS increases by >2 MiB. Require byte equality including manifests and original raw rows, unchanged rejections for malformed and nonfinite values, all Qt byte whitespace predicates equivalent, unchanged mask/cancellation and retry. Otherwise leave native unchanged. No binary speed claim. RC124 preferred for mixed inputs."
+}

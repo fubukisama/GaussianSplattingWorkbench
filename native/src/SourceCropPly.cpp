@@ -95,7 +95,25 @@ double binary(const Field &f,const char *r,bool big){
     case Type::F32:return std::bit_cast<float>(from<quint32>(p,big));case Type::F64:return std::bit_cast<double>(from<quint64>(p,big));
   }throw Error{unsuitable()};
 }
-double number(const QByteArray &s,Type t){
+// QByteArray::simplified() recognizes ASCII space and HT through CR, regardless
+// of the locale. Preserve the exact row for hashing and copying to the spool.
+constexpr bool rowSpace(char c){return c==' '||(c>='\t'&&c<='\r');}
+bool splitRow(QByteArrayView row,QVector<QByteArrayView> &words){
+  const char *p=row.data(),*end=p+row.size();
+  qsizetype count=0;
+  while(p!=end){
+    while(p!=end&&rowSpace(*p))++p;
+    if(p==end)break;
+    if(count==words.size())throw Error{unsuitable()};
+    const char *begin=p;
+    while(p!=end&&!rowSpace(*p))++p;
+    words[count++]=QByteArrayView(begin,p);
+  }
+  if(!count)return false;
+  if(count!=words.size())throw Error{unsuitable()};
+  return true;
+}
+double number(QByteArrayView s,Type t){
   const char *p=s.constData(),*end=p+s.size();if(p!=end&&*p=='+')++p;
   double d=0;
   if(t==Type::F32||t==Type::F64){
@@ -144,6 +162,7 @@ void cropPly(const Request &r,const QDir &out,Partition &b,const Progress &progr
     }
   }else{
     QVector<double> v(h.fields.size());
+    QVector<QByteArrayView> words(h.fields.size());
     // Reuse the bounded read buffer. readLine reserves one byte for its terminator.
     QByteArray buffer(MaxRow+1,Qt::Uninitialized);
     for(qint64 i=0;i<h.count;){
@@ -151,10 +170,9 @@ void cropPly(const Request &r,const QDir &out,Partition &b,const Progress &progr
       const auto n=f.readLine(buffer.data(),buffer.size());
       require(n>0&&n<MaxRow,unsuitable());
       // All consumers finish before the next read. Partition copies the original bytes.
-      const auto row=QByteArray::fromRawData(buffer.constData(),n);
+      const QByteArrayView row(buffer.constData(),n);
       hash.addData(row);
-      auto stripped=row.simplified();if(stripped.isEmpty())continue;
-      const auto words=stripped.split(' ');require(words.size()==v.size(),unsuitable());
+      if(!splitRow(row,words))continue;
       for(qsizetype k=0;k<v.size();++k)v[k]=number(words[k],h.fields[k].type);
       route(h,b,i++,row,[&](int k){return v[k];});
     }
