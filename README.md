@@ -170,7 +170,7 @@ Validate camera conventions, units and train / validation / test splits; choose 
 
 ### Existing models
 
-Import supported PLY / SPZ files, compare independent layers, adjust visibility and transforms, and export without rerunning training. [Multiple models](docs/MULTI_SCENE_IMPORT.md) · [Coordinates & units](docs/SCENE_COORDINATES.md)
+Import supported PLY / SPZ files, compare independent layers, adjust visibility and transforms, and export without rerunning training. [Multiple models](docs/MULTI_SCENE_IMPORT.md) · [Coordinates & units](docs/SCENE_COORDINATES.md) · [SPZ axes and georeferencing](docs/SPZ_COORDINATES.md)
 
 ## Capabilities
 
