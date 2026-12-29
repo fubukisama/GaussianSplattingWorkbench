@@ -1,0 +1,311 @@
+{
+  "scope": "RC152 / synthetic Linux CPU / no native source edits",
+  "commit": "1b24d69e60ddc593627b1ff943387966ba1912d8",
+  "tree": "eff69aa8ee2b86645b6250ec4184147267d532b9",
+  "native_tree": "37afb77f24bea91b44079bbfa5ad34675d311c4f",
+  "imports": [
+    "LAS 1.4 format 8",
+    "LAZ 1.4 format 8",
+    "PTX Cyclone (explicit)",
+    "E57 station 4 of 4"
+  ],
+  "probe_sources_sha256": {
+    "rc152-survey-layer-crop-placement-2026-12-29.cpp": "68994d7981601fe68b6ced8a0791002851ceb4cb7d1c0cb2e8c506fa126f2855",
+    "rc152-survey-layer-crop-placement-2026-12-29.py": "7c7d2e34ef2037c503c1c1b76c35bacaa6210c59cecb494fe79c9a13aac27d4a",
+    "rc152-survey-layer-crop-placement-2026-12-29.sh": "527a8d2085ed5997534e7e01022dda93fa90506963e38bd56dee4d01af408f66"
+  },
+  "verified_build_input_blobs": 150,
+  "rc148_fixture_helper": "164c5f9cc635403a7a0413f99a2847b1c1a4c080",
+  "build": {
+    "compiler": "GCC 14.2.0 -O1 C++20",
+    "platform": "Linux x86_64",
+    "qt": "6.8.2 Core, Gui math, moc / QCoreApplication",
+    "python": "3.12.16",
+    "xerces_c": "3.2.4",
+    "libE57Format": "3.5.0",
+    "laszip": "3.5.0",
+    "fresh_object_count": 31,
+    "final_link": "existing objects from same run, explicit native units and fixture entry points rebuilt and relinked for headless verification",
+    "native_app_rebuilt": false,
+    "sha256": {
+      "libE57Format_a": "de51cac1b00c4d04a518bf7a1f1cc70d02fea1c1c54027c9044ae4c011bd61f9",
+      "libgsw_laszip_a": "d904b59297722b87652e7592110127258e7bc053849088fa786092023a09df9b",
+      "libxerces_c_so": "a4c2b234fb38209123cd702e6269e7dfd0dd77c819da319dfc031881b770d1a6",
+      "pack": "b0decfd423d2547081b5968d55b73815eb98152b9a64dba979c9ad64d29a776c",
+      "stations": "11b04f6806c063b8ec14a0d4e177431719a6efc6f47179ab54c8c520ec9e2177",
+      "project": "6633dd47ba64fde9113b1e69fc84d35ad995b0e6642a5a47464f21ff223552f0"
+    }
+  },
+  "conditions": {
+    "units": "per layer numeric source coordinates, scale 1, no physical inference for LAS/LAZ",
+    "modes": [
+      "identity",
+      "transform",
+      "deleted (transform + original ordinal 1 removed)"
+    ],
+    "translation": [
+      11,
+      -7,
+      3
+    ],
+    "rotation_z_degrees": 90,
+    "scale": [
+      2,
+      0.5,
+      1.5
+    ],
+    "source_relative_x_closed": [
+      2,
+      5
+    ],
+    "grid": [
+      2,
+      1,
+      1
+    ],
+    "abs_axis_check_lt": 0.00001
+  },
+  "checks": {
+    "independent_projects": 12,
+    "pass": 12,
+    "fail": 0,
+    "skip": 0,
+    "linked_crop_reopen": 8,
+    "edited_package_before_crop": 4,
+    "children": 24,
+    "moved_packages": 12,
+    "stale_revision_refusal_and_retry": 12,
+    "source_overwrite_refusals": 36,
+    "missing_link_crop_and_package_refusals": 12,
+    "missing_raw_companion_crop_refusals": 6,
+    "missing_link_manifest_load": {
+      "rejected": [
+        "e57"
+      ],
+      "retains_unresolved_path": [
+        "las",
+        "laz",
+        "ptx"
+      ]
+    },
+    "legacy_edit_save_refusals": 4,
+    "transformed_las_export_refusals": 18,
+    "peak_absolute_axis_deltas": {
+      "cpu_vs_analytic": 9.5367431640625e-7,
+      "ply_vs_analytic": 8.881784197001252e-16,
+      "cpu_child_vs_parent": 9.5367431640625e-7,
+      "ply_child_vs_parent": 0
+    }
+  },
+  "limits": [
+    "No scene window, screen picking, GPU, Windows, proprietary data or physical accuracy assessment.",
+    "No E57 per-return identity in ordinary work PLY. A restored source hash is checked separately.",
+    "Raw LAS snapshot export only. Placed coordinates checked in double PLY."
+  ],
+  "observations": {
+    "cases": [
+      {
+        "format": "las",
+        "mode": "identity",
+        "children": [
+          3,
+          2
+        ],
+        "placed_rows": 11,
+        "las_rows": 11,
+        "max_abs_axis_delta": {
+          "cpu_vs_analytic": 0,
+          "ply_vs_analytic": 0,
+          "cpu_child_vs_parent": 0,
+          "ply_child_vs_parent": 0
+        }
+      },
+      {
+        "format": "las",
+        "mode": "transform",
+        "children": [
+          3,
+          2
+        ],
+        "placed_rows": 11,
+        "las_rows": 11,
+        "max_abs_axis_delta": {
+          "cpu_vs_analytic": 9.5367431640625e-7,
+          "ply_vs_analytic": 0,
+          "cpu_child_vs_parent": 9.5367431640625e-7,
+          "ply_child_vs_parent": 0
+        }
+      },
+      {
+        "format": "las",
+        "mode": "deleted",
+        "children": [
+          2,
+          2
+        ],
+        "placed_rows": 9,
+        "las_rows": 9,
+        "max_abs_axis_delta": {
+          "cpu_vs_analytic": 9.5367431640625e-7,
+          "ply_vs_analytic": 0,
+          "cpu_child_vs_parent": 9.5367431640625e-7,
+          "ply_child_vs_parent": 0
+        }
+      },
+      {
+        "format": "laz",
+        "mode": "identity",
+        "children": [
+          3,
+          2
+        ],
+        "placed_rows": 11,
+        "las_rows": 11,
+        "max_abs_axis_delta": {
+          "cpu_vs_analytic": 0,
+          "ply_vs_analytic": 0,
+          "cpu_child_vs_parent": 0,
+          "ply_child_vs_parent": 0
+        }
+      },
+      {
+        "format": "laz",
+        "mode": "transform",
+        "children": [
+          3,
+          2
+        ],
+        "placed_rows": 11,
+        "las_rows": 11,
+        "max_abs_axis_delta": {
+          "cpu_vs_analytic": 9.5367431640625e-7,
+          "ply_vs_analytic": 0,
+          "cpu_child_vs_parent": 9.5367431640625e-7,
+          "ply_child_vs_parent": 0
+        }
+      },
+      {
+        "format": "laz",
+        "mode": "deleted",
+        "children": [
+          2,
+          2
+        ],
+        "placed_rows": 9,
+        "las_rows": 9,
+        "max_abs_axis_delta": {
+          "cpu_vs_analytic": 9.5367431640625e-7,
+          "ply_vs_analytic": 0,
+          "cpu_child_vs_parent": 9.5367431640625e-7,
+          "ply_child_vs_parent": 0
+        }
+      },
+      {
+        "format": "ptx",
+        "mode": "identity",
+        "children": [
+          3,
+          2
+        ],
+        "placed_rows": 11,
+        "las_rows": 0,
+        "max_abs_axis_delta": {
+          "cpu_vs_analytic": 0,
+          "ply_vs_analytic": 0,
+          "cpu_child_vs_parent": 0,
+          "ply_child_vs_parent": 0
+        }
+      },
+      {
+        "format": "ptx",
+        "mode": "transform",
+        "children": [
+          3,
+          2
+        ],
+        "placed_rows": 11,
+        "las_rows": 0,
+        "max_abs_axis_delta": {
+          "cpu_vs_analytic": 9.5367431640625e-7,
+          "ply_vs_analytic": 8.881784197001252e-16,
+          "cpu_child_vs_parent": 9.5367431640625e-7,
+          "ply_child_vs_parent": 0
+        }
+      },
+      {
+        "format": "ptx",
+        "mode": "deleted",
+        "children": [
+          2,
+          2
+        ],
+        "placed_rows": 9,
+        "las_rows": 0,
+        "max_abs_axis_delta": {
+          "cpu_vs_analytic": 9.5367431640625e-7,
+          "ply_vs_analytic": 8.881784197001252e-16,
+          "cpu_child_vs_parent": 9.5367431640625e-7,
+          "ply_child_vs_parent": 0
+        }
+      },
+      {
+        "format": "e57",
+        "mode": "identity",
+        "children": [
+          3,
+          2
+        ],
+        "placed_rows": 11,
+        "las_rows": 0,
+        "max_abs_axis_delta": {
+          "cpu_vs_analytic": 0,
+          "ply_vs_analytic": 0,
+          "cpu_child_vs_parent": 0,
+          "ply_child_vs_parent": 0
+        }
+      },
+      {
+        "format": "e57",
+        "mode": "transform",
+        "children": [
+          3,
+          2
+        ],
+        "placed_rows": 11,
+        "las_rows": 0,
+        "max_abs_axis_delta": {
+          "cpu_vs_analytic": 9.5367431640625e-7,
+          "ply_vs_analytic": 8.881784197001252e-16,
+          "cpu_child_vs_parent": 9.5367431640625e-7,
+          "ply_child_vs_parent": 0
+        }
+      },
+      {
+        "format": "e57",
+        "mode": "deleted",
+        "children": [
+          2,
+          2
+        ],
+        "placed_rows": 9,
+        "las_rows": 0,
+        "max_abs_axis_delta": {
+          "cpu_vs_analytic": 9.5367431640625e-7,
+          "ply_vs_analytic": 8.881784197001252e-16,
+          "cpu_child_vs_parent": 9.5367431640625e-7,
+          "ply_child_vs_parent": 0
+        }
+      }
+    ],
+    "success": 12,
+    "synthetic_input_sha256": {
+      "las": "e13dca89ef579b1014dd037194c948b59ffcb792212cd30678b7495dbb6add14",
+      "laz": "7740b1e9cf65f49a3686a0534f964638db55dbdeac59c94319ca0c6386bf71a3",
+      "ptx": "6376e35c137e380bb30ff2d9c50f3c6c24ad183434d1d5d6248cf4704ef32e92",
+      "e57": "a93190aaf766f470157a1a599ea738ba57e6be4761a3e413a48f09fe714e7bbf"
+    },
+    "placed_rows": 124,
+    "las_records": 62,
+    "child_points": 56
+  }
+}
