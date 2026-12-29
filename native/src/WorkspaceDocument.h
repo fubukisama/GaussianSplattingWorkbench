@@ -122,7 +122,7 @@ public:
   bool publishGeneratedScene(const QString &path, const QString &resultSceneId,
                              QString *errorMessage = nullptr);
   bool activateSceneObject(const QString &id);
-  bool removeSceneObjects(const QStringList &ids);
+  bool removeSceneObjects(const QStringList &ids, QString *error = nullptr);
   bool setSceneObjectVisibility(const QStringList &ids, bool visible);
   bool isolateSceneObjects(const QStringList &ids);
   bool setSceneObjectTransforms(const QList<SceneObject> &objects,

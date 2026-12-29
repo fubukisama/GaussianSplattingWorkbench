@@ -1,0 +1,387 @@
+{
+  "date": "2026-12-29",
+  "base_commit": "3c22499babd10c51853d40f00e11687f2e135590",
+  "base_tree": "821c2e9410037d1e1d1ef83b6f6580bfd33a8fc5",
+  "base_native_tree": "a9182867429d0c96402eb1be4a063a16bec19dd2",
+  "verified_native_files": 1047,
+  "platform": "Debian 13, Linux x86_64, Qt 6.8.2 offscreen, GCC 14.2, C++20",
+  "method": "Direct Linux application invocations, not Windows QPA CTest. Original runs the unextended selection test. Before and after run the identical extended test using the same real menu action. The two extra language choices are manual variants of one registered case.",
+  "fixture": "Two synthetic four-vertex ASCII PLYs, first layer has saved deletion bit 1, second active. Temporarily rename only the retained edit record in the opened disposable working copy. Answer the Qt cancellation and confirmation prompts, restore the exact record, retry, save to a new archive and reopen.",
+  "interpretation": {
+    "confirmed": "Number of answered selection dialogs at the checkpoint, including one Cancel followed by Yes.",
+    "unchanged": "Scene collection, original archive, parked record, absence of a replacement, working PLYs, AppLanguage::current(), ui/theme and project/lastSaveDirectory checked together before restoring the file.",
+    "successLog": "Existing localized success text present in the task console after the refused operation.",
+    "changes": "WorkspaceDocument::changed emissions observed through cancellation and failed unload.",
+    "pass": "The extended test also requires retry success with one change, the correct retained layer ID and deletion mask on reopen, plus unchanged archive and both original PLYs."
+  },
+  "limits": [
+    "No valid OpenGL context. The added reader is a second MainWindow with real modal dialogs, without showing its viewport.",
+    "No X11, Windows, physical GPU, manual pointer operation, complete CTest, full clean rebuild, installation, release, training or real projects."
+  ],
+  "registered": [
+    {
+      "ordinal": 107,
+      "name": "native_project_tree_selection",
+      "binary": "Gaussian Scene Workbench",
+      "arguments": [
+        "--smoke-test-project-tree-selection",
+        "--language",
+        "zh_CN",
+        "--theme",
+        "light"
+      ]
+    },
+    {
+      "ordinal": 148,
+      "name": "workspace_document",
+      "binary": "gsw_native_tests",
+      "arguments": []
+    },
+    {
+      "ordinal": 190,
+      "name": "native_portable_project",
+      "binary": "gsw_project_package_tests",
+      "arguments": []
+    }
+  ],
+  "sources": {
+    "native/src/MainWindow.cpp": {
+      "base": {
+        "git_blob": "91f5886cf5fd5b7f9001adf5d445941928632e50",
+        "bytes": 322947,
+        "sha256": "bebff2b645780f0d56bf22e79382264baad1cafe6ff78149efee6021f7d56847"
+      },
+      "candidate": {
+        "git_blob": "a378a790f077b9a09f60b59bc4d81a8e09edd273",
+        "bytes": 323052,
+        "sha256": "1d8aa9b1e47388927f8164e5cbfe62e9d652d37f9a6321003fdc0986aec81aec"
+      }
+    },
+    "native/src/WorkspaceDocument.h": {
+      "base": {
+        "git_blob": "7e16e81d61ba26869fe3dc525d79a6f59ac5d2eb",
+        "bytes": 10630,
+        "sha256": "5247f434bbbae84c32e248e01a958820f3810cb6e0c61df5735a8a05d2baedb0"
+      },
+      "candidate": {
+        "git_blob": "0583b9f7f6311b7b3eb9f4edfff61b42d460b56e",
+        "bytes": 10656,
+        "sha256": "2c71594e26d804225d3dadb47eccb036c4082cf4c6865aeab14f4cbe47e2a349"
+      }
+    },
+    "native/src/WorkspaceDocument.cpp": {
+      "base": {
+        "git_blob": "7c611b05fa79885c933da418de10a26072bf76c7",
+        "bytes": 114901,
+        "sha256": "8ff78c96d08333efaa51257c6542c914a564e775b8e119014d83bcc3feb34288"
+      },
+      "candidate": {
+        "git_blob": "ae6fb2e4e90412f9fd23fddafb894a6c50d0d0ae",
+        "bytes": 115026,
+        "sha256": "3fcef3cf1291d59ff1a025956f6fc38b1c93c49333cc0be5c7b8a6d61091456a"
+      }
+    },
+    "native/src/MultiSceneSmokeTest.cpp": {
+      "base": {
+        "git_blob": "d7d6df12d734326c123937541d96c2dcdd4baa1c",
+        "bytes": 47559,
+        "sha256": "50073acdb9aa1524f4f2b1acf566a65d60ba8bec89d72a3d04845305e206ca72"
+      },
+      "candidate": {
+        "git_blob": "40852c384b1c7aa1c9fad2b5b308c1d2cbfa2fe1",
+        "bytes": 53250,
+        "sha256": "1d6fd8049ed125435d3231d2e7f61f2167024fa2ee6e19ac6c9dbedbd105e4a6"
+      }
+    }
+  },
+  "build": {
+    "original_elf_sha256": "ce6cfc56c5837018e53050c4f9841b836c800544c028cc3de9ecd5184a6d45c7",
+    "test_only_elf_sha256": "7e8df520bc13a24f6385acd9292cc05d9171c902ce81a84d8cd02fac28f29781",
+    "candidate_elf_sha256": "c29786b373ddbd29b7bfa17c5a93a335b9d295ac043afe0ce1a4834b2abd819e",
+    "compile_commands_sha256": "b186b999a4e56a49a4b5b7451ec76edf40eeea9c9d19d9980a900396a8e37044",
+    "ninja_sha256": "5f06d6ed2450639bd110ccd6405d3d971898a5eb73d6533202698f2dccd96d7e",
+    "linked_object_count": 145,
+    "test_only_rebuilt": [
+      "MultiSceneSmokeTest.cpp"
+    ],
+    "candidate_rebuilt": [
+      "WorkspaceDocument.cpp",
+      "SourceCropSmoke.cpp",
+      "MainWindow.cpp",
+      "MultiSceneSmokeTest.cpp"
+    ],
+    "candidate_objects_sha256": {
+      "MainWindow.cpp.o": "0043959cfb954c5ba72824525142763ada70b7bc065d8ac9bb395481ac8605c7",
+      "MultiSceneSmokeTest.cpp.o": "40e4d50d58aa08434b703055a71690de8c7a82bd20aba5b85a19da47cf26686c",
+      "SourceCropSmoke.cpp.o": "ebf4e7f3b68786b34624a6b0789334a16475fc5b307f5a7666901f9b09524667",
+      "WorkspaceDocument.cpp.o": "45755626bb122cbfc9c01edf2470f9e9993ee0a6803534b88964506195a41f59"
+    },
+    "same_test_object": true,
+    "compile_warning_count": {
+      "MainWindow.cpp.log": 10,
+      "MultiSceneSmokeTest.cpp.log": 5,
+      "SourceCropSmoke.cpp.log": 3,
+      "WorkspaceDocument.cpp.log": 43,
+      "link.log": 0
+    }
+  },
+  "ui_runs": [
+    {
+      "elf": "ce6cfc56c5837018e53050c4f9841b836c800544c028cc3de9ecd5184a6d45c7",
+      "args": [
+        "--smoke-test-project-tree-selection",
+        "--language",
+        "zh_CN",
+        "--theme",
+        "light"
+      ],
+      "timeout_seconds": 25,
+      "wall_seconds": 1.1751,
+      "exit": 0,
+      "proof": [
+        "PROJECT_TREE_SELECTION selected rows after unloading and clicking: 1",
+        "PROJECT_TREE_SELECTION PASS: unloaded models, one selected row, blank-area deselection and model-only Ctrl+A"
+      ],
+      "context_failure_count": 10,
+      "log_sha256": "ef47923781e574ec1cd53df4ef2e82284313c74418d0e7df2a94c944129d9c55",
+      "lines": 15,
+      "phase": "original",
+      "qpa": "offscreen",
+      "registered_argv": true,
+      "log_counts": {
+        "QOpenGLWidget is not supported on this platform.": 1,
+        "QOpenGLWidget: Failed to create context": 10,
+        "This plugin does not support propagateSizeHints()": 2,
+        "PROJECT_TREE_SELECTION selected rows after unloading and clicking: 1": 1,
+        "PROJECT_TREE_SELECTION PASS: unloaded models, one selected row, blank-area deselection and model-only Ctrl+A": 1
+      }
+    },
+    {
+      "elf": "7e8df520bc13a24f6385acd9292cc05d9171c902ce81a84d8cd02fac28f29781",
+      "args": [
+        "--smoke-test-project-tree-selection",
+        "--language",
+        "zh_CN",
+        "--theme",
+        "light"
+      ],
+      "timeout_seconds": 25,
+      "wall_seconds": 1.8311,
+      "exit": 2,
+      "proof": [
+        "PROJECT_TREE_SELECTION selected rows after unloading and clicking: 1",
+        "PROJECT_TREE_SELECTION retained crop confirmed 2 errors 0 unexpected 0 changes 1 modified true successLog true unchanged true restored true",
+        "PROJECT_TREE_SELECTION FAIL: unavailable retained crop rejects unload without dirtying, then restores and reopens"
+      ],
+      "context_failure_count": 11,
+      "log_sha256": "749a4b68f6b62b08b9411b10931929adc4ad65f1b76495b79a2dd5e1de7b4238",
+      "lines": 20,
+      "phase": "before",
+      "qpa": "offscreen",
+      "registered_argv": true,
+      "log_counts": {
+        "QOpenGLWidget is not supported on this platform.": 2,
+        "QOpenGLWidget: Failed to create context": 11,
+        "This plugin does not support propagateSizeHints()": 4,
+        "PROJECT_TREE_SELECTION selected rows after unloading and clicking: 1": 1,
+        "PROJECT_TREE_SELECTION retained crop confirmed 2 errors 0 unexpected 0 changes 1 modified true successLog true unchanged true restored true": 1,
+        "PROJECT_TREE_SELECTION FAIL: unavailable retained crop rejects unload without dirtying, then restores and reopens": 1
+      }
+    },
+    {
+      "elf": "7e8df520bc13a24f6385acd9292cc05d9171c902ce81a84d8cd02fac28f29781",
+      "args": [
+        "--smoke-test-project-tree-selection",
+        "--language",
+        "en_US",
+        "--theme",
+        "light"
+      ],
+      "timeout_seconds": 25,
+      "wall_seconds": 1.4791,
+      "exit": 2,
+      "proof": [
+        "PROJECT_TREE_SELECTION selected rows after unloading and clicking: 1",
+        "PROJECT_TREE_SELECTION retained crop confirmed 2 errors 0 unexpected 0 changes 1 modified true successLog true unchanged true restored true",
+        "PROJECT_TREE_SELECTION FAIL: unavailable retained crop rejects unload without dirtying, then restores and reopens"
+      ],
+      "context_failure_count": 11,
+      "log_sha256": "749a4b68f6b62b08b9411b10931929adc4ad65f1b76495b79a2dd5e1de7b4238",
+      "lines": 20,
+      "phase": "before",
+      "qpa": "offscreen",
+      "registered_argv": false,
+      "log_counts": {
+        "QOpenGLWidget is not supported on this platform.": 2,
+        "QOpenGLWidget: Failed to create context": 11,
+        "This plugin does not support propagateSizeHints()": 4,
+        "PROJECT_TREE_SELECTION selected rows after unloading and clicking: 1": 1,
+        "PROJECT_TREE_SELECTION retained crop confirmed 2 errors 0 unexpected 0 changes 1 modified true successLog true unchanged true restored true": 1,
+        "PROJECT_TREE_SELECTION FAIL: unavailable retained crop rejects unload without dirtying, then restores and reopens": 1
+      }
+    },
+    {
+      "elf": "7e8df520bc13a24f6385acd9292cc05d9171c902ce81a84d8cd02fac28f29781",
+      "args": [
+        "--smoke-test-project-tree-selection",
+        "--language",
+        "ja_JP",
+        "--theme",
+        "light"
+      ],
+      "timeout_seconds": 25,
+      "wall_seconds": 1.7462,
+      "exit": 2,
+      "proof": [
+        "PROJECT_TREE_SELECTION selected rows after unloading and clicking: 1",
+        "PROJECT_TREE_SELECTION retained crop confirmed 2 errors 0 unexpected 0 changes 1 modified true successLog true unchanged true restored true",
+        "PROJECT_TREE_SELECTION FAIL: unavailable retained crop rejects unload without dirtying, then restores and reopens"
+      ],
+      "context_failure_count": 11,
+      "log_sha256": "749a4b68f6b62b08b9411b10931929adc4ad65f1b76495b79a2dd5e1de7b4238",
+      "lines": 20,
+      "phase": "before",
+      "qpa": "offscreen",
+      "registered_argv": false,
+      "log_counts": {
+        "QOpenGLWidget is not supported on this platform.": 2,
+        "QOpenGLWidget: Failed to create context": 11,
+        "This plugin does not support propagateSizeHints()": 4,
+        "PROJECT_TREE_SELECTION selected rows after unloading and clicking: 1": 1,
+        "PROJECT_TREE_SELECTION retained crop confirmed 2 errors 0 unexpected 0 changes 1 modified true successLog true unchanged true restored true": 1,
+        "PROJECT_TREE_SELECTION FAIL: unavailable retained crop rejects unload without dirtying, then restores and reopens": 1
+      }
+    },
+    {
+      "elf": "c29786b373ddbd29b7bfa17c5a93a335b9d295ac043afe0ce1a4834b2abd819e",
+      "args": [
+        "--smoke-test-project-tree-selection",
+        "--language",
+        "zh_CN",
+        "--theme",
+        "light"
+      ],
+      "timeout_seconds": 25,
+      "wall_seconds": 1.5708,
+      "exit": 0,
+      "proof": [
+        "PROJECT_TREE_SELECTION selected rows after unloading and clicking: 1",
+        "PROJECT_TREE_SELECTION retained crop confirmed 2 errors 1 unexpected 0 changes 0 modified false successLog false unchanged true restored true",
+        "PROJECT_TREE_SELECTION PASS: unloaded models, one selected row, blank-area deselection and model-only Ctrl+A"
+      ],
+      "context_failure_count": 11,
+      "log_sha256": "2be8d7cb6c6ef8b558fe87a009bc5ab4d30762d24b387f4b2a297a89400a0e1b",
+      "lines": 22,
+      "phase": "after",
+      "qpa": "offscreen",
+      "registered_argv": true,
+      "log_counts": {
+        "QOpenGLWidget is not supported on this platform.": 2,
+        "QOpenGLWidget: Failed to create context": 11,
+        "This plugin does not support propagateSizeHints()": 6,
+        "PROJECT_TREE_SELECTION selected rows after unloading and clicking: 1": 1,
+        "PROJECT_TREE_SELECTION retained crop confirmed 2 errors 1 unexpected 0 changes 0 modified false successLog false unchanged true restored true": 1,
+        "PROJECT_TREE_SELECTION PASS: unloaded models, one selected row, blank-area deselection and model-only Ctrl+A": 1
+      }
+    },
+    {
+      "elf": "c29786b373ddbd29b7bfa17c5a93a335b9d295ac043afe0ce1a4834b2abd819e",
+      "args": [
+        "--smoke-test-project-tree-selection",
+        "--language",
+        "en_US",
+        "--theme",
+        "light"
+      ],
+      "timeout_seconds": 25,
+      "wall_seconds": 1.7008,
+      "exit": 0,
+      "proof": [
+        "PROJECT_TREE_SELECTION selected rows after unloading and clicking: 1",
+        "PROJECT_TREE_SELECTION retained crop confirmed 2 errors 1 unexpected 0 changes 0 modified false successLog false unchanged true restored true",
+        "PROJECT_TREE_SELECTION PASS: unloaded models, one selected row, blank-area deselection and model-only Ctrl+A"
+      ],
+      "context_failure_count": 11,
+      "log_sha256": "2be8d7cb6c6ef8b558fe87a009bc5ab4d30762d24b387f4b2a297a89400a0e1b",
+      "lines": 22,
+      "phase": "after",
+      "qpa": "offscreen",
+      "registered_argv": false,
+      "log_counts": {
+        "QOpenGLWidget is not supported on this platform.": 2,
+        "QOpenGLWidget: Failed to create context": 11,
+        "This plugin does not support propagateSizeHints()": 6,
+        "PROJECT_TREE_SELECTION selected rows after unloading and clicking: 1": 1,
+        "PROJECT_TREE_SELECTION retained crop confirmed 2 errors 1 unexpected 0 changes 0 modified false successLog false unchanged true restored true": 1,
+        "PROJECT_TREE_SELECTION PASS: unloaded models, one selected row, blank-area deselection and model-only Ctrl+A": 1
+      }
+    },
+    {
+      "elf": "c29786b373ddbd29b7bfa17c5a93a335b9d295ac043afe0ce1a4834b2abd819e",
+      "args": [
+        "--smoke-test-project-tree-selection",
+        "--language",
+        "ja_JP",
+        "--theme",
+        "light"
+      ],
+      "timeout_seconds": 25,
+      "wall_seconds": 2.2131,
+      "exit": 0,
+      "proof": [
+        "PROJECT_TREE_SELECTION selected rows after unloading and clicking: 1",
+        "PROJECT_TREE_SELECTION retained crop confirmed 2 errors 1 unexpected 0 changes 0 modified false successLog false unchanged true restored true",
+        "PROJECT_TREE_SELECTION PASS: unloaded models, one selected row, blank-area deselection and model-only Ctrl+A"
+      ],
+      "context_failure_count": 11,
+      "log_sha256": "2be8d7cb6c6ef8b558fe87a009bc5ab4d30762d24b387f4b2a297a89400a0e1b",
+      "lines": 22,
+      "phase": "after",
+      "qpa": "offscreen",
+      "registered_argv": false,
+      "log_counts": {
+        "QOpenGLWidget is not supported on this platform.": 2,
+        "QOpenGLWidget: Failed to create context": 11,
+        "This plugin does not support propagateSizeHints()": 6,
+        "PROJECT_TREE_SELECTION selected rows after unloading and clicking: 1": 1,
+        "PROJECT_TREE_SELECTION retained crop confirmed 2 errors 1 unexpected 0 changes 0 modified false successLog false unchanged true restored true": 1,
+        "PROJECT_TREE_SELECTION PASS: unloaded models, one selected row, blank-area deselection and model-only Ctrl+A": 1
+      }
+    }
+  ],
+  "selected_qt_tests": [
+    {
+      "binary": "gsw_native_tests",
+      "sha256": "57717a45221c675ea11641df424d65d8eb94221686be1519229bbe1a1754f088",
+      "exit": 0,
+      "arguments": [
+        "removesMultipleModelsWithoutDeletingFiles",
+        "preservesIndependentSceneObjectsAcrossImportAndSave",
+        "retainsFineTransformEditsAcrossSave",
+        "commitsObjectTransformsAtomically",
+        "clearsSceneAssociationWithoutDeletingSceneFile"
+      ],
+      "log_sha256": "0fb132264aecafc8fcac67d2e7fe25c9d48e5ec9491f36b2d42e4e1478a05875",
+      "totals_including_init_cleanup": "Totals: 7 passed, 0 failed, 0 skipped, 0 blacklisted, 67ms"
+    },
+    {
+      "binary": "gsw_project_package_tests",
+      "sha256": "ac6ff4cfdba735f1d2b6218b68ed9a38b7d535c03d6542a60e46e5333254ceaa",
+      "exit": 0,
+      "arguments": [
+        "movedCropAndRejectedChangedSourcePreserveOriginalArchive",
+        "moveAndReopenWithoutSources",
+        "unavailableHistoryModelPreservesEdits",
+        "snapshotPlyAfterSaveAs"
+      ],
+      "log_sha256": "8829ba84385d2097d869f9d9350bbe726c4428107edb8c04a0ef2d698ae8dc0c",
+      "totals_including_init_cleanup": "Totals: 6 passed, 0 failed, 0 skipped, 0 blacklisted, 181ms"
+    }
+  ],
+  "i18n": {
+    "tool_git_blob": "f1b3787d4998d111b87d1fc5977767c084708a55",
+    "catalog_git_blob": "538ff0c9aa481d77c36116dbdb8830cc8e2c53e7",
+    "summary": "Native i18n: 2978 UI messages, 3116 catalog entries; zh_CN / en_US / ja_JP complete.",
+    "exit": 0
+  }
+}

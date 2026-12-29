@@ -19,6 +19,8 @@
 #include <QListWidget>
 #include <QMessageBox>
 #include <QMouseEvent>
+#include <QPlainTextEdit>
+#include <QScopeGuard>
 #include <QSettings>
 #include <QStatusBar>
 #include <QTemporaryDir>
@@ -661,6 +663,103 @@ bool runMultiSceneSmokeTest(MainWindow &window) {
   return true;
 }
 
+// The action rebuilds the retained collection, which verifies every remaining
+// crop. Exercise a missing record after a successful open, then retry in place.
+static bool checkRetainedCropOnUnload(const QStringList &sources, const QByteArray &ply) {
+  QTemporaryDir temp;
+  if (!temp.isValid() || sources.size() != 2) return false;
+  const auto previous = qgetenv("GSW_UNTITLED_ROOT");
+  const auto restoreRoot = qScopeGuard([&] {
+    if (previous.isNull()) qunsetenv("GSW_UNTITLED_ROOT");
+    else qputenv("GSW_UNTITLED_ROOT", previous);
+  });
+  const QDir root(temp.path());
+  if (!root.mkpath("cache") || !root.mkpath("work") ||
+      !qputenv("GSW_UNTITLED_ROOT", root.filePath("cache").toUtf8())) return false;
+  const auto bytes = [](const QString &path) {
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray{};
+  };
+  const auto archive = root.filePath("layers.gsw");
+  QBitArray mask(4);
+  mask.setBit(1);
+  QString error;
+  WorkspaceDocument writer;
+  if (!writer.createUntitled(root.filePath("work"), "layers", &error) ||
+      !writer.addScenePath(sources.first(), &error)) return false;
+  const QFileInfo source(writer.scenePath());
+  const ScenePointEditSnapshot crop{writer.activeSceneId(), writer.scenePath(), mask,
+                                    source.size(), source.lastModified().toMSecsSinceEpoch()};
+  if (!writer.addScenePath(sources.last(), &error) ||
+      !writer.saveWithScenePointEdits({crop}, [&] { return writer.save(archive, &error); }, &error))
+    return false;
+  const auto original = bytes(archive);
+  MainWindow reader;
+  auto *doc = reader.findChild<WorkspaceDocument *>();
+  auto *action = reader.findChild<QAction *>("clearSceneAction");
+  auto *console = reader.findChild<QPlainTextEdit *>("taskConsole");
+  if (!doc || !action || !console || original.isEmpty() || !reader.openProjectFile(archive) ||
+      !action->isEnabled() || doc->isModified()) return false;
+  const auto layers = doc->sceneObjects();
+  if (layers.size() != 2 || layers.first().savedDeletion != mask ||
+      doc->activeSceneId() != layers.last().id) return false;
+  const auto state = doc->sceneCollectionJson();
+  const auto record = QDir(doc->rootPath()).filePath(pointEdits::relativeFile(layers.first().pointEditKey));
+  const auto parked = record + ".held";
+  const auto saved = bytes(record);
+  const auto language = AppLanguage::current();
+  const auto theme = QSettings().value("ui/theme");
+  const auto lastSave = QSettings().value("project/lastSaveDirectory");
+  const auto success = QCoreApplication::translate("Workbench", "已卸载 %1 个模型；原始文件保持不变。").arg(1);
+  const auto retained = QDir::toNativeSeparators(layers.first().path);
+  bool cancel = true;
+  int confirmed = 0, errors = 0, unexpected = 0, changes = 0;
+  QObject observer;
+  QObject::connect(doc, &WorkspaceDocument::changed, &observer, [&] { ++changes; });
+  QTimer answer;
+  QObject::connect(&answer, &QTimer::timeout, &observer, [&] {
+    auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+    if (!box || box->parentWidget() != &reader) return;
+    if (box->button(QMessageBox::Yes) && box->button(QMessageBox::Cancel) &&
+        box->informativeText() == QDir::toNativeSeparators(layers.last().path)) {
+      ++confirmed;
+      box->button(cancel ? QMessageBox::Cancel : QMessageBox::Yes)->click();
+    } else {
+      if (box->icon() == QMessageBox::Critical && box->text().contains(retained)) ++errors;
+      else ++unexpected;
+      box->reject();
+    }
+  });
+  answer.start(10);
+  action->trigger();
+  if (confirmed != 1 || errors || unexpected || changes || doc->isModified() ||
+      saved.isEmpty() || !QFile::rename(record, parked)) return false;
+  cancel = false;
+  action->trigger();
+  const bool reported = console->toPlainText().contains(success);
+  const bool unchanged = doc->sceneCollectionJson() == state && bytes(archive) == original &&
+      bytes(parked) == saved && !QFile::exists(record) && bytes(layers.first().path) == ply &&
+      bytes(layers.last().path) == ply && AppLanguage::current() == language &&
+      QSettings().value("ui/theme") == theme && QSettings().value("project/lastSaveDirectory") == lastSave;
+  const bool restored = QFile::rename(parked, record);
+  qInfo() << "PROJECT_TREE_SELECTION retained crop" << "confirmed" << confirmed << "errors" << errors
+          << "unexpected" << unexpected << "changes" << changes << "modified" << doc->isModified()
+          << "successLog" << reported << "unchanged" << unchanged << "restored" << restored;
+  if (confirmed != 2 || errors != 1 || unexpected || changes || doc->isModified() ||
+      reported || !unchanged || !restored) return false;
+  action->trigger();
+  answer.stop();
+  if (confirmed != 3 || errors != 1 || unexpected || changes != 1 || !doc->isModified() ||
+      !console->toPlainText().contains(success) || doc->sceneObjects().size() != 1 ||
+      doc->activeSceneId() != crop.id || doc->sceneObjects().first().savedDeletion != mask) return false;
+  const auto copy = root.filePath("remaining.gsw");
+  WorkspaceDocument reopened;
+  return doc->save(copy, &error) && reopened.load(copy, &error) &&
+      reopened.sceneObjects().size() == 1 && reopened.activeSceneId() == crop.id &&
+      reopened.sceneObjects().first().savedDeletion == mask && bytes(reopened.scenePath()) == ply &&
+      bytes(archive) == original && bytes(sources.first()) == ply && bytes(sources.last()) == ply;
+}
+
 bool runProjectTreeSelectionSmokeTest(MainWindow &window) {
   auto *tree = window.findChild<QTreeWidget *>(QStringLiteral("projectTree"));
   auto *viewport = qobject_cast<NativeViewport *>(window.centralWidget());
@@ -767,6 +866,8 @@ bool runProjectTreeSelectionSmokeTest(MainWindow &window) {
   selectAll();
   if (!check(tree->selectedItems().isEmpty(), "Ctrl+A cannot select placeholders when no models exist"))
     return false;
+  if (!check(checkRetainedCropOnUnload(names, ply),
+             "unavailable retained crop rejects unload without dirtying, then restores and reopens")) return false;
   qInfo() << "PROJECT_TREE_SELECTION PASS: unloaded models, one selected row, blank-area deselection and model-only Ctrl+A";
   return true;
 }

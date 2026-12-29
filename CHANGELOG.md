@@ -20,6 +20,10 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-29
+
+- **[Unloading selected models](docs/validation/rc123-project-workflow-2026-12-29.zh-CN.md)** If a retained layer’s saved point deletions cannot be verified, the workbench now reports the error and preserves the document’s modified state. The false success log is gone. Verified with synthetic projects on Linux Qt offscreen. Windows remains untested. No release or installation.
+
 ## 2026-12-28
 
 - **[Isolated Python import check](docs/validation/rc112-isolated-python-preflight-2026-12-28.zh-CN.md)** Run this optional read-only tool with a trusted QA interpreter to check NumPy, Pillow and plyfile without the outer Python search path or user site. Additional QA packages are reported separately. Linux CPU checks only. No change to the desktop runtime, installation or release.

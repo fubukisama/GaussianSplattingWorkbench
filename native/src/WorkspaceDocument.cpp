@@ -1648,7 +1648,7 @@ bool WorkspaceDocument::activateSceneObject(const QString &id) {
   return true;
 }
 
-bool WorkspaceDocument::removeSceneObjects(const QStringList &ids) {
+bool WorkspaceDocument::removeSceneObjects(const QStringList &ids, QString *error) {
   if (ids.isEmpty()) return true;
   const auto objects = sceneObjects();
   for (const QString &id : ids)
@@ -1659,7 +1659,8 @@ bool WorkspaceDocument::removeSceneObjects(const QStringList &ids) {
   for (const auto &value : state.value(QStringLiteral("objects")).toArray())
     if (!ids.contains(value.toObject().value(QStringLiteral("id")).toString())) remaining.append(value);
   state.insert(QStringLiteral("objects"), remaining);
-  restoreSceneCollection(state);
+  // A retained layer may have lost access to its saved point edits since opening.
+  if (!restoreSceneCollection(state, error)) return false;
   setModified(true);
   emit changed();
   return true;
