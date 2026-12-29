@@ -19,6 +19,7 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-29
 
+- **[按图像查看初始化结果](docs/validation/rc133-initialization-ui-report-2026-12-29.zh-CN.md)** 3DGS 和 2DGS 的检查表按训练图像相对路径说明点中心投影结果。主动另存的检查报告可能包含这些相对图名。检查门槛、默认参数和版本归档保持原样。已用 Linux CPU 合成数据和 Qt 离屏对话框验证，Windows 和实际训练待验。
 - **[只读初始化检查](docs/validation/rc132-init-diagnostics-2026-12-29.zh-CN.md)** 可选命令一次列出所有未通过的训练图像及深度、近裁剪和画幅计数。仅反映几何检查，不推断掩码绑定、实测颜色或训练就绪。任务和门槛不变。已用 Linux CPU 合成数据验证，Windows 待验，未安装或发布。
 
 [RC130 累计源码和 Windows A/B 验收清单](docs/validation/rc130-cumulative-2026-12-29.zh-CN.md)

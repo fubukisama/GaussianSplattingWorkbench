@@ -22,6 +22,7 @@ separate claims.
 
 ## 2026-12-29
 
+- **[Initialization coverage by image](docs/validation/rc133-initialization-ui-report-2026-12-29.zh-CN.md)** The inspector shows training images by dataset-relative path and explains the point center projection for each view in 3DGS and 2DGS. An explicitly saved inspection report can now include those names. The checks, defaults and version archives are unchanged. Tested with synthetic Linux CPU and Qt offscreen inputs. Windows and training remain unverified.
 - **[Read-only initialization check](docs/validation/rc132-init-diagnostics-2026-12-29.zh-CN.md)** The optional command lists every rejected training image with depth, near-plane and framing counts. It distinguishes a geometry check from training readiness and does not infer measured RGB or mask use. Existing jobs and thresholds are unchanged. Tested with synthetic Linux CPU inputs. Windows remains unverified. No installation or release.
 
 [RC130 combined source and Windows A/B checklist](docs/validation/rc130-cumulative-2026-12-29.zh-CN.md)

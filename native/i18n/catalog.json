@@ -1,4 +1,13 @@
 {
+  "训练图像（相对路径）": {"zh_CN":"训练图像（相对路径）","en_US":"Training image (relative path)","ja_JP":"学習画像（相対パス）"},
+  "点中心投影": {"zh_CN":"点中心投影","en_US":"Point center projection","ja_JP":"点の中心の投影"},
+  "图像内有点中心": {"zh_CN":"图像内有点中心","en_US":"Centers in frame","ja_JP":"画像内に中心あり"},
+  "均在相机平面上或后方": {"zh_CN":"均在相机平面上或后方","en_US":"All on or behind the camera plane","ja_JP":"全点がカメラ面上または後方"},
+  "无点通过近裁剪": {"zh_CN":"无点通过近裁剪","en_US":"None clear the near plane","ja_JP":"近クリップ通過点なし"},
+  "通过近裁剪的点均在画外": {"zh_CN":"通过近裁剪的点均在画外","en_US":"All beyond near plane are off-screen","ja_JP":"近クリップ通過点はすべて画面外"},
+  "未能判定": {"zh_CN":"未能判定","en_US":"Undetermined","ja_JP":"判定不能"},
+  "仅检查点中心投影，未验证训练是否就绪。": {"zh_CN":"仅检查点中心投影，未验证训练是否就绪。","en_US":"Only point center projection was checked. Training readiness is unverified.","ja_JP":"点の中心の投影のみを確認しました。学習の準備状況は未確認です。"},
+  "后端近裁剪要求相机 Z 大于 %1（训练坐标单位），并留出 float32 舍入余量。": {"zh_CN":"后端近裁剪要求相机 Z 大于 %1（训练坐标单位），并留出 float32 舍入余量。","en_US":"Camera Z must exceed %1 in training units, with a float32 rounding margin.","ja_JP":"カメラの Z 深度は学習座標の単位で %1 を超え、float32 の丸め誤差分の余裕が必要です。"},
   "复制图层标识": {"zh_CN":"复制图层标识","en_US":"Copy layer reference","ja_JP":"レイヤー識別子をコピー"},
   "已保存的工程版本和图层 ID": {"zh_CN":"已保存的工程版本和图层 ID","en_US":"Saved project revision and layer ID","ja_JP":"保存済みのプロジェクトの版とレイヤー ID"},
   "要保留原始属性和有效标志，请复制下方标识，关闭此窗口后在源码根目录单独运行命令。将 KEY 换为标识，指定相应工程和新 CSV 文件名。命令使用源坐标和已保存的删点记录。此处的“导出”仍只写坐标和显示色。": {"zh_CN":"要保留原始属性和有效标志，请复制下方标识，关闭此窗口后在源码根目录单独运行命令。将 KEY 换为标识，指定相应工程和新 CSV 文件名。命令使用源坐标和已保存的删点记录。此处的“导出”仍只写坐标和显示色。","en_US":"For raw attributes and validity flags, copy the reference below. Close this dialog and run the command from the source root. Replace KEY with the reference and specify the matching project and a new CSV file. The command uses source coordinates and saved deletions. Export here still writes only coordinates and display colors.","ja_JP":"元の属性と有効フラグを保持するには、下の識別子をコピーし、この画面を閉じてソースのルートでコマンドを実行してください。KEY を識別子に置き換え、対応するプロジェクトと新しい CSV ファイル名を指定します。コマンドでは元の座標と保存済みの削除記録を使います。この画面のエクスポートでは座標と表示色のみを出力します。"},

@@ -108,6 +108,13 @@ bool representableSuggestion(const QJsonValue &value) {
   return !(suggestion.contains(QStringLiteral("near")) && suggestion.contains(QStringLiteral("far")) &&
       suggestion.value(QStringLiteral("near")).toDouble() >= suggestion.value(QStringLiteral("far")).toDouble());
 }
+QString projectionReason(const QString &code) {
+  if (code == QStringLiteral("inside")) return initText(AppLanguage::source("图像内有点中心"));
+  if (code == QStringLiteral("outside")) return initText(AppLanguage::source("通过近裁剪的点均在画外"));
+  if (code == QStringLiteral("near")) return initText(AppLanguage::source("无点通过近裁剪"));
+  if (code == QStringLiteral("behind")) return initText(AppLanguage::source("均在相机平面上或后方"));
+  return initText(AppLanguage::source("未能判定"));
+}
 QString diagnosis(const QString &code) {
   if (code == QStringLiteral("initialization_bounds_required"))
     return initText(AppLanguage::source("请明确输入粗范围，或提供需要确认的建议参数；相机位置本身不确定物体深度。"));
@@ -222,7 +229,12 @@ InitializationDialog::InitializationDialog(const QString &python, const QString 
   auto *legend = AppLanguage::text(new QLabel(right), AppLanguage::source("蓝：训练；橙：验证；紫：测试。相机视锥长度仅为关系示意，不代表物体深度；不读取验证或测试图像。"));
   legend->setWordWrap(true); rightLayout->addWidget(legend);
   m->coverage = new QTableWidget(right); m->coverage->setObjectName(QStringLiteral("initializationCoverageTable"));
-  m->coverage->setColumnCount(6); m->coverage->setEditTriggers(QAbstractItemView::NoEditTriggers);
+  m->coverage->setColumnCount(8); m->coverage->setEditTriggers(QAbstractItemView::NoEditTriggers);
+  // Retain the original six logical columns and show optional hints first.
+  m->coverage->horizontalHeader()->moveSection(6, 0);
+  m->coverage->horizontalHeader()->moveSection(7, 1);
+  m->coverage->setColumnWidth(6, 220);
+  m->coverage->setColumnWidth(7, 240);
   m->coverage->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
   m->coverage->horizontalHeader()->setStretchLastSection(true); m->coverage->setMinimumHeight(130); rightLayout->addWidget(m->coverage);
   split->setStretchFactor(0, 0); split->setStretchFactor(1, 1); split->setSizes({420, 650});
@@ -385,7 +397,15 @@ QJsonObject InitializationDialog::report() const { return m->report; }
 bool InitializationDialog::isRunning() const { return m->busy; }
 bool InitializationDialog::loadRequest(const QString &path) { const auto value = readObject(path); return !value.isEmpty() && setRequestDocument(value); }
 bool InitializationDialog::saveRequest(const QString &path) { return writeNew(path, QJsonDocument(requestDocument()).toJson(QJsonDocument::Indented)); }
-bool InitializationDialog::saveReport(const QString &path) { return !m->report.isEmpty() && writeNew(path, QJsonDocument(m->report).toJson(QJsonDocument::Indented)); }
+bool InitializationDialog::saveReport(const QString &path) {
+  if (m->report.isEmpty()) return false;
+  const QJsonDocument report(m->report);
+  auto bytes = report.toJson(QJsonDocument::Indented);
+  // Qt indents more deeply than the worker. Keep the full report and the same size limit.
+  if (bytes.size() > maximumBytes && m->report.contains(QStringLiteral("training_view_diagnostics")))
+    bytes = report.toJson(QJsonDocument::Compact);
+  return writeNew(path, bytes);
+}
 void InitializationDialog::invalidate() {
   if (m->loading) return;
   m->report = {}; m->versionPath.clear(); m->failure = nullptr; m->failureDetail.clear();
@@ -480,6 +500,7 @@ void InitializationDialog::finishProcess(const int exitCode, const bool normalEx
          status == QStringLiteral("suggestion_requires_confirmation"));
     if (normalExit && exitCode == 0 && response.value(QStringLiteral("success")).toBool() && valid) {
       m->report = result; m->preview->setReport(result); m->coverage->setRowCount(0);
+      const auto diagnostics = result.value(QStringLiteral("training_view_diagnostics")).toObject();
       for (const auto &entry : result.value(QStringLiteral("coverage")).toObject().value(QStringLiteral("per_view")).toArray()) {
         if (m->coverage->rowCount() >= 4096) break;
         const auto item = entry.toObject(); const int row = m->coverage->rowCount(); m->coverage->insertRow(row); int column = 0;
@@ -492,6 +513,16 @@ void InitializationDialog::finishProcess(const int exitCode, const bool normalEx
         m->coverage->setItem(row, 5, new QTableWidgetItem(total > 0
             ? QLocale().toString(100. * item.value(QStringLiteral("inside_image")).toDouble() / total, 'f', 2) + QStringLiteral(" %")
             : initText(AppLanguage::source("未提供"))));
+        if (!diagnostics.isEmpty()) {
+          const auto info = diagnostics.value(item.value(QStringLiteral("view_id")).toString()).toObject();
+          const auto path = info.value(QStringLiteral("image_path")).toString();
+          auto *name = new QTableWidgetItem(path.isEmpty() ? QStringLiteral("—") : path);
+          name->setToolTip(QStringLiteral("<qt>%1</qt>").arg(path.toHtmlEscaped()));
+          m->coverage->setItem(row, 6, name);
+          auto *reason = new QTableWidgetItem;
+          reason->setData(Qt::UserRole, info.value(QStringLiteral("reason")).toString());
+          m->coverage->setItem(row, 7, reason);
+        }
       }
       {
         const QSignalBlocker viewBlocked(m->view), depthBlocked(m->depthView);
@@ -542,7 +573,17 @@ void InitializationDialog::refresh() {
   m->cancel->setText(initText(m->busy ? AppLanguage::source("取消初始化操作") : AppLanguage::source("关闭")));
   m->coverage->setHorizontalHeaderLabels({initText(AppLanguage::source("视图 ID")), initText(AppLanguage::source("初始化点数")),
       initText(AppLanguage::source("正深度点数")), initText(AppLanguage::source("通过后端近裁剪")),
-      initText(AppLanguage::source("图像内点数")), initText(AppLanguage::source("图像内比例"))});
+      initText(AppLanguage::source("图像内点数")), initText(AppLanguage::source("图像内比例")),
+      initText(AppLanguage::source("训练图像（相对路径）")), initText(AppLanguage::source("点中心投影"))});
+  const bool haveDetails = !m->report.value(QStringLiteral("training_view_diagnostics")).toObject().isEmpty();
+  m->coverage->setColumnHidden(6, !haveDetails);
+  m->coverage->setColumnHidden(7, !haveDetails);
+  for (int row = 0; haveDetails && row < m->coverage->rowCount(); ++row) {
+    if (auto *reason = m->coverage->item(row, 7)) {
+      reason->setText(projectionReason(reason->data(Qt::UserRole).toString()));
+      reason->setToolTip(reason->text());
+    }
+  }
   QString summary;
   if (m->busy) summary = initText(m->cancelled ? AppLanguage::source("正在取消本窗口的初始化辅助进程；原数据和训练任务不受影响。")
       : AppLanguage::source("正在后台检查实际初始化与相机关系；不会开始训练或重求解相机。"));
@@ -554,6 +595,15 @@ void InitializationDialog::refresh() {
         : status == QStringLiteral("suggestion_requires_confirmation") ? initText(AppLanguage::source("建议尚未采用；请检查假设并明确确认，然后重新检查。"))
         : status == QStringLiteral("needs_input") ? initText(AppLanguage::source("初始化需要补充输入；未猜测对象深度或范围。"))
         : initText(AppLanguage::source("初始化未通过实际后端可见性检查；请调整声明。"));
+    if (status == QStringLiteral("ready") || status == QStringLiteral("invalid")) {
+      summary += QLatin1Char('\n') + initText(AppLanguage::source("仅检查点中心投影，未验证训练是否就绪。"));
+      const auto clipping = m->report.value(QStringLiteral("clipping")).toObject();
+      const auto depth = clipping.value(QStringLiteral("minimum_positive_view_z"));
+      if (positiveJsonNumber(depth) && clipping.value(QStringLiteral("frame")) == QStringLiteral("training") &&
+          clipping.value(QStringLiteral("boundary_policy")) == QStringLiteral("conservative_float32_roundoff_margin"))
+        summary += QLatin1Char(' ') + initText(AppLanguage::source("后端近裁剪要求相机 Z 大于 %1（训练坐标单位），并留出 float32 舍入余量。"))
+            .arg(QString::number(depth.toDouble(), 'g', 15));
+    }
     const auto frames = m->report.value(QStringLiteral("frames")).toObject();
     summary += QLatin1Char('\n') + initText(AppLanguage::source("实际点数：%1；源单位：%2；规范单位：%3。尺度来源及状态见原始报告，不推断物理精度。"))
         .arg(QLocale().toString(m->report.value(QStringLiteral("point_count")).toInteger()),

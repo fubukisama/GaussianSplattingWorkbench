@@ -1,0 +1,239 @@
+{
+  "base": "fe82c350212505cc58e0d82ee6dfb4ab9f05a8be",
+  "base_tree": "b015029fadd59f625c848d4ddee29487d89d2c83",
+  "branch": "cloud/gsw-rc133-initialization-ui-report-20261229",
+  "source_sha256": {
+    "native/src/InitializationDialog.cpp": "ee175fa024cb4466c6cbe086446484d52a1a9df98defd43ab5db1a03665e3fe9",
+    "native/worker/initialization.py": "c8a2c1b43d9aa7902f439f8507d3c3587cfaa9626a1a7d507b02a18950fc5cf7",
+    "native/i18n/catalog.json": "b41f83a423941bb9070f6ce89099927d4880420e32c8a4ebfe1188f5b3e2bce1",
+    "scripts/test_initialization_view_report.py": "e4d6db28b7228b7260286ffbef1cf9dc0051e45ac3b39fb8aef23ffad6cac8bf",
+    "native/tests/InitializationCoverageProbe.cpp": "26fe35cf276f0fc2d6f037c4fa738ecde52ce1ee353d4434e5c4028cedf1fb6a"
+  },
+  "platform": "Linux x86_64 CPU, Qt offscreen, synthetic COLMAP only",
+  "compiler": "g++ 14.2.0 -std=c++20 -fPIC -DQT_NO_DEBUG",
+  "python": "3.12.16",
+  "numpy": "2.3.5",
+  "pillow": "13.0.0",
+  "related_plyfile_wheel_sha256": "66255dca882553f1fcd0c01fd8444bb4c6cf3965c7659106bf7c6c1ac6793a08",
+  "qt": {
+    "key": "original = RC132 dialog, current = RC133 dialog, legacy-root = original worker, source = candidate worker, legacy/details = expected table mode. starts counts inspections through three locales before the needs_input/cancel/retry steps.",
+    "exit": 0,
+    "cases": 16,
+    "raw_lines": [
+      "original:legacy-root:legacy mixed 3dgs",
+      "zh_CN invalid starts=1 rows=5 names=0 reasons=0 create=0",
+      "en_US invalid starts=1 rows=5 names=0 reasons=0 create=0",
+      "ja_JP invalid starts=1 rows=5 names=0 reasons=0 create=0",
+      "3dgs needs_input, cancel and retry OK",
+      "exit=0",
+      "original:legacy-root:legacy mixed 2dgs",
+      "zh_CN invalid starts=1 rows=5 names=0 reasons=0 create=0",
+      "en_US invalid starts=1 rows=5 names=0 reasons=0 create=0",
+      "ja_JP invalid starts=1 rows=5 names=0 reasons=0 create=0",
+      "2dgs needs_input, cancel and retry OK",
+      "exit=0",
+      "original:legacy-root:legacy good 3dgs",
+      "zh_CN ready starts=1 rows=2 names=0 reasons=0 create=1",
+      "en_US ready starts=1 rows=2 names=0 reasons=0 create=1",
+      "ja_JP ready starts=1 rows=2 names=0 reasons=0 create=1",
+      "3dgs needs_input, cancel and retry OK",
+      "exit=0",
+      "original:legacy-root:legacy good 2dgs",
+      "zh_CN ready starts=1 rows=2 names=0 reasons=0 create=1",
+      "en_US ready starts=1 rows=2 names=0 reasons=0 create=1",
+      "ja_JP ready starts=1 rows=2 names=0 reasons=0 create=1",
+      "2dgs needs_input, cancel and retry OK",
+      "exit=0",
+      "current:legacy-root:legacy mixed 3dgs",
+      "zh_CN invalid starts=1 rows=5 names=0 reasons=0 create=0",
+      "en_US invalid starts=1 rows=5 names=0 reasons=0 create=0",
+      "ja_JP invalid starts=1 rows=5 names=0 reasons=0 create=0",
+      "3dgs needs_input, cancel and retry OK",
+      "exit=0",
+      "current:legacy-root:legacy mixed 2dgs",
+      "zh_CN invalid starts=1 rows=5 names=0 reasons=0 create=0",
+      "en_US invalid starts=1 rows=5 names=0 reasons=0 create=0",
+      "ja_JP invalid starts=1 rows=5 names=0 reasons=0 create=0",
+      "2dgs needs_input, cancel and retry OK",
+      "exit=0",
+      "current:legacy-root:legacy good 3dgs",
+      "zh_CN ready starts=1 rows=2 names=0 reasons=0 create=1",
+      "en_US ready starts=1 rows=2 names=0 reasons=0 create=1",
+      "ja_JP ready starts=1 rows=2 names=0 reasons=0 create=1",
+      "3dgs needs_input, cancel and retry OK",
+      "exit=0",
+      "current:legacy-root:legacy good 2dgs",
+      "zh_CN ready starts=1 rows=2 names=0 reasons=0 create=1",
+      "en_US ready starts=1 rows=2 names=0 reasons=0 create=1",
+      "ja_JP ready starts=1 rows=2 names=0 reasons=0 create=1",
+      "2dgs needs_input, cancel and retry OK",
+      "exit=0",
+      "original:source:legacy mixed 3dgs",
+      "zh_CN invalid starts=1 rows=5 names=0 reasons=0 create=0",
+      "en_US invalid starts=1 rows=5 names=0 reasons=0 create=0",
+      "ja_JP invalid starts=1 rows=5 names=0 reasons=0 create=0",
+      "3dgs needs_input, cancel and retry OK",
+      "exit=0",
+      "original:source:legacy mixed 2dgs",
+      "zh_CN invalid starts=1 rows=5 names=0 reasons=0 create=0",
+      "en_US invalid starts=1 rows=5 names=0 reasons=0 create=0",
+      "ja_JP invalid starts=1 rows=5 names=0 reasons=0 create=0",
+      "2dgs needs_input, cancel and retry OK",
+      "exit=0",
+      "original:source:legacy good 3dgs",
+      "zh_CN ready starts=1 rows=2 names=0 reasons=0 create=1",
+      "en_US ready starts=1 rows=2 names=0 reasons=0 create=1",
+      "ja_JP ready starts=1 rows=2 names=0 reasons=0 create=1",
+      "3dgs needs_input, cancel and retry OK",
+      "exit=0",
+      "original:source:legacy good 2dgs",
+      "zh_CN ready starts=1 rows=2 names=0 reasons=0 create=1",
+      "en_US ready starts=1 rows=2 names=0 reasons=0 create=1",
+      "ja_JP ready starts=1 rows=2 names=0 reasons=0 create=1",
+      "2dgs needs_input, cancel and retry OK",
+      "exit=0",
+      "current:source:details mixed 3dgs",
+      "zh_CN invalid starts=1 rows=5 names=5 reasons=5 create=0",
+      "en_US invalid starts=1 rows=5 names=5 reasons=5 create=0",
+      "ja_JP invalid starts=1 rows=5 names=5 reasons=5 create=0",
+      "3dgs needs_input, cancel and retry OK",
+      "exit=0",
+      "current:source:details mixed 2dgs",
+      "zh_CN invalid starts=1 rows=5 names=5 reasons=5 create=0",
+      "en_US invalid starts=1 rows=5 names=5 reasons=5 create=0",
+      "ja_JP invalid starts=1 rows=5 names=5 reasons=5 create=0",
+      "2dgs needs_input, cancel and retry OK",
+      "exit=0",
+      "current:source:details good 3dgs",
+      "zh_CN ready starts=1 rows=2 names=2 reasons=2 create=1",
+      "en_US ready starts=1 rows=2 names=2 reasons=2 create=1",
+      "ja_JP ready starts=1 rows=2 names=2 reasons=2 create=1",
+      "3dgs needs_input, cancel and retry OK",
+      "exit=0",
+      "current:source:details good 2dgs",
+      "zh_CN ready starts=1 rows=2 names=2 reasons=2 create=1",
+      "en_US ready starts=1 rows=2 names=2 reasons=2 create=1",
+      "ja_JP ready starts=1 rows=2 names=2 reasons=2 create=1",
+      "2dgs needs_input, cancel and retry OK",
+      "exit=0",
+      "failures=0"
+    ]
+  },
+  "isolated_debian_sdk": [
+    {
+      "name": "qt6-base-dev",
+      "version": "6.8.2+dfsg-9+deb13u2",
+      "bytes": 1958516,
+      "sha256": "63660073c1f113ea2e9370ebf4cb0cbf198195093e4520f958783e20eac163f2"
+    },
+    {
+      "name": "qt6-base-dev-tools",
+      "version": "6.8.2+dfsg-9+deb13u2",
+      "bytes": 1080916,
+      "sha256": "7f2b2e72d3f42d08bdc132b53d661ca86723895d797ff9c44c28987e49398f4c"
+    },
+    {
+      "name": "qt6-l10n-tools",
+      "version": "6.8.2-5",
+      "bytes": 466324,
+      "sha256": "ba7a18dc725d76f7b59b712b9e7b743bef6f3a0b8f36775582f687e8f5443127"
+    }
+  ],
+  "runtime_sha256": {
+    "Qt6Core": "4b54b2e9d67a5fcf670b28e32144fd8c84d86d48f5f18e28e60bd91368d7a54a",
+    "Qt6Gui": "0c608f37f3eee52c8903fe0112f858c9f90df79058a1cef04489c9d7a954e960",
+    "Qt6Widgets": "68c7784c828bb18892713b766e8caeee9976e7e6f046094090ee0aae24e64632",
+    "libqoffscreen": "11f045568fa1c53b708a06ffd0a42bbe7353e47d37d1ecf2e78e398216a50742"
+  },
+  "probe_build_sha256": {
+    "current": "9455aafe9d1d7320306967df51aa1358ac7c841eeac3fd9be8c44376ee9f35bb",
+    "original": "e3900b0cc6343bf78e59bceed92e07bd70610f472227444fb476ffb9472983bb",
+    "same_probe_object": "f4f2f55a897bfa61493949fa545dc51f73f5397143fcb17ffa5d6c402d240bda",
+    "current_dialog_object": "d4db817f8b47d9a791445fe0014b64018c9816fc1592b69431641c997195317f"
+  },
+  "i18n_check_scoped": [
+    "Native i18n: 115 UI messages, 3125 catalog entries; zh_CN / en_US / ja_JP complete.",
+    "    Generated 3125 translation(s) (3125 finished and 0 unfinished)",
+    "    Generated 3125 translation(s) (3125 finished and 0 unfinished)",
+    "    Generated 3125 translation(s) (3125 finished and 0 unfinished)"
+  ],
+  "python_runs": [
+    {
+      "selection": [
+        "scripts.test_initialization_view_report"
+      ],
+      "exit": 0,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "output": [
+        "test_all_training_rows_are_bound_to_ids_without_replacing_statistics (scripts.test_initialization_view_report.InspectorReportTests.test_all_training_rows_are_bound_to_ids_without_replacing_statistics) ... ok",
+        "test_identity_cancel_retry_and_existing_report (scripts.test_initialization_view_report.InspectorReportTests.test_identity_cancel_retry_and_existing_report) ... ok",
+        "test_missing_bounds_and_incomplete_counts_do_not_label_cameras_as_behind (scripts.test_initialization_view_report.InspectorReportTests.test_missing_bounds_and_incomplete_counts_do_not_label_cameras_as_behind) ... ok",
+        "test_ready_inspection_hints_do_not_enter_version_or_archive (scripts.test_initialization_view_report.InspectorReportTests.test_ready_inspection_hints_do_not_enter_version_or_archive) ... ok",
+        "",
+        "----------------------------------------------------------------------",
+        "Ran 4 tests in 2.817s",
+        "",
+        "OK",
+        ""
+      ]
+    },
+    {
+      "selection": [
+        "scripts.test_check_training_initialization",
+        "native.backend.tests.test_initialization",
+        "native.worker.test_canonical_training",
+        "native.worker.test_initialization.InitializationWorkerTests.test_real_inspection_finishes_while_parent_stdin_is_open_and_preserves_source",
+        "native.worker.test_initialization.InitializationWorkerTests.test_new_version_persists_actual_random_points_without_claiming_an_external_prior",
+        "native.worker.test_initialization.InitializationWorkerTests.test_report_conflict_leaves_version_name_available_for_retry",
+        "native.worker.test_initialization.InitializationWorkerTests.test_real_create_version_returns_an_admittable_identity_and_an_immutable_actual_report",
+        "native.worker.test_initialization.InitializationWorkerTests.test_published_report_bytes_are_bound_in_the_replayable_version",
+        "native.worker.test_initialization.InitializationWorkerTests.test_full_resume_identity_changes_when_only_the_initializer_implementation_changes",
+        "native.worker.test_initialization.InitializationWorkerTests.test_actual_training_preparation_uses_the_same_float32_near_boundary_as_inspection",
+        "native.worker.test_initialization.InitializationWorkerTests.test_real_pipe_cancel_returns_130_without_publishing_or_changing_source",
+        "native.worker.test_initialization.InitializationWorkerTests.test_machine_json_is_utf8_even_when_parent_requests_cp932"
+      ],
+      "exit": 0,
+      "passed": 48,
+      "failed": 0,
+      "skipped": 0,
+      "tail": [
+        "----------------------------------------------------------------------",
+        "Ran 48 tests in 5.671s",
+        "",
+        "OK",
+        ""
+      ]
+    }
+  ],
+  "same_fixture_comparison": {
+    "exit": 0,
+    "legend": "case/backend/status/hint count/SHA-256 of RC132 report, equal after removing the optional field and encoding with the original worker settings. Versions compare all file bytes (good, 2dgs), archive-output hashes the create-version response report on disk.",
+    "output": [
+      "mixed 3dgs invalid 5 1a29a42c856ae1cf0cd76d30f2c04611b5e489122fcfeb8980be5a943c9832e8",
+      "mixed 2dgs invalid 5 8f7c3fcd8c50771bd7851b14d108ec473304ce8cfc180ea3f78a9a4d96a4a6ce",
+      "input hashes 29 mixed",
+      "good 3dgs ready 2 af87b12eb5ee178d6e97ca740a4ff9d54278b8489003ccd19c7023164489daf6",
+      "good 2dgs ready 2 a687ca669f5a4ec345f4cc928b1ec973bbc3ff5c9f16655a733ffc4b2d95c7f1",
+      "versions 12 12 []",
+      "archive-output 547aa4cf99ec989cff9c0d5b23d13f0210e6ddefc14e295614d93f2988daae43",
+      "input hashes 23 good"
+    ]
+  },
+  "size_and_preservation": {
+    "exit": 0,
+    "output": [
+      "optional fallback / oversized mandatory refusal / cancelled fallback: OK",
+      "mixed 29 matched after all probes",
+      "good 23 matched after all probes"
+    ]
+  },
+  "unverified": [
+    "full application build or installation",
+    "real Windows desktop, graphics and GPU",
+    "real photos, training and physical accuracy",
+    "Qt export at the byte limit",
+    "third-party consumers requiring an exact fixed key set"
+  ]
+}
