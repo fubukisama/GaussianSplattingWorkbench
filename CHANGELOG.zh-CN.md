@@ -19,6 +19,8 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-29
 
+- **[对照解读两项只读诊断](docs/validation/rc144-training-diagnostics-2026-12-29.md)** 请按各自命令解读退出码。掩膜记录匹配后仍须人工复核，几何检查未通过或结果未知时均应暂缓。
+- **[按独立记录复核训练掩膜](docs/validation/rc142-mask-binding-preflight-2026-12-29.zh-CN.md)** 新增只读命令，逐视图核对原图网格、图像和掩膜摘要及标签定义。匹配后仍需人工确认像素对齐及无效区域依据。命令不会应用掩膜或启动训练。
 - **[可选的初始化快速检查](docs/validation/rc139-inspection-only-optimization-2026-12-29.zh-CN.md)** 3DGS 和 2DGS 的只读诊断可显式加上 `--fast-diagnostic`，适用于较大点集。逐点计算后由原实现逐相机复核。小样本或大量视图未通过时可能更慢，不能据此判定训练就绪。默认路径、已有批次和检查点校验不变。仅完成 Linux CPU 合成测试，未发布或安装。
 - **[接近上限的初始化报告另存](docs/validation/rc135-training-ui-acceptance-2026-12-29.zh-CN.md)** 即使没有逐图说明，若缩进导致超出 16 MiB，另存也会尝试紧凑 JSON。保留完整报告、原大小上限和禁止覆盖规则。已用 Linux 合成数据与 Qt 离屏组件验证，Windows 与安装待验。
 - **[按图像查看初始化结果](docs/validation/rc133-initialization-ui-report-2026-12-29.zh-CN.md)** 3DGS 和 2DGS 的检查表按训练图像相对路径说明点中心投影结果。主动另存的检查报告可能包含这些相对图名。检查门槛、默认参数和版本归档保持原样。已用 Linux CPU 合成数据和 Qt 离屏对话框验证，Windows 和实际训练待验。
