@@ -1267,6 +1267,47 @@ struct StationExport {
   }
 };
 
+// Raw filtering only. Variable records, station counters and quality transactions
+// keep their existing per-record handling. Both callers have checked the mask length.
+qsizetype rawFilterStride(const PlyHeader &header, const StationExport &station,
+                          bool qualityEnabled) {
+  if (qualityEnabled || !station.station.isEmpty() || header.elements.size() != 1 ||
+      (header.format != PlyFormat::BinaryLittleEndian && header.format != PlyFormat::BinaryBigEndian))
+    return 0;
+  return binaryVertexStride(header.elements.front());
+}
+
+void copyFilteredBinaryRows(QFile &source, QIODevice &out, const QBitArray &deleted,
+                            qsizetype stride, QString &error,
+                            const std::function<bool()> &stop = {}) {
+  // binaryVertexStride caps rows at 64 KiB. Do not read ahead across the
+  // original progress checkpoints, even when the byte budget splits a group.
+  constexpr qsizetype budget = 256 * 1024, interval = 4096;
+  const qsizetype capacity = budget / stride;
+  for (qsizetype first = 0; first < deleted.size();) {
+    if (first % interval == 0 && stop && stop()) return;
+    const qsizetype count = std::min({capacity, deleted.size() - first, interval - first % interval});
+    const qsizetype bytes = count * stride;
+    QByteArray block = source.read(bytes);
+    if (block.size() != bytes) {
+      error = QCoreApplication::translate("Workbench", "Unexpected end of binary PLY data while exporting.");
+      return;
+    }
+    // Consume deleted rows too, so a truncated final row still fails. Each
+    // retained row moves by zero or at least one complete, non-overlapping row.
+    char *data = block.data();
+    qsizetype kept = 0;
+    for (qsizetype j = 0; j < count; ++j) {
+      if (deleted.testBit(first + j)) continue;
+      if (kept != j) std::memcpy(data + kept * stride, data + j * stride, stride);
+      ++kept;
+    }
+    block.truncate(kept * stride);
+    if (kept && !writeBytes(out, block, error)) return;
+    first += count;
+  }
+}
+
 bool writePointSpoolBatch(QIODevice &spool,
                           QVector<PointPreviewVertex> &vertices,
                           QString &error) {
@@ -3088,8 +3129,12 @@ bool PlyPointCloudLoader::writeFiltered(const QString &sourceFilePath,
     }
   }
 
-  qsizetype sourceVertexIndex = 0;
-  if (error.isEmpty()) {
+  const auto stride = error.isEmpty() && !source.isSequential()
+      ? rawFilterStride(header, station, quality.enabled) : 0;
+  if (stride) {
+    copyFilteredBinaryRows(source, *writer, deletedVertices, stride, error);
+  } else if (error.isEmpty()) {
+    qsizetype sourceVertexIndex = 0;
     for (const ElementDefinition &element : header.elements) {
       for (qint64 recordIndex = 0; recordIndex < element.count; ++recordIndex) {
         QByteArray record;
@@ -3681,13 +3726,23 @@ ModelExportResult PlyPointCloudLoader::exportSourcePly(
   }
   // An unchanged model can stream in large blocks, including mesh topology
   // and custom fields, without decoding millions of individual properties.
+  const auto stop = [&]() {
+    if (!options.progress || !options.progress(static_cast<int>(source.pos() * 99.0 / std::max<qint64>(1, source.size()))))
+      return false;
+    result.cancelled = true;
+    return true;
+  };
   if (options.applyTransform || deletedCount) for (const auto &e : header.elements) {
     const bool isVertex = &e == &*vertex;
+    const auto stride = isVertex && deletedCount && !options.applyTransform && !source.isSequential()
+        ? rawFilterStride(header, station, quality.enabled) : 0;
+    if (stride) {
+      copyFilteredBinaryRows(source, *writer, options.deletedVertices, stride, error, stop);
+      if (result.cancelled || !error.isEmpty()) return result;
+      continue;
+    }
     for (qint64 i = 0; i < e.count; ++i) {
-      if ((i & 4095) == 0 && options.progress && options.progress(static_cast<int>(source.pos() * 99.0 / std::max<qint64>(1, source.size())))) {
-        result.cancelled = true;
-        return result;
-      }
+      if ((i & 4095) == 0 && stop()) return result;
       const qint64 offset = source.pos();
       QByteArray raw;
       if (!station.read(source, e, header.format, raw, error)) return result;

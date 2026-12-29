@@ -1,0 +1,1169 @@
+{
+  "base": "6be29b2ac6e2c3e76137228cf3d3d592bc130f65",
+  "baseTree": "4a0043857d0f8eb865682240701d2e3d33965252",
+  "baseNative": "07769464a2bc44c8e66e6af93b37207280d724ac",
+  "baseLoaderSha256": "92a016c895fb34806a94f9e5c41fe77f7665b27fdc5e584c19c3f228ea85a19e",
+  "source": "Linux x86_64, Qt 6.8.2, GCC 14.2, synthetic point PLY only. The probes use gsw_native_tests CMake rules with -O2 for the loader and probe in both versions. The app was relinked incrementally with the original app compile rule, without running the GUI. Probe timings do not measure the app binary.",
+  "method": "All samples included, wallMs from QElapsedTimer, cpuMs from std::clock, peakKiB from /proc/self/status VmHWM. Each timed call runs in a fresh process. All output bytes compared against an independently masked byte stream, source SHA checked again. Controls and cancel store only identical paired statuses. Probe kept denotes undeleted mask bits even on error. Exit 0/2/3 means success/refusal/cancel for this probe only.",
+  "order": {
+    "profile": [
+      "six,twelve",
+      "twelve,six",
+      "six,twelve"
+    ],
+    "timed": [
+      "before,after",
+      "after,before",
+      "before,after",
+      "after,before"
+    ]
+  },
+  "probeLimits": {
+    "seconds": 20,
+    "cpuSeconds": 12,
+    "singleFileMiB": 32,
+    "addressSpaceMiB": 512
+  },
+  "validation": "28 control pairs followed by 32 including four additional empty-block and late truncation probes. The first 28 records match. The timing suite ran once. Native Qt totals exclude fixture setup/cleanup. No actual training/Windows/GUI/GPU or physical scans.",
+  "native": "da4c4dbe7cb1c10b9babf006b657680535c64fa1",
+  "blob": {
+    "native/src/PlyPointCloudLoader.cpp": "02aeb067e2ee546c16d9328d180948d3e8817569",
+    "native/src/ModelExport.cpp": "67bdfda7964a3c69a198ead962b5d3c84e5324ae",
+    "native/src/MainWindow.cpp": "a378a790f077b9a09f60b59bc4d81a8e09edd273",
+    "native/src/NativeViewport.cpp": "0120c025c6328823f473fc479f62b8b7387d2423",
+    "native/src/PlyPointCloudLoader.h": "c836f7cf1fc643880233460fec70c9b20d5d2630",
+    "docs/validation/rc177-binary-row-filter-throughput-2026-12-29.cpp": "f8a650397613ff691e2924c8ab0188533eb499f5",
+    "docs/validation/rc177-binary-row-filter-throughput-2026-12-29.py": "8b11e2360f1e2310a71836d42421f889e783ce38",
+    "native/tests/WorkspaceDocumentTests.cpp": "eb34e41fdb23e8f174a5ccb68e91a29b8a3d4efd",
+    "native/tests/QualityMipPlyTests.cpp": "409320d7034e5b6d17014a8af1db5c81e13525d9",
+    "native/tests/ModelExportTests.cpp": "3529e61f97aae82c5807ee30b27636cad4daf25a"
+  },
+  "sha256": {
+    "native/src/PlyPointCloudLoader.cpp": "ff190b26d70f43a0fae993aaa6acde764294f120b14d21a6224fe01acb7befaa",
+    "native/src/ModelExport.cpp": "90b73adba184c02bc0300024eebbc5a5ef49de533513af8973995ed1636bc160",
+    "native/src/MainWindow.cpp": "1d8aa9b1e47388927f8164e5cbfe62e9d652d37f9a6321003fdc0986aec81aec",
+    "native/src/NativeViewport.cpp": "5cec14e5549ca3705b26a8f895099fb3c04f2b76850edcd402ed1316e912b7f2",
+    "native/src/PlyPointCloudLoader.h": "94c750edff8f9490187d8110d7be2364141a7c73e42d36625a180d5b2eef2a2c",
+    "docs/validation/rc177-binary-row-filter-throughput-2026-12-29.cpp": "cc5392474d4b43c92457e70fa205c5d1981ca4702eb3df0c1db92fcc2826fb85",
+    "docs/validation/rc177-binary-row-filter-throughput-2026-12-29.py": "9d2088d48deb097c76e69d31246f91d5fd1eff9381c6c54507268b755454c94c",
+    "native/tests/WorkspaceDocumentTests.cpp": "e2e999a3722e80866ba869d85b20b0e149c1e079f22420019f5789dd1ef1d771",
+    "native/tests/QualityMipPlyTests.cpp": "2d77ac126e4266ce68f1d93effd5ba8e1dfc95ca6f3b5bc4b002cfc1d7caa2f4",
+    "native/tests/ModelExportTests.cpp": "2417758fd33f6a3951625376cc4179e0f6eb082f510f4c604185ba9ceb414fdf"
+  },
+  "binaries": {
+    "gsw_native_tests": "787090a6692d8861d36b8e40760440f0b4af7718c037e6aacb5630684784378f",
+    "gsw_model_export_tests": "730c473337bf8d5fd1019a59359f596faa599198ff44233a11f766fb91ae9afd",
+    "gsw_quality_mip_ply_tests": "4ad85ed79a2fd86b4f217252aaeebdda2e31257f84c8f2f61c0b4bda54663c81",
+    "before": "07e1a3e564d79b480c080e60cc13ac93d56bbac65f45a0907232c3c9a5f9edba",
+    "after": "b5e376e63b98f011237c6510141b505a162269e3e739bb11e6fc61beee49cd3a",
+    "logs/before_loader.o": "c221c5b5f56938b4752aa1996c032ba36d10ee36dfa22d1ed3f9ecdfdfc73fcf",
+    "logs/after_loader.o": "9b61e253d832067ce80f97eee3db5a2b0ba05b6b8b3510477e272ae33710b57a",
+    "logs/probe.o": "8fd33a712f89717d762f2563437d221d2fc253666d40b3da43ebb8926ed2016c",
+    "Gaussian Scene Workbench": "7f864fe4ee4acc185e85e75be82b2ab4663f1a34bfb41b9425f76bb174da189e",
+    "logs/app_loader.o": "4d0ebc2c40367c7f0f34ba5445cf44f101c8d56ff1b533a566d24fe0e3d55217",
+    "libgsw_las_points.a": "e9cd8dfa82eaaa407352977822e7478f13c35566d8fdcc4bc3a72c09365464d4"
+  },
+  "profile": {
+    "payloadSha256": "fc2b85ac78c3ccb0a57aad71622e56ebd73fb9e6af02daa1524f0b9ca695d082",
+    "six": {
+      "median": {
+        "cpuMs": 108.917,
+        "peakKiB": 10476,
+        "wallMs": 109.798286
+      },
+      "out": "4ce85544843f5ece07aedcb8dee7d7640e5c5c23ecd83a205cd47193ddc51269",
+      "raw": "c0f23ea4c1db540f1871aff91a56da166807e1ead49c74b0669fc365caebd80f",
+      "samples": [
+        {
+          "cancelled": false,
+          "cpuMs": 108.917,
+          "error": "",
+          "exit": 0,
+          "kept": 1048,
+          "ok": true,
+          "peakKiB": 10544,
+          "progress": [],
+          "wallMs": 109.798286
+        },
+        {
+          "cancelled": false,
+          "cpuMs": 100.159,
+          "error": "",
+          "exit": 0,
+          "kept": 1048,
+          "ok": true,
+          "peakKiB": 10476,
+          "progress": [],
+          "wallMs": 98.276129
+        },
+        {
+          "cancelled": false,
+          "cpuMs": 115.594,
+          "error": "",
+          "exit": 0,
+          "kept": 1048,
+          "ok": true,
+          "peakKiB": 10320,
+          "progress": [],
+          "wallMs": 117.413798
+        }
+      ]
+    },
+    "twelve": {
+      "median": {
+        "cpuMs": 204.343,
+        "peakKiB": 10496,
+        "wallMs": 203.314965
+      },
+      "out": "794e13d0889fbbc34b0810f96bb72f27aa2b253503f38558988a8c7e7cd13b8c",
+      "raw": "8141951da8191e323d4812e6a933e0793657354a63e0595550e7e3c7b65b9c59",
+      "samples": [
+        {
+          "cancelled": false,
+          "cpuMs": 196.806,
+          "error": "",
+          "exit": 0,
+          "kept": 1048,
+          "ok": true,
+          "peakKiB": 10320,
+          "progress": [],
+          "wallMs": 196.88225
+        },
+        {
+          "cancelled": false,
+          "cpuMs": 204.343,
+          "error": "",
+          "exit": 0,
+          "kept": 1048,
+          "ok": true,
+          "peakKiB": 10496,
+          "progress": [],
+          "wallMs": 203.314965
+        },
+        {
+          "cancelled": false,
+          "cpuMs": 206.479,
+          "error": "",
+          "exit": 0,
+          "kept": 1048,
+          "ok": true,
+          "peakKiB": 10512,
+          "progress": [],
+          "wallMs": 206.097588
+        }
+      ]
+    }
+  },
+  "comparison": {
+    "bytes": 10486324,
+    "cancel": {
+      "cancel_guard": {
+        "cancelled": true,
+        "error": "",
+        "exit": 3,
+        "kept": 229380,
+        "ok": false,
+        "progress": [
+          0,
+          1,
+          3,
+          4,
+          6,
+          7,
+          9,
+          10,
+          12,
+          13,
+          15,
+          17,
+          18,
+          20,
+          21,
+          23,
+          24,
+          26,
+          27,
+          29,
+          30,
+          32,
+          34,
+          35,
+          37,
+          38,
+          40
+        ]
+      },
+      "cancel_retry": {
+        "cancelled": true,
+        "error": "",
+        "exit": 3,
+        "kept": 229380,
+        "ok": false,
+        "progress": [
+          0,
+          1,
+          3,
+          4,
+          6,
+          7,
+          9,
+          10,
+          12,
+          13,
+          15,
+          17,
+          18,
+          20,
+          21,
+          23,
+          24,
+          26,
+          27,
+          29,
+          30,
+          32,
+          34,
+          35,
+          37,
+          38,
+          40
+        ],
+        "retry": "39794035b9c28ff4b3c336f07c40018c7a49f8edf64685e16dc3bf78356e22f3"
+      },
+      "late_guard": {
+        "cancelled": true,
+        "error": "",
+        "exit": 3,
+        "kept": 229380,
+        "ok": false,
+        "progress": [
+          0,
+          1,
+          3,
+          4,
+          6,
+          7,
+          9,
+          10,
+          12,
+          13,
+          15,
+          17,
+          18,
+          20,
+          21,
+          23,
+          24,
+          26,
+          27,
+          29,
+          30,
+          32,
+          34,
+          35,
+          37,
+          38,
+          40,
+          41,
+          43,
+          44,
+          46,
+          47,
+          49,
+          51,
+          52,
+          54,
+          55,
+          57,
+          58,
+          60,
+          61,
+          63,
+          64,
+          66,
+          68,
+          69,
+          71,
+          72,
+          74,
+          75,
+          77,
+          78,
+          80,
+          81,
+          83,
+          85,
+          86,
+          88,
+          89,
+          91,
+          92,
+          94,
+          95,
+          97,
+          98,
+          99
+        ]
+      }
+    },
+    "controls": {
+      "all_deleted_export": {
+        "destination": "c750ae0bbdff9fa86d6b9ed0f851eb6f4f0fe9e876f9efd73ab3e59c2ce386ec",
+        "same": {
+          "cancelled": false,
+          "error": "The edit state no longer matches the source PLY vertex count.",
+          "exit": 2,
+          "kept": 0,
+          "ok": false,
+          "progress": []
+        },
+        "source": "e87275d6cfed7388cbaa71bef9fb3688c1015bb8ad0c1a76751a929b41a0319d"
+      },
+      "all_deleted_filter": {
+        "destination": "c750ae0bbdff9fa86d6b9ed0f851eb6f4f0fe9e876f9efd73ab3e59c2ce386ec",
+        "same": {
+          "cancelled": false,
+          "error": "A cropped PLY must retain at least one vertex.",
+          "exit": 2,
+          "kept": 0,
+          "ok": false,
+          "progress": []
+        },
+        "source": "e87275d6cfed7388cbaa71bef9fb3688c1015bb8ad0c1a76751a929b41a0319d"
+      },
+      "ascii_export": {
+        "destination": "f68e9ebcbbcd75c03c8012c5b80c0b4101fe60b30aa54336d3f3ad0a49287672",
+        "same": {
+          "cancelled": false,
+          "error": "",
+          "exit": 0,
+          "kept": 10,
+          "ok": true,
+          "progress": [
+            33,
+            99
+          ]
+        },
+        "source": "7b27e45bbd9ad0c2e5a5cd8f09edbf3aec88594ae53a72e0d374722f4325fec8"
+      },
+      "ascii_filter": {
+        "destination": "f68e9ebcbbcd75c03c8012c5b80c0b4101fe60b30aa54336d3f3ad0a49287672",
+        "same": {
+          "cancelled": false,
+          "error": "",
+          "exit": 0,
+          "kept": 10,
+          "ok": true,
+          "progress": []
+        },
+        "source": "7b27e45bbd9ad0c2e5a5cd8f09edbf3aec88594ae53a72e0d374722f4325fec8"
+      },
+      "bad_type_export": {
+        "destination": "c750ae0bbdff9fa86d6b9ed0f851eb6f4f0fe9e876f9efd73ab3e59c2ce386ec",
+        "same": {
+          "cancelled": false,
+          "error": "Unsupported PLY property declaration: property unrecognized X",
+          "exit": 2,
+          "kept": 10,
+          "ok": false,
+          "progress": []
+        },
+        "source": "c8581aea3dd622fc7fd46e5390e08019d569ae928570ca765b5c4524b0be8571"
+      },
+      "bad_type_filter": {
+        "destination": "c750ae0bbdff9fa86d6b9ed0f851eb6f4f0fe9e876f9efd73ab3e59c2ce386ec",
+        "same": {
+          "cancelled": false,
+          "error": "Unsupported PLY property declaration: property unrecognized X",
+          "exit": 2,
+          "kept": 10,
+          "ok": false,
+          "progress": []
+        },
+        "source": "c8581aea3dd622fc7fd46e5390e08019d569ae928570ca765b5c4524b0be8571"
+      },
+      "be_export": {
+        "destination": "0b17888237b56c5410aae3dc8cfb0342b2649b4cad6fd63946af7a871ba177ab",
+        "same": {
+          "cancelled": false,
+          "error": "",
+          "exit": 0,
+          "kept": 10,
+          "ok": true,
+          "progress": [
+            41,
+            97,
+            99
+          ]
+        },
+        "source": "39a4b0ae80bef2a3236a52242570251b36800c0c78aafb584ef942d7ab592ef5"
+      },
+      "be_filter": {
+        "destination": "0b17888237b56c5410aae3dc8cfb0342b2649b4cad6fd63946af7a871ba177ab",
+        "same": {
+          "cancelled": false,
+          "error": "",
+          "exit": 0,
+          "kept": 10,
+          "ok": true,
+          "progress": []
+        },
+        "source": "39a4b0ae80bef2a3236a52242570251b36800c0c78aafb584ef942d7ab592ef5"
+      },
+      "empty_block_export": {
+        "destination": "455f0845dd8449db5d7cc197fd6bb335944022a45ee10e7ed58b97398a8f4c4b",
+        "same": {
+          "cancelled": false,
+          "error": "",
+          "exit": 0,
+          "kept": 3,
+          "ok": true,
+          "progress": [
+            7,
+            99
+          ]
+        },
+        "source": "d02e69a108d0aca43c440148766f6cfed0fc06e37a339b6781f34beba6156845"
+      },
+      "empty_block_filter": {
+        "destination": "455f0845dd8449db5d7cc197fd6bb335944022a45ee10e7ed58b97398a8f4c4b",
+        "same": {
+          "cancelled": false,
+          "error": "",
+          "exit": 0,
+          "kept": 3,
+          "ok": true,
+          "progress": []
+        },
+        "source": "d02e69a108d0aca43c440148766f6cfed0fc06e37a339b6781f34beba6156845"
+      },
+      "late_short_export": {
+        "destination": "c750ae0bbdff9fa86d6b9ed0f851eb6f4f0fe9e876f9efd73ab3e59c2ce386ec",
+        "same": {
+          "cancelled": false,
+          "error": "Unexpected end of binary PLY data while exporting.",
+          "exit": 2,
+          "kept": 7176,
+          "ok": false,
+          "progress": [
+            0,
+            49,
+            98
+          ]
+        },
+        "source": "3c3f15e1db3efa0341f03bd7d414053fdc0ff86bd74b97f732742260b9ea0770"
+      },
+      "late_short_filter": {
+        "destination": "c750ae0bbdff9fa86d6b9ed0f851eb6f4f0fe9e876f9efd73ab3e59c2ce386ec",
+        "same": {
+          "cancelled": false,
+          "error": "Unexpected end of binary PLY data while exporting.",
+          "exit": 2,
+          "kept": 7176,
+          "ok": false,
+          "progress": []
+        },
+        "source": "3c3f15e1db3efa0341f03bd7d414053fdc0ff86bd74b97f732742260b9ea0770"
+      },
+      "le_export": {
+        "destination": "b4c683f2870a031d4b7db56af22014b3b8dd6fc81600ab11918c446bc473bf45",
+        "same": {
+          "cancelled": false,
+          "error": "",
+          "exit": 0,
+          "kept": 10,
+          "ok": true,
+          "progress": [
+            41,
+            97,
+            99
+          ]
+        },
+        "source": "1c2747a1133cd8c2ad1c23275cfa52053e72f1edee1ab3be2c30ba7d4df23b9c"
+      },
+      "le_filter": {
+        "destination": "b4c683f2870a031d4b7db56af22014b3b8dd6fc81600ab11918c446bc473bf45",
+        "same": {
+          "cancelled": false,
+          "error": "",
+          "exit": 0,
+          "kept": 10,
+          "ok": true,
+          "progress": []
+        },
+        "source": "1c2747a1133cd8c2ad1c23275cfa52053e72f1edee1ab3be2c30ba7d4df23b9c"
+      },
+      "list_export": {
+        "destination": "89326402bce88dd98cc3190aeb39dc25a67b251c042902bec476c35653f5425a",
+        "same": {
+          "cancelled": false,
+          "error": "",
+          "exit": 0,
+          "kept": 10,
+          "ok": true,
+          "progress": [
+            42,
+            99
+          ]
+        },
+        "source": "9710bf22c9e2eb2e1d8e41cd6b8c962883aa094238c966de93e7e9b36fd0f923"
+      },
+      "list_filter": {
+        "destination": "89326402bce88dd98cc3190aeb39dc25a67b251c042902bec476c35653f5425a",
+        "same": {
+          "cancelled": false,
+          "error": "",
+          "exit": 0,
+          "kept": 10,
+          "ok": true,
+          "progress": []
+        },
+        "source": "9710bf22c9e2eb2e1d8e41cd6b8c962883aa094238c966de93e7e9b36fd0f923"
+      },
+      "long_mask_export": {
+        "destination": "c750ae0bbdff9fa86d6b9ed0f851eb6f4f0fe9e876f9efd73ab3e59c2ce386ec",
+        "same": {
+          "cancelled": false,
+          "error": "The edit state no longer matches the source PLY vertex count.",
+          "exit": 2,
+          "kept": 11,
+          "ok": false,
+          "progress": []
+        },
+        "source": "e87275d6cfed7388cbaa71bef9fb3688c1015bb8ad0c1a76751a929b41a0319d"
+      },
+      "long_mask_filter": {
+        "destination": "c750ae0bbdff9fa86d6b9ed0f851eb6f4f0fe9e876f9efd73ab3e59c2ce386ec",
+        "same": {
+          "cancelled": false,
+          "error": "The edit state no longer matches the source PLY vertex count.",
+          "exit": 2,
+          "kept": 11,
+          "ok": false,
+          "progress": []
+        },
+        "source": "e87275d6cfed7388cbaa71bef9fb3688c1015bb8ad0c1a76751a929b41a0319d"
+      },
+      "no_deletions_export": {
+        "destination": "e87275d6cfed7388cbaa71bef9fb3688c1015bb8ad0c1a76751a929b41a0319d",
+        "same": {
+          "cancelled": false,
+          "error": "",
+          "exit": 0,
+          "kept": 12,
+          "ok": true,
+          "progress": [
+            42,
+            99
+          ]
+        },
+        "source": "e87275d6cfed7388cbaa71bef9fb3688c1015bb8ad0c1a76751a929b41a0319d"
+      },
+      "no_deletions_filter": {
+        "destination": "c750ae0bbdff9fa86d6b9ed0f851eb6f4f0fe9e876f9efd73ab3e59c2ce386ec",
+        "same": {
+          "cancelled": false,
+          "error": "No deleted vertices are available to export.",
+          "exit": 2,
+          "kept": 12,
+          "ok": false,
+          "progress": []
+        },
+        "source": "e87275d6cfed7388cbaa71bef9fb3688c1015bb8ad0c1a76751a929b41a0319d"
+      },
+      "short_deleted_export": {
+        "destination": "c750ae0bbdff9fa86d6b9ed0f851eb6f4f0fe9e876f9efd73ab3e59c2ce386ec",
+        "same": {
+          "cancelled": false,
+          "error": "Unexpected end of binary PLY data while exporting.",
+          "exit": 2,
+          "kept": 10,
+          "ok": false,
+          "progress": [
+            42
+          ]
+        },
+        "source": "86d79b70b6b3a821338c2b0fca7eb3e08d57a3e71207c9c25c19bfe4cb86d461"
+      },
+      "short_deleted_filter": {
+        "destination": "c750ae0bbdff9fa86d6b9ed0f851eb6f4f0fe9e876f9efd73ab3e59c2ce386ec",
+        "same": {
+          "cancelled": false,
+          "error": "Unexpected end of binary PLY data while exporting.",
+          "exit": 2,
+          "kept": 10,
+          "ok": false,
+          "progress": []
+        },
+        "source": "86d79b70b6b3a821338c2b0fca7eb3e08d57a3e71207c9c25c19bfe4cb86d461"
+      },
+      "short_kept_export": {
+        "destination": "c750ae0bbdff9fa86d6b9ed0f851eb6f4f0fe9e876f9efd73ab3e59c2ce386ec",
+        "same": {
+          "cancelled": false,
+          "error": "Unexpected end of binary PLY data while exporting.",
+          "exit": 2,
+          "kept": 9,
+          "ok": false,
+          "progress": [
+            46
+          ]
+        },
+        "source": "5c07d06e1c56d18eaccd4d353adaaf7caa6374ecccc66a63d164fa81fcbfbd7a"
+      },
+      "short_kept_filter": {
+        "destination": "c750ae0bbdff9fa86d6b9ed0f851eb6f4f0fe9e876f9efd73ab3e59c2ce386ec",
+        "same": {
+          "cancelled": false,
+          "error": "Unexpected end of binary PLY data while exporting.",
+          "exit": 2,
+          "kept": 9,
+          "ok": false,
+          "progress": []
+        },
+        "source": "5c07d06e1c56d18eaccd4d353adaaf7caa6374ecccc66a63d164fa81fcbfbd7a"
+      },
+      "short_list_export": {
+        "destination": "c750ae0bbdff9fa86d6b9ed0f851eb6f4f0fe9e876f9efd73ab3e59c2ce386ec",
+        "same": {
+          "cancelled": false,
+          "error": "Unexpected end of binary PLY data while exporting.",
+          "exit": 2,
+          "kept": 10,
+          "ok": false,
+          "progress": [
+            91
+          ]
+        },
+        "source": "b0bdc0d65600eaa5391034ceaa84edadcd71f022fc84be5642b62a499df25dad"
+      },
+      "short_list_filter": {
+        "destination": "c750ae0bbdff9fa86d6b9ed0f851eb6f4f0fe9e876f9efd73ab3e59c2ce386ec",
+        "same": {
+          "cancelled": false,
+          "error": "Unexpected end of binary PLY data while exporting.",
+          "exit": 2,
+          "kept": 10,
+          "ok": false,
+          "progress": []
+        },
+        "source": "b0bdc0d65600eaa5391034ceaa84edadcd71f022fc84be5642b62a499df25dad"
+      },
+      "short_mask_export": {
+        "destination": "c750ae0bbdff9fa86d6b9ed0f851eb6f4f0fe9e876f9efd73ab3e59c2ce386ec",
+        "same": {
+          "cancelled": false,
+          "error": "The edit state no longer matches the source PLY vertex count.",
+          "exit": 2,
+          "kept": 10,
+          "ok": false,
+          "progress": []
+        },
+        "source": "e87275d6cfed7388cbaa71bef9fb3688c1015bb8ad0c1a76751a929b41a0319d"
+      },
+      "short_mask_filter": {
+        "destination": "c750ae0bbdff9fa86d6b9ed0f851eb6f4f0fe9e876f9efd73ab3e59c2ce386ec",
+        "same": {
+          "cancelled": false,
+          "error": "The edit state no longer matches the source PLY vertex count.",
+          "exit": 2,
+          "kept": 10,
+          "ok": false,
+          "progress": []
+        },
+        "source": "e87275d6cfed7388cbaa71bef9fb3688c1015bb8ad0c1a76751a929b41a0319d"
+      },
+      "short_no_target_export": {
+        "destination": null,
+        "same": {
+          "cancelled": false,
+          "error": "Unexpected end of binary PLY data while exporting.",
+          "exit": 2,
+          "kept": 10,
+          "ok": false,
+          "progress": [
+            42
+          ]
+        },
+        "source": "86d79b70b6b3a821338c2b0fca7eb3e08d57a3e71207c9c25c19bfe4cb86d461"
+      },
+      "short_no_target_filter": {
+        "destination": null,
+        "same": {
+          "cancelled": false,
+          "error": "Unexpected end of binary PLY data while exporting.",
+          "exit": 2,
+          "kept": 10,
+          "ok": false,
+          "progress": []
+        },
+        "source": "86d79b70b6b3a821338c2b0fca7eb3e08d57a3e71207c9c25c19bfe4cb86d461"
+      },
+      "wide_export": {
+        "destination": "8117bf7432bf2127b0a5562f1de03f7503b73575b7c9750282e9ec6aa55cadc2",
+        "same": {
+          "cancelled": false,
+          "error": "",
+          "exit": 0,
+          "kept": 7176,
+          "ok": true,
+          "progress": [
+            0,
+            49,
+            98,
+            99
+          ]
+        },
+        "source": "968982c95c7d425bafbe1ecc5f4448d3e03dcc12d7a2fc3265cc3e8f582a6141"
+      },
+      "wide_filter": {
+        "destination": "8117bf7432bf2127b0a5562f1de03f7503b73575b7c9750282e9ec6aa55cadc2",
+        "same": {
+          "cancelled": false,
+          "error": "",
+          "exit": 0,
+          "kept": 7176,
+          "ok": true,
+          "progress": []
+        },
+        "source": "968982c95c7d425bafbe1ecc5f4448d3e03dcc12d7a2fc3265cc3e8f582a6141"
+      }
+    },
+    "input": "8141951da8191e323d4812e6a933e0793657354a63e0595550e7e3c7b65b9c59",
+    "rows": 262149,
+    "trials": {
+      "export_dense": {
+        "median": {
+          "after": {
+            "cpuMs": 7.911,
+            "peakKiB": 11738,
+            "wallMs": 11.7487295
+          },
+          "before": {
+            "cpuMs": 216.744,
+            "peakKiB": 11528,
+            "wallMs": 217.8403625
+          }
+        },
+        "out": "39794035b9c28ff4b3c336f07c40018c7a49f8edf64685e16dc3bf78356e22f3",
+        "same": {
+          "cancelled": false,
+          "error": "",
+          "exit": 0,
+          "kept": 229380,
+          "ok": true,
+          "progress": [
+            0,
+            1,
+            3,
+            4,
+            6,
+            7,
+            9,
+            10,
+            12,
+            13,
+            15,
+            17,
+            18,
+            20,
+            21,
+            23,
+            24,
+            26,
+            27,
+            29,
+            30,
+            32,
+            34,
+            35,
+            37,
+            38,
+            40,
+            41,
+            43,
+            44,
+            46,
+            47,
+            49,
+            51,
+            52,
+            54,
+            55,
+            57,
+            58,
+            60,
+            61,
+            63,
+            64,
+            66,
+            68,
+            69,
+            71,
+            72,
+            74,
+            75,
+            77,
+            78,
+            80,
+            81,
+            83,
+            85,
+            86,
+            88,
+            89,
+            91,
+            92,
+            94,
+            95,
+            97,
+            98,
+            99
+          ]
+        },
+        "samples": {
+          "after": [
+            {
+              "cpuMs": 7.64,
+              "peakKiB": 11744,
+              "wallMs": 10.067511
+            },
+            {
+              "cpuMs": 5.604,
+              "peakKiB": 11400,
+              "wallMs": 10.232882
+            },
+            {
+              "cpuMs": 8.182,
+              "peakKiB": 11800,
+              "wallMs": 13.264577
+            },
+            {
+              "cpuMs": 40.166,
+              "peakKiB": 11732,
+              "wallMs": 43.011371
+            }
+          ],
+          "before": [
+            {
+              "cpuMs": 241.812,
+              "peakKiB": 11464,
+              "wallMs": 242.808385
+            },
+            {
+              "cpuMs": 220.309,
+              "peakKiB": 11556,
+              "wallMs": 220.984822
+            },
+            {
+              "cpuMs": 213.179,
+              "peakKiB": 11500,
+              "wallMs": 214.695903
+            },
+            {
+              "cpuMs": 213.175,
+              "peakKiB": 11556,
+              "wallMs": 213.999609
+            }
+          ]
+        },
+        "pairedWallWins": 4
+      },
+      "export_sparse": {
+        "median": {
+          "after": {
+            "cpuMs": 4.16,
+            "peakKiB": 11796,
+            "wallMs": 4.604216
+          },
+          "before": {
+            "cpuMs": 196.045,
+            "peakKiB": 11532,
+            "wallMs": 196.30371
+          }
+        },
+        "out": "794e13d0889fbbc34b0810f96bb72f27aa2b253503f38558988a8c7e7cd13b8c",
+        "same": {
+          "cancelled": false,
+          "error": "",
+          "exit": 0,
+          "kept": 1048,
+          "ok": true,
+          "progress": [
+            0,
+            1,
+            3,
+            4,
+            6,
+            7,
+            9,
+            10,
+            12,
+            13,
+            15,
+            17,
+            18,
+            20,
+            21,
+            23,
+            24,
+            26,
+            27,
+            29,
+            30,
+            32,
+            34,
+            35,
+            37,
+            38,
+            40,
+            41,
+            43,
+            44,
+            46,
+            47,
+            49,
+            51,
+            52,
+            54,
+            55,
+            57,
+            58,
+            60,
+            61,
+            63,
+            64,
+            66,
+            68,
+            69,
+            71,
+            72,
+            74,
+            75,
+            77,
+            78,
+            80,
+            81,
+            83,
+            85,
+            86,
+            88,
+            89,
+            91,
+            92,
+            94,
+            95,
+            97,
+            98,
+            99
+          ]
+        },
+        "samples": {
+          "after": [
+            {
+              "cpuMs": 4.022,
+              "peakKiB": 11640,
+              "wallMs": 4.093251
+            },
+            {
+              "cpuMs": 6.257,
+              "peakKiB": 11788,
+              "wallMs": 5.093689
+            },
+            {
+              "cpuMs": 4.223,
+              "peakKiB": 11808,
+              "wallMs": 4.976936
+            },
+            {
+              "cpuMs": 4.097,
+              "peakKiB": 11804,
+              "wallMs": 4.231496
+            }
+          ],
+          "before": [
+            {
+              "cpuMs": 197.658,
+              "peakKiB": 11624,
+              "wallMs": 197.293713
+            },
+            {
+              "cpuMs": 203.604,
+              "peakKiB": 11536,
+              "wallMs": 201.506802
+            },
+            {
+              "cpuMs": 194.432,
+              "peakKiB": 11464,
+              "wallMs": 195.313707
+            },
+            {
+              "cpuMs": 189.031,
+              "peakKiB": 11528,
+              "wallMs": 188.834676
+            }
+          ]
+        },
+        "pairedWallWins": 4
+      },
+      "filter_dense": {
+        "median": {
+          "after": {
+            "cpuMs": 16.087,
+            "peakKiB": 10624,
+            "wallMs": 18.6322975
+          },
+          "before": {
+            "cpuMs": 222.644,
+            "peakKiB": 10516,
+            "wallMs": 227.7136205
+          }
+        },
+        "out": "39794035b9c28ff4b3c336f07c40018c7a49f8edf64685e16dc3bf78356e22f3",
+        "same": {
+          "cancelled": false,
+          "error": "",
+          "exit": 0,
+          "kept": 229380,
+          "ok": true,
+          "progress": []
+        },
+        "samples": {
+          "after": [
+            {
+              "cpuMs": 29.996,
+              "peakKiB": 10628,
+              "wallMs": 32.086915
+            },
+            {
+              "cpuMs": 21.565,
+              "peakKiB": 10620,
+              "wallMs": 23.593718
+            },
+            {
+              "cpuMs": 10.609,
+              "peakKiB": 10716,
+              "wallMs": 13.670877
+            },
+            {
+              "cpuMs": 10.573,
+              "peakKiB": 10612,
+              "wallMs": 12.823883
+            }
+          ],
+          "before": [
+            {
+              "cpuMs": 234.354,
+              "peakKiB": 10520,
+              "wallMs": 246.850474
+            },
+            {
+              "cpuMs": 224.668,
+              "peakKiB": 10548,
+              "wallMs": 229.018179
+            },
+            {
+              "cpuMs": 210.297,
+              "peakKiB": 10512,
+              "wallMs": 212.294574
+            },
+            {
+              "cpuMs": 220.62,
+              "peakKiB": 10452,
+              "wallMs": 226.409062
+            }
+          ]
+        },
+        "pairedWallWins": 4
+      },
+      "filter_sparse": {
+        "median": {
+          "after": {
+            "cpuMs": 2.8834999999999997,
+            "peakKiB": 10714,
+            "wallMs": 3.334554
+          },
+          "before": {
+            "cpuMs": 212.4805,
+            "peakKiB": 10486,
+            "wallMs": 211.3873555
+          }
+        },
+        "out": "794e13d0889fbbc34b0810f96bb72f27aa2b253503f38558988a8c7e7cd13b8c",
+        "same": {
+          "cancelled": false,
+          "error": "",
+          "exit": 0,
+          "kept": 1048,
+          "ok": true,
+          "progress": []
+        },
+        "samples": {
+          "after": [
+            {
+              "cpuMs": 5.988,
+              "peakKiB": 10716,
+              "wallMs": 3.616822
+            },
+            {
+              "cpuMs": 2.19,
+              "peakKiB": 10712,
+              "wallMs": 3.50519
+            },
+            {
+              "cpuMs": 3.096,
+              "peakKiB": 10716,
+              "wallMs": 3.163918
+            },
+            {
+              "cpuMs": 2.671,
+              "peakKiB": 10712,
+              "wallMs": 2.774824
+            }
+          ],
+          "before": [
+            {
+              "cpuMs": 199.933,
+              "peakKiB": 10456,
+              "wallMs": 201.183582
+            },
+            {
+              "cpuMs": 234.593,
+              "peakKiB": 10508,
+              "wallMs": 248.776799
+            },
+            {
+              "cpuMs": 222.413,
+              "peakKiB": 10464,
+              "wallMs": 221.591129
+            },
+            {
+              "cpuMs": 202.548,
+              "peakKiB": 10512,
+              "wallMs": 199.779939
+            }
+          ]
+        },
+        "pairedWallWins": 4
+      }
+    }
+  },
+  "qtCases": {
+    "gsw_native_tests": [
+      "WorkspaceDocumentTests::exportsFilteredAsciiPlyWithOriginalFields()",
+      "WorkspaceDocumentTests::exportsFilteredBinaryPlyWithoutReencoding()",
+      "WorkspaceDocumentTests::sparsePreviewWorkspacePaging(ascii)",
+      "WorkspaceDocumentTests::sparsePreviewWorkspacePaging(little-endian)"
+    ],
+    "gsw_model_export_tests": [
+      "ModelExportTests::exportsEditedStationMeasurements()",
+      "ModelExportTests::preservesPlyAndCroppedGaussianAttributes()",
+      "ModelExportTests::transformsBinaryEndianPly()",
+      "ModelExportTests::bakesCroppedAscii3dGaussianTransformAndPreservesAttributes()",
+      "ModelExportTests::preservesProjectionSidecarMetadataInSourcePly()"
+    ],
+    "gsw_quality_mip_ply_tests": [
+      "QualityMipPlyTests::bothPlyWritersPublishBoundFreshPairAndPreserveRetainedRows()"
+    ]
+  }
+}
