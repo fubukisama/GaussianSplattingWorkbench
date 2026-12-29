@@ -30,3 +30,27 @@ if(GSW_STRUCTURE_TESTS)
     "${CMAKE_CURRENT_LIST_DIR}/verify.py" --exe $<TARGET_FILE:gsw-e57-structure>
     --fixture $<TARGET_FILE:structure_fixture>)
 endif()
+
+# Separate opt-in dependency. Never change the native application or the
+# station-only executable when this option is disabled.
+option(GSW_STRUCTURE_CROP "Enable new Linux crop bundles and deterministic replay" OFF)
+if(GSW_STRUCTURE_CROP)
+  if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    message(FATAL_ERROR "Crop bundle publication currently requires Linux RENAME_NOREPLACE")
+  endif()
+  set(N "${GSW_NATIVE}/src")
+  include("${GSW_NATIVE}/LasCodec.cmake")
+  add_library(structure_crop STATIC "${N}/SourceCloudCrop.cpp" "${N}/SourceCropPartition.cpp"
+    "${N}/SourceCropPly.cpp" "${N}/ScenePointEdits.cpp" "${N}/LasPointIO.cpp")
+  target_link_libraries(structure_crop PUBLIC station_reader gsw_laszip)
+  target_sources(gsw-e57-structure PRIVATE crop.cpp)
+  target_compile_definitions(gsw-e57-structure PRIVATE GSW_STRUCTURE_CROP=1)
+  target_link_libraries(gsw-e57-structure PRIVATE structure_crop)
+  if(GSW_STRUCTURE_TESTS)
+    add_executable(crop_control control.cpp "${N}/SourceCropProcess.cpp")
+    target_link_libraries(crop_control PRIVATE structure_crop)
+    add_test(NAME e57_crop_bridge COMMAND "${Python3_EXECUTABLE}" -I -B
+      "${CMAKE_CURRENT_LIST_DIR}/test_crop.py" --exe $<TARGET_FILE:gsw-e57-structure>
+      --fixture $<TARGET_FILE:structure_fixture> --control $<TARGET_FILE:crop_control>)
+  endif()
+endif()

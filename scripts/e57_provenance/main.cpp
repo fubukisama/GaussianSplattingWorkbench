@@ -1,6 +1,7 @@
 // Independent, opt-in E57 structural evidence. No desktop registration.
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "E57Import.h"
+#include "crop.hpp"
 #include "../third_party/cloudcompare-e57/ScanFields.h"
 #include <E57SimpleReader.h>
 #include <QCoreApplication>
@@ -21,10 +22,9 @@
 #include <filesystem>
 #include <vector>
 
-namespace {
+namespace evidence {
 volatile std::sig_atomic_t interrupted = 0;
 void stop(int) { interrupted = 1; }
-struct Failure { const char *code; };
 void require(bool ok, const char *code) {
   if (!ok) throw Failure{code};
 }
@@ -48,7 +48,7 @@ void input(QFile &f) {
 
 // The selected E57 is frozen before decoding, with the original basename
 // because the native station header includes it. No lookup via PLY metadata.
-QByteArray digest(const QString &path, QFile *copy = nullptr) {
+QByteArray digest(const QString &path, QFile *copy) {
   QFile f(path);
   input(f);
   QCryptographicHash hash(QCryptographicHash::Sha256);
@@ -254,9 +254,17 @@ QJsonObject run(const Options &o) {
   }
   return result;
 }
-} // namespace
+#ifdef GSW_STRUCTURE_CROP
+void verifyStation(const QStringList &args) {
+  const auto o = parse(args);
+  require(o.verify, "usage");
+  run(o);
+}
+#endif
+} // namespace evidence
 
 int main(int argc, char **argv) {
+  using namespace evidence;
   QCoreApplication app(argc, argv);
   std::signal(SIGINT, stop);
   std::signal(SIGTERM, stop);
@@ -266,11 +274,27 @@ int main(int argc, char **argv) {
               "Whole original station only. Use trusted hashes. Export requires a new file.\n"
               "仅限原始整站。请使用可信摘要，导出须用新文件名。\n"
               "元のスキャン全体のみ。信頼できるハッシュ値を使い、新しい名前で出力してください。");
+#ifdef GSW_STRUCTURE_CROP
+    std::puts("crop-create|crop-verify ... --receipt-sha256 HEX --bounds x0,y0,z0,x1,y1,z1 "
+              "[--grid nx,ny,nz] [--outside] (--no-edits | --edits FILE --edits-sha256 HEX) "
+              "--bundle DIR [--lineage-sha256 HEX]\n"
+              "New crops only. Keep the lineage digest separately for verification.\n"
+              "仅新建裁剪。请另外保管追溯清单摘要以便复核。\n"
+              "新規の切り抜きのみ。照合用のハッシュは別途保管してください。");
+#endif
     return 0;
   }
   const char *error = "decode_failed";
   try {
-    const auto answer = line(run(parse(app.arguments())));
+    const auto args = app.arguments();
+#ifdef GSW_STRUCTURE_CROP
+    if (args.value(1) == "crop-create" || args.value(1) == "crop-verify") {
+      const auto answer = line(cropProof(args));
+      std::fputs(answer.constData(), stdout);
+      return 0;
+    }
+#endif
+    const auto answer = line(run(parse(args)));
     std::fputs(answer.constData(), stdout);
     return 0;
   } catch (const Failure &e) {

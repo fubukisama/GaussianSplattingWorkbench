@@ -19,6 +19,8 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-29
 
+- **[新建 E57 裁剪时保留逐点来源](scripts/e57_provenance/CROP.md)** 独立 Linux 工具默认关闭此选项。新裁剪绑定整站回执、明确的删点选择和各分块。不能为历史裁剪补认来源。桌面输出不变。[仅 CPU 验证](docs/validation/rc138-crop-structure-2026-12-29.zh-CN.md)，未安装或发布。
+
 - **[可选 E57 点记录追溯](scripts/e57_provenance/README.md)** 指定已核实的 E57 和未编辑的整站 PLY，可另存或复核 JSONL 对应表。追溯行列和回波仍需原件。裁剪件、扩展字段和历史编辑不在范围内。桌面默认行为和文件格式不变。[仅 Linux CPU 验证](docs/validation/rc136-structured-provenance-2026-12-29.zh-CN.md)，未安装或发布。
 
 [RC130 累计源码和 Windows A/B 验收清单](docs/validation/rc130-cumulative-2026-12-29.zh-CN.md)

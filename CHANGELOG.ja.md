@@ -20,6 +20,8 @@ CI 成果物やローカルプレビューの配布は、自動的に公開 Rele
 
 ## 2026-12-29
 
+- **[E57 新規切り抜きの記録](scripts/e57_provenance/CROP.md)** Linux の独立ツールで任意に有効化できます。既定では無効です。スキャン全体の記録、削除の指定、各分割ファイルを関連付けます。既存の切り抜きの出所は証明できません。デスクトップの出力は変更しません。[CPU のみ確認済み](docs/validation/rc138-crop-structure-2026-12-29.zh-CN.md)。未リリース、未インストールです。
+
 - **[E57 記録の対応表](scripts/e57_provenance/README.md)** 確認済みの E57 と未編集のスキャン全体の PLY を指定して、別の JSONL に出力または照合できます。行・列・リターンの追跡には原本が必要です。切り抜き、拡張項目、過去の編集は対象外です。既定の操作と形式は変わりません。[Linux CPU のみ確認済み](docs/validation/rc136-structured-provenance-2026-12-29.zh-CN.md)。未公開・未インストールです。
 
 [RC130 統合ソースと Windows 2 台の確認手順](docs/validation/rc130-cumulative-2026-12-29.zh-CN.md)

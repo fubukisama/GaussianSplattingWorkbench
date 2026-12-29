@@ -1,5 +1,7 @@
 # E57 点记录追溯 · E57 record mapping · E57 記録の対応表
 
+[新建裁剪追溯 · New crop provenance · 新規切り抜きの記録](CROP.md) — Linux `GSW_STRUCTURE_CROP=ON`, default OFF.
+
 **简体中文**　单独编译的 Linux 命令，用原始 E57 和未经改动的整站工作 PLY 导出或复核一份本地 JSONL。用导入时独立留存的原件及 PLY 的 SHA-256，明确指定从 1 起算的站号。文件名和站点 GUID 不能代替来源证明。若没有可信摘要，保留旧资料，从核实过的原件重新导入，单独建立新记录。只有裁剪件时不能补回回波编号。
 
 **English**　Build this Linux command separately. Give it an original E57, an unchanged full station PLY, their independently recorded SHA-256 values and a 1-based station number. Export a new local JSONL or verify an existing one. A filename or GUID cannot prove historical origin. If the trusted digests are missing, keep the old files and make a new record from a fresh, verified import. A crop alone cannot recover return IDs.

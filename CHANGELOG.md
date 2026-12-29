@@ -22,6 +22,8 @@ separate claims.
 
 ## 2026-12-29
 
+- **[Provenance for new E57 crops](scripts/e57_provenance/CROP.md)** Optional Linux standalone build, off by default. Bind a new crop to a verified station receipt, explicit saved deletions or none, and individual tiles. Legacy crops cannot be certified. Desktop output is unchanged. [CPU checks](docs/validation/rc138-crop-structure-2026-12-29.zh-CN.md) only. No release or installation.
+
 - **[Optional E57 record mapping](scripts/e57_provenance/README.md)** Export or verify a separate JSONL for a pinned E57 and its unchanged full station PLY. Keep the original to trace rows, columns and returns. No mapping of crops, extensions or past edits. Desktop defaults and formats are unchanged. [Linux CPU checks](docs/validation/rc136-structured-provenance-2026-12-29.zh-CN.md) only. No release or installation.
 
 [RC130 combined source and Windows A/B checklist](docs/validation/rc130-cumulative-2026-12-29.zh-CN.md)
