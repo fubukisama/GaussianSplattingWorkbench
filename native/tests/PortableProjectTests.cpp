@@ -11,6 +11,8 @@
 #include <QSignalSpy>
 #include <QCoreApplication>
 #include <QDateTime>
+#include <QElapsedTimer>
+#include <QSet>
 using gsw::WorkspaceDocument;
 namespace {
 bool put(const QString &path,const QByteArray &bytes) {
@@ -674,6 +676,241 @@ private slots:
     QCOMPARE(bytes(reopened.scenePath()), ply);
     QVERIFY(!QFileInfo(reopened.scenePath()).dir().exists("cameras.json"));
     QVERIFY(!bytes(copy).contains("other-survey"));
+  }
+
+  void directPlyPacking_data() {
+    QTest::addColumn<bool>("sharedPath");
+    QTest::newRow("same-path") << true;
+    QTest::newRow("identical-bytes-at-distinct-paths") << false;
+  }
+
+  void directPlyPacking() {
+    QFETCH(bool, sharedPath);
+    QTemporaryDir temp;
+    QVERIFY(temp.isValid());
+    QDir dir(temp.path());
+    QVERIFY(dir.mkpath("work") && dir.mkpath("cache") && dir.mkpath("moved"));
+    qputenv("GSW_UNTITLED_ROOT",dir.filePath("cache").toUtf8());
+    const auto a=dir.filePath("links/甲/模型 1.ply");
+    const auto b=sharedPath?a:dir.filePath("links/乙/模型 1.ply");
+    const auto c=dir.filePath("links/別/模型 1.ply");
+    constexpr int count=4096;
+    QByteArray model="ply\nformat binary_little_endian 1.0\nelement vertex 4096\n";
+    for(const auto *s:{"x","y","z","f_dc_0","f_dc_1","f_dc_2","opacity",
+                       "scale_0","scale_1","scale_2","rot_0","rot_1","rot_2","rot_3"})
+      model+="property float "+QByteArray(s)+"\n";
+    model+="end_header\n";
+    const qsizetype property=model.size()+6*4;
+    {
+      QDataStream out(&model,QIODevice::WriteOnly|QIODevice::Append);
+      out.setByteOrder(QDataStream::LittleEndian);
+      out.setFloatingPointPrecision(QDataStream::SinglePrecision);
+      for(int i=0;i<count;++i)
+        out << i/32.f << -i/1024.f << .25f << 0.f << .5f << -.25f << 1.f
+            << -1.f << -2.f << -3.f << 1.f << 0.f << 0.f << 0.f;
+      QCOMPARE(out.status(),QDataStream::Ok);
+    }
+    auto alternate=model;
+    alternate[property+3]=char(0xbf); // first opacity logit +1 to -1, same XYZ and length
+    QVERIFY(alternate!=model);
+    QVERIFY(put(a,model) && (sharedPath||put(b,model)) && put(c,alternate));
+    WorkspaceDocument doc;
+    QString error;
+    QVERIFY(doc.createUntitled(dir.filePath("work"),"pack",&error));
+    for(const auto &path:{a,b,c}) QVERIFY2(doc.addScenePath(path,&error),qPrintable(error));
+    auto layers=doc.sceneObjects();
+    QCOMPARE(layers.size(),3);
+    QList<gsw::ScenePointEditSnapshot> edits;
+    for(int i=0;i<3;++i) {
+      auto &layer=layers[i];
+      layer.translation={float(i)+.25f,-float(i),.5f};
+      layer.scale={float(i+1),float(i+1),float(i+1)};
+      QBitArray mask(count);
+      mask.setBit(i+1);
+      const QFileInfo f(layer.path);
+      edits.append({layer.id,layer.path,mask,f.size(),f.lastModified().toMSecsSinceEpoch()});
+    }
+    QVERIFY(doc.setSceneObjectTransforms(layers,&error));
+    QVERIFY(doc.setSceneObjectVisibility({layers[1].id},false));
+    const auto check=[&](const WorkspaceDocument &owner) {
+      const auto got=owner.sceneObjects();
+      QCOMPARE(got.size(),3);
+      QSet<QString> ids,keys;
+      QCOMPARE(got[0].path==got[1].path,sharedPath);
+      QVERIFY(got[0].path!=got[2].path && got[1].path!=got[2].path);
+      for(int i=0;i<3;++i){
+        const auto &layer=got[i];
+        ids.insert(layer.id);
+        keys.insert(layer.pointEditKey);
+        QCOMPARE(layer.id,layers[i].id);
+        QCOMPARE(layer.translation,layers[i].translation);
+        QCOMPARE(layer.scale,layers[i].scale);
+        QCOMPARE(layer.visible,i!=1);
+        QCOMPARE(layer.savedDeletion,edits[i].deleted);
+        const auto &payload=i==2?alternate:model;
+        QCOMPARE(bytes(layer.path),payload);
+        QCOMPARE(gsw::pointEdits::boundSourceSha256(owner.rootPath(),layer.pointEditKey,count),
+                 hash(payload));
+        QVERIFY(QDir(owner.rootPath()).relativeFilePath(layer.path).startsWith("linked-models/"));
+      }
+      QCOMPARE(ids.size(),3);
+      QCOMPARE(keys.size(),3);
+    };
+    const auto first=dir.filePath("一 工程.gsw"), second=dir.filePath("二 工程.gsw");
+    const auto moved=dir.filePath("moved/移動 後.gsw");
+    qint64 work=0;
+    doc.setPackageProgress([&](qint64 done,qint64 total){if(done==total)work=total;return true;});
+    QElapsedTimer timer;
+    timer.start();
+    QVERIFY2(doc.saveWithScenePointEdits(edits,[&]{return doc.save(first,&error);},&error),
+             qPrintable(error));
+    const auto initialNs=timer.nsecsElapsed();
+    const auto firstWork=work;
+    const auto original=bytes(first);
+    check(doc);
+    QVERIFY(dir.rename("links","offline"));
+    work=0;
+    timer.restart();
+    QVERIFY2(doc.save(second,&error),qPrintable(error));
+    const auto repeatNs=timer.nsecsElapsed();
+    const auto repeatWork=work;
+    check(doc);
+    const auto next=bytes(second);
+    QCOMPARE(bytes(first),original);
+    // ZIP64 members are stored uncompressed. Count complete PLY byte streams,
+    // never just the common basename or repeated coordinate values.
+    for(const auto *archive:{&original,&next}) {
+      QVERIFY(archive->contains(QByteArray("PK\x06\x06",4)));
+      QCOMPARE(archive->count(model),sharedPath?1:2);
+      QCOMPARE(archive->count(alternate),1);
+    }
+    QVERIFY(QFile::copy(second,moved));
+    WorkspaceDocument reopened;
+    timer.restart();
+    QVERIFY2(reopened.load(moved,&error),qPrintable(error));
+    const auto reopenNs=timer.nsecsElapsed();
+    check(reopened);
+    const auto before=reopened.sceneObjects();
+    auto changed=before[1];
+    changed.translation.setZ(7);
+    QVERIFY(reopened.setSceneObjectTransforms({changed},&error));
+    QCOMPARE(reopened.sceneObjects()[0].translation,before[0].translation);
+    auto mask=edits[1].deleted;
+    mask.setBit(9);
+    const QFileInfo f(changed.path);
+    const gsw::ScenePointEditSnapshot update{changed.id,changed.path,mask,
+        f.size(),f.lastModified().toMSecsSinceEpoch()};
+    QVERIFY2(reopened.saveWithScenePointEdits({update},[&]{return reopened.save({},&error);},&error),
+             qPrintable(error));
+    WorkspaceDocument finalDoc;
+    QVERIFY2(finalDoc.load(moved,&error),qPrintable(error));
+    const auto after=finalDoc.sceneObjects();
+    QCOMPARE(after.size(),3);
+    QCOMPARE(after[1].savedDeletion,mask);
+    QCOMPARE(after[1].translation,changed.translation);
+    QVERIFY(after[1].pointEditKey!=before[1].pointEditKey);
+    for(int i:{0,2}) {
+      QCOMPARE(after[i].translation,before[i].translation);
+      QCOMPARE(after[i].pointEditKey,before[i].pointEditKey);
+      QCOMPARE(after[i].savedDeletion,before[i].savedDeletion);
+    }
+    QCOMPARE(bytes(second),next);
+    QCOMPARE(bytes(first),original);
+    QVERIFY(dir.rename("offline","links"));
+    QCOMPARE(bytes(a),model);
+    QCOMPARE(bytes(b),model);
+    QCOMPARE(bytes(c),alternate);
+    qInfo().noquote()<<"packing"<<sharedPath<<model.size()<<original.size()<<next.size()
+                     <<firstWork<<repeatWork<<initialNs<<repeatNs<<reopenNs<<hash(model)<<hash(alternate);
+  }
+
+  void changedDuringPacking_data() {
+    QTest::addColumn<bool>("saveAs");
+    QTest::addColumn<bool>("changeMask");
+    QTest::newRow("model-in-place") << false << false;
+    QTest::newRow("model-new-package") << true << false;
+    QTest::newRow("mask-in-place") << false << true;
+    QTest::newRow("mask-new-package") << true << true;
+  }
+
+  void changedDuringPacking() {
+    QFETCH(bool,saveAs);
+    QFETCH(bool,changeMask);
+    QTemporaryDir temp;
+    QDir dir(temp.path());
+    QVERIFY(temp.isValid() && dir.mkpath("work") && dir.mkpath("cache"));
+    qputenv("GSW_UNTITLED_ROOT",dir.filePath("cache").toUtf8());
+    const auto src=dir.filePath("links/plain.ply"), archive=dir.filePath("saved.gsw");
+    const auto target=saveAs?dir.filePath("other.gsw"):archive;
+    const QByteArray model="ply\nformat ascii 1.0\nelement vertex 3\nproperty float x\n"
+        "property float y\nproperty float z\nproperty ushort intensity\nend_header\n"
+        "0 0 0 0\n1 0 0 4\n1 0 0 8\n";
+    auto other=model;
+    other[other.size()-2]='7';
+    QVERIFY(put(src,model));
+    WorkspaceDocument doc;
+    QString error;
+    QVERIFY(doc.createUntitled(dir.filePath("work"),"change",&error));
+    QVERIFY(doc.addScenePath(src,&error));
+    QBitArray mask(3);
+    mask.setBit(1);
+    const QFileInfo f(src);
+    const gsw::ScenePointEditSnapshot snapshot{doc.activeSceneId(),src,mask,f.size(),
+        f.lastModified().toMSecsSinceEpoch()};
+    QVERIFY2(doc.saveWithScenePointEdits({snapshot},[&]{return doc.save(archive,&error);},&error),
+             qPrintable(error));
+    const auto original=bytes(archive);
+    QString path=doc.scenePath();
+    if(changeMask) {
+      const QFileInfo source(path);
+      QBitArray alternative(3);
+      alternative.setBit(2);
+      QString candidateKey;
+      QVERIFY(gsw::pointEdits::write(doc.rootPath(),{doc.activeSceneId(),path,alternative,
+          source.size(),source.lastModified().toMSecsSinceEpoch()},&candidateKey,&error));
+      const QDir root(doc.rootPath());
+      other=bytes(root.filePath(gsw::pointEdits::relativeFile(candidateKey)));
+      path=root.filePath(gsw::pointEdits::relativeFile(doc.sceneObjects().first().pointEditKey));
+    }
+    const auto prior=bytes(path);
+    QCOMPARE(other.size(),prior.size());
+    QVERIFY(other!=prior);
+    const auto stamp=QFileInfo(path).lastModified();
+    const auto replace=[&](const QByteArray &data) {
+      QFile out(path);
+      return out.open(QIODevice::WriteOnly) && out.write(data)==data.size() && out.flush()
+          && out.setFileTime(stamp,QFileDevice::FileModificationTime);
+    };
+    bool attempted=false,changed=false;
+    doc.setPackageProgress([&](qint64,qint64 total){
+      // Simulate a same-length file revision preserving modification time
+      // after preflight, before any archived payload has been streamed.
+      if(total>0&&!attempted){attempted=true;changed=replace(other);}
+      return true;
+    });
+    const auto state=doc.sceneCollectionJson();
+    const bool ok=doc.save(target,&error);
+    doc.setPackageProgress({});
+    QVERIFY(attempted&&changed);
+    QCOMPARE(bytes(path),other);
+    QCOMPARE(QFileInfo(path).lastModified(),stamp);
+    QVERIFY(!ok&&!error.isEmpty());
+    QCOMPARE(doc.sceneCollectionJson(),state);
+    QCOMPARE(bytes(src),model);
+    WorkspaceDocument previous;
+    QString openError;
+    const bool canReopen=previous.load(archive,&openError);
+    qInfo()<<"publication"<<ok<<(bytes(archive)==original)<<canReopen<<QFile::exists(target);
+    QCOMPARE(hash(bytes(archive)),hash(original));
+    QVERIFY2(canReopen,qPrintable(openError));
+    QCOMPARE(previous.sceneObjects().first().savedDeletion,mask);
+    if(saveAs) QVERIFY(!QFile::exists(target));
+    QVERIFY(replace(prior));
+    QVERIFY2(doc.save(target,&error),qPrintable(error));
+    WorkspaceDocument checked;
+    QVERIFY2(checked.load(target,&error),qPrintable(error));
+    QCOMPARE(checked.sceneObjects().first().savedDeletion,mask);
+    QCOMPARE(bytes(checked.scenePath()),model);
   }
 
   void moveAndReopenWithoutSources() {

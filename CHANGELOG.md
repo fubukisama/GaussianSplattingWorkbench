@@ -22,6 +22,7 @@ separate claims.
 
 ## 2026-12-29
 
+- **[RC168 · Portable save integrity](docs/validation/rc168-portable-asset-packing-2026-12-29.md)** Save and Save As now recheck the bytes packed for each model with saved point deletions and its deletion record. A mismatch after preflight stops publication even when size and modification time are unchanged. Separate paths still have separate payloads. Additional checks can increase save time. Linux CPU source candidate only.
 - **[RC167 source handoff](docs/validation/rc167-preview-roi-2026-12-29.md)** Combines RC165 sparse preview handling with RC164 optional ROI checks. Sampling and evaluation settings are unchanged. Linux CPU checks covered saved edits and same-version replay. Installation and release remain pending.
 - **[RC164 geometry workflow](docs/validation/rc164-cumulative-roi-2026-12-29.md)** Collects RC160’s CPU evidence and RC163’s optional ROI audits in one source tree. Synthetic CLI comparisons retained their results, including refusals. Desktop builds and installation were outside this check.
 - **[Optional mesh ROI box pruning](docs/validation/rc163-mesh-support-2026-12-29.md)** The read-only mesh audit accepts `--certify-boxes`. It can check up to 524,288 pairs with at most 16,384 exact projections, preserving the full floating-point checks. Separated synthetic triangles benefited, fully overlapping faces were slower. The exhaustive default and scores stay unchanged. Linux CPU tests only.

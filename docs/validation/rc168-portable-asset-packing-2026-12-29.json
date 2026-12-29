@@ -1,0 +1,401 @@
+{
+  "platform": "Linux x86_64 Debian 13, Qt 6.8.2, GCC 14.2.0, CMake 3.31.6, Ninja 1.12.1, default CMAKE_BUILD_TYPE empty",
+  "source": {
+    "base": "14a9c8a2282057b933fd94fdfde22d561385facb",
+    "tree": "4be3fdf67704f43c15471dc83331d8789b393d22",
+    "prior_portable_sha256": "8b60d7e9c0e4b9bdee8889ef967aa39d1c2195ef0ae0b32b78c7bf950f0c104d",
+    "product_delta": [
+      "native/src/PortableProject.cpp"
+    ],
+    "unchanged_scripts": "c1ed8995b35a832dd82a3359aa5b3092b162ca82",
+    "unchanged_evaluator_blob": "5f49e9ad99ad9e13da16318e6ea8cc7ca910f97a",
+    "unchanged_backend": "e40c84f20c5cde1c2520cdb0d294ea74eddf1371",
+    "pinned_training_sources": 18
+  },
+  "reproduction": {
+    "build": "Fresh isolated native CMake BUILD_TESTING=ON, then cmake --build <build> --target gsw_project_package_tests --parallel 4. Same RC168 Qt test object against RC167 and candidate. Only the package source and static library rebuilt for the candidate, then the test executable relinked.",
+    "focused": "gsw_project_package_tests directPlyPacking changedDuringPacking",
+    "ctest": "ctest --test-dir <build> --no-tests=error -j 1 -R '^native_portable_project$' -V",
+    "timing": "Three paired runs of gsw_project_package_tests directPlyPacking. Baseline then candidate, reverse, initial order. Elapsed ns in QElapsedTimer around Save As with initial edits, second Save As without external folder access, and relocated package load. Aggregate values are medians. Timing is diagnostic only.",
+    "output_columns": [
+      "sharedPath",
+      "sourceBytes",
+      "firstPackageBytes",
+      "secondPackageBytes",
+      "firstWorkTotal",
+      "secondWorkTotal",
+      "firstSaveNs",
+      "secondSaveNs",
+      "reopenNs",
+      "sourceSha256",
+      "differentSha256"
+    ]
+  },
+  "data": {
+    "kind": "Direct binary little-endian 3DGS PLY, no sidecars",
+    "records": 4096,
+    "fields": 14,
+    "bytesPerRecord": 56,
+    "headerBytes": 360,
+    "sourceBytes": 229736,
+    "paths": "[A,A,C] or [A,B,C], A and B equal bytes, C changes first opacity logit only. All three layers have the same basename and distinct IDs, transforms and saved masks.",
+    "storedModelOccurrences": {
+      "sharedPath": [
+        1,
+        1
+      ],
+      "distinctPaths": [
+        2,
+        1
+      ]
+    },
+    "maskRecordBytes": 560,
+    "archive": "ZIP64 stored. Full byte sequence counts checked for both original and alternate models in each archive.",
+    "progressMeaning": "Two planned transfers of each model and three edit records during Save As, to an owned working tree and to the archive. Excludes other reads, header and manifest overhead. Not physical disk IO.",
+    "duringPack": "First positive-total progress callback after preflight, before entry streaming. Revise a temporary model intensity byte or replace the deletion record with an independently created valid mask, retaining size and timestamp. Inspect returned error, prior archive bytes, load and target existence. On candidate, restore exact temporary input and retry."
+  },
+  "results": {
+    "base": [
+      2,
+      6
+    ],
+    "candidate": [
+      6,
+      6
+    ],
+    "ctest_entry": [
+      1,
+      1
+    ],
+    "ctest_body": [
+      33,
+      33
+    ],
+    "ctest_setup_cleanup_excluded": 2,
+    "ctest_failed": 0,
+    "ctest_skipped": 0,
+    "ctest_includes_focused": true,
+    "limits": "No storage optimization, GUI, GPU, Windows, delivery, real scans or model training. No generic lock against concurrent editors or assurance for arbitrary unbound assets."
+  },
+  "sha256": {
+    "baseline": "867a689a9344d4defc6ce507d65e40bb5427fce57c6b5c28dba06c1b96a2ad79",
+    "candidate": "edec81db00fae63753279bbbf2544811c38197be1fc80043fd8d51607b50efba",
+    "testObject": "7c4b57a69606388f065733a0901dd07594893fe4844897b5cddf4ad1a212be80",
+    "testSource": "3d53ba5204d37fe45824b1f9a57b140b2493aabe3457229a6dba21ecb92a920e",
+    "production": "2751334f93c17910adb8bb69c8a7090cc7ef0c939e30fb46384f699bcb9f9ddb"
+  },
+  "trials": [
+    {
+      "pair": 1,
+      "phase": "baseline",
+      "sharedPath": true,
+      "sourceBytes": 229736,
+      "sourceSha256": "96d3d5711574598dede9c4f9e05517f84294af381e2f5702866c41776335b34f",
+      "differentSha256": "a4db13e592dee27aad0573b8744a1f2d7c183461d2d06cefb3737a175b8d11a5",
+      "firstPackageBytes": 464420,
+      "secondPackageBytes": 464886,
+      "progressTotal": 922304,
+      "firstSaveNs": 28007928,
+      "secondSaveNs": 21167871,
+      "reopenNs": 12899512
+    },
+    {
+      "pair": 1,
+      "phase": "baseline",
+      "sharedPath": false,
+      "sourceBytes": 229736,
+      "sourceSha256": "96d3d5711574598dede9c4f9e05517f84294af381e2f5702866c41776335b34f",
+      "differentSha256": "a4db13e592dee27aad0573b8744a1f2d7c183461d2d06cefb3737a175b8d11a5",
+      "firstPackageBytes": 694368,
+      "secondPackageBytes": 695006,
+      "progressTotal": 1381776,
+      "firstSaveNs": 35538473,
+      "secondSaveNs": 28315380,
+      "reopenNs": 16448325
+    },
+    {
+      "pair": 1,
+      "phase": "candidate",
+      "sharedPath": true,
+      "sourceBytes": 229736,
+      "sourceSha256": "96d3d5711574598dede9c4f9e05517f84294af381e2f5702866c41776335b34f",
+      "differentSha256": "a4db13e592dee27aad0573b8744a1f2d7c183461d2d06cefb3737a175b8d11a5",
+      "firstPackageBytes": 464420,
+      "secondPackageBytes": 464886,
+      "progressTotal": 922304,
+      "firstSaveNs": 38298696,
+      "secondSaveNs": 22215324,
+      "reopenNs": 11227691
+    },
+    {
+      "pair": 1,
+      "phase": "candidate",
+      "sharedPath": false,
+      "sourceBytes": 229736,
+      "sourceSha256": "96d3d5711574598dede9c4f9e05517f84294af381e2f5702866c41776335b34f",
+      "differentSha256": "a4db13e592dee27aad0573b8744a1f2d7c183461d2d06cefb3737a175b8d11a5",
+      "firstPackageBytes": 694368,
+      "secondPackageBytes": 695006,
+      "progressTotal": 1381776,
+      "firstSaveNs": 33427327,
+      "secondSaveNs": 31532231,
+      "reopenNs": 12209498
+    },
+    {
+      "pair": 2,
+      "phase": "candidate",
+      "sharedPath": true,
+      "sourceBytes": 229736,
+      "sourceSha256": "96d3d5711574598dede9c4f9e05517f84294af381e2f5702866c41776335b34f",
+      "differentSha256": "a4db13e592dee27aad0573b8744a1f2d7c183461d2d06cefb3737a175b8d11a5",
+      "firstPackageBytes": 464420,
+      "secondPackageBytes": 464886,
+      "progressTotal": 922304,
+      "firstSaveNs": 32752332,
+      "secondSaveNs": 23231988,
+      "reopenNs": 11557408
+    },
+    {
+      "pair": 2,
+      "phase": "candidate",
+      "sharedPath": false,
+      "sourceBytes": 229736,
+      "sourceSha256": "96d3d5711574598dede9c4f9e05517f84294af381e2f5702866c41776335b34f",
+      "differentSha256": "a4db13e592dee27aad0573b8744a1f2d7c183461d2d06cefb3737a175b8d11a5",
+      "firstPackageBytes": 694368,
+      "secondPackageBytes": 695006,
+      "progressTotal": 1381776,
+      "firstSaveNs": 33886611,
+      "secondSaveNs": 26012127,
+      "reopenNs": 12263448
+    },
+    {
+      "pair": 2,
+      "phase": "baseline",
+      "sharedPath": true,
+      "sourceBytes": 229736,
+      "sourceSha256": "96d3d5711574598dede9c4f9e05517f84294af381e2f5702866c41776335b34f",
+      "differentSha256": "a4db13e592dee27aad0573b8744a1f2d7c183461d2d06cefb3737a175b8d11a5",
+      "firstPackageBytes": 464420,
+      "secondPackageBytes": 464886,
+      "progressTotal": 922304,
+      "firstSaveNs": 34188842,
+      "secondSaveNs": 21926495,
+      "reopenNs": 13154085
+    },
+    {
+      "pair": 2,
+      "phase": "baseline",
+      "sharedPath": false,
+      "sourceBytes": 229736,
+      "sourceSha256": "96d3d5711574598dede9c4f9e05517f84294af381e2f5702866c41776335b34f",
+      "differentSha256": "a4db13e592dee27aad0573b8744a1f2d7c183461d2d06cefb3737a175b8d11a5",
+      "firstPackageBytes": 694368,
+      "secondPackageBytes": 695006,
+      "progressTotal": 1381776,
+      "firstSaveNs": 28670825,
+      "secondSaveNs": 19761522,
+      "reopenNs": 12821580
+    },
+    {
+      "pair": 3,
+      "phase": "baseline",
+      "sharedPath": true,
+      "sourceBytes": 229736,
+      "sourceSha256": "96d3d5711574598dede9c4f9e05517f84294af381e2f5702866c41776335b34f",
+      "differentSha256": "a4db13e592dee27aad0573b8744a1f2d7c183461d2d06cefb3737a175b8d11a5",
+      "firstPackageBytes": 464420,
+      "secondPackageBytes": 464886,
+      "progressTotal": 922304,
+      "firstSaveNs": 43357225,
+      "secondSaveNs": 28278365,
+      "reopenNs": 12205434
+    },
+    {
+      "pair": 3,
+      "phase": "baseline",
+      "sharedPath": false,
+      "sourceBytes": 229736,
+      "sourceSha256": "96d3d5711574598dede9c4f9e05517f84294af381e2f5702866c41776335b34f",
+      "differentSha256": "a4db13e592dee27aad0573b8744a1f2d7c183461d2d06cefb3737a175b8d11a5",
+      "firstPackageBytes": 694368,
+      "secondPackageBytes": 695006,
+      "progressTotal": 1381776,
+      "firstSaveNs": 30094309,
+      "secondSaveNs": 21829095,
+      "reopenNs": 14958326
+    },
+    {
+      "pair": 3,
+      "phase": "candidate",
+      "sharedPath": true,
+      "sourceBytes": 229736,
+      "sourceSha256": "96d3d5711574598dede9c4f9e05517f84294af381e2f5702866c41776335b34f",
+      "differentSha256": "a4db13e592dee27aad0573b8744a1f2d7c183461d2d06cefb3737a175b8d11a5",
+      "firstPackageBytes": 464420,
+      "secondPackageBytes": 464886,
+      "progressTotal": 922304,
+      "firstSaveNs": 31160360,
+      "secondSaveNs": 21430632,
+      "reopenNs": 10982989
+    },
+    {
+      "pair": 3,
+      "phase": "candidate",
+      "sharedPath": false,
+      "sourceBytes": 229736,
+      "sourceSha256": "96d3d5711574598dede9c4f9e05517f84294af381e2f5702866c41776335b34f",
+      "differentSha256": "a4db13e592dee27aad0573b8744a1f2d7c183461d2d06cefb3737a175b8d11a5",
+      "firstPackageBytes": 694368,
+      "secondPackageBytes": 695006,
+      "progressTotal": 1381776,
+      "firstSaveNs": 31560335,
+      "secondSaveNs": 24314104,
+      "reopenNs": 11075947
+    }
+  ],
+  "baseline": {
+    "exit": 4,
+    "publication": {
+      "model-in-place": {
+        "saveReturned": false,
+        "priorBytesSame": false,
+        "priorCanReopen": false,
+        "targetExists": true
+      },
+      "model-new-package": {
+        "saveReturned": false,
+        "priorBytesSame": true,
+        "priorCanReopen": true,
+        "targetExists": true
+      },
+      "mask-in-place": {
+        "saveReturned": false,
+        "priorBytesSame": false,
+        "priorCanReopen": false,
+        "targetExists": true
+      },
+      "mask-new-package": {
+        "saveReturned": false,
+        "priorBytesSame": true,
+        "priorCanReopen": true,
+        "targetExists": true
+      }
+    },
+    "passed": [
+      "directPlyPacking(same-path)",
+      "directPlyPacking(identical-bytes-at-distinct-paths)"
+    ],
+    "failures": [
+      "changedDuringPacking(model-in-place)",
+      "changedDuringPacking(model-new-package)",
+      "changedDuringPacking(mask-in-place)",
+      "changedDuringPacking(mask-new-package)"
+    ],
+    "sharedPath": {
+      "firstSaveNs": 34188842,
+      "secondSaveNs": 21926495,
+      "reopenNs": 12899512,
+      "firstPackageBytes": 464420,
+      "secondPackageBytes": 464886,
+      "progressTotal": 922304
+    },
+    "distinctPaths": {
+      "firstSaveNs": 30094309,
+      "secondSaveNs": 21829095,
+      "reopenNs": 14958326,
+      "firstPackageBytes": 694368,
+      "secondPackageBytes": 695006,
+      "progressTotal": 1381776
+    }
+  },
+  "candidate": {
+    "exit": 0,
+    "publication": {
+      "model-in-place": {
+        "saveReturned": false,
+        "priorBytesSame": true,
+        "priorCanReopen": true,
+        "targetExists": true
+      },
+      "model-new-package": {
+        "saveReturned": false,
+        "priorBytesSame": true,
+        "priorCanReopen": true,
+        "targetExists": false
+      },
+      "mask-in-place": {
+        "saveReturned": false,
+        "priorBytesSame": true,
+        "priorCanReopen": true,
+        "targetExists": true
+      },
+      "mask-new-package": {
+        "saveReturned": false,
+        "priorBytesSame": true,
+        "priorCanReopen": true,
+        "targetExists": false
+      }
+    },
+    "passed": [
+      "directPlyPacking(same-path)",
+      "directPlyPacking(identical-bytes-at-distinct-paths)",
+      "changedDuringPacking(model-in-place)",
+      "changedDuringPacking(model-new-package)",
+      "changedDuringPacking(mask-in-place)",
+      "changedDuringPacking(mask-new-package)"
+    ],
+    "failures": [],
+    "sharedPath": {
+      "firstSaveNs": 32752332,
+      "secondSaveNs": 22215324,
+      "reopenNs": 11227691,
+      "firstPackageBytes": 464420,
+      "secondPackageBytes": 464886,
+      "progressTotal": 922304
+    },
+    "distinctPaths": {
+      "firstSaveNs": 33427327,
+      "secondSaveNs": 26012127,
+      "reopenNs": 12209498,
+      "firstPackageBytes": 694368,
+      "secondPackageBytes": 695006,
+      "progressTotal": 1381776
+    }
+  },
+  "ctest": [
+    "historySelectionChecksOnlyLocalPlyPresence()",
+    "unpackagedLayerTakesPriorityOverMissingWorkingPly()",
+    "unavailableHistoryModelPreservesEdits()",
+    "snapshotPlyAfterSaveAs()",
+    "snapshotPlyLegacyJson()",
+    "interruptedWorkingCopy(binary-header)",
+    "interruptedWorkingCopy(binary-vertices)",
+    "interruptedWorkingCopy(binary-final-index)",
+    "interruptedWorkingCopy(legacy-scenePath)",
+    "interruptedWorkingCopy(big-endian-face)",
+    "interruptedWorkingCopy(ascii-vertices)",
+    "interruptedWorkingCopy(ascii-final-index)",
+    "cancelDuringAsciiPreflight()",
+    "emptyProjectAndZeroVertexHistory()",
+    "implicitMeshTextureMovesOnlyWithIndexedUVs()",
+    "damagedDatasetKeepsLastSave(missing-view)",
+    "damagedDatasetKeepsLastSave(same-size-view)",
+    "damagedDatasetKeepsLastSave(missing-original)",
+    "linkedFullMipKeepsSidecarAndChecksWidths()",
+    "recordedModelDependencies(ply)",
+    "recordedModelDependencies(cameras)",
+    "recordedModelDependencies(texture)",
+    "replayRequiresArchivedInitializationReport()",
+    "movedPackageDoesNotAdoptHostCameraPoses()",
+    "directPlyPacking(same-path)",
+    "directPlyPacking(identical-bytes-at-distinct-paths)",
+    "changedDuringPacking(model-in-place)",
+    "changedDuringPacking(model-new-package)",
+    "changedDuringPacking(mask-in-place)",
+    "changedDuringPacking(mask-new-package)",
+    "moveAndReopenWithoutSources()",
+    "cancellationRecoveryAndCrc()",
+    "movedCropAndRejectedChangedSourcePreserveOriginalArchive()"
+  ]
+}

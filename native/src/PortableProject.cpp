@@ -436,9 +436,14 @@ struct Plan {
         const auto relative = pointEdits::relativeFile(editKey);
         if (relative.isEmpty() || stored.isEmpty()) invalid(QStringLiteral("pointEditKey"));
         QBitArray mask; QString error;
-        if (!pointEdits::read(root, editKey, resolve(stored), obj.value("vertexCount").toInteger(), &mask, &error))
+        const auto count = obj.value("vertexCount").toInteger();
+        if (!pointEdits::read(root, editKey, resolve(stored), count, &mask, &error))
           throw Failure{error};
         file(QDir(root).filePath(relative), relative);
+        // Check both byte streams again as they enter the ZIP, including Save As
+        // staging copies. A same-size change can retain the original timestamp.
+        expectHash(entries[dest], pointEdits::boundSourceSha256(root, editKey, count).toLatin1());
+        expectHash(entries[relative], editKey.toLatin1());
       }
       if(obj.value("lasCloud").toObject().value("schema").toString()=="gsw.las_points/1"){
         const auto src=resolve(stored);const QFileInfo ply(src);
