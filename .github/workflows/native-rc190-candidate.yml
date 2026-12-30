@@ -409,10 +409,13 @@ jobs:
           $date=(Get-Content native/build_manifest.json -Raw|ConvertFrom-Json).releaseDate
           $build=Join-Path $env:GSW_ORBIT 'build'
           cmake -S native -B "$build" -G 'Visual Studio 17 2022' -A x64 -DBUILD_TESTING=ON -DGSW_TEST_OPENGL_BACKEND=software `
-            "-DGSW_RELEASE_DATE=$date" '-DCMAKE_CXX_FLAGS=/MP2' "-DPython3_EXECUTABLE=$env:QA_PYTHON" `
+            "-DGSW_RELEASE_DATE=$date" '-DCMAKE_CXX_FLAGS_INIT=/MP2' "-DPython3_EXECUTABLE=$env:QA_PYTHON" `
             "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
             "-DVCPKG_INSTALLED_DIR=$deps/installed" -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
           if ($LASTEXITCODE){throw 'CMake failed'}
+          # Replacing CMAKE_CXX_FLAGS dropped /EHsc and leaked the cancelled stage.
+          $flags=Get-Content -LiteralPath "$build/CMakeCache.txt" | Where-Object { $_ -cmatch '^CMAKE_CXX_FLAGS:STRING=' }
+          if ($flags -notmatch '(?:=|\s)/EHsc(?:\s|$)') { throw 'MSVC must unwind cancelled writes' }
           cmake --build "$build" --config Release --parallel --target GaussianSceneWorkbench gsw_process_output_fixture gsw_scale_record_probe gsw_project_package_tests gsw_ptx_tests
           if ($LASTEXITCODE){throw 'MSVC build failed'}
       - name: Observe locked and following photographs during real drags
@@ -470,10 +473,17 @@ jobs:
                    'native_multi_model_export_zh_CN','native_multi_model_export_ja_JP','native_multi_model_export_en_US',
                    'native_edit_navigation_zh_CN','native_edit_navigation_ja_JP','native_edit_navigation_en_US')
           $pattern='^(' + ($cases -join '|') + ')$'
-          ctest --test-dir "$env:GSW_ORBIT/build" -C Release --no-tests=error --verbose --output-log "$out/window.log" -R $pattern
+          ctest --test-dir "$env:GSW_ORBIT/build" -C Release --no-tests=error --verbose --output-log "$out/window.log" -R $pattern --output-junit "$out/window.xml"
           if ($LASTEXITCODE) { throw 'Product window regression' }
+          # Share the full suite's strict inventory, skip and status checks. CTest's
+          # verbose text log may put the verdict on its own line on Windows.
+          & $env:QA_PYTHON -B -c "import sys; from pathlib import Path; from scripts.native_viewport_shards import check_junit; check_junit(Path(sys.argv[1]), sys.argv[2:])" "$out/window.xml" @cases
+          if ($LASTEXITCODE) { throw 'Missing or failed window case' }
           $log=Get-Content -Raw "$out/window.log"
-          foreach ($n in $cases) { if ($log -notmatch "Test +#\d+: +$n +\.+ +Passed") { throw "Not passed: $n" } }
+          foreach ($n in $cases) {
+            $name=[regex]::Escape($n)
+            if ($log -cnotmatch "(?m)^[ \t]*\d+/13 +Test +#\d+: +$name +\.+(?:\r?\n)?[ \t]+Passed +[0-9.]+ sec\b") { throw "Not passed: $n" }
+          }
       - uses: actions/upload-artifact@v7
         if: always() && env.GSW_ORBIT != ''
         with:
