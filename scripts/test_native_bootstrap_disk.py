@@ -14,6 +14,49 @@ driver = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(driver)
 
 
+class BootstrapCandidateIdentity(unittest.TestCase):
+    gate = "a" * 40
+    source = "b" * 40
+    tree = "c" * 40
+    rc190 = "b2d719f2ed52e855105356610bae43f9232d100c"
+    workflow = ("fubukisama/GaussianSplattingWorkbench/.github/workflows/"
+                "native-rc190-candidate.yml@refs/heads/main")
+
+    def verify(self, scope, parents, *, source=None, tree=None, workflow=None):
+        driver.check_candidate_identity(
+            [source or self.source, tree or self.tree, parents], source=self.source,
+            tree=self.tree, gate=self.gate, workflow=workflow or self.workflow, scope=scope)
+
+    def test_coordinate_followup_requires_only_the_exact_gate(self):
+        self.verify("coordinate", self.gate)
+        for parents in ("", "d" * 40, self.gate + " " + self.rc190):
+            with self.subTest(parents=parents), self.assertRaises(ValueError):
+                self.verify("coordinate", parents)
+
+    def test_integration_requires_ordered_gate_and_frozen_rc(self):
+        self.verify("integration", self.gate + " " + self.rc190)
+        for parents in (self.gate, self.rc190 + " " + self.gate, self.gate + " " + "d" * 40):
+            with self.subTest(parents=parents), self.assertRaises(ValueError):
+                self.verify("integration", parents)
+
+    def test_wrong_source_tree_or_scope_is_not_accepted(self):
+        for scope, parents in (("integration", self.gate + " " + self.rc190),
+                               ("coordinate", self.gate)):
+            for field in ("source", "tree"):
+                with self.subTest(scope=scope, field=field), self.assertRaises(ValueError):
+                    self.verify(scope, parents, **{field: "d" * 40})
+        with self.assertRaises(ValueError):
+            self.verify("unknown", self.gate)
+
+    def test_regular_update_candidate_still_requires_one_parent(self):
+        regular = self.workflow.replace("native-rc190-candidate", "native-auto-update")
+        self.verify(None, self.gate, workflow=regular)
+        with self.assertRaises(ValueError):
+            self.verify(None, self.gate + " " + self.rc190, workflow=regular)
+        with self.assertRaises(ValueError):
+            self.verify("coordinate", self.gate, workflow=regular)
+
+
 class BootstrapDisk(unittest.TestCase):
     def setUp(self):
         workspace = tempfile.TemporaryDirectory()

@@ -519,6 +519,46 @@ bool runCoordinateSceneSmokeTest(NativeViewport &viewport) {
   }
   viewport.setEditToolsLocked(true);
   viewport.setSceneObjects({}, {});
+  // Keep the camera, projection, grid and geometry unchanged. Scan the whole
+  // scene before the HUD is painted: a real marker under the gizmo still counts.
+  const auto grabGeometry = [&] {
+    QScopedValueRollback<bool> capture(viewport.mCapturingProcessingReferenceImage, true);
+    return viewport.grabFramebuffer();
+  };
+  const auto contained = [](const Footprint &marker, const QRect &region) {
+    return marker.pixels > 100 && region.contains(marker.bounds);
+  };
+  const auto mouse = [&](QEvent::Type type, const QPointF &point,
+                         Qt::MouseButton button, Qt::MouseButtons buttons) {
+    QMouseEvent event(type, point, point, viewport.mapToGlobal(point.toPoint()),
+                      button, buttons, Qt::NoModifier);
+    QApplication::sendEvent(&viewport, &event);
+  };
+  // Exercise the same full-frame test with actual geometry behind the Z
+  // control. Keep the drag active until the negative frame has been captured.
+  const auto checkGizmoSpill = [&](const QString &kind, const QImage &frame,
+                                   const Footprint &cyan, const QRect &region, bool points) {
+    const qreal sx = frame.width() / qreal(viewport.width());
+    const qreal sy = frame.height() / qreal(viewport.height());
+    const QPointF from(cyan.center.x() / sx, cyan.center.y() / sy);
+    const QPointF to = viewport.navigationGizmo().center;
+    const QPoint axis(qRound(to.x() * sx), qRound(to.y() * sy));
+    mouse(QEvent::MouseButtonPress, from, Qt::RightButton, Qt::RightButton);
+    mouse(QEvent::MouseMove, to, Qt::NoButton, Qt::RightButton);
+    const auto moved = grabGeometry();
+    mouse(QEvent::MouseMove, from, Qt::NoButton, Qt::RightButton);
+    mouse(QEvent::MouseButtonRelease, from, Qt::RightButton, Qt::NoButton);
+    if (!check(!moved.isNull() && moved.size() == frame.size() && requireVisible(),
+               "panned control retains the real viewport size")) return;
+    const auto spill = footprint(moved, true, true, points);
+    check(!region.contains(axis) && spill.pixels > 100 && spill.bounds.contains(axis) &&
+          !contained(spill, region), "real model behind the Z control fails the full-frame guard");
+    qInfo() << "COORDINATE_SCENE real spill:" << kind << "axis" << axis
+            << "pixels" << spill.pixels << "bounds" << spill.bounds;
+    if (!evidence.isEmpty())
+      check(moved.save(QDir(evidence).filePath(AppLanguage::current() + "-" + kind + "-spill.png")),
+            "real spill framebuffer evidence is saved");
+  };
   const QString unknownPath = QDir(temporary.path()).filePath("unknown-coordinate-system.ply");
   if (!check(writeCube(unknownPath, true, 1.0, false), "undeclared-coordinate fixture is written")) return false;
   const SceneObject known = objects[0];
@@ -540,9 +580,30 @@ bool runCoordinateSceneSmokeTest(NativeViewport &viewport) {
         return footprint(unknownFrame, false).pixels > 100 && footprint(unknownFrame, true).pixels > 100;
       }), "known and unknown-coordinate models are both visible after background loading")) return false;
   const QRect body(100, 110, unknownFrame.width() - 250, unknownFrame.height() - 210);
-  check(body.contains(footprint(unknownFrame, false, true).bounds) &&
-        body.contains(footprint(unknownFrame, true, true).bounds),
+  const QImage backgroundGeometry = grabGeometry();
+  if (!check(!backgroundGeometry.isNull() && backgroundGeometry.size() == unknownFrame.size() &&
+             requireVisible(), "background geometry retains the visible framebuffer size")) return false;
+  const auto backgroundCyan = footprint(backgroundGeometry, true, true);
+  const auto backgroundMagenta = footprint(backgroundGeometry, false, true);
+  check(contained(backgroundMagenta, body) && contained(backgroundCyan, body),
         "both background-load markers fit fully inside the measurement region");
+  for (const bool cyan : {false, true}) {
+    const auto visible = footprint(unknownFrame, cyan);
+    const auto &full = cyan ? backgroundCyan : backgroundMagenta;
+    check(visible.pixels == full.pixels && visible.bounds == full.bounds,
+          "both background markers agree with the normal visible measurement");
+    // A single sample outside any edge is a failure, even at the colour
+    // of a blended gizmo glyph. Do not filter small components or hues.
+    for (const QPoint edge : {QPoint(body.left() - 1, body.center().y()),
+                              QPoint(body.right() + 1, body.center().y()),
+                              QPoint(body.center().x(), body.top() - 1),
+                              QPoint(body.center().x(), body.bottom() + 1)}) {
+      QImage spill = backgroundGeometry;
+      spill.setPixelColor(edge, cyan ? QColor(35, 85, 71) : QColor(85, 35, 71));
+      check(!contained(footprint(spill, cyan, true), body),
+            "one blended sample beyond the background measurement region must fail");
+    }
+  }
   const auto unknownSummary = [] {
     return QCoreApplication::translate("Workbench", "坐标关系未确认");
   };
@@ -554,6 +615,7 @@ bool runCoordinateSceneSmokeTest(NativeViewport &viewport) {
   check(viewport.activeSceneId() == known.id,
         "background coordinate inspection does not change the active object");
   const QString originalLanguage = AppLanguage::current();
+  checkGizmoSpill(QStringLiteral("unknown"), backgroundGeometry, backgroundCyan, body, false);
   for (const QString &language : AppLanguage::supported()) {
     check(AppLanguage::apply(language, false), "language can change while the scene stays loaded");
     processFor(20);
@@ -567,8 +629,10 @@ bool runCoordinateSceneSmokeTest(NativeViewport &viewport) {
         viewport.modelTranslation().isNull() && viewport.modelRotation().isIdentity() &&
         viewport.modelScale() == QVector3D(1, 1, 1) && viewport.modelExportOptions().sceneUnitScale == 1.0,
         "unknown units retain source values and identity transform without invented metric conversion or alignment");
-  if (!evidence.isEmpty()) check(unknownFrame.save(QDir(evidence).filePath(originalLanguage + "-unknown-background.png")),
-                                "background-load framebuffer evidence is saved");
+  if (!evidence.isEmpty())
+    check(unknownFrame.save(QDir(evidence).filePath(originalLanguage + "-unknown-background.png")) &&
+          backgroundGeometry.save(QDir(evidence).filePath(originalLanguage + "-unknown-geometry.png")),
+          "background-load framebuffer evidence is saved");
   const QString conflictPath = QDir(temporary.path()).filePath("different-declared-crs.ply");
   if (!check(writeCube(conflictPath, true, 1.0, true, "gsw-different-local-frame"),
              "different-CRS fixture is written")) return false;
@@ -693,23 +757,14 @@ bool runCoordinateSceneSmokeTest(NativeViewport &viewport) {
     const bool pointCoverage = kind == QStringLiteral("points");
     const auto firstPatch = footprint(matrixBefore, false, false, pointCoverage);
     const auto secondPatch = footprint(matrixBefore, true, false, pointCoverage);
-    // A translucent navigation button over the red grid can have the exact
-    // colour of an antialiased point. Render the same scene without the HUD
-    // instead of masking the button: real geometry behind it still counts.
-    QImage geometry;
-    {
-      QScopedValueRollback<bool> capture(viewport.mCapturingProcessingReferenceImage, true);
-      geometry = viewport.grabFramebuffer();
-    }
+    const QImage geometry = grabGeometry();
     if (!check(!geometry.isNull() && geometry.size() == matrixBefore.size(),
                "full scene capture retains the visible framebuffer size")) return false;
     const auto fullFirstPatch = footprint(geometry, false, true, pointCoverage);
     const auto fullSecondPatch = footprint(geometry, true, true, pointCoverage);
     const QRect matrixRoi(100, 110, matrixBefore.width() - 250, matrixBefore.height() - 210);
-    const auto contained = [&](const Footprint &patch) {
-      return patch.pixels > 100 && matrixRoi.adjusted(2, 2, -2, -2).contains(patch.bounds);
-    };
-    check(contained(fullFirstPatch) && contained(fullSecondPatch),
+    const QRect matrixGuard = matrixRoi.adjusted(2, 2, -2, -2);
+    check(contained(fullFirstPatch, matrixGuard) && contained(fullSecondPatch, matrixGuard),
           "entire colored matrix fixtures fit inside the measurement region without boundary clipping");
     check(firstPatch.pixels == fullFirstPatch.pixels && firstPatch.bounds == fullFirstPatch.bounds &&
           secondPatch.pixels == fullSecondPatch.pixels && secondPatch.bounds == fullSecondPatch.bounds,
@@ -718,8 +773,8 @@ bool runCoordinateSceneSmokeTest(NativeViewport &viewport) {
     QImage spill = geometry;
     spill.setPixelColor(spill.width() - 20, spill.height() / 2, Qt::magenta);
     spill.setPixelColor(20, spill.height() / 2, Qt::cyan);
-    check(!contained(footprint(spill, false, true, pointCoverage)) &&
-          !contained(footprint(spill, true, true, pointCoverage)),
+    check(!contained(footprint(spill, false, true, pointCoverage), matrixGuard) &&
+          !contained(footprint(spill, true, true, pointCoverage), matrixGuard),
           "a single outlying sample of either colour fails the full-frame guard");
     const double matrixWidthRatio = firstPatch.bounds.width() > 0
         ? static_cast<double>(secondPatch.bounds.width()) / firstPatch.bounds.width() : -1.0;
@@ -752,6 +807,7 @@ bool runCoordinateSceneSmokeTest(NativeViewport &viewport) {
                                   geometry.save(QDir(evidence).filePath(originalLanguage + "-" + kind + "-geometry.png")) &&
                                   matrixAfter.save(QDir(evidence).filePath(originalLanguage + "-" + kind + "-after.png")),
                                   "capability-matrix framebuffer evidence is saved");
+    checkGizmoSpill(kind, geometry, secondPatchAfter, matrixGuard, pointCoverage);
     viewport.setSceneObjects({}, {});
   }
   QList<SceneObject> tinyObjects;
@@ -865,12 +921,6 @@ bool runCoordinateSceneSmokeTest(NativeViewport &viewport) {
   viewport.undoEdit();
   check(viewport.modelExportOptions().transform.translation.isNull(),
         "Z movement remains undoable");
-  const auto mouse = [&](QEvent::Type type, const QPointF &point,
-                         Qt::MouseButton button, Qt::MouseButtons buttons) {
-    QMouseEvent event(type, point, point, viewport.mapToGlobal(point.toPoint()),
-                      button, buttons, Qt::NoModifier);
-    QApplication::sendEvent(&viewport, &event);
-  };
   for (const auto &kind : {QStringLiteral("points"), QStringLiteral("3dgs"),
                           QStringLiteral("2dgs"), QStringLiteral("mesh")}) {
     viewport.setSceneObjects({}, {});
@@ -1273,6 +1323,7 @@ bool runCoordinateSceneSmokeTest(NativeViewport &viewport) {
       std::abs(viewport.mScene->mCameraTrajectory.cameras().first().globalPosition.x-400.)<1e-8,
       "a late metadata result cannot overwrite the replacement model's actual coordinate identity or camera pose");
   viewport.setSceneObjects({}, {});
+  if (passed) qInfo().noquote() << "COORDINATE_MARKERS_PASS" << originalLanguage;
   if (passed) qInfo() << "COORDINATE_SCENE PASS: same-frame and mixed-unit geometry retain physical size, shared grid and coordinate relationship";
   return passed;
 }

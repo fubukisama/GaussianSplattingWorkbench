@@ -50,13 +50,28 @@ def regular_tree(path: Path) -> dict[str, str]:
     return result
 
 
+def check_candidate_identity(identity, *, source, tree, gate, workflow, scope):
+    """Compare the exact Git tuple against the *requested* lane, never HEAD's shape."""
+    parents = [gate]
+    if workflow == ("fubukisama/GaussianSplattingWorkbench/.github/workflows/"
+                    "native-rc190-candidate.yml@refs/heads/main"):
+        if scope == "integration":
+            parents.append("b2d719f2ed52e855105356610bae43f9232d100c")
+        elif scope != "coordinate":
+            raise ValueError("Unknown RC190 candidate scope")
+    elif scope is not None:
+        raise ValueError("Unexpected candidate scope outside the RC190 workflow")
+    if identity != [source, tree, " ".join(parents)]:
+        raise ValueError("Candidate source, tree or ordered parents do not match the workflow")
+
+
 def lab_preparation(path: Path):
     prep = json.loads(path.read_text(encoding="utf-8-sig"))
     assert prep["schema"] == "gsw.update_end_to_end_preparation/1" and prep["testOnly"] is True
     assert prep["production"] is False and prep["formalGswAcceptance"] is False
     assert Path(prep["root"]).resolve() == path.resolve().parent == Path("D:/gb/lab").resolve()
-    # A pre-push run uses the workflow on main, but builds its exact, pinned
-    # direct child. Keep that case separate from ordinary main acceptance.
+    # Pre-promotion builds are pinned to the workflow on main. The workflow
+    # independently restricts the coordinate delta and verifies RC190 ancestry.
     expected = os.environ.get("GSW_COMMIT_CHECK_SOURCE")
     if expected:
         assert os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch"
@@ -67,14 +82,10 @@ def lab_preparation(path: Path):
         identity = subprocess.check_output(
             ["git", "show", "-s", "--format=%H%n%T%n%P", "HEAD"],
             cwd=Path(__file__).resolve().parent.parent, text=True).splitlines()
-        parents = os.environ["GITHUB_SHA"]
-        if os.environ.get("GITHUB_WORKFLOW_REF") == (
-                "fubukisama/GaussianSplattingWorkbench/.github/workflows/"
-                "native-rc190-candidate.yml@refs/heads/main"):
-            # Only this owner-only, read-only integration lane checks a merge:
-            # the main gate is first, the frozen cloud snapshot is second.
-            parents += " b2d719f2ed52e855105356610bae43f9232d100c"
-        assert identity == [expected, os.environ["GSW_COMMIT_CHECK_TREE"], parents]
+        check_candidate_identity(
+            identity, source=expected, tree=os.environ["GSW_COMMIT_CHECK_TREE"],
+            gate=os.environ["GITHUB_SHA"], workflow=os.environ["GITHUB_WORKFLOW_REF"],
+            scope=os.environ.get("CHECK_SCOPE"))
         assert prep["sourceCommit"] == expected and prep["sourceTree"] == identity[1]
     else:
         assert prep["sourceCommit"] == os.environ["GITHUB_SHA"]
