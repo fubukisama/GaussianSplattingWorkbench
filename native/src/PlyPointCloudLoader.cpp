@@ -1,5 +1,7 @@
 #include <QCoreApplication>
 #include "PlyPointCloudLoader.h"
+#include "CameraFileLookup.h"
+#include "MeshTexturePath.h"
 #include "ModelExport.h"
 #include "GaussianPlyTransform.h"
 
@@ -10,6 +12,7 @@
 #include <QFileInfo>
 #include <QHash>
 #include <QImageReader>
+#include <QJsonDocument>
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QSet>
@@ -54,6 +57,7 @@ void refreshCoordinateMetadata(SceneCoordinateInfo &coordinates,
   coordinates.sourceUnit = metadata.sourceUnit;
   coordinates.dataIdentity = metadata.dataIdentity;
   coordinates.provenance = metadata.provenance;
+  coordinates.unitConflict = metadata.unitConflict;
 }
 
 enum class PlyFormat {
@@ -495,6 +499,21 @@ bool parseHeader(QFile &file, PlyHeader &header, QString &error) {
         error = QCoreApplication::translate("Workbench", "Unsupported PLY property declaration: %1").arg(line);
         return false;
       }
+      // All native readers resolve XYZ case-insensitively. A second
+      // spelling must not change geometry based on the order of the columns.
+      if (currentElement->name == QStringLiteral("vertex") &&
+          property.name.size() == 1 &&
+          QStringLiteral("xyz").contains(property.name, Qt::CaseInsensitive) &&
+          std::any_of(currentElement->properties.cbegin(), currentElement->properties.cend(),
+                      [&](const PropertyDefinition &existing) {
+                        return existing.name.compare(property.name, Qt::CaseInsensitive) == 0;
+                      })) {
+        error = QCoreApplication::translate("Workbench",
+            "Multiple PLY vertex fields match coordinate %1. "
+            "Check the source and keep one column per axis in a separate copy.")
+                    .arg(property.name.toLower());
+        return false;
+      }
       currentElement->properties.append(property);
       continue;
     }
@@ -525,18 +544,7 @@ QString resolveMeshTexturePath(const QString &sourcePath,
   }
 
   if(strictDeclared&&!header.textureFiles.isEmpty())return {};
-  const QString baseName = QFileInfo(sourcePath).completeBaseName();
-  constexpr std::array<const char *, 8> extensions = {
-      ".jpg", ".jpeg", ".png", ".tif",
-      ".tiff", ".bmp", ".webp", ".ppm"};
-  for (const char *extension : extensions) {
-    const QFileInfo candidate(
-        sourceDirectory.filePath(baseName + QString::fromLatin1(extension)));
-    if (candidate.isFile()) {
-      return QDir::cleanPath(candidate.absoluteFilePath());
-    }
-  }
-  return {};
+  return meshTexture::implicitPath(QFileInfo(sourcePath));
 }
 
 void loadMeshTexture(const QString &sourcePath, const PlyHeader &header,
@@ -545,7 +553,7 @@ void loadMeshTexture(const QString &sourcePath, const PlyHeader &header,
   if (!hasTextureCoordinateProperty) {
     return;
   }
-  result.meshTexturePath = resolveMeshTexturePath(sourcePath, header);
+  result.meshTexturePath = resolveMeshTexturePath(sourcePath, header, true);
   if (result.meshTexturePath.isEmpty()) {
     result.meshTextureError = header.textureFiles.isEmpty()
                                   ? QCoreApplication::translate("Workbench", "The mesh contains UV coordinates but "
@@ -952,8 +960,22 @@ bool appendVertex(const ElementDefinition &element, const QVector<double> &value
   return true;
 }
 
+// Record numbers restart for each element. Blank lines do not count and
+// an absent record has no known failing property. Format only on failure.
+bool asciiRecordFailure(QString &error, const ElementDefinition &element,
+                        qint64 recordIndex, const PropertyDefinition *property = nullptr) {
+  const QString number = QString::number(recordIndex + 1);
+  error += QLatin1Char(' ');
+  error += property
+      ? QCoreApplication::translate("Workbench", "Element %1, record %2, property %3.")
+            .arg(element.name, number, property->name)
+      : QCoreApplication::translate("Workbench", "Expected record %2 of element %1.")
+            .arg(element.name, number);
+  return false;
+}
+
 bool readAsciiElementRecord(QFile &file, const ElementDefinition &element,
-                            QVector<double> &values,
+                            qint64 recordIndex, QVector<double> &values,
                             QVector<QVector<double>> &listValues,
                             QString &error,
                             const std::function<bool(qint64, qsizetype)> &
@@ -962,7 +984,7 @@ bool readAsciiElementRecord(QFile &file, const ElementDefinition &element,
   do {
     if (file.atEnd()) {
       error = QCoreApplication::translate("Workbench", "Unexpected end of ASCII PLY data.");
-      return false;
+      return asciiRecordFailure(error, element, recordIndex);
     }
     if (admitRecord) {
       // Qt's QByteArray readLine(maxSize) allocates maxSize before reading and
@@ -975,11 +997,11 @@ bool readAsciiElementRecord(QFile &file, const ElementDefinition &element,
         const qint64 count = file.readLine(segment.data(), segment.size());
         if (count <= 0) {
           error = QCoreApplication::translate("Workbench", "Unexpected end of ASCII PLY data.");
-          return false;
+          return asciiRecordFailure(error, element, recordIndex);
         }
         if (count > kMaximumRecordBytes - rawLine.size()) {
           error = QCoreApplication::translate("Workbench", "ASCII PLY list property is truncated.");
-          return false;
+          return asciiRecordFailure(error, element, recordIndex);
         }
         if (!admitRecord(rawLine.size() + count, -1)) {
           error = QCoreApplication::translate("Workbench", "Insufficient memory for the mesh preview and texture.");
@@ -1009,13 +1031,13 @@ bool readAsciiElementRecord(QFile &file, const ElementDefinition &element,
     }
     if (tokenIndex >= tokens.size()) {
       error = QCoreApplication::translate("Workbench", "ASCII PLY record has fewer values than its header declares.");
-      return false;
+      return asciiRecordFailure(error, element, recordIndex, &property);
     }
     bool ok = false;
     const double first = tokens.at(tokenIndex++).toDouble(&ok);
     if (!ok) {
       error = QCoreApplication::translate("Workbench", "ASCII PLY record contains an invalid number.");
-      return false;
+      return asciiRecordFailure(error, element, recordIndex, &property);
     }
     if (!property.isList) {
       values[propertyIndex] = first;
@@ -1023,12 +1045,12 @@ bool readAsciiElementRecord(QFile &file, const ElementDefinition &element,
     }
     if (!std::isfinite(first) || first < 0.0 || std::floor(first) != first) {
       error = QCoreApplication::translate("Workbench", "ASCII PLY list length is invalid.");
-      return false;
+      return asciiRecordFailure(error, element, recordIndex, &property);
     }
     const qint64 listCount = static_cast<qint64>(first);
     if (listCount > 100'000'000 || tokenIndex + listCount > tokens.size()) {
       error = QCoreApplication::translate("Workbench", "ASCII PLY list property is truncated.");
-      return false;
+      return asciiRecordFailure(error, element, recordIndex, &property);
     }
     if (admitRecord && !admitRecord(listCount, propertyIndex)) {
       error = QCoreApplication::translate("Workbench", "Insufficient memory for the mesh preview and texture.");
@@ -1040,7 +1062,7 @@ bool readAsciiElementRecord(QFile &file, const ElementDefinition &element,
       const double value = tokens.at(tokenIndex++).toDouble(&ok);
       if (!ok) {
         error = QCoreApplication::translate("Workbench", "ASCII PLY list contains an invalid number.");
-        return false;
+        return asciiRecordFailure(error, element, recordIndex, &property);
       }
       items.append(value);
     }
@@ -1137,9 +1159,167 @@ std::optional<double> scalarFromMemory(const uchar *data,
   return std::nullopt;
 }
 
+// A single bounded row avoids a QIODevice call per scalar. Variable-width
+// records and exceptionally wide schemas keep the general reader.
+qsizetype binaryVertexStride(const ElementDefinition &element) {
+  constexpr qsizetype maxRowBytes = 64 * 1024;
+  qsizetype stride = 0;
+  for (const auto &property : element.properties) {
+    const auto size = scalarByteSize(property.valueType);
+    if (property.isList || size <= 0 || size > maxRowBytes - stride) return 0;
+    stride += size;
+  }
+  return stride;
+}
+
+bool readBinaryVertex(QFile &file, QByteArray &row, const ElementDefinition &element,
+                      PlyFormat format, QVector<double> &values, QString &error) {
+  if (file.read(row.data(), row.size()) != row.size()) {
+    error = QCoreApplication::translate("Workbench", "Unexpected end of binary PLY data.");
+    return false;
+  }
+  const auto *cursor = reinterpret_cast<const uchar *>(row.constData());
+  auto *out = values.data();
+  for (const auto &property : element.properties) {
+    // binaryVertexStride has checked every scalar type and the total byte count.
+    *out++ = *scalarFromMemory(cursor, property.valueType, format);
+    cursor += scalarByteSize(property.valueType);
+  }
+  return true;
+}
+
 quint8 packedColor(const double value, const ScalarType type) {
   return static_cast<quint8>(
       std::clamp(qRound(normalizedColor(value, type) * 255.0F), 0, 255));
+}
+
+// E57 station comments describe the emitted rows. Keep the source pose and
+// file-wide display range, count only retained validity flags, and patch the
+// bounded comment in the private output before commit. No second source pass.
+struct StationExport {
+  QJsonObject station;
+  qint64 offset = -1, valid = 0;
+  qsizetype width = 0, flag = -1, stride = 0;
+  bool ascii = false;
+
+  static bool invalid(QString &error) {
+    error = QCoreApplication::translate("Workbench", "无法验证 E57 扫描站工作文件；工程未修改。");
+    return false;
+  }
+  bool prepare(QByteArray &line, QIODevice &out, const ElementDefinition &vertex,
+               PlyFormat format, qint64 kept, bool baked, QString &error) {
+    static const QByteArray prefix = "comment gsw_e57_station ";
+    if ((kept == vertex.count && !baked) || !line.startsWith(prefix)) return true;
+    if (!station.isEmpty()) return invalid(error);
+    const auto bytes = QByteArray::fromBase64(line.mid(prefix.size()).trimmed(), QByteArray::AbortOnBase64DecodingErrors);
+    station = QJsonDocument::fromJson(bytes).object();
+    if (station.value("schema") != "gsw.e57_station/1" || !station.value("hasIntensity").isBool())
+      return invalid(error);
+    if (baked) station["pointFrame"] = "scene";
+    if (kept != vertex.count) {
+      station["pointCount"] = kept;
+      station["validIntensityCount"] = 0;
+      const auto hasIntensity = station.value("hasIntensity").toBool();
+      const int index = findProperty(vertex, {QStringLiteral("e57_intensity_valid")});
+      if (hasIntensity != (index >= 0)) return invalid(error);
+      if (hasIntensity) {
+        stride = binaryVertexStride(vertex);
+        if (vertex.properties[index].valueType != ScalarType::UInt8 || !stride ||
+            findProperty(vertex, {QStringLiteral("intensity")}) < 0) return invalid(error);
+        ascii = format == PlyFormat::Ascii;
+        flag = ascii ? index : 0;
+        if (!ascii) {
+          for (int i = 0; i < index; ++i) flag += scalarByteSize(vertex.properties[i].valueType);
+        }
+        offset = out.pos() + prefix.size();
+        station["validIntensityCount"] = kept; // upper bound on the number of digits
+      }
+    }
+    const auto json = QJsonDocument(station).toJson(QJsonDocument::Compact);
+    width = json.size();
+    line = prefix + json.toBase64() + (line.endsWith("\r\n") ? "\r\n" : "\n");
+    return true;
+  }
+  bool read(QFile &source, const ElementDefinition &element, PlyFormat format,
+            QByteArray &row, QString &error) const {
+    if (format == PlyFormat::Ascii) return readAsciiRawRecord(source, row, error);
+    // A masked station already has a validated fixed-width layout for the
+    // validity byte. Read the exact row once, including all raw sensor fields.
+    if (stride && element.name == QStringLiteral("vertex"))
+      return appendExactBytes(source, stride, row, error);
+    return readBinaryRawRecord(source, element, format, row, error);
+  }
+  bool retain(const QByteArray &row, QString &error) {
+    if (flag < 0) return true;
+    if (ascii) {
+      qsizetype start = 0, end = 0;
+      for (qsizetype i = 0; i <= flag; ++i) {
+        while (end < row.size() && isAsciiWhitespace(row[end])) ++end;
+        start = end;
+        while (end < row.size() && !isAsciiWhitespace(row[end])) ++end;
+      }
+      bool ok = false;
+      const int value = QByteArrayView(row).sliced(start, end - start).toInt(&ok);
+      if (!ok || (value != 0 && value != 1)) return invalid(error);
+      valid += value;
+    } else {
+      if (flag >= row.size() || quint8(row[flag]) > 1) return invalid(error);
+      valid += row[flag];
+    }
+    return true;
+  }
+  bool finish(QIODevice &out, QString &error) {
+    if (offset < 0) return true;
+    station["validIntensityCount"] = valid;
+    const auto json = QJsonDocument(station).toJson(QJsonDocument::Compact);
+    const auto end = out.pos();
+    // JSON permits trailing whitespace. Keep the Base64 field and body offsets fixed.
+    if (json.size() <= width && out.seek(offset) &&
+        writeBytes(out, json.leftJustified(width).toBase64(), error) && out.seek(end)) return true;
+    error = QCoreApplication::translate("Workbench", "Unable to write the cropped PLY file.");
+    return false;
+  }
+};
+
+// Raw filtering only. Variable records, station counters and quality transactions
+// keep their existing per-record handling. Both callers have checked the mask length.
+qsizetype rawFilterStride(const PlyHeader &header, const StationExport &station,
+                          bool qualityEnabled) {
+  if (qualityEnabled || !station.station.isEmpty() || header.elements.size() != 1 ||
+      (header.format != PlyFormat::BinaryLittleEndian && header.format != PlyFormat::BinaryBigEndian))
+    return 0;
+  return binaryVertexStride(header.elements.front());
+}
+
+void copyFilteredBinaryRows(QFile &source, QIODevice &out, const QBitArray &deleted,
+                            qsizetype stride, QString &error,
+                            const std::function<bool()> &stop = {}) {
+  // binaryVertexStride caps rows at 64 KiB. Do not read ahead across the
+  // original progress checkpoints, even when the byte budget splits a group.
+  constexpr qsizetype budget = 256 * 1024, interval = 4096;
+  const qsizetype capacity = budget / stride;
+  for (qsizetype first = 0; first < deleted.size();) {
+    if (first % interval == 0 && stop && stop()) return;
+    const qsizetype count = std::min({capacity, deleted.size() - first, interval - first % interval});
+    const qsizetype bytes = count * stride;
+    QByteArray block = source.read(bytes);
+    if (block.size() != bytes) {
+      error = QCoreApplication::translate("Workbench", "Unexpected end of binary PLY data while exporting.");
+      return;
+    }
+    // Consume deleted rows too, so a truncated final row still fails. Each
+    // retained row moves by zero or at least one complete, non-overlapping row.
+    char *data = block.data();
+    qsizetype kept = 0;
+    for (qsizetype j = 0; j < count; ++j) {
+      if (deleted.testBit(first + j)) continue;
+      if (kept != j) std::memcpy(data + kept * stride, data + j * stride, stride);
+      ++kept;
+    }
+    block.truncate(kept * stride);
+    if (kept && !writeBytes(out, block, error)) return;
+    first += count;
+  }
 }
 
 bool writePointSpoolBatch(QIODevice &spool,
@@ -1454,13 +1634,36 @@ bool loadOutOfCoreMesh(
   return true;
 }
 
+// Explicit refresh only. Include the exact header already parsed, then read
+// the remaining bytes in bounded blocks. The final pass reopens the path.
+QByteArray refreshSourceDigest(QFile &file, const PointCacheBuildChecks &checks,
+                               QString &error, const PlyHeader *parsed = nullptr) {
+  QCryptographicHash hash(QCryptographicHash::Sha256);
+  if (parsed) {
+    for (const auto &line : parsed->rawLines) hash.addData(line);
+  }
+  QByteArray block(1024 * 1024, Qt::Uninitialized);
+  while (true) {
+    if (checks.stopped(error)) return {};
+    const auto count = file.read(block.data(), block.size());
+    if (count < 0 || (!count && file.pos() != file.size())) {
+      error = QStringLiteral("point_cache_refresh_read_failed");
+      return {};
+    }
+    if (!count) break;
+    hash.addData(QByteArrayView(block.constData(), count));
+  }
+  return hash.result();
+}
+
 bool loadAsciiPointCache(
     QFile &file, const ElementDefinition &vertexElement, const int xIndex,
     const int yIndex, const int zIndex, const int redIndex,
     const int greenIndex, const int blueIndex,
     const bool sphericalHarmonicColor,
     const SceneCoordinateMetadata &coordinateMetadata,
-    PointCloudData &result,const QBitArray &deleted,const QByteArray &digest) {
+    PointCloudData &result,const QBitArray &deleted,const QByteArray &digest,
+    const PointCacheBuildChecks &checks) {
   const qint64 vertexDataOffset = file.pos();
   const QFileInfo sourceBefore(file.fileName());
   QDir cacheDirectory(
@@ -1557,6 +1760,7 @@ bool loadAsciiPointCache(
   BufferedAsciiScalarReader reader(file, vertexDataOffset);
   for (qint64 recordIndex = 0; recordIndex < vertexElement.count;
        ++recordIndex) {
+    if ((recordIndex & 4095) == 0 && checks.stopped(result.error)) return false;
     double x = 0.0;
     double y = 0.0;
     double z = 0.0;
@@ -1568,9 +1772,11 @@ bool loadAsciiPointCache(
          propertyIndex < vertexElement.properties.size(); ++propertyIndex) {
       double value = 0.0;
       if (!reader.next(value)) {
-        result.error =
-            QCoreApplication::translate("Workbench", "ASCII PLY vertex %1 has an invalid or missing value.")
-                .arg(recordIndex);
+        // This reader consumes a token stream, so report the expected slot,
+        // never a physical line or an inferred source of an earlier omission.
+        result.error = QCoreApplication::translate(
+            "Workbench", "Invalid or missing ASCII PLY value. Expected vertex %1, property %2.")
+            .arg(QString::number(recordIndex + 1), vertexElement.properties.at(propertyIndex).name);
         return false;
       }
       const int property = static_cast<int>(propertyIndex);
@@ -1637,6 +1843,7 @@ bool loadAsciiPointCache(
       return false;
     }
     for (qint64 index = 0; index < requestedPoints; ++index) {
+      if ((index & 4095) == 0 && checks.stopped(result.error)) return false;
       if (!cacheBuilder.append(readBuffer.at(static_cast<qsizetype>(index)),
                                sourceIndex + index, &result.error)) {
         return false;
@@ -1644,7 +1851,7 @@ bool loadAsciiPointCache(
     }
     sourceIndex += requestedPoints;
   }
-  result.pointCache = cacheBuilder.finish(&result.error);
+  result.pointCache = cacheBuilder.finish(&result.error, checks);
   if (!result.pointCache.isValid()) {
     if (result.error.isEmpty()) {
       result.error = QCoreApplication::translate("Workbench", "Unable to build the point-cache index.");
@@ -1664,14 +1871,15 @@ bool loadFullResolutionPointPreview(
     const int greenIndex, const int blueIndex,
     const bool sphericalHarmonicColor,
     const SceneCoordinateMetadata &coordinateMetadata,
-    PointCloudData &result,const QBitArray &deleted) {
+    PointCloudData &result,const QBitArray &deleted,
+    const std::optional<PointCacheRefresh> &refresh) {
   if(!deleted.isEmpty()&&deleted.size()!=vertexElement.count){
     result.error=QCoreApplication::translate("Workbench","原始点云或删除记录不一致，未提交裁剪结果。");return false;
   }
   const QByteArray digest=deleted.isEmpty()?QByteArray{}:QCryptographicHash::hash(
       QByteArrayView(deleted.bits(),deleted.size()/8+(deleted.size()%8!=0)),QCryptographicHash::Sha256).toHex();
-  const PointCloudCacheIndex existingCache =
-      PointCloudCache::loadForSource(file.fileName(),nullptr,digest);
+  const PointCloudCacheIndex existingCache = refresh ? PointCloudCacheIndex{}
+      : PointCloudCache::loadForSource(file.fileName(),nullptr,digest);
   if (existingCache.isValid()) {
     result.pointCache = existingCache;
     result.boundsMinimum = existingCache.boundsMinimum;
@@ -1701,11 +1909,30 @@ bool loadFullResolutionPointPreview(
     return false;
   }
 
+  PointCacheBuildChecks checks;
+  if (refresh) {
+    checks.cancelled = refresh->cancelled;
+    const auto offset = file.pos();
+    const auto initial = refreshSourceDigest(file, checks, result.error, &header);
+    if (initial.isEmpty()) return false;
+    if (!file.seek(offset)) {
+      result.error = QStringLiteral("point_cache_refresh_read_failed");
+      return false;
+    }
+    checks.verifySource = [path = file.fileName(), initial, &checks](QString &error) {
+      QFile current(path);
+      if (current.open(QIODevice::ReadOnly) &&
+          refreshSourceDigest(current, checks, error) == initial) return true;
+      if (error.isEmpty()) error = QStringLiteral("point_cache_refresh_source_changed");
+      return false;
+    };
+  }
+
   if (header.format == PlyFormat::Ascii) {
     return loadAsciiPointCache(file, vertexElement, xIndex, yIndex, zIndex,
                                redIndex, greenIndex, blueIndex,
                                sphericalHarmonicColor, coordinateMetadata,
-                               result,deleted,digest);
+                               result,deleted,digest,checks);
   }
 
   QVector<qsizetype> offsets;
@@ -1728,11 +1955,17 @@ bool loadFullResolutionPointPreview(
   const qint64 vertexDataOffset = file.pos();
   bool hasFiniteBounds = false;
   SceneCoordinateTracker coordinateTracker(coordinateMetadata);
+  // Only the explicit command limits the bytes between cancellation polls.
+  // Never split a source row or raise the existing point limit.
+  const qint64 chunk = refresh
+      ? std::min<qint64>(kFullResolutionPointChunkSize,
+                         std::max<qint64>(1, (8 * 1024 * 1024) / recordBytes))
+      : kFullResolutionPointChunkSize;
   qint64 sourceFirstVertex = 0;
   while (sourceFirstVertex < vertexElement.count) {
+    if (checks.stopped(result.error)) return false;
     const qsizetype requestedRecords = static_cast<qsizetype>(
-        std::min<qint64>(kFullResolutionPointChunkSize,
-                         vertexElement.count - sourceFirstVertex));
+        std::min<qint64>(chunk, vertexElement.count - sourceFirstVertex));
     const qint64 requestedBytes =
         static_cast<qint64>(requestedRecords) * recordBytes;
     const QByteArray bytes = file.read(requestedBytes);
@@ -1793,9 +2026,9 @@ bool loadFullResolutionPointPreview(
   sourceFirstVertex = 0;
   const int iCode=findProperty(vertexElement,{QStringLiteral("gsw_point_intensity_code"),QStringLiteral("gsw_e57_intensity_code")});
   while (sourceFirstVertex < vertexElement.count) {
+    if (checks.stopped(result.error)) return false;
     const qsizetype requestedRecords = static_cast<qsizetype>(
-        std::min<qint64>(kFullResolutionPointChunkSize,
-                         vertexElement.count - sourceFirstVertex));
+        std::min<qint64>(chunk, vertexElement.count - sourceFirstVertex));
     const qint64 requestedBytes =
         static_cast<qint64>(requestedRecords) * recordBytes;
     const QByteArray bytes = file.read(requestedBytes);
@@ -1851,7 +2084,7 @@ bool loadFullResolutionPointPreview(
     }
     sourceFirstVertex += requestedRecords;
   }
-  result.pointCache = cacheBuilder.finish(&result.error);
+  result.pointCache = cacheBuilder.finish(&result.error, checks);
   if (!result.pointCache.isValid()) {
     if (result.error.isEmpty()) {
       result.error = QCoreApplication::translate("Workbench", "Unable to build the point-cache index.");
@@ -2095,6 +2328,45 @@ float PointCloudData::radius() const {
   return std::max((boundsMaximum - boundsMinimum).length() * 0.5F, 0.001F);
 }
 
+bool PlyPointCloudLoader::matchesMipDelivery(const QString &path, qint64 count,
+    const QString &expectedSha256, bool raw) {
+  QFile file(path);
+  PlyHeader header;
+  QString error;
+  if (count <= 0 || !file.open(QIODevice::ReadOnly) || !parseHeader(file, header, error) ||
+      header.format != PlyFormat::BinaryLittleEndian || header.elements.size() != 1) return false;
+  const auto &vertex = header.elements.front();
+  if (vertex.name != QLatin1String("vertex") || vertex.count != count) return false;
+  int markers = 0;
+  for (const auto &line : header.rawLines) {
+    if (!line.contains("GSW_QUALITY_REQUIRES_SIDECAR")) continue;
+    if (++markers != 1 || line.trimmed() != (raw
+        ? "comment GSW_QUALITY_REQUIRES_SIDECAR full_mip_raw_v1"
+        : "comment GSW_QUALITY_REQUIRES_SIDECAR full_mip_fused_v1")) return false;
+  }
+  QSet<QString> fields;
+  qint64 stride = 0;
+  for (const auto &p : vertex.properties) {
+    if (p.isList || fields.contains(p.name.toLower())) return false;
+    fields.insert(p.name.toLower());
+    stride += scalarByteSize(p.valueType);
+  }
+  const qint64 remaining = file.size() - file.pos();
+  if (markers != 1 || stride <= 0 || remaining % stride || remaining / stride != count) return false;
+  for (const auto *name : {"x","y","z","opacity","scale_0","scale_1","scale_2",
+                            "rot_0","rot_1","rot_2","rot_3","f_dc_0","f_dc_1","f_dc_2"}) {
+    const int index = findProperty(vertex, {QString::fromLatin1(name)});
+    if (index < 0) return false;
+    const auto type = vertex.properties[index].valueType;
+    if (type != ScalarType::Float32 && type != ScalarType::Float64) return false;
+  }
+  // The raw input is verified only as provenance. It must never be renderable.
+  const auto quality = qualityForHeader(path, header);
+  return quality.modelSha256 == expectedSha256 && (raw
+      ? quality.errorCode == QLatin1String("quality_mip_raw_requires_fusion")
+      : quality.enabled && quality.errorCode.isEmpty());
+}
+
 PointCloudData PlyPointCloudLoader::load(const QString &filePath,
                                          const qsizetype maximumPreviewPoints,
                                          const qint64 maximumEditablePoints,
@@ -2132,6 +2404,15 @@ PointCloudData PlyPointCloudLoader::load(const QString &filePath,
   }
 
   const auto &observation = resourcePolicy.observation;
+  const auto &refresh = resourcePolicy.pointCacheRefresh;
+  // A manual source rebuild cannot certify, migrate or reapply historical
+  // selections and must not take over an active resource reservation.
+  if (refresh && (!resourcePolicy.savedPointDeletion.isEmpty() ||
+                  !observation.sha256.isEmpty() || observation.count || observation.rowFloats ||
+                  resourcePolicy.reservation)) {
+    result.error = QStringLiteral("point_cache_refresh_requires_standalone_source");
+    return result;
+  }
   const auto unreadableObservation = [&result] {
     result.error = QCoreApplication::translate("Workbench", "Training preview snapshot failed integrity verification.");
   };
@@ -2187,6 +2468,10 @@ PointCloudData PlyPointCloudLoader::load(const QString &filePath,
                element.count > 0;
       });
   const bool containsMeshFaces = faceElementIterator != header.elements.cend();
+  if (refresh && containsMeshFaces) {
+    result.error = QStringLiteral("point_cache_refresh_requires_plain_points");
+    return result;
+  }
   int faceVertexIndicesProperty = -1;
   int faceTextureCoordinatesProperty = -1;
   if (containsMeshFaces) {
@@ -2205,9 +2490,7 @@ PointCloudData PlyPointCloudLoader::load(const QString &filePath,
     }
     faceTextureCoordinatesProperty = findProperty(
         *faceElementIterator,
-        {QStringLiteral("texcoord"), QStringLiteral("texcoords"),
-         QStringLiteral("texture_uv"),
-         QStringLiteral("texture_coordinates"), QStringLiteral("uv")});
+        meshTexture::faceUvNames());
     if (faceTextureCoordinatesProperty >= 0 &&
         !faceElementIterator->properties
              .at(faceTextureCoordinatesProperty)
@@ -2240,6 +2523,8 @@ PointCloudData PlyPointCloudLoader::load(const QString &filePath,
   if (!coordinateMetadata.validationError.isEmpty()) {
     result.error = QCoreApplication::translate("Workbench", "模型尺度元数据无效：%1")
         .arg(coordinateMetadata.validationError);
+    const auto hint = sceneUnitValidationHint(coordinateMetadata.validationError);
+    if (!hint.isEmpty()) result.error += QLatin1Char(' ') + hint;
     return result;
   }
 
@@ -2277,6 +2562,10 @@ PointCloudData PlyPointCloudLoader::load(const QString &filePath,
       std::all_of(rotationIndices.cbegin(), rotationIndices.cend(),
                   isScalarProperty);
   result.hasSurfelAttributes = result.hasGaussianAttributes && scaleIndices[2] < 0;
+  if (refresh && result.hasGaussianAttributes) {
+    result.error = QStringLiteral("point_cache_refresh_requires_plain_points");
+    return result;
+  }
   if (!observation.sha256.isEmpty() && (!result.hasGaussianAttributes ||
       result.hasSurfelAttributes != (observation.rowFloats == 13))) {
     unreadableObservation();
@@ -2439,12 +2728,15 @@ PointCloudData PlyPointCloudLoader::load(const QString &filePath,
         const long double exactPageScratch = static_cast<long double>(
             std::min<qint64>(projectedTriangles, 65'536)) *
             (40 + 3 * (sizeof(MeshVertex) + sizeof(quint32) + 64));
-        // MeshCacheBuilder maps XYZ/RGB and normal sums (36 B/V), retains five
-        // bounded reservoirs and buckets, and stages one exact output page.
-        // Capacity growth is covered separately; no full 60 B/V preview exists.
+        // MeshCacheBuilder maps XYZ/RGB and normal sums (36 B/V) and
+        // retains five reservoirs. Bucket vectors double up to 512 records
+        // per leaf. Allow one extra bucket during reallocation. finish()
+        // releases all buckets before building the first output page.
+        const long double stagePeak = std::max(
+            2 * bucketBytes + 512 * 40, 2 * exactPageScratch);
         ram += static_cast<long double>(vertexElement.count) * 36 +
             262'144LL * 24 + 8LL * 1024 * 1024 +
-            2 * (reservoirBytes + bucketBytes + exactPageScratch) + pagedRecordScratch;
+            2 * reservoirBytes + stagePeak + pagedRecordScratch;
       }
       ram += static_cast<long double>(result.vertices.size()) *
           sizeof(PointCloudVertex) * 2;
@@ -2504,14 +2796,14 @@ PointCloudData PlyPointCloudLoader::load(const QString &filePath,
   const bool forcePointPaging = !result.hasGaussianAttributes &&
                                qgetenv("GSW_FORCE_POINT_PAGING") == "1";
   if (!containsMeshFaces &&
-      (vertexElement.count > maximumEditablePoints || forcePointPaging)) {
+      (vertexElement.count > maximumEditablePoints || forcePointPaging || refresh)) {
     // Only ordinary survey pages consume a source-order mask. Preserve the
     // existing Gaussian preview admission/refusal path without filtering splats here.
     const auto mask=result.hasGaussianAttributes?QBitArray{}:resourcePolicy.savedPointDeletion;
     if(loadFullResolutionPointPreview(
         file, header, vertexElement, xIndex, yIndex, zIndex, redIndex,
         greenIndex, blueIndex, sphericalHarmonicColor, coordinateMetadata,
-        result,mask))result.appliedPagedDeletion=mask;
+        result,mask,refresh))result.appliedPagedDeletion=mask;
     return result;
   }
 
@@ -2521,6 +2813,17 @@ PointCloudData PlyPointCloudLoader::load(const QString &filePath,
                        .arg(std::numeric_limits<quint32>::max());
     return result;
   }
+
+  const qsizetype stride = !containsMeshFaces && header.format != PlyFormat::Ascii &&
+          !file.isSequential() ? binaryVertexStride(vertexElement) : 0;
+  // Reject a provably short first element before reserving the preview and SH.
+  // Divide to avoid multiplying an untrusted count by its stride.
+  if (stride && vertexElementIterator == header.elements.cbegin() &&
+      vertexElement.count > (file.size() - payloadOffset) / stride) {
+    result.error = QCoreApplication::translate("Workbench", "Unexpected end of binary PLY data.");
+    return result;
+  }
+  QByteArray binaryRow(stride, Qt::Uninitialized);
 
   const qsizetype sampleCount = static_cast<qsizetype>(
       containsMeshFaces
@@ -2567,6 +2870,12 @@ PointCloudData PlyPointCloudLoader::load(const QString &filePath,
     result.meshCornerTextured.reserve(result.meshIndices.capacity());
   }
   qsizetype nextSampleIndex = 0;
+  // Keep at most one finite alternative per sampling interval in the existing
+  // preview buffers, only until the first scheduled row maps successfully.
+  // A successful original sample always wins, even after a long run of holes.
+  bool awaitingScheduled = sampleCount < vertexElement.count;
+  bool intervalOpen = false;
+  const int admittedShDegree = result.sphericalHarmonics.degree;
   bool hasFiniteBounds = false;
   SceneCoordinateTracker coordinateTracker(coordinateMetadata);
 
@@ -2610,14 +2919,16 @@ PointCloudData PlyPointCloudLoader::load(const QString &filePath,
     for (qint64 recordIndex = 0; recordIndex < element.count; ++recordIndex) {
       recordAdmissionRefused = false;
       recordExpandedBytes = 0;
-      const bool read = header.format == PlyFormat::Ascii
-                            ? readAsciiElementRecord(file, element, values,
-                                                     listValues, result.error,
-                                                     admitRecord)
-                            : readBinaryElementRecord(file, element,
-                                                      header.format, values,
-                                                      listValues, result.error,
-                                                      admitRecord);
+      bool read;
+      if (stride && &element == &vertexElement) {
+        read = readBinaryVertex(file, binaryRow, element, header.format, values, result.error);
+      } else if (header.format == PlyFormat::Ascii) {
+        read = readAsciiElementRecord(file, element, recordIndex, values, listValues,
+                                      result.error, admitRecord);
+      } else {
+        read = readBinaryElementRecord(file, element, header.format, values, listValues,
+                                       result.error, admitRecord);
+      }
       if (!read) {
         if (recordAdmissionRefused) {
           values = {};
@@ -2625,8 +2936,11 @@ PointCloudData PlyPointCloudLoader::load(const QString &filePath,
           loadPagedMesh();
           return result;
         }
-        result.vertices.clear();
-        result.sourcePositions.clear();
+        // Failed worker results can outlive this call. clear() retains capacity,
+        // and a partially filled SH sidecar must never describe an invalid model.
+        result.vertices = QVector<PointCloudVertex>();
+        result.sourcePositions = QVector<PointPosition>();
+        result.sphericalHarmonics = {};
         result.meshIndices.clear();
         return result;
       }
@@ -2660,21 +2974,38 @@ PointCloudData PlyPointCloudLoader::load(const QString &filePath,
                                Qt::CaseInsensitive) != 0) {
         continue;
       }
-      const bool appendPreview = shouldSampleVertex(
+      const bool scheduled = shouldSampleVertex(
           recordIndex, vertexElement.count, sampleCount, nextSampleIndex);
-      const qsizetype previousSize = result.vertices.size();
-      appendVertex(element, values, xIndex, yIndex, zIndex, redIndex, greenIndex,
-                   blueIndex, sphericalHarmonicColor, opacityIndex,
-                   scaleIndices, rotationIndices, result.hasGaussianAttributes,
-                   recordIndex, appendPreview, hasFiniteBounds,
-                   coordinateTracker, result);
-      if(displayIntensityIndex>=0 && !result.hasGaussianAttributes && result.vertices.size()>previousSize) {
+      if (awaitingScheduled && scheduled) intervalOpen = true;
+      const bool include = scheduled || intervalOpen;
+      const bool mapped = appendVertex(
+          element, values, xIndex, yIndex, zIndex, redIndex, greenIndex, blueIndex,
+          sphericalHarmonicColor, opacityIndex, scaleIndices, rotationIndices,
+          result.hasGaussianAttributes, recordIndex, include, hasFiniteBounds,
+          coordinateTracker, result);
+      if (!mapped || !include) continue;
+      if (awaitingScheduled) {
+        intervalOpen = false;
+        if (scheduled) {
+          awaitingScheduled = false;
+          if (result.vertices.size() > 1) {
+            // Discard alternatives without touching full-resolution positions.
+            result.vertices.first() = result.vertices.constLast();
+            result.vertices.resize(1);
+            auto &sh = result.sphericalHarmonics;
+            sh.coefficients.clear();
+            sh.sourceIndices.clear();
+            sh.degree = admittedShDegree;
+          }
+        }
+      }
+      if (displayIntensityIndex >= 0 && !result.hasGaussianAttributes) {
         const double v=values.at(displayIntensityIndex);
         // Plain points do not use Gaussian rotation attributes. Preserve the
         // existing packed stride across all GPU paths without a second VBO.
         result.vertices.last().rotationX=std::isfinite(v)?static_cast<float>(std::clamp(v,0.,255.)/255.):0.f;
       }
-      if (!shProperties.isEmpty() && result.vertices.size() > previousSize) {
+      if (result.sphericalHarmonics.degree >= 0) {
         auto &sh = result.sphericalHarmonics;
         bool finite = true;
         for (int property : shProperties) {
@@ -2685,14 +3016,17 @@ PointCloudData PlyPointCloudLoader::load(const QString &filePath,
         if (finite) {
           sh.sourceIndices.append(static_cast<quint32>(recordIndex));
         } else {
-          // Keep geometry usable, but do not advertise corrupt SH as full SH.
-          sh = {};
-          shProperties.clear();
+          // Keep the admitted capacity and property map until the provisional
+          // set is either discarded or finalized. Never expose partial SH.
+          if (awaitingScheduled) sh.degree = -1;
+          else sh = {};
         }
       }
     }
   }
 
+  if (awaitingScheduled && result.sphericalHarmonics.degree < 0)
+    result.sphericalHarmonics = {};
   if (!hasFiniteBounds || result.vertices.isEmpty()) {
     result.error = QCoreApplication::translate("Workbench", "The PLY file contains no finite vertices.");
     return result;
@@ -2778,6 +3112,7 @@ bool PlyPointCloudLoader::writeFiltered(const QString &sourceFilePath,
     }
   }
 
+  StationExport station;
   QSaveFile destination(destinationFilePath);
   std::unique_ptr<QualityMipExportTransaction> qualityExport;
   QIODevice *writer = &destination;
@@ -2804,28 +3139,29 @@ bool PlyPointCloudLoader::writeFiltered(const QString &sourceFilePath,
         }
         line = "element vertex " + QByteArray::number(remaining) + newline;
       }
+      if (!station.prepare(line, *writer, *vertexElementIterator, header.format, remaining, false, error)) break;
       if (!writeBytes(*writer, line, error)) {
         break;
       }
     }
   }
 
-  qsizetype sourceVertexIndex = 0;
-  if (error.isEmpty()) {
+  const auto stride = error.isEmpty() && !source.isSequential()
+      ? rawFilterStride(header, station, quality.enabled) : 0;
+  if (stride) {
+    copyFilteredBinaryRows(source, *writer, deletedVertices, stride, error);
+  } else if (error.isEmpty()) {
+    qsizetype sourceVertexIndex = 0;
     for (const ElementDefinition &element : header.elements) {
       for (qint64 recordIndex = 0; recordIndex < element.count; ++recordIndex) {
         QByteArray record;
-        const bool read = header.format == PlyFormat::Ascii
-                              ? readAsciiRawRecord(source, record, error)
-                              : readBinaryRawRecord(source, element,
-                                                    header.format, record,
-                                                    error);
-        if (!read) {
+        if (!station.read(source, element, header.format, record, error)) {
           break;
         }
         bool keep = true;
         if (element.name == QStringLiteral("vertex")) {
           keep = !deletedVertices.testBit(sourceVertexIndex);
+          if (keep && !station.retain(record, error)) break;
           ++sourceVertexIndex;
         }
         if (keep && !writeBytes(*writer, record, error)) {
@@ -2849,7 +3185,7 @@ bool PlyPointCloudLoader::writeFiltered(const QString &sourceFilePath,
     }
   }
 
-  bool succeeded = error.isEmpty();
+  bool succeeded = error.isEmpty() && station.finish(*writer, error);
   if (succeeded && qualityExport) {
     const auto current = qualityForHeader(sourceFilePath, header);
     if (!current.errorCode.isEmpty() || current.modelSha256 != quality.modelSha256 || current.metadata != quality.metadata) {
@@ -2938,8 +3274,7 @@ bool PlyPointCloudLoader::visitSourceGeometry(const QString &sourcePath,
   for (const auto &e : header.elements) {
     if (e.name == QStringLiteral("face")) {
       info.faceCount += e.count;
-      info.textureCoordinates = findProperty(e, {QStringLiteral("texcoord"), QStringLiteral("texcoords"),
-          QStringLiteral("texture_uv"), QStringLiteral("texture_coordinates"), QStringLiteral("uv")}) >= 0;
+      info.textureCoordinates = findProperty(e, meshTexture::faceUvNames()) >= 0;
     }
   }
   if (info.textureCoordinates) info.texturePath = resolveMeshTexturePath(sourcePath, header,visitor.strictDeclaredTexture);
@@ -2953,8 +3288,7 @@ bool PlyPointCloudLoader::visitSourceGeometry(const QString &sourcePath,
     const bool isVertex = &e == &*vertex;
     const bool isFace = e.name == QStringLiteral("face") && e.count > 0;
     const int indices = isFace ? findProperty(e, {QStringLiteral("vertex_indices"), QStringLiteral("vertex_index")}) : -1;
-    const int uv = isFace ? findProperty(e, {QStringLiteral("texcoord"), QStringLiteral("texcoords"),
-        QStringLiteral("texture_uv"), QStringLiteral("texture_coordinates"), QStringLiteral("uv")}) : -1;
+    const int uv = isFace ? findProperty(e, meshTexture::faceUvNames()) : -1;
     if (isFace && (indices < 0 || !e.properties[indices].isList)) {
       error = QCoreApplication::translate("Workbench", "Invalid mesh topology in source PLY.");
       return false;
@@ -2965,7 +3299,7 @@ bool PlyPointCloudLoader::visitSourceGeometry(const QString &sourcePath,
       if ((i & 4095) == 0 && visitor.cancelled &&
           visitor.cancelled(static_cast<int>(source.pos() * 100.0 / std::max<qint64>(1, source.size())))) return false;
       if (!(header.format == PlyFormat::Ascii
-              ? readAsciiElementRecord(source, e, values, lists, error)
+              ? readAsciiElementRecord(source, e, i, values, lists, error)
               : readBinaryElementRecord(source, e, header.format, values, lists, error))) return false;
       if (isVertex && visitor.vertex) {
         PlySourceVertex v;
@@ -3082,7 +3416,7 @@ bool PlyPointCloudLoader::visitSourceGaussians(const QString &path,
     for (qint64 i = 0; i < e.count; ++i) {
       if ((i & 4095) == 0 && visitor.cancelled && visitor.cancelled(
           static_cast<int>(file.pos() * 100.0 / std::max<qint64>(1, file.size())))) return false;
-      if (!(header.format == PlyFormat::Ascii ? readAsciiElementRecord(file, e, values, lists, error)
+      if (!(header.format == PlyFormat::Ascii ? readAsciiElementRecord(file, e, i, values, lists, error)
               : readBinaryElementRecord(file, e, header.format, values, lists, error))) return false;
       if (&e != &*vertex || !visitor.gaussian) continue;
       for (int j = 0; j < indices.size(); ++j) raw[j] = indices[j] < 0 ? 0.0 : values[indices[j]];
@@ -3093,6 +3427,11 @@ bool PlyPointCloudLoader::visitSourceGaussians(const QString &path,
 }
 
 ModelExportResult PlyPointCloudLoader::exportSourcePly(const ModelExportOptions &options) {
+  return exportSourcePly(options, {});
+}
+
+ModelExportResult PlyPointCloudLoader::exportSourcePly(
+    const ModelExportOptions &options, const std::function<bool()> &beginTextureCommit) {
   ModelExportResult result;
   QString &error = result.error;
   const QFileInfo sourceBefore(options.sourcePath);
@@ -3105,6 +3444,14 @@ ModelExportResult PlyPointCloudLoader::exportSourcePly(const ModelExportOptions 
   }
   PlyHeader header;
   if (!parseHeader(source, header, error)) return result;
+  // A moved PLY can retain its frame marker while both companion files
+  // are missing. A plain scene bake cannot carry that coordinate chain.
+  if (options.applyTransform && std::any_of(header.rawLines.cbegin(), header.rawLines.cend(),
+                                             isRecordedCameraFrameComment)) {
+    error = QCoreApplication::translate("Workbench",
+        "此模型的坐标来源记录尚未通过验证，不能绕过记录进行场景坐标烘焙。请检查来源记录后重试。");
+    return result;
+  }
   const auto quality = qualityForHeader(options.sourcePath, header);
   if (!quality.errorCode.isEmpty()) { error = quality.errorCode; return result; }
   // Embed only metadata that depends on a sidecar. Geometry/attributes still
@@ -3185,7 +3532,26 @@ ModelExportResult PlyPointCloudLoader::exportSourcePly(const ModelExportOptions 
   }
   std::optional<detail::GaussianPlyTransform> gaussianBake;
   QVector<int> gaussianScales, gaussianRotations, gaussianSh;
-  if (options.applyTransform && findProperty(*vertex, {QStringLiteral("scale_0")}) >= 0) {
+  // A lone scale_0 on a survey point is a source scalar, not a log radius.
+  // Keep the strict bake checks for ambiguous layouts and partial splats.
+  const int firstScale = options.applyTransform ? findProperty(*vertex, {QStringLiteral("scale_0")}) : -1;
+  const auto isolatedSurveyScale = [&] {
+    if (quality.enabled || vertex->properties[firstScale].isList ||
+        (options.recordedRepresentation != QStringLiteral("auto") &&
+         options.recordedRepresentation != QStringLiteral("point_cloud"))) return false;
+    if (std::any_of(header.elements.cbegin(), header.elements.cend(),
+        [](const auto &e) { return e.name != QStringLiteral("vertex") && e.count > 0; })) return false;
+    for (qsizetype j = 0; j < vertex->properties.size(); ++j) {
+      if (j == firstScale) continue;
+      const auto key = vertex->properties[j].name.toLower();
+      if (key == QStringLiteral("opacity") || key.startsWith(QStringLiteral("scale_")) ||
+          key.startsWith(QStringLiteral("rot_")) || key.startsWith(QStringLiteral("f_dc_")) ||
+          key.startsWith(QStringLiteral("f_rest_")) || key.startsWith(QStringLiteral("filter_3d")) ||
+          key.startsWith(QStringLiteral("filter_width"))) return false;
+    }
+    return true;
+  };
+  if (firstScale >= 0 && !isolatedSurveyScale()) {
     const auto floating = [&](int index) {
       return index >= 0 && !vertex->properties[index].isList &&
           (vertex->properties[index].valueType == ScalarType::Float32 ||
@@ -3225,8 +3591,10 @@ ModelExportResult PlyPointCloudLoader::exportSourcePly(const ModelExportOptions 
     }
     gaussianBake.emplace(options);
   }
+  const bool hasFaces = std::any_of(header.elements.cbegin(), header.elements.cend(),
+      [](const auto &e) { return e.name == QStringLiteral("face") && e.count > 0; });
   if (options.applyTransform && options.transform.scale.x() * options.transform.scale.y() * options.transform.scale.z() < 0 &&
-      std::any_of(header.elements.cbegin(), header.elements.cend(), [](const auto &e) { return e.name == QStringLiteral("face") && e.count > 0; })) {
+      hasFaces) {
     error = QCoreApplication::translate("Workbench", "To bake a mirrored mesh, choose GLB, OBJ or STL; PLY can preserve its original coordinates.");
     return result;
   }
@@ -3259,11 +3627,12 @@ ModelExportResult PlyPointCloudLoader::exportSourcePly(const ModelExportOptions 
   const QDir outputDir = QFileInfo(options.destinationPath).absoluteDir();
   QTemporaryDir assets(outputDir.filePath(QStringLiteral("gsw-assets-XXXXXX")));
   QStringList declaredTextures=header.textureFiles, textures;
-  if (options.collectionTextures && declaredTextures.isEmpty()) {
+  if (declaredTextures.isEmpty()) {
     const bool uv=std::any_of(header.elements.cbegin(),header.elements.cend(),[](const auto &e){
-      return e.name==QStringLiteral("face") && e.count>0 &&
-          findProperty(e,{QStringLiteral("texcoord"),QStringLiteral("texcoords"),QStringLiteral("texture_uv"),
-                          QStringLiteral("texture_coordinates"),QStringLiteral("uv")})>=0;
+      if (e.name != QStringLiteral("face") || e.count <= 0) return false;
+      const int uv = findProperty(e, meshTexture::faceUvNames());
+      const int indices = findProperty(e, {QStringLiteral("vertex_indices"), QStringLiteral("vertex_index")});
+      return uv >= 0 && e.properties[uv].isList && indices >= 0 && e.properties[indices].isList;
     });
     // Some meshes use the existing viewport's same-stem image convention.
     const auto implicit=uv?resolveMeshTexturePath(options.sourcePath,header):QString();
@@ -3276,7 +3645,7 @@ ModelExportResult PlyPointCloudLoader::exportSourcePly(const ModelExportOptions 
     }
     for(auto relative:declaredTextures) {
       QString path;
-      if(options.collectionTextures) {
+      if(options.collectionTextures || header.textureFiles.isEmpty()) {
         relative.replace('\\','/');
         const auto parts=relative.split('/');
         if(!QDir::isAbsolutePath(relative)&&!relative.contains(':')&&!parts.contains(QStringLiteral(".."))) {
@@ -3288,7 +3657,7 @@ ModelExportResult PlyPointCloudLoader::exportSourcePly(const ModelExportOptions 
           }
           if(!next.isEmpty()&&QFileInfo(next).isFile())path=next;
         }
-      } else path=resolveMeshTexturePath(options.sourcePath, header);
+      } else path=resolveMeshTexturePath(options.sourcePath, header, true);
       if(path.isEmpty()||!assets.isValid()) {
         error=QCoreApplication::translate("Workbench","The source texture is missing or the export asset directory cannot be created.");return result;
       }
@@ -3303,6 +3672,7 @@ ModelExportResult PlyPointCloudLoader::exportSourcePly(const ModelExportOptions 
       textures.append(QDir(assets.path()).dirName()+QLatin1Char('/')+name);
     }
   }
+  StationExport station;
   QSaveFile destination(options.destinationPath);
   std::unique_ptr<QualityMipExportTransaction> qualityExport;
   QIODevice *writer = &destination;
@@ -3336,7 +3706,11 @@ ModelExportResult PlyPointCloudLoader::exportSourcePly(const ModelExportOptions 
     QByteArray line = header.rawLines[i];
     if (quality.enabled && line.trimmed().startsWith("comment GSW_QUALITY_REQUIRES_SIDECAR ")) continue;
     const QByteArray key = line.trimmed().toLower();
-    if (key.startsWith("comment ") || key.startsWith("obj_info ")) {
+    if (line.startsWith("comment gsw_e57_station ")) {
+      // The Base64 payload is opaque to unit and CRS text substitutions.
+      if (!station.prepare(line, *writer, *vertex, header.format, vertex->count - deletedCount,
+                           options.applyTransform, error)) return result;
+    } else if (key.startsWith("comment ") || key.startsWith("obj_info ")) {
       QString metadata = QString::fromUtf8(line);
       if(options.collectionArbitraryUnits && !key.startsWith("comment texturefile")) {
         metadata.remove(unitDeclaration);
@@ -3352,8 +3726,6 @@ ModelExportResult PlyPointCloudLoader::exportSourcePly(const ModelExportOptions 
       wroteUnit |= unitDeclaration.match(metadata).hasMatch();
       wroteCrs |= crsDeclaration.match(metadata).hasMatch();
     } else if (key == "end_header") {
-      if(options.collectionTextures && header.textureFiles.isEmpty() && !textures.isEmpty())
-        if(!writeHeader("comment TextureFile "+textures.first().toUtf8()+'\n'))return result;
       if (quality.enabled && !writeHeader("comment GSW_QUALITY_REQUIRES_SIDECAR full_mip_fused_v1\n")) return result;
       if (!wroteUnit && outputMetadata.unitDeclared && (options.applyTransform || sourceProjection.readable))
         if (!writeHeader("comment units " + sceneLengthUnitSymbol(outputMetadata.unit).toUtf8() + '\n')) return result;
@@ -3364,26 +3736,40 @@ ModelExportResult PlyPointCloudLoader::exportSourcePly(const ModelExportOptions 
     if(textureIndex<header.textureLines.size() && i==header.textureLines[textureIndex] && textureIndex<textures.size())
       line="comment TextureFile "+textures[textureIndex++].toUtf8()+'\n';
     if (!writeHeader(line)) return result;
+    // Keep a new TextureFile in the global header. Some readers associate
+    // comments after an element with that element alone.
+    if (key.startsWith("format ") && header.textureFiles.isEmpty() && !textures.isEmpty() &&
+        !writeHeader("comment TextureFile " + textures.first().toUtf8() + '\n')) return result;
   }
   // An unchanged model can stream in large blocks, including mesh topology
   // and custom fields, without decoding millions of individual properties.
+  const auto stop = [&]() {
+    if (!options.progress || !options.progress(static_cast<int>(source.pos() * 99.0 / std::max<qint64>(1, source.size()))))
+      return false;
+    result.cancelled = true;
+    return true;
+  };
   if (options.applyTransform || deletedCount) for (const auto &e : header.elements) {
     const bool isVertex = &e == &*vertex;
+    const auto stride = isVertex && deletedCount && !options.applyTransform && !source.isSequential()
+        ? rawFilterStride(header, station, quality.enabled) : 0;
+    if (stride) {
+      copyFilteredBinaryRows(source, *writer, options.deletedVertices, stride, error, stop);
+      if (result.cancelled || !error.isEmpty()) return result;
+      continue;
+    }
     for (qint64 i = 0; i < e.count; ++i) {
-      if ((i & 4095) == 0 && options.progress && options.progress(static_cast<int>(source.pos() * 99.0 / std::max<qint64>(1, source.size())))) {
-        result.cancelled = true;
-        return result;
-      }
+      if ((i & 4095) == 0 && stop()) return result;
       const qint64 offset = source.pos();
       QByteArray raw;
-      if (!(header.format == PlyFormat::Ascii ? readAsciiRawRecord(source, raw, error)
-          : readBinaryRawRecord(source, e, header.format, raw, error))) return result;
+      if (!station.read(source, e, header.format, raw, error)) return result;
       if (isVertex && !options.deletedVertices.isEmpty() && options.deletedVertices.testBit(i)) continue;
+      if (isVertex && !station.retain(raw, error)) return result;
       if (isVertex && options.applyTransform) {
         QVector<double> values;
         QVector<QVector<double>> lists;
         if (!source.seek(offset) || !(header.format == PlyFormat::Ascii
-            ? readAsciiElementRecord(source, e, values, lists, error)
+            ? readAsciiElementRecord(source, e, i, values, lists, error)
             : readBinaryElementRecord(source, e, header.format, values, lists, error))) return result;
         const auto position = exportPosition({values[xyzNormal[0]], values[xyzNormal[1]], values[xyzNormal[2]]}, options);
         const bool normals = xyzNormal[3] >= 0 && xyzNormal[4] >= 0 && xyzNormal[5] >= 0;
@@ -3456,6 +3842,12 @@ ModelExportResult PlyPointCloudLoader::exportSourcePly(const ModelExportOptions 
     if ((trailing.isEmpty() && source.error() != QFileDevice::NoError) || !writeBytes(*writer, trailing, error)) return result;
   }
   if (options.progress && options.progress(99)) { result.cancelled = true; return result; }
+  if (!station.finish(*writer, error)) return result;
+  if (hasFaces && !textures.isEmpty() && !qualityExport && !options.collectionTextures &&
+      beginTextureCommit && !beginTextureCommit()) {
+    result.cancelled = true;
+    return result;
+  }
   const QFileInfo sourceAfter(options.sourcePath);
   if (sourceSize != sourceAfter.size() || sourceModified != sourceAfter.lastModified() ||
       !(sourceProjection == projectionSnapshot(sourcePrj))) {

@@ -1,0 +1,141 @@
+{
+  "parent": "967f38182901ff34dd3961b4e7cd61572c1c3e6f",
+  "parentTree": "39ac7cc11e2c28b629070eb2768a3558e1f5eef0",
+  "baseline": "ae0538d819fe570cab34dd23b8184908bd4bda2d",
+  "native": "f6e90b4238c7fa466b44c9fa16e0ec9e0e27431f",
+  "parent_native": "d2cf0fdbe39ee713d46662365ea3ac7c4975814e",
+  "blob": {
+    "docs/validation/rc184-gaussian-reader-regression-2026-12-29.cpp": "67c09fcd1a49bd8cc6ad82a0eb113291e75902cd",
+    "docs/validation/rc184-gaussian-reader-regression-2026-12-29.py": "1cb42adcb2efe8247a4abd286ca87d252d09eeb7",
+    "docs/validation/rc154-gaussian-transform-export-2026-12-29.py": "006f6c709cf31f42efb4b855df5b775c68c000ec"
+  },
+  "sha256": {
+    "docs/validation/rc184-gaussian-reader-regression-2026-12-29.cpp": "1fb5b27a5ce512e6ed37bf57a1f97b9f7839b10222804844a88e76dbd99c56a0",
+    "docs/validation/rc184-gaussian-reader-regression-2026-12-29.py": "7d89f9eb11369bf6b7a3305cc504de208a67d68515daabae971a90344750a91d",
+    "docs/validation/rc154-gaussian-transform-export-2026-12-29.py": "ee9fecaa3285b31fc77eae4ba76108d2d0bd46c3ef08d361649347128124f138",
+    "loader182": "c19c9817e5399df5e28c6a090e7662c5f6b73e86403e73ff55285e9763119945",
+    "loader183": "d7d2adf155c053c36512959617eeb29b885a79b9a95f1151646756309dd3c82b",
+    "probe182": "4e01ec6ae69638117c8cc3a2bedae7dde8187ced1eef03cc3c1f7168a154c502",
+    "probe183": "dba86986b36ccf231e8c210810a598cf79138437b2cf9e8f4edf0b4fa2f24312",
+    "entry": "b2e38039717d6297669b6274f0cf4e44e23eda8183e0c1c910b6184936a46e0a",
+    "compile_rules": "e81e7f6b74bedff9917794c1d7eac949ca507b8b602f14be772b3675c94d8556",
+    "run": "01ab4b3f8cf7f889533b5a2ec161c5141a92940d05b8afe5001500c7f38a4912"
+  },
+  "scope": "Linux CPU, QCoreApplication. Existing gsw_native_tests CMake rules, RC180 clean objects for the RC182 native tree. Compiled one new probe entry and linked against either the baseline or the RC183 loader object. No desktop rebuild.",
+  "fixtures": "RC154 similarity seeds match the reference SHA-256. Two binary64 inputs transcoded to ASCII using decimal round-trip values and blank lines. The 3DGS little-endian float control matches both historical input and transformed output SHA-256.",
+  "matchedRC154SeedHashes": [
+    "4693180e136afd34d751543b6dce7f996a8c87ecb075b48a15c49ebcb50152e0",
+    "307d32f4ad019a58818b33319752361ea90f3bb5487d7c7055603f1fd69ca066",
+    "64f13af1c85ad1168a07119952be16f3112805cad6a7aa53778e7724a77561b0"
+  ],
+  "method": "Original and baked PLY files compared byte for byte across versions. Original copies equal sources. Reader results compared to independently decoded rows. Refusals listed in RC182 then RC183 order. Each rejection tried with both absent and existing destinations, then successful retry with the valid input and uniform scale.",
+  "summary": {
+    "pairedCases": 3,
+    "rows": 12,
+    "matchedOutputPairs": 6,
+    "refusedWritesPerVersion": 8,
+    "successfulTargetRetriesPerVersion": 2,
+    "shChecksOnMatchedResults": 5472
+  },
+  "directions": 38,
+  "cases": [
+    {
+      "dimensions": 2,
+      "format": "ascii_double",
+      "rows": 4,
+      "source_hashes": {
+        "ascii.ply": "aaade2bb47da792e61cbcd2654c12931ae67ae12f84a35d01e54d63279ac4104",
+        "seed.ply": "4693180e136afd34d751543b6dce7f996a8c87ecb075b48a15c49ebcb50152e0",
+        "broken.ply": "78444a9392c422dd9b58be37ae23e32bd57578e371beac8fd53f010151e1d3b2"
+      },
+      "matched_hashes": {
+        "existing.ply": "aaade2bb47da792e61cbcd2654c12931ae67ae12f84a35d01e54d63279ac4104",
+        "original.ply": "aaade2bb47da792e61cbcd2654c12931ae67ae12f84a35d01e54d63279ac4104",
+        "placed.ply": "b3235fe8dffac02d4f92bb8ea1b6950cfeb0fea78df98d55e60994b22e9f872b"
+      },
+      "refusals": [
+        {
+          "bakeError": "ASCII PLY record has fewer values than its header declares.",
+          "stretchError": "Non-uniform Gaussian scaling with non-zero directional SH cannot preserve appearance exactly. Use uniform scaling or export original coordinates.",
+          "visitorError": "ASCII PLY record has fewer values than its header declares."
+        },
+        {
+          "bakeError": "ASCII PLY record has fewer values than its header declares. Element vertex, record 3, property f_rest_71.",
+          "stretchError": "Non-uniform Gaussian scaling with non-zero directional SH cannot preserve appearance exactly. Use uniform scaling or export original coordinates.",
+          "visitorError": "ASCII PLY record has fewer values than its header declares. Element vertex, record 3, property f_rest_71."
+        }
+      ],
+      "max_error": {
+        "xyz_cm": 3.552713678800501e-15,
+        "log_radius": 0,
+        "quat_norm": 0,
+        "cov_cm2": 8.881784197001252e-16,
+        "frame": 2.7755575615628914e-16,
+        "sh": 3.191891195797325e-16
+      },
+      "sh_checks": 1824
+    },
+    {
+      "dimensions": 3,
+      "format": "ascii_double",
+      "rows": 4,
+      "source_hashes": {
+        "ascii.ply": "ed0b4eb06aec201bea96b1e0b42b46ee395475b0ea5d71934f6f9b3e4831f882",
+        "seed.ply": "307d32f4ad019a58818b33319752361ea90f3bb5487d7c7055603f1fd69ca066",
+        "broken.ply": "4de76656ae3352ecfbc551e5b9eb1c2dee622269c5f96db22ee46d2e8dd41411"
+      },
+      "matched_hashes": {
+        "existing.ply": "ed0b4eb06aec201bea96b1e0b42b46ee395475b0ea5d71934f6f9b3e4831f882",
+        "original.ply": "ed0b4eb06aec201bea96b1e0b42b46ee395475b0ea5d71934f6f9b3e4831f882",
+        "placed.ply": "4c22af139850a26ace99d544c2248ab849c030fd88c21f0a526b829700c02fec"
+      },
+      "refusals": [
+        {
+          "bakeError": "ASCII PLY record contains an invalid number.",
+          "stretchError": "Non-uniform Gaussian scaling with non-zero directional SH cannot preserve appearance exactly. Use uniform scaling or export original coordinates.",
+          "visitorError": "ASCII PLY record contains an invalid number."
+        },
+        {
+          "bakeError": "ASCII PLY record contains an invalid number. Element vertex, record 3, property f_rest_17.",
+          "stretchError": "Non-uniform Gaussian scaling with non-zero directional SH cannot preserve appearance exactly. Use uniform scaling or export original coordinates.",
+          "visitorError": "ASCII PLY record contains an invalid number. Element vertex, record 3, property f_rest_17."
+        }
+      ],
+      "max_error": {
+        "xyz_cm": 3.552713678800501e-15,
+        "log_radius": 0,
+        "quat_norm": 0,
+        "cov_cm2": 2.6645352591003757e-15,
+        "frame": 3.885780586188048e-16,
+        "sh": 3.191891195797325e-16
+      },
+      "sh_checks": 1824
+    },
+    {
+      "dimensions": 3,
+      "format": "binary_le_float",
+      "rows": 4,
+      "source_hashes": {
+        "seed.ply": "64f13af1c85ad1168a07119952be16f3112805cad6a7aa53778e7724a77561b0"
+      },
+      "matched_hashes": {
+        "original.ply": "64f13af1c85ad1168a07119952be16f3112805cad6a7aa53778e7724a77561b0",
+        "placed.ply": "f854fa703851f2990ec79b8ee67207d7d4248991766da8108369277316c191db"
+      },
+      "refusals": [
+        {},
+        {}
+      ],
+      "max_error": {
+        "xyz_cm": 3.552713678800501e-15,
+        "log_radius": 6.251318573902154e-8,
+        "quat_norm": 2.742302018798881e-8,
+        "cov_cm2": 3.5386205121668013e-7,
+        "frame": 4.2754584761439673e-8,
+        "sh": 6.902590769797268e-9
+      },
+      "sh_checks": 1824
+    }
+  ],
+  "limits": "Synthetic data only. No project GUI, Windows, GPU, rendering, real training or calibration, recorded-model route, large data or performance claim."
+}

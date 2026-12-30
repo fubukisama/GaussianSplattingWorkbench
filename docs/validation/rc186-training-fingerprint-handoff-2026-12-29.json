@@ -1,0 +1,226 @@
+{
+  "scope": "Read-only source comparison and synthetic batch metadata guard only. No training, optimizer, device, checkpoint loading or run equivalence test.",
+  "repository": "fubukisama/GaussianSplattingWorkbench",
+  "parent": "b8be6f25912bbdf812ce8de0755f3a5450aab8f6",
+  "parentTree": "aecd083f6785da71aed5a040a6ec3e4ad6311b19",
+  "main": "483c7cceffaa87a08112198d95be408fc20141b6",
+  "mergeBase": "8ef45bb5b224fb339f3739cac0c34e308ebe1166",
+  "firstCandidateDelta": {
+    "sha": "4703c9b1aabfce691993e098d3571dece0e783f3",
+    "parents": [
+      "8ef45bb5b224fb339f3739cac0c34e308ebe1166"
+    ],
+    "message": "Integrate validated Workbench RC19 source and snapshot PLY guard\n\nRetain opt-in defaults. Linux QA candidate for isolated validation.",
+    "tree": "13233163c9ceea8fe2e4a20f374d63c0e12fdc46"
+  },
+  "rc19AncestorOfParent": true,
+  "priorVerification": "docs/validation/rc185-main-drift-handoff-2026-12-29.json",
+  "unchangedPathsOf18Vs": {
+    "main": 8,
+    "RC19": 18,
+    "RC135": 18,
+    "RC153": 18
+  },
+  "native": "f6e90b4238c7fa466b44c9fa16e0ec9e0e27431f",
+  "blob": {
+    "native/backend/atomic_file.py": "23a4cabc1f0e9ea65e26b9772ea5e1e4d3505414",
+    "native/backend/training_batch_plan.py": "3450b7db6cb34dafebf79fd2e04a0d714295a047",
+    "native/backend/camera_dataset.py": "68f2fe43a198a1cce66b9d4ffb6ef3ce4256594b",
+    "native/worker/canonical_training.py": "795ecd2d8cd14b4503eca293d032e2738cded004",
+    "native/backend/compute.py": "87620c8cbe8baf42ccf6c5593556a7dc75762d01",
+    "native/worker/gsw_worker.py": "4595169b20968174b5d8e8164a9bb6897e67a041",
+    "native/worker/training_runtime.py": "9199b9d24ec433907397ca96345874570799c7b7",
+    "native/worker/training_checkpoint.py": "6092a695ebd610e5d4dd9515322e2e889ea860e5",
+    "native/worker/training_configuration.py": "5e185f1d8682db80d89a6db0702b46b25c0d98e5",
+    "native/worker/training_resource_policy.py": "18b6adb29c8fec70a9ea64be8fc047ddcd87b492",
+    "native/worker/training_failure.py": "7a44e1d703673f4568276d2356d31fa467652338",
+    "native/worker/two_dgs_train.py": "7c998529f2f96483f2a1f8bdccefeb51ef9a8f9f",
+    "gaussian-splatting/train.py": "4e2e80d07048cec05e069832b7d4436c09f29324",
+    "native/worker/training_seed.py": "dec16e0fb320176b977729222eedc38924e1d225",
+    "native/worker/training_batch.py": "86cccec7582d02ce974527d94e75ef0c5399bd0f",
+    "native/backend/camera_admission.py": "e77dde2e0d80e0d82e5fd19e187b8cc12e09a704",
+    "native/backend/scale_constraints.py": "8392a13c58d9ab2ba1a50dac5922d09fb663345f",
+    "native/backend/initialization.py": "55df92b7ca41f6fb970ccbef87a7eb465485e2a0",
+    "native/worker/test_training_connection_recovery.py": "ca0dc7bdc87b5e483e2dcccf11fbff2a18d5e98f",
+    "native/worker/test_training_batch.py": "9672984f1c9b83cdd93a9fb10fbeee972f8fa086",
+    "native/worker/training_batch_connection.py": "ce4204889513a425e73d9bd7108c73ede4df7acf",
+    "native/backend/geometry_evaluation.py": "5f49e9ad99ad9e13da16318e6ea8cc7ca910f97a"
+  },
+  "method": "Compared 18 literal _SOURCE_FILES at pinned refs. Verified candidate Git blobs and inverted exact RC19 patch hunks in memory, checking reconstructed bytes against each common-base and main Git blob. SHA-256 after only CRLF to LF conversion. No edits to files, stored plans or pins.",
+  "rows": [
+    {
+      "path": "native/backend/atomic_file.py",
+      "baseAndMainBlob": "23a4cabc1f0e9ea65e26b9772ea5e1e4d3505414",
+      "rc19AndCandidateBlob": "23a4cabc1f0e9ea65e26b9772ea5e1e4d3505414",
+      "mainTextLfV1": "cc64d8ab0dc3667190cec904d30c045a3055210175ab396a14a9aa05b5c9d2cb",
+      "candidateTextLfV1": "cc64d8ab0dc3667190cec904d30c045a3055210175ab396a14a9aa05b5c9d2cb"
+    },
+    {
+      "path": "native/backend/training_batch_plan.py",
+      "baseAndMainBlob": "3450b7db6cb34dafebf79fd2e04a0d714295a047",
+      "rc19AndCandidateBlob": "3450b7db6cb34dafebf79fd2e04a0d714295a047",
+      "mainTextLfV1": "053e64ef95677a2e64b73a2a81785b1498b540a822bfba9692c06a7f7a77636c",
+      "candidateTextLfV1": "053e64ef95677a2e64b73a2a81785b1498b540a822bfba9692c06a7f7a77636c"
+    },
+    {
+      "path": "native/backend/camera_dataset.py",
+      "baseAndMainBlob": "587f9afb6d5c9e593ef42dac22d3f736ad4bcf37",
+      "rc19AndCandidateBlob": "68f2fe43a198a1cce66b9d4ffb6ef3ce4256594b",
+      "mainTextLfV1": "363adf82789ef86c51e88ec04ecd403341a02b141d0f7db735cd1df6c511cae9",
+      "candidateTextLfV1": "14e09a96fceebaea88c76d5a00c05bd9ed8cc17786b5d857ac34f18180775fba",
+      "firstAndLastChangeOnCandidateSinceBase": "4703c9b1aabfce691993e098d3571dece0e783f3",
+      "added": 58,
+      "deleted": 17
+    },
+    {
+      "path": "native/worker/canonical_training.py",
+      "baseAndMainBlob": "795ecd2d8cd14b4503eca293d032e2738cded004",
+      "rc19AndCandidateBlob": "795ecd2d8cd14b4503eca293d032e2738cded004",
+      "mainTextLfV1": "7cf35c7eb65c48ce889b5070ffdae7b4866b9f46c8a589e48e7d295403ff9ae9",
+      "candidateTextLfV1": "7cf35c7eb65c48ce889b5070ffdae7b4866b9f46c8a589e48e7d295403ff9ae9"
+    },
+    {
+      "path": "native/backend/compute.py",
+      "baseAndMainBlob": "7823d887c36dbbc4c6dd6d97f28d34bcce3fb9be",
+      "rc19AndCandidateBlob": "87620c8cbe8baf42ccf6c5593556a7dc75762d01",
+      "mainTextLfV1": "a01017ee6573ca8b266a24c8b3c585926ac6c3dece6bc48dbfed03ed42f9be10",
+      "candidateTextLfV1": "6cd5c975ed7b7b195803ce3796927c003c9146affcef8d16324d0da0cb242e47",
+      "firstAndLastChangeOnCandidateSinceBase": "4703c9b1aabfce691993e098d3571dece0e783f3",
+      "added": 343,
+      "deleted": 75
+    },
+    {
+      "path": "native/worker/gsw_worker.py",
+      "baseAndMainBlob": "2890cf104ae955f611324490cd27249a1f135a3e",
+      "rc19AndCandidateBlob": "4595169b20968174b5d8e8164a9bb6897e67a041",
+      "mainTextLfV1": "0553a30637c83216b4ff6ba6a7cb874c4b52570e6ee5de512c97943191ad5357",
+      "candidateTextLfV1": "55d790b155c2fccdf0a4a4860cd34eaf1a534d1fb6473b9427b3194d8d733f16",
+      "firstAndLastChangeOnCandidateSinceBase": "4703c9b1aabfce691993e098d3571dece0e783f3",
+      "added": 6,
+      "deleted": 0
+    },
+    {
+      "path": "native/worker/training_runtime.py",
+      "baseAndMainBlob": "e6eff5740e9d1bb61becf5c2f02efcc4cec45ca5",
+      "rc19AndCandidateBlob": "9199b9d24ec433907397ca96345874570799c7b7",
+      "mainTextLfV1": "5bb09a10315315a3ab0bc153f2c6f1a446ca93fa00985e88b080c0ea83d9de78",
+      "candidateTextLfV1": "220c99708889a4c5b3851af68ebd370921c1133c0e4d532acacc641e0f16fcd5",
+      "firstAndLastChangeOnCandidateSinceBase": "4703c9b1aabfce691993e098d3571dece0e783f3",
+      "added": 56,
+      "deleted": 7
+    },
+    {
+      "path": "native/worker/training_checkpoint.py",
+      "baseAndMainBlob": "174724636474c9c1d0296314f879b77142069019",
+      "rc19AndCandidateBlob": "6092a695ebd610e5d4dd9515322e2e889ea860e5",
+      "mainTextLfV1": "c773dec3ffd04c711e4eefdd227bf86eb6498adf6f5c245e26f345ba83dabf17",
+      "candidateTextLfV1": "626935b8615645e245aaef15034af94b2a080132668cf993c872991578b0cf9b",
+      "firstAndLastChangeOnCandidateSinceBase": "4703c9b1aabfce691993e098d3571dece0e783f3",
+      "added": 4,
+      "deleted": 1
+    },
+    {
+      "path": "native/worker/training_configuration.py",
+      "baseAndMainBlob": "5e185f1d8682db80d89a6db0702b46b25c0d98e5",
+      "rc19AndCandidateBlob": "5e185f1d8682db80d89a6db0702b46b25c0d98e5",
+      "mainTextLfV1": "6a7d95636ac35ff229889f397d02492fb2ce22cfd58ccba0b1893e488e422f11",
+      "candidateTextLfV1": "6a7d95636ac35ff229889f397d02492fb2ce22cfd58ccba0b1893e488e422f11"
+    },
+    {
+      "path": "native/worker/training_resource_policy.py",
+      "baseAndMainBlob": "b4d80597dcc523cc22d15fd186cc7c303fe7d201",
+      "rc19AndCandidateBlob": "18b6adb29c8fec70a9ea64be8fc047ddcd87b492",
+      "mainTextLfV1": "1f4e383a0834cdefc17cbf8b4ca3220bebef3651e69e0c420e6a3265950a1f27",
+      "candidateTextLfV1": "45a48c6fcc3b5bb68068b56f8a6edafc378d0b32573b53c2d7c9332be751c97e",
+      "firstAndLastChangeOnCandidateSinceBase": "4703c9b1aabfce691993e098d3571dece0e783f3",
+      "added": 9,
+      "deleted": 2
+    },
+    {
+      "path": "native/worker/training_failure.py",
+      "baseAndMainBlob": "7a44e1d703673f4568276d2356d31fa467652338",
+      "rc19AndCandidateBlob": "7a44e1d703673f4568276d2356d31fa467652338",
+      "mainTextLfV1": "1ea902be33f520401fea799f0302889bd12821e0870796c2bc3fa689c4e114c7",
+      "candidateTextLfV1": "1ea902be33f520401fea799f0302889bd12821e0870796c2bc3fa689c4e114c7"
+    },
+    {
+      "path": "native/worker/two_dgs_train.py",
+      "baseAndMainBlob": "bdaec80bf876abde1bf1dcfb5f4f61e762306ecc",
+      "rc19AndCandidateBlob": "7c998529f2f96483f2a1f8bdccefeb51ef9a8f9f",
+      "mainTextLfV1": "fd51abed39f3fa65caac79bc9326a880811faf83ecce46415812e12d2fe8f1a7",
+      "candidateTextLfV1": "df93001739af3d57f4d0e890891bb903394870de6ccff0ce41631bbcbc99f839",
+      "firstAndLastChangeOnCandidateSinceBase": "4703c9b1aabfce691993e098d3571dece0e783f3",
+      "added": 10,
+      "deleted": 12
+    },
+    {
+      "path": "gaussian-splatting/train.py",
+      "baseAndMainBlob": "f0d77237e797333fda654eefb14eb136c8dc70ab",
+      "rc19AndCandidateBlob": "4e2e80d07048cec05e069832b7d4436c09f29324",
+      "mainTextLfV1": "3456d16086681028eea850f4956e3ab671b19706fae5b46f0e115d99cade5680",
+      "candidateTextLfV1": "71a1b04d0072733283662721e71fdc4234f0b45083644018bc3994958969ea3d",
+      "firstAndLastChangeOnCandidateSinceBase": "4703c9b1aabfce691993e098d3571dece0e783f3",
+      "added": 11,
+      "deleted": 14
+    },
+    {
+      "path": "native/worker/training_seed.py",
+      "baseAndMainBlob": "dec16e0fb320176b977729222eedc38924e1d225",
+      "rc19AndCandidateBlob": "dec16e0fb320176b977729222eedc38924e1d225",
+      "mainTextLfV1": "88b9e3fad307d869b58c024bbe584357d053a66afd01f906ccd578a2b9b19b0d",
+      "candidateTextLfV1": "88b9e3fad307d869b58c024bbe584357d053a66afd01f906ccd578a2b9b19b0d"
+    },
+    {
+      "path": "native/worker/training_batch.py",
+      "baseAndMainBlob": "86cccec7582d02ce974527d94e75ef0c5399bd0f",
+      "rc19AndCandidateBlob": "86cccec7582d02ce974527d94e75ef0c5399bd0f",
+      "mainTextLfV1": "ced40ee593ab9760f7ab08f34a529235d41698031b98cbf78eb97cee02541a15",
+      "candidateTextLfV1": "ced40ee593ab9760f7ab08f34a529235d41698031b98cbf78eb97cee02541a15"
+    },
+    {
+      "path": "native/backend/camera_admission.py",
+      "baseAndMainBlob": "29497d7cef52f5cbf37debe1dfbfb2a107e943cc",
+      "rc19AndCandidateBlob": "e77dde2e0d80e0d82e5fd19e187b8cc12e09a704",
+      "mainTextLfV1": "770379cb6787159afcec0c4d6dace05b65bca54fcab6394102fb3df895e3d314",
+      "candidateTextLfV1": "4e07ff4d9307bb1df3d117d9caf0167dc0fc5cd03b515d27a9fe3c1be2292494",
+      "firstAndLastChangeOnCandidateSinceBase": "4703c9b1aabfce691993e098d3571dece0e783f3",
+      "added": 4,
+      "deleted": 4
+    },
+    {
+      "path": "native/backend/scale_constraints.py",
+      "baseAndMainBlob": "dcc168a1c21cb29b2159afe620e785313114a257",
+      "rc19AndCandidateBlob": "8392a13c58d9ab2ba1a50dac5922d09fb663345f",
+      "mainTextLfV1": "30bd7863f6569437140f54c730efe0397f5c0df8c6303c6b01524d613a608c5e",
+      "candidateTextLfV1": "9c02e237b4efeaeeec7cbdb3a9b0482d646ab2bd0cde053d576686256c23d3b1",
+      "firstAndLastChangeOnCandidateSinceBase": "4703c9b1aabfce691993e098d3571dece0e783f3",
+      "added": 32,
+      "deleted": 11
+    },
+    {
+      "path": "native/backend/initialization.py",
+      "baseAndMainBlob": "55df92b7ca41f6fb970ccbef87a7eb465485e2a0",
+      "rc19AndCandidateBlob": "55df92b7ca41f6fb970ccbef87a7eb465485e2a0",
+      "mainTextLfV1": "cee516a52f77e1cfb736b70e03404b04c7aea7572554780de8c05b7681b0fa8f",
+      "candidateTextLfV1": "cee516a52f77e1cfb736b70e03404b04c7aea7572554780de8c05b7681b0fa8f"
+    }
+  ],
+  "guard": {
+    "function": "native.worker.training_batch_connection._matching_sources",
+    "freshSnapshotPerCall": true,
+    "source_hash_mode": "text-lf-v1",
+    "actualCandidateSourceMap": true,
+    "actualMainSourceMap": false
+  },
+  "existingTest": {
+    "python": "3.12.16",
+    "os": "Linux",
+    "command": "python -B -m unittest -v native.worker.test_training_connection_recovery.BatchRecoveryTests.test_source_change_does_not_offer_resume_or_rewrite_coordinator",
+    "exit": 0,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 0.497,
+    "observed": "Temporary synthetic batch with owned mock worker. One simulated differing digest or unreadable source disables resume. No retry child started. Fixture snapshot unchanged. Matching source restores resume availability."
+  }
+}

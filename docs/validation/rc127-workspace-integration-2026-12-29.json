@@ -1,0 +1,406 @@
+{
+  "base_commit": "3c22499babd10c51853d40f00e11687f2e135590",
+  "base_tree": "821c2e9410037d1e1d1ef83b6f6580bfd33a8fc5",
+  "base_native_tree": "a9182867429d0c96402eb1be4a063a16bec19dd2",
+  "ordered_parents": [
+    "369ca1c57b7b1ecd62be0f7d3f679918e77ecf3a",
+    "b0916a0cec413f2c8859f6dc845ec7d1a808ad20"
+  ],
+  "parents_checked": [
+    {
+      "parent": "369ca1c57b7b1ecd62be0f7d3f679918e77ecf3a",
+      "files": 9
+    },
+    {
+      "parent": "b0916a0cec413f2c8859f6dc845ec7d1a808ad20",
+      "files": 8
+    }
+  ],
+  "native_tree": "99a5f5b76c6520a6f2196a034b10d8ecc4afd266",
+  "environment": {
+    "platform": "Debian 13, Linux x86_64. Qt offscreen, synthetic isolated projects only.",
+    "cxx": "GCC 14.2.0",
+    "cmake": "3.31.6",
+    "ninja": "1.12.1",
+    "qt": "6.8.2",
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "plyfile": "1.0.3 (existing pure Python wheel, test processes only)",
+    "wheel_sha256": "66255dca882553f1fcd0c01fd8444bb4c6cf3965c7659106bf7c6c1ac6793a08",
+    "plyfile_py_sha256": "e62226d143a19cddbacf8f75df275f0238edd4df2ff82a70f3a316bd7fd44d11",
+    "qtcore_sha256": "4b54b2e9d67a5fcf670b28e32144fd8c84d86d48f5f18e28e60bd91368d7a54a",
+    "platform_plugin_sha256": "11f045568fa1c53b708a06ffd0a42bbe7353e47d37d1ecf2e78e398216a50742"
+  },
+  "configure": [
+    {
+      "exit": 1,
+      "stage": "CMake could not locate qtbase_zh_CN.qm via find_file hints.",
+      "log_sha256": "e10c064c131a3788b7c6e0a4162ef982061f60e04cb54010f7c3e22a2c4838e7"
+    },
+    {
+      "exit": 0,
+      "stage": "Existing SDK files supplied explicitly using GSW_QTBASE_zh_CN and GSW_QTBASE_ja. No dependency or component removed.",
+      "log_sha256": "8036d707e6057899f5f7babbd454e6db10c0e24002696d3d29a81b4f5d5564e2",
+      "zh_cn_qm_sha256": "98fd4b97dbec8af5cdd15f85a16c33efc77301b1aeb0469daafc04b9ab2f3570",
+      "ja_qm_sha256": "2b9581c69b975f59be505b127cd3c19d403ef3d12e0e8386fb97238223e9c1df"
+    },
+    {
+      "exit": 0,
+      "stage": "Opt-in ProjectPortabilityUi.cmake test configuration.",
+      "log_sha256": "db1fefb6325b449231426f1b2545fed813149326a0bb0b8ec9be96ae6c6f98f9"
+    }
+  ],
+  "build": {
+    "elf_and_recipes_sha256": {
+      "Gaussian Scene Workbench": "fb1321ed3cafb594b1ace581cc690f4186b1f06352ca03494c1942d1a0d42a74",
+      "gsw_native_tests": "2c6bf2e77d236cec79e08e22636debd87c8e096780572a7a0b7ec06375341ad4",
+      "gsw_project_package_tests": "0bbf738c30b9a2be2837ae9bf7d602ed565b7aa2f7b4bf3e4fc895cf20102f26",
+      "gsw_generation_history_tests": "e0b79323c185931c3931afd091587b02110c01c52ac63e434e5b114f659097c4",
+      "gsw_workspace_scene_format_tests": "7200f4362b536143d1f4771b9ad4e50bd534358d4cf2a02ee5f652ef6ab3ad5f",
+      "build.ninja": "11985cf858cbcea4523014bce0d0be3d490198d31857d9ee5dda9dae81ef3187",
+      "compile_commands.json": "45579700ba344cc66458fc17b77d6af3965085ae709762cbf0a902479d8bfd42"
+    },
+    "checked_native": 1047,
+    "verified_base_inputs": 1072,
+    "candidate_source_changes": {
+      "native/tests/PortableProjectTests.cpp": {
+        "base_blob": "3ccc879ad4b9c02feddef7932d3b92af32705252",
+        "candidate": {
+          "bytes": 49519,
+          "git_blob": "4e959bdeef1e9d22012c5a33bd818785e53a4efb",
+          "sha256": "a5708ab1989cfb3decedbc00d3553f58f1a449460daaacefa6ffcc8a091007b9"
+        }
+      },
+      "native/tests/ProjectPortabilityUiTests.cpp": {
+        "base_blob": "46954391406ce8cfeb537188e2772da9cb173aab",
+        "candidate": {
+          "bytes": 28942,
+          "git_blob": "d85f546bc6d7b51afd1535e690ecf8ff976412af",
+          "sha256": "5529025169e3d63304a0b97db7fdcaa33443a203a8f546e4cd5d7a9e900765a6"
+        }
+      },
+      "native/src/WorkspaceDocument.cpp": {
+        "base_blob": "7c611b05fa79885c933da418de10a26072bf76c7",
+        "candidate": {
+          "bytes": 116365,
+          "git_blob": "d5d4da662a6868a3437253450b9e4e0acfbac0bd",
+          "sha256": "32171664a83c4ee1c72138c2e044e325a54491b38c428e2ca10082777edb142e"
+        }
+      },
+      "native/src/WorkspaceDocument.h": {
+        "base_blob": "7e16e81d61ba26869fe3dc525d79a6f59ac5d2eb",
+        "candidate": {
+          "bytes": 10656,
+          "git_blob": "0583b9f7f6311b7b3eb9f4edfff61b42d460b56e",
+          "sha256": "2c71594e26d804225d3dadb47eccb036c4082cf4c6865aeab14f4cbe47e2a349"
+        }
+      },
+      "native/src/MainWindow.cpp": {
+        "base_blob": "91f5886cf5fd5b7f9001adf5d445941928632e50",
+        "candidate": {
+          "bytes": 323052,
+          "git_blob": "a378a790f077b9a09f60b59bc4d81a8e09edd273",
+          "sha256": "1d8aa9b1e47388927f8164e5cbfe62e9d652d37f9a6321003fdc0986aec81aec"
+        }
+      },
+      "native/src/MultiSceneSmokeTest.cpp": {
+        "base_blob": "d7d6df12d734326c123937541d96c2dcdd4baa1c",
+        "candidate": {
+          "bytes": 53250,
+          "git_blob": "40852c384b1c7aa1c9fad2b5b308c1d2cbfa2fe1",
+          "sha256": "1d6fd8049ed125435d3231d2e7f61f2167024fa2ee6e19ac6c9dbedbd105e4a6"
+        }
+      }
+    },
+    "header_consumers": {
+      "count": 47,
+      "targets": [
+        "GaussianSceneWorkbench",
+        "gsw_generation_history_tests",
+        "gsw_native_tests",
+        "gsw_project_package_tests",
+        "gsw_workspace_scene_format_tests"
+      ],
+      "object_sha256": {
+        "CMakeFiles/gsw_generation_history_tests.dir/gsw_generation_history_tests_autogen/mocs_compilation.cpp.o": "b26c743bc9982fdde0481aae217f16636ff6dbf05ea0e0a917a966a74e806020",
+        "CMakeFiles/gsw_generation_history_tests.dir/src/GenerationHistoryStore.cpp.o": "1ed2a5138dcb20ef5c08aa912612a084c0faf3d5f478681e7062f32471293dfb",
+        "CMakeFiles/GaussianSceneWorkbench.dir/GaussianSceneWorkbench_autogen/mocs_compilation.cpp.o": "b9237685cdf387898965506a27517711b4fcd4032ffd70751cb1cb33d2736c0a",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/IconUiSmokeTest.cpp.o": "5ac17bbe6555e9009336dda0998f43d5e9b4215901d7a703fbd4ced424f74ed4",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/ResourceBudgetLargeMeshSmokeTest.cpp.o": "6d432732aa5325d70f8b0ebcb82ab8ff2191d2bebcb7caf647036ea3f35959d4",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/ResourceBudgetUiSmokeTest.cpp.o": "93da31d4f4cfc4bf1df7ca9e5dd78be03d11390b253760e2697b6a11b6a8e76f",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/ResourceBudgetSmokeTest.cpp.o": "130d5ead62fff9d073a333155a7d4bf4b82a361c18f96d704feb8a3e30a8e19d",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/ProcessingCompletionSmokeTest.cpp.o": "c5fc70343ba77f5c0e917093019083bdc427af1c25f47ce1e28dddef09dd4d4c",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/WorkspaceDropSmokeTest.cpp.o": "7f1c1c5ad8aaae3f053f088996044f01c204d380ced9ccc282dbca6d8463e85f",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/LanguageSmokeTest.cpp.o": "1c7295283a3c2c496c238dff9fe090c2ca0970c4a44eec8098423c73361eae87",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/TrainingBatchLifecycleSmokeTest.cpp.o": "5139d274853a86a219ddc9d42292b7813334d88197782aafcf381b69491fa330",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/CoordinateSceneSmokeTest.cpp.o": "8d208f43ff0b07cb806fbc64d9674c47b7e9fa0b625e84632d4df47d10022cf4",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/MainWindowCameraPhotos.cpp.o": "1d275b4d23d395522e56e5001c5202e0f0dc28ed51db1f8e19edf0c0519d99d8",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/MainWindowUi.cpp.o": "3f5275d1e59bcae526d203289b15ea89b0358aa9930ff13d0dec44e51f15918c",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/TaskActionsSmokeTest.cpp.o": "dff0ac30c3f5ba195cfc640f31eaca4e942a0c5699fdb1a6d44450455fe69f42",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/MainWindow.cpp.o": "0043959cfb954c5ba72824525142763ada70b7bc065d8ac9bb395481ac8605c7",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/MultiSceneSmokeTest.cpp.o": "40e4d50d58aa08434b703055a71690de8c7a82bd20aba5b85a19da47cf26686c",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/MultiModelExportSmokeTest.cpp.o": "e4d848ffc0fe65d517c4173ce4ac53ad190a257c92857f20aee7146cc377f1d8",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/ViewportSchedulingSmokeTest.cpp.o": "558562090c315143ebfc4a6f60d98daef74d87ef1f2cd2d54a724c3f2625252f",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/SceneVisibilitySmokeTest.cpp.o": "e3958ff59a59ad603c481326492e0f5fd7e769aa0c72740206346f4387b10270",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/ViewportStatusControlsSmokeTest.cpp.o": "01720d2b5b526d173086a8b21d65c39ea9badddd2e0ecec8d3ad73382ae10d96",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/MeshGenerationDialog.cpp.o": "ad8933cd5035ccab4527d38fa503a5c57d4c6191cf92deb010a181c28ac39146",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/SpzSmokeTest.cpp.o": "5b5b18c10cd47d8c525c2745633b3708e2a38e4ecd89288a1a8c3c755859a49e",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/GenerationHistoryStore.cpp.o": "1ed2a5138dcb20ef5c08aa912612a084c0faf3d5f478681e7062f32471293dfb",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/GenerationHistorySmokeTest.cpp.o": "653285f079264080557dacea91a6acd282a1e65d2c413dab2f18b9a3bb795aa6",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/ReconstructionReviewSmokeTest.cpp.o": "4913baaf31bb4948bee6c6841f89df279df70c3c4a33477c8bd6f95d6c9df33f",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/WorkspaceDocument.cpp.o": "c2bdc7d535bfc42a608772ac960e067d083ada0493e1c63582cd9cd2f145c58c",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/E57StationSmokeTest.cpp.o": "8b7ecdebe22cc05834cfd62a7c87a66ff417e979788447342b382b481c7495c0",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/ModelImportDialog.cpp.o": "767988d7b00f81172c698318becc396a5e34fd3cb343f847327753a3e3ac8fa4",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/E57Window.cpp.o": "390b981e71efc535b3101b42c6b5e4e3ebd50669bbcd629efab423d02bbbb1b3",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/main.cpp.o": "6841efa2cd0394735fa22e163cc86ad6f7d9df22c8981a70a9567a7925317bab",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/TextPointWindow.cpp.o": "668f756f7237f5e4e7ce9b58e5e33e105bed5be9a95e1b72a3cc6af4c079cb5e",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/TextPointSmokeTest.cpp.o": "f608fa1b121ecfe514eb35b901cffe8134d8955c44936274c5ad4bab33d435ef",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/LasPointSmokeTest.cpp.o": "2e8db43ee056e588e57bd621f0909433d9e17516e4d3e294e845e9089f752f88",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/LasPointWindow.cpp.o": "32ee7a1c876edc28bf1d6ce26287bdfc9223252de687a5e8cdcd9932410bdb37",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/SourceCropWindow.cpp.o": "ca61ff24545bea77ce8af6f4aaa750768a410acdd76d185e80d7f677e2735b9e",
+        "CMakeFiles/GaussianSceneWorkbench.dir/src/SourceCropSmoke.cpp.o": "ebf4e7f3b68786b34624a6b0789334a16475fc5b307f5a7666901f9b09524667",
+        "CMakeFiles/gsw_native_tests.dir/gsw_native_tests_autogen/mocs_compilation.cpp.o": "b26c743bc9982fdde0481aae217f16636ff6dbf05ea0e0a917a966a74e806020",
+        "CMakeFiles/gsw_generation_history_tests.dir/src/WorkspaceDocument.cpp.o": "2a953647630ca79c60731e490f0e9fd71e386dc014a0b24f3c6f19725d6549af",
+        "CMakeFiles/gsw_native_tests.dir/tests/WorkspaceDocumentTests.cpp.o": "602c028ad17ed9f7138aab0070f76967a2384602bb1117bc103971fe1782dc00",
+        "CMakeFiles/gsw_native_tests.dir/src/WorkspaceDocument.cpp.o": "2a953647630ca79c60731e490f0e9fd71e386dc014a0b24f3c6f19725d6549af",
+        "CMakeFiles/gsw_workspace_scene_format_tests.dir/gsw_workspace_scene_format_tests_autogen/mocs_compilation.cpp.o": "b26c743bc9982fdde0481aae217f16636ff6dbf05ea0e0a917a966a74e806020",
+        "CMakeFiles/gsw_workspace_scene_format_tests.dir/src/WorkspaceDocument.cpp.o": "2a953647630ca79c60731e490f0e9fd71e386dc014a0b24f3c6f19725d6549af",
+        "CMakeFiles/gsw_workspace_scene_format_tests.dir/tests/WorkspaceSceneFormatTests.cpp.o": "46d8df3e0e6ba2c5fa5f1f514b7ef97f72a0c7b773265a9fbe649d414dc34ce7",
+        "CMakeFiles/gsw_project_package_tests.dir/gsw_project_package_tests_autogen/mocs_compilation.cpp.o": "b26c743bc9982fdde0481aae217f16636ff6dbf05ea0e0a917a966a74e806020",
+        "CMakeFiles/gsw_project_package_tests.dir/tests/PortableProjectTests.cpp.o": "3de7b568ebf802c837723eccd4154e7542a54086842ef01d9d14f3187eddace2",
+        "CMakeFiles/gsw_project_package_tests.dir/src/WorkspaceDocument.cpp.o": "2a953647630ca79c60731e490f0e9fd71e386dc014a0b24f3c6f19725d6549af"
+      },
+      "found_in_old_and_new_deps_and_new_build_log": true
+    },
+    "compile_log_sha256": "c69c60535c5ec1fad632cd9bde8cecec369cec07071a8b52cd6c5cd3159ffefb",
+    "warnings": 246,
+    "wall_seconds": 317,
+    "exit": 0
+  },
+  "qa_link": "Opt-in ProjectPortabilityUiTests.cpp test driver compiled with matching flags and linked against the same 144 other desktop objects. The production executable retained main.cpp. Both include MainWindow and the merged WorkspaceDocument.",
+  "acceptance": {
+    "tests": [
+      {
+        "test_id": 148,
+        "name": "workspace_document",
+        "qt_totals": "Totals: 91 passed, 0 failed, 2 skipped, 0 blacklisted, 3897ms",
+        "passed_excluding_setup_teardown": 89,
+        "skipped": [
+          "loadsConfiguredRealMeshFixture() GSW_REAL_MESH_FIXTURE is not configured.",
+          "loadsConfiguredRealCoordinateFixture() GSW_REAL_COORDINATE_PLY is not configured."
+        ]
+      },
+      {
+        "test_id": 150,
+        "name": "generation_history",
+        "qt_totals": "Totals: 39 passed, 0 failed, 0 skipped, 0 blacklisted, 1637ms",
+        "passed_excluding_setup_teardown": 37,
+        "skipped": []
+      },
+      {
+        "test_id": 170,
+        "name": "workspace_scene_format",
+        "qt_totals": "Totals: 12 passed, 0 failed, 0 skipped, 0 blacklisted, 54ms",
+        "passed_excluding_setup_teardown": 10,
+        "skipped": []
+      },
+      {
+        "test_id": 190,
+        "name": "native_portable_project",
+        "qt_totals": "Totals: 29 passed, 0 failed, 0 skipped, 0 blacklisted, 3681ms",
+        "passed_excluding_setup_teardown": 27,
+        "skipped": []
+      }
+    ],
+    "ctest_exit": 0,
+    "ctest_log_sha256": "ae400d542bd7acde378862bff3d8760052069e64f6c295f9e0378ec11820d658",
+    "ctest_selected": 4,
+    "ctest_registered": 190,
+    "manual_ui_runs": {
+      "menu-107": {
+        "elf": "fb1321ed3cafb594b1ace581cc690f4186b1f06352ca03494c1942d1a0d42a74",
+        "args": [
+          "--smoke-test-project-tree-selection",
+          "--language",
+          "zh_CN",
+          "--theme",
+          "light"
+        ],
+        "timeout_seconds": 25,
+        "wall_seconds": 2.6707,
+        "exit": 0,
+        "context_failure_count": 11,
+        "log_sha256": "2be8d7cb6c6ef8b558fe87a009bc5ab4d30762d24b387f4b2a297a89400a0e1b",
+        "lines": 22,
+        "proof_distinct": [
+          "PROJECT_TREE_SELECTION selected rows after unloading and clicking: 1",
+          "PROJECT_TREE_SELECTION retained crop confirmed 2 errors 1 unexpected 0 changes 0 modified false successLog false unchanged true restored true",
+          "PROJECT_TREE_SELECTION PASS: unloaded models, one selected row, blank-area deselection and model-only Ctrl+A"
+        ],
+        "unsupported_widget_warnings": 2,
+        "name": "Gaussian Scene Workbench"
+      },
+      "menu-en_US": {
+        "elf": "fb1321ed3cafb594b1ace581cc690f4186b1f06352ca03494c1942d1a0d42a74",
+        "args": [
+          "--smoke-test-project-tree-selection",
+          "--language",
+          "en_US",
+          "--theme",
+          "light"
+        ],
+        "timeout_seconds": 25,
+        "wall_seconds": 2.0762,
+        "exit": 0,
+        "context_failure_count": 11,
+        "log_sha256": "2be8d7cb6c6ef8b558fe87a009bc5ab4d30762d24b387f4b2a297a89400a0e1b",
+        "lines": 22,
+        "proof_distinct": [
+          "PROJECT_TREE_SELECTION selected rows after unloading and clicking: 1",
+          "PROJECT_TREE_SELECTION retained crop confirmed 2 errors 1 unexpected 0 changes 0 modified false successLog false unchanged true restored true",
+          "PROJECT_TREE_SELECTION PASS: unloaded models, one selected row, blank-area deselection and model-only Ctrl+A"
+        ],
+        "unsupported_widget_warnings": 2,
+        "name": "Gaussian Scene Workbench"
+      },
+      "menu-ja_JP": {
+        "elf": "fb1321ed3cafb594b1ace581cc690f4186b1f06352ca03494c1942d1a0d42a74",
+        "args": [
+          "--smoke-test-project-tree-selection",
+          "--language",
+          "ja_JP",
+          "--theme",
+          "light"
+        ],
+        "timeout_seconds": 25,
+        "wall_seconds": 2.757,
+        "exit": 0,
+        "context_failure_count": 11,
+        "log_sha256": "2be8d7cb6c6ef8b558fe87a009bc5ab4d30762d24b387f4b2a297a89400a0e1b",
+        "lines": 22,
+        "proof_distinct": [
+          "PROJECT_TREE_SELECTION selected rows after unloading and clicking: 1",
+          "PROJECT_TREE_SELECTION retained crop confirmed 2 errors 1 unexpected 0 changes 0 modified false successLog false unchanged true restored true",
+          "PROJECT_TREE_SELECTION PASS: unloaded models, one selected row, blank-area deselection and model-only Ctrl+A"
+        ],
+        "unsupported_widget_warnings": 2,
+        "name": "Gaussian Scene Workbench"
+      },
+      "ui-snapshot-transaction": {
+        "elf": "3968a48dad9acb9cd0b25cd50f57274e27999c01a75a62254fb946ce4e273d64",
+        "args": [
+          "--snapshot-transaction"
+        ],
+        "timeout_seconds": 45,
+        "wall_seconds": 2.6975,
+        "exit": 0,
+        "context_failure_count": 0,
+        "log_sha256": "c7eb90b345cd99bc9b95f4c9ee718b99c5f29445749f3ff6f26001a5702e2455",
+        "lines": 44,
+        "proof_distinct": [
+          "PASS native translations",
+          "PASS two isolated recovery locations",
+          "PASS create project with an external point cloud",
+          "PASS original project saved with an external point cloud",
+          "PASS no cameras on the source workstation",
+          "PASS copied project unchanged, source folder offline",
+          "PASS real Open, Save and Save As actions and photo list",
+          "PASS File menu action is enabled",
+          "PASS Qt file dialog",
+          "PASS filename field",
+          "PASS saved version available",
+          "PASS current unsaved layer and translation",
+          "PASS exact original snapshot still present",
+          "PASS real version list",
+          "PASS cancel preserves unsaved work",
+          "PASS temporarily unavailable retained working PLY",
+          "PASS explicit restore failure",
+          "PASS missing dependency refuses restore without changing work",
+          "PASS checkpoint path conflict",
+          "OBSERVED checkpoint_conflict prompts=3 failures=2 changes=0 dirty_events=0 grid_events=0 modified=1 layers=2 same_scene=1 cursor=0->0 snapshots=3->3 files=1",
+          "PASS exact working checkpoint restored",
+          "PASS failed checkpoint commit leaves live work intact",
+          "PASS retry publishes the selected state once without changing the original package",
+          "PASS Save As and reopen the recovered version with original inputs preserved"
+        ],
+        "unsupported_widget_warnings": 1,
+        "name": "gsw_project_portability_probe"
+      },
+      "ui-workspace-sequence": {
+        "elf": "3968a48dad9acb9cd0b25cd50f57274e27999c01a75a62254fb946ce4e273d64",
+        "args": [
+          "--workspace-sequence"
+        ],
+        "timeout_seconds": 45,
+        "wall_seconds": 3.0727,
+        "exit": 0,
+        "context_failure_count": 0,
+        "log_sha256": "b228d32f665167b9b99ec75e3d71afec48b85027ae2b74c58171a39a65df0819",
+        "lines": 54,
+        "proof_distinct": [
+          "PASS native translations",
+          "PASS two isolated recovery locations",
+          "PASS create project with an external point cloud",
+          "PASS original project saved with an explicit deletion record",
+          "PASS no cameras on the source workstation",
+          "PASS copied project unchanged, source folder offline",
+          "PASS real Open, Save and Save As actions and photo list",
+          "PASS File menu action is enabled",
+          "PASS Qt file dialog",
+          "PASS filename field",
+          "PASS saved version available",
+          "PASS current unsaved layer and translation",
+          "PASS combined project has the retained crop, active second layer and exclusive lease",
+          "OBSERVED before_unload selectable=0 move=0 undo=0 cursor=0 entries=0",
+          "PASS park only the retained deletion record",
+          "PASS unload error identifies the retained layer",
+          "PASS refused unload kept edits and lease, exact record restored",
+          "PASS exact original snapshot still present",
+          "PASS real version list",
+          "PASS cancel preserves unsaved work",
+          "PASS temporarily unavailable retained working PLY",
+          "PASS explicit restore failure",
+          "PASS missing dependency refuses restore without changing work",
+          "PASS checkpoint path conflict",
+          "OBSERVED checkpoint_conflict prompts=3 failures=2 changes=0 dirty_events=0 grid_events=0 modified=1 layers=2 same_scene=1 cursor=0->0 snapshots=3->3 files=1",
+          "PASS exact working checkpoint restored",
+          "PASS failed checkpoint commit leaves live work intact",
+          "PASS refused restore kept deletion record and lease",
+          "PASS retry publishes the selected state once without changing the original package",
+          "PASS successful retry kept deletion record and lease",
+          "PASS Save As and reopen the recovered version with original inputs preserved",
+          "PASS reopened copy contains the same cropped layer, mask and deletion bytes"
+        ],
+        "unsupported_widget_warnings": 1,
+        "name": "gsw_project_portability_probe"
+      }
+    },
+    "qa_object_sha256": "2fd4ad3105622d5bab0a3dacb6593fe1f25c84434d6b255832c44df708391e5f",
+    "qa_elf_sha256": "3968a48dad9acb9cd0b25cd50f57274e27999c01a75a62254fb946ce4e273d64",
+    "qa_compile_warnings": 0,
+    "i18n": "Native i18n: 2978 UI messages, 3116 catalog entries; zh_CN / en_US / ja_JP complete.",
+    "build_warning_types": {
+      "-Wdeprecated-declarations": 2,
+      "-Wmissing-field-initializers": 193,
+      "-Wmisleading-indentation": 38,
+      "-Wunused-but-set-variable": 1,
+      "-Wrange-loop-construct": 2,
+      "-Wsign-compare": 1,
+      "-Wunused-parameter": 2,
+      "-Wunused-variable": 1,
+      "-Wunused-function": 5,
+      "-Wunused-result": 1
+    }
+  },
+  "scope": {
+    "qt_rows_excluding_setup_cleanup": {
+      "passed": 163,
+      "failed": 0,
+      "skipped": 2
+    },
+    "native_project_tree_selection": "Registration #107 args in Chinese, two manual language variants, all launched directly using the identical newly linked application on offscreen instead of the registered Windows plugin. Excluded from CTest count.",
+    "dialog_cases": "Separate QA entry. The normal history exercise and combined sequence used the same probe ELF. Captured proof lines are distinct lines, not counts.",
+    "nonempty_undo": "Unverified. Selectable model, move and undo were all unavailable. Observed only an empty stack at position 0.",
+    "limitations": "No visible viewport, hardware rendering, Windows, external real fixtures, training, installer, release or deployment. No full 190-test run."
+  }
+}

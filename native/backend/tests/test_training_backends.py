@@ -74,12 +74,19 @@ class TrainingBackendTests(unittest.TestCase):
 
 
     def test_video_extract_falls_back_to_conda_when_worker_cv2_is_missing(self):
+        def write_frames(video_path, stage, fps):
+            for index in range(7):
+                Image.new("RGB", (8, 8)).save(stage / f"clip_{index:06d}.jpg")
+            return 7
+
         with (
+            tempfile.TemporaryDirectory() as tmp,
             mock.patch.object(compute, "extract_video_frames_with_ffmpeg", side_effect=RuntimeError("no ffmpeg")),
             mock.patch.object(compute, "extract_video_frames_with_cv2", side_effect=RuntimeError("no cv2")),
-            mock.patch.object(compute, "extract_video_frames_with_conda", return_value=7) as fallback,
+            mock.patch.object(compute, "extract_video_frames_with_conda", side_effect=write_frames) as fallback,
         ):
-            frames = compute.extract_video_frames(Path("clip.mov"), Path("images"), 2)
+            frames = compute.extract_video_frames(Path("clip.mov"), Path(tmp), 2)
+            self.assertEqual(len(list(Path(tmp).glob("*.jpg"))), 7)
 
         self.assertEqual(frames, 7)
         fallback.assert_called_once()
@@ -105,6 +112,73 @@ class TrainingBackendTests(unittest.TestCase):
             ):
                 self.assertEqual(compute.extract_video_frames_with_ffmpeg(video_path, images_dir, 2), 2)
 
+
+    def test_import_rejects_incomplete_selection_without_replacing_previous_scene(self):
+        from contextlib import redirect_stdout
+        from native.worker import gsw_worker
+
+        # Use the real worker transaction, archive, manifest and retry. Change only
+        # the second selected file, after the worker has validated both paths.
+        for fault in ("missing", "empty", "size_changed", "unsupported_alias", "short_copy"):
+            with self.subTest(fault=fault), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp).resolve()
+                final = root / "project/datasets/capture"
+                final.mkdir(parents=True)
+                marker = final / "previous.txt"
+                marker.write_bytes(b"previous project")
+                first, second = root / "first.png", root / "second.png"
+                Image.new("RGB", (10, 10), (10, 20, 30)).save(first)
+                Image.new("RGB", (12, 10), (40, 50, 60)).save(second)
+                original = second.read_bytes()
+                files = [{"path": str(path), "name": path.name, "size": path.stat().st_size}
+                         for path in (first, second)]
+                config = {"task": "import", "repositoryRoot": str(compute.ROOT),
+                          "projectRoot": str(final.parent.parent), "datasetRoot": str(final.parent),
+                          "scene": final.name, "overwrite": True, "files": files}
+                backend = gsw_worker.import_backend(config["repositoryRoot"])
+                archive = backend.archive_local_source
+
+                def interrupt(source, target):
+                    mode = archive(source, target)
+                    if source == first:
+                        if fault == "missing":
+                            second.rename(root / "moved.png")
+                        elif fault == "empty":
+                            second.write_bytes(b"")
+                        elif fault == "size_changed":
+                            second.write_bytes(original[:-1])
+                    return mode
+
+                real_copy = shutil.copy2
+
+                def copy_photo(source, target, **kwargs):
+                    result = real_copy(source, target, **kwargs)
+                    if fault == "short_copy" and target.parent.name == "images" and target.name == second.name:
+                        target.write_bytes(original[:-1])
+                    return result
+
+                if fault == "unsupported_alias":
+                    files[1]["name"] = "second.unsupported"
+                log = io.StringIO()
+                with mock.patch.object(gsw_worker, "import_backend", return_value=backend), \
+                        mock.patch.object(backend, "archive_local_source", side_effect=interrupt), \
+                        mock.patch.object(shutil, "copy2", side_effect=copy_photo), \
+                        redirect_stdout(log):
+                    code = gsw_worker.run_import(config)
+                self.assertEqual(code, 1, log.getvalue())
+                self.assertIn(second.name, log.getvalue())
+                self.assertNotIn('"progressPercent":100', log.getvalue())
+                self.assertEqual(marker.read_bytes(), b"previous project")
+                self.assertFalse((final / "images").exists())
+                self.assertFalse(list(final.parent.glob("gsw-import-*")))
+
+                second.write_bytes(original)
+                del files[0]["size"]  # Earlier callers omitted this optional field.
+                files[1]["name"] = second.name
+                with redirect_stdout(io.StringIO()):
+                    self.assertEqual(gsw_worker.run_import(config), 0)
+                self.assertEqual((final / "images/second.png").read_bytes(), original)
+                self.assertEqual((final / "images/first.png").read_bytes(), first.read_bytes())
 
     def test_import_local_paths_archives_from_selected_files(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -1262,6 +1336,20 @@ class TrainingBackendTests(unittest.TestCase):
         self.assertEqual(Path(report["two_dgs_python"]), compute.training_python("2dgs"))
         self.assertTrue(report["two_dgs_train"].endswith("train.py"))
 
+
+    def test_tsdf_preflight_reports_failed_renderer_or_open3d_import(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "render.py").touch()
+            for module in ("diff_surfel_rasterization", "open3d"):
+                def probe(python, env, code, **kwargs):
+                    return ((False, "No module named " + module) if "import " + module in code
+                            else (True, "ok"))
+                with self.subTest(module=module), mock.patch.object(compute, "TWO_DGS_DIR", root), \
+                        mock.patch.object(compute, "training_python", return_value=Path(sys.executable)), \
+                        mock.patch.object(compute, "python_probe", side_effect=probe):
+                    with self.assertRaisesRegex(RuntimeError, module):
+                        compute.ensure_mesh_environment()
 
     def test_2dgs_mesh_command_uses_render_script_and_expected_output_path(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -2725,6 +2813,11 @@ class TrainingBackendTests(unittest.TestCase):
 
             self.assertTrue(compute.gs2mesh_legacy_cache_matches(cache, colmap, signature))
 
+            with self.subTest("metadata disagreement cannot be retried as a legacy cache"):
+                compute.write_gs2mesh_cache_manifest(cache, dict(signature, scene="old"))
+                self.assertFalse(compute.gs2mesh_legacy_cache_matches(cache, colmap, signature))
+            compute.gs2mesh_cache_manifest_path(cache).unlink()
+
             camera_data[0]["left"]["extrinsic"][0][0] = -1.0
             camera_data_path.write_text(json.dumps(camera_data), encoding="utf-8")
             self.assertFalse(compute.gs2mesh_legacy_cache_matches(cache, colmap, signature))
@@ -2834,6 +2927,51 @@ class TrainingBackendTests(unittest.TestCase):
             self.assertEqual(effective["gs2mesh_tsdf_min_depth_baselines"], 5)
             self.assertEqual(effective["gs2mesh_tsdf_max_depth_baselines"], 30)
 
+    def test_gs2mesh_depth_profile_pairs_each_camera_with_its_own_frame(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = Path(tmp)
+            camera = {"left": {"baseline": 0.25, "pos": [0., 0., 0.]}}
+            metadata = cache / "camera_data.json"
+            metadata.write_text(json.dumps([camera]), encoding="utf-8")
+            stereo = cache / "001/out_DLNR_Middlebury"
+            stereo.mkdir(parents=True)
+            np.save(stereo / "depth.npy", np.ones((2, 2), np.float32))
+            np.save(stereo / "occlusion_mask.npy", np.ones((2, 2), np.uint8))
+            options = {"mode": "gs2mesh"}
+            with self.subTest("shifted"), self.assertRaises(RuntimeError):
+                compute.profile_gs2mesh_render_cache(cache, options)
+            metadata.write_text(json.dumps([camera] * 1001), encoding="utf-8")
+            for index in range(1001):
+                if index != 1:
+                    shutil.copytree(stereo, cache / f"{index:03d}/out_DLNR_Middlebury")
+            with self.subTest("four digit frame"):
+                profile = compute.profile_gs2mesh_render_cache(cache, options)
+                self.assertEqual(profile["sampled_after_mask"], 4004)
+
+    def test_gs2mesh_depth_profile_rejects_invalid_visibility_when_enabled(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = Path(tmp)
+            (cache / "camera_data.json").write_text(json.dumps([
+                {"left": {"baseline": 0.25, "pos": [0., 0., 0.]}}]), encoding="utf-8")
+            stereo = cache / "000/out_DLNR_Middlebury"
+            stereo.mkdir(parents=True)
+            np.save(stereo / "depth.npy", np.array([[2., 4.], [np.inf, 0.]], np.float32))
+            for mask in (None, np.ones((3, 2)), np.array([[1, np.nan], [0, 0]])):
+                with self.subTest(mask=mask):
+                    if mask is not None:
+                        np.save(stereo / "occlusion_mask.npy", mask)
+                    with self.assertRaises(RuntimeError):
+                        compute.profile_gs2mesh_render_cache(cache, {"mode": "gs2mesh"})
+            np.save(stereo / "occlusion_mask.npy", np.array([[1, 0], [1, 1]], np.uint8))
+            profile = compute.profile_gs2mesh_render_cache(cache, {"mode": "gs2mesh"})
+            self.assertEqual((profile["sampled_positive"], profile["sampled_after_mask"]), (2, 1))
+            self.assertEqual(profile["depth"]["p50"], 2.)
+            # Preserve the existing explicit fallback when valid masks reject everything.
+            np.save(stereo / "occlusion_mask.npy", np.zeros((2, 2), np.uint8))
+            profile = compute.profile_gs2mesh_render_cache(cache, {"mode": "gs2mesh"})
+            self.assertFalse(profile["occlusion_mask_usable"])
+            self.assertEqual(profile["depth"]["p50"], 3.)
+
     def test_gs2mesh_depth_profile_honors_disabled_occlusion_mask(self):
         with tempfile.TemporaryDirectory() as tmp:
             cache = Path(tmp) / "cache"
@@ -2921,6 +3059,22 @@ class TrainingBackendTests(unittest.TestCase):
 
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("sugar import ok", result.stdout)
+
+    def test_gs2mesh_cache_binds_model_content_even_with_matching_size_and_time(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(compute, "GS2MESH_DIR", Path(tmp)):
+            model = Path(tmp) / "scene"
+            cloud = model / "point_cloud/iteration_7/point_cloud.ply"
+            write_test_ply(cloud, np.array([[1., 2., 3.]]))
+            timestamp = cloud.stat().st_mtime_ns
+            cache = Path(tmp) / "cache"
+            options = {"mode": "gs2mesh"}
+            first = compute.gs2mesh_cache_signature("scene", 7, options, model)
+            compute.write_gs2mesh_cache_manifest(cache, first)
+            self.assertTrue(compute.gs2mesh_cache_manifest_matches(cache, first))
+            write_test_ply(cloud, np.array([[4., 5., 6.]]))
+            os.utime(cloud, ns=(timestamp, timestamp))
+            second = compute.gs2mesh_cache_signature("scene", 7, options, model)
+            self.assertFalse(compute.gs2mesh_cache_manifest_matches(cache, second))
 
     def test_gs2mesh_invalid_signed_cache_is_quarantined(self):
         with tempfile.TemporaryDirectory() as tmp:

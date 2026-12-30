@@ -70,5 +70,9 @@ struct CameraScaleRecoveryCapability {
 [[nodiscard]] QVector3D exportNormal(const QVector3D &normal,
                                      const ModelExportOptions &options);
 [[nodiscard]] ModelExportResult exportModelFile(const ModelExportOptions &options);
+// Direct GLB and textured OBJ/PLY exports call this on the worker before
+// final validation. A false return discards the staged file and its new assets.
+[[nodiscard]] ModelExportResult exportModelFile(const ModelExportOptions &options,
+                                                const std::function<bool()> &beginCommit);
 [[nodiscard]] QString modelExportSuffix(ModelExportFormat format);
 } // namespace gsw

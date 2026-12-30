@@ -79,7 +79,7 @@ QString resolvedPath(const QString &projectRoot, const QString &path) {
 QStringList configurationPathKeys() {
   return {QStringLiteral("projectRoot"), QStringLiteral("datasetPath"),
       QStringLiteral("datasetRoot"), QStringLiteral("outputRoot"), QStringLiteral("jobStore"),
-      QStringLiteral("modelDirectory")};
+      QStringLiteral("modelDirectory"), QStringLiteral("cameraDatasetPath")};
 }
 
 QJsonObject mapConfigurationPaths(QJsonObject parameters, const QString &projectRoot, bool storing) {

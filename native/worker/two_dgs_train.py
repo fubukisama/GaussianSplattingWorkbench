@@ -44,7 +44,6 @@ from scene import Scene, GaussianModel
 from utils.general_utils import safe_state
 import uuid
 from tqdm import tqdm
-from utils.image_utils import psnr
 from argparse import ArgumentParser, Namespace
 from arguments import ModelParams, PipelineParams, OptimizationParams
 from native.worker.training_checkpoint import (
@@ -257,9 +256,10 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
             if iteration == first_iter or iteration % progress_interval == 0 or iteration == opt.iterations:
                 torch.cuda.synchronize()
                 emit_gsw_event("[gsw-training-progress]", "{}/{}".format(iteration, opt.iterations))
+                from native.worker.training_runtime import training_fit_metrics
                 emit_gsw_event("[gsw-training-metrics]", {
                     "iteration": iteration, "total_iterations": opt.iterations,
-                    "loss": total_loss.item(), "psnr": psnr(image, gt_image).mean().item(),
+                    **training_fit_metrics(torch, image, gt_image, total_loss),
                     "gaussian_count": int(gaussians.get_xyz.shape[0]),
                     "iteration_milliseconds": iter_start.elapsed_time(iter_end),
                     "elapsed_seconds": time.monotonic() - started})
@@ -416,18 +416,15 @@ def training_report(tb_writer, iteration, Ll1, loss, l1_loss, elapsed, testing_i
     # Report test and samples of training set
     if iteration in testing_iterations:
         torch.cuda.empty_cache()
-        validation_configs = ({'name': 'val', 'cameras': scene.getValCameras() if hasattr(scene, 'getValCameras') else []},
-                              {'name': 'test', 'cameras' : scene.getTestCameras()},
-                              {'name': 'train', 'cameras' : [scene.getTrainCameras()[idx % len(scene.getTrainCameras())] for idx in range(5, 30, 5)]})
-
-        for config in validation_configs:
+        from native.worker.training_runtime import evaluation_cameras, metric_images
+        for config in evaluation_cameras(scene):
             if config['cameras'] and len(config['cameras']) > 0:
                 l1_test = 0.0
-                psnr_test = 0.0
+                squared_error, samples = 0.0, 0
                 for idx, viewpoint in enumerate(config['cameras']):
                     render_pkg = renderFunc(viewpoint, scene.gaussians, *renderArgs)
-                    image = torch.clamp(render_pkg["render"], 0.0, 1.0).to("cuda")
-                    gt_image = torch.clamp(viewpoint.original_image.to("cuda"), 0.0, 1.0)
+                    image, gt_image = metric_images(
+                        torch, render_pkg["render"].to("cuda"), viewpoint.original_image.to("cuda"), clamp=True)
                     if tb_writer and (idx < 5):
                         from utils.general_utils import colormap
                         depth = render_pkg["surf_depth"]
@@ -455,9 +452,10 @@ def training_report(tb_writer, iteration, Ll1, loss, l1_loss, elapsed, testing_i
                             tb_writer.add_images(config['name'] + "_view_{}/ground_truth".format(viewpoint.image_name), gt_image[None], global_step=iteration)
 
                     l1_test += l1_loss(image, gt_image).mean().double()
-                    psnr_test += psnr(image, gt_image).mean().double()
+                    squared_error += torch.nn.functional.mse_loss(image, gt_image).double() * image.numel()
+                    samples += image.numel()
 
-                psnr_test /= len(config['cameras'])
+                psnr_test = -10. * torch.log10(squared_error / samples)
                 l1_test /= len(config['cameras'])
                 print("\n[ITER {}] Evaluating {}: L1 {} PSNR {}".format(iteration, config['name'], l1_test, psnr_test))
                 if tb_writer:

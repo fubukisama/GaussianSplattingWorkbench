@@ -30,6 +30,9 @@ using Stream=std::function<bool(const Sink&, QString&)>;
 ImportResult importCloud(const QString &source,const QString &projectRoot,const Progress &progress={});
 Result exportSnapshot(const QString &workPly,const QJsonObject &metadata,const QString &dest,bool compressed,
                       const QBitArray &deleted,const Progress &progress={});
+// For the private transaction only. The parent still publishes with QSaveFile.
+Result stageSnapshot(const QString &workPly,const QJsonObject &metadata,const QString &transactionDirectory,
+                     bool compressed,const QBitArray &deleted,const Progress &progress);
 Result exportNew(const QString &source,const QString &dest,bool compressed,int format,const QString &crs,
                  const Stream &stream,const Progress &progress={});
 QString companion(const QString &workPly);

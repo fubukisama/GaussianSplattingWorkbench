@@ -311,7 +311,31 @@ ReconstructionReviewDialog::ReconstructionReviewDialog(const QString &dataset,co
 ReconstructionReviewDialog::~ReconstructionReviewDialog(){cancel();}
 QJsonObject ReconstructionReviewDialog::report()const{return m->report;}
 bool ReconstructionReviewDialog::busy()const{return m->pending;}
-void ReconstructionReviewDialog::cancel(){++m->generation;++m->imageGeneration;m->imageEpoch->store(m->imageGeneration);m->imagePool->clear();m->pending=false;if(m->process){m->process->disconnect(this);m->process->kill();m->process->deleteLater();m->process=nullptr;}}
+void ReconstructionReviewDialog::cancel() {
+  ++m->generation;
+  ++m->imageGeneration;
+  m->imageEpoch->store(m->imageGeneration);
+  m->imagePool->clear();
+  m->pending = false;
+  auto *process = std::exchange(m->process, nullptr);
+  if (!process) return;
+  process->disconnect(this);
+  if (process->state() == QProcess::NotRunning) {
+    process->deleteLater();
+    return;
+  }
+
+  // exec() can return and destroy this dialog before Qt observes the exit.
+  // Keep just this cancelled helper alive until it stops, including a failed start.
+  process->setParent(QCoreApplication::instance());
+  connect(process, &QProcess::stateChanged, process, [process](QProcess::ProcessState state) {
+    if (state == QProcess::NotRunning) process->deleteLater();
+  });
+  if (process->state() == QProcess::Starting)
+    connect(process, &QProcess::started, process, &QProcess::kill);
+  else
+    process->kill();
+}
 void ReconstructionReviewDialog::hideEvent(QHideEvent *e){cancel();m->viewport->restoreSourceCameraView();QDialog::hideEvent(e);}
 void ReconstructionReviewDialog::resizeEvent(QResizeEvent *e) {
   const bool narrow = width() < 760;
@@ -384,7 +408,17 @@ void ReconstructionReviewDialog::request(const QString &group,const QString &act
     {QSignalBlocker a(m->coverage),b(m->region);m->coverage->clear();m->region->clear();}
     refreshLanguage();showCoverage();selectCurrent();emit inspectionFinished();
   });
-  QTimer::singleShot(action.isEmpty()?180000:30000,process,[this,process,generation]{if(generation==m->generation&&m->process==process){cancel();invalidate();emit inspectionFinished();}});
+  // A cancelled process can outlive the dialog. Bind the callback to the dialog
+  // and the deadline itself to the request, so either lifetime can end first.
+  auto *deadline = new QTimer(process);
+  deadline->setSingleShot(true);
+  connect(deadline, &QTimer::timeout, this, [this, process, generation] {
+    if (generation != m->generation || m->process != process) return;
+    cancel();
+    invalidate();
+    emit inspectionFinished();
+  });
+  deadline->start(action.isEmpty() ? 180000 : 30000);
   process->start();
 }
 void ReconstructionReviewDialog::refreshLanguage() {

@@ -123,17 +123,34 @@ QString CameraDatasetInfo::summaryText(const QJsonObject &summary) {
         .arg(checkText, derivation.value(QStringLiteral("scope")).toString()));
     lines.append(QCoreApplication::translate("Workbench", "原始相机位姿、内参和数据划分保留；仅应用已记录的均匀相似变换，不重新求解相机。"));
   }
-  lines.append(QCoreApplication::translate("Workbench", "数据划分：训练 %1；验证 %2；测试 %3（测试图不参与训练或增密）。")
+  const auto testCount = count(summary, QStringLiteral("test"));
+  lines.append(QCoreApplication::translate("Workbench", "视图分组（训练 %1，验证 %2，测试 %3）。训练和增密只选用训练组的视图记录。")
       .arg(locale.toString(count(summary, QStringLiteral("train"))),
            locale.toString(count(summary, QStringLiteral("val"))),
-           locale.toString(count(summary, QStringLiteral("test")))));
+           locale.toString(testCount)));
   const auto sourceCounts = summary.value(QStringLiteral("sourceCounts")).toObject();
   if (!sourceCounts.isEmpty()) lines.append(QCoreApplication::translate("Workbench", "来源划分（仅作溯源）：训练 %1；验证 %2；测试 %3。")
       .arg(locale.toString(sourceCounts.value(QStringLiteral("train")).toInteger()),
            locale.toString(sourceCounts.value(QStringLiteral("val")).toInteger()),
            locale.toString(sourceCounts.value(QStringLiteral("test")).toInteger())));
-  if (count(summary, QStringLiteral("test")) == 0)
-    lines.append(QCoreApplication::translate("Workbench", "未提供测试集；不能显示独立测试指标。"));
+  if (testCount == 0)
+    lines.append(QCoreApplication::translate("Workbench", "当前分组中没有测试视图。"));
+  if (summary.value(QStringLiteral("posePolicy")).toString() == QStringLiteral("locked")) {
+    // This legacy flag describes file digests across all splits, including train vs validation.
+    const auto warnings = summary.value(QStringLiteral("warnings"));
+    if (warnings.toArray().contains(QStringLiteral("camera_cross_split_duplicate_content"))) {
+      lines.append(QCoreApplication::translate("Workbench", "记录显示，不同分组中有 SHA-256 相同的图像文件。请核对涉及的视图。"));
+    } else if (testCount > 0) {
+      const bool distinctFiles = !blocked(summary) && warnings.isArray() &&
+          summary.value(QStringLiteral("schema")).toString() == QStringLiteral("gsw.camera_dataset/1") &&
+          summary.value(QStringLiteral("independentTest")).toBool();
+      lines.append(distinctFiles
+          ? QCoreApplication::translate("Workbench", "记录显示，跨组未发现 SHA-256 相同的图像文件。")
+          : QCoreApplication::translate("Workbench", "现有记录无法确认图像文件摘要是否跨组重复。"));
+    }
+    if (testCount > 0)
+      lines.append(QCoreApplication::translate("Workbench", "文件不同也可能有相同的像素。尚未核实测试位姿是否独立求解、是否参与联合束调整，或测试视点与训练视点是否在空间上分离。"));
+  }
   const auto initialization = summary.value(QStringLiteral("initialization")).toObject();
   lines.append(QCoreApplication::translate("Workbench", "初始化：%1").arg(initializationName(initialization.value(QStringLiteral("kind")).toString())));
   const auto declaredNumber = [&locale, &initialization](const QString &key) {
@@ -173,8 +190,14 @@ QString CameraDatasetInfo::summaryText(const QJsonObject &summary) {
   lines.append(QCoreApplication::translate("Workbench", "数据身份：%1").arg(summary.value(QStringLiteral("dataIdentity")).toString()));
   const QString version = summary.value(QStringLiteral("dataVersion")).toVariant().toString();
   if (!version.isEmpty()) lines.append(QCoreApplication::translate("Workbench", "数据版本：%1").arg(version));
-  for (const auto &warning : summary.value(QStringLiteral("warnings")).toArray())
-    lines.append(QCoreApplication::translate("Workbench", "数据警告：%1").arg(warning.toString()));
+  for (const auto &warning : summary.value(QStringLiteral("warnings")).toArray()) {
+    const auto code = warning.toString();
+    lines.append(QCoreApplication::translate("Workbench", "数据警告：%1").arg(code));
+    if (code == QStringLiteral("camera_exif_orientation_check_decoded_pixels"))
+      lines.append(QCoreApplication::translate("Workbench", "训练前请核对解码后照片的方向与相机标定是否一致。程序不会根据 EXIF 方向自动调整相机参数。"));
+    else if (code == QStringLiteral("camera_high_bit_depth_check_training_pixels"))
+      lines.append(QCoreApplication::translate("Workbench", "检测到高位深 PNG 或 TIFF。固定相机训练使用 8 位图像。解码可能损失精度或产生不支持的图像模式，请在训练前核对解码后的像素。"));
+  }
   const QString metadata = summary.value(QStringLiteral("metadataPath")).toString();
   if (!metadata.isEmpty()) lines.append(QCoreApplication::translate("Workbench", "规范元数据：%1").arg(QDir::toNativeSeparators(metadata)));
   if (blocked(summary)) lines.append(decisionText(summary));
@@ -205,11 +228,16 @@ QString CameraDatasetInfo::importErrorText(const QString &rawError) {
     return QCoreApplication::translate("Workbench", "生成路径超出当前 Windows／外部工具的兼容范围，已在准备写入或清理旧结果前停止。内部工作名已缩短；托管数据可另存到较短的工程目录，关联的外部数据则需先复制到较短目录再重新关联。请保留原始照片。") +
         QLatin1Char('\n') + QCoreApplication::translate("Workbench", "原始技术错误（保持不变）：%1").arg(rawError);
   }
+  if (rawError.contains(QRegularExpression(QStringLiteral("\\bcamera_invalid_output_path\\b")))) {
+    return QCoreApplication::translate("Workbench", "固定相机导入已停止。文件名与工作台元数据或其他路径冲突，或不适用于 Windows。请在独立副本中修改名称和对应引用后重试。") +
+        QLatin1Char('\n') + QCoreApplication::translate("Workbench", "原始技术错误（保持不变）：%1").arg(rawError);
+  }
   const auto match = QRegularExpression(QStringLiteral("\\b(trajectory_[a-z_]+)\\b")).match(rawError);
   if (!match.hasMatch()) return rawError;
   const QString code = match.captured(1);
   const char *guidance = AppLanguage::source("轨迹清单不符合已声明的格式或字段；请检查格式版本、必需字段与数据文件。不会重新求解相机。");
   if (code.contains(QStringLiteral("timestamp"))) guidance = AppLanguage::source("轨迹时间戳必须使用无重复的精确十进制字符串或整数；请核对图像与位姿的时间关联。");
+  else if (code == QStringLiteral("trajectory_source_changed")) guidance = AppLanguage::source("导入期间轨迹文件或清单发生变化。请等待文件写入完成后重新导入。");
   else if (code.contains(QStringLiteral("association")) || code == QStringLiteral("trajectory_unmatched_image") || code == QStringLiteral("trajectory_pose_reused"))
     guidance = AppLanguage::source("图像与位姿不能按所选规则唯一配对；请检查一对一关联、时间容差和缺帧策略。不会插值或复用同一位姿。");
   else if (code.contains(QStringLiteral("calibration")) || code == QStringLiteral("trajectory_image_dimensions_mismatch"))

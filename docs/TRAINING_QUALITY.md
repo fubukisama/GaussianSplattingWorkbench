@@ -19,6 +19,33 @@ for unseen views, 2DGS surface accuracy or a mesh. A completed training task is
 therefore not labelled quality-validated merely because its progress is100%.
 The desktop monitor explicitly retains this distinction after completion.
 
+### Training PSNR protocol
+
+Both native trainers record `validation.psnr_protocol=pooled_channel_mse_peak_1`.
+A progress sample uses the current training pair. At evaluation time each split
+pools squared errors across all its evaluated channel samples before converting
+to dB. L1 retains its per-view mean. Earlier channel or view averages in dB can
+differ. The training subset keeps the original stride-five indices when unique
+and fills repeated slots in input order, up to five distinct indices. Validation
+and test keep their own views. Empty splits emit no score.
+
+Spatial sizes must agree before the existing exposure crop. Finite values are
+required before evaluation clamping. Grayscale targets can be shared across RGB.
+For an exact match the sampled event carries `psnr=null` and
+`psnr_reason=zero_mse`. The monitor clears the previous finite value. The
+evaluation log can show positive infinity for a wholly exact split.
+
+The paired-file tool verifies PNG chunk checksums through IEND on its owned
+snapshot. Evidence naming `gsw-image-quality-v1` remains ineligible for an
+independent pass even if its split and verification flag are edited. The tool
+cannot authenticate arbitrary external provenance.
+
+The training resource guard rejects empty Gaussian layouts, malformed Adam
+moment pairs and gradient statistics that could broadcast to a square array.
+Conflicting allocator counters receive zero cache credit. The desktop mesh
+budget is independent. Source-bound batch plans and quality checkpoints may
+require their original trainer version. Keep that version available for resume.
+
 ## Compare supplied measurements
 
 `scripts/compare_training_quality.py` compares real baseline/candidate measurement
@@ -27,8 +54,8 @@ measurements, or independently verify that a supplied view really was held out.
 The measurement producer remains responsible for correct provenance and units.
 
 Each report has version1, an explicit `identity` with `dataset_id`, `viewset_id`,
-`resolution_id`, `mask_id` and `metric_protocol_id`, a `split` of `held_out` or
-`training_fit`, and `metrics`. Optional `settings` records the effective choices.
+`resolution_id`, `mask_id` and `metric_protocol_id`, a `split` of `held_out`,
+`training_fit` or `unverified`, and `metrics`. Optional `settings` records the effective choices.
 All five identities and the split must match to compare numerical differences.
 Use `none` for an explicit no-mask policy, not a missing field. The metric
 protocol must specify units, cropping, color processing and aggregation.
@@ -145,6 +172,128 @@ explicit error, never automatic downsampling. The native helper has a10minute
 timeout. CLI progress is JSONL on stderr; exit0=success,2=invalid/error,
 3=cancelled. Existing output files are refused.
 
+### Review the measured set
+
+Starting a folder measurement rechecks the full list of view IDs and paths,
+including rows past the preview limit. If the list changes, use **Refresh Pairs**
+and review it before starting again. This check covers membership and paths.
+It cannot detect new bytes at an unchanged path before measurement. Ordinary
+folder and version 1 JSON pairs keep their original identities and scores.
+Their camera and pre-existing crop remain unverified.
+
+Folder progress starts at zero with the confirmed pair count. Advanced JSON
+shows a placeholder until the worker reports a total. Every valid pixel still
+counts towards PSNR. A tile skips SSIM filtering only if it has no complete
+valid 11×11 window, including windows crossing a tile boundary.
+
+### Optional camera and crop declarations
+
+Use **Advanced: JSON Pair Manifest** to check records from both sides of each
+pair. Supply a `pairing` object on every view or omit it throughout. The
+following example shows the extra field of a view with `id` equal to `front`.
+Replace the hash placeholders with lowercase SHA-256 of the original file
+bytes. Omit `mask_sha256` exactly when the view has no `mask`.
+
+```json
+{
+  "pairing": {
+    "reference": {
+      "view_id": "front", "sha256": "<reference file digest>",
+      "coordinate_frame": "canonical", "projection_model": "PINHOLE", "pixel_coordinates": "pixel_border",
+      "width": 32, "height": 24, "crop_xywh": [8, 4, 16, 16],
+      "K": [[20,0,16],[0,20,12],[0,0,1]],
+      "c2w_opencv": [[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]]
+    },
+    "render": {
+      "view_id": "front", "sha256": "<render file digest>",
+      "coordinate_frame": "canonical", "projection_model": "PINHOLE", "pixel_coordinates": "pixel_border",
+      "width": 32, "height": 24, "crop_xywh": [8, 4, 16, 16],
+      "K": [[20,0,16],[0,20,12],[0,0,1]],
+      "c2w_opencv": [[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]]
+    },
+    "mask_sha256": "<mask file digest>"
+  }
+}
+```
+
+Take the reference camera from the input record and the render camera from the
+renderer's record. Use the same named coordinate frame and units. Supply the
+full image dimensions and full-frame pixel-border intrinsics before cropping,
+and row-major OpenCV camera-to-world poses. The integer crop gives left, top,
+width and height in that image. Use `[0,0,width,height]` for full images. The
+two crops must agree and fit inside their source images. Both decoded files
+and any mask must already have the crop dimensions. No pixels are transformed.
+
+The tool checks declared view IDs, poses, intrinsics, frame, dimensions and
+crop for equality and checks file digests against the measured snapshots.
+A mismatch fails the entire run. The shared declaration is saved under
+`evidence.views[].frame`. This check cannot authenticate the renderer, infer
+camera pose from pixels or certify a held-out split. Use `training_fit` for
+training images and `unverified` for unknown provenance. The same CPU path
+accepts paired images from 3DGS, 2DGS and other renderers.
+
+#### Prepare an advanced manifest offline
+
+Use a v1 draft with both independent camera records above. **Delete** the
+digest fields you want computed. Empty strings and placeholders count as
+supplied values and will fail validation. A missing split becomes
+`unverified`. Record the source of an explicit `training_fit` declaration
+in `settings.split_source` (a user note, never verified as proof). If either
+camera is unknown, omit all `pairing` fields and use ordinary measurement.
+
+This reproducible synthetic control uses the same known camera on purpose.
+Run the Python example from the repository root. It creates a new directory
+and stops if that directory already exists.
+
+```python
+import json
+from pathlib import Path
+from PIL import Image
+
+root = Path("pair-control")
+root.mkdir()
+Image.new("RGB", (16, 16), (40, 60, 80)).save(root / "one.png")
+Image.new("RGB", (16, 16), (42, 62, 82)).save(root / "out.png")
+mask = Image.new("L", (16, 16), 255)
+mask.paste(0, (0, 0, 16, 2))
+mask.save(root / "mask.png")
+camera = dict(view_id="sample", coordinate_frame="canonical", projection_model="PINHOLE",
+              pixel_coordinates="pixel_border", width=32, height=24, crop_xywh=[8, 4, 16, 16],
+              K=[[20,0,16],[0,20,12],[0,0,1]],
+              c2w_opencv=[[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]])
+view = dict(id="sample", reference="one.png", render="out.png", mask="mask.png",
+            pairing=dict(reference=camera, render=camera))
+draft = dict(version=1, settings=dict(split_source="synthetic control, no training log"), views=[view])
+(root / "draft.json").write_text(json.dumps(draft), encoding="utf-8")
+```
+
+```text
+python scripts/measure_image_quality.py --prepare-manifest --manifest pair-control/draft.json --output pair-control/pairs.json
+python scripts/measure_image_quality.py --manifest pair-control/pairs.json --output pair-control/report.json
+```
+
+Preparation reads each missing digest from the entire named file, then
+runs the full CPU evaluator before writing a new manifest. It never refreshes
+a supplied hash. Relative paths are rebased if the output directory changes.
+The second command rechecks the files and writes the report. Expect 224 valid
+pixels, 24 SSIM windows, PSNR about 42.1102 dB and `held_out_verified: false`.
+You can also open `pairs.json` with **Advanced: JSON Pair Manifest**.
+A newly computed hash binds the selected bytes. It cannot identify a wrongly
+chosen same-size image without prior evidence. Check each file and its own
+camera record at the source. Never copy an input camera to fill a missing
+renderer record.
+
+The comparison uses `viewset_id` for cameras and `resolution_id` for crop and
+dimensions. Changing a camera, crop, mask file or split, or comparing declared
+and undeclared pairs, yields `not_comparable`. Rendered pixels may differ.
+For complete Workbench image reports, the comparer rechecks the five identities,
+sample counts and pooled scores against per-view evidence without opening the
+original files. A 1e-10 absolute tolerance covers score reconstruction roundoff
+only. User thresholds are unchanged. The comparison JSON includes
+`baseline_image` and `candidate_image` with the sample counts, `camera_crop`
+status and ordered `render_set_id` digest for each available image report.
+These summaries omit local image paths and cannot authenticate edited reports.
+
 ## Numerical and recovery boundary
 
 Execution optimizations preserve the data, objective and state semantics; they
@@ -162,6 +311,12 @@ logs and `acceptance-status.json` under `.planning/checkpoint-test-evidence`.
 also retains successful fixtures. It does not resume an original experiment.
 
 ## 中文
+
+两个训练后端按通道样本的均方误差计算 PSNR，进度使用当前训练图，分组评估先汇总
+整组误差再转为 dB。训练子集最多取五个不同的索引，空组不报分。新旧 dB 口径可能不同。
+零误差时清除旧数字。损坏分块或校验失败的 PNG 会被拒绝。仅更改配对图的来源标记
+不能取得独立验证通过。训练增密检查异常布局，计数矛盾时取消缓存折抵。桌面网格预算
+独立。固定源码版本的批次和质量计划续训可能需要原来的训练器。
 
 默认质量优先，但允许显式调整速度与质量的取舍。预设、分辨率、迭代数、增密参数和
 后端选择是控制项，不是可保证的“质量百分比”。每个实验保存生效配置与图像尺寸；
@@ -182,6 +337,8 @@ also retains successful fixtures. It does not resume an original experiment.
 仍处理全部。只支持 PNG/JPEG RGB8 与可选灰度8位遮罩，拒绝尺寸不符、alpha、
 16位／调色板 PNG 和非正向 EXIF。编码 RGB 值直接除以255，不转换 ICC 色彩。
 遮罩非零像素有效；SSIM 只使用完整有效的11×11窗口。
+文件夹实测从零开始显示已确认的配对总数，高级清单等待辅助进程回报总数。
+仅在计入跨块窗口后仍无完整有效窗口时，才跳过该块的 SSIM 滤波。
 
 PSNR 来自全部有效通道的池化 MSE；SSIM 使用11×11、sigma1.5的归一高斯权重、
 总体协方差与有效窗口加权汇总，不等同于训练损失的边界约定。报告保留每幅图的
@@ -200,6 +357,14 @@ PSNR 来自全部有效通道的池化 MSE；SSIM 使用11×11、sigma1.5的归�
 日志现在自动保留，原工程、照片和优化器检查点不受影响。
 
 ## 日本語
+
+両方式ともチャネル全体の平均二乗誤差から PSNR を計算します。進捗は現在の学習画像を
+用い、分割別の評価では全サンプルの誤差を集計してから dB に変換します。学習側は最大
+5 件の異なるインデックスを選び、空の集合には点数を付けません。従来の dB 値と差が生じる
+場合があります。誤差ゼロで前の数値を消去します。チャンク欠損や検査エラーのある PNG を
+拒否し、ペア画像のフラグ変更だけでは独立検証になりません。高密度化前に形状を確認し、
+不整合なメモリ統計にはキャッシュ分を加算しません。メッシュ予算とは独立しています。
+固定済みバッチや品質プランの再開には元の学習プログラムが必要な場合があります。
 
 既定では品質を優先しますが、速度と品質のトレードオフは明示的に調整できます。
 プリセット、解像度、反復回数、高密度化設定、バックエンドは制御項目であり、
@@ -223,6 +388,9 @@ PSNR 来自全部有效通道的池化 MSE；SSIM 使用11×11、sigma1.5的归�
 PNG/JPEGのRGB8と任意のグレースケール8ビットマスクのみを扱い、寸法不一致、alpha、
 16ビット／パレットPNG、非正方向EXIFは拒否します。符号化RGBを255で割り、ICC変換は
 しません。マスクは非ゼロが有効で、SSIMは11×11全域が有効な窓のみを使用します。
+フォルダー測定では開始時から確認済みの総ペア数を表示します。詳細 JSON の総数は
+補助プロセスの通知を待って表示します。タイル境界をまたぐ窓も含めて全域が有効な
+窓がない場合のみ、そのタイルの SSIM フィルタ処理を省きます。
 
 PSNRは有効チャンネルのプールMSE、SSIMは11×11・sigma1.5の正規化ガウス重み、
 母共分散と有効窓数による集計です。学習損失の境界処理と同一ではありません。

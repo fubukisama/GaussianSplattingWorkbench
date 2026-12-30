@@ -110,6 +110,52 @@ class LossExecutionRecord:
                 'session_observations': self._session_observations, 'session_last_effective': self._session_last}
 
 
+def evaluation_cameras(scene):
+    """Keep the historical five indices when distinct. Never touch the sampler."""
+    cameras = scene.getTrainCameras()
+    count = len(cameras)
+    indices = list(dict.fromkeys(i % count for i in range(5, 30, 5))) if count else []
+    # A common divisor between five and count can repeat a single view.
+    for index in range(min(count, 5)):
+        if len(indices) == 5:
+            break
+        if index not in indices:
+            indices.append(index)
+    return ({"name": "val", "cameras": scene.getValCameras() if hasattr(scene, "getValCameras") else []},
+            {"name": "test", "cameras": scene.getTestCameras()},
+            {"name": "train", "cameras": [cameras[index] for index in indices]})
+
+
+def metric_images(torch, image, target, *, clamp=False):
+    """Check full CHW extents before cropping, clamping or subtracting."""
+    if (image.ndim != 3 or target.ndim != 3 or image.shape[1:] != target.shape[1:]
+            or image.numel() == 0 or image.shape[0] not in (1, 3)
+            or target.shape[0] not in (1, image.shape[0])):
+        raise ValueError("training_metric_image_shape_invalid")
+    if clamp:
+        # A clamp alone can make an infinite render look perfectly matched.
+        # Reduce to scalar extrema without retaining a full-size validity mask.
+        for value in (image, target):
+            lo, hi = torch.aminmax(value)
+            if not bool(lo.isfinite() & hi.isfinite()):
+                raise ValueError("training_metric_image_nonfinite")
+        image, target = image.clamp(0., 1.), target.clamp(0., 1.)
+    # Legacy grayscale targets may be shared across the three RGB channels.
+    return image, target.expand_as(image)
+
+
+def training_fit_metrics(torch, image, target, loss):
+    """Sampled fit only. Never serialize NaN or Infinity into a progress event."""
+    image, target = metric_images(torch, image, target)
+    mse = torch.nn.functional.mse_loss(image, target).item()
+    value = loss.item()
+    if not math.isfinite(mse) or not math.isfinite(value):
+        raise ValueError("training_metric_nonfinite")
+    if mse == 0:
+        return {"loss": value, "psnr": None, "psnr_reason": "zero_mse"}
+    return {"loss": value, "psnr": -10. * math.log10(mse)}
+
+
 def execution_quality_profile(backend, dataset, optimization, pipeline, performance,
                               images, renderer, loss):
     """Record effective controls without asserting unmeasured output quality."""
@@ -120,7 +166,8 @@ def execution_quality_profile(backend, dataset, optimization, pipeline, performa
                           'pipeline': dict(pipeline), 'performance': dict(performance)},
              'images': dict(images), 'execution': {'renderer': renderer, 'loss': loss},
              'validation': {'status': 'unverified', 'reason': 'no_independent_measurements',
-                            'training_metric_scope': 'training_fit'}}
+                            'training_metric_scope': 'training_fit',
+                            'psnr_protocol': 'pooled_channel_mse_peak_1'}}
     # A strict JSON copy prevents live option mutation and non-finite metrics
     # from turning an execution record into an ambiguous quality certificate.
     return json.loads(json.dumps(value, allow_nan=False))
@@ -173,16 +220,18 @@ def observed_memory(torch):
         stats = torch.cuda.memory_stats()
         values = [stats[key] for key in ('reserved_bytes.all.current',
                   'active_bytes.all.current', 'inactive_split_bytes.all.current')]
+        reserved, active, fragments = values
+        allocated = stats.get('allocated_bytes.all.current')
+        # Stale/inconsistent allocator counters must not buy additional room.
+        # A missing optional allocated counter remains a partial observation.
         if (all(type(value) is int and value >= 0 for value in values)
-                and values[1] <= values[0] and values[2] <= values[0] - values[1]):
-            reserved, active, fragments = values
+                and reserved <= total - free and active + fragments <= reserved
+                and ('allocated_bytes.all.current' not in stats
+                     or type(allocated) is int and 0 <= allocated <= active)):
             # Active includes pending stream use. Inactive split fragments are
             # deliberately excluded. The admission policy credits only HALF
             # of this fully inactive storage, never all reserved CUDA memory.
-            reusable = min(max(0, reserved - active - fragments), total - free)
-            allocated = stats.get('allocated_bytes.all.current')
-            if type(allocated) is not int or not 0 <= allocated <= reserved:
-                allocated = None
+            reusable = reserved - active - fragments
             metadata = {'allocated_bytes': allocated, 'reserved_bytes': reserved,
                         'active_bytes': active, 'inactive_split_bytes': fragments,
                         'allocator_status': 'known' if allocated is not None else 'partial'}

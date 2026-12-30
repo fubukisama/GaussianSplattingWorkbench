@@ -1,0 +1,194 @@
+{
+  "baseCommit": "6447ced69d52613b4a24df170d7f9afe33a5dc37",
+  "nativeTree": "ef583962722ce22c1143f294d631576308bded53",
+  "platform": "Linux x86_64, Python 3.12.16, NumPy 2.3.5, SciPy 1.17.0, plyfile 1.0.3. Synthetic direct PLY only.",
+  "priorBaseline": "ccf43353825a725d81d51be7ef65f432ebe86922",
+  "hashes": {
+    "commandSha256": "96ff4c22092c3c5d4e58077fa85cd7e40673831165e0e4d35acd0a86748ab648",
+    "testSha256": "ec4b95ef262df7ec6d4321fedc261bd954dfbadcb47784333b31991ee7ea1b42",
+    "workerSha256": "82e5ba63392d3a083dd9889de838168d77e191f0c94806e67fcc0f1f88fbc40e",
+    "comparatorSha256": "e8ce0d9f1d522b0d617e560eb18cdc6e5f07e3fbd6de7767a4c300fd36bcacd4",
+    "recordHelperSha256": "422655248f70447d6c6a381d69aab146f9884305240cb7d1c97cf9fd4befc703"
+  },
+  "paired": {
+    "priorSource": "ab43aaf435970242719c6f984d0bf6f169b6db105fe0bc8a033cbce841796af5",
+    "currentSource": "5e14a36c7b9ab0d4a3144bf3aa92e5c604184be6086c1c1f6ff1bf8dc3d957bd",
+    "tests": 7,
+    "observations": {
+      "cancel_after_first": {
+        "route": "API polling",
+        "code": "geometry_evaluation_cancelled",
+        "partialOutput": false
+      },
+      "changed_after_first": {
+        "route": "API polling",
+        "code": "geometry_replay_input_mismatch",
+        "partialOutput": false
+      },
+      "cancel": {
+        "exit": 130,
+        "status": "incomplete",
+        "complete": false,
+        "stage": "preflight",
+        "reason": "geometry_evaluation_cancelled"
+      },
+      "retry": {
+        "exit": 2,
+        "status": "incomplete",
+        "complete": false,
+        "stage": "preflight",
+        "reason": "new_directory_required"
+      },
+      "points": {
+        "exit": 0,
+        "covered": [
+          2,
+          0
+        ],
+        "denominator": 2,
+        "status": "comparable",
+        "complete": true,
+        "stage": "published",
+        "priorDeclarations": "same"
+      },
+      "wrong_candidate": {
+        "exit": 2,
+        "status": "incomplete",
+        "complete": false,
+        "stage": "preflight",
+        "priorDeclarations": "different",
+        "reason": "candidate_2_hash_mismatch"
+      },
+      "wrong_reference": {
+        "exit": 2,
+        "status": "incomplete",
+        "complete": false,
+        "stage": "preflight",
+        "priorDeclarations": "different",
+        "reason": "reference_hash_mismatch"
+      },
+      "missing_candidate": {
+        "exit": 2,
+        "status": "incomplete",
+        "complete": false,
+        "stage": "preflight",
+        "reason": "candidate_ply_required"
+      },
+      "old_pin": {
+        "exit": 2,
+        "status": "incomplete",
+        "complete": false,
+        "stage": "preflight",
+        "reason": "old_records_hash_mismatch"
+      },
+      "source_pin": {
+        "exit": 2,
+        "status": "incomplete",
+        "complete": false,
+        "stage": "preflight",
+        "reason": "current_source_mismatch"
+      },
+      "stale_report": {
+        "exit": 2,
+        "status": "incomplete",
+        "complete": false,
+        "stage": "preflight",
+        "reason": "incomplete_old_declarations"
+      },
+      "missing_declaration": {
+        "exit": 2,
+        "status": "incomplete",
+        "complete": false,
+        "stage": "preflight",
+        "reason": "incomplete_old_declarations"
+      },
+      "missing_sampling": {
+        "exit": 2,
+        "status": "incomplete",
+        "complete": false,
+        "stage": "preflight",
+        "reason": "invalid_or_incomplete_record"
+      },
+      "roi_count": {
+        "exit": 2,
+        "oldDenominator": 60,
+        "currentDenominator": 64,
+        "status": "incomplete",
+        "complete": false,
+        "stage": "run_1",
+        "priorDeclarations": "same",
+        "reason": "remeasurement_contract_changed"
+      },
+      "pair": {
+        "oldComparisonExit": 4,
+        "oldCovered": [
+          60,
+          0
+        ],
+        "newCovered": [
+          64,
+          0
+        ],
+        "denominator": 64,
+        "newComparisonExit": 0,
+        "status": "comparable",
+        "complete": true,
+        "stage": "published",
+        "priorDeclarations": "different"
+      },
+      "seed": {
+        "exit": 2,
+        "status": "incomplete",
+        "complete": false,
+        "stage": "preflight",
+        "priorDeclarations": "different",
+        "reason": "protocol_mismatch_sampling"
+      },
+      "threshold": {
+        "exit": 2,
+        "status": "incomplete",
+        "complete": false,
+        "stage": "preflight",
+        "priorDeclarations": "different",
+        "reason": "protocol_mismatch_threshold"
+      },
+      "reference": {
+        "exit": 2,
+        "status": "incomplete",
+        "complete": false,
+        "stage": "preflight",
+        "priorDeclarations": "different",
+        "reason": "protocol_mismatch_reference"
+      },
+      "transform": {
+        "exit": 2,
+        "status": "incomplete",
+        "complete": false,
+        "stage": "preflight",
+        "priorDeclarations": "different",
+        "reason": "protocol_mismatch_candidate_frame_and_transform"
+      },
+      "roi": {
+        "exit": 2,
+        "status": "incomplete",
+        "complete": false,
+        "stage": "preflight",
+        "priorDeclarations": "different",
+        "reason": "protocol_mismatch_roi"
+      }
+    },
+    "exit": 0,
+    "skipped": 0,
+    "oldReportAndSourcePreservation": true
+  },
+  "related": {
+    "modules": [
+      "scripts.test_compare_geometry_reports",
+      "scripts.test_run_geometry_with_record"
+    ],
+    "tests": 17,
+    "exit": 0,
+    "skipped": 0
+  },
+  "limits": "No certification of record authenticity, pairing, physical accuracy, arbitrary historical environments or crash recovery. No Windows, GUI, training, GPU, installation or production data."
+}

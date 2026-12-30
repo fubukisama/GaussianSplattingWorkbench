@@ -124,7 +124,8 @@ target_link_libraries(gsw_las_points PUBLIC Qt6::Core PRIVATE gsw_laszip)
 if(MSVC)
   target_compile_options(gsw_las_points PRIVATE /utf-8 /Zc:__cplusplus /permissive-)
 endif()
-add_library(gsw_text_points STATIC src/TextPointImport.cpp src/TextPointImport.h
+add_library(gsw_text_points STATIC src/TextPointImport.cpp src/TextPointImport.h src/TextPointRecord.h
+  src/PtxImport.cpp src/PtxImport.h
   third_party/cloudcompare-ascii/AsciiColumns.h)
 set_target_properties(gsw_text_points PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
 target_include_directories(gsw_text_points PUBLIC src)
@@ -150,6 +151,12 @@ target_link_libraries(gsw_spz PUBLIC ZLIB::ZLIB ${GSW_ZSTD_TARGET})
 if(MSVC)
   target_compile_options(gsw_spz PRIVATE /utf-8 /Zc:__cplusplus)
 endif()
+
+# Keep the desktop and the launch-integration compile check in sync.
+set(GSW_MAIN_WINDOW_SOURCES
+  src/MainWindow.cpp
+  src/MainWindowUi.cpp
+)
 
 qt_add_executable(GaussianSceneWorkbench WIN32
   src/RenderFrameDiagnostics.cpp
@@ -220,8 +227,13 @@ qt_add_executable(GaussianSceneWorkbench WIN32
   src/WorkspaceDropSmokeTest.h
   src/WorkspaceDropPlan.cpp
   src/WorkspaceDropPlan.h
+  src/CameraUndistortDialog.h
+  src/CameraUndistortDialog.cpp
+  src/PythonProcessEnvironment.h
   src/QualityComparisonDialog.h
   src/QualityComparisonDialog.cpp
+  src/DepthPairDialog.cpp
+  src/DepthPairDialog.h
   src/QualityComparisonSmokeTest.cpp
   src/QualityComparisonSmokeTest.h
   src/QualityMeasurementDialog.h
@@ -229,6 +241,7 @@ qt_add_executable(GaussianSceneWorkbench WIN32
   src/QualityMeasurementSmokeTest.cpp
   src/QualityMeasurementSmokeTest.h
   src/ScaleConstraintsDialog.cpp
+  src/ScaleObservationCsv.h
   src/ScaleConstraintsDialog.h
   src/InitializationEditor.cpp
   src/InitializationEditor.h
@@ -296,7 +309,7 @@ qt_add_executable(GaussianSceneWorkbench WIN32
   src/TrainingIsolationSmokeTest.h
   src/ImportEnvironmentProbe.cpp
   src/ImportEnvironmentProbe.h
-  src/MainWindow.cpp
+  ${GSW_MAIN_WINDOW_SOURCES}
   src/MainWindowCameraPhotos.cpp
   src/MainWindow.h
   src/TaskRecord.cpp
@@ -442,6 +455,7 @@ target_link_libraries(GaussianSceneWorkbench PRIVATE gsw_native_language_resourc
 target_link_libraries(GaussianSceneWorkbench PRIVATE gsw_e57)
 target_link_libraries(GaussianSceneWorkbench PRIVATE gsw_text_points)
 target_sources(GaussianSceneWorkbench PRIVATE src/E57Window.cpp src/E57StationSmokeTest.cpp src/E57StationSmokeTest.h)
+target_sources(GaussianSceneWorkbench PRIVATE src/ModelImportDialog.cpp src/ModelImportDialog.h)
 target_sources(GaussianSceneWorkbench PRIVATE src/TextPointWindow.cpp src/TextPointSmokeTest.cpp src/TextPointSmokeTest.h)
 target_sources(GaussianSceneWorkbench PRIVATE src/LasPointWindow.cpp src/LasPointSmokeTest.cpp src/LasPointSmokeTest.h)
 target_sources(GaussianSceneWorkbench PRIVATE src/SourceCropWindow.cpp src/SourceCropSmoke.cpp src/SourceCropSmoke.h)
@@ -541,8 +555,10 @@ install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../docs/LAS_POINT_CLOUDS.md" DESTINAT
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../.github/workflows/native-las-points.yml" DESTINATION source/.github/workflows)
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../.github/qa/las-points/" DESTINATION source/.github/qa/las-points PATTERN "__pycache__" EXCLUDE)
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../docs/TEXT_POINT_IMPORT.md" DESTINATION source/docs)
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/export_text_point_attributes.py" DESTINATION source/scripts)
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../.github/workflows/native-text-points.yml" DESTINATION source/.github/workflows)
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../.github/qa/text-points/" DESTINATION source/.github/qa/text-points)
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../docs/PTX_SCANS.md" DESTINATION source/docs)
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../docs/E57_STATIONS.md" DESTINATION source/docs)
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../.github/workflows/native-e57.yml" DESTINATION source/.github/workflows)
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../.github/qa/e57/" DESTINATION source/.github/qa/e57)
@@ -767,6 +783,10 @@ if(BUILD_TESTING)
     native.worker.test_mesh_generation)
   set_tests_properties(native_camera_scale_p0 PROPERTIES
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/.." TIMEOUT 120)
+  add_test(NAME native_camera_undistort COMMAND "${Python3_EXECUTABLE}" -B -m unittest
+    native.worker.test_camera_undistort)
+  set_tests_properties(native_camera_undistort PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/.." TIMEOUT 180)
   add_test(NAME native_camera_path_safety COMMAND "${Python3_EXECUTABLE}" -B -m unittest
     native.worker.test_camera_admission_paths native.worker.test_colmap_path_budget
     native.worker.test_solve_output_publication
@@ -788,7 +808,7 @@ if(BUILD_TESTING)
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/.." TIMEOUT 120
     ENVIRONMENT "PYTHONUTF8=1;PYTHONIOENCODING=utf-8")
   add_test(NAME native_persistent_batch_contracts COMMAND "${Python3_EXECUTABLE}" -B -m unittest
-    native.worker.test_training_batch_connection)
+    native.worker.test_training_batch_connection native.worker.test_training_connection_recovery)
   set_tests_properties(native_persistent_batch_contracts PROPERTIES
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/.." TIMEOUT 180
     ENVIRONMENT "PYTHONUTF8=1;PYTHONIOENCODING=utf-8")
@@ -858,6 +878,12 @@ if(BUILD_TESTING)
     endif()
   endforeach()
   add_test(NAME native_initialization_editor_ui COMMAND gsw_initialization_editor_ui_tests)
+  add_test(NAME native_metashape_import COMMAND "${Python3_EXECUTABLE}" -B -m unittest -v
+    native.worker.test_metashape_xml)
+  set_tests_properties(native_metashape_import PROPERTIES TIMEOUT 120
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/.."
+    ENVIRONMENT "GSW_CAMERA_IMPORT_EDITOR=$<TARGET_FILE:gsw_initialization_editor_ui_tests>;PYTHONUTF8=1;PYTHONIOENCODING=utf-8"
+    ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
   add_test(NAME native_initialization_dialog_ui COMMAND gsw_initialization_dialog_ui_tests
     "${CMAKE_CURRENT_SOURCE_DIR}/.." "${Python3_EXECUTABLE}")
   set_tests_properties(native_initialization_editor_ui native_initialization_dialog_ui PROPERTIES TIMEOUT 180
@@ -903,11 +929,21 @@ if(BUILD_TESTING)
     ENVIRONMENT "GSW_TEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/preset-test-data"
     ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
   add_executable(gsw_path_handoff_tests tests/PathHandoffTests.cpp)
+  add_executable(gsw_environment_probe_tests tests/EnvironmentProbeTests.cpp
+    src/ImportEnvironmentProbe.cpp src/TrainingEnvironmentProbe.cpp src/CameraDatasetInfo.cpp)
+  target_include_directories(gsw_environment_probe_tests PRIVATE src)
+  target_link_libraries(gsw_environment_probe_tests PRIVATE Qt6::Core)
+  if(MSVC)
+    target_compile_options(gsw_environment_probe_tests PRIVATE /W4 /permissive- /utf-8 /Zc:__cplusplus)
+  endif()
+  add_test(NAME native_environment_probe COMMAND gsw_environment_probe_tests "${Python3_EXECUTABLE}")
+  set_tests_properties(native_environment_probe PROPERTIES TIMEOUT 45
+    ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
   add_executable(gsw_runtime_component_environment_tests tests/RuntimeComponentEnvironmentTests.cpp)
-  # Compile only the two changed launch-integration units, without linking or
+  # Compile the launch-integration sources, without linking or
   # rebuilding the desktop executable or unrelated native/graphics targets.
   add_library(gsw_runtime_component_launch_compile OBJECT EXCLUDE_FROM_ALL
-    src/MainWindow.cpp src/ModelExport.cpp)
+    ${GSW_MAIN_WINDOW_SOURCES} src/ModelExport.cpp)
   set_target_properties(gsw_runtime_component_launch_compile PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
   target_include_directories(gsw_runtime_component_launch_compile PRIVATE src)
   target_link_libraries(gsw_runtime_component_launch_compile PRIVATE
@@ -1085,7 +1121,7 @@ if(BUILD_TESTING)
     native.worker.test_training_camera_lookahead native.worker.test_training_image_pipeline
     native.worker.test_training_capacity_storage native.worker.test_surfel_render_adapter
     native.worker.test_training_quality native.worker.test_image_quality_measurement
-    native.worker.test_training_stress)
+    native.worker.test_training_evaluation native.worker.test_training_stress)
   set_tests_properties(native_training_performance_policy PROPERTIES
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/.." TIMEOUT 60)
   add_test(NAME native_runtime_decoupling_contracts COMMAND "${Python3_EXECUTABLE}" -B -m unittest
@@ -1540,6 +1576,13 @@ if(BUILD_TESTING)
       ENVIRONMENT "QT_OPENGL=${GSW_TEST_OPENGL_BACKEND};QT_PLUGIN_PATH=$<TARGET_FILE_DIR:Qt6::Core>/../plugins;QT_QPA_PLATFORM=windows;QT_QPA_PLATFORM_PLUGIN_PATH=;GSW_FORCE_POINT_PAGING=$<IF:$<STREQUAL:${las_mode},paged>,1,0>"
       ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
   endforeach()
+  add_executable(gsw_ptx_tests tests/PtxImportTests.cpp)
+  target_link_libraries(gsw_ptx_tests PRIVATE gsw_text_points)
+  if(MSVC)
+    target_compile_options(gsw_ptx_tests PRIVATE /utf-8 /Zc:__cplusplus)
+  endif()
+  add_test(NAME ptx_cyclone_scans COMMAND gsw_ptx_tests)
+  set_tests_properties(ptx_cyclone_scans PROPERTIES ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
   add_executable(gsw_text_point_tests tests/TextPointImportTests.cpp)
   target_link_libraries(gsw_text_point_tests PRIVATE gsw_text_points)
   if(MSVC)
@@ -1771,6 +1814,7 @@ if(BUILD_TESTING)
       src/WorkspaceDocument.h
     )
     target_include_directories(gsw_native_tests PRIVATE src)
+    target_link_libraries(gsw_native_tests PRIVATE gsw_e57 E57Format)
     target_link_libraries(gsw_native_tests PRIVATE Qt6::Core Qt6::Gui Qt6::Test gsw_spz gsw_resource_budget gsw_runtime_components)
     if(MSVC)
       target_compile_options(gsw_native_tests PRIVATE /W4 /permissive- /utf-8 /Zc:__cplusplus)
@@ -2408,7 +2452,28 @@ foreach(document_consumer GaussianSceneWorkbench gsw_native_tests gsw_mesh_geome
     target_link_libraries(${document_consumer} PRIVATE gsw_project_package)
   endif()
 endforeach()
+# Optional provider for the existing snapshot SHA-256 format. The default
+# build retains Qt only. No extra library is downloaded or bundled here.
+option(GSW_SNAPSHOT_OPENSSL "Use OpenSSL 3 Crypto for snapshot PLY digests" OFF)
+if(GSW_SNAPSHOT_OPENSSL)
+  find_package(OpenSSL 3.0 REQUIRED COMPONENTS Crypto)
+  set_property(SOURCE src/RecoveryStore.cpp APPEND PROPERTY COMPILE_DEFINITIONS GSW_SNAPSHOT_OPENSSL)
+  foreach(snapshot_target gsw_project_package GaussianSceneWorkbench gsw_recovery_store_tests)
+    if(TARGET ${snapshot_target})
+      target_link_libraries(${snapshot_target} PRIVATE OpenSSL::Crypto)
+    endif()
+  endforeach()
+endif()
+
 if(BUILD_TESTING AND TARGET Qt6::Test)
+  # Manual synthetic timing probe only. No CTest entry or default build work.
+  add_executable(gsw_snapshot_timing EXCLUDE_FROM_ALL
+    tests/SnapshotTiming.cpp src/WorkspaceDocument.cpp src/WorkspaceDocument.h src/ExternalBackupStore.cpp)
+  target_include_directories(gsw_snapshot_timing PRIVATE src)
+  target_link_libraries(gsw_snapshot_timing PRIVATE gsw_project_package)
+  if(MSVC)
+    target_compile_options(gsw_snapshot_timing PRIVATE /utf-8 /Zc:__cplusplus /permissive-)
+  endif()
   qt_add_executable(gsw_project_package_tests tests/PortableProjectTests.cpp src/WorkspaceDocument.cpp src/WorkspaceDocument.h src/ExternalBackupStore.cpp)
   target_include_directories(gsw_project_package_tests PRIVATE src)
   target_link_libraries(gsw_project_package_tests PRIVATE gsw_project_package Qt6::Test)
@@ -2418,4 +2483,24 @@ if(BUILD_TESTING AND TARGET Qt6::Test)
   add_test(NAME native_portable_project COMMAND gsw_project_package_tests)
   set_tests_properties(native_portable_project PROPERTIES TIMEOUT 90
     ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
+endif()
+
+if(BUILD_TESTING)
+  add_executable(gsw_scale_record_probe tests/measurement/RecordProbe.cpp src/SceneCoordinates.cpp)
+  target_include_directories(gsw_scale_record_probe PRIVATE src)
+  target_link_libraries(gsw_scale_record_probe PRIVATE Qt6::Core Qt6::Gui)
+  if(MSVC)
+    target_compile_options(gsw_scale_record_probe PRIVATE /utf-8 /Zc:__cplusplus /permissive-)
+  endif()
+  add_test(NAME native_scale_observation_records COMMAND "${Python3_EXECUTABLE}"
+    -B -m native.tests.measurement.run "$<TARGET_FILE:gsw_scale_record_probe>")
+  add_test(NAME native_source_crop_ascii_boundary COMMAND "${Python3_EXECUTABLE}"
+    -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/crop/ply_ascii_rows.py" "$<TARGET_FILE:GaussianSceneWorkbench>")
+  set_tests_properties(native_scale_observation_records native_source_crop_ascii_boundary PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/.." TIMEOUT 120
+    ENVIRONMENT "PYTHONUTF8=1"
+    ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
+endif()
+if(BUILD_TESTING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  include(tests/LinuxQtTestPlatform.cmake)
 endif()

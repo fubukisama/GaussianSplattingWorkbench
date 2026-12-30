@@ -112,6 +112,7 @@ def probe_training_environment(backend_root, dataset_path, backend="3dgs", run_c
         "resolutionPolicy": resolution_policy,
         "resolution": resolution,
     }
+    stage = "preflight"
     try:
         if resolution_policy not in ("preserve", "manual") or resolution not in (1, 2, 4, 8):
             raise ValueError("Unsupported explicit training resolution policy")
@@ -151,7 +152,9 @@ def probe_training_environment(backend_root, dataset_path, backend="3dgs", run_c
             report["errorCode"] = (reconstruction["reasons"][0] if canonical_source and reconstruction["reasons"]
                                    else "reconstruction_source_unusable")
             raise RuntimeError("reconstruction_source_unusable: " + reconstruction["decision"])
-        python_path = Path(server.training_python(backend)).resolve()
+        # Resolving a venv symlink here would run its base interpreter instead
+        # of the entry point used by the actual training command.
+        python_path = Path(server.training_python(backend)).absolute()
         report["python"] = str(python_path)
         if not python_path.is_file():
             raise FileNotFoundError("训练 Python 不存在：{}".format(python_path))
@@ -166,10 +169,12 @@ def probe_training_environment(backend_root, dataset_path, backend="3dgs", run_c
             report["colmap"] = str(Path(colmap).resolve())
         process_environment = server.training_env(backend)
         if report["colmapRequired"]:
+            stage = "colmap"
             colmap_probe = subprocess.run(
                 [str(colmap), "-h"],
                 cwd=str(Path(colmap).parent),
                 env=process_environment,
+                stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 universal_newlines=True,
@@ -199,6 +204,7 @@ def probe_training_environment(backend_root, dataset_path, backend="3dgs", run_c
             probe_code = ('import sys; sys.path.insert(0,' + repr(str(root)) + '); '
                           'from native.worker.camera_rasterizer_runtime import configure_camera_rasterizer; '
                           'configure_camera_rasterizer(' + repr(str(root)) + ');\n') + probe_code
+        stage = "runtime"
         completed = subprocess.run(
             [str(python_path), "-B", "-c", probe_code],
             cwd=str(gaussian_dir),
@@ -213,8 +219,8 @@ def probe_training_environment(backend_root, dataset_path, backend="3dgs", run_c
             check=False,
         )
         if completed.returncode != 0:
-            detail = (completed.stderr or completed.stdout or "").strip()
-            report["policyBlocked"] = policy_blocked(detail)
+            detail = (completed.stderr or completed.stdout or "").strip() or str(completed.returncode)
+            report["policyBlocked"] = policy_blocked(detail) or policy_exit_code(completed.returncode)
             if report["policyBlocked"]:
                 raise RuntimeError(
                     "Windows 企业应用控制阻止了 {} 的 PyTorch/CUDA 扩展。"
@@ -227,11 +233,26 @@ def probe_training_environment(backend_root, dataset_path, backend="3dgs", run_c
                 )
             )
 
-        runtime = json.loads((completed.stdout or "{}").strip().splitlines()[-1])
-        report["torch"] = runtime.get("torch")
-        report["cuda"] = runtime.get("cuda")
-        report["cudaDevice"] = runtime.get("device")
+        # Only the final line is the private runtime_probe_code response.
+        # An unrelated executable or a module exiting early can return 0.
+        line = (completed.stdout or "").rstrip().rpartition("\n")[-1]
+        try:
+            runtime = json.loads(line)
+        except ValueError:
+            runtime = None
+        if (not isinstance(runtime, dict) or set(runtime) != {"torch", "cuda", "device"}
+                or any(not isinstance(value, str) or not value.strip() for value in runtime.values())):
+            report["errorCode"] = "runtime_probe_invalid"
+            report["error"] = "runtime_probe_invalid: {} (torch, cuda, device)".format(backend.upper())
+            return report
+        report["torch"] = runtime["torch"]
+        report["cuda"] = runtime["cuda"]
+        report["cudaDevice"] = runtime["device"]
         report["ready"] = True
+        return report
+    except subprocess.TimeoutExpired as exc:
+        report["errorCode"] = stage + "_probe_timeout"
+        report["error"] = "{}: {} s".format(report["errorCode"], exc.timeout)
         return report
     except Exception as exc:
         detail = str(exc)

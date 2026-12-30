@@ -4,9 +4,9 @@
 - Pinned commit: `affd0ecea7fbb4c265ee119475af7ee5b2997482` (retrieved 2026-09-19).
 - License: MIT; see LICENSE and the Niantic Labs / Adobe copyright notices in each source file.
 - Vendored subset: `src/cc/load-spz.{cc,h}`, `splat-types.{cc,h}`, `splat-c-types.h`, `splat-utils.h`.
-- Base source is pinned to the commit above; `load-spz.cc` carries the narrowly scoped validation patches documented below. Copyright and MIT license notices are retained. Built directly into `gsw_spz` by the native CMake target, with the existing toolchain's zlib and Zstandard. No upstream CMake downloads, C API implementation, Python/WASM bindings or optional extensions are enabled.
+- Base source is pinned to the commit above; the local changes to `load-spz.{cc,h}` and `splat-types.h` are documented below. Copyright and MIT license notices are retained. Built directly into `gsw_spz` by the native CMake target, with the existing toolchain's zlib and Zstandard. No upstream CMake downloads, C API implementation, Python/WASM bindings or optional extensions are enabled.
 - GSW's adapter is `native/src/SpzIO.cpp`. It validates headers, memory budget, exact stream sizes, finite raw PLY parameters, coordinate range and cancellation/atomic output before/around calls into the actual upstream codec. Unsupported SPZ extensions are rejected, not silently discarded.
-- `spz::saveSpz`, `loadSpzPacked`, `PackedGaussians::unpack` and `coordinateConverter` are used directly. PLY RDF ↔ SPZ RUB conversions include rotations and SH signs, not only positions.
+- `spz::saveSpz`, `loadSpzPacked`, `PackedGaussians::at`, `PackedGaussian::unpack` and `coordinateConverter` are used directly. PLY RDF ↔ SPZ RUB conversions include rotations and SH signs, not only positions.
 - Export v4 and v3; import standard v1–v4. This is lossy delivery, not optimizer checkpoint storage. Resident native rendering supports SH 0–4 via the separately licensed gsplat evaluator; retained higher-degree SH remains available for re-export regardless of the display quality cap.
 - This directory, including source copyright notices, is included in desktop packages under `licenses/spz`.
 - Dependency notices are reproduced in `dependency-licenses/` from the official [Zstandard v1.5.7 license](https://github.com/facebook/zstd/blob/v1.5.7/LICENSE) and [zlib v1.3.2 license](https://github.com/madler/zlib/blob/v1.3.2/LICENSE), including for CI's statically linked codec dependencies.
@@ -22,3 +22,12 @@
 中文：本地补丁仅加固计数、长度、索引和数值边界，保留普通 SPZ 读写兼容性及 MIT 版权声明。旧版 gzip 在分配前检查实际解压长度；空 SH、越界索引和异常声明计数使用微型样本验证，不申请大型模型内存、不启动训练。
 
 日本語：ローカル修正は点数・長さ・インデックス・数値の境界検証に限定し、通常の SPZ 読み書きの互換性と MIT の著作権表示を維持します。旧 gzip は確保前に実際の展開サイズを検証し、空の SH、不正なインデックス、異常な点数宣言を小さなサンプルで確認します。大規模モデルのメモリ確保や学習は行いません。
+
+## Workbench exchange checks (2026-12-23, private candidate)
+
+- Expose the existing NGSP point/file-size test to the exporter. Both sides require at least `ceil(9 * count / 1024)` bytes. No relaxation for repeated samples. The adapter also checks the reader's working budget before publishing, requires zero v4 reserved bytes, checks whether the stored rotation could represent a unit quaternion within quantization error, and checks source size/mtime before committing the working copy.
+- Fix the within-family sign of real SH (4, +4), index 23 excluding DC. The Cartesian polynomial is even under each axis flip. An ordinary encode/decode round trip masked the paired sign error. This differs from the pinned converter for Y flips. Old SPZ files carry no writer identity, so a degree-four file previously written through that converter can differ in this one coefficient per channel. Re-export from the original PLY where available. No change to degrees 0–3, SPZ versions or extensions.
+
+中文：按原读取上限检查导出，保留 v4 压缩比限制。修正四阶最后一项换轴符号。无法自动识别旧编码器写出的四阶文件，宜从原始 PLY 重新导出。
+
+日本語：読み込み時の上限を出力前にも確認し、v4 の圧縮率制限を維持します。4 次の最終係数の軸変換符号を修正しました。旧エンコーダーを自動判別できないため、可能なら元の PLY から再出力してください。

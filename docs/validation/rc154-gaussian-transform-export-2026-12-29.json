@@ -1,0 +1,320 @@
+{
+  "passed": 16,
+  "rows": 60,
+  "directions": 38,
+  "sh_band_channel_pairs": 14592,
+  "cases": [
+    {
+      "axes": 2,
+      "storage": "float",
+      "mode": "similarity",
+      "rows": 4,
+      "sh_band_channel_pairs": 1824,
+      "max_error": {
+        "xyz_cm": 3.552713678800501e-15,
+        "quaternion_norm_error": 2.742302018798881e-08,
+        "covariance_scaled_max": 1.0652499906385063e-07,
+        "covariance_cm2": 1.4331385167487554e-07,
+        "oriented_normal": 2.3179779318205362e-08,
+        "normal_residual_cm2": 5.977987073111506e-08,
+        "log_radii": 6.251318573902154e-08,
+        "principal_axis": 4.2754584761439673e-08,
+        "sh_band_norm": 6.582089401296898e-09,
+        "sh_l1": 3.286196648133455e-09,
+        "sh_l2": 5.173169531635935e-09,
+        "sh_l3": 6.902590769797268e-09,
+        "sh_l4": 5.6881067876657365e-09
+      },
+      "input_sha256": "5771eca32b0999335edb31aaaf08f597a39302e21951c175feea6562feec051a",
+      "output_sha256": "f85a34a42401ec5685f19bc32673bb70076e68f97a2d27222c8b1d2aa223e7e5"
+    },
+    {
+      "axes": 2,
+      "storage": "float",
+      "mode": "mirror",
+      "rows": 4,
+      "sh_band_channel_pairs": 1824,
+      "max_error": {
+        "xyz_cm": 3.552713678800501e-15,
+        "quaternion_norm_error": 1.2870155607913603e-08,
+        "covariance_scaled_max": 9.481044876159595e-08,
+        "covariance_cm2": 2.3728373621523247e-07,
+        "oriented_normal": 1.863733944951207e-08,
+        "normal_residual_cm2": 1.0549953341671118e-07,
+        "log_radii": 6.251318573902154e-08,
+        "principal_axis": 4.10396076566677e-08,
+        "sh_band_norm": 8.718347987990427e-09,
+        "sh_l1": 2.426914919029244e-09,
+        "sh_l2": 5.0014098557094044e-09,
+        "sh_l3": 6.555620650494642e-09,
+        "sh_l4": 7.404017399181839e-09
+      },
+      "input_sha256": "5771eca32b0999335edb31aaaf08f597a39302e21951c175feea6562feec051a",
+      "output_sha256": "f28858cfa7f0751d3a5d73877623b272dd768a99550bbba0264eced28e8e3235"
+    },
+    {
+      "axes": 2,
+      "storage": "float",
+      "mode": "stretch",
+      "rows": 4,
+      "sh_band_channel_pairs": 0,
+      "max_error": {
+        "xyz_cm": 1.7763568394002505e-15,
+        "quaternion_norm_error": 2.400891108145231e-08,
+        "covariance_scaled_max": 4.080402186997296e-08,
+        "covariance_cm2": 1.1045423109479202e-07,
+        "oriented_normal": 3.499424577890764e-08,
+        "normal_residual_cm2": 8.717845610072477e-08
+      },
+      "input_sha256": "176ebf4149cf28e0db2297314b8ff012966d5e3547500d90666f652aca8612df",
+      "output_sha256": "8c549ba4db74e37b61bc20e9ffed8cb14304b3b0ebe72d54ee1cc57e84105db0"
+    },
+    {
+      "axes": 2,
+      "storage": "float",
+      "mode": "masked",
+      "rows": 3,
+      "sh_band_channel_pairs": 0,
+      "max_error": {
+        "xyz_cm": 1.7763568394002505e-15,
+        "quaternion_norm_error": 7.176414018594812e-09,
+        "covariance_scaled_max": 4.080402186997296e-08,
+        "covariance_cm2": 1.1045423109479202e-07,
+        "oriented_normal": 2.8402083795953104e-08,
+        "normal_residual_cm2": 8.717845610072477e-08
+      },
+      "input_sha256": "f9be2b53fc440a907d7d2189fd28be5df36fbb8e737e48a1d19bfa635d36d49a",
+      "output_sha256": "5a6243ff7e9155854bab3c68c46c9ef974a5e0d08bcff6047160e6b10d5a2147"
+    },
+    {
+      "axes": 2,
+      "storage": "double",
+      "mode": "similarity",
+      "rows": 4,
+      "sh_band_channel_pairs": 1824,
+      "max_error": {
+        "xyz_cm": 3.552713678800501e-15,
+        "quaternion_norm_error": 0.0,
+        "covariance_scaled_max": 4.979631774575179e-16,
+        "covariance_cm2": 8.881784197001252e-16,
+        "oriented_normal": 3.3306690738754696e-16,
+        "normal_residual_cm2": 2.3055512673781017e-16,
+        "log_radii": 0.0,
+        "principal_axis": 2.7755575615628914e-16,
+        "sh_band_norm": 2.220446049250313e-16,
+        "sh_l1": 6.938893903907228e-17,
+        "sh_l2": 1.1102230246251565e-16,
+        "sh_l3": 1.6653345369377348e-16,
+        "sh_l4": 3.191891195797325e-16
+      },
+      "input_sha256": "4693180e136afd34d751543b6dce7f996a8c87ecb075b48a15c49ebcb50152e0",
+      "output_sha256": "44f25d24be1b316ec121071e9a672fefac73043d4abe6a3518b2475d9e4f1ec6"
+    },
+    {
+      "axes": 2,
+      "storage": "double",
+      "mode": "mirror",
+      "rows": 4,
+      "sh_band_channel_pairs": 1824,
+      "max_error": {
+        "xyz_cm": 3.552713678800501e-15,
+        "quaternion_norm_error": 0.0,
+        "covariance_scaled_max": 6.537465259476882e-16,
+        "covariance_cm2": 1.1102230246251565e-15,
+        "oriented_normal": 2.7755575615628914e-16,
+        "normal_residual_cm2": 1.0940811709764852e-15,
+        "log_radii": 0.0,
+        "principal_axis": 3.3306690738754696e-16,
+        "sh_band_norm": 2.7755575615628914e-16,
+        "sh_l1": 6.938893903907228e-17,
+        "sh_l2": 1.1102230246251565e-16,
+        "sh_l3": 1.6653345369377348e-16,
+        "sh_l4": 3.469446951953614e-16
+      },
+      "input_sha256": "4693180e136afd34d751543b6dce7f996a8c87ecb075b48a15c49ebcb50152e0",
+      "output_sha256": "d94c22b94fd161c626dd1f7f68a67efcdee7bbebde338f1ebbd015c9f742b53a"
+    },
+    {
+      "axes": 2,
+      "storage": "double",
+      "mode": "stretch",
+      "rows": 4,
+      "sh_band_channel_pairs": 0,
+      "max_error": {
+        "xyz_cm": 1.7763568394002505e-15,
+        "quaternion_norm_error": 0.0,
+        "covariance_scaled_max": 6.605978670248697e-16,
+        "covariance_cm2": 6.661338147750939e-16,
+        "oriented_normal": 1.942890293094024e-16,
+        "normal_residual_cm2": 3.0673871081080284e-16
+      },
+      "input_sha256": "a041ac884dc30183296b8df53b4b1a0ceff3a50c6a67cbda0b0491213ff8cf5b",
+      "output_sha256": "cdb7ea494e8c56105fc5cf6d44bb59a752a361c7d24825c14e91567cd067505a"
+    },
+    {
+      "axes": 2,
+      "storage": "double",
+      "mode": "masked",
+      "rows": 3,
+      "sh_band_channel_pairs": 0,
+      "max_error": {
+        "xyz_cm": 1.7763568394002505e-15,
+        "quaternion_norm_error": 0.0,
+        "covariance_scaled_max": 5.7603415021216745e-16,
+        "covariance_cm2": 6.661338147750939e-16,
+        "oriented_normal": 1.3877787807814457e-16,
+        "normal_residual_cm2": 3.0673871081080284e-16
+      },
+      "input_sha256": "d8c70ad777bd41fd5a82b1a83ec37170135f322138b32e4cb1d3fb94681399a8",
+      "output_sha256": "45e37c1f25aba186762b36f3b22cbd3633f1a6283eb773edc7cd088dc07de12a"
+    },
+    {
+      "axes": 3,
+      "storage": "float",
+      "mode": "similarity",
+      "rows": 4,
+      "sh_band_channel_pairs": 1824,
+      "max_error": {
+        "xyz_cm": 3.552713678800501e-15,
+        "quaternion_norm_error": 2.742302018798881e-08,
+        "covariance_scaled_max": 1.0597742342389462e-07,
+        "covariance_cm2": 3.5386205121668013e-07,
+        "log_radii": 6.251318573902154e-08,
+        "principal_axis": 4.2754584761439673e-08,
+        "sh_band_norm": 6.582089401296898e-09,
+        "sh_l1": 3.286196648133455e-09,
+        "sh_l2": 5.173169531635935e-09,
+        "sh_l3": 6.902590769797268e-09,
+        "sh_l4": 5.6881067876657365e-09
+      },
+      "input_sha256": "64f13af1c85ad1168a07119952be16f3112805cad6a7aa53778e7724a77561b0",
+      "output_sha256": "f854fa703851f2990ec79b8ee67207d7d4248991766da8108369277316c191db"
+    },
+    {
+      "axes": 3,
+      "storage": "float",
+      "mode": "mirror",
+      "rows": 4,
+      "sh_band_channel_pairs": 1824,
+      "max_error": {
+        "xyz_cm": 3.552713678800501e-15,
+        "quaternion_norm_error": 1.2870155607913603e-08,
+        "covariance_scaled_max": 8.525565346412915e-08,
+        "covariance_cm2": 3.365267975397046e-07,
+        "log_radii": 6.251318573902154e-08,
+        "principal_axis": 4.10396076566677e-08,
+        "sh_band_norm": 8.718347987990427e-09,
+        "sh_l1": 2.426914919029244e-09,
+        "sh_l2": 5.0014098557094044e-09,
+        "sh_l3": 6.555620650494642e-09,
+        "sh_l4": 7.404017399181839e-09
+      },
+      "input_sha256": "64f13af1c85ad1168a07119952be16f3112805cad6a7aa53778e7724a77561b0",
+      "output_sha256": "b010b866d826239f2520fa58dd0d75f13a2fd7158fda2adc11268e8b6159f685"
+    },
+    {
+      "axes": 3,
+      "storage": "float",
+      "mode": "stretch",
+      "rows": 4,
+      "sh_band_channel_pairs": 0,
+      "max_error": {
+        "xyz_cm": 1.7763568394002505e-15,
+        "quaternion_norm_error": 1.6069793051798342e-08,
+        "covariance_scaled_max": 5.852257012727044e-08,
+        "covariance_cm2": 2.466752944130235e-07
+      },
+      "input_sha256": "c17604b2b54505220e1b0104c16a0d4597a5120bbad9c47bc63294a7b95bd7db",
+      "output_sha256": "e4d0238899c30bfa70561fcfde1ddaea7ce710ebcbe947f0718d4464602e24a3"
+    },
+    {
+      "axes": 3,
+      "storage": "float",
+      "mode": "masked",
+      "rows": 3,
+      "sh_band_channel_pairs": 0,
+      "max_error": {
+        "xyz_cm": 1.7763568394002505e-15,
+        "quaternion_norm_error": 1.6069793051798342e-08,
+        "covariance_scaled_max": 3.5475417313797956e-08,
+        "covariance_cm2": 2.466752944130235e-07
+      },
+      "input_sha256": "cf908c0cc23645bbc2e74c8f7203da76b0157252a063a792f83725b0b8da85b9",
+      "output_sha256": "2226d80b658a51734766ce40b318ef6a8847024835228e33359eb259839e4ba1"
+    },
+    {
+      "axes": 3,
+      "storage": "double",
+      "mode": "similarity",
+      "rows": 4,
+      "sh_band_channel_pairs": 1824,
+      "max_error": {
+        "xyz_cm": 3.552713678800501e-15,
+        "quaternion_norm_error": 0.0,
+        "covariance_scaled_max": 6.76690365922334e-16,
+        "covariance_cm2": 2.6645352591003757e-15,
+        "log_radii": 0.0,
+        "principal_axis": 3.885780586188048e-16,
+        "sh_band_norm": 2.220446049250313e-16,
+        "sh_l1": 6.938893903907228e-17,
+        "sh_l2": 1.1102230246251565e-16,
+        "sh_l3": 1.6653345369377348e-16,
+        "sh_l4": 3.191891195797325e-16
+      },
+      "input_sha256": "307d32f4ad019a58818b33319752361ea90f3bb5487d7c7055603f1fd69ca066",
+      "output_sha256": "841090a6f438eb8e5692a159360de556185fb0315a2a348b2db40dc63f2cdd43"
+    },
+    {
+      "axes": 3,
+      "storage": "double",
+      "mode": "mirror",
+      "rows": 4,
+      "sh_band_channel_pairs": 1824,
+      "max_error": {
+        "xyz_cm": 3.552713678800501e-15,
+        "quaternion_norm_error": 2.220446049250313e-16,
+        "covariance_scaled_max": 6.535088875768933e-16,
+        "covariance_cm2": 3.552713678800501e-15,
+        "log_radii": 0.0,
+        "principal_axis": 3.3306690738754696e-16,
+        "sh_band_norm": 2.7755575615628914e-16,
+        "sh_l1": 6.938893903907228e-17,
+        "sh_l2": 1.1102230246251565e-16,
+        "sh_l3": 1.6653345369377348e-16,
+        "sh_l4": 3.469446951953614e-16
+      },
+      "input_sha256": "307d32f4ad019a58818b33319752361ea90f3bb5487d7c7055603f1fd69ca066",
+      "output_sha256": "595039412a5c3f753e5f297372c0f0ea921969b469d5523693ef42be08ee6e67"
+    },
+    {
+      "axes": 3,
+      "storage": "double",
+      "mode": "stretch",
+      "rows": 4,
+      "sh_band_channel_pairs": 0,
+      "max_error": {
+        "xyz_cm": 1.7763568394002505e-15,
+        "quaternion_norm_error": 0.0,
+        "covariance_scaled_max": 5.384486118120903e-16,
+        "covariance_cm2": 1.7763568394002505e-15
+      },
+      "input_sha256": "bcb379cc5732aaeebc8acd621654945a0ac0e180aad38055116884f74ecaa165",
+      "output_sha256": "eb3cfe223f9412c3b1ad0c35302e2b99b888abc69b4f088e14d9044955cb0953"
+    },
+    {
+      "axes": 3,
+      "storage": "double",
+      "mode": "masked",
+      "rows": 3,
+      "sh_band_channel_pairs": 0,
+      "max_error": {
+        "xyz_cm": 1.7763568394002505e-15,
+        "quaternion_norm_error": 0.0,
+        "covariance_scaled_max": 5.384486118120903e-16,
+        "covariance_cm2": 1.7763568394002505e-15
+      },
+      "input_sha256": "6bef65f38caf2082b53391c1216b9909e37278d2cc4aff765be332f6748bf0e1",
+      "output_sha256": "629da25888d44a3a39605390d1afd6859e0f1980b17d9fe5dba81658602b435e"
+    }
+  ]
+}

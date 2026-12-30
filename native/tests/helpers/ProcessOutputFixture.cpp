@@ -19,6 +19,27 @@
 int main(int argc, char *argv[]) {
   QCoreApplication application(argc, argv);
   const QStringList arguments = application.arguments();
+  if (arguments.size() == 4 && arguments.at(1) == QStringLiteral("terminal-worker")) {
+    const auto event = QJsonDocument(QJsonObject{{"version", 1}, {"type", "status"},
+        {"state", arguments.at(2)}, {"stage", "train"}}).toJson(QJsonDocument::Compact);
+    std::printf("[worker-event] %s", event.constData()); // Terminal tail without a newline.
+    std::fflush(stdout);
+    return arguments.at(3).toInt();
+  }
+  if (arguments.size() == 2 && arguments.at(1) == QStringLiteral("long-log-worker")) {
+#ifdef Q_OS_WIN
+    _setmode(_fileno(stdout), _O_BINARY);
+#endif
+    const QByteArray chunk(2 * 1024 * 1024 - 1, 'x');
+    std::fwrite(chunk.constData(), 1, chunk.size(), stdout);
+    std::fputs("\xe6\xa8\xa1\xe5\x9e\x8b", stdout);
+    std::fflush(stdout);
+    char reply[16] = {};
+    if (!std::fgets(reply, sizeof(reply), stdin)) return 4;
+    std::puts("[worker-event] {\"version\":1,\"type\":\"status\",\"state\":\"failed\",\"stage\":\"log\"}");
+    std::puts("[worker-event] {\"version\":1,\"type\":\"status\",\"state\":\"running\",\"stage\":\"train\",\"progressPercent\":42}");
+    return 0;
+  }
   if (arguments.size() == 2 && arguments.at(1) == QStringLiteral("summary-worker")) {
     QJsonObject summary{{"version", 1}, {"phase", "loaded"}, {"backend", "3dgs"},
         {"quality", "original_quality"}, {"iterations", 30000}, {"resolution", 1},
@@ -74,6 +95,12 @@ int main(int argc, char *argv[]) {
     const bool failed = arguments.at(3) == QStringLiteral("failed");
     publish(failed ? QStringLiteral("failed") : QStringLiteral("done"), QStringLiteral("done"));
     return failed ? 1 : 0;
+  }
+  if (arguments.size() == 2 && arguments.at(1) == QStringLiteral("cancel-worker")) {
+    char command[32] = {};
+    if (!std::fgets(command, sizeof(command), stdin) || QByteArray(command).trimmed() != "cancel") return 8;
+    std::puts("[worker-event] {\"version\":1,\"type\":\"status\",\"state\":\"cancelled\",\"stage\":\"cancelled\"}");
+    return 130;
   }
   if (arguments.size() == 2 && arguments.at(1) == QStringLiteral("pause-worker")) {
     char command[32] = {};

@@ -137,6 +137,10 @@ def _training_size(width, height, resolution):
     return [max(1, round(resolution)), max(1, round(height * resolution / width))]
 
 
+def _resolution_policy(resolution):
+    return "preserve" if resolution in (-1, 1, None) else "manual_scale"
+
+
 def prepare_training_dataset(source, out_root=None, config=None, cancelled=None, *, resolution=-1, explicit=None):
     """Validate bytes, split and full K, then localize exactly once in float64.
 
@@ -161,11 +165,9 @@ def prepare_training_dataset(source, out_root=None, config=None, cancelled=None,
         existing = Path(out_root).resolve() / "training-camera-dataset.json"
         _reject_reparse(existing)
         if existing.is_file():
-            reused = load_prepared_training_dataset(existing, root)
-            sizes = {view["view_id"]: _training_size(view["width"], view["height"], resolution)
-                     for view in canonical_dataset["views"]}
-            if (reused["input_data_identity"] != dataset["data_identity"] or
-                    any(view["training_size"] != sizes[view["view_id"]] for view in reused["views"])):
+            reused = load_prepared_training_dataset(existing, root,
+                                                    expected_resolution=1 if resolution is None else resolution)
+            if reused["input_data_identity"] != dataset["data_identity"]:
                 raise ValueError("camera preparation changed; create a new dataset/task version")
             with existing.open(encoding="utf-8") as stream:
                 payload = json.load(stream)
@@ -213,7 +215,7 @@ def prepare_training_dataset(source, out_root=None, config=None, cancelled=None,
                            "frame": "training", "mode": "stock_fixed_positive_depth_clip",
                            "limitation": "geometry_with_view_z_at_or_below_backend_near_is_culled",
                            "initialization_coverage": coverage}
-    dataset["resolution_policy"] = "preserve" if resolution in (-1, 1, None) else "manual_scale"
+    dataset["resolution_policy"] = _resolution_policy(resolution)
     dataset["input_data_identity"] = input_identity
     dataset["initial_points"], dataset["initial_colors"] = localized, np.asarray(colors, dtype=np.float64)
     dataset["root"] = str(root)
@@ -265,7 +267,7 @@ def training_contract(dataset):
                                       "mode": "stock_graphdeco_surfel_fixed_clip"}}
 
 
-def load_prepared_training_dataset(manifest, image_root):
+def load_prepared_training_dataset(manifest, image_root, *, expected_resolution=None):
     """Revalidate current managed image bytes, then consume saved transforms.
 
     This path does not estimate normalization again, including on full resume.
@@ -312,6 +314,12 @@ def load_prepared_training_dataset(manifest, image_root):
         if source_view is None or any(view.get(key) != source_view.get(key)
                                       for key in ("image_path", "sha256", "K", "c2w_opencv", "split")):
             raise ValueError("prepared camera source calibration changed")
+        # Equal output dimensions need not mean equal policy (e.g. a target
+        # width equal to the original width). Check each verified source view.
+        if expected_resolution is not None and (
+                contract.get("resolution_policy") != _resolution_policy(expected_resolution) or
+                view["training_size"] != _training_size(source_view["width"], source_view["height"], expected_resolution)):
+            raise ValueError("camera preparation changed; create a new dataset/task version")
         expected = np.asarray(source_view["c2w_opencv"], dtype=np.float64)
         expected[:3, 3] = transform_points(normalization, [expected[:3, 3]])[0]
         expected[:3, :3] = rotation @ expected[:3, :3]
@@ -547,7 +555,10 @@ def create_canonical_scene(args, gaussians, backend, load_iteration=None):
     with selected.open(encoding="utf-8") as stream:
         schema = json.load(stream).get("schema")
     if schema == "gsw.prepared_camera_dataset/1":
-        prepared = load_prepared_training_dataset(selected, image_root)
+        # The CLI default (-1) leaves an explicitly selected preparation intact.
+        resolution = getattr(args, "resolution", None)
+        prepared = load_prepared_training_dataset(selected, image_root,
+                                                  expected_resolution=None if resolution == -1 else resolution)
     else:
         # Direct CLI input is prepared once into the task output, not into the
         # source directory. Native jobs prepare at the admission boundary.

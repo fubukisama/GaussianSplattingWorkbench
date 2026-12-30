@@ -1,4 +1,5 @@
 #include "GenerationHistoryStore.h"
+#include "PortableProject.h"
 
 #include <QDir>
 #include <QFile>
@@ -200,6 +201,97 @@ private slots:
     QVERIFY(store.migrateActiveTraining(&error));
     QCOMPARE(store.records().size(), 1);
     QCOMPARE(loadActiveTrainingJob(temporary.path()).resultSceneId, legacy.id);
+  }
+
+  void cameraManifestFollowsDatasetOnReopen_data() {
+    QTest::addColumn<QString>("backend");
+    QTest::addColumn<bool>("linked");
+    QTest::addColumn<bool>("package");
+    QTest::addColumn<bool>("legacy");
+    QTest::newRow("managed-directory") << QStringLiteral("3dgs") << false << false << false;
+    QTest::newRow("external-directory") << QStringLiteral("2dgs") << true << false << false;
+    QTest::newRow("managed-package") << QStringLiteral("2dgs") << false << true << false;
+    QTest::newRow("linked-package") << QStringLiteral("3dgs") << true << true << false;
+    QTest::newRow("prior-absolute-path") << QStringLiteral("gs_depth") << false << true << true;
+  }
+
+  void cameraManifestFollowsDatasetOnReopen() {
+    QFETCH(QString, backend);
+    QFETCH(bool, linked);
+    QFETCH(bool, package);
+    QFETCH(bool, legacy);
+    QTemporaryDir temp;
+    QVERIFY(temp.isValid());
+    QDir base(temp.path());
+    const auto root = base.filePath("source.files");
+    const auto moved = base.filePath(QStringLiteral("移動 先.files"));
+    const auto dataset = QDir(linked ? temp.path() : root).filePath(QStringLiteral("datasets/相机 撮影"));
+    QVERIFY(QDir().mkpath(root));
+    QVERIFY(QDir().mkpath(dataset));
+    const auto metadata = QDir(dataset).filePath("camera_dataset.json");
+    const QString identity(64, QLatin1Char('a'));
+    const QJsonObject camera{{"metadataPath", metadata}, {"dataIdentity", identity}, {"posePolicy", "locked"}};
+    const QJsonObject manifest{{"schema", "gsw.camera_dataset/1"}, {"data_identity", identity},
+        {"pose_policy", "locked"}, {"views", QJsonArray{QJsonObject{{"image_path", "view.ppm"}}}}};
+    QVERIFY(writeJson(metadata, manifest));
+    QVERIFY(writeJson(QDir(dataset).filePath("camera_dataset_info.json"), camera));
+    QFile image(QDir(dataset).filePath("view.ppm"));
+    QVERIFY(image.open(QIODevice::WriteOnly));
+    const QByteArray pixel("P6\n1 1\n255\nabc");
+    QCOMPARE(image.write(pixel), pixel.size());
+    image.close();
+
+    GenerationExperiment value;
+    value.id = "camera-history";
+    value.backend = backend;
+    value.pipeline = backend == "gs_depth" ? "mesh" : "training";
+    value.displayName = backend;
+    value.status = "completed";
+    value.datasetPath = dataset;
+    value.parameters = {{"projectRoot", root}, {"cameraDatasetPath", metadata},
+                        {"cameraDatasetIdentity", identity}, {"posePolicy", "locked"}};
+    QString error;
+    QVERIFY2(GenerationHistoryStore(root).upsert(value, &error), qPrintable(error));
+    const auto archive = QDir(root).filePath(".gsw/experiments/camera-history.json");
+    auto read = [](const QString &path) {
+      QFile file(path);
+      return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    };
+    if (legacy) {
+      auto json = QJsonDocument::fromJson(read(archive)).object();
+      auto parameters = json["parameters"].toObject();
+      parameters["cameraDatasetPath"] = metadata;
+      json["parameters"] = parameters;
+      QVERIFY(writeJson(archive, json));
+    }
+    const auto before = read(archive);
+    auto expected = linked ? dataset : QDir(moved).filePath(QDir(root).relativeFilePath(dataset));
+    if (package) {
+      const auto file = base.filePath("archive.gsw");
+      QJsonObject state{{"schemaVersion", 1}, {"datasetPath", dataset}, {"cameraDataset", camera}};
+      QJsonObject saved, opened;
+      QVERIFY2(portable::save(file, root, {}, state, {}, {}, &saved, &error), qPrintable(error));
+      QCOMPARE(read(archive), before);
+      QCOMPARE(read(metadata), QJsonDocument(manifest).toJson());
+      QVERIFY(base.rename(root, base.filePath("offline.files")));
+      if (linked) QVERIFY(base.rename(dataset, base.filePath("offline-dataset")));
+      QVERIFY(base.mkpath(moved));
+      QVERIFY2(portable::open(file, moved, &opened, &error), qPrintable(error));
+      expected = QDir(moved).filePath(opened["datasetPath"].toString());
+      QCOMPARE(QDir(moved).filePath(opened["cameraDataset"].toObject()["metadataPath"].toString()),
+               QDir(expected).filePath("camera_dataset.json"));
+    } else {
+      QVERIFY(base.rename(root, moved));
+    }
+    const auto copy = GenerationHistoryStore(moved).record(value.id, &error);
+    QVERIFY2(copy.isValid(), qPrintable(error));
+    QCOMPARE(copy.datasetPath, expected);
+    QCOMPARE(copy.parameters["cameraDatasetIdentity"].toString(), identity);
+    QCOMPARE(copy.parameters["posePolicy"].toString(), QStringLiteral("locked"));
+    const auto cameraPath = copy.parameters["cameraDatasetPath"].toString();
+    QCOMPARE(cameraPath, QDir(expected).filePath("camera_dataset.json"));
+    QCOMPARE(read(cameraPath), QJsonDocument(manifest).toJson());
+    QCOMPARE(read(QDir(expected).filePath("view.ppm")), pixel);
   }
 
   void projectRelocationMovesManagedPathsButRetainsExternalInputs() {

@@ -45,6 +45,7 @@ struct WorkerStatus final {
   QJsonObject trainingDelivery;
   QJsonObject previewObservation;
   QString failureReason;
+  bool psnrZeroMse = false;
 };
 
 [[nodiscard]] QJsonObject normalizeTrainingPerformance(const QJsonObject &payload);
@@ -102,6 +103,9 @@ signals:
   void runningChanged(bool running);
 
 private:
+  [[nodiscard]] bool hasRunningProcess() const;
+  void resetAttempt();
+  [[nodiscard]] bool successfulExit(int code) const;
   void prepareProcessJob();
   bool attachProcessToJob();
   void terminateAndReleaseProcessJob();
@@ -120,7 +124,7 @@ private:
 
   QProcess mProcess;
   QByteArray mOutputBuffer;
-  QString mActiveTask;
+  std::optional<QString> mActiveTask;
   bool mAcceptsCancelCommand = false;
   bool mStopRequested = false;
   bool mShutdownStarted = false;
@@ -134,7 +138,9 @@ private:
   QString mPersistentJobStore;
   QFile mPersistentLog;
   QTimer mPersistentPoll;
-  QString mPersistentFinalState;
+  QString mFinalState;
+  bool mStreamingLogLine = false;
+  quint64 mAttempt = 0;
 };
 
 } // namespace gsw

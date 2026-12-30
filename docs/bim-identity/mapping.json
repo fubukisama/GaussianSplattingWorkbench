@@ -1,0 +1,25 @@
+{
+  "schema": "gsw.ifc_extras_map/1",
+  "sourceSha256": "d934468d2c839b381659ffe7e482f21a2177cbc76c9ee7dc10d740e9033d2105",
+  "fields": {
+    "node": [
+      "BIM",
+      "GlobalId"
+    ],
+    "mesh": [
+      "IfcGUID"
+    ]
+  },
+  "bindings": [
+    {
+      "globalId": "0A12345678901234567890",
+      "owner": "node",
+      "index": 0
+    },
+    {
+      "globalId": "1B12345678901234567890",
+      "owner": "mesh",
+      "index": 1
+    }
+  ]
+}

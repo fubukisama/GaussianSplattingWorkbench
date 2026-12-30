@@ -44,8 +44,37 @@ def _fresh_path(path, source_root):
     return path
 
 
-def _publish_json(data, path, cancelled=None):
-    encoded = json.dumps(data, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False).encode("utf-8")
+def _projection_reason(row):
+    counts = tuple(row.get(key) for key in (
+        "initial_points", "positive_depth", "forward_past_backend_near", "inside_image"))
+    if any(type(n) is not int for n in counts):
+        return "unknown"
+    total, positive, forward, inside = counts
+    if not (total > 0 and total >= positive >= forward >= inside >= 0):
+        return "unknown"
+    if inside:
+        return "inside"
+    if forward:
+        return "outside"
+    return "near" if positive else "behind"
+
+
+def _training_view_diagnostics(dataset, report):
+    # Admission already checked uniqueness and relative paths. Never match by
+    # position, consult a second manifest or repeat the projection.
+    images = {v["view_id"]: v["image_path"] for v in dataset["views"] if v["split"] == "train"}
+    return {row["view_id"]: {"image_path": images[row["view_id"]], "reason": _projection_reason(row)}
+            for row in report.get("coverage", {}).get("per_view", ())
+            if row.get("split") == "train" and row.get("view_id") in images}
+
+
+def _publish_json(data, path, cancelled=None, *, diagnostics=None):
+    payload = dict(data, training_view_diagnostics=diagnostics) if diagnostics else data
+    encoded = json.dumps(payload, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False).encode("utf-8")
+    if diagnostics and len(encoded) > 16 * 1024 * 1024:
+        # Display hints must not displace coverage or prevent a previously
+        # admissible report. Retry encoding only, before creating any file.
+        return _publish_json(data, path, cancelled)
     if len(encoded) > 16 * 1024 * 1024:
         raise InitializationError("initialization_resource_limit", "report exceeds 16 MiB")
     with atomic_sibling(path, mode="wb") as (temporary, stream):
@@ -187,6 +216,8 @@ def main(argv=None):
         if arguments.operation == "create-version":
             if not arguments.output_directory:
                 raise InitializationError("initialization_output_required")
+            if _fresh_path(arguments.output_directory, root) == report_path:
+                raise InitializationError("initialization_unsafe_output", "--report == --output-directory")
             output = create_initialized_dataset_version(arguments.dataset, request, arguments.output_directory,
                 admission["dataset"]["data_identity"], cancelled)
             report = output.pop("report")
@@ -197,7 +228,11 @@ def main(argv=None):
         else:
             raise InitializationError("initialization_operation_unavailable", arguments.operation)
         # A version which has already committed is not removed by late cancel.
-        _publish_json(report, report_path, None if arguments.operation == "create-version" else cancelled)
+        # Inspect only. Version reports and all materialized identities stay byte-compatible.
+        diagnostics = (_training_view_diagnostics(admission["dataset"], report)
+                       if arguments.operation == "inspect" else None)
+        _publish_json(report, report_path, None if arguments.operation == "create-version" else cancelled,
+                      diagnostics=diagnostics)
         print(json.dumps(dict(output, success=True, reportPath=str(report_path),
             inputDataIdentity=admission["dataset"]["data_identity"]), ensure_ascii=False), flush=True)
         return 0

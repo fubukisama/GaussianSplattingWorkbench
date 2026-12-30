@@ -1,0 +1,1249 @@
+{
+  "schema": "gsw.rc149.placement_tools_validation/1",
+  "dateUtc": "2026-12-29",
+  "commonAncestor": "77aae604ef0775f693f412e0b8f481edef70dbf5",
+  "parents": [
+    {
+      "commit": "83751818e086e62d0726502e746956684ba491aa",
+      "tree": "f6e1f8cc48962d71fbe5377abf3e1911d64368d7",
+      "role": "RC146 desktop crop placement"
+    },
+    {
+      "commit": "d37e006cf3e21a9da3b644de8574669731dfff77",
+      "tree": "eba6c4f77ed051c04b685e8d5950d2eb2b62f47e",
+      "role": "RC147 opt-in tools"
+    }
+  ],
+  "variants": {
+    "old": "RC147 scan scripts + RC147 native (RC135 subtree), crop enabled. Control rebuilt from source.",
+    "on": "Same scan script sources + RC146 native. Enabled crops and registered tests.",
+    "off": "Same scan scripts + RC146 native, both crop and tests options omitted."
+  },
+  "checks": {
+    "cli": "Each format and deletion choice creates a bundle with each version. Both complete bundles, create and verify output bytes must match in the same fixture. Each reader verifies the other writer. Held input and output file content and mtime are checked.",
+    "worker": "Desktop --internal-cloud-crop with prepareLayers. Compare placementBounds to analytic source extrema, strip that private key for manifest equality, verify every public tile and crop.json byte. No desktop render.",
+    "cancel": "E57 grid is generated locally by the attached source. PTX cancellation is from the registered synthetic tests. No external input.",
+    "diagnostics": "Geometry exits 0, 2 and 3 refer to geometry only. A matching mask returns 3 for manual review. No training."
+  },
+  "builds": {
+    "e57-on": {
+      "crop": "ON",
+      "nativeTree": "37afb77f24bea91b44079bbfa5ad34675d311c4f",
+      "executable": "gsw-e57-structure",
+      "sha256": "653e49bc16f4b11a541340d09cbf674944247ae6baae25d439942a38642016e4",
+      "cropUnitsSha256": {
+        "SourceCloudCrop.cpp": {
+          "source": "1a045ada0b605c376d651c247c1a7fc7f6500c9854228e71ddb128f1d33fcf90",
+          "object": "502c8a7410da1fef7f85617d50da85e93787188b186d7dd49b0e2514f65579c4"
+        },
+        "SourceCropPly.cpp": {
+          "source": "427dd12877b520063eed86a0c3fc2a6f567bd9ed606aa3bbc35a34c45b15f105",
+          "object": "cd6c3179d605da2a63b9ed94b196e53c10f026241f14a06387de726432675547"
+        },
+        "SourceCropPartition.cpp": {
+          "source": "a108f86d3234d377b29d34cf700bf6322c0eeba24c1710cc96d7cf5bc954fc2e",
+          "object": "e5f93c58caac32c31b6e9f6b77793359f9f97c4579ca2858bbd1868704788695"
+        },
+        "LasPointIO.cpp": {
+          "source": "288d3e3c37c484c0ae8b09d3d6427331eba4584e8ac7e4ee9d8d482e655c0586",
+          "object": "8f965e62a2ca3ad518718dcbb6cc29f4689d1e343652d18ec9baeef0b7105d4a"
+        },
+        "ScenePointEdits.cpp": {
+          "source": "d7cf396d91216d12b5d810edab2be2218c6726357258d1ebcf96113ffed7ad5c",
+          "object": "8b9fcb8f0b240caecd6ff52310ea40df0118d7773453a53c874a652e73494909"
+        }
+      },
+      "testExecutablesSha256": {
+        "crop_control": "2076aef9a0d60778908190192bca63ab1a61ffa3061487327f4d796d7742afca",
+        "structure_fields": "81dd8c54dc3697c6a5d06ca813d70949599ca2bf9c6ee7304f03410fb60f29db",
+        "structure_fixture": "3a807954e0ced0c84f169286612a619bb92ce75555ab7b874bd323eca265d042"
+      }
+    },
+    "e57-off": {
+      "crop": "OFF",
+      "nativeTree": "37afb77f24bea91b44079bbfa5ad34675d311c4f",
+      "executable": "gsw-e57-structure",
+      "sha256": "13590234e59a86512b82cd571dd6eb22989f92f76128f7fc1069cd053a91321a",
+      "cropUnitsSha256": {}
+    },
+    "e57-old": {
+      "crop": "ON",
+      "nativeTree": "557fc1fc7e0853ac6d0792a35f87f3ec2597efa9",
+      "executable": "gsw-e57-structure",
+      "sha256": "7f877464dc88dc03311a814ac769d75ad35d69768c04e14abf66e7ee6760fc5a",
+      "cropUnitsSha256": {
+        "SourceCloudCrop.cpp": {
+          "source": "874044f418bf47b3f916f6e66acc84595bcf60e689c371c2d16401c0231add22",
+          "object": "170c5f4ec3d3b13559dd403a2d77ec18b85a3254df03b2f3178b96769e333b48"
+        },
+        "SourceCropPly.cpp": {
+          "source": "986e87fdb7f1eca81c150144ddc3571bafbdd513b2b1607e1d0e12d4a37fbb87",
+          "object": "12007ba682c951a69ca0cf8d81c7f5b73ea2a4a838d401ab9287b0bd6cb0a643"
+        },
+        "SourceCropPartition.cpp": {
+          "source": "cd13109231b33a62898e86cebc9e0909746a32e91a204eed2de721b8f3ba9af2",
+          "object": "ace96c5f7f0d36027c593165577ebde9b911ee6428b2622edce03062eb1e9c1f"
+        },
+        "LasPointIO.cpp": {
+          "source": "288d3e3c37c484c0ae8b09d3d6427331eba4584e8ac7e4ee9d8d482e655c0586",
+          "object": "3e00cec3671898bc428ca8f30f00f2a9393dd0bb68069f8aba935109cc646f2e"
+        },
+        "ScenePointEdits.cpp": {
+          "source": "d7cf396d91216d12b5d810edab2be2218c6726357258d1ebcf96113ffed7ad5c",
+          "object": "8b9fcb8f0b240caecd6ff52310ea40df0118d7773453a53c874a652e73494909"
+        }
+      }
+    },
+    "ptx-on": {
+      "crop": "ON",
+      "nativeTree": "37afb77f24bea91b44079bbfa5ad34675d311c4f",
+      "executable": "gsw-ptx-structure",
+      "sha256": "9c3497d1336863549fbede4eab0298274f8012bc42c114e734f74fbdf680fdde",
+      "cropUnitsSha256": {
+        "SourceCloudCrop.cpp": {
+          "source": "1a045ada0b605c376d651c247c1a7fc7f6500c9854228e71ddb128f1d33fcf90",
+          "object": "502c8a7410da1fef7f85617d50da85e93787188b186d7dd49b0e2514f65579c4"
+        },
+        "SourceCropPly.cpp": {
+          "source": "427dd12877b520063eed86a0c3fc2a6f567bd9ed606aa3bbc35a34c45b15f105",
+          "object": "cd6c3179d605da2a63b9ed94b196e53c10f026241f14a06387de726432675547"
+        },
+        "SourceCropPartition.cpp": {
+          "source": "a108f86d3234d377b29d34cf700bf6322c0eeba24c1710cc96d7cf5bc954fc2e",
+          "object": "e5f93c58caac32c31b6e9f6b77793359f9f97c4579ca2858bbd1868704788695"
+        },
+        "LasPointIO.cpp": {
+          "source": "288d3e3c37c484c0ae8b09d3d6427331eba4584e8ac7e4ee9d8d482e655c0586",
+          "object": "8f965e62a2ca3ad518718dcbb6cc29f4689d1e343652d18ec9baeef0b7105d4a"
+        },
+        "ScenePointEdits.cpp": {
+          "source": "d7cf396d91216d12b5d810edab2be2218c6726357258d1ebcf96113ffed7ad5c",
+          "object": "8b9fcb8f0b240caecd6ff52310ea40df0118d7773453a53c874a652e73494909"
+        }
+      },
+      "testExecutablesSha256": {
+        "crop_control": "2076aef9a0d60778908190192bca63ab1a61ffa3061487327f4d796d7742afca",
+        "ptx_control": "1ba3b80eaa9e3b4b6c090c6be0c57a9e252660c029af02727785169a882ffd8e",
+        "ptx_fixture": "706d8b3a00c37ad725ead2d47dfc5456487cc0c6bfb0e408049dfb6be3abf2bb"
+      }
+    },
+    "ptx-off": {
+      "crop": "OFF",
+      "nativeTree": "37afb77f24bea91b44079bbfa5ad34675d311c4f",
+      "executable": "gsw-ptx-structure",
+      "sha256": "9d29bc642cb44f0e39cf9d84c6b8ec531265c5e0e63acd9086109446012c3d11",
+      "cropUnitsSha256": {}
+    },
+    "ptx-old": {
+      "crop": "ON",
+      "nativeTree": "557fc1fc7e0853ac6d0792a35f87f3ec2597efa9",
+      "executable": "gsw-ptx-structure",
+      "sha256": "ecd18523e3054eb49b4b907a6da620e2e0ef73a24e3ecd2a1773d3ae83e31639",
+      "cropUnitsSha256": {
+        "SourceCloudCrop.cpp": {
+          "source": "874044f418bf47b3f916f6e66acc84595bcf60e689c371c2d16401c0231add22",
+          "object": "170c5f4ec3d3b13559dd403a2d77ec18b85a3254df03b2f3178b96769e333b48"
+        },
+        "SourceCropPly.cpp": {
+          "source": "986e87fdb7f1eca81c150144ddc3571bafbdd513b2b1607e1d0e12d4a37fbb87",
+          "object": "12007ba682c951a69ca0cf8d81c7f5b73ea2a4a838d401ab9287b0bd6cb0a643"
+        },
+        "SourceCropPartition.cpp": {
+          "source": "cd13109231b33a62898e86cebc9e0909746a32e91a204eed2de721b8f3ba9af2",
+          "object": "ace96c5f7f0d36027c593165577ebde9b911ee6428b2622edce03062eb1e9c1f"
+        },
+        "LasPointIO.cpp": {
+          "source": "288d3e3c37c484c0ae8b09d3d6427331eba4584e8ac7e4ee9d8d482e655c0586",
+          "object": "3e00cec3671898bc428ca8f30f00f2a9393dd0bb68069f8aba935109cc646f2e"
+        },
+        "ScenePointEdits.cpp": {
+          "source": "d7cf396d91216d12b5d810edab2be2218c6726357258d1ebcf96113ffed7ad5c",
+          "object": "8b9fcb8f0b240caecd6ff52310ea40df0118d7773453a53c874a652e73494909"
+        }
+      }
+    }
+  },
+  "CTest": {
+    "e57": {
+      "status": [
+        "1/3 Test #1: existing_e57_fields ..............   Passed    0.05 sec",
+        "2/3 Test #2: e57_structure_cli ................   Passed    0.85 sec",
+        "3/3 Test #3: e57_crop_bridge ..................   Passed    2.54 sec"
+      ],
+      "exit": 0,
+      "reader": "E57 FIELD PASS: invalid coordinates, raw amplitudes, zero vs missing, spherical coordinates, absent fields/pose, atomic failure",
+      "station": {
+        "executable_sha256": "653e49bc16f4b11a541340d09cbf674944247ae6baae25d439942a38642016e4",
+        "synthetic": {
+          "stations": [
+            {
+              "invalid": 2,
+              "nonfinite": 0,
+              "records": 6,
+              "rowsSha256": "0dab5842954cf9ddea7705704cd73041576523a4aac9b13f936827a3df7ce44e",
+              "vertices": 4
+            },
+            {
+              "invalid": 0,
+              "nonfinite": 0,
+              "records": 6,
+              "rowsSha256": "1dc0a2734fa3208e4a4a11666c1c58b06d8bc7776ffdbc70844b16855e47a70b",
+              "vertices": 6
+            },
+            {
+              "invalid": 1,
+              "nonfinite": 0,
+              "records": 6,
+              "rowsSha256": "dd02b17b21953f707fcae93db7d41536ce10be01fd3542d060b5e950475f4c3d",
+              "vertices": 5
+            },
+            {
+              "invalid": 0,
+              "nonfinite": 0,
+              "records": 6,
+              "rowsSha256": "841aa152ecb2b615202337b286f2d20dd75350bd802856ea749e37c73f97576e",
+              "vertices": 6
+            }
+          ],
+          "refusals": [
+            "same_ply_different_e57",
+            "other_structure_vs_receipt",
+            "wrong_station",
+            "station_absent",
+            "old_output",
+            "wrong_ply_pin",
+            "missing_pin",
+            "new_pin_reordered",
+            "subset",
+            "reordered_receipt"
+          ],
+          "equal_ply_distinct_source": true,
+          "deterministic_retry": true,
+          "unchanged_inputs_and_receipts": true
+        }
+      },
+      "crop": {
+        "executable_sha256": "653e49bc16f4b11a541340d09cbf674944247ae6baae25d439942a38642016e4",
+        "synthetic": {
+          "verified_bundles": 7,
+          "relative": {
+            "byte_identical": 4,
+            "verified": 4,
+            "overwrite_refusals": 4,
+            "invalid_destinations": 3,
+            "symlink_refusals": 4
+          },
+          "unmasked_grid_counts": [
+            3,
+            3
+          ],
+          "masked_grid_counts": [
+            2,
+            3
+          ],
+          "other_station_counts": [
+            4,
+            6,
+            5
+          ],
+          "outside_count": 2,
+          "identical_native_outputs_with_opposite_masks": true,
+          "distinct_provenance": true,
+          "unchanged_inputs_and_existing_outputs": true,
+          "refusals": [
+            "legacy_crop_no_mask_identity",
+            "no_edit_choice",
+            "both_edit_choices",
+            "swapped_mask",
+            "other_mask_same_tile_bytes",
+            "missing_mask",
+            "same_count_foreign_mask",
+            "same_ply_foreign_source",
+            "replaced_source_pin",
+            "missing_receipt",
+            "other_station_ledger",
+            "no_lineage_pin",
+            "wrong_lineage_pin",
+            "old_target",
+            "changed_grid",
+            "empty_selection",
+            "manifest",
+            "reordered_tile",
+            "swapped_rows",
+            "missing_rows",
+            "replaced_index"
+          ],
+          "deterministic_retry": true,
+          "unmasked_lineage_sha256": "57786a6e8ebe99133b83e12944b796cbcd9df416446ba0159bbf408aae9c5606"
+        }
+      }
+    },
+    "ptx": {
+      "status": [
+        "1/3 Test #1: original_ptx_import ..............   Passed    0.07 sec",
+        "2/3 Test #2: ptx_structure_cli ................   Passed    3.72 sec",
+        "3/3 Test #3: ptx_crop_bridge ..................   Passed    7.80 sec"
+      ],
+      "exit": 0,
+      "reader": "PASS Cyclone PTX: identity, row matrix, holes, color, zero intensity, 44 malformed inputs, five cancellations, mutation, retry",
+      "station": {
+        "executable_sha256": "9c3497d1336863549fbede4eab0298274f8012bc42c114e734f74fbdf680fdde",
+        "synthetic": {
+          "verified": [
+            {
+              "station": 1,
+              "grid_columns": 3,
+              "grid_rows": 2,
+              "noReturn": 2,
+              "records": 6,
+              "rowsSha256": "163422f09b7867a9329fa207e5d4a863544fdb2417fb85913d4bb55558099afb",
+              "vertices": 4,
+              "zeroIntensity": 2,
+              "zeroRgb": 2,
+              "excludes_zero_and_twice": 4,
+              "max_once_abs_m": 0,
+              "verification_exit": 0,
+              "receipt_unchanged": true
+            },
+            {
+              "station": 2,
+              "grid_columns": 2,
+              "grid_rows": 2,
+              "noReturn": 1,
+              "records": 4,
+              "rowsSha256": "56b6203a46f869e2b170ecb4b9cd1ddfa191c47b34c3ada7e0c4075e047f2bb1",
+              "vertices": 3,
+              "zeroIntensity": 2,
+              "zeroRgb": null,
+              "excludes_zero_and_twice": 0,
+              "max_once_abs_m": 0,
+              "verification_exit": 0,
+              "receipt_unchanged": true
+            },
+            {
+              "station": 3,
+              "grid_columns": 3,
+              "grid_rows": 2,
+              "noReturn": 2,
+              "records": 6,
+              "rowsSha256": "163422f09b7867a9329fa207e5d4a863544fdb2417fb85913d4bb55558099afb",
+              "vertices": 4,
+              "zeroIntensity": 2,
+              "zeroRgb": 2,
+              "excludes_zero_and_twice": 4,
+              "max_once_abs_m": 0,
+              "verification_exit": 0,
+              "receipt_unchanged": true
+            }
+          ],
+          "refused_exit_2": [
+            "existing_receipt",
+            "wrong_source_pin",
+            "wrong_ply_pin",
+            "missing_pin",
+            "duplicate_station",
+            "bad_station_0",
+            "bad_station_4",
+            "identical_body_wrong_station",
+            "path_changed",
+            "changed_hole",
+            "partial_later_station",
+            "reordered_duplicates",
+            "trimmed",
+            "different_display_only",
+            "missing_ptx",
+            "missing_ply",
+            "edited_receipt"
+          ],
+          "cancel_exit": 130,
+          "concurrent_target_exit": 2,
+          "cancel_retry_verified": 96000,
+          "inputs_unchanged": true,
+          "repeat_byte_equal": true,
+          "scratch_clean": true
+        }
+      },
+      "crop": {
+        "executable_sha256": "9c3497d1336863549fbede4eab0298274f8012bc42c114e734f74fbdf680fdde",
+        "synthetic": {
+          "distinct_small_bundles": 7,
+          "unmasked_grid_counts": [
+            3,
+            3
+          ],
+          "masked_grid_counts": [
+            2,
+            3
+          ],
+          "alternate_station_counts": [
+            6,
+            6
+          ],
+          "outside_count": 2,
+          "same_manifest_opposite_deletions": true,
+          "different_tile_cells": true,
+          "identical_native_crop_when_edit_excluded": true,
+          "distinct_lineage_when_edit_excluded": true,
+          "unchanged_inputs_and_existing_outputs": true,
+          "refused_exit_2": [
+            "legacy_crop_no_mask_identity",
+            "no_edit_choice",
+            "both_edit_choices",
+            "swapped_mask",
+            "other_mask_same_tile_bytes",
+            "missing_mask",
+            "same_count_foreign_mask",
+            "wrong_source_pin",
+            "wrong_ply_pin",
+            "wrong_receipt_pin",
+            "wrong_station_same_payload",
+            "no_full_receipt",
+            "station_receipt_swap",
+            "missing_cell",
+            "duplicate_cell",
+            "hole_cell",
+            "wrong_station_header",
+            "no_lineage_pin",
+            "wrong_lineage_pin",
+            "old_target",
+            "changed_grid",
+            "empty_selection",
+            "manifest",
+            "reordered_tile",
+            "replicated_cell",
+            "different_station_tile",
+            "swapped_rows",
+            "missing_rows",
+            "extra_file",
+            "replaced_index"
+          ],
+          "relative_target_retry_verified": true,
+          "cancel_after_native_crop_exit": 130,
+          "concurrent_directory_exit": 2,
+          "retry_after_cancel_verified": 96000
+        }
+      }
+    }
+  },
+  "scope": "Linux x86_64 CPU, isolated CMake/Ninja tool builds with existing SDK. Synthetic only. No desktop rebuild.",
+  "candidateNative": "37afb77f24bea91b44079bbfa5ad34675d311c4f",
+  "oldNative": "557fc1fc7e0853ac6d0792a35f87f3ec2597efa9",
+  "optionalTrees": {
+    "e57": "18c5cb326a89f13bd48941bb8b3a06ebae48e8b1",
+    "ptx": "3e4090fcb0e869ecf7055ba13283d4a2b02152ee"
+  },
+  "locked": {
+    "native/backend/atomic_file.py": "23a4cabc1f0e9ea65e26b9772ea5e1e4d3505414",
+    "native/backend/training_batch_plan.py": "3450b7db6cb34dafebf79fd2e04a0d714295a047",
+    "native/backend/camera_dataset.py": "68f2fe43a198a1cce66b9d4ffb6ef3ce4256594b",
+    "native/worker/canonical_training.py": "795ecd2d8cd14b4503eca293d032e2738cded004",
+    "native/backend/compute.py": "87620c8cbe8baf42ccf6c5593556a7dc75762d01",
+    "native/worker/gsw_worker.py": "4595169b20968174b5d8e8164a9bb6897e67a041",
+    "native/worker/training_runtime.py": "9199b9d24ec433907397ca96345874570799c7b7",
+    "native/worker/training_checkpoint.py": "6092a695ebd610e5d4dd9515322e2e889ea860e5",
+    "native/worker/training_configuration.py": "5e185f1d8682db80d89a6db0702b46b25c0d98e5",
+    "native/worker/training_resource_policy.py": "18b6adb29c8fec70a9ea64be8fc047ddcd87b492",
+    "native/worker/training_failure.py": "7a44e1d703673f4568276d2356d31fa467652338",
+    "native/worker/two_dgs_train.py": "7c998529f2f96483f2a1f8bdccefeb51ef9a8f9f",
+    "gaussian-splatting/train.py": "4e2e80d07048cec05e069832b7d4436c09f29324",
+    "native/worker/training_seed.py": "dec16e0fb320176b977729222eedc38924e1d225",
+    "native/worker/training_batch.py": "86cccec7582d02ce974527d94e75ef0c5399bd0f",
+    "native/backend/camera_admission.py": "e77dde2e0d80e0d82e5fd19e187b8cc12e09a704",
+    "native/backend/scale_constraints.py": "8392a13c58d9ab2ba1a50dac5922d09fb663345f",
+    "native/backend/initialization.py": "55df92b7ca41f6fb970ccbef87a7eb465485e2a0"
+  },
+  "scripts": {
+    "scripts/check_supervision_mask_bindings.py": "42d38f19beaa33a7dc623c709e5b0768f075b896",
+    "scripts/check_training_initialization.py": "a496a34244b22c717b76d8bb62cabbd8a2412a26",
+    "scripts/e57_provenance/CMakeLists.txt": "610a7ef6f014a70d11d003767dfd22a1a22c6703",
+    "scripts/e57_provenance/CROP.md": "fbe389e9d4cb34f53b146613ae77c06984f868c8",
+    "scripts/e57_provenance/README.md": "38f1b38361df97c7c3f669949fc7cd11c938c32e",
+    "scripts/e57_provenance/control.cpp": "cbf8ed6e0c3fbeedb84ab165ad49c1a613654700",
+    "scripts/e57_provenance/crop.cpp": "4665cb8dee4b3bc8a0d3c875a3708d5a5aae87c2",
+    "scripts/e57_provenance/crop.hpp": "76a8c304853f21295dbadf148e6838354238b052",
+    "scripts/e57_provenance/fixture.cpp": "ebae4bac3fea45542ab547fb2b572efad89437c1",
+    "scripts/e57_provenance/main.cpp": "8d898e52768d6cbcf25dc13c8601de1ebffdc8a5",
+    "scripts/e57_provenance/test_crop.py": "f49c54d09694503aa3ce6108b5fa48eadc0f5d63",
+    "scripts/e57_provenance/verify.py": "8e7fa4a61df8109fe1f5f1ca570c7dfbe0d54d9f",
+    "scripts/initialization_projection.py": "60d785e77287bcaa8105db46479cf3cf0322d7e9",
+    "scripts/ptx_provenance/CMakeLists.txt": "2700b503d9ed7a6341275c181188d07b3c4d9fc7",
+    "scripts/ptx_provenance/CROP.md": "542da8532b9684ab32e935977f78588e38c495e8",
+    "scripts/ptx_provenance/README.md": "0171075a5d1dd5b4f735d803bc82fc30b6e6ae68",
+    "scripts/ptx_provenance/control.cpp": "cbf8ed6e0c3fbeedb84ab165ad49c1a613654700",
+    "scripts/ptx_provenance/crop.cpp": "35feedf3b3b31e494fc511ca58422faf95aed659",
+    "scripts/ptx_provenance/crop.hpp": "f31d9f46c67132f94298ab6b952f0f4e0c793a8a",
+    "scripts/ptx_provenance/fixture.cpp": "cb6f104fc004e8b6c4abe97e334e29b6d3c6de3b",
+    "scripts/ptx_provenance/main.cpp": "33c78953232f85a0a1de16d418e5057e4b19116d",
+    "scripts/ptx_provenance/test_crop.py": "2ada43dbefb4d5138777f725c540feb096574c1a",
+    "scripts/ptx_provenance/verify.py": "e8d15453b17598a8da4d332cda830d36547037fc",
+    "scripts/test_check_supervision_mask_bindings.py": "80c5934f5af87091011ed02718051190b2ed2ade",
+    "scripts/test_initialization_projection.py": "33aea07ae890af8b5fa3aad769615a5813f040f3",
+    "scripts/test_training_diagnostic_handoff.py": "723a130651a88988a349d11ac683519c6e366e71"
+  },
+  "versions": {
+    "cmake": "cmake version 3.31.6",
+    "ctest": "ctest version 3.31.6",
+    "c++": "c++ (Debian 14.2.0-19) 14.2.0",
+    "ninja": "1.12.1",
+    "python3": "Python 3.12.16"
+  },
+  "sdk_sha256": {
+    "libE57Format.a": "562377cf15c56889c856630256489764bc10fd9e8569e6e6fc7197464ef83d07",
+    "libQt6Core.so": "4b54b2e9d67a5fcf670b28e32144fd8c84d86d48f5f18e28e60bd91368d7a54a",
+    "libxerces-c.so": "a4c2b234fb38209123cd702e6269e7dfd0dd77c819da319dfc031881b770d1a6"
+  },
+  "nativeUnitsGit": {
+    "native/src/SourceCloudCrop.cpp": "d205100fdc3fd13980b1b791c403b2ab72d44907",
+    "native/src/SourceCropPartition.cpp": "ead34517deae88c4232c9f19338c189759e07dbe",
+    "native/src/SourceCropPartition.h": "cccd8aae437c7e85914eea6ee5f240e2c74b2c93",
+    "native/src/SourceCropPlacement.h": "f328825a9bba59eeecec6d8026e82a97ea775b38",
+    "native/src/SourceCropPly.cpp": "d411fca5d47633f7e424c2d4b2f9f2b12a57407c",
+    "native/src/SourceCropSmoke.cpp": "ec0172b6e8916258c3998731e3bdc81f6e35ebc3",
+    "native/src/SourceCropWindow.cpp": "aedaf695968e9fe8b7b6638a99fb0ad1f996dd0e",
+    "native/src/WorkspaceDocument.cpp": "9dcae455b82d453ffbbd494b35024a28efe28690",
+    "native/src/WorkspaceDocument.h": "a4f62efec49f9ae79679d9e6a2d5eed6d4b5b076"
+  },
+  "regressionExit": {
+    "placement": 0,
+    "workspace": 0,
+    "cancel": 0,
+    "public": 0,
+    "geometry2": 0,
+    "geometry3": 0
+  },
+  "reusedRc146Sha256": {
+    "after": "ba0ee34be49ac97929a3cd4982e0a279a83eef5ac6518d309767ab393c79ec80",
+    "workspace-cases": "92c416da0b4025908a5e9ee066c1df9546346b12f093e2218ba0e988c686ba90",
+    "rc146-workbench": "58e8dad745b30fffa9309e3d116e3ed2c0b38c05be64a874d95ef6f6258c274b",
+    "cancel": "1257100cadeb743c11a5921b79ce1bbbe412400636199c6914f3c9b3e87e33b8"
+  },
+  "placement": [
+    {
+      "child": [
+        1,
+        2,
+        0
+      ],
+      "childPivot": [
+        2,
+        3,
+        1
+      ],
+      "cpuLocalMatrixToGlobal": [
+        1,
+        2,
+        0
+      ],
+      "expected": [
+        1,
+        2,
+        0
+      ],
+      "maxErrorCm": 0,
+      "parentPivot": [
+        5,
+        5,
+        2
+      ],
+      "reopenedBaked": [
+        1,
+        2,
+        0
+      ],
+      "reopenedBakedMetres": [
+        0.01,
+        0.02,
+        0
+      ],
+      "reportSizeMetres": [
+        0.02,
+        0.02,
+        0.02
+      ],
+      "rotate": false,
+      "sha256A": "3012cf7b0d97e1685d9726f76e13cad8a9803950a48b8ad474c572d565dfecd7",
+      "sha256B": "26b2d80ac1f2411a57bd77327d07873d927b403b37dcbaf544d9414a4be2d1b9",
+      "source": [
+        1,
+        2,
+        0
+      ]
+    },
+    {
+      "child": [
+        19,
+        -6,
+        3
+      ],
+      "childPivot": [
+        2,
+        3,
+        1
+      ],
+      "cpuLocalMatrixToGlobal": [
+        19,
+        -6,
+        3
+      ],
+      "expected": [
+        19,
+        -6,
+        3
+      ],
+      "maxErrorCm": 0,
+      "parentPivot": [
+        5,
+        5,
+        2
+      ],
+      "reopenedBaked": [
+        19,
+        -6,
+        3
+      ],
+      "reopenedBakedMetres": [
+        0.19,
+        -0.06,
+        0.03
+      ],
+      "reportSizeMetres": [
+        0.02,
+        0.02,
+        0.02
+      ],
+      "rotate": true,
+      "sha256A": "3012cf7b0d97e1685d9726f76e13cad8a9803950a48b8ad474c572d565dfecd7",
+      "sha256B": "26b2d80ac1f2411a57bd77327d07873d927b403b37dcbaf544d9414a4be2d1b9",
+      "source": [
+        1,
+        2,
+        0
+      ]
+    },
+    {
+      "gridType": "double",
+      "keptIDs": [
+        101,
+        102,
+        103,
+        104
+      ],
+      "maxErrorCm": 0,
+      "sha256": "247154a5e16181643fb9b08b8acb34b99d369474e8c0df43de03b544c2df5d5a"
+    },
+    {
+      "gridType": "float",
+      "keptIDs": [
+        101,
+        102,
+        103,
+        104
+      ],
+      "maxErrorCm": 0,
+      "sha256": "aea74e359f25fca65a60b1eeca839b4d4492b3fc306a249dc7b56c57ddba0757"
+    }
+  ],
+  "workspace": [
+    "********* Start testing of WorkspaceDocumentTests *********",
+    "Config: Using QtTest library 6.8.2, Qt 6.8.2 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 14.2.0), debian 13",
+    "PASS   : WorkspaceDocumentTests::initTestCase()",
+    "PASS   : WorkspaceDocumentTests::truncatedLastCropTileKeepsEntireScene()",
+    "PASS   : WorkspaceDocumentTests::shortBinaryPlyKeepsActiveSceneAndTransform()",
+    "PASS   : WorkspaceDocumentTests::incompletePlyKeepsSceneOnAppendAndReplace()",
+    "PASS   : WorkspaceDocumentTests::preservesIndependentSceneObjectsAcrossImportAndSave()",
+    "PASS   : WorkspaceDocumentTests::commitsObjectTransformsAtomically()",
+    "PASS   : WorkspaceDocumentTests::retainsFineTransformEditsAcrossSave()",
+    "PASS   : WorkspaceDocumentTests::savesAndLoadsPortableProject()",
+    "PASS   : WorkspaceDocumentTests::exportsFilteredAsciiPlyWithOriginalFields()",
+    "PASS   : WorkspaceDocumentTests::exportsFilteredBinaryPlyWithoutReencoding()",
+    "PASS   : WorkspaceDocumentTests::removesMultipleModelsWithoutDeletingFiles()",
+    "PASS   : WorkspaceDocumentTests::cleanupTestCase()",
+    "Totals: 12 passed, 0 failed, 0 skipped, 0 blacklisted, 49ms",
+    "********* Finished testing of WorkspaceDocumentTests *********"
+  ],
+  "cancellations": [
+    "stop=59 last=59 cancelled=1 ok=0",
+    "stop=78 last=78 cancelled=1 ok=0",
+    "stop=-1 last=78 cancelled=0 ok=0",
+    "stop=0 last=100 cancelled=0 ok=1"
+  ],
+  "publicApp": {
+    "appSha256": [
+      "39f07764bfdf2e0050b650889da5ff8bfcadde25e23821997869cc619c8d0482",
+      "58e8dad745b30fffa9309e3d116e3ed2c0b38c05be64a874d95ef6f6258c274b"
+    ],
+    "cases": {
+      "ascii": {
+        "input": "c135a60d3c4384dffd4c74a6efd8acb7b6f966b3ef19f1bda19a82c16ed616ef",
+        "stdout": "a750073c654f06122c08f8b45152e6dce4501904392510d27d9e659337cf7d61",
+        "existingError": "8e8e3741e20bfdcd608b9a46852499fb311a4de2d69efc23699ebd89cc13f031",
+        "exitPerVersion": [
+          0,
+          2,
+          0
+        ],
+        "identical": {
+          "crop.json": "31f020a01ae8c873d118c552e8137d45022238447c49e5bb859439b83fd83863",
+          "tile_0_0_0.ply": "9b462bc6cebac996a95c2d9077022398e4ba8c98cea8a57bf7d4d0e69f2f945a",
+          "tile_1_0_0.ply": "00cc2a4b9549a7efe1b114013d1cc87883f6a0fdab974fab3b226d92129b4f08"
+        }
+      },
+      "ascii_float": {
+        "input": "4fb11135b479dfa3d554bfca036eecc887e5748fceaa30c8eef4cd185a8dec06",
+        "stdout": "0a805bfa244c8666d94e7c9d8a278037178f956e667273ec5db13b81aba97a1c",
+        "existingError": "8e8e3741e20bfdcd608b9a46852499fb311a4de2d69efc23699ebd89cc13f031",
+        "exitPerVersion": [
+          0,
+          2,
+          0
+        ],
+        "identical": {
+          "crop.json": "a2523105a4f3cec4413dd4148947437c316746f44db01a6cb76be845904d8caf",
+          "tile_0_0_0.ply": "74019b7d30fa9d3c00ab445983a791116d0cfc90a76486646d1f141586841335",
+          "tile_1_0_0.ply": "d785925b45bcc9dd5d4f9270a769a20c6eb502e51de71ffc22b48202b1be2c5d"
+        }
+      },
+      "binary_little_endian": {
+        "input": "2c6be25ca81de182acd86bc1be5d2c1083c7430037307838464ac58fec8efe11",
+        "stdout": "a217c473d0369bc8af27f800a8a58497007fe7916ab3599c0f63367f2a30403c",
+        "existingError": "8e8e3741e20bfdcd608b9a46852499fb311a4de2d69efc23699ebd89cc13f031",
+        "exitPerVersion": [
+          0,
+          2,
+          0
+        ],
+        "identical": {
+          "crop.json": "c5ce2469d8dba9c01d1910a9bbf722f7ae447d7b7f5123c614e18f32dc877e1e",
+          "tile_0_0_0.ply": "c97f6de9d70ecb53f3ca2116c230a6013fefb5d60646a72f18261acca4201e3b",
+          "tile_1_0_0.ply": "67a02ae51bdb9aa7a75dd65276406f5a882b6e4ed1cdd3e3d941de967a0db924"
+        }
+      },
+      "binary_big_endian": {
+        "input": "13bf7fd5d6dc9558db3a8506f209dd6fac94f6dd484de893b873cf31ddb29318",
+        "stdout": "0328c480466c083b3974450bbaae0e7651918d1b33febc3fd875053d1e2331e0",
+        "existingError": "8e8e3741e20bfdcd608b9a46852499fb311a4de2d69efc23699ebd89cc13f031",
+        "exitPerVersion": [
+          0,
+          2,
+          0
+        ],
+        "identical": {
+          "crop.json": "61e9a548f0fc4b95d728ec183d2b605d8da1305d21f36437beca1aa2629db15f",
+          "tile_0_0_0.ply": "0eadc389ddb0b128f18444f863064b6b21fa1c3e49331998ca9932607a2a5522",
+          "tile_1_0_0.ply": "9fffe13219e372914add562b743c13ddbd1a7e0239d3222bba430cf963e3cd22"
+        }
+      }
+    },
+    "privateWorker": {
+      "input": "318c9b53b5ee1faca46e4eefcb7a9a768f404339d1b238d622029bb5680b70b1",
+      "exitCodes": [
+        0,
+        0
+      ],
+      "tilePointCounts": [
+        2,
+        1
+      ],
+      "candidateBounds": [
+        [
+          [
+            0,
+            4500002.375,
+            0
+          ],
+          [
+            0,
+            4500002.375,
+            0
+          ],
+          [
+            3,
+            4500004.375,
+            2
+          ]
+        ],
+        [
+          [
+            4.99999999,
+            4500008.125,
+            4
+          ],
+          [
+            4.99999999,
+            4500008.125,
+            4
+          ],
+          [
+            4.99999999,
+            4500008.125,
+            4
+          ]
+        ]
+      ],
+      "identical": {
+        "crop.json": "64ccd73f9b4b076d6bfb8ec721627783e6d0f06533373dde4c98e4c7d92a592f",
+        "tile_0_0_0.ply": "b8b26142a4f28906b971e3223e6e064048d51dc8203f4d4bed402c1f45e16a3c",
+        "tile_1_0_0.ply": "05b8a1c4c9abe1c10e10a72bffce7747fc5596effeeb8803110bb2db2ac8302f"
+      }
+    }
+  },
+  "diagnostics": {
+    "2dgs": [
+      {
+        "case": "control",
+        "fast_exit": 0,
+        "files": 8,
+        "full_exit": 0,
+        "geometry": "geometry_pass_only",
+        "mask_exit": 3,
+        "mask_status": "hold"
+      },
+      {
+        "case": "mask_swap",
+        "fast_exit": 0,
+        "files": 9,
+        "full_exit": 0,
+        "geometry": "geometry_pass_only",
+        "mask_exit": 2,
+        "mask_status": "rejected"
+      },
+      {
+        "case": "missing_bounds",
+        "fast_exit": 2,
+        "files": 11,
+        "full_exit": 2,
+        "geometry": "needs_input",
+        "mask_exit": 3,
+        "mask_status": "hold"
+      },
+      {
+        "case": "stale_identity",
+        "fast_exit": 3,
+        "files": 8,
+        "full_exit": 3,
+        "geometry": "not_checked",
+        "mask_exit": 3,
+        "mask_status": "hold"
+      },
+      {
+        "case": "outside",
+        "fast_exit": 2,
+        "files": 11,
+        "full_exit": 2,
+        "geometry": "rejected",
+        "mask_exit": 3,
+        "mask_status": "hold"
+      }
+    ],
+    "3dgs": [
+      {
+        "case": "control",
+        "fast_exit": 0,
+        "files": 8,
+        "full_exit": 0,
+        "geometry": "geometry_pass_only",
+        "mask_exit": 3,
+        "mask_status": "hold"
+      },
+      {
+        "case": "mask_swap",
+        "fast_exit": 0,
+        "files": 9,
+        "full_exit": 0,
+        "geometry": "geometry_pass_only",
+        "mask_exit": 2,
+        "mask_status": "rejected"
+      },
+      {
+        "case": "missing_bounds",
+        "fast_exit": 2,
+        "files": 11,
+        "full_exit": 2,
+        "geometry": "needs_input",
+        "mask_exit": 3,
+        "mask_status": "hold"
+      },
+      {
+        "case": "stale_identity",
+        "fast_exit": 3,
+        "files": 8,
+        "full_exit": 3,
+        "geometry": "not_checked",
+        "mask_exit": 3,
+        "mask_status": "hold"
+      },
+      {
+        "case": "outside",
+        "fast_exit": 2,
+        "files": 11,
+        "full_exit": 2,
+        "geometry": "rejected",
+        "mask_exit": 3,
+        "mask_status": "hold",
+        "preparation_error": "camera_no_visible_initialization",
+        "view_id": "B"
+      }
+    ]
+  },
+  "qaAndSourceSha256": {
+    "grid-writer": "e3269044a6be246720dbdc549462ce69d66baea61f2c0cfe14f5ca5b5c29b2b1",
+    "docs/validation/rc149-cumulative-placement-tools-2026-12-29.cpp": "ee8f44298f18da32e729fee85756a49c060187a7f957b8030b43e14b6a984f82",
+    "docs/validation/rc149-cumulative-placement-tools-2026-12-29.py": "2a4b2197ba7cb34b964635efbee52cfda0997666f84a5df3cc4cc423f72b4d5b",
+    "native/src/SourceCloudCrop.cpp": "1a045ada0b605c376d651c247c1a7fc7f6500c9854228e71ddb128f1d33fcf90",
+    "native/src/SourceCropPartition.cpp": "a108f86d3234d377b29d34cf700bf6322c0eeba24c1710cc96d7cf5bc954fc2e",
+    "native/src/SourceCropPartition.h": "f8f7d08999b23e4369a9161c7990672dd6699f20ac41fede42cd7c1c4798257c",
+    "native/src/SourceCropPly.cpp": "427dd12877b520063eed86a0c3fc2a6f567bd9ed606aa3bbc35a34c45b15f105",
+    "native/src/SourceCropPlacement.h": "df5470168f7b81fd737b87ff816b4d4424060851fef6f3a4503c9f8f61a148a0"
+  },
+  "compatibility": {
+    "exit": 0,
+    "e57": {
+      "cross": {
+        "cases": [
+          {
+            "byteIdentical": {
+              "crop.json": "83a4883b7192c7ec392c01740b12c6784d166a15b4b440dc10bf4c617f54af5c",
+              "lineage.json": "57786a6e8ebe99133b83e12944b796cbcd9df416446ba0159bbf408aae9c5606",
+              "tile_0_0_0.ply": "00757ac4e172c1d7a234ca22beae1eb53fc401da8062c6c2b7852cb9e970127c",
+              "tile_0_0_0.rows.jsonl": "699ed4a6be3c2395a8ec0ab1ec0fc320047b77f3c9b2d40a1df2cb3cce8cd0e1",
+              "tile_1_0_0.ply": "203eeefd0684bb3bc4f04864666749f75f24df193df1296d2b93d735c4085377",
+              "tile_1_0_0.rows.jsonl": "f53d87485109c30dcfada4c9c48612476933089b5127f83f2a3827913523bc2a"
+            },
+            "crossReplay": 2,
+            "deletedIndex": null,
+            "overwriteRefusals": 2,
+            "privateBounds": [
+              [
+                [
+                  2,
+                  0,
+                  1
+                ],
+                [
+                  2,
+                  0,
+                  1
+                ],
+                [
+                  3,
+                  0,
+                  1
+                ]
+              ],
+              [
+                [
+                  4,
+                  0,
+                  1
+                ],
+                [
+                  4,
+                  0,
+                  1
+                ],
+                [
+                  6,
+                  0,
+                  1
+                ]
+              ]
+            ],
+            "publicManifestAndTilesEqual": true
+          },
+          {
+            "byteIdentical": {
+              "crop.json": "eb2449677379593f96e4c0ced30f96e53b5a9be7644eb325e2f01569dcec1108",
+              "lineage.json": "0446b15fe4fcdcf1e121b90afe0fba729602c9d7deafb39931598e8361d68735",
+              "tile_0_0_0.ply": "4a8179880a708da737b802f2a02513f2abfac25e55f9aa7f1a78b8e6cbef63a7",
+              "tile_0_0_0.rows.jsonl": "e956265512a0a01fab9c822f5681562d1bc35194e5986aa7b8e818f128cd6151",
+              "tile_1_0_0.ply": "203eeefd0684bb3bc4f04864666749f75f24df193df1296d2b93d735c4085377",
+              "tile_1_0_0.rows.jsonl": "f53d87485109c30dcfada4c9c48612476933089b5127f83f2a3827913523bc2a"
+            },
+            "crossReplay": 2,
+            "deletedIndex": 0,
+            "overwriteRefusals": 2,
+            "privateBounds": [
+              [
+                [
+                  2,
+                  0,
+                  1
+                ],
+                [
+                  2,
+                  0,
+                  1
+                ],
+                [
+                  3,
+                  0,
+                  1
+                ]
+              ],
+              [
+                [
+                  4,
+                  0,
+                  1
+                ],
+                [
+                  4,
+                  0,
+                  1
+                ],
+                [
+                  6,
+                  0,
+                  1
+                ]
+              ]
+            ],
+            "publicManifestAndTilesEqual": true
+          },
+          {
+            "byteIdentical": {
+              "crop.json": "eb2449677379593f96e4c0ced30f96e53b5a9be7644eb325e2f01569dcec1108",
+              "lineage.json": "6d56bfc8516daed66726e15c180f3cd10b42581c3b09cab58844ecfef06dc63f",
+              "tile_0_0_0.ply": "4a8179880a708da737b802f2a02513f2abfac25e55f9aa7f1a78b8e6cbef63a7",
+              "tile_0_0_0.rows.jsonl": "e2ab06de10716b2a7492033921366e89f753844f601ceafba836f79b8ed9743d",
+              "tile_1_0_0.ply": "203eeefd0684bb3bc4f04864666749f75f24df193df1296d2b93d735c4085377",
+              "tile_1_0_0.rows.jsonl": "f53d87485109c30dcfada4c9c48612476933089b5127f83f2a3827913523bc2a"
+            },
+            "crossReplay": 2,
+            "deletedIndex": 1,
+            "overwriteRefusals": 2,
+            "privateBounds": [
+              [
+                [
+                  2,
+                  0,
+                  1
+                ],
+                [
+                  2,
+                  0,
+                  1
+                ],
+                [
+                  3,
+                  0,
+                  1
+                ]
+              ],
+              [
+                [
+                  4,
+                  0,
+                  1
+                ],
+                [
+                  4,
+                  0,
+                  1
+                ],
+                [
+                  6,
+                  0,
+                  1
+                ]
+              ]
+            ],
+            "publicManifestAndTilesEqual": true
+          }
+        ],
+        "receipt": "12f9cb62d6521ead9ab5b53f71eb1e0f64bd818af68645a38003d25f67d467cf",
+        "stationPLY": "4c8f6e0f162db1d423ed830a832d984d87ae0d9b5430f2443f817cecec58144a"
+      },
+      "stationAndRefusals": {
+        "absolute_bundle_verified": true,
+        "both_exports_identical": true,
+        "changed_grid_rejected": true,
+        "cross_format_receipt_rejected": true,
+        "default_crop_disabled": true,
+        "existing_files_unchanged": true,
+        "old_reader_verified_both": true,
+        "old_station_verified_by_both": true,
+        "overwrite_refused": true,
+        "relative_bundle_exit": 0,
+        "relative_bundle_result": "identical"
+      }
+    },
+    "e57LateCancel": {
+      "afterPrivateManifest": 130,
+      "occupiedDuringPublication": 2,
+      "verifiedRetry": 8192
+    },
+    "ptx": {
+      "cross": {
+        "cases": [
+          {
+            "byteIdentical": {
+              "crop.json": "69f6ef17de29f6dab29f3fe9fa8d2f0b2d8fb0b8dca191c6f704788d8c1da84f",
+              "lineage.json": "70aebc6810b1a9f8f59a03f94a8db37041c90d25517ffb31c93ce46cfbbfdd8b",
+              "tile_0_0_0.ply": "1e1e5929766fc7f12c6ec96d3939f95dab8e67c57097e895668a4637a5237136",
+              "tile_0_0_0.rows.jsonl": "d1baacf3d6736cb7050b168b6bf16d58d50580997953156111a85fc6dd385fa3",
+              "tile_1_0_0.ply": "5c04be0dd2d894d1d59dfcfd89370f6c85d20eac8237ffe0bf383e76a3ee6dfc",
+              "tile_1_0_0.rows.jsonl": "31c63d4ce056bb99e789d06a384323fe51924ebeba49fe4b1723f62b2ef835f8"
+            },
+            "crossReplay": 2,
+            "deletedIndex": null,
+            "overwriteRefusals": 2,
+            "privateBounds": [
+              [
+                [
+                  2,
+                  0,
+                  1
+                ],
+                [
+                  2,
+                  0,
+                  1
+                ],
+                [
+                  3,
+                  0,
+                  1
+                ]
+              ],
+              [
+                [
+                  4,
+                  0,
+                  1
+                ],
+                [
+                  4,
+                  0,
+                  1
+                ],
+                [
+                  6,
+                  0,
+                  1
+                ]
+              ]
+            ],
+            "publicManifestAndTilesEqual": true
+          },
+          {
+            "byteIdentical": {
+              "crop.json": "a40b9c57d81a752bce3367ea343cc729f51bc1e2d3fc7812bf4fd2cdc5bbddae",
+              "lineage.json": "467ba6f9a61eed37c95a6be2c50c846841cb03bfda518e41cebc49e3c62bad38",
+              "tile_0_0_0.ply": "ab04e5cf759a264a0e9ebeec092ebacff27940248971b1dcc692947cad144aa5",
+              "tile_0_0_0.rows.jsonl": "32c1aeaff0863fa5ae79919572d6bae06a72c7f7504d04369fee5160f721b1ef",
+              "tile_1_0_0.ply": "5c04be0dd2d894d1d59dfcfd89370f6c85d20eac8237ffe0bf383e76a3ee6dfc",
+              "tile_1_0_0.rows.jsonl": "31c63d4ce056bb99e789d06a384323fe51924ebeba49fe4b1723f62b2ef835f8"
+            },
+            "crossReplay": 2,
+            "deletedIndex": 0,
+            "overwriteRefusals": 2,
+            "privateBounds": [
+              [
+                [
+                  2,
+                  0,
+                  1
+                ],
+                [
+                  2,
+                  0,
+                  1
+                ],
+                [
+                  3,
+                  0,
+                  1
+                ]
+              ],
+              [
+                [
+                  4,
+                  0,
+                  1
+                ],
+                [
+                  4,
+                  0,
+                  1
+                ],
+                [
+                  6,
+                  0,
+                  1
+                ]
+              ]
+            ],
+            "publicManifestAndTilesEqual": true
+          },
+          {
+            "byteIdentical": {
+              "crop.json": "a40b9c57d81a752bce3367ea343cc729f51bc1e2d3fc7812bf4fd2cdc5bbddae",
+              "lineage.json": "74b87eae8fc910e2f5dc9a8ebf092783eb20dfdffe315446deed2568770691ee",
+              "tile_0_0_0.ply": "a0b00176b397b0d29a9d05c33ea489ae5263196df190c5dcffe5b2b60f1e45fc",
+              "tile_0_0_0.rows.jsonl": "771817fcad2147f7234c872a4a4654730deed53063fc8be976f320e6d6f53f6e",
+              "tile_1_0_0.ply": "5c04be0dd2d894d1d59dfcfd89370f6c85d20eac8237ffe0bf383e76a3ee6dfc",
+              "tile_1_0_0.rows.jsonl": "31c63d4ce056bb99e789d06a384323fe51924ebeba49fe4b1723f62b2ef835f8"
+            },
+            "crossReplay": 2,
+            "deletedIndex": 1,
+            "overwriteRefusals": 2,
+            "privateBounds": [
+              [
+                [
+                  2,
+                  0,
+                  1
+                ],
+                [
+                  2,
+                  0,
+                  1
+                ],
+                [
+                  3,
+                  0,
+                  1
+                ]
+              ],
+              [
+                [
+                  4,
+                  0,
+                  1
+                ],
+                [
+                  4,
+                  0,
+                  1
+                ],
+                [
+                  6,
+                  0,
+                  1
+                ]
+              ]
+            ],
+            "publicManifestAndTilesEqual": true
+          }
+        ],
+        "receipt": "e73c898c7cbb0847498d0bd668948788280bd35998275b3d010ef3a72f308c6a",
+        "stationPLY": "47c9b02d781690793dca0ce5ff33ef593f8ef879493f2800c5b99f7640df7353"
+      },
+      "stationAndRefusals": {
+        "absolute_bundle_verified": true,
+        "both_exports_identical": true,
+        "changed_grid_rejected": true,
+        "cross_format_receipt_rejected": true,
+        "default_crop_disabled": true,
+        "existing_files_unchanged": true,
+        "old_reader_verified_both": true,
+        "old_station_verified_by_both": true,
+        "overwrite_refused": true,
+        "relative_bundle_exit": 0,
+        "relative_bundle_result": "identical"
+      }
+    }
+  },
+  "limitations": "Old saved transforms remain unchanged. No GUI rendering, Windows, GPU, real training, field data, full desktop rebuild, installation, release or performance conclusion. Byte comparisons share the same synthetic input paths and toolchain. Preserve original PTX path and E57 basename."
+}

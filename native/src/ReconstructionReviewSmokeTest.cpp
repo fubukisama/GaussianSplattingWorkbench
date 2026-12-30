@@ -33,6 +33,8 @@
 #include <QMouseEvent>
 #include <QMutex>
 #include <QPainter>
+#include <QPointer>
+#include <QProcess>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -96,6 +98,50 @@ bool write(const QString &p,const QByteArray &data){QFile f(p);return f.open(QIO
 auto navigationState(const NativeViewport &view) {
   return std::tuple{view.viewTarget(), view.viewOrbitAngles(), view.viewDistance(),
                     view.orthographicProjection()};
+}
+
+// A unit direction can round to +/-1 on Z while X or Y still encodes tilt.
+// Exercise the same navigation path as Go to camera, including both poles.
+bool nearVerticalReviewCamera() {
+  NativeViewport view;
+  constexpr double s = .0002;
+  for (const double sign : {-1., 1.}) {
+    const double c = sign * std::sqrt(1. - s * s);
+    const QJsonObject pose{
+        {"width",800}, {"height",600},
+        {"K",QJsonArray{QJsonArray{1050,0,391.25}, QJsonArray{0,985,305.75}, QJsonArray{0,0,1}}},
+        {"c2w_opencv",QJsonArray{QJsonArray{1,0,0,.25}, QJsonArray{0,c,-s,-.5},
+                                  QJsonArray{0,s,c,3}, QJsonArray{0,0,0,1}}}};
+    const QJsonObject report{
+        {"schema","gsw.reconstruction_review/1"}, {"ready",true}, {"frame","source"},
+        // MSVC can pick the QJsonArray copy constructor for a single
+        // braced QJsonArray. Keep the review schema [[x,y,z]], not [x,y,z].
+        {"identity",QString(64,QLatin1Char('a'))}, {"points",QJsonArray{QJsonValue(QJsonArray{0,0,0})}},
+        {"rows",QJsonArray{QJsonObject{{"id","tilted"}, {"pose",pose}}}}};
+    if (!view.setReconstructionReviewData(report)) {
+      std::fprintf(stderr, "REVIEW_CAMERA pole=%.0f invalid review data\n", sign);
+      return false;
+    }
+    const auto before = navigationState(view);
+    if (!view.setReviewCameraView(QStringLiteral("tilted"))) {
+      std::fprintf(stderr, "REVIEW_CAMERA pole=%.0f camera unavailable\n", sign);
+      return false;
+    }
+    const auto frame = orbitFrame(view.viewOrbitAngles());
+    const auto eye = view.viewTarget() + frame.cameraOffsetDirection * view.viewDistance();
+    const auto expected = view.sceneCoordinates().localFromGlobal({.25,-.5,3});
+    const QVector3D forward(0, float(-s), float(c));
+    const QVector3D imageDown(0, float(c), float(s));
+    const float directionError = (frame.cameraOffsetDirection + forward).length();
+    const float upError = (frame.upDirection + imageDown).length();
+    const float eyeError = (eye - expected).length();
+    view.restoreSourceCameraView();
+    const bool restored = navigationState(view) == before;
+    std::fprintf(stderr, "REVIEW_CAMERA pole=%.0f direction=%.9g up=%.9g eye=%.9g restored=%d\n",
+                 sign, double(directionError), double(upError), double(eyeError), int(restored));
+    if (!(directionError <= 1.e-6F && upError <= 1.e-6F && eyeError <= 1.e-5F && restored)) return false;
+  }
+  return true;
 }
 
 QRect photoInkBounds(const QImage &image, const QColor &ink) {
@@ -1458,6 +1504,23 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
       return check(unlinked(), "competing protected completion leaves photos unlinked");
     }
     if (!check(wait(originalPixels), "completed checkpoint opens its verified archived original")) return false;
+    auto *search = window.findChild<QLineEdit *>(QStringLiteral("cameraPhotoSearch"));
+    auto *next = window.findChild<QPushButton *>(QStringLiteral("cameraPhotoFindNext"));
+    auto *empty = window.findChild<QLabel *>(QStringLiteral("cameraPhotoNoMatch"));
+    if (!check(search && next && empty && !next->isEnabled(), "photo search starts empty")) return false;
+    const auto initialView = navigationState(*viewport);
+    search->setText(QStringLiteral("frame0.png"));
+    next->click();
+    if (!check(list->currentRow()==0 && list->count()==2 && !original->isEnabled() && pixels->pixmap().isNull(),
+               "same basename advances to the unlinked camera without borrowing pixels")) return false;
+    search->setText(archive);
+    next->click();
+    if (!check(list->currentRow()==1 && wait(originalPixels), "archive search selects the exact camera")) return false;
+    search->setText(QStringLiteral("no-matching-frame"));
+    next->click();
+    if (!check(empty->isVisible() && list->currentRow()==1 && originalPixels() && navigationState(*viewport)==initialView,
+               "no match keeps the photo and navigation unchanged")) return false;
+    search->clear();
     original->click();
     if (!check(wait(originalPixels), "View Original reads the archive, not input, registered or current-project pixels")) return false;
     const bool fits = wait(fittedOriginal);
@@ -1601,8 +1664,10 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
     if (!write(archiveFile, replacementBytes)) return false;
     location->click();
     if (!check(wait([&] {
-          return !location->isEnabled() &&
-                 status->text().contains(cameraPhotoStatusText(CameraPhotoStatus::Changed));
+          return !location->isEnabled() && pixels->pixmap().isNull() &&
+                 status->text().contains(cameraPhotoStatusText(CameraPhotoStatus::Changed)) &&
+                 !status->text().contains(QCoreApplication::translate("Workbench",
+                     "已按此训练任务的数据集核对原图，不使用处理后的训练图。"));
         }) && requests->snapshot()==QStringList{archiveFile},
         "a changed original cannot dispatch a file location request")) return false;
     std::fprintf(stderr,"Reconstruction review PASS: completed protected %s original and registered pixels after reopen\n",
@@ -1621,6 +1686,23 @@ bool completedCheckpointPhotos(const QString &fixtures, const QString &python,
   }
   return check(!before.isEmpty() && snapshot(dataset)==before && snapshot(checkpoint.absolutePath())==savedModel,
                "reopened checkpoint photo review leaves its source images and model bytes unchanged");
+}
+
+// Closing a stack-owned review may destroy it immediately after exec().
+// A pending helper must survive its dialog until Qt reports NotRunning.
+bool closePendingReview(ReconstructionReviewDialog &dialog) {
+  int published = 0;
+  QObject observer;
+  QObject::connect(&dialog, &ReconstructionReviewDialog::inspectionFinished,
+                   &observer, [&] { ++published; });
+  dialog.show();
+  dialog.inspect(QStringLiteral("sparse/0"));
+  QPointer<QProcess> helper = dialog.findChild<QProcess *>();
+  if (!helper || helper->state() == QProcess::NotRunning) return false;
+  dialog.close();
+  if (dialog.busy() || (helper && helper->state() != QProcess::NotRunning &&
+                        helper->parent() == &dialog)) return false;
+  return wait([&] { return !helper; }) && published == 0;
 }
 
 // close() hides a widget; it does not detach its live translation listeners.
@@ -1765,8 +1847,9 @@ bool reviewDialogs(const QString &fixtureRoot, const QString &python, const QStr
   dialog.close();if(!check(snapshot(temp.path())==before,"all original images, models and dataset files remain byte-identical"))return false;
   // An old report must not drive a different context; repeated inspection and
   // hide cancel old QProcess/image callbacks, even when delivered late.
-  ReconstructionReviewDialog cancelled(temp.path(),python,backend,QProcessEnvironment::systemEnvironment());cancelled.show();cancelled.inspect(QStringLiteral("sparse/0"));cancelled.close();QApplication::processEvents();
-  if(!check(!cancelled.busy(),"closing cancels the read-only helper and invalidates late callbacks"))return false;
+  ReconstructionReviewDialog cancelled(temp.path(),python,backend,QProcessEnvironment::systemEnvironment());
+  if (!check(closePendingReview(cancelled),
+             "closing releases the review helper after exit without publishing a late result")) return false;
   QTemporaryDir otherRoot(QDir(fixtureRoot).filePath(QStringLiteral("other-XXXXXX")));if(!otherRoot.isValid()||!fixture(otherRoot.path()))return false;
   for(int i=3;i<9;++i)if(!QFile::remove(QDir(otherRoot.path()).filePath(QString::fromUtf8("input/写真/frame%1.png").arg(i))))return false;
   ReconstructionReviewDialog other(otherRoot.path(),python,backend,QProcessEnvironment::systemEnvironment());other.show();
@@ -1802,6 +1885,7 @@ bool runReconstructionReviewSmokeTest(const QString &python,const QString &backe
   if (!diagnosticFrames.isEmpty()) return diagnosticReviewSmoke(python,backend,diagnosticFrames);
   const auto fixtureRoot=qEnvironmentVariable("GSW_RECONSTRUCTION_REVIEW_ROOT",QDir(backend).filePath(QStringLiteral(".tmp/reconstruction-review-fixtures")));
   if(!QDir().mkpath(fixtureRoot))return false;
+  if (!check(nearVerticalReviewCamera(), "near-vertical camera keeps tilt, image up and optical center at both poles")) return false;
   if (!timedReview("camera-cards", [&] { return cameraCardScaleWitness(fixtureRoot); })) return false;
   if (!timedReview("dense-overview", [&] { return denseCameraOverviewWitness(fixtureRoot); })) return false;
   const auto layoutEvidence = qEnvironmentVariable("GSW_REVIEW_LAYOUT_EVIDENCE");

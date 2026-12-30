@@ -1397,6 +1397,7 @@ void TrainingDialog::refreshReconstructionSummary() {
     else if (code == QStringLiteral("low_coverage")) reasons.append(QCoreApplication::translate("Workbench", "注册覆盖不足"));
     else if (code == QStringLiteral("input_mismatch")) reasons.append(QCoreApplication::translate("Workbench", "输入照片数量不匹配"));
     else if (code == QStringLiteral("invalid_camera_metadata")) reasons.append(QCoreApplication::translate("Workbench", "相机标定或图像引用无效"));
+    else if (code == QStringLiteral("legacy_seed_conflict")) reasons.append(QCoreApplication::translate("Workbench", "初始化点来源无法核实"));
     else reasons.append(QCoreApplication::translate("Workbench", "模型文件无效"));
   }
   lines.append(report.value(QStringLiteral("usable")).toBool()
@@ -1415,6 +1416,7 @@ void TrainingDialog::refreshReconstructionSummary() {
   else if (decision == QStringLiteral("undistortion_required")) decisionText = QCoreApplication::translate("Workbench", "只有原始 input 图像，没有去畸变 images：后端必须运行 COLMAP 转换。");
   else if (decision == QStringLiteral("repair_required")) decisionText = QCoreApplication::translate("Workbench", "当前重建不可用：后端将尝试修复重建，而非直接训练。");
   else if (decision == QStringLiteral("invalid_cache")) decisionText = QCoreApplication::translate("Workbench", "对齐缓存不可训练：后端会拒绝复用；请勾选重跑 COLMAP。");
+  else if (decision == QStringLiteral("legacy_seed_conflict")) decisionText = QCoreApplication::translate("Workbench", "已停止。请保留原文件，在独立副本中核对同一格式的相机、稀疏点与 points3D.ply。外部点云请使用锁定相机并明确指定。");
   else if (decision == QStringLiteral("invalid_source")) decisionText = QCoreApplication::translate("Workbench", "相机数据不可读取或不受训练器支持：不能直接复用；请勾选重跑 COLMAP。");
   else if (decision == QStringLiteral("no_images")) decisionText = QCoreApplication::translate("Workbench", "无可用图像：不能开始训练。");
   else decisionText = QCoreApplication::translate("Workbench", "未知");

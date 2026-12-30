@@ -94,3 +94,7 @@ add_test(NAME update_ui_public_boundary COMMAND gsw_update_ui_tests -o -,txt)
 set_tests_properties(update_ui_public_boundary PROPERTIES TIMEOUT 120
   ENVIRONMENT "GSW_UPDATE_UI_HELPER_FIXTURE=$<TARGET_FILE:gsw_update_ui_helper_fixture>;GSW_UPDATE_UI_EVIDENCE=${CMAKE_CURRENT_BINARY_DIR}/ui-evidence;QT_QPA_PLATFORM=windows;QT_FORCE_STDERR_LOGGING=1"
   ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
+
+if(BUILD_TESTING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  include(../tests/LinuxQtTestPlatform.cmake)
+endif()

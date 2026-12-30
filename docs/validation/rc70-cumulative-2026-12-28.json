@@ -1,0 +1,1237 @@
+{
+  "description": "Linux CPU on generated inputs. Original benchmark script labels are retained. Use the label mapping in each section.",
+  "sources": {
+    "RC68": "ac260c1a8908894306227ac6c117cb487151d1c1",
+    "RC69": "c6726262a0bd3cfd7bf17c2a83af3de89221877d",
+    "RC70_reader": "15d491485c01c432e7e5645e94e5e3eaddf7ba3d",
+    "Full_Mip_selection": "9f55f71a8df5611eddb088eb5cb0db85182b6a25",
+    "RC70_export_blob": "eabb276ee4b36077286519e49856f4cf36f28d51",
+    "RC70_evaluator_sha256": "be0b6ea128cca6065a0778c3021900226e4a17f290006804f8736630417159d5"
+  },
+  "runtime": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "pillow": "13.0.0",
+    "qt": "6.8.2",
+    "timed_plyfile": "1.0.3",
+    "single_threaded_blas": true,
+    "cancel_polling": true,
+    "progress_json": true,
+    "pairs_per_input": 4
+  },
+  "command_runs": {
+    "base68": {
+      "cases": {
+        "2dgs": {
+          "exit": 0,
+          "output": {
+            "metric.camera-scale.json": "98c9e1ef59754cd342f8be468d8cc50aa970b75b1347a952e5341ad7e6eb4c45",
+            "metric.cameras.json": "f561fa32cfb4d30ffe0e304e48448d412ad62205665babc0ae3881e9b6af6163",
+            "metric.ply": "42794ff2e5da0e13d4004c1e3b7998faeef84ae3b7d97ef1ed32c6ed46a7136f"
+          },
+          "stdout": "c852cf4cf9c85bd39f8ef46ea2dce20350ea461facb678a6760e5da30f2db7d4"
+        },
+        "3dgs": {
+          "exit": 0,
+          "output": {
+            "metric.camera-scale.json": "cfb15e8f178c0ad944c5f0e590929a16bfde2e83469d6c86a23e756425d407e9",
+            "metric.cameras.json": "0d7f8c4eb677fd72efec3436c1ffd5f6e6e18a4834748cb812a9099a6040b1b1",
+            "metric.ply": "8059eb5c7089b954ef2b01efd7f0aee4fbdf8046b7c020fe3edc7352eb008410"
+          },
+          "stdout": "2fdadc50724eb6a70c7746e85934bcf9ae166b8ef03ffbbbbb707e8b863d03ba"
+        },
+        "ascii": {
+          "exit": 0,
+          "output": {
+            "metric.camera-scale.json": "256017203498cb83f87104b4c18bee511c8fc07a192e123cdc43313667872ffb",
+            "metric.cameras.json": "b324a78f42e06cf2fb88b239a9e9457b18f2d09c849350f5ce2805515d4c3729",
+            "metric.ply": "22b98aea5ed57c2feb41b186e62ddb8dcf212de76e4f38672dbf18a9840f8a3e"
+          },
+          "stdout": "192555c13883ecf1532c4da794c6be663145ec7ea9e98927087606dbe1bb3b1c"
+        },
+        "big": {
+          "exit": 0,
+          "output": {
+            "metric.camera-scale.json": "cfb8948b703cd3e53eebc7a0e54764733cde5d474db7f925e65c1db87bc871d8",
+            "metric.cameras.json": "b324a78f42e06cf2fb88b239a9e9457b18f2d09c849350f5ce2805515d4c3729",
+            "metric.ply": "22b98aea5ed57c2feb41b186e62ddb8dcf212de76e4f38672dbf18a9840f8a3e"
+          },
+          "stdout": "78715a9c4e2b6c295200b50d868b4b1f38d0194591ab1439110113d58dc0f8ad"
+        },
+        "cancel": {
+          "code": "camera_scale_export_cancelled",
+          "exit": 3,
+          "kept": 0,
+          "traceback": false
+        },
+        "changed": {
+          "code": "camera_scale_export_model_hash_mismatch",
+          "exit": 2,
+          "kept": 0,
+          "traceback": false
+        },
+        "lists": {
+          "exit": 0,
+          "output": {
+            "metric.camera-scale.json": "badf7fb38d9a1bc686a6b0872e35a3cecfb82aa5840724279a57076e4999bfc2",
+            "metric.cameras.json": "99815f12f06eb0d6fda5a37357b4693826a22671f18e9089dff30c23a4704271",
+            "metric.ply": "c479cef5aca0392a0e50f37e33ef0d544ce01542d2e85587a6c4807cf06b4fd4"
+          },
+          "stdout": "808c353181caa8e9afd1c2728842c0823553eb645ef0f510a8133bf98aff398d"
+        },
+        "little": {
+          "exit": 0,
+          "output": {
+            "metric.camera-scale.json": "33d7b402cf73089892c0b0560c155d1c05848a856f174b8bcd5c638ca5da92ea",
+            "metric.cameras.json": "b324a78f42e06cf2fb88b239a9e9457b18f2d09c849350f5ce2805515d4c3729",
+            "metric.ply": "22b98aea5ed57c2feb41b186e62ddb8dcf212de76e4f38672dbf18a9840f8a3e"
+          },
+          "stdout": "347eb20d969c0d1c0abef6be2346a9e14afd18d0d644ffe1d12476d6eeb9928e"
+        },
+        "mesh": {
+          "exit": 0,
+          "output": {
+            "metric.camera-scale.json": "cb0728c3b947e6bbf722b838eed272da9a439f9af07ea869366657e60dd004cf",
+            "metric.cameras.json": "98bf66f43f0895a8bd02c6cd661de901f07adcb9a2b4b5ae62a9a48ab45a314f",
+            "metric.ply": "f3ab59483e7c9a7db7a65f21bb0dad772d01d3f051c78aadc1b8d36409dca66d"
+          },
+          "stdout": "7ab5f103339543902dff6ae6c080c96e184b77a61468467ae150e9a7c25f166b"
+        },
+        "occupied": {
+          "code": "camera_scale_export_requires_new_output",
+          "exit": 2,
+          "kept": 1,
+          "traceback": false
+        },
+        "short": {
+          "code": null,
+          "exit": 1,
+          "kept": 0,
+          "traceback": true
+        }
+      },
+      "plyfile": "1.0.3"
+    },
+    "official081": {
+      "cases": {
+        "2dgs": {
+          "exit": 0,
+          "output": {
+            "metric.camera-scale.json": "98c9e1ef59754cd342f8be468d8cc50aa970b75b1347a952e5341ad7e6eb4c45",
+            "metric.cameras.json": "f561fa32cfb4d30ffe0e304e48448d412ad62205665babc0ae3881e9b6af6163",
+            "metric.ply": "42794ff2e5da0e13d4004c1e3b7998faeef84ae3b7d97ef1ed32c6ed46a7136f"
+          },
+          "stdout": "c852cf4cf9c85bd39f8ef46ea2dce20350ea461facb678a6760e5da30f2db7d4"
+        },
+        "3dgs": {
+          "exit": 0,
+          "output": {
+            "metric.camera-scale.json": "cfb15e8f178c0ad944c5f0e590929a16bfde2e83469d6c86a23e756425d407e9",
+            "metric.cameras.json": "0d7f8c4eb677fd72efec3436c1ffd5f6e6e18a4834748cb812a9099a6040b1b1",
+            "metric.ply": "8059eb5c7089b954ef2b01efd7f0aee4fbdf8046b7c020fe3edc7352eb008410"
+          },
+          "stdout": "2fdadc50724eb6a70c7746e85934bcf9ae166b8ef03ffbbbbb707e8b863d03ba"
+        },
+        "ascii": {
+          "exit": 0,
+          "output": {
+            "metric.camera-scale.json": "256017203498cb83f87104b4c18bee511c8fc07a192e123cdc43313667872ffb",
+            "metric.cameras.json": "b324a78f42e06cf2fb88b239a9e9457b18f2d09c849350f5ce2805515d4c3729",
+            "metric.ply": "22b98aea5ed57c2feb41b186e62ddb8dcf212de76e4f38672dbf18a9840f8a3e"
+          },
+          "stdout": "192555c13883ecf1532c4da794c6be663145ec7ea9e98927087606dbe1bb3b1c"
+        },
+        "big": {
+          "exit": 0,
+          "output": {
+            "metric.camera-scale.json": "cfb8948b703cd3e53eebc7a0e54764733cde5d474db7f925e65c1db87bc871d8",
+            "metric.cameras.json": "b324a78f42e06cf2fb88b239a9e9457b18f2d09c849350f5ce2805515d4c3729",
+            "metric.ply": "22b98aea5ed57c2feb41b186e62ddb8dcf212de76e4f38672dbf18a9840f8a3e"
+          },
+          "stdout": "78715a9c4e2b6c295200b50d868b4b1f38d0194591ab1439110113d58dc0f8ad"
+        },
+        "cancel": {
+          "code": "camera_scale_export_cancelled",
+          "exit": 3,
+          "kept": 0,
+          "traceback": false
+        },
+        "changed": {
+          "code": "camera_scale_export_model_hash_mismatch",
+          "exit": 2,
+          "kept": 0,
+          "traceback": false
+        },
+        "lists": {
+          "exit": 0,
+          "output": {
+            "metric.camera-scale.json": "badf7fb38d9a1bc686a6b0872e35a3cecfb82aa5840724279a57076e4999bfc2",
+            "metric.cameras.json": "99815f12f06eb0d6fda5a37357b4693826a22671f18e9089dff30c23a4704271",
+            "metric.ply": "c479cef5aca0392a0e50f37e33ef0d544ce01542d2e85587a6c4807cf06b4fd4"
+          },
+          "stdout": "808c353181caa8e9afd1c2728842c0823553eb645ef0f510a8133bf98aff398d"
+        },
+        "little": {
+          "exit": 0,
+          "output": {
+            "metric.camera-scale.json": "33d7b402cf73089892c0b0560c155d1c05848a856f174b8bcd5c638ca5da92ea",
+            "metric.cameras.json": "b324a78f42e06cf2fb88b239a9e9457b18f2d09c849350f5ce2805515d4c3729",
+            "metric.ply": "22b98aea5ed57c2feb41b186e62ddb8dcf212de76e4f38672dbf18a9840f8a3e"
+          },
+          "stdout": "347eb20d969c0d1c0abef6be2346a9e14afd18d0d644ffe1d12476d6eeb9928e"
+        },
+        "mesh": {
+          "exit": 0,
+          "output": {
+            "metric.camera-scale.json": "cb0728c3b947e6bbf722b838eed272da9a439f9af07ea869366657e60dd004cf",
+            "metric.cameras.json": "98bf66f43f0895a8bd02c6cd661de901f07adcb9a2b4b5ae62a9a48ab45a314f",
+            "metric.ply": "f3ab59483e7c9a7db7a65f21bb0dad772d01d3f051c78aadc1b8d36409dca66d"
+          },
+          "stdout": "7ab5f103339543902dff6ae6c080c96e184b77a61468467ae150e9a7c25f166b"
+        },
+        "occupied": {
+          "code": "camera_scale_export_requires_new_output",
+          "exit": 2,
+          "kept": 1,
+          "traceback": false
+        },
+        "short": {
+          "code": "camera_scale_export_invalid_ply",
+          "exit": 2,
+          "kept": 0,
+          "traceback": false
+        }
+      },
+      "plyfile": "0.8.1"
+    },
+    "official103": {
+      "cases": {
+        "2dgs": {
+          "exit": 0,
+          "output": {
+            "metric.camera-scale.json": "98c9e1ef59754cd342f8be468d8cc50aa970b75b1347a952e5341ad7e6eb4c45",
+            "metric.cameras.json": "f561fa32cfb4d30ffe0e304e48448d412ad62205665babc0ae3881e9b6af6163",
+            "metric.ply": "42794ff2e5da0e13d4004c1e3b7998faeef84ae3b7d97ef1ed32c6ed46a7136f"
+          },
+          "stdout": "c852cf4cf9c85bd39f8ef46ea2dce20350ea461facb678a6760e5da30f2db7d4"
+        },
+        "3dgs": {
+          "exit": 0,
+          "output": {
+            "metric.camera-scale.json": "cfb15e8f178c0ad944c5f0e590929a16bfde2e83469d6c86a23e756425d407e9",
+            "metric.cameras.json": "0d7f8c4eb677fd72efec3436c1ffd5f6e6e18a4834748cb812a9099a6040b1b1",
+            "metric.ply": "8059eb5c7089b954ef2b01efd7f0aee4fbdf8046b7c020fe3edc7352eb008410"
+          },
+          "stdout": "2fdadc50724eb6a70c7746e85934bcf9ae166b8ef03ffbbbbb707e8b863d03ba"
+        },
+        "ascii": {
+          "exit": 0,
+          "output": {
+            "metric.camera-scale.json": "256017203498cb83f87104b4c18bee511c8fc07a192e123cdc43313667872ffb",
+            "metric.cameras.json": "b324a78f42e06cf2fb88b239a9e9457b18f2d09c849350f5ce2805515d4c3729",
+            "metric.ply": "22b98aea5ed57c2feb41b186e62ddb8dcf212de76e4f38672dbf18a9840f8a3e"
+          },
+          "stdout": "192555c13883ecf1532c4da794c6be663145ec7ea9e98927087606dbe1bb3b1c"
+        },
+        "big": {
+          "exit": 0,
+          "output": {
+            "metric.camera-scale.json": "cfb8948b703cd3e53eebc7a0e54764733cde5d474db7f925e65c1db87bc871d8",
+            "metric.cameras.json": "b324a78f42e06cf2fb88b239a9e9457b18f2d09c849350f5ce2805515d4c3729",
+            "metric.ply": "22b98aea5ed57c2feb41b186e62ddb8dcf212de76e4f38672dbf18a9840f8a3e"
+          },
+          "stdout": "78715a9c4e2b6c295200b50d868b4b1f38d0194591ab1439110113d58dc0f8ad"
+        },
+        "cancel": {
+          "code": "camera_scale_export_cancelled",
+          "exit": 3,
+          "kept": 0,
+          "traceback": false
+        },
+        "changed": {
+          "code": "camera_scale_export_model_hash_mismatch",
+          "exit": 2,
+          "kept": 0,
+          "traceback": false
+        },
+        "lists": {
+          "exit": 0,
+          "output": {
+            "metric.camera-scale.json": "badf7fb38d9a1bc686a6b0872e35a3cecfb82aa5840724279a57076e4999bfc2",
+            "metric.cameras.json": "99815f12f06eb0d6fda5a37357b4693826a22671f18e9089dff30c23a4704271",
+            "metric.ply": "c479cef5aca0392a0e50f37e33ef0d544ce01542d2e85587a6c4807cf06b4fd4"
+          },
+          "stdout": "808c353181caa8e9afd1c2728842c0823553eb645ef0f510a8133bf98aff398d"
+        },
+        "little": {
+          "exit": 0,
+          "output": {
+            "metric.camera-scale.json": "33d7b402cf73089892c0b0560c155d1c05848a856f174b8bcd5c638ca5da92ea",
+            "metric.cameras.json": "b324a78f42e06cf2fb88b239a9e9457b18f2d09c849350f5ce2805515d4c3729",
+            "metric.ply": "22b98aea5ed57c2feb41b186e62ddb8dcf212de76e4f38672dbf18a9840f8a3e"
+          },
+          "stdout": "347eb20d969c0d1c0abef6be2346a9e14afd18d0d644ffe1d12476d6eeb9928e"
+        },
+        "mesh": {
+          "exit": 0,
+          "output": {
+            "metric.camera-scale.json": "cb0728c3b947e6bbf722b838eed272da9a439f9af07ea869366657e60dd004cf",
+            "metric.cameras.json": "98bf66f43f0895a8bd02c6cd661de901f07adcb9a2b4b5ae62a9a48ab45a314f",
+            "metric.ply": "f3ab59483e7c9a7db7a65f21bb0dad772d01d3f051c78aadc1b8d36409dca66d"
+          },
+          "stdout": "7ab5f103339543902dff6ae6c080c96e184b77a61468467ae150e9a7c25f166b"
+        },
+        "occupied": {
+          "code": "camera_scale_export_requires_new_output",
+          "exit": 2,
+          "kept": 1,
+          "traceback": false
+        },
+        "short": {
+          "code": "camera_scale_export_invalid_ply",
+          "exit": 2,
+          "kept": 0,
+          "traceback": false
+        }
+      },
+      "plyfile": "1.0.3"
+    },
+    "fallback": {
+      "cases": {
+        "2dgs": {
+          "exit": 0,
+          "output": {
+            "metric.camera-scale.json": "98c9e1ef59754cd342f8be468d8cc50aa970b75b1347a952e5341ad7e6eb4c45",
+            "metric.cameras.json": "f561fa32cfb4d30ffe0e304e48448d412ad62205665babc0ae3881e9b6af6163",
+            "metric.ply": "42794ff2e5da0e13d4004c1e3b7998faeef84ae3b7d97ef1ed32c6ed46a7136f"
+          },
+          "stdout": "c852cf4cf9c85bd39f8ef46ea2dce20350ea461facb678a6760e5da30f2db7d4"
+        },
+        "3dgs": {
+          "exit": 0,
+          "output": {
+            "metric.camera-scale.json": "cfb15e8f178c0ad944c5f0e590929a16bfde2e83469d6c86a23e756425d407e9",
+            "metric.cameras.json": "0d7f8c4eb677fd72efec3436c1ffd5f6e6e18a4834748cb812a9099a6040b1b1",
+            "metric.ply": "8059eb5c7089b954ef2b01efd7f0aee4fbdf8046b7c020fe3edc7352eb008410"
+          },
+          "stdout": "2fdadc50724eb6a70c7746e85934bcf9ae166b8ef03ffbbbbb707e8b863d03ba"
+        },
+        "ascii": {
+          "exit": 0,
+          "output": {
+            "metric.camera-scale.json": "256017203498cb83f87104b4c18bee511c8fc07a192e123cdc43313667872ffb",
+            "metric.cameras.json": "b324a78f42e06cf2fb88b239a9e9457b18f2d09c849350f5ce2805515d4c3729",
+            "metric.ply": "22b98aea5ed57c2feb41b186e62ddb8dcf212de76e4f38672dbf18a9840f8a3e"
+          },
+          "stdout": "192555c13883ecf1532c4da794c6be663145ec7ea9e98927087606dbe1bb3b1c"
+        },
+        "big": {
+          "exit": 0,
+          "output": {
+            "metric.camera-scale.json": "cfb8948b703cd3e53eebc7a0e54764733cde5d474db7f925e65c1db87bc871d8",
+            "metric.cameras.json": "b324a78f42e06cf2fb88b239a9e9457b18f2d09c849350f5ce2805515d4c3729",
+            "metric.ply": "22b98aea5ed57c2feb41b186e62ddb8dcf212de76e4f38672dbf18a9840f8a3e"
+          },
+          "stdout": "78715a9c4e2b6c295200b50d868b4b1f38d0194591ab1439110113d58dc0f8ad"
+        },
+        "cancel": {
+          "code": "camera_scale_export_cancelled",
+          "exit": 3,
+          "kept": 0,
+          "traceback": false
+        },
+        "changed": {
+          "code": "camera_scale_export_model_hash_mismatch",
+          "exit": 2,
+          "kept": 0,
+          "traceback": false
+        },
+        "lists": {
+          "exit": 0,
+          "output": {
+            "metric.camera-scale.json": "badf7fb38d9a1bc686a6b0872e35a3cecfb82aa5840724279a57076e4999bfc2",
+            "metric.cameras.json": "99815f12f06eb0d6fda5a37357b4693826a22671f18e9089dff30c23a4704271",
+            "metric.ply": "c479cef5aca0392a0e50f37e33ef0d544ce01542d2e85587a6c4807cf06b4fd4"
+          },
+          "stdout": "808c353181caa8e9afd1c2728842c0823553eb645ef0f510a8133bf98aff398d"
+        },
+        "little": {
+          "exit": 0,
+          "output": {
+            "metric.camera-scale.json": "33d7b402cf73089892c0b0560c155d1c05848a856f174b8bcd5c638ca5da92ea",
+            "metric.cameras.json": "b324a78f42e06cf2fb88b239a9e9457b18f2d09c849350f5ce2805515d4c3729",
+            "metric.ply": "22b98aea5ed57c2feb41b186e62ddb8dcf212de76e4f38672dbf18a9840f8a3e"
+          },
+          "stdout": "347eb20d969c0d1c0abef6be2346a9e14afd18d0d644ffe1d12476d6eeb9928e"
+        },
+        "mesh": {
+          "exit": 0,
+          "output": {
+            "metric.camera-scale.json": "cb0728c3b947e6bbf722b838eed272da9a439f9af07ea869366657e60dd004cf",
+            "metric.cameras.json": "98bf66f43f0895a8bd02c6cd661de901f07adcb9a2b4b5ae62a9a48ab45a314f",
+            "metric.ply": "f3ab59483e7c9a7db7a65f21bb0dad772d01d3f051c78aadc1b8d36409dca66d"
+          },
+          "stdout": "7ab5f103339543902dff6ae6c080c96e184b77a61468467ae150e9a7c25f166b"
+        },
+        "occupied": {
+          "code": "camera_scale_export_requires_new_output",
+          "exit": 2,
+          "kept": 1,
+          "traceback": false
+        },
+        "short": {
+          "code": "camera_scale_export_invalid_ply",
+          "exit": 2,
+          "kept": 0,
+          "traceback": false
+        }
+      },
+      "plyfile": "no-distribution"
+    }
+  },
+  "timing_vs_RC68": {
+    "labels": {
+      "RC68": "RC68",
+      "RC69": "cumulative RC70"
+    },
+    "data": {
+      "points": {
+        "vertices": 65536,
+        "input_bytes": 2425079,
+        "input_sha256": [
+          "e6f2a1d821c6eaf29acf0e04d4d89b782bd8023e3880ec0387a7d4ff582fa654",
+          "90eda519c6a3f8fc5503206254068a0115bc7868a3f05f6145ae9d8678a6b3be"
+        ],
+        "output_sha256": {
+          "metric.camera-scale.json": "fd075a79fa0e91681ad0461eabede40de549c02aa2ff7fff3654f96bd3b25272",
+          "metric.cameras.json": "00d4386f155c0adde4693c786bb85bc1c2f65007cda652e7d417afbc50f90291",
+          "metric.ply": "8e6fe89c87becac899109b7fea53bc0dc2e54feb6f5cda374b30d497340930cd",
+          "stdout": "33c6874b6f4171c307c09d2b84dfeef988e4d1af59367302152699379a046ea6"
+        },
+        "profile_calls_ns": {
+          "RC68": {
+            "hash": [
+              8,
+              9049026
+            ],
+            "decode": [
+              1,
+              529113104
+            ],
+            "write_ply": [
+              1,
+              5589762
+            ],
+            "main": [
+              1,
+              559227872
+            ]
+          },
+          "RC69": {
+            "hash": [
+              8,
+              16537282
+            ],
+            "decode": [
+              1,
+              31767876
+            ],
+            "write_ply": [
+              1,
+              3394288
+            ],
+            "main": [
+              1,
+              84182732
+            ]
+          }
+        },
+        "runs": [
+          {
+            "RC68": {
+              "wall_ms": 884.48785,
+              "cpu_ms": 880.8,
+              "peak_rss_kib": 38680
+            },
+            "RC69": {
+              "wall_ms": 221.413373,
+              "cpu_ms": 215.31199999999998,
+              "peak_rss_kib": 39460
+            }
+          },
+          {
+            "RC69": {
+              "wall_ms": 208.129262,
+              "cpu_ms": 205.91,
+              "peak_rss_kib": 39460
+            },
+            "RC68": {
+              "wall_ms": 807.802141,
+              "cpu_ms": 803.3430000000001,
+              "peak_rss_kib": 38684
+            }
+          },
+          {
+            "RC68": {
+              "wall_ms": 869.455033,
+              "cpu_ms": 866.0319999999999,
+              "peak_rss_kib": 38688
+            },
+            "RC69": {
+              "wall_ms": 216.44052,
+              "cpu_ms": 213.803,
+              "peak_rss_kib": 39456
+            }
+          },
+          {
+            "RC69": {
+              "wall_ms": 190.451676,
+              "cpu_ms": 187.944,
+              "peak_rss_kib": 39456
+            },
+            "RC68": {
+              "wall_ms": 729.725919,
+              "cpu_ms": 725.2109999999999,
+              "peak_rss_kib": 38680
+            }
+          }
+        ],
+        "min_median_max": {
+          "RC68": {
+            "wall_ms": [
+              729.725919,
+              838.6285869999999,
+              884.48785
+            ],
+            "cpu_ms": [
+              725.2109999999999,
+              834.6875,
+              880.8
+            ],
+            "peak_rss_kib": [
+              38680,
+              38682,
+              38688
+            ]
+          },
+          "RC69": {
+            "wall_ms": [
+              190.451676,
+              212.28489100000002,
+              221.413373
+            ],
+            "cpu_ms": [
+              187.944,
+              209.85649999999998,
+              215.31199999999998
+            ],
+            "peak_rss_kib": [
+              39456,
+              39458,
+              39460
+            ]
+          }
+        }
+      },
+      "2dgs": {
+        "vertices": 24576,
+        "input_bytes": 2458205,
+        "input_sha256": [
+          "5e33930e9a3038d0aa6e136099d84ad3e4f072ce0e89baaa6c33629fdc82bd12",
+          "a88e3f6432df52710e0440a21307f3841c3a2938085443cac1beef834acbfffa"
+        ],
+        "output_sha256": {
+          "metric.camera-scale.json": "aaa7ce954897a29e6b012b7f028ef7bfe4cca7adcba2e7e1cba072bf719c3406",
+          "metric.cameras.json": "e1a03ed95ce98b1613c0aa7483cf429b229cb428663d092ab58a09a7ee08c78f",
+          "metric.ply": "3a3057204ffc13f5b88297d0449e0bee4ccaf4ce59c9c3f925ac48401aebb8b1",
+          "stdout": "05b974d06e562d70dee5b969a5b756779687405926f7755e27c748024bd8b2c3"
+        },
+        "profile_calls_ns": {
+          "RC68": {
+            "hash": [
+              8,
+              9820038
+            ],
+            "decode": [
+              1,
+              634609994
+            ],
+            "write_ply": [
+              1,
+              9991082
+            ],
+            "main": [
+              1,
+              684083403
+            ]
+          },
+          "RC69": {
+            "hash": [
+              8,
+              9266118
+            ],
+            "decode": [
+              1,
+              21729873
+            ],
+            "write_ply": [
+              1,
+              7056765
+            ],
+            "main": [
+              1,
+              60427753
+            ]
+          }
+        },
+        "runs": [
+          {
+            "RC68": {
+              "wall_ms": 836.456038,
+              "cpu_ms": 833.055,
+              "peak_rss_kib": 38532
+            },
+            "RC69": {
+              "wall_ms": 212.99398,
+              "cpu_ms": 209.38099999999997,
+              "peak_rss_kib": 39320
+            }
+          },
+          {
+            "RC69": {
+              "wall_ms": 210.963261,
+              "cpu_ms": 208.424,
+              "peak_rss_kib": 39316
+            },
+            "RC68": {
+              "wall_ms": 807.828881,
+              "cpu_ms": 799.2149999999999,
+              "peak_rss_kib": 38448
+            }
+          },
+          {
+            "RC68": {
+              "wall_ms": 763.665618,
+              "cpu_ms": 755.0709999999999,
+              "peak_rss_kib": 38340
+            },
+            "RC69": {
+              "wall_ms": 219.967116,
+              "cpu_ms": 216.80299999999997,
+              "peak_rss_kib": 39324
+            }
+          },
+          {
+            "RC69": {
+              "wall_ms": 187.090775,
+              "cpu_ms": 183.61099999999996,
+              "peak_rss_kib": 39320
+            },
+            "RC68": {
+              "wall_ms": 904.223889,
+              "cpu_ms": 889.728,
+              "peak_rss_kib": 38536
+            }
+          }
+        ],
+        "min_median_max": {
+          "RC68": {
+            "wall_ms": [
+              763.665618,
+              822.1424595000001,
+              904.223889
+            ],
+            "cpu_ms": [
+              755.0709999999999,
+              816.135,
+              889.728
+            ],
+            "peak_rss_kib": [
+              38340,
+              38490,
+              38536
+            ]
+          },
+          "RC69": {
+            "wall_ms": [
+              187.090775,
+              211.97862049999998,
+              219.967116
+            ],
+            "cpu_ms": [
+              183.61099999999996,
+              208.90249999999997,
+              216.80299999999997
+            ],
+            "peak_rss_kib": [
+              39316,
+              39320,
+              39324
+            ]
+          }
+        }
+      },
+      "3dgs": {
+        "vertices": 16384,
+        "input_bytes": 4064762,
+        "input_sha256": [
+          "274f4053c5416cedca817f447c9593724c62d44f86208df98f07260630af67a3",
+          "4cbe64fb88b83f25919f0e575e18ecc4b2a7a05b6dde538794cb9071a773748f"
+        ],
+        "output_sha256": {
+          "metric.camera-scale.json": "e49ad8131ed305c7c9f5f54c64eeeda3e656006c951bdac6a8f39a2da4476bf9",
+          "metric.cameras.json": "a5c39a5b9a773b7076f459f638a6983921eac9eb0df83b172bed4bb63a4a5bac",
+          "metric.ply": "49e42995512c7b6fdbfd5b87b9e7d60990c1adbed05cae9ae378891595d8455f",
+          "stdout": "2855cfbe4817eeaf4963bd54f922e4c5f2cba74d77e3f3c5a12065f8afce430a"
+        },
+        "profile_calls_ns": {
+          "RC68": {
+            "hash": [
+              8,
+              16144134
+            ],
+            "decode": [
+              1,
+              942690703
+            ],
+            "write_ply": [
+              1,
+              1060471
+            ],
+            "main": [
+              1,
+              980020383
+            ]
+          },
+          "RC69": {
+            "hash": [
+              8,
+              14663154
+            ],
+            "decode": [
+              1,
+              25116450
+            ],
+            "write_ply": [
+              1,
+              1095573
+            ],
+            "main": [
+              1,
+              60306544
+            ]
+          }
+        },
+        "runs": [
+          {
+            "RC68": {
+              "wall_ms": 1198.156265,
+              "cpu_ms": 1183.2540000000001,
+              "peak_rss_kib": 39784
+            },
+            "RC69": {
+              "wall_ms": 209.042532,
+              "cpu_ms": 203.714,
+              "peak_rss_kib": 40804
+            }
+          },
+          {
+            "RC69": {
+              "wall_ms": 182.283466,
+              "cpu_ms": 179.882,
+              "peak_rss_kib": 40812
+            },
+            "RC68": {
+              "wall_ms": 1208.079092,
+              "cpu_ms": 1188.056,
+              "peak_rss_kib": 39840
+            }
+          },
+          {
+            "RC68": {
+              "wall_ms": 1166.836371,
+              "cpu_ms": 1164.4589999999998,
+              "peak_rss_kib": 39920
+            },
+            "RC69": {
+              "wall_ms": 245.396566,
+              "cpu_ms": 242.609,
+              "peak_rss_kib": 40804
+            }
+          },
+          {
+            "RC69": {
+              "wall_ms": 280.275006,
+              "cpu_ms": 274.075,
+              "peak_rss_kib": 40824
+            },
+            "RC68": {
+              "wall_ms": 995.498757,
+              "cpu_ms": 993.092,
+              "peak_rss_kib": 39896
+            }
+          }
+        ],
+        "min_median_max": {
+          "RC68": {
+            "wall_ms": [
+              995.498757,
+              1182.496318,
+              1208.079092
+            ],
+            "cpu_ms": [
+              993.092,
+              1173.8564999999999,
+              1188.056
+            ],
+            "peak_rss_kib": [
+              39784,
+              39868,
+              39920
+            ]
+          },
+          "RC69": {
+            "wall_ms": [
+              182.283466,
+              227.219549,
+              280.275006
+            ],
+            "cpu_ms": [
+              179.882,
+              223.1615,
+              274.075
+            ],
+            "peak_rss_kib": [
+              40804,
+              40808,
+              40824
+            ]
+          }
+        }
+      }
+    }
+  },
+  "timing_vs_RC69": {
+    "labels": {
+      "RC68": "RC69",
+      "RC69": "cumulative RC70"
+    },
+    "data": {
+      "points": {
+        "vertices": 65536,
+        "input_bytes": 2425079,
+        "input_sha256": [
+          "e6f2a1d821c6eaf29acf0e04d4d89b782bd8023e3880ec0387a7d4ff582fa654",
+          "90eda519c6a3f8fc5503206254068a0115bc7868a3f05f6145ae9d8678a6b3be"
+        ],
+        "output_sha256": {
+          "metric.camera-scale.json": "fd075a79fa0e91681ad0461eabede40de549c02aa2ff7fff3654f96bd3b25272",
+          "metric.cameras.json": "00d4386f155c0adde4693c786bb85bc1c2f65007cda652e7d417afbc50f90291",
+          "metric.ply": "8e6fe89c87becac899109b7fea53bc0dc2e54feb6f5cda374b30d497340930cd",
+          "stdout": "33c6874b6f4171c307c09d2b84dfeef988e4d1af59367302152699379a046ea6"
+        },
+        "profile_calls_ns": {
+          "RC68": {
+            "hash": [
+              8,
+              8689785
+            ],
+            "decode": [
+              1,
+              1302139
+            ],
+            "write_ply": [
+              1,
+              5328284
+            ],
+            "main": [
+              1,
+              32411585
+            ]
+          },
+          "RC69": {
+            "hash": [
+              8,
+              8520625
+            ],
+            "decode": [
+              1,
+              20637446
+            ],
+            "write_ply": [
+              1,
+              4474449
+            ],
+            "main": [
+              1,
+              48010911
+            ]
+          }
+        },
+        "runs": [
+          {
+            "RC68": {
+              "wall_ms": 160.97494,
+              "cpu_ms": 157.643,
+              "peak_rss_kib": 37972
+            },
+            "RC69": {
+              "wall_ms": 181.366437,
+              "cpu_ms": 178.82099999999997,
+              "peak_rss_kib": 39456
+            }
+          },
+          {
+            "RC69": {
+              "wall_ms": 209.93637,
+              "cpu_ms": 205.194,
+              "peak_rss_kib": 39452
+            },
+            "RC68": {
+              "wall_ms": 146.938054,
+              "cpu_ms": 144.43099999999998,
+              "peak_rss_kib": 37976
+            }
+          },
+          {
+            "RC68": {
+              "wall_ms": 136.283247,
+              "cpu_ms": 133.774,
+              "peak_rss_kib": 37976
+            },
+            "RC69": {
+              "wall_ms": 181.549679,
+              "cpu_ms": 178.093,
+              "peak_rss_kib": 39452
+            }
+          },
+          {
+            "RC69": {
+              "wall_ms": 172.860139,
+              "cpu_ms": 169.756,
+              "peak_rss_kib": 39460
+            },
+            "RC68": {
+              "wall_ms": 150.537362,
+              "cpu_ms": 147.48999999999998,
+              "peak_rss_kib": 37976
+            }
+          }
+        ],
+        "min_median_max": {
+          "RC68": {
+            "wall_ms": [
+              136.283247,
+              148.737708,
+              160.97494
+            ],
+            "cpu_ms": [
+              133.774,
+              145.96049999999997,
+              157.643
+            ],
+            "peak_rss_kib": [
+              37972,
+              37976,
+              37976
+            ]
+          },
+          "RC69": {
+            "wall_ms": [
+              172.860139,
+              181.458058,
+              209.93637
+            ],
+            "cpu_ms": [
+              169.756,
+              178.457,
+              205.194
+            ],
+            "peak_rss_kib": [
+              39452,
+              39454,
+              39460
+            ]
+          }
+        }
+      },
+      "2dgs": {
+        "vertices": 24576,
+        "input_bytes": 2458205,
+        "input_sha256": [
+          "5e33930e9a3038d0aa6e136099d84ad3e4f072ce0e89baaa6c33629fdc82bd12",
+          "a88e3f6432df52710e0440a21307f3841c3a2938085443cac1beef834acbfffa"
+        ],
+        "output_sha256": {
+          "metric.camera-scale.json": "aaa7ce954897a29e6b012b7f028ef7bfe4cca7adcba2e7e1cba072bf719c3406",
+          "metric.cameras.json": "e1a03ed95ce98b1613c0aa7483cf429b229cb428663d092ab58a09a7ee08c78f",
+          "metric.ply": "3a3057204ffc13f5b88297d0449e0bee4ccaf4ce59c9c3f925ac48401aebb8b1",
+          "stdout": "05b974d06e562d70dee5b969a5b756779687405926f7755e27c748024bd8b2c3"
+        },
+        "profile_calls_ns": {
+          "RC68": {
+            "hash": [
+              8,
+              8682626
+            ],
+            "decode": [
+              1,
+              1177554
+            ],
+            "write_ply": [
+              1,
+              3192179
+            ],
+            "main": [
+              1,
+              29551523
+            ]
+          },
+          "RC69": {
+            "hash": [
+              8,
+              9590660
+            ],
+            "decode": [
+              1,
+              21682654
+            ],
+            "write_ply": [
+              1,
+              3247561
+            ],
+            "main": [
+              1,
+              51395315
+            ]
+          }
+        },
+        "runs": [
+          {
+            "RC68": {
+              "wall_ms": 159.383493,
+              "cpu_ms": 156.102,
+              "peak_rss_kib": 38932
+            },
+            "RC69": {
+              "wall_ms": 158.437231,
+              "cpu_ms": 153.742,
+              "peak_rss_kib": 39320
+            }
+          },
+          {
+            "RC69": {
+              "wall_ms": 170.100226,
+              "cpu_ms": 166.37999999999997,
+              "peak_rss_kib": 39320
+            },
+            "RC68": {
+              "wall_ms": 167.332454,
+              "cpu_ms": 164.28199999999998,
+              "peak_rss_kib": 38936
+            }
+          },
+          {
+            "RC68": {
+              "wall_ms": 211.473167,
+              "cpu_ms": 208.171,
+              "peak_rss_kib": 38932
+            },
+            "RC69": {
+              "wall_ms": 186.502346,
+              "cpu_ms": 183.84699999999998,
+              "peak_rss_kib": 39320
+            }
+          },
+          {
+            "RC69": {
+              "wall_ms": 168.676055,
+              "cpu_ms": 165.83499999999998,
+              "peak_rss_kib": 39320
+            },
+            "RC68": {
+              "wall_ms": 139.056842,
+              "cpu_ms": 135.534,
+              "peak_rss_kib": 38928
+            }
+          }
+        ],
+        "min_median_max": {
+          "RC68": {
+            "wall_ms": [
+              139.056842,
+              163.3579735,
+              211.473167
+            ],
+            "cpu_ms": [
+              135.534,
+              160.192,
+              208.171
+            ],
+            "peak_rss_kib": [
+              38928,
+              38932,
+              38936
+            ]
+          },
+          "RC69": {
+            "wall_ms": [
+              158.437231,
+              169.3881405,
+              186.502346
+            ],
+            "cpu_ms": [
+              153.742,
+              166.10749999999996,
+              183.84699999999998
+            ],
+            "peak_rss_kib": [
+              39320,
+              39320,
+              39320
+            ]
+          }
+        }
+      },
+      "3dgs": {
+        "vertices": 16384,
+        "input_bytes": 4064762,
+        "input_sha256": [
+          "274f4053c5416cedca817f447c9593724c62d44f86208df98f07260630af67a3",
+          "4cbe64fb88b83f25919f0e575e18ecc4b2a7a05b6dde538794cb9071a773748f"
+        ],
+        "output_sha256": {
+          "metric.camera-scale.json": "e49ad8131ed305c7c9f5f54c64eeeda3e656006c951bdac6a8f39a2da4476bf9",
+          "metric.cameras.json": "a5c39a5b9a773b7076f459f638a6983921eac9eb0df83b172bed4bb63a4a5bac",
+          "metric.ply": "49e42995512c7b6fdbfd5b87b9e7d60990c1adbed05cae9ae378891595d8455f",
+          "stdout": "2855cfbe4817eeaf4963bd54f922e4c5f2cba74d77e3f3c5a12065f8afce430a"
+        },
+        "profile_calls_ns": {
+          "RC68": {
+            "hash": [
+              8,
+              14533701
+            ],
+            "decode": [
+              1,
+              2037076
+            ],
+            "write_ply": [
+              1,
+              1234488
+            ],
+            "main": [
+              1,
+              36625302
+            ]
+          },
+          "RC69": {
+            "hash": [
+              8,
+              14351622
+            ],
+            "decode": [
+              1,
+              22476250
+            ],
+            "write_ply": [
+              1,
+              910818
+            ],
+            "main": [
+              1,
+              60646726
+            ]
+          }
+        },
+        "runs": [
+          {
+            "RC68": {
+              "wall_ms": 157.32975,
+              "cpu_ms": 154.691,
+              "peak_rss_kib": 40320
+            },
+            "RC69": {
+              "wall_ms": 167.275617,
+              "cpu_ms": 165.02499999999998,
+              "peak_rss_kib": 40804
+            }
+          },
+          {
+            "RC69": {
+              "wall_ms": 173.680246,
+              "cpu_ms": 171.58,
+              "peak_rss_kib": 40804
+            },
+            "RC68": {
+              "wall_ms": 145.03453,
+              "cpu_ms": 142.807,
+              "peak_rss_kib": 40320
+            }
+          },
+          {
+            "RC68": {
+              "wall_ms": 141.791799,
+              "cpu_ms": 139.582,
+              "peak_rss_kib": 40320
+            },
+            "RC69": {
+              "wall_ms": 166.824078,
+              "cpu_ms": 164.625,
+              "peak_rss_kib": 40812
+            }
+          },
+          {
+            "RC69": {
+              "wall_ms": 213.731517,
+              "cpu_ms": 211.619,
+              "peak_rss_kib": 40808
+            },
+            "RC68": {
+              "wall_ms": 175.03778,
+              "cpu_ms": 172.72099999999998,
+              "peak_rss_kib": 40312
+            }
+          }
+        ],
+        "min_median_max": {
+          "RC68": {
+            "wall_ms": [
+              141.791799,
+              151.18214,
+              175.03778
+            ],
+            "cpu_ms": [
+              139.582,
+              148.749,
+              172.72099999999998
+            ],
+            "peak_rss_kib": [
+              40312,
+              40320,
+              40320
+            ]
+          },
+          "RC69": {
+            "wall_ms": [
+              166.824078,
+              170.4779315,
+              213.731517
+            ],
+            "cpu_ms": [
+              164.625,
+              168.3025,
+              211.619
+            ],
+            "peak_rss_kib": [
+              40804,
+              40806,
+              40812
+            ]
+          }
+        }
+      }
+    }
+  }
+}

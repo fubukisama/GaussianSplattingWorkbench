@@ -53,6 +53,11 @@ QString stateLabel(const QString &state){
   if(state==QStringLiteral("cancelling")||state==QStringLiteral("cancelling_checkpoint")||state==QStringLiteral("pausing"))return text(AppLanguage::source("正在停止"));
   return state.isEmpty()?text(AppLanguage::source("未验证")):state;
 }
+QString observedSession(const QJsonObject &report) {
+  return report.value("kind") == QStringLiteral("training_batch")
+      ? report.value("session").toString()
+      : report.value("job").toObject().value("native_control").toObject().value("session").toString();
+}
 bool terminal(const QString &state){return QStringList{QStringLiteral("paused"),QStringLiteral("done"),QStringLiteral("failed"),QStringLiteral("cancelled")}.contains(state);}
 QString json(const QJsonValue &value){if(value.isObject())return QString::fromUtf8(QJsonDocument(value.toObject()).toJson(QJsonDocument::Indented));
   if(value.isArray())return QString::fromUtf8(QJsonDocument(value.toArray()).toJson(QJsonDocument::Indented));return QString();}
@@ -184,7 +189,15 @@ void ExistingTrainingDialog::startHelper(const QString &operation){
       <<QStringLiteral("--plan")<<m->batchPlan;
     if(operation!=QStringLiteral("inspect"))arguments<<QStringLiteral("--command")<<operation<<QStringLiteral("--session")<<m->report.value("session").toString();
   }else{arguments<<QStringLiteral("--job-store")<<store;
-    if(operation!=QStringLiteral("list")){arguments<<QStringLiteral("--job-id")<<m->attachedId;if(operation!=QStringLiteral("inspect"))arguments<<QStringLiteral("--command")<<operation;}}
+    if(operation!=QStringLiteral("list")) {
+      arguments<<QStringLiteral("--job-id")<<m->attachedId;
+      if(operation!=QStringLiteral("inspect")) {
+        const auto identity=QJsonDocument(m->report.value("workerIdentity").toObject()).toJson(QJsonDocument::Compact);
+        arguments<<QStringLiteral("--command")<<operation<<QStringLiteral("--session")<<observedSession(m->report)
+                 <<QStringLiteral("--worker-identity")<<QString::fromUtf8(identity);
+      }
+    }
+  }
   m->timeout->start();refreshEnabled();helper->start(m->python,arguments,QIODevice::ReadOnly);
 }
 void ExistingTrainingDialog::readHelperOutput(const bool errors){
@@ -206,9 +219,10 @@ void ExistingTrainingDialog::finishHelper(const int exitCode,const bool normalEx
       QDir::cleanPath(QDir::fromNativeSeparators(report.value("planPath").toString()))==m->batchPlan&&
       report.value("state").isObject()&&report.value("controlAvailable").isBool()&&
       QStringList{QStringLiteral("live"),QStringLiteral("unknown"),QStringLiteral("ended")}.contains(report.value("liveness").toString());
+    else if(report.value("command")!=m->operation)valid=false;
     else for(const auto &key:QStringList{QStringLiteral("session"),QStringLiteral("batchId"),QStringLiteral("planSha256"),QStringLiteral("planFileSha256")})
       valid=valid&&!report.value(key).toString().isEmpty()&&report.value(key)==m->report.value(key);
-    if(!valid){m->message=AppLanguage::source("现有作业身份或状态报告无效；未发送控制命令。");m->failedObservation=true;refreshPresentation();return;}
+    if(!valid){m->message=AppLanguage::source("无法核对控制回执，请刷新状态后再操作。");m->failedObservation=true;refreshPresentation();return;}
     if(m->operation==QStringLiteral("inspect"))m->report=report;
     else{m->message=AppLanguage::source("控制请求已发送；等待现有训练确认，不代表已经暂停或停止。");QTimer::singleShot(0,this,[this]{if(m->connected&&!m->helper)startHelper(QStringLiteral("inspect"));});}
     m->failedObservation=false;refreshPresentation();emit reportUpdated(report);return;
@@ -232,6 +246,10 @@ void ExistingTrainingDialog::finishHelper(const int exitCode,const bool normalEx
       if(status)m->monitor->updateStatus(*status);
       if(terminal(report.value("recordedState").toString()))m->monitor->finishTraining(report.value("recordedState").toString()==QStringLiteral("done"),report.value("recordedState").toString()==QStringLiteral("cancelled"),report.value("recordedState").toString()==QStringLiteral("paused"));
     }
+  }else if(report.value("jobId")!=m->attachedId||report.value("session")!=observedSession(m->report)||
+           report.value("workerIdentity")!=m->report.value("workerIdentity")||report.value("command")!=m->operation){
+    m->message=AppLanguage::source("无法核对控制回执，请刷新状态后再操作。");m->failedObservation=true;
+    refreshPresentation();return;
   }else{m->message=AppLanguage::source("控制请求已发送；等待现有训练确认，不代表已经暂停或停止。");QTimer::singleShot(0,this,[this]{if(m->connected&&!m->helper)startHelper(QStringLiteral("inspect"));});}
   m->failedObservation=false;refreshPresentation();emit reportUpdated(report);
 }
@@ -240,10 +258,20 @@ void ExistingTrainingDialog::requestCommand(const QString &command){if(m->failed
 void ExistingTrainingDialog::pauseJob(){requestCommand(QStringLiteral("pause"));}
 void ExistingTrainingDialog::stopJob(){
   if(!m->stop->isEnabled())return;
+  const auto observed=m->report;
   QMessageBox confirmation(QMessageBox::Question,text(m->batch?AppLanguage::source("取消已保存检查点的批量队列？"):AppLanguage::source("停止现有训练？")),
       text(m->batch?AppLanguage::source("将安全暂停活动训练并保留完整检查点与待执行队列。协调器结果标记为已取消，底层训练状态仍为已暂停；继续须显式新建会话。"):
         AppLanguage::source("将向已核实的训练会话发送停止请求。不会删除数据或覆盖已有完整检查点；停止不等于保存新的完整进度。是否继续？")),QMessageBox::Yes|QMessageBox::No,this);
-  confirmation.setDefaultButton(QMessageBox::No);if(confirmation.exec()==QMessageBox::Yes)requestCommand(m->batch?QStringLiteral("cancel"):QStringLiteral("stop"));
+  confirmation.setDefaultButton(QMessageBox::No);
+  if(confirmation.exec()!=QMessageBox::Yes)return;
+  // The modal loop can deliver a poll result while the confirmation is open.
+  if(observedSession(observed)!=observedSession(m->report)||
+      observed.value("workerIdentity")!=m->report.value("workerIdentity")||
+      observed.value("jobId")!=m->report.value("jobId")||observed.value("batchId")!=m->report.value("batchId")){
+    m->message=AppLanguage::source("现有作业身份或状态报告无效；未发送控制命令。");m->failedObservation=true;
+    refreshPresentation();return;
+  }
+  requestCommand(m->batch?QStringLiteral("cancel"):QStringLiteral("stop"));
 }
 void ExistingTrainingDialog::refreshEnabled(){
   const bool busy=m->helper!=nullptr;
@@ -262,10 +290,39 @@ void ExistingTrainingDialog::refreshEnabled(){
 }
 void ExistingTrainingDialog::refreshPresentation(){
   if(m->batch){
-    m->monitor->hide();m->runtimeState->clear();
-    m->state->setText(m->message?text(m->message).arg(m->errorDetail):text(AppLanguage::source("批量队列：%1；协调器：%2；存活状态：%3；待执行：%4"))
-      .arg(stateLabel(m->report.value("queueState").toString()),stateLabel(m->report.value("coordinatorOutcome").toString()),
-        liveLabel(m->report.value("liveness").toString()),QString::number(m->report.value("pendingRunIds").toArray().size())));
+    m->monitor->hide();
+    const auto reason=m->report.value("reason").toString();
+    const bool exited=m->report.value("liveness")==QStringLiteral("ended");
+    const auto displayState=[&](const QString &value){
+      return stateLabel(exited&&value==QStringLiteral("running")?QStringLiteral("interrupted"):value);
+    };
+    QString message;
+    if(m->message){
+      message=text(m->message);
+      if(message.contains(QStringLiteral("%1")))message=message.arg(m->errorDetail);
+    }else{
+      message=text(AppLanguage::source("批量队列：%1；协调器：%2；存活状态：%3；待执行：%4"))
+          .arg(displayState(m->report.value("queueState").toString()),displayState(m->report.value("coordinatorOutcome").toString()),
+               liveLabel(m->report.value("liveness").toString()),QString::number(m->report.value("pendingRunIds").toArray().size()));
+    }
+    m->state->setText(message);
+    QStringList summary;
+    if(!m->failedObservation&&m->report.value("totalRuns").toInt()>0){
+      summary<<text(AppLanguage::source("已完成 %1 / %2 项，失败 %3 项。"))
+          .arg(m->report.value("completedRuns").toInt()).arg(m->report.value("totalRuns").toInt())
+          .arg(m->report.value("failedRuns").toInt());
+      const int progress=m->report.value("activeProgressPercent").toInt(-1);
+      if(progress>=0&&progress<=100&&m->report.value("controlAvailable").toBool())
+        summary<<text(AppLanguage::source("当前任务进度 %1%")).arg(progress);
+      if(reason==QStringLiteral("batch_connection_active_child_unverified_or_live")||
+         reason==QStringLiteral("batch_connection_legacy_owner_unverified_or_live"))
+        summary<<text(AppLanguage::source("尚未确认原进程已退出，暂不能继续。"));
+      else if(reason==QStringLiteral("batch_source_fingerprint_changed"))
+        summary<<text(AppLanguage::source("当前版本与队列记录的训练代码不匹配或无法核验。请用创建队列的原版本继续。"));
+      else if(reason==QStringLiteral("batch_connection_resume_evidence_incomplete"))
+        summary<<text(AppLanguage::source("队列记录或检查点不完整，请检查任务详情。"));
+    }
+    m->runtimeState->setText(summary.join(QLatin1Char(' ')));
     m->details->setPlainText(json(m->report));refreshEnabled();return;
   }
   const QSignalBlocker blocker(m->job);
@@ -288,6 +345,8 @@ void ExistingTrainingDialog::refreshPresentation(){
       .arg(stateLabel(m->report.value("recordedState").toString()),liveLabel(m->report.value("liveness").toString()),
            m->report.value("iteration").isDouble()?QString::number(m->report.value("iteration").toInteger()):QStringLiteral("—"),
            m->report.value("totalIterations").isDouble()?QString::number(m->report.value("totalIterations").toInteger()):QStringLiteral("—")));
+  if(!m->failedObservation&&m->report.value("checkpointState")==QStringLiteral("metadata_invalid"))
+    m->state->setText(m->state->text()+QLatin1Char(' ')+text(AppLanguage::source("检查点缺失、损坏或与记录不符，暂不能继续。")));
   const auto job=m->report.value("job").toObject();const auto runtime=m->report.value("runtimeConfiguration").toObject();
   m->monitor->setVisible(m->connected&&!m->failedObservation&&
       (m->report.value("liveness").toString()==QStringLiteral("live")||

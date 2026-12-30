@@ -39,6 +39,7 @@ ImportEnvironmentProbe::run(const QString &python, const QString &backendRoot,
   QProcess process;
   process.setWorkingDirectory(backendRoot);
   process.setProcessEnvironment(environment);
+  process.setStandardInputFile(QProcess::nullDevice());
   process.setProgram(python);
   process.setArguments(arguments);
   process.start();
@@ -72,8 +73,29 @@ ImportEnvironmentProbe::run(const QString &python, const QString &backendRoot,
   }
 
   const QJsonObject report = document.object();
-  result.ready = report.value(QStringLiteral("ready")).toBool(false) &&
-                 process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0;
+  const bool succeeded = process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0;
+  if (succeeded) {
+    QString invalid;
+    if (report.value(QStringLiteral("version")).toInt() != 1)
+      invalid = QStringLiteral("version=1");
+    else if (!report.value(QStringLiteral("ready")).isBool())
+      invalid = QStringLiteral("ready");
+    else if (report.value(QStringLiteral("python")).toString().trimmed().isEmpty())
+      invalid = QStringLiteral("python");
+    else if (report.value(QStringLiteral("videoRequired")) != QJsonValue(requireVideo))
+      invalid = QStringLiteral("videoRequired");
+    else if (requireVideo && report.value(QStringLiteral("ready")).toBool()) {
+      const QString method = report.value(QStringLiteral("videoBackend")).toString();
+      if (method != QStringLiteral("ffmpeg") && method != QStringLiteral("opencv-current-python") &&
+          method != QStringLiteral("conda-video-extract"))
+        invalid = QStringLiteral("videoBackend");
+    }
+    if (!invalid.isEmpty()) {
+      result.errorMessage = QCoreApplication::translate("Workbench", "预检报告与请求不匹配（%1）。请检查所选 Python 和后端脚本版本。").arg(invalid);
+      return result;
+    }
+  }
+  result.ready = succeeded && report.value(QStringLiteral("ready")).toBool(false);
   result.python = QDir::toNativeSeparators(
       report.value(QStringLiteral("python")).toString(result.python));
   result.videoBackend = report.value(QStringLiteral("videoBackend")).toString();
@@ -85,6 +107,8 @@ ImportEnvironmentProbe::run(const QString &python, const QString &backendRoot,
     if (detail.isEmpty()) {
       detail = QCoreApplication::translate("Workbench", "预检进程退出代码 %1").arg(process.exitCode());
     }
+    if (report.value(QStringLiteral("errorCode")).toString() == QStringLiteral("video_backend_unavailable"))
+      detail = QCoreApplication::translate("Workbench", "视频工具自检失败。请检查 FFmpeg 路径或 OpenCV 环境。\n%1").arg(detail);
     result.errorMessage = detail;
   }
   return result;

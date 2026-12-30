@@ -1,7 +1,12 @@
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include "WorkspaceDocument.h"
+#include "PlyPayload.h"
+#include "SnapshotPlyIdentity.h"
+#include "GlbImportRecord.h"
+#include "SceneTransformComparison.h"
 #include "E57Import.h"
+#include "PtxImport.h"
 #include "UntitledWorkspaceStorage.h"
 #include "ViewportGridSettings.h"
 
@@ -23,6 +28,11 @@
 
 namespace gsw {
 
+enum class PlyCheck { Header, Import, WorkingCopy };
+static PlyMetadata readPlyMetadata(const QString &filePath, QString *errorMessage,
+                                   PlyCheck check, QJsonObject *station = nullptr,
+                                   const std::function<void()> &poll = {});
+
 namespace {
 QString normalizedAbsolutePath(const QString &path) {
   return QDir::cleanPath(QFileInfo(path).absoluteFilePath());
@@ -39,6 +49,25 @@ Qt::CaseSensitivity pathCaseSensitivity() {
 bool pathsEqual(const QString &left, const QString &right) {
   return normalizedAbsolutePath(left).compare(normalizedAbsolutePath(right),
                                               pathCaseSensitivity()) == 0;
+}
+
+// Station names, paths and vertex counts may coincide. A project must never
+// attach the saved pose and sensor fields to another station's working PLY.
+// Reuse the standalone import checks, without looking up the original E57.
+bool verifyStationFile(const QString &path, const QJsonObject &expected, QString *error) {
+  QJsonObject actual;
+  if (QFileInfo(path).isFile() &&
+      readPlyMetadata(path, nullptr, PlyCheck::Import, &actual).valid &&
+      actual == expected) return true;
+  if (error) *error = QDir::toNativeSeparators(path) + QLatin1Char('\n') +
+      QCoreApplication::translate("Workbench", "无法验证 E57 扫描站工作文件；工程未修改。");
+  return false;
+}
+
+bool verifyStationFiles(const QList<SceneObject> &objects, QString *error) {
+  for (const auto &o : objects)
+    if (!o.e57Station.isEmpty() && !verifyStationFile(o.path, o.e57Station, error)) return false;
+  return true;
 }
 
 bool pointEditError(const QString &source, QString *error) {
@@ -286,12 +315,6 @@ QQuaternion normalizedRotation(const QQuaternion &rotation) {
   return normalized;
 }
 
-bool rotationsEquivalent(const QQuaternion &left, const QQuaternion &right) {
-  return 1.0F - std::abs(QQuaternion::dotProduct(normalizedRotation(left),
-                                                 normalizedRotation(right))) <=
-         1.0e-6F;
-}
-
 QVector3D normalizedScale(const QVector3D &scale) {
   if (!finiteVector(scale) || std::abs(scale.x()) < 1.0e-4F ||
       std::abs(scale.y()) < 1.0e-4F || std::abs(scale.z()) < 1.0e-4F) {
@@ -300,15 +323,6 @@ QVector3D normalizedScale(const QVector3D &scale) {
   return QVector3D(std::clamp(scale.x(), -1.0e4F, 1.0e4F),
                    std::clamp(scale.y(), -1.0e4F, 1.0e4F),
                    std::clamp(scale.z(), -1.0e4F, 1.0e4F));
-}
-
-bool scalesEquivalent(const QVector3D &left, const QVector3D &right) {
-  const QVector3D a = normalizedScale(left);
-  const QVector3D b = normalizedScale(right);
-  const float magnitude =
-      std::max({1.0F, std::abs(a.x()), std::abs(a.y()), std::abs(a.z()),
-                std::abs(b.x()), std::abs(b.y()), std::abs(b.z())});
-  return (a - b).lengthSquared() <= magnitude * magnitude * 1.0e-12F;
 }
 
 QJsonObject sceneTransformJson(const QVector3D &translation,
@@ -674,6 +688,7 @@ bool WorkspaceDocument::create(const QString &rootPath, QString *errorMessage) {
   mScenePath.clear();
   mSceneObjects.clear();
   mActiveSceneId.clear();
+  setProperty(glbImport::Layers, {});
   mSceneTranslation = {};
   mSceneRotation = {};
   mSceneScale = QVector3D(1.0F, 1.0F, 1.0F);
@@ -710,6 +725,7 @@ bool WorkspaceDocument::createUntitled(const QString &workingRoot,
   mScenePath.clear();
   mSceneObjects.clear();
   mActiveSceneId.clear();
+  setProperty(glbImport::Layers, {});
   mSceneTranslation = {};
   mSceneRotation = {};
   mSceneScale = QVector3D(1.0F, 1.0F, 1.0F);
@@ -785,9 +801,64 @@ bool WorkspaceDocument::restorePackageSnapshot(const QByteArray &snapshot,QStrin
       !pathsEqual(state.value("rootPath").toString(),mRootPath)||state.contains("pendingDataRoot")){
     assignError(error,QCoreApplication::translate("Workbench","工程恢复工作区不匹配。"));return false;
   }
+  // A saved layer needs its working PLY, not the external GLB in its provenance.
+  // Check before applyManifest replaces the current scene and its edit state.
+  QSet<QString> checked;
+  const auto available = [this, error, &checked](const QString &stored) {
+    if (!stored.endsWith(QStringLiteral(".ply"), Qt::CaseInsensitive)) return true;
+    const QFileInfo file(resolvePortablePath(stored));
+    if (checked.contains(file.filePath())) return true;
+    const auto path = QDir::toNativeSeparators(file.filePath());
+    if (!file.isFile() || !file.isReadable()) {
+      assignError(error, QCoreApplication::translate("Workbench", "文件不存在或无法读取：%1").arg(path));
+      return false;
+    }
+    QString reason;
+    if (!readPlyMetadata(file.filePath(), &reason, PlyCheck::WorkingCopy).valid) {
+      assignError(error, path + QLatin1Char('\n') + reason);
+      return false;
+    }
+    checked.insert(file.filePath());
+    return true;
+  };
+  const auto layers = state.value("sceneCollection").toObject().value("objects").toArray();
+  if (layers.isEmpty() && !available(state.value("scenePath").toString())) return false;
+  for (const auto &layer : layers) {
+    if (!available(layer.toObject().value("path").toString())) return false;
+  }
+  // A well-formed, same-length replacement can still belong to another revision.
+  if (!snapshotPly::verify(state, mRootPath, error)) return false;
+  state.remove(snapshotPly::key);
   state["packageRevision"]=mPackageRevision;state["packageFormat"]=portable::manifestFormat(state);state["rootPath"]=".";
-  if(!applyManifest(state,workingManifestPath(),mPackageSession,mProjectFilePath,true,error))return false;
-  return saveManifest({},error);
+  // Live change signals refresh the viewport and create new history entries.
+  // Verify and commit the normalized working manifest before publishing either.
+  WorkspaceDocument staged;
+  staged.mPackageLease = mPackageLease;
+  if (!staged.applyManifest(state, workingManifestPath(), mPackageSession, mProjectFilePath, true, error) ||
+      !staged.saveManifest({}, error)) return false;
+
+  // Keep the current session, revision, paths and progress callback. Adopt the
+  // exact state just written without a second, fallible read of the assets.
+  mProjectName = std::move(staged.mProjectName);
+  mDatasetPath = std::move(staged.mDatasetPath);
+  mCameraDatasetInfo = std::move(staged.mCameraDatasetInfo);
+  mImageCount = staged.mImageCount;
+  mViewportGridSettings = std::move(staged.mViewportGridSettings);
+  mHasViewportGridSettings = staged.mHasViewportGridSettings;
+  mWorkflowArtifacts = std::move(staged.mWorkflowArtifacts);
+  mPendingDataRoot = std::move(staged.mPendingDataRoot);
+  mSceneObjects = std::move(staged.mSceneObjects);
+  mActiveSceneId = std::move(staged.mActiveSceneId);
+  mScenePath = std::move(staged.mScenePath);
+  mSceneMetadata = std::move(staged.mSceneMetadata);
+  mSceneTranslation = staged.mSceneTranslation;
+  mSceneRotation = staged.mSceneRotation;
+  mSceneScale = staged.mSceneScale;
+  setProperty(glbImport::Layers, staged.property(glbImport::Layers));
+  setModified(true);
+  emit viewportGridSettingsChanged();
+  emit changed();
+  return true;
 }
 bool WorkspaceDocument::applyManifest(const QJsonObject &root,const QString &filePath,
     const std::optional<RecoveryWorkspace> &session,const QString &publicPath,bool recovered,QString *errorMessage) {
@@ -830,6 +901,14 @@ bool WorkspaceDocument::applyManifest(const QJsonObject &root,const QString &fil
   if(session && (!pathsEqual(loadedRootPath,session->rootPath)||storedRoot!="."||root.contains("pendingDataRoot")||
                  !portable::supportsFormat(root.value("packageFormat").toString())||QUuid(root.value("packageRevision").toString()).isNull())){
     assignError(errorMessage,QCoreApplication::translate("Workbench","工程恢复工作区不匹配。"));return false;
+  }
+  for (const auto &row : collection.value("objects").toArray()) {
+    const auto item = row.toObject();
+    const auto station = item.value("e57Station").toObject();
+    if (station.value("schema") != "gsw.e57_station/1") continue;
+    const auto path = item.value("path").toString();
+    const auto source = QDir::isAbsolutePath(path) ? path : QDir(loadedRootPath).filePath(path);
+    if (!verifyStationFile(source, station, errorMessage)) return false;
   }
   mProjectFilePath = normalizedAbsolutePath(publicPath);
   mPackageSession=session;
@@ -910,6 +989,7 @@ bool WorkspaceDocument::save(const QString &filePath, QString *errorMessage) {
   if(filePath.isEmpty() && keepsLegacyGswOnSave())return saveManifest({},errorMessage);
   const QString targetPath =
       filePath.isEmpty() ? mProjectFilePath : normalizedAbsolutePath(filePath);
+  if (!verifyStationFiles(mSceneObjects, errorMessage)) return false;
   if(portable::isFile(targetPath))return savePackage(targetPath,errorMessage);
   if (hasSavedPointEdits()) {
     assignError(errorMessage, QCoreApplication::translate(
@@ -1062,6 +1142,7 @@ bool WorkspaceDocument::saveManifest(const QString &filePath,
 
   const QString targetPath =
       filePath.isEmpty() ? mProjectFilePath : normalizedAbsolutePath(filePath);
+  if (!verifyStationFiles(mSceneObjects, errorMessage)) return false;
   if(portable::isFile(targetPath) &&
      (mPackageSession || (QFileInfo::exists(targetPath) && !portable::legacyJson(targetPath)))){
     if(!mPackageSession||!pathsEqual(targetPath,mProjectFilePath)){
@@ -1390,6 +1471,31 @@ QList<SceneObject> WorkspaceDocument::sceneObjects() const {
   return result;
 }
 
+QString WorkspaceDocument::savedTextLayerReference(const QString &viewId, const QString &source,
+                                                    const QBitArray &deleted) const {
+  if (!mPackageSession || isModified() || mProjectFilePath.isEmpty() ||
+      viewId != mActiveSceneId || source.isEmpty() || source != mScenePath) return {};
+  const auto canonical = [](const QString &s) {
+    const QUuid id(s);
+    return !id.isNull() && id.toString(QUuid::WithoutBraces) == s;
+  };
+  if (!canonical(viewId) || !canonical(mPackageRevision)) return {};
+  for (const auto &layer : mSceneObjects) {
+    if (layer.id != viewId) continue;
+    const auto &metadata = layer.textCloud;
+    if (source != layer.path || metadata.value("schema") != "gsw.text_points/1" ||
+        !metadata.value("columnsZeroBased").isArray() ||
+        !(metadata.value("hasRgb").toBool() || metadata.value("hasIntensity").toBool()) ||
+        metadata.value("pointCount").toInteger() != layer.vertexCount ||
+        layer.vertexCount <= 0 || layer.vertexCount != mSceneMetadata.vertexCount) return {};
+    // A separate model export can mark viewport edits exported without saving the project.
+    if (!deleted.isEmpty() && deleted.size() != layer.vertexCount) return {};
+    if (layer.savedDeletion.isEmpty() ? deleted.count(true) != 0 : deleted != layer.savedDeletion) return {};
+    return mPackageRevision + QLatin1Char('.') + viewId;
+  }
+  return {};
+}
+
 bool WorkspaceDocument::hasSavedPointEdits() const {
   return std::any_of(mSceneObjects.cbegin(), mSceneObjects.cend(),
                      [](const auto &object) { return !object.pointEditKey.isEmpty(); });
@@ -1446,6 +1552,7 @@ void WorkspaceDocument::storeActiveScene() {
 QJsonObject WorkspaceDocument::sceneCollectionJson(const QString &rootPath) const {
   const QString targetRoot = rootPath.isEmpty() ? mRootPath : rootPath;
   QJsonArray objects;
+  const auto origins = glbImport::layers(*this);
   for (const auto &object : sceneObjects()) {
     QJsonObject entry{
         {QStringLiteral("id"), object.id},
@@ -1466,6 +1573,7 @@ QJsonObject WorkspaceDocument::sceneCollectionJson(const QString &rootPath) cons
       entry.insert(QStringLiteral("lasCloud"),object.lasCloud);
       entry.insert(QStringLiteral("intensityView"),object.intensityView);
     }
+    if (origins.contains(object.id)) entry.insert("glbImport", origins.value(object.id));
     if (!object.pointEditKey.isEmpty()) entry.insert(QStringLiteral("pointEditKey"), object.pointEditKey);
     objects.append(entry);
   }
@@ -1484,6 +1592,7 @@ void WorkspaceDocument::applySceneCollection(const QJsonObject &state,
                                              const QHash<QString, QBitArray> &masks) {
   mSceneObjects.clear();
   mActiveSceneId.clear();
+  QJsonObject origins;
   QSet<QString> ids;
   for (const auto &value : state.value(QStringLiteral("objects")).toArray()) {
     const QJsonObject item = value.toObject();
@@ -1516,8 +1625,14 @@ void WorkspaceDocument::applySceneCollection(const QJsonObject &state,
     if(object.e57Station.isEmpty()&&object.textCloud.isEmpty()&&las.value("schema").toString()==QStringLiteral("gsw.las_points/1")){
       object.lasCloud=las;object.intensityView=item.value(QStringLiteral("intensityView")).toBool()&&object.hasPointIntensity();
     }
+    if (item.contains("glbImport") && object.e57Station.isEmpty() && object.textCloud.isEmpty() &&
+        object.lasCloud.isEmpty() && object.path.endsWith(".ply", Qt::CaseInsensitive)) {
+      const auto origin = glbImport::validated(item.value("glbImport").toObject());
+      if (!origin.isEmpty()) origins.insert(object.id, origin);
+    }
     mSceneObjects.append(object);
   }
+  setProperty(glbImport::Layers, origins);
   if (mSceneObjects.isEmpty() && !mScenePath.isEmpty() && state.isEmpty()) {
     mSceneObjects.append({QUuid::createUuid().toString(QUuid::WithoutBraces),
                           mScenePath, mSceneTranslation, mSceneRotation, mSceneScale,
@@ -1560,7 +1675,7 @@ bool WorkspaceDocument::activateSceneObject(const QString &id) {
   return true;
 }
 
-bool WorkspaceDocument::removeSceneObjects(const QStringList &ids) {
+bool WorkspaceDocument::removeSceneObjects(const QStringList &ids, QString *error) {
   if (ids.isEmpty()) return true;
   const auto objects = sceneObjects();
   for (const QString &id : ids)
@@ -1571,7 +1686,8 @@ bool WorkspaceDocument::removeSceneObjects(const QStringList &ids) {
   for (const auto &value : state.value(QStringLiteral("objects")).toArray())
     if (!ids.contains(value.toObject().value(QStringLiteral("id")).toString())) remaining.append(value);
   state.insert(QStringLiteral("objects"), remaining);
-  restoreSceneCollection(state);
+  // A retained layer may have lost access to its saved point edits since opening.
+  if (!restoreSceneCollection(state, error)) return false;
   setModified(true);
   emit changed();
   return true;
@@ -1621,25 +1737,14 @@ bool WorkspaceDocument::isolateSceneObjects(const QStringList &ids) {
   return true;
 }
 
+static void bindStation(SceneObject &object, const QJsonObject &station) {
+  object.e57Station = station;
+  object.intensityView = station.value("hasIntensity").toBool() && !station.value("hasRgb").toBool();
+}
+
 bool WorkspaceDocument::addScenePath(const QString &path, QString *errorMessage,
                                      const bool activateNew) {
-  const PlyMetadata metadata = inspectPly(path, errorMessage);
-  if (!metadata.valid) return false;
-  storeActiveScene();
-  const QString id = QUuid::createUuid().toString(QUuid::WithoutBraces);
-  const QString scenePath = normalizedAbsolutePath(path);
-  mSceneObjects.append({id, scenePath, {}, {}, {1, 1, 1}, metadata.vertexCount});
-  if (activateNew || mActiveSceneId.isEmpty()) {
-    mActiveSceneId = id;
-    mScenePath = scenePath;
-    mSceneTranslation = {};
-    mSceneRotation = {};
-    mSceneScale = {1, 1, 1};
-    mSceneMetadata = metadata;
-  }
-  setModified(true);
-  emit changed();
-  return true;
+  return adoptPly(preparePly(path, errorMessage), true, activateNew, errorMessage);
 }
 
 bool WorkspaceDocument::adoptE57Stations(const QList<E57Layer> &layers,bool append,bool activateNew,QString *error) {
@@ -1657,11 +1762,50 @@ bool WorkspaceDocument::adoptE57Stations(const QList<E57Layer> &layers,bool appe
     }
     if(additions.isEmpty())firstMetadata=metadata;
     SceneObject object{QUuid::createUuid().toString(QUuid::WithoutBraces),normalizedAbsolutePath(layer.path),{},{},{1,1,1},metadata.vertexCount};
-    object.e57Station=layer.station;
-    object.intensityView=layer.station.value("hasIntensity").toBool()&&!layer.station.value("hasRgb").toBool();
+    bindStation(object, layer.station);
     additions.append(std::move(object));
   }
   publishImportedLayers(additions,firstMetadata,append,activateNew);return true;
+}
+
+bool WorkspaceDocument::adoptPtxStations(const QList<ptx::Layer> &layers,bool append,bool activateNew,QString *error) {
+  if (!hasProject() || layers.isEmpty() || layers.size()>4096) return false;
+  QList<SceneObject> additions;
+  PlyMetadata first;
+  QSet<QString> files;
+  const auto source=layers.first().metadata.value("ptxSource").toObject();
+  const auto root=QFileInfo(mRootPath).canonicalFilePath();
+  for (const auto &layer:layers) {
+    const auto &m=layer.metadata;
+    const auto origin=m.value("ptxSource").toObject();
+    const QFileInfo f(layer.path);
+    const auto path=f.canonicalFilePath();
+    // A mix-up between two scans with the same vertex count must also fail.
+    const QByteArray expected="ply\nformat binary_little_endian 1.0\ncomment unit m\ncomment gsw_ptx_source "+
+        QJsonDocument(origin).toJson(QJsonDocument::Compact).toBase64()+'\n';
+    QFile input(path);
+    const bool matches=!f.isSymLink() && f.isFile() && relativePathInside(root,path) && !files.contains(path) &&
+        input.open(QIODevice::ReadOnly) && input.read(expected.size())==expected;
+    const auto meta=matches?inspectPlyForImport(path,error):PlyMetadata{};
+    if (!meta.valid || meta.looksLikeMesh() || meta.looksLikeGaussianSplat() ||
+        meta.vertexCount<=0 || meta.vertexCount!=m.value("pointCount").toInteger() ||
+        meta.vertexCount!=origin.value("sourcePointCount").toInteger() ||
+        m.value("schema")!="gsw.text_points/1" || origin.value("schema")!="gsw.ptx_source/1" ||
+        origin.value("sourceKey")!=source.value("sourceKey") || origin.value("sourceSha256")!=source.value("sourceSha256") ||
+        origin.value("index").toInt()!=additions.size()+1) {
+      if (error && error->isEmpty()) *error=QCoreApplication::translate("Workbench","无法验证文本点云工作文件；工程未修改。");
+      return false;
+    }
+    if (additions.isEmpty()) first=meta;
+    files.insert(path);
+    SceneObject object{QUuid::createUuid().toString(QUuid::WithoutBraces),normalizedAbsolutePath(layer.path),{},{},{1,1,1},meta.vertexCount};
+    object.textCloud=m;
+    object.intensityView=!m.value("hasRgb").toBool();
+    additions.append(std::move(object));
+  }
+  // Exactly one document update for the file, including active-layer replacement.
+  publishImportedLayers(additions,first,append,activateNew);
+  return true;
 }
 
 bool WorkspaceDocument::adoptTextPointCloud(const QString &path,const QJsonObject &attributes,
@@ -1683,28 +1827,39 @@ bool WorkspaceDocument::adoptLasPointCloud(const QString &path,const QJsonObject
   if(!hasProject()||!relativePathInside(mRootPath,path)||attributes.value("schema").toString()!=QStringLiteral("gsw.las_points/1")||
       !snapshot.isFile()||snapshot.isSymLink()||snapshot.isJunction())return false;
   const auto meta=inspectPly(path,error);
-  if(!meta.valid||meta.vertexCount!=attributes.value("pointCount").toInteger()){
-    if(error&&error->isEmpty())*error=QCoreApplication::translate("Workbench","无法校验 LAS/LAZ 工作点云，工程未修改。");return false;}
+  if (!meta.valid || meta.vertexCount != attributes.value("pointCount").toInteger()) {
+    if (error && error->isEmpty()) {
+      *error = QCoreApplication::translate("Workbench", "无法校验 LAS/LAZ 工作点云，工程未修改。");
+    }
+    return false;
+  }
   SceneObject object{QUuid::createUuid().toString(QUuid::WithoutBraces),normalizedAbsolutePath(path),{},{},{1,1,1},meta.vertexCount};
   object.lasCloud=attributes;object.intensityView=!attributes.value("hasRgb").toBool();
   publishImportedLayers({object},meta,append,activateNew);return true;
 }
-bool WorkspaceDocument::appendSourceCrop(const QString &parentId,QList<SceneObject> layers,bool activateNew,QString *error){
+bool WorkspaceDocument::appendSourceCrop(const QString &parentId,QList<SceneObject> layers,bool activateNew,
+                                          QString *error,const QList<QVector3D> &tileTranslations){
   if(!hasProject()||parentId!=activeSceneId()||layers.isEmpty()||layers.size()>4096)return false;
   const auto objects=sceneObjects();const auto parent=std::find_if(objects.cbegin(),objects.cend(),[&](const auto &s){return s.id==parentId;});
   if(parent==objects.cend())return false;
+  if(tileTranslations.isEmpty()){
+    if(parent->rotation!=QQuaternion()||parent->scale!=QVector3D(1,1,1))return false;
+  }else if(tileTranslations.size()!=layers.size())return false;
   PlyMetadata first;QSet<QString> files;
   for(auto &obj:layers){
     QFileInfo f(obj.path);
     if(!relativePathInside(mRootPath,obj.path)||!f.isFile()||f.isSymLink()||f.isJunction()||files.contains(f.canonicalFilePath()))return false;
-    const auto meta=inspectPly(obj.path,error);
+    // Check every tile before publishing any member of the group.
+    const auto meta=inspectPlyForImport(obj.path,error);
     if(!meta.valid||meta.looksLikeMesh()||meta.looksLikeGaussianSplat()||meta.vertexCount<=0||obj.vertexCount!=meta.vertexCount)return false;
     if(!obj.lasCloud.isEmpty()){const QFileInfo snap(f.dir().filePath(QStringLiteral("source.lasblob")));
       if(f.fileName()!="points.ply"||!f.dir().dirName().startsWith("las-points-")||!snap.isFile()||snap.isSymLink()||snap.isJunction()||
          obj.lasCloud["schema"]!="gsw.las_points/1"||obj.lasCloud["pointCount"].toInteger()!=meta.vertexCount)return false;}
     if(files.isEmpty())first=meta;
     obj.path=normalizedAbsolutePath(obj.path);obj.id=QUuid::createUuid().toString(QUuid::WithoutBraces);
-    obj.translation=parent->translation;obj.rotation=parent->rotation;obj.scale=parent->scale;
+    obj.translation=tileTranslations.isEmpty()?parent->translation:tileTranslations.at(files.size());
+    if(!finiteVector(obj.translation))return false;
+    obj.rotation=parent->rotation;obj.scale=parent->scale;
     obj.visible=files.isEmpty();obj.savedDeletion.clear();obj.pointEditKey.clear();files.insert(f.canonicalFilePath());
   }
   // One notification for the complete validated group. A failed late tile does not publish earlier tiles.
@@ -1714,6 +1869,7 @@ void WorkspaceDocument::publishImportedLayers(const QList<SceneObject> &addition
                                              bool append,bool activateNew){
   auto next=sceneObjects();
   qsizetype pos=next.size();
+  if (!append) glbImport::forget(*this, mActiveSceneId);
   if(!append)for(qsizetype i=0;i<next.size();++i)if(next[i].id==mActiveSceneId){pos=i;next.removeAt(i);break;}
   for(const auto &object:additions)next.insert(pos++,object);
   if(!append||activateNew||mActiveSceneId.isEmpty()){
@@ -1742,7 +1898,8 @@ bool WorkspaceDocument::setSceneObjectTransforms(const QList<SceneObject> &objec
   for (const auto &change : objects) {
     auto found = std::find_if(updated.begin(), updated.end(),
         [&](const auto &object) { return object.id == change.id; });
-    if (found == updated.end() || seen.contains(change.id) ||
+    // A replacement may reuse the slot ID. Reject stale snapshots atomically.
+    if (found == updated.end() || seen.contains(change.id) || !pathsEqual(found->path, change.path) ||
         !std::isfinite(change.translation.x()) || !std::isfinite(change.translation.y()) ||
         !std::isfinite(change.translation.z()) ||
         !std::isfinite(change.rotation.scalar()) || !std::isfinite(change.rotation.x()) ||
@@ -1781,7 +1938,7 @@ bool WorkspaceDocument::publishGeneratedScene(const QString &path,
     assignError(errorMessage, QCoreApplication::translate("Workbench", "Invalid object or transform in group operation."));
     return false;
   }
-  const PlyMetadata metadata = inspectPly(path, errorMessage);
+  const PlyMetadata metadata = inspectPlyForImport(path, errorMessage);
   if (!metadata.valid) return false;
   storeActiveScene();
   auto found = std::find_if(mSceneObjects.begin(), mSceneObjects.end(),
@@ -1798,6 +1955,7 @@ bool WorkspaceDocument::publishGeneratedScene(const QString &path,
     found->path = normalizedAbsolutePath(path);
     found->vertexCount = metadata.vertexCount;
   }
+  glbImport::forget(*this, resultSceneId);
   mActiveSceneId = resultSceneId;
   mScenePath = found->path;
   mSceneTranslation = found->translation;
@@ -1811,14 +1969,60 @@ bool WorkspaceDocument::publishGeneratedScene(const QString &path,
 
 bool WorkspaceDocument::setScenePath(const QString &path,
                                      QString *errorMessage) {
-  const PlyMetadata metadata = inspectPly(path, errorMessage);
-  if (!metadata.valid) {
+  return adoptPly(preparePly(path, errorMessage), false, true, errorMessage);
+}
+
+WorkspaceDocument::PreparedPly WorkspaceDocument::preparePly(
+    const QString &path, QString *error, const std::function<void()> &poll) {
+  PreparedPly source;
+  const QFileInfo info(path);
+  source.path = normalizedAbsolutePath(path);
+  source.canonicalPath = info.canonicalFilePath();
+  source.modified = info.lastModified().toMSecsSinceEpoch();
+  source.metadata = readPlyMetadata(path, error, PlyCheck::Import, &source.station, poll);
+  return source;
+}
+
+bool WorkspaceDocument::adoptPly(const PreparedPly &source, bool append, bool activateNew,
+                                 QString *error, const std::function<bool()> &beforeReplace) {
+  if (!source.valid()) return false;
+  const auto &metadata = source.metadata;
+  const auto &station = source.station;
+  const auto &normalizedPath = source.path;
+  const QFileInfo current(normalizedPath);
+  if (!current.isReadable() || current.size() != metadata.fileSize ||
+      current.canonicalFilePath() != source.canonicalPath ||
+      current.lastModified().toMSecsSinceEpoch() != source.modified) {
+    assignError(error, QCoreApplication::translate("Workbench", "读取期间 PLY 文件发生变化，请重新导入。"));
     return false;
   }
-  const QString normalizedPath = normalizedAbsolutePath(path);
+  if (append) {
+    storeActiveScene();
+    const QString id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    mSceneObjects.append({id, normalizedPath, {}, {}, {1, 1, 1}, metadata.vertexCount});
+    bindStation(mSceneObjects.last(), station);
+    glbImport::bind(*this, id, normalizedPath);
+    if (activateNew || mActiveSceneId.isEmpty()) {
+      mActiveSceneId = id;
+      mScenePath = normalizedPath;
+      mSceneTranslation = {};
+      mSceneRotation = {};
+      mSceneScale = {1, 1, 1};
+      mSceneMetadata = metadata;
+    }
+    setModified(true);
+    emit changed();
+    return true;
+  }
+  if (beforeReplace && !beforeReplace()) {
+    assignError(error, QCoreApplication::translate("Workbench", "请先等待当前任务或导入操作结束，再拖入文件。"));
+    return false;
+  }
   if (mScenePath.isEmpty() || !pathsEqual(mScenePath, normalizedPath)) {
+    glbImport::forget(*this, mActiveSceneId);
     for(auto &o:mSceneObjects)if(o.id==mActiveSceneId){
-      o.e57Station={};o.textCloud={};o.lasCloud={};o.intensityView=false;
+      bindStation(o, station);
+      o.textCloud={};o.lasCloud={};
       o.pointEditKey.clear();o.savedDeletion={};
       break;
     }
@@ -1831,7 +2035,9 @@ bool WorkspaceDocument::setScenePath(const QString &path,
   if (mActiveSceneId.isEmpty()) {
     mActiveSceneId = QUuid::createUuid().toString(QUuid::WithoutBraces);
     mSceneObjects.append({mActiveSceneId, mScenePath});
+    bindStation(mSceneObjects.last(), station);
   }
+  glbImport::bind(*this, mActiveSceneId, mScenePath);
   storeActiveScene();
   setModified(true);
   emit changed();
@@ -1874,12 +2080,8 @@ bool WorkspaceDocument::setSceneTransform(const QVector3D &translation,
   }
   const QQuaternion normalized = normalizedRotation(rotation);
   const QVector3D normalizedSceneScale = normalizedScale(scale);
-  const float comparisonScale =
-      std::max({1.0F, mSceneTranslation.length(), translation.length()});
-  if ((mSceneTranslation - translation).lengthSquared() <=
-      comparisonScale * comparisonScale * 1.0e-12F &&
-      rotationsEquivalent(mSceneRotation, normalized) &&
-      scalesEquivalent(mSceneScale, normalizedSceneScale)) {
+  if (sameSceneTransform(mSceneTranslation, mSceneRotation, mSceneScale,
+                         translation, normalized, normalizedSceneScale)) {
     return true;
   }
   mSceneTranslation = translation;
@@ -2133,8 +2335,50 @@ bool WorkspaceDocument::clearReconstructionData(
   return true;
 }
 
-PlyMetadata WorkspaceDocument::inspectPly(const QString &filePath,
-                                          QString *errorMessage) {
+// Only restore a Workbench station whose annotation agrees with the PLY header.
+// The pose describes the original scan. Neither pose nor unit is applied here.
+static bool matchesStation(const QJsonObject &s, const PlyMetadata &ply,
+                           const QHash<QString, QString> &types) {
+  const auto count = ply.vertexCount;
+  const auto valid = s.value("validIntensityCount").toInteger(-1);
+  const auto frame = s.value("pointFrame").toString();
+  if (ply.format != "binary_little_endian" || ply.looksLikeMesh() || ply.looksLikeGaussianSplat() ||
+      types.size() != ply.properties.size() || count <= 0 || s.value("schema") != "gsw.e57_station/1" ||
+      s.value("sourceFile").toString().isEmpty() || s.value("index").toInt() < 1 ||
+      s.value("index").toInt() > 4096 || (frame != "file" && frame != "scene") ||
+      s.value("pointCount").toInteger() != count || s.value("sourcePointCount").toInteger() < count ||
+      !s.value("hasRgb").isBool() || !s.value("hasIntensity").isBool() ||
+      valid < 0 || valid > count || (!s.value("hasIntensity").toBool() && valid != 0) ||
+      !s.value("poseProvided").isBool()) return false;
+  const auto numbers = [](const QJsonArray &a, int n) {
+    return a.size() == n && std::all_of(a.begin(), a.end(), [](const QJsonValue &v) {
+      return v.isDouble() && std::isfinite(v.toDouble());
+    });
+  };
+  const auto rotation = s.value("rotationWxyz").toArray();
+  if (!numbers(s.value("translationMetres").toArray(), 3) || !numbers(rotation, 4)) return false;
+  double norm = 0;
+  for (const auto &v : rotation) norm += v.toDouble() * v.toDouble();
+  if (std::abs(norm - 1.) > 1.e-5) return false;
+  const auto range = s.value("intensityRange").toArray();
+  if ((valid || s.contains("intensityRange")) &&
+      (!numbers(range, 2) || range[0].toDouble() > range[1].toDouble())) return false;
+
+  const auto field = [&](const char *key, const char *type, bool present = true) {
+    return present ? types.value(QLatin1String(key)) == QLatin1String(type) : !types.contains(QLatin1String(key));
+  };
+  const bool rgb = s.value("hasRgb").toBool(), intensity = s.value("hasIntensity").toBool();
+  return field("x", "double") && field("y", "double") && field("z", "double") &&
+      field("red", "uchar", rgb) && field("green", "uchar", rgb) && field("blue", "uchar", rgb) &&
+      field("e57_color_red", "double", rgb) && field("e57_color_green", "double", rgb) &&
+      field("e57_color_blue", "double", rgb) && field("e57_color_valid", "uchar", rgb) &&
+      field("intensity", "double", intensity) && field("e57_intensity_valid", "uchar", intensity) &&
+      field("gsw_e57_intensity_code", "uchar", intensity);
+}
+
+static PlyMetadata readPlyMetadata(const QString &filePath, QString *errorMessage,
+                                   const PlyCheck check, QJsonObject *station,
+                                   const std::function<void()> &poll) {
   PlyMetadata metadata;
   if (filePath.isEmpty()) {
     return metadata;
@@ -2154,6 +2398,11 @@ PlyMetadata WorkspaceDocument::inspectPly(const QString &filePath,
   bool firstLine = true;
   bool foundEndHeader = false;
   bool readingVertexProperties = false;
+  qint64 minimumVertexBytes = 0;
+  ply::Payload payload;
+  QJsonObject annotation;
+  QHash<QString, QString> types;
+  bool sawStation = false;
 
   while (!file.atEnd() && consumed < kMaximumHeaderBytes) {
     const QByteArray rawLine = file.readLine();
@@ -2169,7 +2418,15 @@ PlyMetadata WorkspaceDocument::inspectPly(const QString &filePath,
       continue;
     }
 
-    if (line.startsWith(QStringLiteral("format "))) {
+    if (check != PlyCheck::Header) payload.observe(line);
+    static const QByteArray stationPrefix = "comment gsw_e57_station ";
+    if (station && rawLine.startsWith(stationPrefix)) {
+      const auto encoded = rawLine.mid(stationPrefix.size()).trimmed();
+      if (sawStation || encoded.size() > 65536) annotation = {};
+      else annotation = QJsonDocument::fromJson(QByteArray::fromBase64(
+          encoded, QByteArray::AbortOnBase64DecodingErrors)).object();
+      sawStation = true;
+    } else if (line.startsWith(QStringLiteral("format "))) {
       metadata.format = line.section(QLatin1Char(' '), 1, 1);
     } else if (line.startsWith(QStringLiteral("element "))) {
       const QStringList parts =
@@ -2177,6 +2434,7 @@ PlyMetadata WorkspaceDocument::inspectPly(const QString &filePath,
       readingVertexProperties =
           parts.size() >= 3 && parts.at(1) == QStringLiteral("vertex");
       if (readingVertexProperties) {
+        minimumVertexBytes = 0;
         bool ok = false;
         const qint64 count = parts.at(2).toLongLong(&ok);
         if (ok) {
@@ -2193,6 +2451,12 @@ PlyMetadata WorkspaceDocument::inspectPly(const QString &filePath,
       }
     } else if (readingVertexProperties &&
                line.startsWith(QStringLiteral("property "))) {
+      if (check == PlyCheck::Import && metadata.format != QStringLiteral("ascii")) {
+        const auto fields = line.split(QLatin1Char(' '), Qt::SkipEmptyParts);
+        if (fields.size() >= 3)
+          minimumVertexBytes += ply::scalarBytes(fields.at(1));
+        if (!annotation.isEmpty() && fields.size() == 3) types.insert(fields[2], fields[1]);
+      }
       const QString propertyName = line.section(QLatin1Char(' '), -1);
       if (!propertyName.isEmpty()) {
         metadata.properties.append(propertyName);
@@ -2215,8 +2479,37 @@ PlyMetadata WorkspaceDocument::inspectPly(const QString &filePath,
                 QCoreApplication::translate("Workbench", "Unsupported PLY format: %1").arg(metadata.format));
     return metadata;
   }
+  // Reject a provably incomplete vertex block before addScenePath or
+  // setScenePath mutates any object. Divide to avoid count * stride overflow.
+  // Keep the specific binary vertex diagnostic before checking other records.
+  if (metadata.format != QStringLiteral("ascii") && minimumVertexBytes > 0 &&
+      metadata.vertexCount > 0 && !file.isSequential()) {
+    const qint64 remaining = file.size() - file.pos();
+    if (remaining < 0 || metadata.vertexCount > remaining / minimumVertexBytes) {
+      assignError(errorMessage, QCoreApplication::translate(
+          "Workbench", "Unexpected end of binary PLY data."));
+      return metadata;
+    }
+  }
+  if (check != PlyCheck::Header && !payload.complete(file, poll)) {
+    assignError(errorMessage, check == PlyCheck::WorkingCopy ? ply::incompleteMessage() :
+        QCoreApplication::translate("Workbench", "PLY 文件不完整或无法读取。请检查源文件后重试。"));
+    return metadata;
+  }
+  if (station && !annotation.isEmpty() && matchesStation(annotation, metadata, types))
+    *station = annotation;
   metadata.valid = true;
   return metadata;
+}
+
+PlyMetadata WorkspaceDocument::inspectPly(const QString &filePath,
+                                          QString *errorMessage) {
+  return readPlyMetadata(filePath, errorMessage, PlyCheck::Header);
+}
+
+PlyMetadata WorkspaceDocument::inspectPlyForImport(const QString &filePath,
+                                                   QString *errorMessage) {
+  return readPlyMetadata(filePath, errorMessage, PlyCheck::Import);
 }
 
 qint64 WorkspaceDocument::countDatasetImages(const QString &directoryPath) {

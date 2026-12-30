@@ -19,6 +19,8 @@
 #include <QListWidget>
 #include <QMessageBox>
 #include <QMouseEvent>
+#include <QPlainTextEdit>
+#include <QScopeGuard>
 #include <QSettings>
 #include <QStatusBar>
 #include <QTemporaryDir>
@@ -379,6 +381,20 @@ bool runMultiSceneSmokeTest(MainWindow &window) {
              close(document->sceneObjects()[0].scale, {2,2,2}) && close(document->sceneObjects()[1].scale, {2,2,2}),
              "S scales the group around its shared pivot")) return false;
   viewport->undoEdit();
+  const auto oldSteps = viewport->editHistory();
+  const auto oldPosition = viewport->editHistoryPosition();
+  auto *scaleTool = window.findChild<QAction *>("scaleModelAction");
+  key(Qt::Key_G); key(Qt::Key_X); key(Qt::Key_2, "2");
+  if (!check(scaleTool && scaleTool->isEnabled() && !close(viewport->modelTranslation(), {}),
+             "preview a group move before switching tools")) return false;
+  scaleTool->trigger();
+  key(Qt::Key_Escape);
+  const auto layersAfterCancel = viewport->modelCollectionLayers();
+  if (!check(layersAfterCancel.size() == 2 &&
+             close(layersAfterCancel[0].model.transform.translation, {}) &&
+             close(layersAfterCancel[1].model.transform.translation, {}) &&
+             viewport->editHistoryPosition() == oldPosition && viewport->editHistory() == oldSteps,
+             "switching tools cancels both previews and preserves redo")) return false;
   key(Qt::Key_G); key(Qt::Key_X); key(Qt::Key_8, "8"); key(Qt::Key_Escape);
   if (!check(close(viewport->modelTranslation(), {}) && close(document->sceneObjects()[0].translation, {}) &&
              close(document->sceneObjects()[1].translation, {}), "Esc cancels entire group without persisting")) return false;
@@ -458,9 +474,41 @@ bool runMultiSceneSmokeTest(MainWindow &window) {
              close(document->sceneObjects()[0].translation, {2,0,0}) &&
              close(document->sceneObjects()[1].translation, {2,0,0}) &&
              close(document->sceneObjects()[2].translation, {}), "group transforms survive save/reopen")) return false;
+  viewport->resetProjectSession();
+  if (!check(viewport->editHistory().isEmpty() && viewport->editHistoryPosition() == 0 &&
+             viewport->selectedModelCount() <= 1 && viewport->activeSceneId() == third,
+             "an explicit project transition drops the old session for identical sources")) return false;
   // Cleanup test project before deleting its temporary fixture directory.
   document->createUntitled(temporary.path(), "Empty", &error);
   if (!check(viewport->sceneObjectCount() == 0, "clearing project releases every layer")) return false;
+  // In the top view the blue cube covers half the red top face. Both
+  // surfaces fall within one pick window, on opposite sides of its seam.
+  auto overlap = unitTransforms;
+  overlap[1].translation = {-5, 0, 0.5F};
+  viewport->setSceneObjects(overlap, first);
+  if (!check(waitUntil([&] { return viewport->meshRenderingAvailable(); }), "overlap mesh load")) return false;
+  viewport->resetCamera();
+  viewport->setAxisView(NavigationAxis::PositiveZ);
+  waitUntil([&] { return false; }, 400);
+  lockTools->setChecked(true);
+  const QPointF seam(viewport->width() * 0.5, viewport->height() / 3.0);
+  const QPointF onRed = seam + QPointF(3, 0);
+  const QPointF onBlue = seam - QPointF(2, 0);
+  if (!check(waitUntil([&] {
+        const auto image = viewport->grabFramebuffer();
+        const auto rear = image.pixelColor((onRed * viewport->devicePixelRatioF()).toPoint());
+        const auto front = image.pixelColor((onBlue * viewport->devicePixelRatioF()).toPoint());
+        return rear.red() > 2 * rear.blue() && front.blue() > 2 * front.red();
+      }), "visible red pixel beside nearer blue mesh")) return false;
+  const auto priorDistance = viewport->viewDistance();
+  QMouseEvent nearEdge(QEvent::MouseButtonDblClick, onRed, viewport->mapToGlobal(onRed.toPoint()),
+                       Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+  QApplication::sendEvent(viewport, &nearEdge);
+  if (!check(std::abs(viewport->viewTarget().z() - 1.0F) < 0.02F &&
+             viewport->viewDistance() == priorDistance && viewport->activeSceneId() == first,
+             "locked double-click prefers the pixel under the cursor across layers")) return false;
+  lockTools->setChecked(false);
+  viewport->setSceneObjects({}, {});
   // Concurrent background loading of point/Gaussian layers must retain both
   // vertex buffers, including independent automatic shifts for large XYZ.
   QList<SceneObject> mixed;
@@ -615,6 +663,103 @@ bool runMultiSceneSmokeTest(MainWindow &window) {
   return true;
 }
 
+// The action rebuilds the retained collection, which verifies every remaining
+// crop. Exercise a missing record after a successful open, then retry in place.
+static bool checkRetainedCropOnUnload(const QStringList &sources, const QByteArray &ply) {
+  QTemporaryDir temp;
+  if (!temp.isValid() || sources.size() != 2) return false;
+  const auto previous = qgetenv("GSW_UNTITLED_ROOT");
+  const auto restoreRoot = qScopeGuard([&] {
+    if (previous.isNull()) qunsetenv("GSW_UNTITLED_ROOT");
+    else qputenv("GSW_UNTITLED_ROOT", previous);
+  });
+  const QDir root(temp.path());
+  if (!root.mkpath("cache") || !root.mkpath("work") ||
+      !qputenv("GSW_UNTITLED_ROOT", root.filePath("cache").toUtf8())) return false;
+  const auto bytes = [](const QString &path) {
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray{};
+  };
+  const auto archive = root.filePath("layers.gsw");
+  QBitArray mask(4);
+  mask.setBit(1);
+  QString error;
+  WorkspaceDocument writer;
+  if (!writer.createUntitled(root.filePath("work"), "layers", &error) ||
+      !writer.addScenePath(sources.first(), &error)) return false;
+  const QFileInfo source(writer.scenePath());
+  const ScenePointEditSnapshot crop{writer.activeSceneId(), writer.scenePath(), mask,
+                                    source.size(), source.lastModified().toMSecsSinceEpoch()};
+  if (!writer.addScenePath(sources.last(), &error) ||
+      !writer.saveWithScenePointEdits({crop}, [&] { return writer.save(archive, &error); }, &error))
+    return false;
+  const auto original = bytes(archive);
+  MainWindow reader;
+  auto *doc = reader.findChild<WorkspaceDocument *>();
+  auto *action = reader.findChild<QAction *>("clearSceneAction");
+  auto *console = reader.findChild<QPlainTextEdit *>("taskConsole");
+  if (!doc || !action || !console || original.isEmpty() || !reader.openProjectFile(archive) ||
+      !action->isEnabled() || doc->isModified()) return false;
+  const auto layers = doc->sceneObjects();
+  if (layers.size() != 2 || layers.first().savedDeletion != mask ||
+      doc->activeSceneId() != layers.last().id) return false;
+  const auto state = doc->sceneCollectionJson();
+  const auto record = QDir(doc->rootPath()).filePath(pointEdits::relativeFile(layers.first().pointEditKey));
+  const auto parked = record + ".held";
+  const auto saved = bytes(record);
+  const auto language = AppLanguage::current();
+  const auto theme = QSettings().value("ui/theme");
+  const auto lastSave = QSettings().value("project/lastSaveDirectory");
+  const auto success = QCoreApplication::translate("Workbench", "已卸载 %1 个模型；原始文件保持不变。").arg(1);
+  const auto retained = QDir::toNativeSeparators(layers.first().path);
+  bool cancel = true;
+  int confirmed = 0, errors = 0, unexpected = 0, changes = 0;
+  QObject observer;
+  QObject::connect(doc, &WorkspaceDocument::changed, &observer, [&] { ++changes; });
+  QTimer answer;
+  QObject::connect(&answer, &QTimer::timeout, &observer, [&] {
+    auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+    if (!box || box->parentWidget() != &reader) return;
+    if (box->button(QMessageBox::Yes) && box->button(QMessageBox::Cancel) &&
+        box->informativeText() == QDir::toNativeSeparators(layers.last().path)) {
+      ++confirmed;
+      box->button(cancel ? QMessageBox::Cancel : QMessageBox::Yes)->click();
+    } else {
+      if (box->icon() == QMessageBox::Critical && box->text().contains(retained)) ++errors;
+      else ++unexpected;
+      box->reject();
+    }
+  });
+  answer.start(10);
+  action->trigger();
+  if (confirmed != 1 || errors || unexpected || changes || doc->isModified() ||
+      saved.isEmpty() || !QFile::rename(record, parked)) return false;
+  cancel = false;
+  action->trigger();
+  const bool reported = console->toPlainText().contains(success);
+  const bool unchanged = doc->sceneCollectionJson() == state && bytes(archive) == original &&
+      bytes(parked) == saved && !QFile::exists(record) && bytes(layers.first().path) == ply &&
+      bytes(layers.last().path) == ply && AppLanguage::current() == language &&
+      QSettings().value("ui/theme") == theme && QSettings().value("project/lastSaveDirectory") == lastSave;
+  const bool restored = QFile::rename(parked, record);
+  qInfo() << "PROJECT_TREE_SELECTION retained crop" << "confirmed" << confirmed << "errors" << errors
+          << "unexpected" << unexpected << "changes" << changes << "modified" << doc->isModified()
+          << "successLog" << reported << "unchanged" << unchanged << "restored" << restored;
+  if (confirmed != 2 || errors != 1 || unexpected || changes || doc->isModified() ||
+      reported || !unchanged || !restored) return false;
+  action->trigger();
+  answer.stop();
+  if (confirmed != 3 || errors != 1 || unexpected || changes != 1 || !doc->isModified() ||
+      !console->toPlainText().contains(success) || doc->sceneObjects().size() != 1 ||
+      doc->activeSceneId() != crop.id || doc->sceneObjects().first().savedDeletion != mask) return false;
+  const auto copy = root.filePath("remaining.gsw");
+  WorkspaceDocument reopened;
+  return doc->save(copy, &error) && reopened.load(copy, &error) &&
+      reopened.sceneObjects().size() == 1 && reopened.activeSceneId() == crop.id &&
+      reopened.sceneObjects().first().savedDeletion == mask && bytes(reopened.scenePath()) == ply &&
+      bytes(archive) == original && bytes(sources.first()) == ply && bytes(sources.last()) == ply;
+}
+
 bool runProjectTreeSelectionSmokeTest(MainWindow &window) {
   auto *tree = window.findChild<QTreeWidget *>(QStringLiteral("projectTree"));
   auto *viewport = qobject_cast<NativeViewport *>(window.centralWidget());
@@ -721,6 +866,8 @@ bool runProjectTreeSelectionSmokeTest(MainWindow &window) {
   selectAll();
   if (!check(tree->selectedItems().isEmpty(), "Ctrl+A cannot select placeholders when no models exist"))
     return false;
+  if (!check(checkRetainedCropOnUnload(names, ply),
+             "unavailable retained crop rejects unload without dirtying, then restores and reopens")) return false;
   qInfo() << "PROJECT_TREE_SELECTION PASS: unloaded models, one selected row, blank-area deselection and model-only Ctrl+A";
   return true;
 }

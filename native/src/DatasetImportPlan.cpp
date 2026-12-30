@@ -84,7 +84,7 @@ DatasetImportPlan::create(const DatasetImportRequest &request,
     const QFileInfo source(request.cameraInput.value(QStringLiteral("sourcePath")).toString());
     const QSet<QString> adapters{QStringLiteral("auto"), QStringLiteral("blender_transforms"),
         QStringLiteral("colmap"), QStringLiteral("generic_json"), QStringLiteral("research_json"),
-        QStringLiteral("trajectory_dataset")};
+        QStringLiteral("trajectory_dataset"), QStringLiteral("metashape_xml"), QStringLiteral("metashape_xml_local")};
     if (!adapters.contains(adapter) || policy != QStringLiteral("locked")) {
       if (errorMessage) *errorMessage = QCoreApplication::translate(
           "Workbench", "已知相机导入需要受支持的适配器和锁定位姿策略；不会回退到 SfM。");
@@ -95,6 +95,19 @@ DatasetImportPlan::create(const DatasetImportRequest &request,
       if (errorMessage) *errorMessage = QCoreApplication::translate(
           "Workbench", "相机来源不存在或不可读取；请重新选择文件或目录。不会运行 COLMAP。");
       return std::nullopt;
+    }
+    if (adapter.startsWith(QStringLiteral("metashape_xml"))) {
+      if (!source.isFile() || source.suffix().toLower() != QStringLiteral("xml")) {
+        if (errorMessage) *errorMessage = QCoreApplication::translate("Workbench", "请选择单个 Metashape 相机 XML 文件。");
+        return std::nullopt;
+      }
+      const auto scale = request.cameraInput.value(QStringLiteral("scale")).toObject();
+      if (scale.value(QStringLiteral("status")).toString(QStringLiteral("arbitrary")) != QStringLiteral("arbitrary") ||
+          scale.value(QStringLiteral("source_unit")).toString(QStringLiteral("unknown")) != QStringLiteral("unknown") ||
+          scale.value(QStringLiteral("meters_per_unit")).isDouble()) {
+        if (errorMessage) *errorMessage = QCoreApplication::translate("Workbench", "XML 导入仅保留未知尺度。请选择保留来源声明或任意单位。");
+        return std::nullopt;
+      }
     }
     plan.mCameraInput = request.cameraInput;
     plan.mCameraInput.insert(QStringLiteral("sourcePath"), absoluteCleanPath(source.absoluteFilePath()));

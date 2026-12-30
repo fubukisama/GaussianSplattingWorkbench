@@ -15,7 +15,7 @@ import stat
 import time
 import uuid
 
-from native.worker.training_checkpoint import atomic_json
+from native.worker.training_checkpoint import CHECKPOINT_NAME, atomic_json
 from native.backend.atomic_file import atomic_sibling
 
 _ID = re.compile(r'^[0-9a-f]{32}$')
@@ -344,6 +344,24 @@ def ensure_output_not_active(job_store, output):
     return {'version': 1, 'checkedJobs': checked, 'endedJobs': ended}
 
 
+def _checkpoint_metadata(output, backend):
+    """Bounded observation only. Never deserialize or hash a model during a poll."""
+    ready = _safe_path(output / '.gsw-resume' / 'ready.json')
+    manifest = _read_object(ready)
+    if (type(manifest.get('version')) is not int or manifest['version'] != 1 or
+            manifest.get('backend', '3dgs') != backend or
+            not isinstance(manifest.get('file'), str) or not CHECKPOINT_NAME.fullmatch(manifest['file']) or
+            type(manifest.get('iteration')) is not int or type(manifest.get('total')) is not int or
+            not 0 < manifest['iteration'] < manifest['total'] or
+            any(not isinstance(manifest.get(key), str) or not re.fullmatch('[0-9a-f]{64}', manifest[key])
+                for key in ('identity', 'sha256'))):
+        raise JobConnectionError('job_checkpoint_invalid')
+    payload = _safe_path(ready.parent / manifest['file'])
+    if not payload.is_file() or payload.stat().st_size == 0:
+        raise JobConnectionError('job_checkpoint_missing')
+    return ready, manifest, payload
+
+
 def inspect_job(job_store, job_id):
     """Return recorded state without claiming a stale running row is live."""
     if not isinstance(job_id, str) or not _ID.fullmatch(job_id):
@@ -374,10 +392,16 @@ def inspect_job(job_store, job_id):
     if type(control) is dict and isinstance(control.get('output'), str):
         output = _safe_path(control['output'])
         report['outputDirectory'] = str(output)
-        if _safe_path(output / '.gsw-resume' / 'ready.json').is_file():
-            # Presence is not checksum/optimizer verification. Resume performs
-            # those checks after the native explicit trust confirmation.
-            report['checkpointState'] = 'available_unverified'
+        if report['recordedState'] != 'done':
+            try:
+                if _safe_path(output / '.gsw-resume' / 'ready.json').is_file():
+                    _, manifest, _ = _checkpoint_metadata(output, job['backend'])
+                    if control.get('qualityPlan') is not None and manifest.get('quality_plan') != control['qualityPlan']:
+                        raise JobConnectionError('job_checkpoint_plan_mismatch')
+                    report['checkpointState'] = 'available_unverified'
+            except (OSError, ValueError, RecursionError):
+                # Damaged output does not make the live owner uncontrollable.
+                report['checkpointState'] = 'metadata_invalid'
     if report['recordedState'] in ('done', 'failed', 'cancelled', 'paused'):
         report['liveness'] = 'ended'
     if type(control) is not dict or not control.get('session'):
@@ -394,11 +418,16 @@ def inspect_job(job_store, job_id):
     report.update(connectionRecord=str(lease_path),
                   configurationPath=lease.get('configurationPath'),
                   outputDirectory=lease.get('output'), workerIdentity=lease.get('workerIdentity'))
-    if lease.get('closed') is True:
+    if (type(lease.get('closed')) is not bool or type(lease.get('version')) is not int or
+            not _valid_process_identity(lease.get('workerIdentity'))):
+        report.update(liveness='unverified', reason='worker_identity_unavailable_or_ended')
+        return report
+    if lease['closed']:
         report.update(liveness='ended', reason='worker_session_ended')
         return report
     timestamp = lease.get('heartbeat')
-    if (type(timestamp) not in (int, float) or not -2 <= time.time() - timestamp <= 15):
+    now = time.time()
+    if type(timestamp) not in (int, float) or not now - 15 <= timestamp <= now + 2:
         report['reason'] = 'worker_heartbeat_stale'
         return report
     identity = lease.get('workerIdentity')
@@ -452,7 +481,10 @@ class WorkerConnection:
         owned = self.command_path.with_name(uuid.uuid4().hex)
         os.rename(str(self.command_path), str(owned))
         try:
-            request = _read_object(owned, 4096)
+            try:
+                request = _read_object(owned, 4096)
+            except (ValueError, RecursionError):
+                raise JobConnectionError('job_connection_command_invalid') from None
             if (request.get('session') != self.session or request.get('jobId') != self.job_id or
                     request.get('workerIdentity') != self.record['workerIdentity'] or
                     request.get('command') not in ('pause', 'stop') or
@@ -460,7 +492,12 @@ class WorkerConnection:
                 raise JobConnectionError('job_connection_command_invalid')
             return request['command']
         finally:
-            owned.unlink()
+            # An undeletable consumed file must not discard an accepted
+            # command or put it back in the inbox.
+            try:
+                owned.unlink()
+            except OSError:
+                pass
 
     def close(self, state):
         try:
@@ -471,7 +508,7 @@ class WorkerConnection:
                 self.output_gate.release()
 
 
-def request_command(job_store, job_id, command):
+def request_command(job_store, job_id, command, *, expected_session=None, expected_identity=None):
     """Publish a session-bound request, never kill a PID or start training."""
     if command not in ('pause', 'stop'):
         raise JobConnectionError('job_connection_command_invalid')
@@ -481,6 +518,12 @@ def request_command(job_store, job_id, command):
     if command == 'pause' and report.get('stage') == 'coordinate_export':
         raise JobConnectionError('job_connection_training_already_completed')
     session = report['job']['native_control']['session']
+    # Older command-line clients can still request the freshly inspected
+    # session. A GUI action must refer to the exact snapshot shown at click.
+    if expected_session is not None or expected_identity is not None:
+        if (session != expected_session or not _valid_process_identity(expected_identity) or
+                report['workerIdentity'] != expected_identity):
+            raise JobConnectionError('job_connection_session_changed')
     _, target = _connection_paths(_safe_path(job_store), session)
     receipt = {'version': 1, 'jobId': job_id, 'session': session,
                'workerIdentity': report['workerIdentity'], 'command': command,
@@ -508,11 +551,20 @@ def list_jobs(job_store):
         raise JobConnectionError('job_connection_inventory_limit')
     jobs = []
     for path in sorted(paths):
-        report = inspect_job(store, path.stem)
-        jobs.append({key: report[key] for key in (
-            'jobId', 'backend', 'recordedState', 'iteration', 'totalIterations',
-            'liveness', 'controlAvailable', 'reason')})
-        jobs[-1]['outputName'] = report['job'].get('output_scene', path.stem)
+        try:
+            report = inspect_job(store, path.stem)
+            row = {key: report[key] for key in (
+                'jobId', 'backend', 'recordedState', 'iteration', 'totalIterations',
+                'liveness', 'controlAvailable', 'reason')}
+            row['outputName'] = report['job'].get('output_scene', path.stem)
+            json.dumps(row, ensure_ascii=False, allow_nan=False).encode('utf-8')
+        except (OSError, ValueError, TypeError, OverflowError, RecursionError, AttributeError):
+            # Inventory only: never skip a safety check in ensure_output_not_active.
+            row = {'jobId': path.stem, 'outputName': path.stem, 'recordedState': '',
+                   'backend': None, 'iteration': None, 'totalIterations': None,
+                   'liveness': 'unverified', 'controlAvailable': False,
+                   'reason': 'job_connection_record_unavailable'}
+        jobs.append(row)
     return {'version': 1, 'jobStore': str(store), 'jobs': jobs}
 
 
@@ -521,15 +573,19 @@ def main():
     parser.add_argument('--job-store', required=True)
     parser.add_argument('--job-id')
     parser.add_argument('--command', choices=('pause', 'stop'))
+    parser.add_argument('--session')
+    parser.add_argument('--worker-identity')
     args = parser.parse_args()
     try:
         if args.command and not args.job_id:
             raise JobConnectionError('job_connection_id_invalid')
-        result = (request_command(args.job_store, args.job_id, args.command) if args.command else
+        result = (request_command(args.job_store, args.job_id, args.command, expected_session=args.session,
+                      expected_identity=json.loads(args.worker_identity) if args.worker_identity is not None else None)
+                  if args.command else
                   inspect_job(args.job_store, args.job_id) if args.job_id else list_jobs(args.job_store))
         print(json.dumps(result, ensure_ascii=True, allow_nan=False), flush=True)
         return 0
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, TypeError, OverflowError, RecursionError) as error:
         print(json.dumps({'version': 1, 'error': str(error)}, ensure_ascii=True), flush=True)
         return 2
 

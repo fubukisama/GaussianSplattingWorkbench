@@ -1,0 +1,1524 @@
+{
+  "scope": "RC94 Linux x86-64 synthetic CPU. No application binary or GUI run.",
+  "parents": [
+    "8bf840a36af430b3d19acd60b797dbdc6f274437",
+    "42d2ec120196972f28d4f768fa3c261dab683ee6"
+  ],
+  "common_ancestor": "00fb0fd7ba75110b622913657c4006be38418716",
+  "product_blobs": {
+    "native/src/PlyPointCloudLoader.cpp": "9be55716e058254712ddcdeaa0bafce3a24ed82f",
+    "native/src/PlyPointCloudLoader.h": "c836f7cf1fc643880233460fec70c9b20d5d2630",
+    "native/src/PointCloudCache.cpp": "99add3e228cf6ecae82acf8ca6350def3eff47f2",
+    "native/src/PointCloudCache.h": "fde91b816a68485994e913f4e23e9701d72b9abc",
+    "native/src/main.cpp": "4a56a3ea38886a6265a70e97e8ef29888ce3721f",
+    "native/src/PointCacheRefreshCommand.h": "cc2ed10482db712aad125433e3b7c903feed150b"
+  },
+  "local_git_blob_matches": 349,
+  "build": {
+    "compiler": "GCC 14.2.0, C++20",
+    "qt": "6.8.2",
+    "python": "3.12.16",
+    "libE57Format": "3.5.0",
+    "plyfile": "1.0.3",
+    "native_i18n": {
+      "messages": 1069,
+      "catalog_entries": 3112,
+      "complete": [
+        "zh_CN",
+        "en_US",
+        "ja_JP"
+      ]
+    },
+    "main": "Object compiled and relocatable link with cache and loader. No final desktop link.",
+    "command": "Separate QCore process calling gsw::tryPointCacheRefreshCommand"
+  },
+  "point_cache": {
+    "case_rc91": {
+      "siblings": {
+        "first_x": 1,
+        "index_separate": false,
+        "same_cache": true,
+        "second_blue": 0,
+        "second_path_correct": false,
+        "second_red": 255,
+        "second_x": 1
+      },
+      "binary": {
+        "all": {
+          "actual_second": "f5d05213921ec73b7c68f976ab14e96858312407e2b7b554d978f7cbf99e07c4",
+          "actual_x": 650000.125,
+          "expected_second": "fc03c7afa54b4a3e545ab7d38af2dbcc6c096d5c320a525d8920f0f5538d4629",
+          "expected_x": 650000125,
+          "first": "f5d05213921ec73b7c68f976ab14e96858312407e2b7b554d978f7cbf99e07c4",
+          "frame_matches_control": false,
+          "points": 8192,
+          "selected_correct_path": false
+        },
+        "with_deletion": {
+          "actual_second": "8ca7ab7ab5faeb57b3f8c2fbbc8957dee7ec559a7eb150d8817cbc50635d34e4",
+          "actual_x": 650000.125,
+          "expected_second": "d53b605a404149f5373442de1767656c11c86671260ac739b3119403fb8750af",
+          "expected_x": 650000125,
+          "first": "8ca7ab7ab5faeb57b3f8c2fbbc8957dee7ec559a7eb150d8817cbc50635d34e4",
+          "frame_matches_control": false,
+          "points": 8190,
+          "selected_correct_path": false
+        }
+      }
+    },
+    "case_rc94": {
+      "siblings": {
+        "first_x": 1,
+        "index_separate": true,
+        "same_cache": false,
+        "second_blue": 255,
+        "second_path_correct": true,
+        "second_red": 0,
+        "second_x": 8
+      },
+      "binary": {
+        "all": {
+          "actual_second": "fc03c7afa54b4a3e545ab7d38af2dbcc6c096d5c320a525d8920f0f5538d4629",
+          "actual_x": 650000125,
+          "expected_second": "fc03c7afa54b4a3e545ab7d38af2dbcc6c096d5c320a525d8920f0f5538d4629",
+          "expected_x": 650000125,
+          "first": "f5d05213921ec73b7c68f976ab14e96858312407e2b7b554d978f7cbf99e07c4",
+          "frame_matches_control": true,
+          "points": 8192,
+          "selected_correct_path": true
+        },
+        "with_deletion": {
+          "actual_second": "d53b605a404149f5373442de1767656c11c86671260ac739b3119403fb8750af",
+          "actual_x": 650000125,
+          "expected_second": "d53b605a404149f5373442de1767656c11c86671260ac739b3119403fb8750af",
+          "expected_x": 650000125,
+          "first": "8ca7ab7ab5faeb57b3f8c2fbbc8957dee7ec559a7eb150d8817cbc50635d34e4",
+          "frame_matches_control": true,
+          "points": 8190,
+          "selected_correct_path": true
+        }
+      }
+    },
+    "ordinary_same_path_identical_rc91_rc94": {
+      "ascii": {
+        "before": {
+          "first_rgb_code": [
+            255,
+            0,
+            0,
+            0
+          ],
+          "frame": {
+            "automaticDisplayShift": false,
+            "coordinateReferenceSystem": "",
+            "dataIdentity": "",
+            "displayScale": 1,
+            "displayShift": [
+              0,
+              0,
+              0
+            ],
+            "globalMaximum": [
+              2,
+              0,
+              0
+            ],
+            "globalMinimum": [
+              1,
+              0,
+              0
+            ],
+            "provenance": {},
+            "scaleStatus": "",
+            "sourceUnit": "",
+            "sourceUsesFloat64": true,
+            "unit": "metres",
+            "unitDeclared": true,
+            "valid": true,
+            "validationError": ""
+          },
+          "payload": "56314b3b69c69c68f54474cb418bcd2df320e756349ee1bb4091c4c6f227e895",
+          "points": 2
+        },
+        "mtime_ms": 1700000000000,
+        "new_path_control": {
+          "first_rgb_code": [
+            0,
+            0,
+            255,
+            1
+          ],
+          "frame": {
+            "automaticDisplayShift": false,
+            "coordinateReferenceSystem": "",
+            "dataIdentity": "",
+            "displayScale": 1,
+            "displayShift": [
+              0,
+              0,
+              0
+            ],
+            "globalMaximum": [
+              9,
+              0,
+              0
+            ],
+            "globalMinimum": [
+              8,
+              0,
+              0
+            ],
+            "provenance": {},
+            "scaleStatus": "",
+            "sourceUnit": "",
+            "sourceUsesFloat64": true,
+            "unit": "metres",
+            "unitDeclared": true,
+            "valid": true,
+            "validationError": ""
+          },
+          "payload": "f0b8ef4c188ce75215584020fe258b54acb3e7cbfa7ac1e3799eb80f83c59e52",
+          "points": 2
+        },
+        "new_sha": "9ed711bc66b24ce521807c7e41eb6cb9b3e5295ce4651f9bd84365b04881b4cc",
+        "old_sha": "cc3b4b1ae6e144be44899c56158f49ddb9b156a5debe77e48649389c4b86f03c",
+        "ordinary_reopen": {
+          "first_rgb_code": [
+            255,
+            0,
+            0,
+            0
+          ],
+          "frame": {
+            "automaticDisplayShift": false,
+            "coordinateReferenceSystem": "",
+            "dataIdentity": "",
+            "displayScale": 1,
+            "displayShift": [
+              0,
+              0,
+              0
+            ],
+            "globalMaximum": [
+              2,
+              0,
+              0
+            ],
+            "globalMinimum": [
+              1,
+              0,
+              0
+            ],
+            "provenance": {},
+            "scaleStatus": "",
+            "sourceUnit": "",
+            "sourceUsesFloat64": true,
+            "unit": "metres",
+            "unitDeclared": true,
+            "valid": true,
+            "validationError": ""
+          },
+          "payload": "56314b3b69c69c68f54474cb418bcd2df320e756349ee1bb4091c4c6f227e895",
+          "points": 2
+        },
+        "same_length": 250
+      },
+      "binary": {
+        "before": {
+          "first_rgb_code": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "frame": {
+            "automaticDisplayShift": true,
+            "coordinateReferenceSystem": "",
+            "dataIdentity": "",
+            "displayScale": 1,
+            "displayShift": [
+              -650000.125,
+              4500000.25,
+              -1.00000000004
+            ],
+            "globalMaximum": [
+              650032.375,
+              -4499992.5,
+              7.00000000004
+            ],
+            "globalMinimum": [
+              650000.125,
+              -4500000.25,
+              1.00000000004
+            ],
+            "provenance": {},
+            "scaleStatus": "",
+            "sourceUnit": "",
+            "sourceUsesFloat64": true,
+            "unit": "metres",
+            "unitDeclared": true,
+            "valid": true,
+            "validationError": ""
+          },
+          "payload": "f5d05213921ec73b7c68f976ab14e96858312407e2b7b554d978f7cbf99e07c4",
+          "points": 8192
+        },
+        "mtime_ms": 1700000000000,
+        "new_path_control": {
+          "first_rgb_code": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "frame": {
+            "automaticDisplayShift": true,
+            "coordinateReferenceSystem": "",
+            "dataIdentity": "",
+            "displayScale": 1,
+            "displayShift": [
+              -650000125,
+              4500000250,
+              -1000
+            ],
+            "globalMaximum": [
+              650000383,
+              -4500000219,
+              1006
+            ],
+            "globalMinimum": [
+              650000125,
+              -4500000250,
+              1000
+            ],
+            "provenance": {},
+            "scaleStatus": "",
+            "sourceUnit": "",
+            "sourceUsesFloat64": true,
+            "unit": "millimetres",
+            "unitDeclared": true,
+            "valid": true,
+            "validationError": ""
+          },
+          "payload": "fc03c7afa54b4a3e545ab7d38af2dbcc6c096d5c320a525d8920f0f5538d4629",
+          "points": 8192
+        },
+        "new_sha": "9964c736d21159ebb76fce5659c22980f11ec8bd5ad9e3f0dde81d379bc581df",
+        "old_sha": "c13d7cc82cbc934d2c3ae5a66a116022ca81eed126605fc3545c38c27fb25be8",
+        "ordinary_reopen": {
+          "first_rgb_code": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "frame": {
+            "automaticDisplayShift": true,
+            "coordinateReferenceSystem": "",
+            "dataIdentity": "",
+            "displayScale": 1,
+            "displayShift": [
+              -650000.125,
+              4500000.25,
+              -1.00000000004
+            ],
+            "globalMaximum": [
+              650032.375,
+              -4499992.5,
+              7.00000000004
+            ],
+            "globalMinimum": [
+              650000.125,
+              -4500000.25,
+              1.00000000004
+            ],
+            "provenance": {},
+            "scaleStatus": "",
+            "sourceUnit": "",
+            "sourceUsesFloat64": true,
+            "unit": "millimetres",
+            "unitDeclared": true,
+            "valid": true,
+            "validationError": ""
+          },
+          "payload": "f5d05213921ec73b7c68f976ab14e96858312407e2b7b554d978f7cbf99e07c4",
+          "points": 8192
+        },
+        "same_length": 508968
+      }
+    },
+    "explicit_rc94": {
+      "ascii": {
+        "cancelled": [
+          "requested_before_start",
+          "during_build",
+          "before_index_publication"
+        ],
+        "incomplete": "ASCII PLY vertex 1 has an invalid or missing value.",
+        "new_source": "9ed711bc66b24ce521807c7e41eb6cb9b3e5295ce4651f9bd84365b04881b4cc",
+        "old_mask_index_and_payload_unchanged": true,
+        "old_source": "cc3b4b1ae6e144be44899c56158f49ddb9b156a5debe77e48649389c4b86f03c",
+        "protected_contexts": [
+          "saved_deletions",
+          "observation",
+          "reservation"
+        ],
+        "refresh": {
+          "first_rgb_code": [
+            0,
+            0,
+            255,
+            1
+          ],
+          "frame": {
+            "automaticDisplayShift": false,
+            "coordinateReferenceSystem": "",
+            "dataIdentity": "",
+            "displayScale": 1,
+            "displayShift": [
+              0,
+              0,
+              0
+            ],
+            "globalMaximum": [
+              9,
+              0,
+              0
+            ],
+            "globalMinimum": [
+              8,
+              0,
+              0
+            ],
+            "provenance": {},
+            "scaleStatus": "",
+            "sourceUnit": "",
+            "sourceUsesFloat64": true,
+            "unit": "metres",
+            "unitDeclared": true,
+            "valid": true,
+            "validationError": ""
+          },
+          "payload": "f0b8ef4c188ce75215584020fe258b54acb3e7cbfa7ac1e3799eb80f83c59e52",
+          "points": 2
+        },
+        "replacement_before_publication": "point_cache_refresh_source_changed",
+        "reused_after_refresh": true
+      },
+      "binary": {
+        "cancelled": [
+          "requested_before_start",
+          "during_build",
+          "before_index_publication"
+        ],
+        "incomplete": "Unexpected end of binary PLY data while reading the large cloud.",
+        "new_source": "9964c736d21159ebb76fce5659c22980f11ec8bd5ad9e3f0dde81d379bc581df",
+        "old_mask_index_and_payload_unchanged": true,
+        "old_source": "c13d7cc82cbc934d2c3ae5a66a116022ca81eed126605fc3545c38c27fb25be8",
+        "protected_contexts": [
+          "saved_deletions",
+          "observation",
+          "reservation"
+        ],
+        "refresh": {
+          "first_rgb_code": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "frame": {
+            "automaticDisplayShift": true,
+            "coordinateReferenceSystem": "",
+            "dataIdentity": "",
+            "displayScale": 1,
+            "displayShift": [
+              -650000125,
+              4500000250,
+              -1000
+            ],
+            "globalMaximum": [
+              650000383,
+              -4500000219,
+              1006
+            ],
+            "globalMinimum": [
+              650000125,
+              -4500000250,
+              1000
+            ],
+            "provenance": {},
+            "scaleStatus": "",
+            "sourceUnit": "",
+            "sourceUsesFloat64": true,
+            "unit": "millimetres",
+            "unitDeclared": true,
+            "valid": true,
+            "validationError": ""
+          },
+          "payload": "fc03c7afa54b4a3e545ab7d38af2dbcc6c096d5c320a525d8920f0f5538d4629",
+          "points": 8192
+        },
+        "replacement_before_publication": "point_cache_refresh_source_changed",
+        "reused_after_refresh": true
+      },
+      "larger": {
+        "plain": {
+          "first_rgb_code": [
+            246,
+            86,
+            2,
+            0
+          ],
+          "frame": {
+            "automaticDisplayShift": true,
+            "coordinateReferenceSystem": "",
+            "dataIdentity": "",
+            "displayScale": 1,
+            "displayShift": [
+              -650000.125,
+              4500000.25,
+              -1.00000000004
+            ],
+            "globalMaximum": [
+              650032.375,
+              -4499747.25,
+              7.00000000004
+            ],
+            "globalMinimum": [
+              650000.125,
+              -4500000.25,
+              1.00000000004
+            ],
+            "provenance": {},
+            "scaleStatus": "",
+            "sourceUnit": "",
+            "sourceUsesFloat64": true,
+            "unit": "metres",
+            "unitDeclared": true,
+            "valid": true,
+            "validationError": ""
+          },
+          "payload": "fc96687b37b37373a7e13ee878b7d5a2667f2360c2e54536b13923afda675343",
+          "points": 262147
+        },
+        "station": {
+          "first_rgb_code": [
+            48,
+            47,
+            141,
+            190
+          ],
+          "frame": {
+            "automaticDisplayShift": true,
+            "coordinateReferenceSystem": "",
+            "dataIdentity": "",
+            "displayScale": 1,
+            "displayShift": [
+              -650000.125,
+              4500000.25,
+              -1.00000000004
+            ],
+            "globalMaximum": [
+              650032.375,
+              -4499747.25,
+              7.00000000004
+            ],
+            "globalMinimum": [
+              650000.125,
+              -4500000.25,
+              1.00000000004
+            ],
+            "provenance": {},
+            "scaleStatus": "",
+            "sourceUnit": "",
+            "sourceUsesFloat64": true,
+            "unit": "metres",
+            "unitDeclared": true,
+            "valid": true,
+            "validationError": ""
+          },
+          "payload": "834e65df4c524aa0fee8b22ace2bef49d9d27a70a38065a5c99af62d3a87fa97",
+          "points": 262147
+        },
+        "text": {
+          "first_rgb_code": [
+            48,
+            47,
+            141,
+            190
+          ],
+          "frame": {
+            "automaticDisplayShift": true,
+            "coordinateReferenceSystem": "",
+            "dataIdentity": "",
+            "displayScale": 1,
+            "displayShift": [
+              -650000125,
+              4500000250,
+              -1000
+            ],
+            "globalMaximum": [
+              650000383,
+              -4499999238,
+              1006
+            ],
+            "globalMinimum": [
+              650000125,
+              -4500000250,
+              1000
+            ],
+            "provenance": {},
+            "scaleStatus": "",
+            "sourceUnit": "",
+            "sourceUsesFloat64": true,
+            "unit": "millimetres",
+            "unitDeclared": true,
+            "valid": true,
+            "validationError": ""
+          },
+          "payload": "750b9ea2c744dc48bcf05bfade377c9ee28e93205ec9c47fb5508a3b8865f5b9",
+          "points": 262147
+        }
+      }
+    },
+    "cancel_process": {
+      "build_seen": true,
+      "cancelled_exit": 3,
+      "old_files_intact": 2,
+      "retry": "rebuilt",
+      "points": 262147,
+      "payload_sha256": "750b9ea2c744dc48bcf05bfade377c9ee28e93205ec9c47fb5508a3b8865f5b9",
+      "source_sha256": "c62c5405cf12a5ee205e5b990e3efd72801f434998f843dbc51f60e453fdff4a"
+    },
+    "legacy_index": {
+      "check": true
+    },
+    "invalidation": {
+      "incomplete_error": "ASCII PLY vertex 1 has an invalid or missing value.",
+      "kept_x": [
+        2,
+        1
+      ],
+      "mask_error": "原始点云或删除记录不一致，未提交裁剪结果。",
+      "retained": [
+        "75c0b3484f2c729c95787f214a76368c17941de43c076337f7ade21f32c1dbd2",
+        "bed07631cd790d15217df00acc6196408430d6a11b980cb5d45c7ad4309a8242",
+        "e27878cb18a1ab787b95dd25053e43d92f264e15377e7d182278341d7227d689"
+      ]
+    },
+    "read_series": [
+      "RC91",
+      "RC94"
+    ],
+    "read_units": [
+      "calls",
+      "payload_bytes"
+    ],
+    "reads": {
+      "8192-plain-resident": [
+        {
+          "first_source_reads_bytes": [
+            8192,
+            221184
+          ],
+          "read2_source_reads_bytes": [
+            8192,
+            221184
+          ],
+          "read3_source_reads_bytes": [
+            8192,
+            221184
+          ]
+        },
+        {
+          "first_source_reads_bytes": [
+            8192,
+            221184
+          ],
+          "read2_source_reads_bytes": [
+            8192,
+            221184
+          ],
+          "read3_source_reads_bytes": [
+            8192,
+            221184
+          ]
+        }
+      ],
+      "8192-plain-paged": [
+        {
+          "build_source_reads_bytes": [
+            2,
+            442368
+          ],
+          "hit1_source_reads_bytes": [
+            0,
+            0
+          ],
+          "hit2_source_reads_bytes": [
+            0,
+            0
+          ]
+        },
+        {
+          "build_source_reads_bytes": [
+            2,
+            442368
+          ],
+          "hit1_source_reads_bytes": [
+            0,
+            0
+          ],
+          "hit2_source_reads_bytes": [
+            0,
+            0
+          ]
+        }
+      ],
+      "262147-plain-resident": [
+        {
+          "first_source_reads_bytes": [
+            262147,
+            7077969
+          ],
+          "read2_source_reads_bytes": [
+            262147,
+            7077969
+          ],
+          "read3_source_reads_bytes": [
+            262147,
+            7077969
+          ]
+        },
+        {
+          "first_source_reads_bytes": [
+            262147,
+            7077969
+          ],
+          "read2_source_reads_bytes": [
+            262147,
+            7077969
+          ],
+          "read3_source_reads_bytes": [
+            262147,
+            7077969
+          ]
+        }
+      ],
+      "262147-plain-paged": [
+        {
+          "build_source_reads_bytes": [
+            2,
+            14155938
+          ],
+          "hit1_source_reads_bytes": [
+            0,
+            0
+          ],
+          "hit2_source_reads_bytes": [
+            0,
+            0
+          ]
+        },
+        {
+          "build_source_reads_bytes": [
+            2,
+            14155938
+          ],
+          "hit1_source_reads_bytes": [
+            0,
+            0
+          ],
+          "hit2_source_reads_bytes": [
+            0,
+            0
+          ]
+        }
+      ],
+      "8192-text-resident": [
+        {
+          "first_source_reads_bytes": [
+            8192,
+            507904
+          ],
+          "read2_source_reads_bytes": [
+            8192,
+            507904
+          ],
+          "read3_source_reads_bytes": [
+            8192,
+            507904
+          ]
+        },
+        {
+          "first_source_reads_bytes": [
+            8192,
+            507904
+          ],
+          "read2_source_reads_bytes": [
+            8192,
+            507904
+          ],
+          "read3_source_reads_bytes": [
+            8192,
+            507904
+          ]
+        }
+      ],
+      "8192-text-paged": [
+        {
+          "build_source_reads_bytes": [
+            2,
+            1015808
+          ],
+          "hit1_source_reads_bytes": [
+            0,
+            0
+          ],
+          "hit2_source_reads_bytes": [
+            0,
+            0
+          ]
+        },
+        {
+          "build_source_reads_bytes": [
+            2,
+            1015808
+          ],
+          "hit1_source_reads_bytes": [
+            0,
+            0
+          ],
+          "hit2_source_reads_bytes": [
+            0,
+            0
+          ]
+        }
+      ],
+      "262147-text-resident": [
+        {
+          "first_source_reads_bytes": [
+            262147,
+            16253114
+          ],
+          "read2_source_reads_bytes": [
+            262147,
+            16253114
+          ],
+          "read3_source_reads_bytes": [
+            262147,
+            16253114
+          ]
+        },
+        {
+          "first_source_reads_bytes": [
+            262147,
+            16253114
+          ],
+          "read2_source_reads_bytes": [
+            262147,
+            16253114
+          ],
+          "read3_source_reads_bytes": [
+            262147,
+            16253114
+          ]
+        }
+      ],
+      "262147-text-paged": [
+        {
+          "build_source_reads_bytes": [
+            2,
+            32506228
+          ],
+          "hit1_source_reads_bytes": [
+            0,
+            0
+          ],
+          "hit2_source_reads_bytes": [
+            0,
+            0
+          ]
+        },
+        {
+          "build_source_reads_bytes": [
+            2,
+            32506228
+          ],
+          "hit1_source_reads_bytes": [
+            0,
+            0
+          ],
+          "hit2_source_reads_bytes": [
+            0,
+            0
+          ]
+        }
+      ],
+      "8192-station-resident": [
+        {
+          "first_source_reads_bytes": [
+            8192,
+            507904
+          ],
+          "read2_source_reads_bytes": [
+            8192,
+            507904
+          ],
+          "read3_source_reads_bytes": [
+            8192,
+            507904
+          ]
+        },
+        {
+          "first_source_reads_bytes": [
+            8192,
+            507904
+          ],
+          "read2_source_reads_bytes": [
+            8192,
+            507904
+          ],
+          "read3_source_reads_bytes": [
+            8192,
+            507904
+          ]
+        }
+      ],
+      "8192-station-paged": [
+        {
+          "build_source_reads_bytes": [
+            2,
+            1015808
+          ],
+          "hit1_source_reads_bytes": [
+            0,
+            0
+          ],
+          "hit2_source_reads_bytes": [
+            0,
+            0
+          ]
+        },
+        {
+          "build_source_reads_bytes": [
+            2,
+            1015808
+          ],
+          "hit1_source_reads_bytes": [
+            0,
+            0
+          ],
+          "hit2_source_reads_bytes": [
+            0,
+            0
+          ]
+        }
+      ],
+      "262147-station-resident": [
+        {
+          "first_source_reads_bytes": [
+            262147,
+            16253114
+          ],
+          "read2_source_reads_bytes": [
+            262147,
+            16253114
+          ],
+          "read3_source_reads_bytes": [
+            262147,
+            16253114
+          ]
+        },
+        {
+          "first_source_reads_bytes": [
+            262147,
+            16253114
+          ],
+          "read2_source_reads_bytes": [
+            262147,
+            16253114
+          ],
+          "read3_source_reads_bytes": [
+            262147,
+            16253114
+          ]
+        }
+      ],
+      "262147-station-paged": [
+        {
+          "build_source_reads_bytes": [
+            2,
+            32506228
+          ],
+          "hit1_source_reads_bytes": [
+            0,
+            0
+          ],
+          "hit2_source_reads_bytes": [
+            0,
+            0
+          ]
+        },
+        {
+          "build_source_reads_bytes": [
+            2,
+            32506228
+          ],
+          "hit1_source_reads_bytes": [
+            0,
+            0
+          ],
+          "hit2_source_reads_bytes": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "fields_compared_to_rc90_without_timings": {
+      "fields-262147-plain": {
+        "cancel_after_rows": 4096,
+        "result": {
+          "frame": {
+            "automaticDisplayShift": true,
+            "coordinateReferenceSystem": "",
+            "dataIdentity": "",
+            "displayScale": 1,
+            "displayShift": [
+              -650000.125,
+              4500000.25,
+              -1.00000000004
+            ],
+            "globalMaximum": [
+              650032.375,
+              -4499747.25,
+              7.00000000004
+            ],
+            "globalMinimum": [
+              650000.125,
+              -4500000.25,
+              1.00000000004
+            ],
+            "provenance": {},
+            "scaleStatus": "",
+            "sourceUnit": "",
+            "sourceUsesFloat64": true,
+            "unit": "metres",
+            "unitDeclared": true,
+            "valid": true,
+            "validationError": ""
+          },
+          "hi": [
+            32.25,
+            253,
+            6
+          ],
+          "lo": [
+            0,
+            0,
+            0
+          ],
+          "n": 262147,
+          "positions": "96d9cf213cb66ba99631faa52c7d0a39abf6e1fbcbdd8a92ab5297f80601676f",
+          "vertices": "b627897144e20cf73ea82b227abe7f20b5bb9455f666830083b62c78be3e5876"
+        },
+        "scalars": "5908d3668a49e0bf935fd2cab4e312931465cdb582b94cef503bd975cc679d61",
+        "source": "c3d3966c4c5999936fe1dc3741c81f750cd5971b1ca048d8ba38ca6ae8eedf67"
+      },
+      "fields-262147-station": {
+        "cancel_after_rows": 4096,
+        "result": {
+          "frame": {
+            "automaticDisplayShift": true,
+            "coordinateReferenceSystem": "",
+            "dataIdentity": "",
+            "displayScale": 1,
+            "displayShift": [
+              -650000.125,
+              4500000.25,
+              -1.00000000004
+            ],
+            "globalMaximum": [
+              650032.375,
+              -4499747.25,
+              7.00000000004
+            ],
+            "globalMinimum": [
+              650000.125,
+              -4500000.25,
+              1.00000000004
+            ],
+            "provenance": {},
+            "scaleStatus": "",
+            "sourceUnit": "",
+            "sourceUsesFloat64": true,
+            "unit": "metres",
+            "unitDeclared": true,
+            "valid": true,
+            "validationError": ""
+          },
+          "hi": [
+            32.25,
+            253,
+            6
+          ],
+          "lo": [
+            0,
+            0,
+            0
+          ],
+          "n": 262147,
+          "positions": "96d9cf213cb66ba99631faa52c7d0a39abf6e1fbcbdd8a92ab5297f80601676f",
+          "vertices": "d8872206654a088d8ec12e1cb1e6cbafae39d135827c4e4d7dda57be5e201edd"
+        },
+        "scalars": "5589db500645e9c96e3d356f38b53418867d3b6ed8fa3cf207eff709f3a72b5c",
+        "source": "c51587434f872de1c56f0f70e4dcc540c3c244f573a5bc3b2f43bf9309034109"
+      },
+      "fields-262147-text": {
+        "cancel_after_rows": 4096,
+        "result": {
+          "frame": {
+            "automaticDisplayShift": true,
+            "coordinateReferenceSystem": "",
+            "dataIdentity": "",
+            "displayScale": 1,
+            "displayShift": [
+              -650000125,
+              4500000250,
+              -1000
+            ],
+            "globalMaximum": [
+              650000383,
+              -4499999238,
+              1006
+            ],
+            "globalMinimum": [
+              650000125,
+              -4500000250,
+              1000
+            ],
+            "provenance": {},
+            "scaleStatus": "",
+            "sourceUnit": "",
+            "sourceUsesFloat64": true,
+            "unit": "millimetres",
+            "unitDeclared": true,
+            "valid": true,
+            "validationError": ""
+          },
+          "hi": [
+            258,
+            1012,
+            6
+          ],
+          "lo": [
+            0,
+            0,
+            0
+          ],
+          "n": 262147,
+          "positions": "29d4313b538fa835ddd9ee03b5bfa6df10afa4207a35c73dd994f09ac6a33a8b",
+          "vertices": "ceeac772bf1f6f4d5b51c3fc2a8dbc5367b7639858c985ce8ac23e75b0053958"
+        },
+        "scalars": "ce0dc0d4a9a010fec35a0738107393281a41f1b768326784bcebe47929221a48",
+        "source": "c62c5405cf12a5ee205e5b990e3efd72801f434998f843dbc51f60e453fdff4a"
+      },
+      "fields-8192-plain": {
+        "cancel_after_rows": 4096,
+        "result": {
+          "frame": {
+            "automaticDisplayShift": true,
+            "coordinateReferenceSystem": "",
+            "dataIdentity": "",
+            "displayScale": 1,
+            "displayShift": [
+              -650000.125,
+              4500000.25,
+              -1.00000000004
+            ],
+            "globalMaximum": [
+              650032.375,
+              -4499992.5,
+              7.00000000004
+            ],
+            "globalMinimum": [
+              650000.125,
+              -4500000.25,
+              1.00000000004
+            ],
+            "provenance": {},
+            "scaleStatus": "",
+            "sourceUnit": "",
+            "sourceUsesFloat64": true,
+            "unit": "metres",
+            "unitDeclared": true,
+            "valid": true,
+            "validationError": ""
+          },
+          "hi": [
+            32.25,
+            7.75,
+            6
+          ],
+          "lo": [
+            0,
+            0,
+            0
+          ],
+          "n": 8192,
+          "positions": "815f43669961b86c4bcfe77ae2ae2229c345de61a8c25f8223e5c8c5ac82156f",
+          "vertices": "3162c6e18ce5662b32194b062e3dd3a624cd0e4edad6829a7929ffd30509d9cc"
+        },
+        "scalars": "f86e8deb3200ca28407fdcf8b687320d61d2be62896d03fbc6e1e7917053968e",
+        "source": "a72998ba6c217e775ca7f9a9eed2d2139407fb0e51555703b71b084691a3412e"
+      },
+      "fields-8192-station": {
+        "cancel_after_rows": 4096,
+        "result": {
+          "frame": {
+            "automaticDisplayShift": true,
+            "coordinateReferenceSystem": "",
+            "dataIdentity": "",
+            "displayScale": 1,
+            "displayShift": [
+              -650000.125,
+              4500000.25,
+              -1.00000000004
+            ],
+            "globalMaximum": [
+              650032.375,
+              -4499992.5,
+              7.00000000004
+            ],
+            "globalMinimum": [
+              650000.125,
+              -4500000.25,
+              1.00000000004
+            ],
+            "provenance": {},
+            "scaleStatus": "",
+            "sourceUnit": "",
+            "sourceUsesFloat64": true,
+            "unit": "metres",
+            "unitDeclared": true,
+            "valid": true,
+            "validationError": ""
+          },
+          "hi": [
+            32.25,
+            7.75,
+            6
+          ],
+          "lo": [
+            0,
+            0,
+            0
+          ],
+          "n": 8192,
+          "positions": "815f43669961b86c4bcfe77ae2ae2229c345de61a8c25f8223e5c8c5ac82156f",
+          "vertices": "9bd1f6d682d31618d857d79d1f1acfc65fbc8c36435f46b998ebd86cfb3c382b"
+        },
+        "scalars": "fc7be430e7bd61e6da97805f31acf58e2fd4cf4896bcc7a19f177e21bfb74867",
+        "source": "c13d7cc82cbc934d2c3ae5a66a116022ca81eed126605fc3545c38c27fb25be8"
+      },
+      "fields-8192-text": {
+        "cancel_after_rows": 4096,
+        "result": {
+          "frame": {
+            "automaticDisplayShift": true,
+            "coordinateReferenceSystem": "",
+            "dataIdentity": "",
+            "displayScale": 1,
+            "displayShift": [
+              -650000125,
+              4500000250,
+              -1000
+            ],
+            "globalMaximum": [
+              650000383,
+              -4500000219,
+              1006
+            ],
+            "globalMinimum": [
+              650000125,
+              -4500000250,
+              1000
+            ],
+            "provenance": {},
+            "scaleStatus": "",
+            "sourceUnit": "",
+            "sourceUsesFloat64": true,
+            "unit": "millimetres",
+            "unitDeclared": true,
+            "valid": true,
+            "validationError": ""
+          },
+          "hi": [
+            258,
+            31,
+            6
+          ],
+          "lo": [
+            0,
+            0,
+            0
+          ],
+          "n": 8192,
+          "positions": "bb31fe493f5cf3d8d6712fa9456fa00f8d0e566c60d326baf9b67a5a83c733e1",
+          "vertices": "3d4b4cd8a76848966c70a7aad1af1e0b3849c8d510dfd4070972c24a2de0fa7e"
+        },
+        "scalars": "23de580ebc2a02ce394373ec2c1c9d12a5acb96b3e580ed32fd60294b440dd9c",
+        "source": "ffd9aa1d3810aa7bc62a40db7c13607241299d8e6ef97bf3136bde63e4b0b954"
+      }
+    },
+    "fixture_sha256": {
+      "262147/plain.ply": "c3d3966c4c5999936fe1dc3741c81f750cd5971b1ca048d8ba38ca6ae8eedf67",
+      "262147/source.csv": "bdd1373e78a330e78771cf3846dcef50db109439a44fcd2a133c99ca0d5d3863",
+      "262147/source.e57": "b4a5f4744c01e02e804859a5ef71d96629206545c9fc97356eb2a145235cee1e",
+      "262147/station.ply": "c51587434f872de1c56f0f70e4dcc540c3c244f573a5bc3b2f43bf9309034109",
+      "262147/text.ply": "c62c5405cf12a5ee205e5b990e3efd72801f434998f843dbc51f60e453fdff4a",
+      "8192/plain.ply": "a72998ba6c217e775ca7f9a9eed2d2139407fb0e51555703b71b084691a3412e",
+      "8192/source.csv": "16883e6d5b015bc9a60c6798e16689790003c395c83637d0f4c4bba714544050",
+      "8192/source.e57": "15d9f27c478c8e23d5305f5e812f49e934ee2d902e00b849e9f16ad7cf24615d",
+      "8192/station.ply": "c13d7cc82cbc934d2c3ae5a66a116022ca81eed126605fc3545c38c27fb25be8",
+      "8192/text.ply": "ffd9aa1d3810aa7bc62a40db7c13607241299d8e6ef97bf3136bde63e4b0b954"
+    }
+  },
+  "projects": {
+    "old_archive_sha256": {
+      "0-good.gsw": "8713123918d5f12bcc617906b4040aa027d1f38f792ffcf6e15a1de5badfc10d",
+      "0.gsw": "e5ec54b303b71bcf562e9549dc6d706f4e681c0b8b86611ddb42bf0c763e8c73",
+      "1-good.gsw": "10dd7977a9193070e6379f9f4aa935a3c4a535393610c267dff5f367899121a1",
+      "1.gsw": "0ca83bcd22352c95fece4eb11f5207ae508de06cad91de162947762068811b85"
+    },
+    "stations": [
+      {
+        "cancel_then_retry": true,
+        "conflict": "same_name",
+        "export": [
+          {
+            "kept": 3,
+            "sha256": "8e4ff07c89e5a98682b12e4cc2b8820425e4d084b6c79c7102d714108df7f0ff",
+            "valid_i": 1
+          },
+          {
+            "kept": 2,
+            "sha256": "f366c6667771f2ec59a2aa94815880d6769dfca13686738a98ed5ba71a0116d2",
+            "valid_i": 2
+          },
+          {
+            "kept": 2,
+            "sha256": "c18fee57178293eca92cb07780836d020c47a93d0bb9da7ade9359c4a4ff2f28",
+            "valid_i": 0
+          }
+        ],
+        "missing_opened": false,
+        "old_bad_package_rejected": true,
+        "old_optional_rgb_scale_absent": true,
+        "retry": true,
+        "source_sha256": "bef796008f53ed62ea5d7330286f7a9ea415734523838388a93d5b08363bb69d",
+        "stations": 3,
+        "swapped_opened": false,
+        "swapped_packed": false,
+        "untagged_ply_bound_to_station": false
+      },
+      {
+        "conflict": "equal_count",
+        "missing_opened": false,
+        "old_bad_package_rejected": true,
+        "retry": true,
+        "source_sha256": "a9c8555d074b7d7d5fb95b3568b927de41f07d14eece74d9ea01c9adbe3916ae",
+        "stations": 2,
+        "swapped_opened": false,
+        "swapped_packed": false
+      }
+    ],
+    "combined": {
+      "stations": [
+        "4f31fc08d6f16a4a3a631642abb7aab2152c58c6a0dce2063c9b9aa72e8dbaa1",
+        "a1f4962c71650dea0419a2b2c54c4bf71e3782045c7a61e0402eaa8554a7270c",
+        "c18fee57178293eca92cb07780836d020c47a93d0bb9da7ade9359c4a4ff2f28"
+      ],
+      "text_layers": 2,
+      "kept_per_export": 8,
+      "csv": [
+        "d1466bd7128a2b07c7f55ebb0e706669aa23e351b3afa468c6e322d74285f4c1",
+        "d1466bd7128a2b07c7f55ebb0e706669aa23e351b3afa468c6e322d74285f4c1",
+        "d1466bd7128a2b07c7f55ebb0e706669aa23e351b3afa468c6e322d74285f4c1"
+      ],
+      "stale_refusals": 2,
+      "no_publication": [
+        "missing",
+        "swapped",
+        "cancel"
+      ],
+      "retry": true,
+      "inputs_unchanged": true
+    },
+    "saved": {
+      "same_layer_and_listing": true,
+      "matched": [
+        {
+          "rows": 10,
+          "csv_sha256": "834046d0f7f81cb50716611feeb187d9a8a791b9dfd89c00ad2dd3ac60eb348e"
+        },
+        {
+          "rows": 8,
+          "csv_sha256": "d1466bd7128a2b07c7f55ebb0e706669aa23e351b3afa468c6e322d74285f4c1"
+        }
+      ],
+      "wrong_versions_refused": 2,
+      "snapshot_and_incomplete_key_refused": true,
+      "existing_targets_preserved": 2,
+      "cancelled_then_retried": true,
+      "inputs_unchanged": true
+    },
+    "switched": [
+      {
+        "case": "original",
+        "points": 8,
+        "csv_sha256": "d1466bd7128a2b07c7f55ebb0e706669aa23e351b3afa468c6e322d74285f4c1"
+      },
+      {
+        "case": "switched",
+        "points": 10,
+        "csv_sha256": "803b7cfe29c31f63af585472f0dbfded03d4c3cb833faa2703cdb6a78bea415e"
+      },
+      {
+        "case": "moved",
+        "points": 10,
+        "csv_sha256": "803b7cfe29c31f63af585472f0dbfded03d4c3cb833faa2703cdb6a78bea415e"
+      }
+    ],
+    "linked": {
+      "native": {
+        "matched_rc78_package": {
+          "history": {
+            "indices": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9
+            ],
+            "csv_sha256": "834046d0f7f81cb50716611feeb187d9a8a791b9dfd89c00ad2dd3ac60eb348e"
+          },
+          "edited": {
+            "indices": [
+              0,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              9
+            ],
+            "csv_sha256": "d1466bd7128a2b07c7f55ebb0e706669aa23e351b3afa468c6e322d74285f4c1"
+          }
+        },
+        "no_publication": [
+          "bare_linked",
+          "bare.gsw.json",
+          "bare.json",
+          "bare.gswjson",
+          "copy_override",
+          "wrong_same_name_same_size",
+          "no_explicit_ply",
+          "unknown_layer",
+          "unrequested_mask",
+          "required_mask",
+          "missing_mask_file",
+          "edited_wrong_ply",
+          "existing_destination",
+          "missing_parent",
+          "early_cancel",
+          "no_digest",
+          "unknown_version",
+          "asset_order",
+          "wrong_layer_binding",
+          "incomplete_assets",
+          "duplicate_layer",
+          "missing_encoding",
+          "missing_mapping",
+          "missing_edit_key",
+          "other_bound_source"
+        ],
+        "same_name_bytes": 1022,
+        "input_bytes_unchanged": true,
+        "retry": true
+      },
+      "stream": {
+        "input_points": 32768,
+        "cancelled_while_writing": true,
+        "retry_points": 32766
+      }
+    },
+    "rc91_equal_receipts": [
+      "stations",
+      "combined",
+      "saved",
+      "switched",
+      "linked",
+      "mip"
+    ]
+  },
+  "training_inspect": {
+    "plan_sha256": "b477f6d302e1f556bd03fb2248a0c9c15fff9edd31923a153eca07999671143b",
+    "files_each": {
+      "project-84": 27,
+      "rc62": 27,
+      "rc63": 27,
+      "rc64": 27,
+      "rc65": 27,
+      "rc66": 27,
+      "rc67": 27,
+      "rc68": 27,
+      "rc70": 27,
+      "rc72": 27,
+      "rc73": 27,
+      "rc74": 27,
+      "rc75": 27,
+      "rc76": 27,
+      "rc77": 27,
+      "rc78": 27,
+      "rc79": 27,
+      "rc82": 27
+    },
+    "source_pins": 18,
+    "pending": 4,
+    "attempts": 0,
+    "unchanged": true,
+    "moved_ready": 18,
+    "rejected": {
+      "plain": "batch_source_fingerprint_changed",
+      "collision": "batch_dataset_invalid",
+      "changed_image": "batch_dataset_invalid"
+    }
+  },
+  "backend_passed": [
+    "native.backend.tests.test_model_scale_version.ModelScaleVersionTests.test_model_reports_and_version_cannot_claim_reserved_quality_path",
+    "native.backend.tests.test_model_scale_version.ModelScaleVersionTests.test_model_output_cannot_claim_camera_path_needed_by_portable_projects",
+    "native.backend.tests.test_model_scale_version.ModelScaleVersionTests.test_version_refuses_missing_or_conflicting_camera_then_accepts_restored_file",
+    "native.backend.tests.test_model_scale_version.ModelScaleVersionTests.test_model_only_scale_does_not_create_a_full_mip_version_without_rebound_quality",
+    "native.backend.tests.test_model_scale_version.ModelScaleVersionTests.test_sidecar_changes_are_identity_changes_and_stale_model_hash_is_refused",
+    "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_cancel_staged_report_before_publication_and_retry",
+    "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_cli_finishes_with_open_control_pipe_and_cancel_preserves_existing_data",
+    "native.backend.tests.test_geometry_evaluation.MeshSearchTests.test_search_budget_and_cancellation_stop_without_partial_distances",
+    "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_cli_mixed_xyz_units_roles_and_replay_match_lowercase"
+  ],
+  "mip": "ready: 7 wrong iteration: 7 incomplete or mismatched: 26 files intact: 522",
+  "limitations": [
+    "Ordinary opens may reuse stale points on replacement with equal path, size and timestamp.",
+    "Standalone rebuild does not validate a project, rebind edits or refresh an open view.",
+    "No guarantee on concurrent writes, late cancellation or storage faults.",
+    "No Windows, GUI, GPU, training, instrument or installer test."
+  ]
+}

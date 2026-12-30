@@ -161,7 +161,19 @@ E57ImportResult readE57Stations(const QString &path,const QString &workspaceRoot
         {"pointFrame","file"},{"sourcePointCount",s.count},{"pointCount",s.kept},{"hasRgb",s.rgb},
         {"hasIntensity",s.intensity},{"validIntensityCount",s.validIntensity}};
       if(std::isfinite(lo))meta.insert("intensityRange",QJsonArray{lo,hi});
-      const QByteArray encoded=QJsonDocument(meta).toJson(QJsonDocument::Compact).toBase64();
+      // Preserve the scanner's channel scale for exchange. The brightest
+      // observed sample and the preview bytes are not a bit-depth declaration.
+      const auto &c=s.header.colorLimits;
+      if(s.rgb && c.colorRedMinimum==0 && c.colorGreenMinimum==0 && c.colorBlueMinimum==0 &&
+         c.colorRedMaximum==c.colorGreenMaximum && c.colorGreenMaximum==c.colorBlueMaximum &&
+         (c.colorRedMaximum==1 || c.colorRedMaximum==255 || c.colorRedMaximum==65535))
+        meta.insert("rgbMaximum", c.colorRedMaximum);
+      QByteArray encoded=QJsonDocument(meta).toJson(QJsonDocument::Compact).toBase64();
+      // Keep previously importable stations at the header size limit.
+      if(encoded.size()>60000 && meta.contains("rgbMaximum")) {
+        meta.remove("rgbMaximum");
+        encoded=QJsonDocument(meta).toJson(QJsonDocument::Compact).toBase64();
+      }
       if(encoded.size()>60000)throw Error{QCoreApplication::translate("Workbench","E57 扫描站元数据超过可安全保存的大小。")};
       const QString dest=QDir(stage->path()).filePath(QStringLiteral("station-%1.ply").arg(i+1,5,10,QLatin1Char('0')));
       QSaveFile out(dest);
@@ -172,7 +184,6 @@ E57ImportResult readE57Stations(const QString &path,const QString &workspaceRoot
       if(s.intensity)header+="property double intensity\nproperty uchar e57_intensity_valid\nproperty uchar gsw_e57_intensity_code\n";
       writeAll(out,header+"end_header\n");
       QByteArray bytes;bytes.reserve(512*1024);qint64 written=0;
-      const auto &c=s.header.colorLimits;
       const Vec minimum{c.colorRedMinimum,c.colorGreenMinimum,c.colorBlueMinimum},maximum{c.colorRedMaximum,c.colorGreenMaximum,c.colorBlueMaximum};
       visit(file,i,s,true,[&](qint64 n){progress(1,n);},[&](const Row &r){
         for(double v:r.world)appendDouble(bytes,v);

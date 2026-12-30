@@ -1,0 +1,690 @@
+{
+  "date": "2026-12-29",
+  "subject": "RC160 offline CPU acceptance of RC158",
+  "rc158": {
+    "commit": "4605794325670bba73d2e65ae07fc1d333db7e10",
+    "tree": "70525b4bf63b645e0b17404ccaf56d3a07f3ad36",
+    "native_tree": "ef583962722ce22c1143f294d631576308bded53",
+    "cpp_tree": "20fb6bc01ad39e0c88dcf456372b7cbcc3ad9cbe",
+    "scripts_tree": "698b133c9baf836c346746304f05b1afef1ce5e1",
+    "geometry_evaluation": {
+      "same_as": "6447ced69d52613b4a24df170d7f9afe33a5dc37",
+      "blob": "5f49e9ad99ad9e13da16318e6ea8cc7ca910f97a",
+      "sha256": "5e14a36c7b9ab0d4a3144bf3aa92e5c604184be6086c1c1f6ff1bf8dc3d957bd"
+    },
+    "matching_locked_source_files": 18,
+    "optional_tools_defaults": "unchanged",
+    "product_changes": 0
+  },
+  "inputs": {
+    "source_files_matched_to_git_blobs": 1108,
+    "native_files": 1051,
+    "hash_rule": "SHA-256 over sorted UTF-8 rows of repo-relative path, space, lowercase file SHA-256, LF. Each set identical before and after CTest.",
+    "staged_sha256": "db129a44c0d9725ef9d2c248c3390ca96dcc8fbc859d3051685a00bee5b779a8",
+    "native_sha256": "3eda41bbb602e24d34d8d4a93ba66acce4bfa3bc8c03bea2a144c5aa76fba643",
+    "additional_inputs_sha256": {
+      "gaussian-splatting/submodules/diff-gaussian-rasterization/cuda_rasterizer/pinhole_bounds.h": "85ae7d11c69d1de852a8e49593a54f53d0c082bf8a98ed3c01029faad66f21f0",
+      "scripts/test_native_texture_text_masks.py": "8193d5471cbcca954dcfdd9e81c34c259883e724b1a34a7220db5ff9a1ae5634",
+      "scripts/test_native_texture_text.py": "2e7a9ef3a63b20af36f35789a88b90c2ff0322f39439802cc9f662dc31d05892"
+    }
+  },
+  "selection": {
+    "registered": 190,
+    "labels": [],
+    "labels_note": "All 190 registrations lack LABELS. Commands and properties match the RC156 registration after normalizing only build and source paths.",
+    "inventory_index": "one-based CTest IDs in this build, listed by registration order",
+    "names": [
+      "native_translation_catalog",
+      "native_compute_import",
+      "native_translation_validator_tests",
+      "native_texture_text_masks",
+      "native_camera_scale_p0",
+      "native_camera_undistort",
+      "native_camera_path_safety",
+      "native_camera_scale_p1",
+      "native_recorded_ply_export_contracts",
+      "native_persistent_batch_contracts",
+      "native_general_reconstruction_contracts",
+      "native_geometry_product",
+      "native_initialization_editor_ui",
+      "native_metashape_import",
+      "native_initialization_dialog_ui",
+      "native_mesh_geometry_dialog_ui",
+      "native_training_request_store",
+      "native_environment_probe",
+      "native_runtime_component_environment",
+      "native_training_preset_zh_CN",
+      "native_training_preset_en_US",
+      "native_training_preset_ja_JP",
+      "native_quality_plan_ui",
+      "native_runtime_decoupling_ui",
+      "native_training_batch_contract_zh_CN",
+      "native_training_batch_contract_en_US",
+      "native_training_batch_contract_ja_JP",
+      "native_model_scale_coordinates",
+      "rasterizer_pinhole_bounds",
+      "native_training_performance_policy",
+      "native_runtime_decoupling_contracts",
+      "native_icon_ui_zh_CN",
+      "native_icon_ui_en_US",
+      "native_icon_ui_ja_JP",
+      "native_file_dialog_history",
+      "native_file_dialog_history_persistence",
+      "native_file_dialog_history_ranking",
+      "native_file_dialog_history_filter",
+      "native_file_dialog_history_guard",
+      "native_file_dialog_history_ui_zh_CN",
+      "native_file_dialog_history_ui_en_US",
+      "native_file_dialog_history_ui_ja_JP",
+      "native_window_minimize",
+      "native_resource_budget_settings",
+      "native_resource_budget_mesh_transition",
+      "native_resource_budget_shared_meshes",
+      "native_resource_budget_texture_page",
+      "native_resource_budget_minimum_page",
+      "native_resource_budget_cache_first",
+      "native_resource_budget_large_mesh",
+      "native_resource_budget_hud",
+      "native_resource_budget_ui",
+      "native_workspace_drop_zh_CN",
+      "native_window_appearance_zh_CN",
+      "native_language_zh_CN",
+      "native_workspace_drop_en_US",
+      "native_window_appearance_en_US",
+      "native_language_en_US",
+      "native_workspace_drop_ja_JP",
+      "native_window_appearance_ja_JP",
+      "native_language_ja_JP",
+      "native_managed_installation",
+      "native_training_preflight",
+      "native_reconstruction_review",
+      "native_reconstruction_review_contracts",
+      "native_training_performance_ui",
+      "native_quality_comparison_ui",
+      "native_quality_measurement_ui",
+      "native_scale_constraints_ui",
+      "native_training_batch_ui",
+      "native_training_batch_lifecycle",
+      "native_generation_history",
+      "native_upstream_navigation_zh_CN",
+      "native_upstream_navigation_en_US",
+      "native_upstream_navigation_ja_JP",
+      "native_point_streaming",
+      "native_application_launch",
+      "native_metashape_import_entry",
+      "native_adaptive_display_layout",
+      "native_task_actions_zh_CN",
+      "native_task_actions_en_US",
+      "native_task_actions_ja_JP",
+      "native_exit_confirmation",
+      "native_infinite_reference_grid",
+      "native_blender_viewport_presentation_zh_CN",
+      "native_blender_viewport_presentation_en_US",
+      "native_blender_viewport_presentation_ja_JP",
+      "native_persistent_orthographic_navigation",
+      "native_reference_axes_with_scene",
+      "native_dense_grid_point_scene",
+      "native_paged_mesh_scene",
+      "native_textured_paged_mesh_scene",
+      "native_multi_scene_import",
+      "native_multi_model_export_zh_CN",
+      "native_multi_model_export_en_US",
+      "native_multi_model_export_ja_JP",
+      "native_e57_stations_resident",
+      "native_e57_stations_paged",
+      "e57_station_fields",
+      "las_point_exchange",
+      "native_las_points_resident",
+      "native_las_points_paged",
+      "ptx_cyclone_scans",
+      "text_point_fields",
+      "native_text_points_resident",
+      "native_text_points_paged",
+      "native_project_tree_selection",
+      "native_scene_visibility_zh_CN_light",
+      "native_scene_visibility_zh_CN_dark",
+      "native_scene_visibility_en_US_light",
+      "native_scene_visibility_en_US_dark",
+      "native_scene_visibility_ja_JP_light",
+      "native_scene_visibility_ja_JP_dark",
+      "native_gaussian_click_visibility",
+      "native_multi_gaussian_isolation",
+      "native_viewport_scheduling_light",
+      "native_viewport_scheduling_dark",
+      "native_resource_budget_hidden_mesh",
+      "native_gaussian_interaction",
+      "native_light_gaussian_interaction",
+      "native_light_observation_navigation",
+      "native_light_mesh_generation",
+      "native_paged_mesh_surface",
+      "native_light_paged_mesh_surface",
+      "native_mesh_small_paging_latency",
+      "native_mesh_default_complete_surface",
+      "native_texture_text_zh_CN_light",
+      "native_texture_text_zh_CN_dark",
+      "native_texture_text_en_US_light",
+      "native_texture_text_en_US_dark",
+      "native_texture_text_ja_JP_light",
+      "native_texture_text_ja_JP_dark",
+      "native_observation_navigation",
+      "native_scene_coordinates_zh_CN",
+      "native_edit_navigation_zh_CN",
+      "native_scene_coordinates_en_US",
+      "native_edit_navigation_en_US",
+      "native_scene_coordinates_ja_JP",
+      "native_edit_navigation_ja_JP",
+      "native_processing_preview",
+      "native_training_isolation",
+      "native_lichtfeld_preview",
+      "native_processing_completion",
+      "native_training_resume",
+      "native_mesh_generation",
+      "native_2dgs_training_resume",
+      "native_spz_interchange",
+      "workspace_document",
+      "native_general_version_adoption",
+      "generation_history",
+      "task_records",
+      "model_export",
+      "native_quality_mip_ply",
+      "native_coordinate_delivery_ui",
+      "native_camera_trajectory_contract",
+      "native_scene_display_mapping",
+      "native_viewport_locale_contract",
+      "scale_constraint_coordinate_report",
+      "resource_budget_ledger",
+      "system_resource_probe",
+      "recovery_store",
+      "durable_artifact_store",
+      "external_backup_store",
+      "dataset_import_plan",
+      "process_supervisor",
+      "training_pause_controller",
+      "training_telemetry",
+      "training_input_summary",
+      "training_gpu_preview_protocol",
+      "workspace_scene_format",
+      "backend_locator",
+      "smoke_test_settings",
+      "multi_item_lists",
+      "app_theme",
+      "viewport_camera",
+      "model_interaction",
+      "transform_gizmo_visual",
+      "frame_rate_counter",
+      "gaussian_spherical_harmonics",
+      "gaussian_depth_sorter",
+      "upload_drain_budget",
+      "blender_view_navigation",
+      "native_quality_mip_viewport",
+      "native_lichtfeld_footprint",
+      "ui_visual_roles",
+      "font_resolution_evidence",
+      "transform_overlay_key",
+      "ui_overlay_raster",
+      "navigation_gizmo",
+      "native_portable_project"
+    ],
+    "rc156_and_rc158_prior_ids_excluded": [
+      12,
+      28,
+      99,
+      100,
+      103,
+      104,
+      150,
+      152,
+      155,
+      156,
+      158,
+      161,
+      170,
+      175,
+      176,
+      180,
+      190
+    ],
+    "run_ids": [
+      3,
+      4,
+      6,
+      9,
+      29,
+      65,
+      149,
+      153,
+      159,
+      162,
+      163,
+      164,
+      172,
+      178,
+      181,
+      182,
+      187,
+      189
+    ],
+    "not_run_here": 172,
+    "outside_both_sets": 155,
+    "scope": "Only reviewed CPU commands with synthetic or isolated temporary inputs. Excluded hardware and display tests, training, live updates, packaging, external services and large or real fixtures. The inventory is not a list of passes."
+  },
+  "platform": {
+    "os": "Linux x86_64, Debian 13",
+    "compiler": "GCC 14.2.0",
+    "cmake_ctest": "3.31.6",
+    "ninja": "1.12.1",
+    "qt": "6.8.2",
+    "e57": "3.5.0",
+    "xerces": "3.2.4",
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "pillow": "13.0.0",
+    "scipy": "1.17.0",
+    "plyfile": "1.0.3",
+    "matching_rc156_toolchain_sha256": {
+      "cmake": "9a2692f4d712265eb29c90c3366bfc40df400ea586b0477edabbcf3bae745dc1",
+      "ctest": "1ddd40c3d50e0662e98413f06d2742f5839f56c8b25e2035043066d6a047eeba",
+      "ninja": "e8e646527e23aa7a66d0f04b86b89f1bb2f25edcc1c5e402a0989e5364c8779b",
+      "cc": "a23ecab8ff08f09ad8c80602c2c5df7f49e09c25905cb8975902e101bf72635f",
+      "c++": "6b3696e4dcb85e1c949c732a02befa50e3983ecf94ce7e8e58d9d503b954b79d",
+      "ld": "d2766988b6a1b1d1518cdc09242e726d1f24e151e16410ada3092b11ffd9081b",
+      "python3": "ffa91f4fb142089dcfe1b2b874ce8641ef1a6f55c2505b8a81ca687ed7b8e796",
+      "moc": "ca8e04229062b0720bfe5642738e911d79983de5316cb8ee9145599d7cd9fced",
+      "lrelease": "eb2a98bafd9619a0fa30c32f929ba74885a0fe8eb4c1408befdcb28da49a12a4",
+      "libE57Format.a": "562377cf15c56889c856630256489764bc10fd9e8569e6e6fc7197464ef83d07",
+      "plyfile.py": "e62226d143a19cddbacf8f75df275f0238edd4df2ff82a70f3a316bd7fd44d11",
+      "libQt6Core.so": "4b54b2e9d67a5fcf670b28e32144fd8c84d86d48f5f18e28e60bd91368d7a54a",
+      "libQt6Gui.so": "0c608f37f3eee52c8903fe0112f858c9f90df79058a1cef04489c9d7a954e960",
+      "libQt6Svg.so": "8520b094b05e5da9dc415bc38d0605241e8ef328e989ab02b1af493e62643c73",
+      "libQt6Widgets.so": "68c7784c828bb18892713b766e8caeee9976e7e6f046094090ee0aae24e64632",
+      "libxerces-c.so": "a4c2b234fb38209123cd702e6269e7dfd0dd77c819da319dfc031881b770d1a6",
+      "qtbase_zh_CN.qm": "98fd4b97dbec8af5cdd15f85a16c33efc77301b1aeb0469daafc04b9ab2f3570",
+      "qtbase_ja.qm": "2b9581c69b975f59be505b127cd3c19d403ef3d12e0e8386fb97238223e9c1df"
+    }
+  },
+  "build": {
+    "fresh_targets": [
+      "gsw_rasterizer_pinhole_oracle",
+      "gsw_native_tests",
+      "gsw_quality_mip_ply_tests",
+      "gsw_resource_budget_tests",
+      "gsw_durable_artifact_store_tests",
+      "gsw_external_backup_store_tests",
+      "gsw_dataset_import_plan_tests",
+      "gsw_smoke_settings_tests",
+      "gsw_frame_rate_counter_tests",
+      "gsw_upload_drain_budget_tests",
+      "gsw_blender_view_navigation_tests",
+      "gsw_transform_overlay_key_tests",
+      "gsw_navigation_gizmo_tests"
+    ],
+    "source": "native",
+    "generator": "Ninja",
+    "jobs": 4,
+    "build_testing": true,
+    "configure_exit": 0,
+    "build_exit": 0,
+    "compiler_warning": "PortableProject.cpp:839 deprecated Qt date/time overload (QDateTime::fromMSecsSinceEpoch).",
+    "desktop_rebuilt": false
+  },
+  "ctest": {
+    "run_count": 1,
+    "parallel": 1,
+    "exit": 0,
+    "wall_seconds": 14.97,
+    "selected": 18,
+    "passed": 18,
+    "failed": 0,
+    "skipped": 0,
+    "not_run_within_selection": 0,
+    "python_unittest": {
+      "passed": 98,
+      "failed": 0,
+      "skipped": 0
+    },
+    "qt": {
+      "executables": 12,
+      "passed_body_rows": 128,
+      "failed": 0,
+      "skipped": 1,
+      "passed_with_init_cleanup": 152,
+      "blacklisted": 0
+    },
+    "pinhole_cpu_oracle_executables_passed": 1,
+    "notes": [
+      "Executable and script locations are relative to build and source roots. CTest retained its registered arguments, working directories, timeouts and environments.",
+      "Qt totals are [passed, failed, skipped, blacklisted]. Body counts exclude initTestCase and cleanupTestCase. Python counts and Qt rows are nested inside the entries.",
+      "JUnit preserves entry durations. Full verbose CTest output provided per-case totals and skip reasons.",
+      "Local logs include machine-specific paths and timing. Only their digests are provided."
+    ],
+    "local_log_sha256": {
+      "linux-configure.log": "b191bdec71a29896a71f8696c3ed70ca5258e475ca66cec22c798ab9e15d9b5c",
+      "build.log": "5d87fb0c50c794ac24ed828714c0213ab45ad86931a9df88eb497e3b02cba0b1",
+      "cohort.ctest": "22bbe6d0c06032819d4675be0c845b29815d948670631fabdde171d25924d5d5",
+      "cohort.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "cohort.xml": "929212818fff6f49e8da6abb58954e01cfdaf49ad77e210b48f47c9a3082d15e"
+    },
+    "entries": [
+      {
+        "name": "native_translation_validator_tests",
+        "id": 3,
+        "result": "passed",
+        "seconds": 1.10516,
+        "python_unittest_run": 18,
+        "python_unittest_skip": 0,
+        "python_unittest_ok": true,
+        "scope": "Validator logic on temporary translation catalogs",
+        "command": [
+          "python3",
+          "native/../scripts/test_native_i18n.py"
+        ]
+      },
+      {
+        "name": "native_texture_text_masks",
+        "id": 4,
+        "result": "passed",
+        "seconds": 0.678137,
+        "python_unittest_run": 2,
+        "python_unittest_skip": 0,
+        "python_unittest_ok": true,
+        "scope": "NumPy masks for projection text, no framebuffer",
+        "command": [
+          "python3",
+          "-B",
+          "native/../scripts/test_native_texture_text_masks.py"
+        ]
+      },
+      {
+        "name": "native_camera_undistort",
+        "id": 6,
+        "result": "passed",
+        "seconds": 5.47804,
+        "python_unittest_run": 15,
+        "python_unittest_skip": 0,
+        "python_unittest_ok": true,
+        "scope": "Synthetic camera worker, validity, identity, cancellation and changed inputs",
+        "command": [
+          "python3",
+          "-B",
+          "-m",
+          "unittest",
+          "native.worker.test_camera_undistort"
+        ]
+      },
+      {
+        "name": "native_recorded_ply_export_contracts",
+        "id": 9,
+        "result": "passed",
+        "seconds": 2.6328,
+        "python_unittest_run": 35,
+        "python_unittest_skip": 0,
+        "python_unittest_ok": true,
+        "scope": "Recorded PLY export CLI, coordinates and units, attributes, textures and refusal paths",
+        "command": [
+          "python3",
+          "-B",
+          "-m",
+          "unittest",
+          "native.backend.tests.test_recorded_ply_export"
+        ]
+      },
+      {
+        "name": "rasterizer_pinhole_bounds",
+        "id": 29,
+        "result": "passed",
+        "seconds": 0.00150819,
+        "binary_sha256": "9fb710df641932cf92db67cc1994ff7fd54675227d3a1799e4cfc4acadd18df1",
+        "scope": "CPU oracle for offset, centred and transformed camera projection bounds and gradients",
+        "command": [
+          "gsw_rasterizer_pinhole_oracle"
+        ],
+        "oracle": [
+          "offset",
+          "center",
+          "transformed camera"
+        ]
+      },
+      {
+        "name": "native_reconstruction_review_contracts",
+        "id": 65,
+        "result": "passed",
+        "seconds": 4.75834,
+        "python_unittest_run": 28,
+        "python_unittest_skip": 0,
+        "python_unittest_ok": true,
+        "scope": "Synthetic reconstruction diagnostics, review CLI and unchanged two-view admission check",
+        "command": [
+          "python3",
+          "-B",
+          "-m",
+          "unittest",
+          "native.worker.test_reconstruction_diagnostics",
+          "native.worker.test_reconstruction_review",
+          "native.worker.test_reconstruction_quality.ReconstructionQualityTests.test_read_only_review_does_not_change_the_existing_two_view_admission_gate"
+        ]
+      },
+      {
+        "name": "native_general_version_adoption",
+        "id": 149,
+        "result": "passed",
+        "seconds": 0.0828048,
+        "binary_sha256": "a1da96e3b693adfb6140549c138d1f9e3cda00765084e7823154e0e3f8276281",
+        "qt_totals_including_setup_cleanup": [
+          5,
+          0,
+          0,
+          0
+        ],
+        "qt_body_passes": 3,
+        "scope": "Three named workspace methods for initializer refusal, recovery, migration, Save As and registration",
+        "command": [
+          "gsw_native_tests",
+          "refusesChangedInitializerVersionBeforeDatasetAssociation",
+          "persistsWorkflowArtifactsAcrossRecoveryMigrationAndSaveAs",
+          "registersPortableWorkflowArtifactsWithoutChangingSceneOrStartingWork"
+        ]
+      },
+      {
+        "name": "native_quality_mip_ply",
+        "id": 153,
+        "result": "passed",
+        "seconds": 0.0287723,
+        "binary_sha256": "11f41f7dff05eedfa74fca79c40041f8c59d463711be51df65c679282e43b662",
+        "qt_totals_including_setup_cleanup": [
+          6,
+          0,
+          1,
+          0
+        ],
+        "qt_body_passes": 4,
+        "qt_skip": [
+          "SKIP   : QualityMipPlyTests::actualTrainingArtifactLoadsAndReexportsWithoutSourceMutation() real trainer artifact not_run: set GSW_QUALITY_MIP_REAL_FUSED_PLY"
+        ],
+        "scope": "Full Mip PLY loading, paired publication and unsupported format refusal with synthetic records",
+        "command": [
+          "gsw_quality_mip_ply_tests"
+        ]
+      },
+      {
+        "name": "resource_budget_ledger",
+        "id": 159,
+        "result": "passed",
+        "seconds": 0.0108521,
+        "binary_sha256": "4a6ff0d7198d42f7f16c3415d08d12cf8d7396c2965201bdd6398fee4dce0ff9",
+        "qt_totals_including_setup_cleanup": [
+          14,
+          0,
+          0,
+          0
+        ],
+        "qt_body_passes": 12,
+        "scope": "Resource accounting and reservations using controlled budget inputs",
+        "command": [
+          "gsw_resource_budget_tests"
+        ]
+      },
+      {
+        "name": "durable_artifact_store",
+        "id": 162,
+        "result": "passed",
+        "seconds": 0.020718,
+        "binary_sha256": "0d9226627a6680e9b317b349377f3997e3a8c62742890249b8dbca84a5c4ba4a",
+        "qt_totals_including_setup_cleanup": [
+          3,
+          0,
+          0,
+          0
+        ],
+        "qt_body_passes": 1,
+        "scope": "Durable publication and corrupt artifact rejection",
+        "command": [
+          "gsw_durable_artifact_store_tests"
+        ]
+      },
+      {
+        "name": "external_backup_store",
+        "id": 163,
+        "result": "passed",
+        "seconds": 0.0253656,
+        "binary_sha256": "fde2c3e7c9263d226d174022f25c7d56e7b799d53ae9a368bab77346aa35d461",
+        "qt_totals_including_setup_cleanup": [
+          4,
+          0,
+          0,
+          0
+        ],
+        "qt_body_passes": 2,
+        "scope": "Temporary external project backups, deduplication, linked dataset and scene restore",
+        "command": [
+          "gsw_external_backup_store_tests"
+        ]
+      },
+      {
+        "name": "dataset_import_plan",
+        "id": 164,
+        "result": "passed",
+        "seconds": 0.0548151,
+        "binary_sha256": "fb0995680fc554a1f5d0914fe2cc43ea6dddd15c0155407de3bd385952bb7fd0",
+        "qt_totals_including_setup_cleanup": [
+          30,
+          0,
+          0,
+          0
+        ],
+        "qt_body_passes": 28,
+        "scope": "File and folder import plans, colliding names and fixed camera policy",
+        "command": [
+          "gsw_dataset_import_plan_tests"
+        ]
+      },
+      {
+        "name": "smoke_test_settings",
+        "id": 172,
+        "result": "passed",
+        "seconds": 0.0172037,
+        "binary_sha256": "cbeda88702d1378b12b5b6e9e4b0c46fb8b2f46a2713a57230cf0f423d6ce701",
+        "qt_totals_including_setup_cleanup": [
+          4,
+          0,
+          0,
+          0
+        ],
+        "qt_body_passes": 2,
+        "scope": "Isolated smoke settings",
+        "command": [
+          "gsw_smoke_settings_tests"
+        ]
+      },
+      {
+        "name": "frame_rate_counter",
+        "id": 178,
+        "result": "passed",
+        "seconds": 0.00715836,
+        "binary_sha256": "dea37f2ef2289da003c7164732c3c227e876063958c9b716b9782deb2f5ec94d",
+        "qt_totals_including_setup_cleanup": [
+          9,
+          0,
+          0,
+          0
+        ],
+        "qt_body_passes": 7,
+        "scope": "Frame counter arithmetic with synthetic timestamps",
+        "command": [
+          "gsw_frame_rate_counter_tests"
+        ]
+      },
+      {
+        "name": "upload_drain_budget",
+        "id": 181,
+        "result": "passed",
+        "seconds": 0.00722135,
+        "binary_sha256": "8634e40264b55bde62189b0e94e6ccd18bc93de012646599a9fd1b60615ea390",
+        "qt_totals_including_setup_cleanup": [
+          12,
+          0,
+          0,
+          0
+        ],
+        "qt_body_passes": 10,
+        "scope": "Bounded upload scheduling arithmetic",
+        "command": [
+          "gsw_upload_drain_budget_tests"
+        ]
+      },
+      {
+        "name": "blender_view_navigation",
+        "id": 182,
+        "result": "passed",
+        "seconds": 0.0156935,
+        "binary_sha256": "09cef727d18a3472402cd34ecb734a0a60a3f5eef1f7c654e38b321269eab316",
+        "qt_totals_including_setup_cleanup": [
+          44,
+          0,
+          0,
+          0
+        ],
+        "qt_body_passes": 42,
+        "scope": "View navigation math",
+        "command": [
+          "gsw_blender_view_navigation_tests"
+        ]
+      },
+      {
+        "name": "transform_overlay_key",
+        "id": 187,
+        "result": "passed",
+        "seconds": 0.0177303,
+        "binary_sha256": "aa95c20b1bffc286b778bb73628a590667e1f0e3d77cda43a34fbaa2f6dbfef0",
+        "qt_totals_including_setup_cleanup": [
+          5,
+          0,
+          0,
+          0
+        ],
+        "qt_body_passes": 3,
+        "scope": "Transform overlay key identity",
+        "command": [
+          "gsw_transform_overlay_key_tests"
+        ]
+      },
+      {
+        "name": "navigation_gizmo",
+        "id": 189,
+        "result": "passed",
+        "seconds": 0.0132129,
+        "binary_sha256": "7eb900ef7c4ef4e9a7e1855352144d7806111f62ef2fde51a44e44965dbf7b83",
+        "qt_totals_including_setup_cleanup": [
+          16,
+          0,
+          0,
+          0
+        ],
+        "qt_body_passes": 14,
+        "scope": "Navigation axes, layout and geometry",
+        "command": [
+          "gsw_navigation_gizmo_tests"
+        ]
+      }
+    ]
+  }
+}

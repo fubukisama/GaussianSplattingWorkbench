@@ -13,7 +13,8 @@ class ModelExportDialog final : public QDialog {
   Q_OBJECT
 public:
   ModelExportDialog(const ModelExportOptions &source, bool mesh, bool gaussian,
-                    const QStringList &protectedPaths, QWidget *parent = nullptr);
+                    const QStringList &protectedPaths, QWidget *parent = nullptr,
+                    const QString &savedTextLayer = {});
   [[nodiscard]] ModelExportOptions options() const;
   void setCollectionScopes(const QStringList &selectedSources,const QStringList &visibleSources,bool currentReady);
   [[nodiscard]] QString exportScope() const;
@@ -39,6 +40,7 @@ private:
   QComboBox *mSpzShDegree;
   QLineEdit *mPath;
   QLabel *mDescription;
+  QWidget *mSavedTextLayer = nullptr;
   QWidget *mScopePane;
   QWidget *mSinglePane;
   QWidget *mCollectionPane;

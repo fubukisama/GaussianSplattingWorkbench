@@ -336,6 +336,8 @@ bool parseWorkerStatus(const QByteArray &payload, WorkerStatus *status) {
       !parseOptionalInteger(object, QStringLiteral("reconstructionPoints"), &parsedStatus.reconstructionPoints)) {
     return false;
   }
+  parsedStatus.psnrZeroMse = !parsedStatus.psnr.has_value() &&
+      object.value(QStringLiteral("psnrReason")).toString() == QStringLiteral("zero_mse");
   const QJsonValue gaussianCount =
       object.value(QStringLiteral("gaussianCount"));
   if (!gaussianCount.isUndefined()) {
@@ -687,31 +689,31 @@ ProcessSupervisor::ProcessSupervisor(QObject *parent) : QObject(parent) {
           QCoreApplication::translate("Workbench", "Warning: the task could not be attached to the shutdown job; "
              "process-tree cleanup will use the PID fallback.\n"));
     }
-    emit taskStarted(mActiveTask);
+    emit taskStarted(activeTask());
     emit runningChanged(true);
   });
   connect(&mProcess, &QProcess::errorOccurred, this, [this](const QProcess::ProcessError error) {
     if (error == QProcess::FailedToStart) {
       emit outputReady(QCoreApplication::translate("Workbench", "Failed to start process: %1\n").arg(mProcess.errorString()));
-      const QString failedTask = mActiveTask;
-      mActiveTask.clear();
+      const QString failedTask = activeTask();
+      mActiveTask.reset();
       mAcceptsCancelCommand = false;
       terminateAndReleaseProcessJob();
       emit taskFinished(failedTask, -1, false);
-      emit runningChanged(false);
+      if (!isRunning()) emit runningChanged(false);
     }
   });
   connect(&mProcess, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this,
           [this](const int exitCode, const QProcess::ExitStatus exitStatus) {
             drainOutput();
             processBufferedOutput(true);
-            const QString finishedTask = mActiveTask;
-            const bool succeeded = exitStatus == QProcess::NormalExit && exitCode == 0;
-            mActiveTask.clear();
+            const QString finishedTask = activeTask();
+            const bool succeeded = exitStatus == QProcess::NormalExit && successfulExit(exitCode);
+            mActiveTask.reset();
             mAcceptsCancelCommand = false;
             terminateAndReleaseProcessJob();
             emit taskFinished(finishedTask, exitCode, succeeded);
-            emit runningChanged(false);
+            if (!isRunning()) emit runningChanged(false);
           });
 }
 
@@ -719,12 +721,35 @@ ProcessSupervisor::~ProcessSupervisor() {
   shutdown();
 }
 
-bool ProcessSupervisor::isRunning() const { return mPersistentTraining || mProcess.state() != QProcess::NotRunning; }
+bool ProcessSupervisor::hasRunningProcess() const {
+  return mPersistentTraining || mProcess.state() != QProcess::NotRunning;
+}
+
+bool ProcessSupervisor::isRunning() const {
+  // Synchronous launch, error and final-output slots can run with QProcess
+  // already idle. Keep even an unnamed attempt reserved until taskFinished.
+  return mActiveTask.has_value() || hasRunningProcess();
+}
+
 bool ProcessSupervisor::isPersistentTraining() const { return mPersistentTraining && !mPersistentBatch; }
 bool ProcessSupervisor::isPersistentBatch() const { return mPersistentTraining && mPersistentBatch; }
 bool ProcessSupervisor::isPersistentTask() const { return mPersistentTraining; }
-QString ProcessSupervisor::activeTask() const { return mActiveTask; }
+QString ProcessSupervisor::activeTask() const { return mActiveTask.value_or(QString{}); }
 bool ProcessSupervisor::wasStopRequested() const { return mStopRequested; }
+
+void ProcessSupervisor::resetAttempt() {
+  ++mAttempt;
+  mStopRequested = false;
+  mOutputBuffer.clear();
+  mStreamingLogLine = false;
+  mFinalState.clear();
+}
+
+bool ProcessSupervisor::successfulExit(const int code) const {
+  // Legacy tools may not publish events. A negative worker acknowledgement
+  // remains meaningful even if a wrapper subsequently exits with zero.
+  return code == 0 && (mFinalState.isEmpty() || mFinalState == QStringLiteral("done"));
+}
 
 bool ProcessSupervisor::start(const QString &taskName, const QString &program,
                               const QStringList &arguments, const QString &workingDirectory,
@@ -734,18 +759,20 @@ bool ProcessSupervisor::start(const QString &taskName, const QString &program,
     return false;
   }
 
-  mOutputBuffer.clear();
-  mStopRequested = false;
+  resetAttempt();
   mActiveTask = taskName;
   prepareProcessJob();
-  if (!workingDirectory.isEmpty()) {
-    mProcess.setWorkingDirectory(workingDirectory);
-  }
+  mProcess.setWorkingDirectory(workingDirectory);
   mAcceptsCancelCommand = acceptsCancelCommand;
   mProcess.setProcessEnvironment(environment.isEmpty()
                                      ? QProcessEnvironment::systemEnvironment()
                                      : environment);
-  emit taskLaunchRequested(mActiveTask, mProcess.workingDirectory());
+  emit taskLaunchRequested(activeTask(), mProcess.workingDirectory());
+  if (mShutdownStarted) {
+    mActiveTask.reset();
+    mAcceptsCancelCommand = false;
+    return true; // Accepted, then synchronously shut down by the launch observer.
+  }
   mProcess.start(program, arguments,
                  acceptsCancelCommand ? QIODevice::ReadWrite : QIODevice::ReadOnly);
   return true;
@@ -799,8 +826,9 @@ bool ProcessSupervisor::launchPersistent(const QString &taskName,const QString &
   QJsonObject owner{{QStringLiteral("version"),1},{QStringLiteral("closed"),false},
       {QStringLiteral("workerIdentity"),QJsonObject{}}};
   if(!writePersistentObject(ownerPath,owner)) return false;
-  mActiveTask=taskName; mOutputBuffer.clear(); mStopRequested=false;mPersistentBatch=batch;
-  mPersistentFinalState.clear(); mPersistentJobStore=QDir::cleanPath(jobStore);
+  resetAttempt();
+  mActiveTask=taskName; mPersistentBatch=batch;
+  mPersistentJobStore=QDir::cleanPath(jobStore);
   QProcess launcher;
   launcher.setProgram(program); launcher.setArguments(arguments);
   launcher.setWorkingDirectory(workingDirectory);
@@ -815,13 +843,20 @@ bool ProcessSupervisor::launchPersistent(const QString &taskName,const QString &
   });
   emit taskLaunchRequested(taskName,workingDirectory);
   qint64 pid=0;
-  if(!launcher.startDetached(&pid)) {
+  if(mShutdownStarted || !launcher.startDetached(&pid)) {
     owner.insert(QStringLiteral("closed"),true);
     writePersistentObject(ownerPath,owner);
+    if (mShutdownStarted) {
+      mActiveTask.reset();
+      return true;
+    }
     const QString error=launcher.errorString();
-    mActiveTask.clear();
     emit outputReady(QCoreApplication::translate("Workbench","Persistent training could not be started: %1\n").arg(error));
-    QTimer::singleShot(0,this,[this,taskName] { emit taskFinished(taskName,-1,false); emit runningChanged(false); });
+    QTimer::singleShot(0,this,[this,taskName] {
+      mActiveTask.reset();
+      emit taskFinished(taskName,-1,false);
+      if (!isRunning()) emit runningChanged(false);
+    });
     return true;
   }
   mPersistentProcessId=pid;
@@ -857,7 +892,8 @@ bool ProcessSupervisor::attachPersistentBatch(const QString &taskName,const QStr
   mPersistentStartToken=persistentStartToken(handle);mPersistentTraining=true;mPersistentBatch=true;
   mPersistentPlanPath=QFileInfo(planPath).absoluteFilePath();mPersistentJobStore=QFileInfo(planPath).absolutePath();
   if(!batchConnection()){detachPersistentTraining();return false;}
-  mActiveTask=taskName;mStopRequested=false;mPersistentFinalState.clear();
+  resetAttempt();
+  mActiveTask=taskName;
   mPersistentLog.setFileName(logPath);mPersistentLog.open(QIODevice::ReadOnly);
   emit taskStarted(taskName);emit runningChanged(true);mPersistentPoll.start();return true;
 #endif
@@ -1001,9 +1037,6 @@ void ProcessSupervisor::pollPersistentTraining() {
     const auto bytes=mPersistentLog.read(1024*1024);
     if(!bytes.isEmpty()) {
       mOutputBuffer.append(bytes); processBufferedOutput(false);
-      // The complete output remains on disk. Bound a malformed unterminated
-      // display line without changing worker or training state.
-      if(mOutputBuffer.size()>2*1024*1024) processBufferedOutput(true);
     }
   }
   int exitCode=-1;
@@ -1030,13 +1063,13 @@ void ProcessSupervisor::pollPersistentTraining() {
 #endif
   if(mPersistentLog.isOpen() && !mPersistentLog.atEnd()) return;
   processBufferedOutput(true);
-  const QString task=mActiveTask;
-  const bool succeeded=exitCode==0 && mPersistentFinalState!=QStringLiteral("failed") &&
-      mPersistentFinalState!=QStringLiteral("cancelled");
-  if(mPersistentFinalState.isEmpty() && exitCode!=0)
+  const QString task=activeTask();
+  const bool succeeded=successfulExit(exitCode);
+  if(mFinalState.isEmpty() && exitCode!=0)
     emit outputReady(QCoreApplication::translate("Workbench","Training worker ended; its final status is unavailable.\n"));
   detachPersistentTraining();
-  emit taskFinished(task,exitCode,succeeded); emit runningChanged(false);
+  emit taskFinished(task,exitCode,succeeded);
+  if (!isRunning()) emit runningChanged(false);
 }
 
 void ProcessSupervisor::detachPersistentTraining() {
@@ -1045,17 +1078,17 @@ void ProcessSupervisor::detachPersistentTraining() {
   if(mPersistentQueryHandle) CloseHandle(reinterpret_cast<HANDLE>(mPersistentQueryHandle));
 #endif
   mPersistentQueryHandle=0; mPersistentTraining=false; mPersistentBatch=false;mPersistentPlanPath.clear();mPersistentProcessId=0;
-  mPersistentStartToken.clear(); mPersistentLog.close(); mActiveTask.clear(); mOutputBuffer.clear();
+  mPersistentStartToken.clear(); mPersistentLog.close(); mActiveTask.reset(); mOutputBuffer.clear();
 }
 
 bool ProcessSupervisor::requestPause() {
   if (mPersistentTraining) return requestPersistentCommand(QStringLiteral("pause"));
-  return isRunning() && mAcceptsCancelCommand && !mStopRequested &&
+  return hasRunningProcess() && mAcceptsCancelCommand && !mStopRequested &&
          mProcess.write("pause\n") == 6;
 }
 
 void ProcessSupervisor::stop() {
-  if (mShutdownStarted || !isRunning()) {
+  if (mShutdownStarted || !hasRunningProcess()) {
     return;
   }
   if (mPersistentTraining) {
@@ -1063,20 +1096,26 @@ void ProcessSupervisor::stop() {
     return;
   }
 
+  if (mStopRequested) return;
   mStopRequested = true;
-  const qint64 processId = mProcess.processId();
+  const auto stillOwned = [this, attempt = mAttempt]() {
+    return mAttempt == attempt && !mPersistentTraining && mProcess.state() != QProcess::NotRunning;
+  };
   if (mAcceptsCancelCommand) {
     emit outputReady(QCoreApplication::translate("Workbench", "Requesting graceful task cancellation...\n"));
+    if (!stillOwned()) return;
     mProcess.write("cancel\n");
     mProcess.waitForBytesWritten(500);
   } else {
     emit outputReady(QCoreApplication::translate("Workbench", "Terminating the task process tree...\n"));
+    if (!stillOwned()) return;
 #ifdef Q_OS_WIN
+    const qint64 processId = mProcess.processId();
     terminateAndReleaseProcessJob();
     if (mProcess.state() != QProcess::NotRunning) {
       mProcess.waitForFinished(1000);
     }
-    if (isRunning()) {
+    if (stillOwned() && processId > 0 && mProcess.processId() == processId) {
       QProcess::execute(QStringLiteral("taskkill.exe"),
                         {QStringLiteral("/PID"), QString::number(processId),
                          QStringLiteral("/T"), QStringLiteral("/F")});
@@ -1084,29 +1123,29 @@ void ProcessSupervisor::stop() {
 #else
     mProcess.terminate();
 #endif
-    if (isRunning() && mProcess.processId() == processId) {
+    if (stillOwned()) {
       mProcess.kill();
     }
     return;
   }
 
-  QTimer::singleShot(6500, this, [this, processId]() {
-    if (!isRunning() || mProcess.processId() != processId) {
-      return;
-    }
+  QTimer::singleShot(6500, this, [this, stillOwned]() {
+    if (!stillOwned()) return;
     emit outputReady(QCoreApplication::translate("Workbench", "Task did not stop in time; terminating its process tree.\n"));
+    if (!stillOwned()) return;
 #ifdef Q_OS_WIN
+    const qint64 processId = mProcess.processId();
     terminateAndReleaseProcessJob();
     if (mProcess.state() != QProcess::NotRunning) {
       mProcess.waitForFinished(1000);
     }
-    if (isRunning()) {
+    if (stillOwned() && processId > 0 && mProcess.processId() == processId) {
       QProcess::execute(QStringLiteral("taskkill.exe"),
                         {QStringLiteral("/PID"), QString::number(processId),
                          QStringLiteral("/T"), QStringLiteral("/F")});
     }
 #endif
-    if (isRunning() && mProcess.processId() == processId) {
+    if (stillOwned()) {
       mProcess.kill();
     }
   });
@@ -1121,9 +1160,9 @@ void ProcessSupervisor::shutdown() {
     detachPersistentTraining();
     return;
   }
-  mStopRequested = mStopRequested || isRunning();
+  mStopRequested = mStopRequested || hasRunningProcess();
 
-  if (!isRunning()) {
+  if (!hasRunningProcess()) {
     terminateAndReleaseProcessJob();
     return;
   }
@@ -1154,7 +1193,7 @@ void ProcessSupervisor::shutdown() {
     mProcess.kill();
     mProcess.waitForFinished(2000);
   }
-  mActiveTask.clear();
+  mActiveTask.reset();
   mAcceptsCancelCommand = false;
   mOutputBuffer.clear();
 }
@@ -1228,18 +1267,26 @@ void ProcessSupervisor::drainOutput() {
 }
 
 void ProcessSupervisor::processBufferedOutput(const bool flushTail) {
-  qsizetype newlineIndex = mOutputBuffer.indexOf('\n');
-  while (newlineIndex >= 0) {
-    const qsizetype lineLength = newlineIndex + 1;
-    const QByteArray line = mOutputBuffer.first(lineLength);
-    mOutputBuffer.remove(0, lineLength);
-    handleOutputLine(line);
-    newlineIndex = mOutputBuffer.indexOf('\n');
-  }
-
-  if (flushTail && !mOutputBuffer.isEmpty()) {
-    const QByteArray tail = std::exchange(mOutputBuffer, {});
-    handleOutputLine(tail);
+  // Bound an unterminated line for both process pipes and persistent logs.
+  // Once streaming, never parse a mid-line prefix as a fresh protocol event.
+  constexpr qsizetype limit = 2 * 1024 * 1024;
+  while (!mOutputBuffer.isEmpty()) {
+    const auto newline = mOutputBuffer.indexOf('\n');
+    if (newline < 0 && !flushTail && mOutputBuffer.size() <= limit) return;
+    const auto length = newline < 0 ? mOutputBuffer.size() : newline + 1;
+    if (length > limit) {
+      qsizetype cut = limit;
+      while (cut > limit - 3 && (mOutputBuffer.at(cut) & 0xc0) == 0x80) --cut;
+      const auto part = mOutputBuffer.first(cut);
+      mOutputBuffer.remove(0, cut);
+      mStreamingLogLine = true;
+      emit outputReady(QString::fromUtf8(part));
+      continue;
+    }
+    const auto line = mOutputBuffer.first(length);
+    mOutputBuffer.remove(0, length);
+    if (std::exchange(mStreamingLogLine, false)) emit outputReady(QString::fromUtf8(line));
+    else handleOutputLine(line);
   }
 }
 
@@ -1255,9 +1302,9 @@ void ProcessSupervisor::handleOutputLine(const QByteArray &line) {
   if (content.startsWith(kWorkerEventPrefix)) {
     const QByteArray payload = content.mid(kWorkerEventPrefix.size());
     if (const auto status = decodeStatusEvent(payload)) {
-      if(mPersistentTraining && QStringList{QStringLiteral("done"),QStringLiteral("failed"),
+      if(QStringList{QStringLiteral("done"),QStringLiteral("failed"),
           QStringLiteral("paused"),QStringLiteral("cancelled")}.contains(status->state))
-        mPersistentFinalState=status->state;
+        mFinalState=status->state;
       emit workerStatusReady(*status);
       return;
     }

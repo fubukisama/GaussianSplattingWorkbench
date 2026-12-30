@@ -1,9 +1,5 @@
 #include "ScreenSpaceSelection.h"
 
-#include <QImage>
-#include <QPainter>
-#include <QPainterPath>
-#include <QPen>
 #include <QVector4D>
 
 #include <algorithm>
@@ -14,12 +10,22 @@ namespace gsw {
 
 namespace {
 constexpr float kVisibleDepthTolerance = 0.006F;
+// In perspective NDC depth compresses near the far plane. Also limit
+// the allowed separation to 0.6% of the nearest eye-space distance.
+// Orthographic clip W is constant, so its existing NDC test is unchanged.
+constexpr float kRelativeEyeDepthTolerance = 0.006F;
 constexpr int kMaximumDepthGridDimension = 1280;
 
 struct ProjectedSourcePoint {
   float x = 0.0F;
   float y = 0.0F;
   float depth = 0.0F;
+  float clipW = 0.0F;
+};
+
+struct CellDepth {
+  float depth = std::numeric_limits<float>::infinity();
+  float clipW = std::numeric_limits<float>::infinity();
 };
 
 bool projectSourcePoint(const PointPosition &point,
@@ -32,22 +38,21 @@ bool projectSourcePoint(const PointPosition &point,
   }
   const QVector4D clip =
       viewProjection * QVector4D(point.x, point.y, point.z, 1.0F);
-  if (clip.w() <= 0.0001F) {
+  // Clip in homogeneous space. A fixed minimum W would discard valid
+  // close-ups and non-finite coordinates must never reach grid indexing.
+  if (!std::isfinite(clip.x()) || !std::isfinite(clip.y()) ||
+      !std::isfinite(clip.z()) || !std::isfinite(clip.w()) || clip.w() <= 0 ||
+      std::abs(clip.x()) > clip.w() || std::abs(clip.y()) > clip.w() ||
+      std::abs(clip.z()) > clip.w()) {
     return false;
   }
-  const float inverseW = 1.0F / clip.w();
-  const float normalizedX = clip.x() * inverseW;
-  const float normalizedY = clip.y() * inverseW;
-  const float normalizedZ = clip.z() * inverseW;
-  if (normalizedX < -1.0F || normalizedX > 1.0F ||
-      normalizedY < -1.0F || normalizedY > 1.0F ||
-      normalizedZ < -1.0F || normalizedZ > 1.0F) {
-    return false;
-  }
+  const float normalizedX = clip.x() / clip.w();
+  const float normalizedY = clip.y() / clip.w();
   projected.x = (normalizedX * 0.5F + 0.5F) * viewport.width();
   projected.y =
       (1.0F - (normalizedY * 0.5F + 0.5F)) * viewport.height();
-  projected.depth = normalizedZ;
+  projected.depth = clip.z() / clip.w();
+  projected.clipW = clip.w();
   return true;
 }
 
@@ -69,47 +74,84 @@ bool isDeleted(const QBitArray &deleted, const qsizetype index) {
   return index < deleted.size() && deleted.testBit(index);
 }
 
-QImage createBrushMask(const ScreenSelectionRequest &request,
-                       const QSize &viewport) {
-  if (request.shape != ScreenSelectionShape::Brush ||
-      request.path.isEmpty() || request.brushRadius <= 0.0 ||
-      viewport.isEmpty()) {
-    return {};
-  }
-
-  QImage mask(viewport, QImage::Format_Grayscale8);
-  if (mask.isNull()) {
-    return {};
-  }
-  mask.fill(0);
-  QPainter painter(&mask);
-  painter.setRenderHint(QPainter::Antialiasing, true);
-  painter.setPen(QPen(Qt::white, request.brushRadius * 2.0, Qt::SolidLine,
-                      Qt::RoundCap, Qt::RoundJoin));
-  painter.setBrush(Qt::white);
-  if (request.path.size() == 1) {
-    painter.drawEllipse(request.path.first(), request.brushRadius,
-                        request.brushRadius);
-  } else {
-    QPainterPath stroke;
-    stroke.moveTo(request.path.first());
-    for (qsizetype index = 1; index < request.path.size(); ++index) {
-      stroke.lineTo(request.path.at(index));
-    }
-    painter.drawPath(stroke);
-  }
-  painter.end();
-  return mask;
+bool validBrush(const ScreenSelectionRequest &request) {
+  return !request.path.isEmpty() && request.brushRadius > 0.0 &&
+         std::isfinite(request.brushRadius * request.brushRadius) &&
+         std::all_of(request.path.cbegin(), request.path.cend(), [](QPointF p) {
+           return std::isfinite(p.x()) && std::isfinite(p.y());
+         });
 }
 
-bool brushMaskContains(const QImage &mask, const ProjectedSourcePoint &point) {
-  if (mask.isNull()) {
+bool strokeContains(const QPointF &point, const ScreenSelectionRequest &request,
+                    qsizetype first, qsizetype last) {
+  const qreal radiusSquared = request.brushRadius * request.brushRadius;
+  if (first == last) {
+    const auto offset = point - request.path.at(first);
+    return QPointF::dotProduct(offset, offset) <= radiusSquared;
+  }
+  for (qsizetype i = first; i < last; ++i) {
+    if (squaredDistanceToSegment(point, request.path.at(i),
+                                 request.path.at(i + 1)) <= radiusSquared)
+      return true;
+  }
+  return false;
+}
+
+// A brush is the union of round-ended segments in logical pixels. Rasterizing
+// with a fill would close open paths, and rounding a centre loses edge hits.
+// Bound consecutive segments once so long strokes need no full scan per point.
+class BrushStroke {
+public:
+  explicit BrushStroke(const ScreenSelectionRequest &request) : mRequest(request) {
+    if (request.shape == ScreenSelectionShape::Brush && validBrush(request))
+      build(0, request.path.size() - 1);
+  }
+
+  bool contains(const QPointF &point) const {
+    for (qsizetype i = 0; i < mNodes.size();) {
+      const auto &node = mNodes.at(i);
+      if (point.x() < node.left || point.x() > node.right ||
+          point.y() < node.top || point.y() > node.bottom) {
+        i = node.after;
+        continue;
+      }
+      ++i;
+      if (i == node.after && strokeContains(point, mRequest, node.first, node.last))
+        return true;
+    }
     return false;
   }
-  const int x = std::clamp(qRound(point.x), 0, mask.width() - 1);
-  const int y = std::clamp(qRound(point.y), 0, mask.height() - 1);
-  return mask.constScanLine(y)[x] != 0;
-}
+
+private:
+  struct Node {
+    qreal left, top, right, bottom;
+    qsizetype first, last, after;
+  };
+
+  QRectF build(qsizetype first, qsizetype last) {
+    const auto index = mNodes.size();
+    mNodes.append(Node{});
+    QRectF bounds;
+    if (last - first <= 2) {
+      const auto r = mRequest.brushRadius;
+      for (qsizetype i = first; i <= last; ++i) {
+        const auto p = mRequest.path.at(i);
+        bounds |= QRectF(p.x() - r, p.y() - r, 2 * r, 2 * r);
+      }
+    } else {
+      const auto mid = first + (last - first) / 2;
+      bounds = build(first, mid);
+      bounds |= build(mid, last);
+    }
+    // Preorder layout: the next node is the first child, or 'after' for a leaf.
+    mNodes[index] = {bounds.left(), bounds.top(), bounds.right(), bounds.bottom(),
+                     first, last, mNodes.size()};
+    return bounds;
+  }
+
+  const ScreenSelectionRequest &mRequest;
+  QVector<Node> mNodes;
+};
 } // namespace
 
 bool screenPointInsideSelection(const QPointF &point,
@@ -121,29 +163,9 @@ bool screenPointInsideSelection(const QPointF &point,
     return request.path.size() >= 3 &&
            request.path.boundingRect().contains(point) &&
            request.path.containsPoint(point, Qt::OddEvenFill);
-  case ScreenSelectionShape::Brush: {
-    if (request.path.isEmpty() || request.brushRadius <= 0.0) {
-      return false;
-    }
-    const qreal radiusSquared = request.brushRadius * request.brushRadius;
-    const QRectF bounds = request.path.boundingRect().adjusted(
-        -request.brushRadius, -request.brushRadius, request.brushRadius,
-        request.brushRadius);
-    if (!bounds.contains(point)) {
-      return false;
-    }
-    if (request.path.size() == 1) {
-      const QPointF offset = point - request.path.first();
-      return QPointF::dotProduct(offset, offset) <= radiusSquared;
-    }
-    for (qsizetype index = 1; index < request.path.size(); ++index) {
-      if (squaredDistanceToSegment(point, request.path.at(index - 1),
-                                   request.path.at(index)) <= radiusSquared) {
-        return true;
-      }
-    }
-    return false;
-  }
+  case ScreenSelectionShape::Brush:
+    return validBrush(request) &&
+           strokeContains(point, request, 0, request.path.size() - 1);
   }
   return false;
 }
@@ -157,11 +179,11 @@ QVector<quint32> selectSourcePoints(
   if (positions.isEmpty() || viewport.isEmpty()) {
     return matches;
   }
-  const QImage brushMask = createBrushMask(request, viewport);
+  const BrushStroke brush(request);
 
   int gridWidth = 0;
   int gridHeight = 0;
-  QVector<float> depthGrid;
+  QVector<CellDepth> depthGrid;
   if (request.visibleOnly) {
     const int maximumViewportDimension =
         std::max(viewport.width(), viewport.height());
@@ -170,8 +192,7 @@ QVector<quint32> selectSourcePoints(
                   static_cast<float>(maximumViewportDimension));
     gridWidth = std::max(1, qRound(viewport.width() * scale));
     gridHeight = std::max(1, qRound(viewport.height() * scale));
-    depthGrid.fill(std::numeric_limits<float>::infinity(),
-                   qsizetype(gridWidth) * gridHeight);
+    depthGrid.resize(qsizetype(gridWidth) * gridHeight);
 
     for (qsizetype index = 0; index < positions.size(); ++index) {
       if (isDeleted(deleted, index)) {
@@ -188,8 +209,9 @@ QVector<quint32> selectSourcePoints(
       const int gridY = std::clamp(
           static_cast<int>(point.y / viewport.height() * gridHeight), 0,
           gridHeight - 1);
-      float &nearestDepth = depthGrid[gridY * gridWidth + gridX];
-      nearestDepth = std::min(nearestDepth, point.depth);
+      auto &nearest = depthGrid[gridY * gridWidth + gridX];
+      nearest.depth = std::min(nearest.depth, point.depth);
+      nearest.clipW = std::min(nearest.clipW, point.clipW);
     }
   }
 
@@ -203,8 +225,8 @@ QVector<quint32> selectSourcePoints(
       continue;
     }
     const bool insideSelection =
-        request.shape == ScreenSelectionShape::Brush && !brushMask.isNull()
-            ? brushMaskContains(brushMask, point)
+        request.shape == ScreenSelectionShape::Brush
+            ? brush.contains(QPointF(point.x, point.y))
             : screenPointInsideSelection(QPointF(point.x, point.y), request);
     if (!insideSelection) {
       continue;
@@ -216,8 +238,9 @@ QVector<quint32> selectSourcePoints(
       const int gridY = std::clamp(
           static_cast<int>(point.y / viewport.height() * gridHeight), 0,
           gridHeight - 1);
-      if (point.depth >
-          depthGrid.at(gridY * gridWidth + gridX) + kVisibleDepthTolerance) {
+      const auto &nearest = depthGrid.at(gridY * gridWidth + gridX);
+      if (point.depth > nearest.depth + kVisibleDepthTolerance ||
+          point.clipW > nearest.clipW * (1.0F + kRelativeEyeDepthTolerance)) {
         continue;
       }
     }

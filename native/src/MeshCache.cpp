@@ -899,8 +899,11 @@ bool MeshCacheBuilder::appendTriangleInternal(
     }
   }
   QVector<TriangleRecord> &bucket = mImpl->bucketBuffers[leafCode];
-  if (bucket.isEmpty()) {
-    bucket.reserve(kTriangleBucketBufferSize);
+  // A sparse leaf may receive a single triangle. Grow from one record
+  // instead of reserving a full bucket for every touched leaf.
+  if (bucket.size() == bucket.capacity()) {
+    bucket.reserve(std::min(kTriangleBucketBufferSize,
+                            std::max<qsizetype>(1, 2 * bucket.size())));
   }
   bucket.append(triangle);
   if (bucket.size() >= kTriangleBucketBufferSize) {
@@ -936,6 +939,9 @@ MeshCacheIndex MeshCacheBuilder::finish(const qint64 sourceFaceCount,
       break;
     }
   }
+  // All subsequent page writes read the bucket files. Drop the vectors
+  // (including capacity retained by clear()) before allocating page scratch.
+  mImpl->bucketBuffers.clear();
   const QFileInfo sourceBefore(mImpl->sourcePath);
   if (error.isEmpty() &&
       (sourceBefore.size() != mImpl->sourceSize ||

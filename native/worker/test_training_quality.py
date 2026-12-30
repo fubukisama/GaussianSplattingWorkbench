@@ -350,6 +350,19 @@ class QualityComparisonTests(unittest.TestCase):
         baseline["split"] = candidate["split"] = "held_out"
         self.assertEqual(compare_quality(baseline, candidate, contract)["status"], "unverified")
 
+    def test_paired_producer_cannot_be_promoted_by_an_edited_verification_flag(self):
+        from native.worker.training_quality import compare_quality
+        contract = {"version": 1, "required_domains": ["image"], "metrics": {"psnr": {"max_regression": .1}}}
+        pair, external = measured({"psnr": 30.}), measured({"psnr": 30.})
+        pair["evidence"] = {"producer": "gsw-image-quality-v1", "held_out_verified": True}
+        external["evidence"] = {"producer": "external", "held_out_verified": True}
+        for before, after in ((pair, external), (external, pair), (pair, pair)):
+            result = compare_quality(before, after, contract)
+            self.assertFalse(result["independent_validation"])
+            self.assertEqual(result["status"], "unverified")
+            self.assertEqual(result["metrics"]["psnr"]["threshold_status"], "pass")
+        self.assertEqual(compare_quality(external, external, contract)["status"], "pass")
+
     def test_list_settings_changes_do_not_treat_boolean_and_numeric_values_as_equal(self):
         from native.worker.training_quality import compare_quality
         baseline, candidate = measured({"psnr": 30.}), measured({"psnr": 30.})

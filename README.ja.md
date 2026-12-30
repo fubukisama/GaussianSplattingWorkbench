@@ -158,6 +158,8 @@ GSW は汎用ソフトウェアです。小物体、室内、建築は対象と�
 
 ## 入力から選ぶ
 
+写真を取り込む前に、[原本のバックアップとテストデータの独立性の確認方法](native/README.md#photo-backups-and-test-splits)をご覧ください。
+
 ### 写真・動画
 
 メディアを追加するかデータセットを関連付け、COLMAP でカメラを再構築してから 3DGS または 2DGS を学習します。疎な再構築・初期化から学習プレビュー・最終出力まで、段階ごとに確認できます。[取り込みと再構築](docs/WORKSPACE_DROP.md) · [学習と完全状態からの再開](docs/TRAINING_RESUME.md)
@@ -168,7 +170,7 @@ GSW は汎用ソフトウェアです。小物体、室内、建築は対象と�
 
 ### 既存モデル
 
-対応する PLY / SPZ ファイルを取り込み、独立したレイヤーを比較し、表示状態や変換を調整して、再学習せずに出力します。[複数モデル](docs/MULTI_SCENE_IMPORT.md) · [座標と単位](docs/SCENE_COORDINATES.md)
+対応する PLY / SPZ ファイルを取り込み、独立したレイヤーを比較し、表示状態や変換を調整して、再学習せずに出力します。[複数モデル](docs/MULTI_SCENE_IMPORT.md) · [座標と単位](docs/SCENE_COORDINATES.md) · [SPZ の座標軸と地理参照の制限](docs/SPZ_COORDINATES.md)
 
 ## 主な機能
 

@@ -103,6 +103,69 @@ class CameraDatasetTests(unittest.TestCase):
         self.assertEqual(binary["pose_policy"], "locked")
         self.assertEqual(binary["scale"]["status"], "arbitrary")
 
+    def test_colmap_explicit_text_keeps_the_matching_scale_and_seed(self):
+        self.test_colmap_text_and_binary_produce_equivalent_locked_cameras_without_sparse_points()
+        model = self.root / "sparse" / "0"
+        (model / "images.txt").write_text("7 1 0 0 0 -4 -6 -8 1 one/view.png\n\n", encoding="utf-8")
+        (model / "points3D.txt").write_text("9 2 4 6 2 4 6 0.2\n", encoding="utf-8")
+        (model / "points3D.bin").write_bytes(struct.pack("<QQdddBBBdQ", 1, 9, 1., 2., 3., 1, 2, 3, .2, 0))
+        for selected, adapter, suffix, scale in (
+                (self.root, "auto", "bin", 1), (self.root, "colmap_binary", "bin", 1),
+                (self.root, "colmap_text", "txt", 2), (model / "cameras.txt", "auto", "txt", 2),
+                (model / "images.txt", "colmap", "txt", 2), (model / "points3D.txt", "auto", "txt", 2),
+                (model / "images.bin", "colmap", "bin", 1)):
+            with self.subTest(selected=selected, adapter=adapter):
+                data = camera_dataset.load_camera_dataset(selected, adapter=adapter)
+                self.assertEqual(data["source"]["format"], "colmap_" + suffix)
+                self.assertEqual(data["views"][0]["c2w_opencv"][0][3], 2 * scale)
+                self.assertEqual(data["initialization"]["path"], "sparse/0/points3D." + suffix)
+                self.assertEqual(camera_dataset.read_initialization_points(data, self.root)[0],
+                                 [[scale, 2 * scale, 3 * scale]])
+
+    def test_colmap_incomplete_or_conflicting_explicit_selection_is_rejected(self):
+        self.test_colmap_text_and_binary_produce_equivalent_locked_cameras_without_sparse_points()
+        model = self.root / "sparse" / "0"
+        (model / "cameras.txt").rename(self.root / "cameras.txt")
+        for selected, adapter in ((model / "images.txt", "auto"), (model / "cameras.txt", "colmap"),
+                                  (model / "images.bin", "colmap_text"), (self.root, "colmap_text"),
+                                  (self.root / "cameras.txt", "colmap")):
+            with self.subTest(selected=selected, adapter=adapter):
+                with self.assertRaises(camera_dataset.CameraDatasetError) as raised:
+                    camera_dataset.load_camera_dataset(selected, adapter=adapter)
+                self.assertEqual(raised.exception.code, "camera_missing_colmap_model")
+        self.assertEqual(camera_dataset.load_camera_dataset(self.root)["source"]["format"], "colmap_bin")
+
+    def test_colmap_text_observations_span_chunks_and_preserve_the_next_image(self):
+        self.image("images/one.png")
+        self.image("images/two views.png")
+        (self.root / "cameras.txt").write_text("1 PINHOLE 12 8 20 30 3 2\n", encoding="utf-8")
+        path = self.root / "images.txt"
+        first = "7 1 0 0 0 0 0 0 1 one.png\r\n"
+        second = "8 1 0 0 0 1 0 0 1 two views.png\r\n"
+        # Split a numeric token across a chunk boundary. Include tabs, CRLF,
+        # an empty row, and a valid last row without a final newline.
+        row = " " * 65535 + "2.5\t3.125 -1 " * 9000
+        for tail in ("\r\n", row, row + "\r\n"):
+            path.write_bytes((first + row + "\r\n" + second + tail).encode())
+            result = camera_dataset.load_camera_dataset(self.root, adapter="colmap")
+            self.assertEqual([v["image_path"] for v in result["views"]],
+                             ["images/one.png", "images/two views.png"])
+        for tail, code in (("", "camera_truncated_colmap"),
+                           (row + " 8 9", "camera_invalid_colmap_payload")):
+            path.write_bytes((first + tail).encode())
+            with self.assertRaises(camera_dataset.CameraDatasetError) as raised:
+                camera_dataset.load_camera_dataset(self.root, adapter="colmap")
+            self.assertEqual(raised.exception.code, code)
+
+    def test_colmap_cancellation_does_not_parse_an_invalid_observation_tail(self):
+        self.image("images/one.png")
+        (self.root / "cameras.txt").write_text("1 PINHOLE 12 8 20 30 3 2\n", encoding="utf-8")
+        (self.root / "images.txt").write_text(
+            "7 1 0 0 0 0 0 0 1 one.png\n" + "1.25 2.75 -1 " * 25000 + "0 1\n", encoding="utf-8")
+        with self.assertRaises(camera_dataset.CameraDatasetError) as raised:
+            camera_dataset.load_camera_dataset(self.root, adapter="colmap", cancelled=lambda: True)
+        self.assertEqual(raised.exception.code, "camera_import_cancelled")
+
     def test_invalid_camera_and_image_contracts_fail_closed(self):
         path = self.generic()
         original = json.loads(path.read_text(encoding="utf-8"))

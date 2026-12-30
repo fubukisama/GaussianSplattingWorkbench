@@ -45,7 +45,15 @@ protected:
 private:
   bool mPainted = false;
 };
-using gsw::fixture::marker;
+bool marker(const QString &path, const QJsonObject &record, QJsonObject *diagnostic = nullptr) {
+  // Keep the live "shown" proof readable until the observer has verified
+  // both snapshots. Pre-window exits have no shown file to preserve.
+  const bool separateExit = record.value("phase") == QLatin1String("normal_exit")
+      && record.value("windowShown").toBool();
+  if (diagnostic) diagnostic->insert(QStringLiteral("separateExit"), separateExit);
+  return gsw::fixture::marker(separateExit ? path + QStringLiteral(".exit.json") : path,
+                              record, diagnostic);
+}
 void trace(const QString &path, const QElapsedTimer &clock, const char *phase,
     QJsonObject fields = {}) {
   // Remote-fixture diagnostics only. Separate from the polled atomic marker;

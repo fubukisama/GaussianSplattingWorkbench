@@ -19,6 +19,16 @@ SCHEMA = "gsw.geometry_evaluation_request/1"
 _UNITS = {"m": 1., "cm": .01, "mm": .001}
 
 
+# The default remains the v1 exhaustive search. The opt-in mesh index limits
+# actual work separately for each direction (including diagnostic passes).
+_BVH_MAX_FACES = 1_000_000
+_BVH_MAX_PAIRS = 32_000_000
+_BVH_MAX_BOXES = 64_000_000
+_BVH_MAX_BATCHES = 100_000
+_BVH_LEAF = 8
+_BVH_BATCH = 1024
+
+
 class GeometryEvaluationError(ValueError):
     def __init__(self, code, detail=""):
         self.code, self.detail = code, str(detail)
@@ -34,10 +44,11 @@ def _poll(cancelled):
         _fail("geometry_evaluation_cancelled")
 
 
-def _sha(path):
+def _sha(path, cancelled=None):
     digest = hashlib.sha256()
     with Path(path).open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            _poll(cancelled)
             digest.update(chunk)
     return digest.hexdigest()
 
@@ -103,7 +114,59 @@ def _transform(record, evaluation):
         "authority": "explicit_user_recorded_known_transform_not_automatically_fitted"}
 
 
-def _load(record, evaluation, base, cancelled):
+def _has_native_gaussian_fields(vertex):
+    # Match PlyPointCloudLoader's first, case-insensitive scalar lookup.
+    # Individual survey attributes and PLY lists do not establish a splat.
+    scalar = {}
+    for name in vertex.dtype.names or ():
+        scalar.setdefault(name.lower(), vertex.dtype[name].kind in "fiu")
+    required = ("opacity", "scale_0", "scale_1", "rot_0", "rot_1", "rot_2", "rot_3")
+    return all(scalar.get(key) for key in required) and scalar.get("scale_2", True)
+
+
+def _triangle_indices(rows, path):
+    if any(len(row) != 3 for row in rows):
+        _fail("geometry_triangle_mesh_required")
+    # Keep the PLY list order without boxing three scalars per triangle.
+    # Check the native list type before any cast (1.9 is not index 1).
+    faces = np.empty((len(rows), 3), dtype=np.int64)
+    for start in range(0, len(rows), 16384):
+        part = slice(start, start + 16384)
+        indices = np.concatenate(rows[part])
+        if indices.dtype.kind not in ("i", "u"):
+            _fail("geometry_invalid_ply_indices", path)
+        faces[part] = indices.reshape(-1, 3)
+    return faces
+
+
+def _check_source_triangles(points, faces, path, cancelled):
+    # Rounding during placement can turn a straight line into a tiny surface.
+    # Use the three projected determinants to rule out obvious non-collinearity.
+    # The error bound only selects rows for exact checks, never rejects a face.
+    from fractions import Fraction
+    axes = ((0, 1), (1, 2), (2, 0))
+    fp = np.finfo(np.float64)
+    for start in range(0, len(faces), 16384):
+        _poll(cancelled)
+        tri = points[faces[start:start + 16384]]
+        uncertain = np.ones(len(tri), dtype=bool)
+        with np.errstate(over="ignore", invalid="ignore", under="ignore"):
+            u, v = tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]
+            for i, j in axes:
+                left, right = u[:, i] * v[:, j], u[:, j] * v[:, i]
+                bound = 8 * fp.eps * (np.abs(left) + np.abs(right)) + fp.tiny
+                uncertain &= ~(np.abs(left - right) > bound)
+        for n, row in enumerate(np.flatnonzero(uncertain)):
+            if n % 256 == 0:
+                _poll(cancelled)
+            a, b, c = [[Fraction(float(x)) for x in point] for point in tri[row]]
+            ab = [y - x for x, y in zip(a, b)]
+            ac = [y - x for x, y in zip(a, c)]
+            if all(ab[i] * ac[j] == ab[j] * ac[i] for i, j in axes):
+                _fail("geometry_degenerate_triangle", path)
+
+
+def _load(record, evaluation, base, cancelled, mesh_search="numpy", expected=None):
     _poll(cancelled)
     if not isinstance(record, dict):
         _fail("geometry_invalid_input_descriptor")
@@ -130,6 +193,9 @@ def _load(record, evaluation, base, cancelled):
         if not path.is_file() or path.stat().st_size > 16 * 1024 * 1024:
             _fail("geometry_manifest_missing_or_too_large")
         raw = path.read_bytes()
+        manifest_digest = hashlib.sha256(raw).hexdigest()
+        if expected and manifest_digest != expected[1]:
+            _fail("geometry_replay_input_mismatch")
         def pairs(items):
             value = {}
             for key, item in items:
@@ -159,7 +225,7 @@ def _load(record, evaluation, base, cancelled):
                 _fail("geometry_product_frame_or_unit_mismatch", key)
             record[key] = declared
         record.update(path=str(cloud), sha256=geometry.get("sha256"))
-        manifest_input = (path, hashlib.sha256(raw).hexdigest())
+        manifest_input = (path, manifest_digest)
         manifest = {"path": str(path), "sha256": manifest_input[1], "geometry": geometry,
                     "source": data.get("source", {}), "frames": data.get("frames", {}),
                     "view_count": len(data.get("views", [])),
@@ -177,8 +243,17 @@ def _load(record, evaluation, base, cancelled):
         rv = _array(record.get("range_v"), (2,), "plane range v")
         if ru[1] <= ru[0] or rv[1] <= rv[0]:
             _fail("geometry_degenerate_plane_patch")
-        origin, u, v, ru, rv = scale * rotation @ origin + translation, rotation @ u, rotation @ v, ru * scale, rv * scale
-        points = np.asarray([origin + a * u + b * v for a, b in ((ru[0], rv[0]), (ru[1], rv[0]), (ru[1], rv[1]), (ru[0], rv[1]))])
+        # Match the PLY operation order. If scaling first overflows, the
+        # original order can still yield a finite rotated position.
+        with np.errstate(over="ignore", invalid="ignore"):
+            placed = (scale * origin) @ rotation.T + translation
+            if not np.isfinite(placed).all():
+                placed = (scale * rotation) @ origin + translation
+            origin, u, v, ru, rv = placed, rotation @ u, rotation @ v, ru * scale, rv * scale
+            points = np.asarray([origin + a * u + b * v for a, b in
+                                 ((ru[0], rv[0]), (ru[1], rv[0]), (ru[1], rv[1]), (ru[0], rv[1]))])
+        if not np.isfinite(points).all():
+            _fail("geometry_transform_numeric_range")
         source.update(kind="bounded_analytic_plane", definition=copy.deepcopy(record))
         return {"kind": "plane", "points": points, "origin": origin, "u": u, "v": v,
                 "range_u": ru, "range_v": rv, "source": source, "input": None}
@@ -186,17 +261,29 @@ def _load(record, evaluation, base, cancelled):
     path = (base / path).resolve() if not path.is_absolute() else path.resolve()
     if not path.is_file() or path.suffix.lower() != ".ply":
         _fail("geometry_ply_input_required", path)
-    digest = _sha(path)
+    digest = _sha(path, cancelled)
+    if expected and digest != expected[0]:
+        _fail("geometry_replay_input_mismatch")
     if record.get("sha256", digest) != digest:
         _fail("geometry_input_hash_mismatch", path)
     from plyfile import PlyData
     ply = PlyData.read(str(path), mmap=False)
+    has_faces = "face" in ply and len(ply["face"].data) > 0
     try:
         vertex = ply["vertex"].data
         names = set(vertex.dtype.names or ())
-        if "opacity" in names and ("f_dc_0" in names or "scale_0" in names or "rot_0" in names):
+        # Keep rejecting incomplete canonical training records. For additional
+        # mixed-case layouts, guard only centre clouds with the full signature.
+        if (("opacity" in names and ("f_dc_0" in names or "scale_0" in names or "rot_0" in names))
+                or (not has_faces and _has_native_gaussian_fields(vertex))):
             _fail("geometry_gaussian_centres_not_surface", path)
-        points = np.column_stack([vertex[name] for name in ("x", "y", "z")]).astype(np.float64)
+        # Match camera_scale_export._position_fields. Keep this rule in the
+        # evaluator source covered by the comparison record's source digest.
+        axes = [name for name in names if name.lower() in ("x", "y", "z")]
+        by_axis = {name.lower(): name for name in axes}
+        if len(axes) != 3 or len(by_axis) != 3 or any(vertex.dtype[name].kind not in "fiu" for name in axes):
+            _fail("geometry_invalid_ply_coordinates", path)
+        points = np.column_stack([vertex[by_axis[axis]] for axis in "xyz"]).astype(np.float64)
     except GeometryEvaluationError:
         raise
     except (KeyError, ValueError, TypeError):
@@ -205,29 +292,29 @@ def _load(record, evaluation, base, cancelled):
         _fail("geometry_nonfinite_input", path)
     if len(points) > 10_000_000:
         _fail("geometry_resource_limit", "maximum input vertices exceeded")
-    points = scale * points @ rotation.T + translation
-    if not np.isfinite(points).all():
-        _fail("geometry_transform_numeric_range")
     faces = np.empty((0, 3), dtype=np.int64)
-    if "face" in ply and len(ply["face"].data):
+    if has_faces:
+        if mesh_search == "bvh" and len(ply["face"].data) > _BVH_MAX_FACES:
+            _fail("geometry_distance_resource_limit", "mesh_bvh_faces")
         fields = ply["face"].data.dtype.names
         key = "vertex_indices" if "vertex_indices" in fields else "vertex_index"
         try:
-            rows = ply["face"].data[key]
-            if any(len(row) != 3 for row in rows):
-                _fail("geometry_triangle_mesh_required")
-            raw_faces = np.asarray([list(row) for row in rows])
-            # A PLY float list is not an index list. In particular, converting
-            # 1.9 to int64 must never silently select vertex 1.
-            if raw_faces.dtype.kind not in ("i", "u"):
-                _fail("geometry_invalid_ply_indices", path)
-            faces = np.asarray(raw_faces, dtype=np.int64)
+            faces = _triangle_indices(ply["face"].data[key], path)
         except GeometryEvaluationError:
             raise
         except (KeyError, ValueError, TypeError):
             _fail("geometry_invalid_ply_faces", path)
+    # Drop the per-face lists and source attributes before validation allocates
+    # triangle coordinates. XYZ and face indices already own their data.
+    del ply, vertex
+    if has_faces:
         if np.any(faces < 0) or np.any(faces >= len(points)):
             _fail("geometry_invalid_ply_indices", path)
+        _check_source_triangles(points, faces, path, cancelled)
+    points = scale * points @ rotation.T + translation
+    if not np.isfinite(points).all():
+        _fail("geometry_transform_numeric_range")
+    if has_faces:
         triangles = points[faces]
         areas = np.linalg.norm(np.cross(triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0]), axis=1)
         if np.any(~np.isfinite(areas)) or np.any(areas <= 0):
@@ -244,7 +331,13 @@ def _load(record, evaluation, base, cancelled):
             "manifest_input": manifest_input}
 
 
-def _sample(geometry, count, rng, grid_shape=None):
+_MESH_SAMPLING = "triangle_area_weighted_uniform_barycentric"
+_GRID_SAMPLING = "analytic_patch_cell_centres"
+
+
+def _sample(geometry, count, seed, grid_shape=None):
+    """Return query coordinates and the selection actually made before ROI filtering."""
+    rng = np.random.RandomState(seed)
     points = geometry["points"]
     if geometry["kind"] == "plane":
         if grid_shape is not None:
@@ -257,10 +350,12 @@ def _sample(geometry, count, rng, grid_shape=None):
             coords = np.column_stack((a.ravel(), b.ravel()))
             coords *= [np.ptp(geometry["range_u"]), np.ptp(geometry["range_v"])]
             coords += [geometry["range_u"][0], geometry["range_v"][0]]
+            details = {"method": _GRID_SAMPLING, "seed_used": None}
         else:
             coords = rng.uniform([geometry["range_u"][0], geometry["range_v"][0]],
                                  [geometry["range_u"][1], geometry["range_v"][1]], size=(count, 2))
-        return geometry["origin"] + coords[:, :1] * geometry["u"] + coords[:, 1:] * geometry["v"]
+            details = {"method": "uniform_analytic_patch", "seed_used": seed}
+        return geometry["origin"] + coords[:, :1] * geometry["u"] + coords[:, 1:] * geometry["v"], details
     if grid_shape is not None:
         _fail("geometry_reference_grid_requires_analytic_plane")
     if geometry["kind"] == "mesh":
@@ -268,13 +363,184 @@ def _sample(geometry, count, rng, grid_shape=None):
         area = np.linalg.norm(np.cross(triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0]), axis=1)
         selected = triangles[rng.choice(len(triangles), count, p=area / area.sum())]
         u, v = np.sqrt(rng.uniform(size=(count, 1))), rng.uniform(size=(count, 1))
-        return (1. - u) * selected[:, 0] + u * (1. - v) * selected[:, 1] + u * v * selected[:, 2]
+        samples = (1. - u) * selected[:, 0] + u * (1. - v) * selected[:, 1] + u * v * selected[:, 2]
+        # A shared vertex coordinate is exact on the entire face. Rounding
+        # three weighted world coordinates can move it by one ULP and flip
+        # closed coverage or ROI boundaries. Leave varying components alone.
+        constant = selected[:, 0] == selected[:, 1]
+        constant &= selected[:, 0] == selected[:, 2]
+        np.copyto(samples, selected[:, 0], where=constant)
+        return samples, {"method": _MESH_SAMPLING, "seed_used": seed}
+    weighting = "equal_per_selected_row_including_duplicate_coordinates"
     if len(points) <= count:
-        return points.copy()
-    return points[rng.choice(len(points), count, replace=False)]
+        return points.copy(), {"method": "all_point_rows", "seed_used": None, "weighting": weighting}
+    samples = points[rng.choice(len(points), count, replace=False)]
+    return samples, {"method": "point_rows_without_replacement", "seed_used": seed, "weighting": weighting}
 
 
-def _distances(query, geometry, cancelled):
+def _triangle_squared(p, block):
+    """Same float64 kernel for a common face block or a block per query."""
+    a, b, c = block[..., 0, :], block[..., 1, :], block[..., 2, :]
+    ab, ac = b - a, c - a
+    normal = np.cross(ab, ac)
+    normal_length = np.linalg.norm(normal, axis=-1)
+    unit_normal = normal / normal_length[..., None]
+    pa = p - a
+    height = (pa * unit_normal).sum(axis=-1)
+    projected = pa - height[..., None] * unit_normal
+    # Oriented edge half-spaces avoid catastrophic cancellation in
+    # (ab.ab)*(ac.ac)-(ab.ac)^2 on legitimate skinny triangles.
+    inside = np.ones(height.shape, dtype=bool)
+    for left, right in ((a, b), (b, c), (c, a)):
+        oriented = np.cross(right - left, projected - (left - a))
+        inside &= (oriented * unit_normal).sum(axis=-1) >= 0.
+    square = np.where(inside, height ** 2, np.inf)
+    for left, right in ((a, b), (b, c), (c, a)):
+        edge = right - left
+        t = np.clip(((p - left) * edge).sum(axis=-1) / (edge * edge).sum(axis=-1), 0., 1.)
+        edge_square = ((p - left - t[..., None] * edge) ** 2).sum(axis=-1)
+        square = np.minimum(square, edge_square)
+    return square
+
+
+def _build_mesh_bvh(points, faces, cancelled):
+    """Linear-size hierarchy of full triangle bounds, leaves first."""
+    _poll(cancelled)
+    if len(faces) > _BVH_MAX_FACES:
+        _fail("geometry_distance_resource_limit", "mesh_bvh_faces")
+    low = np.empty((len(faces), 3), dtype=np.float64)
+    high = np.empty_like(low)
+    sensitive = np.empty(len(faces), dtype=bool)
+    for start in range(0, len(faces), 32768):
+        _poll(cancelled)
+        part = slice(start, start + 32768)
+        tri = points[faces[part]]
+        low[part] = tri.min(axis=1)
+        high[part] = tri.max(axis=1)
+        area2 = np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1)
+        width = (high[part] - low[part]).max(axis=1)
+        # Never prune poorly conditioned faces. The original oriented-edge
+        # kernel decides even when a projected point is numerically ambiguous.
+        sensitive[part] = (area2 < 1.e-120) | (area2 <= 1.e-3 * width ** 2)
+
+    origin = low.min(axis=0)
+    end = high.max(axis=0)
+    # Split the longest axis of each group of face-box centers at the
+    # median. Centers only order the faces. Bounds use all three vertices.
+    centers = .5 * low + .5 * high
+    # Cluster non-prunable leaves instead of widening unrelated subtrees.
+    centers[sensitive] = end + (end - origin)
+    order = np.arange(len(faces))
+    starts = np.array([0], dtype=np.intp)
+    lengths = np.array([len(faces)], dtype=np.intp)
+    while lengths.max() > _BVH_LEAF:
+        # Balanced groups have at most two distinct widths per level.
+        # Batch partitions of equal width to avoid a Python sort per node.
+        for width in np.unique(lengths):
+            group = starts[lengths == width]
+            step = max(1, 65536 // int(width))
+            for first in range(0, len(group), step):
+                _poll(cancelled)
+                slots = group[first:first + step, None] + np.arange(width)
+                ids = order[slots]
+                axis = np.ptp(centers[ids], axis=1).argmax(axis=1)
+                values = centers[ids, axis[:, None]]
+                split = np.argpartition(values, width // 2, axis=1)
+                order[slots] = np.take_along_axis(ids, split, axis=1)
+        starts = np.column_stack((starts, starts + lengths // 2)).ravel()
+        lengths = np.diff(np.append(starts, len(faces)))
+
+    _poll(cancelled)
+    # Keep finite bounds for the initial walk, even for sensitive faces.
+    # Mark all their ancestors so refinement can never discard one.
+    required = np.logical_or.reduceat(sensitive[order], starts)
+    low = np.minimum.reduceat(low[order], starts, axis=0)
+    high = np.maximum.reduceat(high[order], starts, axis=0)
+    levels = [(low, high, required)]
+    while len(low) > 1:
+        _poll(cancelled)
+        low = np.minimum(low[::2], low[1::2])
+        high = np.maximum(high[::2], high[1::2])
+        required = required[::2] | required[1::2]
+        levels.append((low, high, required))
+    # Pad a short leaf with its last face. Every slot is charged as work.
+    slots = np.minimum(np.arange(lengths.max()), lengths[:, None] - 1)
+    leaves = order[starts[:, None] + slots]
+    return leaves, levels, origin, end
+
+
+def _mesh_bvh_distances(query, points, faces, cancelled):
+    """Seed with one exact leaf per row. Search every remaining viable box."""
+    leaves, levels, origin, end = _build_mesh_bvh(points, faces, cancelled)
+    pairs = boxes = visits = 0
+    result = np.empty(len(query), dtype=np.float64)
+
+    def test_leaves(rows, nodes):
+        nonlocal pairs
+        _poll(cancelled)
+        # Charge all slots, including repeats padding a short last leaf.
+        pairs += len(rows) * leaves.shape[1]
+        if pairs > _BVH_MAX_PAIRS:
+            _fail("geometry_distance_resource_limit", "mesh_bvh_pairs")
+        tri = points[faces[leaves[nodes]]]
+        square = _triangle_squared(batch[rows, None, :], tri)
+        # A row may be present several times with different leaves.
+        np.minimum.at(best, rows, square.min(axis=1))
+
+    def children(level, rows, nodes):
+        nonlocal boxes, visits
+        _poll(cancelled)
+        visits += 1
+        boxes += 2 * len(rows)
+        if visits > _BVH_MAX_BATCHES:
+            _fail("geometry_distance_resource_limit", "mesh_bvh_batches")
+        if boxes > _BVH_MAX_BOXES:
+            _fail("geometry_distance_resource_limit", "mesh_bvh_boxes")
+        lo, hi, _ = levels[level - 1]
+        left = nodes * 2
+        child = np.column_stack((left, left + 1))
+        p = batch[rows, None, :]
+        gap = np.maximum(lo[child] - p, p - hi[child])
+        lower = (np.maximum(gap - pad[rows, None, None], 0.) ** 2).sum(axis=-1)
+        return child, lower
+
+    for start in range(0, len(query), _BVH_BATCH):
+        batch = query[start:start + _BVH_BATCH]
+        best = np.full(len(batch), np.inf)
+        # Loosen only the lower bound. Use separations rather than absolute
+        # world coordinates. Neither kernel values nor thresholds are padded.
+        scale = np.maximum(np.abs(batch - origin), np.abs(batch - end)).max(axis=1)
+        pad = np.maximum(scale, 1.e-60) * 1.e-6
+        rows = np.arange(len(batch))
+        root = np.zeros(len(batch), dtype=np.intp)
+        seed = root
+        for level in range(len(levels) - 1, 0, -1):
+            child, lower = children(level, rows, seed)
+            seed = child[rows, lower.argmin(axis=1)]
+        test_leaves(rows, seed)
+        # Each pop produces at most two chunks. The depth-first stack
+        # stays bounded by the tree depth even for fully overlapping boxes.
+        stack = [(len(levels) - 1, rows, root)] if len(levels) > 1 else []
+        while stack:
+            level, rows, nodes = stack.pop()
+            if level == 0:
+                test_leaves(rows, nodes)
+                continue
+            child, lower = children(level, rows, nodes)
+            required = levels[level - 1][2]
+            # Keep ties and unordered bounds. Skip the exact seed leaf only.
+            keep = required[child] | ~(lower > best[rows, None])
+            if level == 1:
+                keep &= child != seed[rows, None]
+            i, j = np.nonzero(keep)
+            for first in range(0, len(i), _BVH_BATCH):
+                part = slice(first, first + _BVH_BATCH)
+                stack.append((level - 1, rows[i[part]], child[i[part], j[part]]))
+        result[start:start + len(batch)] = np.sqrt(best)
+    return result
+
+
+def _distances(query, geometry, cancelled, mesh_search="numpy"):
     if not len(query):
         return np.empty(0), "no_query_samples"
     if not len(geometry["points"]):
@@ -283,8 +549,14 @@ def _distances(query, geometry, cancelled):
         offset = query - geometry["origin"]
         u = np.clip(offset @ geometry["u"], *geometry["range_u"])
         v = np.clip(offset @ geometry["v"], *geometry["range_v"])
-        nearest = geometry["origin"] + u[:, None] * geometry["u"] + v[:, None] * geometry["v"]
-        return np.linalg.norm(query - nearest, axis=1), "point_to_bounded_analytic_plane"
+        nearest_offset = u[:, None] * geometry["u"] + v[:, None] * geometry["v"]
+        # Avoid restoring a large origin just to subtract it. Where the
+        # projection cancels the origin instead, keep the smaller world
+        # query component intact until the final subtraction.
+        use_world = np.abs(query) < np.abs(nearest_offset)
+        np.add(nearest_offset, geometry["origin"], out=nearest_offset, where=use_world)
+        np.copyto(offset, query, where=use_world)
+        return np.linalg.norm(offset - nearest_offset, axis=1), "point_to_bounded_analytic_plane"
     if geometry["kind"] == "points":
         try:
             from scipy.spatial import cKDTree
@@ -293,6 +565,13 @@ def _distances(query, geometry, cancelled):
         if cKDTree is not None:
             _poll(cancelled)
             return cKDTree(geometry["points"]).query(query, k=1, eps=0., p=2.)[0], "nearest_point_euclidean_scipy"
+    # Outside the supported numeric envelope keep the original kernel and
+    # its original pair limit. In particular do not use overflowing bounds.
+    if (mesh_search == "bvh" and geometry["kind"] == "mesh" and len(geometry["faces"]) and
+            query.min() >= -1.e70 and query.max() <= 1.e70 and
+            geometry["points"].min() >= -1.e70 and geometry["points"].max() <= 1.e70):
+        values = _mesh_bvh_distances(query, geometry["points"], geometry["faces"], cancelled)
+        return values, "point_to_triangle_surface_unsigned_float64_bvh_v1"
     target = geometry["points"] if geometry["kind"] == "points" else geometry["points"][geometry["faces"]]
     if len(query) * len(target) > 200_000_000:
         _fail("geometry_distance_resource_limit", "explicitly reduce sampling or use an accelerated evaluator")
@@ -307,39 +586,50 @@ def _distances(query, geometry, cancelled):
             if geometry["kind"] == "points":
                 square = ((p - block[None, :, :]) ** 2).sum(axis=2)
             else:
-                a, b, c = block[:, 0], block[:, 1], block[:, 2]
-                ab, ac = b - a, c - a
-                normal = np.cross(ab, ac)
-                normal_length = np.linalg.norm(normal, axis=1)
-                unit_normal = normal / normal_length[:, None]
-                pa = p - a
-                height = (pa * unit_normal).sum(axis=2)
-                projected = pa - height[:, :, None] * unit_normal
-                # Oriented edge half-spaces avoid catastrophic cancellation in
-                # (ab.ab)*(ac.ac)-(ab.ac)^2 on legitimate skinny triangles.
-                inside = np.ones(height.shape, dtype=bool)
-                for left, right in ((a, b), (b, c), (c, a)):
-                    oriented = np.cross(right - left, projected - (left - a))
-                    inside &= (oriented * unit_normal).sum(axis=2) >= 0.
-                square = np.where(inside, height ** 2, np.inf)
-                for left, right in ((a, b), (b, c), (c, a)):
-                    edge = right - left
-                    t = np.clip(((p - left) * edge).sum(axis=2) / (edge * edge).sum(axis=1), 0., 1.)
-                    edge_square = ((p - left - t[:, :, None] * edge) ** 2).sum(axis=2)
-                    square = np.minimum(square, edge_square)
+                square = _triangle_squared(p, block)
             best = np.minimum(best, square.min(axis=1))
         result[first:first + len(p)] = np.sqrt(best)
     return result, "nearest_point_euclidean_numpy" if geometry["kind"] == "points" else "point_to_triangle_surface_unsigned_float64"
 
 
+def _finite_rmse(finite):
+    if not len(finite):
+        return None
+    with np.errstate(over="ignore", under="ignore"):
+        mean_square = np.mean(finite ** 2)
+        # Preserve the ordinary reduction. Rescale only when squaring,
+        # summing or dividing has exhausted the float64 exponent range.
+        if not np.isfinite(mean_square) or mean_square < np.finfo(np.float64).tiny:
+            peak = finite.max()
+            if peak:
+                return float(peak * np.sqrt(np.mean((finite / peak) ** 2)))
+    return float(np.sqrt(mean_square))
+
+
+def _distance_quantiles(finite, quantiles):
+    if not len(finite):
+        return [{"probability": q, "value": None} for q in quantiles]
+    # Share NumPy's partition work, bounding temporary index arrays for long custom lists.
+    result = []
+    batch_size = 256
+    for start in range(0, len(quantiles), batch_size):
+        batch = quantiles[start:start + batch_size]
+        levels = np.quantile(finite, batch)
+        result.extend({"probability": q, "value": float(v)} for q, v in zip(batch, levels))
+    return result
+
+
 def _statistics(values, quantiles):
-    finite = values[np.isfinite(values)]
+    valid = np.isfinite(values)
+    # Keep the archived distances in query order. All reductions here are read-only.
+    finite = values if values.ndim == 1 and values.flags.c_contiguous and valid.all() else values[valid]
+    del valid
     return {"sample_count": len(values), "finite_count": len(finite),
         "missing_or_nonfinite_count": len(values) - len(finite),
         "mean": float(finite.mean()) if len(finite) else None,
         "median": float(np.median(finite)) if len(finite) else None,
-        "rmse": float(np.sqrt(np.mean(finite ** 2))) if len(finite) else None,
-        "quantiles": [{"probability": q, "value": float(np.quantile(finite, q)) if len(finite) else None} for q in quantiles],
+        "rmse": _finite_rmse(finite),
+        "quantiles": _distance_quantiles(finite, quantiles),
         "aggregation": "finite_distances_only_missing_count_and_completeness_reported_separately"}
 
 
@@ -406,7 +696,8 @@ def _dimensions(candidate, reference, definitions, unit):
     return results
 
 
-def _registration_diagnostic(definition, candidate, reference, a, b, evaluation, threshold, quantiles, cancelled):
+def _registration_diagnostic(definition, candidate, reference, a, b, evaluation, threshold, quantiles,
+                             cancelled, mesh_search):
     if (not isinstance(definition, dict) or definition.get("kind") not in ("rigid", "similarity") or
             set(definition) - {"kind", "candidate_indices", "reference_indices", "region"}):
         _fail("geometry_invalid_diagnostic_registration")
@@ -441,8 +732,8 @@ def _registration_diagnostic(definition, candidate, reference, a, b, evaluation,
         fitted["u"], fitted["v"] = rotation @ candidate["u"], rotation @ candidate["v"]
         fitted["range_u"], fitted["range_v"] = candidate["range_u"] * scale, candidate["range_v"] * scale
     transformed_a = scale * a @ rotation.T + translation
-    da, ad = _distances(transformed_a, reference, cancelled)
-    db, bd = _distances(b, fitted, cancelled)
+    da, ad = _distances(transformed_a, reference, cancelled, mesh_search)
+    db, bd = _distances(b, fitted, cancelled, mesh_search)
     covered = np.isfinite(db) & (db <= threshold)
     anchor_error = np.linalg.norm(scale * x @ rotation.T + translation - y, axis=1)
     record = {"kind": definition["kind"], "degrees_of_freedom": 7 if definition["kind"] == "similarity" else 6,
@@ -462,9 +753,12 @@ def _registration_diagnostic(definition, candidate, reference, a, b, evaluation,
                     "diagnostic_candidate_points": transformed_a, "diagnostic_reference_covered": covered}
 
 
-def evaluate_geometry(request, output_directory, base_directory=None, cancelled=None, progress=None):
+def evaluate_geometry(request, output_directory, base_directory=None, cancelled=None, progress=None, *,
+                      mesh_search="numpy", replay_identities=None):
     """Publish a fresh independent measurement with full distance samples."""
     _poll(cancelled)
+    if mesh_search not in ("numpy", "bvh"):
+        _fail("geometry_unsupported_mesh_search")
     if not isinstance(request, dict) or request.get("schema") != SCHEMA:
         _fail("geometry_invalid_evaluation_request")
     extra = set(request) - {"schema", "evaluation_frame", "candidate", "reference", "sampling",
@@ -491,8 +785,23 @@ def evaluate_geometry(request, output_directory, base_directory=None, cancelled=
     if not quantiles or any(not 0 <= q <= 1 for q in quantiles) or len(quantiles) != len(set(quantiles)):
         _fail("geometry_invalid_quantiles")
     base = Path(base_directory or os.getcwd()).resolve()
-    candidate = _load(request.get("candidate", {}), evaluation, base, cancelled)
-    reference = _load(reference_record, evaluation, base, cancelled)
+
+    def load_role(role):
+        expected = (replay_identities or {}).get(role)
+        try:
+            return _load(request.get(role, {}), evaluation, base, cancelled, mesh_search, expected)
+        except OSError:
+            if not expected:
+                raise
+            _fail("geometry_replay_input_unavailable", role)
+        except GeometryEvaluationError as error:
+            if expected and error.code in ("geometry_manifest_missing_or_too_large", "geometry_ply_input_required"):
+                _fail("geometry_replay_input_unavailable", role)
+            if expected and error.code == "geometry_replay_input_mismatch":
+                _fail(error.code, role)
+            raise
+
+    candidate, reference = load_role("candidate"), load_role("reference")
     if (candidate["input"] and reference["input"] and
             os.path.samefile(candidate["input"][0], reference["input"][0])):
         _fail("geometry_reference_is_candidate", "same file or filesystem alias is not an independent reference")
@@ -500,14 +809,17 @@ def evaluate_geometry(request, output_directory, base_directory=None, cancelled=
         _fail("geometry_empty_reference")
     if progress:
         progress({"stage": "independent_geometry_loaded", "progressPercent": 10})
-    a = _sample(candidate, count, np.random.RandomState(seed))
-    b = _sample(reference, count, np.random.RandomState(seed ^ 0x6A09E667), sampling.get("reference_grid_shape"))
+    a, a_sampling = _sample(candidate, count, seed)
+    b, b_sampling = _sample(reference, count, seed ^ 0x6A09E667, sampling.get("reference_grid_shape"))
     roi = _roi(request.get("roi"), evaluation)
-    a_mask, b_mask = _in_roi(a, roi), _in_roi(b, roi)
-    a_outside, b_outside = int((~a_mask).sum()), int((~b_mask).sum())
-    a, b = a[a_mask], b[b_mask]
-    ab, ab_definition = _distances(a, reference, cancelled)
-    ba, ba_definition = _distances(b, candidate, cancelled)
+    # Without a query box the searches and archive can read the sampled rows directly.
+    a_outside = b_outside = 0
+    if roi is not None:
+        a_mask, b_mask = _in_roi(a, roi), _in_roi(b, roi)
+        a_outside, b_outside = int((~a_mask).sum()), int((~b_mask).sum())
+        a, b = a[a_mask], b[b_mask]
+    ab, ab_definition = _distances(a, reference, cancelled, mesh_search)
+    ba, ba_definition = _distances(b, candidate, cancelled, mesh_search)
     covered = np.isfinite(ba) & (ba <= threshold)
     status = ("no_reconstruction" if not len(candidate["points"]) else
               "no_reference_samples_in_roi" if not len(b) else
@@ -517,9 +829,10 @@ def evaluate_geometry(request, output_directory, base_directory=None, cancelled=
         "evaluation_frame": copy.deepcopy(evaluation), "request": copy.deepcopy(request),
         "candidate": candidate["source"], "reference": reference["source"],
         "sampling": {"requested_count": count, "seed": seed, "generator": "numpy.RandomState.MT19937",
-            "numpy_version": np.__version__, "mesh_sampling": "triangle_area_weighted_uniform_barycentric",
+            "by_role": {"candidate": a_sampling, "reference": b_sampling},
+            "numpy_version": np.__version__, "mesh_sampling": _MESH_SAMPLING,
             "reference_grid_shape": copy.deepcopy(sampling.get("reference_grid_shape")),
-            "reference_grid_definition": "analytic_patch_cell_centres" if sampling.get("reference_grid_shape") else None,
+            "reference_grid_definition": _GRID_SAMPLING if sampling.get("reference_grid_shape") else None,
             "candidate_outside_roi": a_outside, "reference_outside_roi": b_outside,
             "point_sampling": "all_points_or_seeded_without_replacement", "filters": "none"},
         "roi": {"bounds": copy.deepcopy(request.get("roi")),
@@ -540,7 +853,7 @@ def evaluate_geometry(request, output_directory, base_directory=None, cancelled=
     diagnostic_arrays = {}
     if request.get("diagnostic_registration") is not None:
         diagnostic, diagnostic_arrays = _registration_diagnostic(request["diagnostic_registration"], candidate,
-            reference, a, b, evaluation, threshold, quantiles, cancelled)
+            reference, a, b, evaluation, threshold, quantiles, cancelled, mesh_search)
         diagnostic["before"] = {key: copy.deepcopy(report[key]) for key in
                                   ("candidate_to_reference", "reference_to_candidate", "completeness", "dimensions")}
         report["diagnostic_registration"] = diagnostic
@@ -554,13 +867,22 @@ def evaluate_geometry(request, output_directory, base_directory=None, cancelled=
                      reference_distances=ba, reference_covered=covered, **diagnostic_arrays)
         report["artifacts"] = {"distances": {"path": "distances.npz", "sha256": _sha(arrays_path)}}
         for geometry in (candidate, reference):
-            if geometry["input"] and _sha(geometry["input"][0]) != geometry["input"][1]:
+            if geometry["input"] and _sha(geometry["input"][0], cancelled) != geometry["input"][1]:
                 _fail("geometry_input_changed_during_evaluation")
-            if geometry.get("manifest_input") and _sha(geometry["manifest_input"][0]) != geometry["manifest_input"][1]:
+            if geometry.get("manifest_input") and _sha(geometry["manifest_input"][0], cancelled) != geometry["manifest_input"][1]:
                 _fail("geometry_manifest_changed_during_evaluation")
         _poll(cancelled)
         with (stage / "report.json").open("x", encoding="utf-8") as stream:
-            json.dump(report, stream, sort_keys=True, ensure_ascii=False, allow_nan=False, indent=2)
+            # Keep json.dump's formatting while polling between groups of
+            # encoder fragments. Large dimension reports can take many writes.
+            encoder = json.JSONEncoder(sort_keys=True, ensure_ascii=False, allow_nan=False, indent=2)
+            for index, chunk in enumerate(encoder.iterencode(report), 1):
+                stream.write(chunk)
+                if index % 4096 == 0:
+                    _poll(cancelled)
+        # Honour requests received in the final group or during flush/close.
+        # After rename the result is committed and must be reported as such.
+        _poll(cancelled)
         os.rename(str(stage), str(destination))
     return {"success": True, "reportPath": str(destination / "report.json"),
             "distancesPath": str(destination / "distances.npz"), "summary": report["status"]}

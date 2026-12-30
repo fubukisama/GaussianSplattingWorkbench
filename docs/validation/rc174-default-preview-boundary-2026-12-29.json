@@ -1,0 +1,199 @@
+{
+  "source": "093ce2f6ca2fb1d6cfabdf165b3c4018813a3805",
+  "sourceTree": "c31625eeb97c197d7ee19f83881c0735c66a73cb",
+  "evaluatorBlob": "5f49e9ad99ad9e13da16318e6ea8cc7ca910f97a",
+  "trainingSourcePins": {
+    "native/backend/atomic_file.py": "23a4cabc1f0e9ea65e26b9772ea5e1e4d3505414",
+    "native/backend/training_batch_plan.py": "3450b7db6cb34dafebf79fd2e04a0d714295a047",
+    "native/backend/camera_dataset.py": "68f2fe43a198a1cce66b9d4ffb6ef3ce4256594b",
+    "native/worker/canonical_training.py": "795ecd2d8cd14b4503eca293d032e2738cded004",
+    "native/backend/compute.py": "87620c8cbe8baf42ccf6c5593556a7dc75762d01",
+    "native/worker/gsw_worker.py": "4595169b20968174b5d8e8164a9bb6897e67a041",
+    "native/worker/training_runtime.py": "9199b9d24ec433907397ca96345874570799c7b7",
+    "native/worker/training_checkpoint.py": "6092a695ebd610e5d4dd9515322e2e889ea860e5",
+    "native/worker/training_configuration.py": "5e185f1d8682db80d89a6db0702b46b25c0d98e5",
+    "native/worker/training_resource_policy.py": "18b6adb29c8fec70a9ea64be8fc047ddcd87b492",
+    "native/worker/training_failure.py": "7a44e1d703673f4568276d2356d31fa467652338",
+    "native/worker/two_dgs_train.py": "7c998529f2f96483f2a1f8bdccefeb51ef9a8f9f",
+    "gaussian-splatting/train.py": "4e2e80d07048cec05e069832b7d4436c09f29324",
+    "native/worker/training_seed.py": "dec16e0fb320176b977729222eedc38924e1d225",
+    "native/worker/training_batch.py": "86cccec7582d02ce974527d94e75ef0c5399bd0f",
+    "native/backend/camera_admission.py": "e77dde2e0d80e0d82e5fd19e187b8cc12e09a704",
+    "native/backend/scale_constraints.py": "8392a13c58d9ab2ba1a50dac5922d09fb663345f",
+    "native/backend/initialization.py": "55df92b7ca41f6fb970ccbef87a7eb465485e2a0"
+  },
+  "native": "6771e119fc5f3de233898f3eeb094e506450cff9",
+  "blob": {
+    "docs/validation/rc174-default-preview-boundary-2026-12-29.cpp": "0568d2e7da569068c0b999fb118fd9416338361e",
+    "docs/validation/rc174-default-preview-boundary-2026-12-29.py": "2fe7587dead21ef074c8a508fe8356e4ee52e376"
+  },
+  "sha256": {
+    "native/src/PlyPointCloudLoader.h": "94c750edff8f9490187d8110d7be2364141a7c73e42d36625a180d5b2eef2a2c",
+    "native/src/PlyPointCloudLoader.cpp": "92a016c895fb34806a94f9e5c41fe77f7665b27fdc5e584c19c3f228ea85a19e",
+    "native/src/NativeViewport.cpp": "5cec14e5549ca3705b26a8f895099fb3c04f2b76850edcd402ed1316e912b7f2",
+    "native/src/ModelExport.cpp": "90b73adba184c02bc0300024eebbc5a5ef49de533513af8973995ed1636bc160",
+    "native/src/SceneCoordinates.cpp": "8c232df99c27e4da3e3afe92cd989b541bcd19f4da3e09842bc80a1d36599c31",
+    "docs/validation/rc174-default-preview-boundary-2026-12-29.cpp": "fb84ffca07223d39fa3953677fb06c99c4fdedaf76dfe9b1841cb52dcee72488",
+    "docs/validation/rc174-default-preview-boundary-2026-12-29.py": "d08c8800e7d521be26e89a9859b72538745c901c73ba921fa84e97ba40823101"
+  },
+  "core_blobs": {
+    "native/src/PlyPointCloudLoader.h": "c836f7cf1fc643880233460fec70c9b20d5d2630",
+    "native/src/PlyPointCloudLoader.cpp": "24fdb14b7009b13dcca473a9177d55e0f102269b",
+    "native/src/NativeViewport.cpp": "0120c025c6328823f473fc479f62b8b7387d2423",
+    "native/src/ModelExport.cpp": "67bdfda7964a3c69a198ead962b5d3c84e5324ae",
+    "native/src/SceneCoordinates.cpp": "724ea066d0e56c2f0f417740e1fb67548249a30e"
+  },
+  "rc172_inputs": {
+    "CMakeFiles/gsw_native_tests.dir/src/PlyPointCloudLoader.cpp.o": "caaa29d35e66c1787c9e83759970a6e9dea19ac167825a1fe7537ce0ecf2a574",
+    "CMakeFiles/gsw_native_tests.dir/src/SceneCoordinates.cpp.o": "d703aa5f8596b5980a6b24b3308028c21ac206607b3b75658be58cb8d9cd1ba1",
+    "CMakeFiles/gsw_native_tests.dir/src/ModelExport.cpp.o": "17e6ffec2e902ffb1108bd9e929287a624c6705a497198f6eb029764132ed8b1",
+    "compile_commands.json": "17ccdc921ece0e7be6a3c2c68cf063d2fe401c95c252baf698b00489806299ec",
+    "build.ninja": "ecf28958d6b3cc1772d5de8fb087c7a7fdf4bee4857642b4b04dc89cfe04b79a"
+  },
+  "rc173_inputs": {
+    "WorkspaceDocument": "cf107e62ccd01c615ad3b08659a325b65e755916e70809d3a96b7b876aa4a9e7",
+    "LasModelExport": "73fa5b5e30985ea9b6bf178edae2d64f5a2f49403e4bc0f40e0017096c72d212"
+  },
+  "probe": "8f0c1f93da1b910e7c76f32429d97a2fecaae2f07fd6da07906285669aeac8a6",
+  "results_sha256": "7b2517bbb787c2d36bfeee78d254c01bcdacabaa20cfd0abb4033b740b1875a1",
+  "cases": [
+    {
+      "bytes": 24000220,
+      "case": "below",
+      "finite": 1499999,
+      "first": 0,
+      "last": 1499998,
+      "loadMs": 1917,
+      "preview": 1499999,
+      "rows": 1499999,
+      "scheduledHits": 1499999,
+      "sha256": "e1895fde5e18f312f9429c58ff2c8d843e5f55d2f80eb26987b97d1fe9e8d15a",
+      "wallMs": 2550.9,
+      "cpuMs": 2520.3,
+      "peakRssKiB": 116644,
+      "exit": 0
+    },
+    {
+      "bytes": 24000236,
+      "case": "at",
+      "finite": 1500000,
+      "first": 0,
+      "last": 1499999,
+      "loadMs": 1691,
+      "preview": 1500000,
+      "rows": 1500000,
+      "scheduledHits": 1500000,
+      "sha256": "388a11b01f62a7e042e833319d1ea4286734a38acca6c0e44f91299d762ef847",
+      "wallMs": 2280.4,
+      "cpuMs": 2266.6,
+      "peakRssKiB": 117096,
+      "exit": 0
+    },
+    {
+      "bytes": 24000252,
+      "case": "above",
+      "finite": 1500001,
+      "first": 0,
+      "last": 1499999,
+      "loadMs": 1659,
+      "preview": 1500000,
+      "rows": 1500001,
+      "scheduledHits": 1500000,
+      "sha256": "91e8223f4fbe06c19396d3fd51ebd8df1bd0648aaefa2e420f8c7c65f97bd36a",
+      "wallMs": 2245.9,
+      "cpuMs": 2228.5,
+      "peakRssKiB": 116840,
+      "exit": 0
+    },
+    {
+      "bytes": 24000284,
+      "case": "fallback",
+      "finite": 3,
+      "first": 500000,
+      "last": 1500002,
+      "loadMs": 968,
+      "preview": 3,
+      "previewIds": [
+        500000,
+        1000001,
+        1500002
+      ],
+      "rows": 1500003,
+      "scheduledHits": 0,
+      "sha256": "0a809573664fc7b935711b96245bfae37db5cc908a7b64c00d16ee53c1253f65",
+      "wallMs": 1389.5,
+      "cpuMs": 1365.8,
+      "peakRssKiB": 28912,
+      "exit": 0
+    },
+    {
+      "bytes": 24000284,
+      "case": "late",
+      "exportCancelledAtPercent": 25,
+      "exportRetrySha256": "96cf938025605e606e21d0e0485b0e1b8d02b140d154fb74d84b7c8279e44188",
+      "finite": 4,
+      "first": 1500001,
+      "last": 1500001,
+      "loadMs": 903,
+      "preview": 1,
+      "previewIds": [
+        1500001
+      ],
+      "rows": 1500003,
+      "scheduledHits": 1,
+      "sha256": "96cf938025605e606e21d0e0485b0e1b8d02b140d154fb74d84b7c8279e44188",
+      "wallMs": 1818.9,
+      "cpuMs": 1785.3,
+      "peakRssKiB": 30384,
+      "exit": 0
+    }
+  ],
+  "totals": {
+    "rows": 7500006,
+    "preview": 4500003,
+    "sumLoadMs": 7138,
+    "sumChildWallMs": 10285.6,
+    "sumChildCpuMs": 10166.5,
+    "maxRssKiB": 117096,
+    "largestInputBytes": 24000284,
+    "totalInputBytes": 120001276
+  },
+  "purpose": "RC174 default resident point preview boundary, synthetic CPU regression only",
+  "contract": {
+    "entry": "PlyPointCloudLoader::load(path)",
+    "cap": 1500000,
+    "defaultEditableLimit": 10000000,
+    "scheduled": "floor(j * N / min(N,cap)) using zero-based j. Expected rows here derived from the three explicit group boundaries, independent of the production floating-point loop.",
+    "sparse": "Rows 500000, 1000001, 1500002 finite. The late case adds row 1500001. All other x are quiet NaN. Each missing source position must stay a NaN triple.",
+    "checked": [
+      "Resident status, full row count and positions, declared metre unit and local/global bounds across all finite rows",
+      "Every preview index and mapped XYZ in order, exact normalized RGB carrying the original 24-bit row ID, and intensity display code including zero",
+      "Input SHA-256 before and after load for each case",
+      "Late case only, native exportModelFile PLY cancellation at 25%, no target or hidden temporary file, same-path retry and full byte digest equality with source"
+    ]
+  },
+  "methods": {
+    "platform": "Linux x86-64 CPU, GCC 14.2.0, Qt 6.8.2, Ninja 1.12.1, CMake 3.31.6, Python 3.12.16",
+    "binary": "Compiled only the standalone probe with gsw_native_tests flags in place of WorkspaceDocumentTests.cpp. Linked matching tested RC173 WorkspaceDocument and LasModelExport objects and RC172 unchanged objects, preserving native CMake link order. No application rebuild or GUI invocation.",
+    "execution": "One separate Linux child per case, sequential. C++ loadMs measures only the real default load. wallMs includes creation, digesting, checks, cleanup and process overhead. cpuMs and peakRssKiB from wait4. No timing repeats or comparative speed claim.",
+    "limits": {
+      "perChildVirtualMiB": 512,
+      "perChildCpuSeconds": 40,
+      "perChildWallSeconds": 60,
+      "perFileMiB": 32,
+      "minimumVisibleAvailableMiB": 1024,
+      "minimumFreeDiskMiB": 128
+    },
+    "estimate": "60 bytes per preview and 12 per source position. At most 108000036 bytes in these two arrays. One 16-byte/row input at a time and at most one output copy. 64 KiB generation block. Unused reserved memory need not be resident.",
+    "tempFilesRemaining": 0,
+    "sourceFormat": "binary_little_endian PLY XYZ float32, uchar RGB and gsw_point_intensity_code, unit m",
+    "testCount": 5,
+    "passed": 5,
+    "failed": 0,
+    "skipped": 0
+  },
+  "limitations": [
+    "No cancellation callback for default resident load. Only the separate PLY export path was cancelled.",
+    "The intensely sparse input is synthetic. No paging, mesh, Gaussian, user data, viewport admission, GPU, Windows, physical accuracy or training tested here. No product changes."
+  ]
+}

@@ -1,0 +1,356 @@
+{
+  "source_parents": [
+    "d274724b77a26f085cb5f64110825bc2537efe14",
+    "d262be577947c213bf35866affe49b2318d93046"
+  ],
+  "merge_base": "e572b64d771b528d64066c403a382e76a6e00b8a",
+  "source_blobs": {
+    "rc74": "37183506f76b49588bc3aa730de59e807df182ba",
+    "rc75": "125f139c95fb3c26a92ff47d35bcac566f6be07a",
+    "rc75_tests": "6d935f97b1340d6953fbfb52ca4560b731a0384f"
+  },
+  "platform": "Linux x86_64 CPU, synthetic only",
+  "versions": {
+    "gcc": "14.2.0",
+    "qt": "6.8.2",
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "plyfile": "1.0.3",
+    "pillow": "13.0.0",
+    "scipy": "1.17.0"
+  },
+  "compile": [
+    "-std=c++20",
+    "-O2",
+    "-fPIC",
+    "-ffunction-sections",
+    "-fdata-sections"
+  ],
+  "sha256": {
+    "manifest-after": "e43f67f1a5777ba3c4ad07832d7a946ea844d617d31619cc078900646036d3bf",
+    "manifest-before": "5512d9be8d2c3e8fd78c935600b08ab5a2b8a3466a1c52929a72585ac1479386",
+    "mixed-package": "18161cd97bbfd716d518e6e062cd88e327d4e7ad8edccb986b408bfa9ebc8f1a",
+    "portable-after": "5aade1a665cb10c1fad3ce5a3c22f6a9c19b227e7bff6491630a4de13809c22d",
+    "portable-before": "441da58801f790b19161ad86416250b68625873b631da1cd0f6f9d6b2612d4d1",
+    "resave": "ac57a968709cf5170f5d3b04684b104a631de26d1ddf48dca780123a50aa338b",
+    "scan-after": "d39638e70b35900658a76644e88c0d3fc3d36ca2f0c766f9bb0383ab15ae3ebf",
+    "scan-before": "ff124726eacbc2e84671e173b9910c6b5eae77788d690ba32c964ef775e30027",
+    "test-before": "b436b1a3a41dd60c4d899b840ec6ccb703c860f8929d3efa9c122c8ac6dc5752",
+    "test-new": "8d98d008e7f95b79f80aec0db9afdda0604eb8d50006179ea56913e63264c401",
+    "test-old": "3c0662f55cd3adfb88361c45fd792b6b0d243c1b8bed381f96b5cbbea184322d",
+    "test-ptx": "66f4a1498ea4b48507f9cf17861375ca6211fbcc339c305de1feee4c6756b5a7",
+    "before.o": "9254c2c4f3426a1744333d4d2ce01112af790acfe0b50bffb7cb5b4bc9230bdd",
+    "after.o": "16ce8684656d4fbe9c6b5213618f07ab9115922aee94c769116609689b101427",
+    "ordinary.json": "29fe933568ca414455b3471e1ce6da71da8b84316b56e876006901e082962e76",
+    "attributes.json": "b1023699711e175ad8d7b24bf911317c5c319f76f19a7103d158731eee1d941f",
+    "round.json": "c6b57e39aaf6d15517c8de1bece0bb9b4938c3b1c59c923fdfde0d830c9fb8a0",
+    "portable75.cpp": "17c189a4c7ef30ae2b486cc21324989c66ae7979068ffb75376218ee1a4a2b6e",
+    "portable75.py": "7682d921462730079fdd002418c99f85218ac23f34cc849cdeb0c8f79e84cb3b"
+  },
+  "staged_files_verified": 154,
+  "native": {
+    "old_text_with_rc74": 0,
+    "new_text_with_rc74": 2,
+    "negative_control": "a validity flag or display code is not raw intensity",
+    "new_text_with_rc75": 0,
+    "ptx_exit": 0,
+    "ptx_invalid_inputs": 44,
+    "ptx_cancellations": 5
+  },
+  "mapping_and_crop": {
+    "metric_export_after_crop": {
+      "points": 2,
+      "other_fields_byte_equal": 10,
+      "source_archive_equal": true,
+      "input_unit": "mm",
+      "checked_output_unit": "m"
+    },
+    "valid_counts": "full 3 rows, then crop 2 rows",
+    "cases": {
+      "validity": {
+        "rc74": [
+          3,
+          2
+        ],
+        "candidate": [
+          0,
+          0
+        ]
+      },
+      "station_validity": {
+        "rc74": [
+          3,
+          2
+        ],
+        "candidate": [
+          0,
+          0
+        ]
+      },
+      "display": {
+        "rc74": [
+          3,
+          2
+        ],
+        "candidate": [
+          0,
+          0
+        ]
+      },
+      "station_display": {
+        "rc74": [
+          3,
+          2
+        ],
+        "candidate": [
+          0,
+          0
+        ]
+      },
+      "raw_display": {
+        "rc74": [
+          0,
+          0
+        ],
+        "candidate": [
+          2,
+          1
+        ]
+      },
+      "display_raw": {
+        "rc74": [
+          0,
+          0
+        ],
+        "candidate": [
+          2,
+          1
+        ]
+      },
+      "raw_mask": {
+        "rc74": [
+          0,
+          0
+        ],
+        "candidate": [
+          0,
+          0
+        ]
+      },
+      "manual": {
+        "rc74": [
+          2,
+          1
+        ],
+        "candidate": [
+          2,
+          1
+        ]
+      },
+      "normal": {
+        "rc74": [
+          2,
+          1
+        ],
+        "candidate": [
+          2,
+          1
+        ]
+      },
+      "rgb": {
+        "rc74": [
+          0,
+          0
+        ],
+        "candidate": [
+          0,
+          0
+        ]
+      }
+    },
+    "unchanged_working_ply": [
+      "raw_mask",
+      "manual",
+      "normal",
+      "rgb"
+    ],
+    "legacy_reopens": 20,
+    "checked_crops": 20,
+    "duplicate_column_rejections": 20,
+    "cancelled_without_work_files": 20,
+    "retry_success": 20
+  },
+  "save_as_and_coordinate_export": [
+    {
+      "case": "old_aux",
+      "writer": 74,
+      "source_sha256": "af2175022733f62f9f84474047f325bec1f7b0afeb3ae50744bfc8e4d71dfbda",
+      "intensity_column": 6,
+      "valid_full": 3,
+      "valid_crop": 2,
+      "unchanged_non_xyz_fields_per_export": 10
+    },
+    {
+      "case": "new_aux",
+      "writer": 75,
+      "source_sha256": "af2175022733f62f9f84474047f325bec1f7b0afeb3ae50744bfc8e4d71dfbda",
+      "intensity_column": -1,
+      "valid_full": 0,
+      "valid_crop": 0,
+      "unchanged_non_xyz_fields_per_export": 7
+    },
+    {
+      "case": "old_pair",
+      "writer": 74,
+      "source_sha256": "cea57c6a9c3850c1d2685929193425fef9cd502bd597a3918f6e914621cc67c1",
+      "intensity_column": -1,
+      "valid_full": 0,
+      "valid_crop": 0,
+      "unchanged_non_xyz_fields_per_export": 7
+    },
+    {
+      "case": "new_pair",
+      "writer": 75,
+      "source_sha256": "cea57c6a9c3850c1d2685929193425fef9cd502bd597a3918f6e914621cc67c1",
+      "intensity_column": 6,
+      "valid_full": 2,
+      "valid_crop": 1,
+      "unchanged_non_xyz_fields_per_export": 10
+    },
+    {
+      "case": "new_reversed",
+      "writer": 75,
+      "source_sha256": "fb5c20305e369d6754cccc4f7e8892b233e6d0bbd80ad3ffb4d12d1b4ad56a3b",
+      "intensity_column": 7,
+      "valid_full": 2,
+      "valid_crop": 1,
+      "unchanged_non_xyz_fields_per_export": 10
+    },
+    {
+      "case": "flag_unselected",
+      "writer": 75,
+      "source_sha256": "09fe1a9b9fb76896d9de64c48623cd411cca92c3207b6bfbfbd090d3bd476aa8",
+      "intensity_column": -1,
+      "valid_full": 0,
+      "valid_crop": 0,
+      "unchanged_non_xyz_fields_per_export": 7
+    },
+    {
+      "case": "manual_unmasked",
+      "writer": 75,
+      "source_sha256": "09fe1a9b9fb76896d9de64c48623cd411cca92c3207b6bfbfbd090d3bd476aa8",
+      "intensity_column": 6,
+      "valid_full": 3,
+      "valid_crop": 2,
+      "unchanged_non_xyz_fields_per_export": 10
+    },
+    {
+      "case": "manual_reviewed",
+      "writer": 75,
+      "source_sha256": "105a47240c4f79238fb6523ae331dc65b70ffd598c1d70244fdd59204f2bd943",
+      "intensity_column": 6,
+      "valid_full": 2,
+      "valid_crop": 1,
+      "unchanged_non_xyz_fields_per_export": 10
+    }
+  ],
+  "manual_unmasked_notice": "Deliberately retains a numeric placeholder because manual intensity selection does not apply a separate validity mask.",
+  "normal_text_and_ptx": {
+    "legacy": {
+      "csv_sha256": "997b71c7a1ea93720a59e46ea07a23f2e297a4fa2e1b5aac914989934425045c",
+      "ptx_sha256": "2b46e0b51fa25439afe959b681140edc7ad08864328eda8468ee9195f04dd99a",
+      "legacy_manifests_reopened": 2,
+      "equal_working_plys": 2,
+      "exports": [
+        {
+          "points": 3,
+          "other_fields_byte_equal": 10,
+          "source_archive_equal": true,
+          "input_unit": "mm",
+          "checked_output_unit": "m"
+        },
+        {
+          "points": 2,
+          "other_fields_byte_equal": 14,
+          "source_archive_equal": true,
+          "input_unit": "m",
+          "checked_output_unit": "m"
+        }
+      ],
+      "inputs_unchanged": true
+    },
+    "invalid_first_rows_rejected_each": 5,
+    "moved_packages_reopened": 2,
+    "unchanged_working_plys": 4,
+    "points_per_project": 10
+  },
+  "compatibility": {
+    "moved_csv_and_full_mip_preserved_on_cancel": true,
+    "model_and_geometry_selected": [
+      "native.backend.tests.test_model_scale_version.ModelScaleVersionTests.test_model_output_cannot_claim_camera_path_needed_by_portable_projects",
+      "native.backend.tests.test_model_scale_version.ModelScaleVersionTests.test_bound_model_does_not_reserve_the_legacy_camera_fallback",
+      "native.backend.tests.test_model_scale_version.ModelScaleVersionTests.test_model_reports_and_version_cannot_claim_reserved_quality_path",
+      "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_binary_triangle_lists_keep_order_across_batches_and_reject_invalid_tail",
+      "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_cancel_staged_report_before_publication_and_retry",
+      "native.backend.tests.test_geometry_evaluation.MeshSearchTests.test_random_mesh_parity_with_odd_leaf_sizes_and_large_origin",
+      "native.backend.tests.test_geometry_evaluation.MeshSearchTests.test_search_budget_and_cancellation_stop_without_partial_distances"
+    ],
+    "tests_passed": 7,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "batch": {
+      "origins": [
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        70,
+        72,
+        73,
+        74
+      ],
+      "strict_original": 11,
+      "strict_moved": 11,
+      "source_fingerprints_each": 18,
+      "plan_sha256": "b477f6d302e1f556bd03fb2248a0c9c15fff9edd31923a153eca07999671143b",
+      "runs_each": 4,
+      "attempts": 0,
+      "rejections": [
+        "batch_source_fingerprint_changed",
+        "batch_dataset_invalid",
+        "batch_dataset_invalid"
+      ]
+    },
+    "ordinary_delivery": {
+      "unchanged_donor_files": 578,
+      "reused": 6,
+      "rejected_then_backed_up_and_retried": 8,
+      "fresh": 14,
+      "second_reuse": 14,
+      "moved_reexports": 2
+    },
+    "full_mip": {
+      "selected": 7,
+      "wrong_iteration_rejected": 7,
+      "missing_or_mismatched_rejected": 26,
+      "unchanged_files": 522,
+      "model_only_rebinding": "unsupported"
+    }
+  },
+  "not_verified": [
+    "automatic validity masking (not implemented)",
+    "GUI",
+    "full crop CLI",
+    "full build or CTest",
+    "Windows",
+    "hardware GPU",
+    "E57 reader",
+    "real data",
+    "training",
+    "installation"
+  ]
+}

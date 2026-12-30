@@ -1,0 +1,337 @@
+{
+  "date_utc": "2026-12-28",
+  "source": {
+    "commit": "cef743e28c0ca408654946ca0a9c42d3ec1fafd6",
+    "tree": "efd2d000aecdb160608acb689057b9b72bb20d0a",
+    "native_tree": "9ed17db1a4f10236122407cbef4b2d24047bb999",
+    "build_report_commit": "cd12c6999077617c285fa74663460c3959662b8b",
+    "build_report_json_sha256": "4fbe544b593d96dbed3742d9de85751d0d476dfff4de168dfbe883fe22655964"
+  },
+  "binary": {
+    "name": "Gaussian Scene Workbench",
+    "sha256": "4d5c99de81698455f9a263b1f224f1e8153e63a982d07451216556e6ab194284",
+    "bytes": 31543248,
+    "rc96_copy_byte_equal": true,
+    "application_rebuilt": false
+  },
+  "platform": {
+    "os": "Debian 13.7",
+    "arch": "x86_64",
+    "qt": "6.8.2",
+    "compiler": "c++ (Debian 14.2.0-19) 14.2.0",
+    "python": "3.12.16",
+    "run": "isolated Linux, synthetic inputs, no user session",
+    "QPA": "offscreen",
+    "DISPLAY": null,
+    "WAYLAND_DISPLAY": null,
+    "LIBGL_ALWAYS_SOFTWARE": "1",
+    "GALLIUM_DRIVER": "llvmpipe",
+    "QT_OPENGL": "software",
+    "hardware_acceleration_requested": false
+  },
+  "virtual_display_probe": {
+    "origin": "Debian trixie 13.8 amd64 signed package metadata",
+    "packages_xz_sha256": "be3d7d96a040eda0505c1808cccc67f183bbc05dff0842c50f88e6c396557412",
+    "sqv_signatures": 3,
+    "isolated_extraction_only": [
+      {
+        "name": "mesa-utils-bin",
+        "version": "9.0.0-2+b2",
+        "filename": "pool/main/m/mesa-demos/mesa-utils-bin_9.0.0-2+b2_amd64.deb",
+        "size": 158032,
+        "sha256": "26ab6bf7ff781cb903a6b1b3518a1926a799024289853cc3693ee0dd922e1e13"
+      },
+      {
+        "name": "xclip",
+        "version": "0.13-4",
+        "filename": "pool/main/x/xclip/xclip_0.13-4_amd64.deb",
+        "size": 21328,
+        "sha256": "14203d9a0138996c647d603fcadd79e6765a0a124f606e386215325ac13ece76"
+      },
+      {
+        "name": "libxdo3",
+        "version": "1:3.20160805.1-5.1",
+        "filename": "pool/main/x/xdotool/libxdo3_3.20160805.1-5.1_amd64.deb",
+        "size": 30996,
+        "sha256": "d634e25d2b50af140ee9f44bab507fcfb665f3556fd483faefdb56e85598cc12"
+      },
+      {
+        "name": "xdotool",
+        "version": "1:3.20160805.1-5.1",
+        "filename": "pool/main/x/xdotool/xdotool_3.20160805.1-5.1_amd64.deb",
+        "size": 51488,
+        "sha256": "98ac8681533b01020c7288fb2e9de403d586747dab48cfd58e04cb00d0c44fb1"
+      },
+      {
+        "name": "xvfb",
+        "version": "2:21.1.16-1.3+deb13u4",
+        "filename": "pool/main/x/xorg-server/xvfb_21.1.16-1.3+deb13u4_amd64.deb",
+        "size": 3198660,
+        "sha256": "893d87bf159b6de077a929fc796a73c39f837d45310b2076e3eeebebb80552b6"
+      }
+    ],
+    "system_install": false,
+    "application_launched_on_x11": false,
+    "glx_probe_exit": 1,
+    "xvfb_wrapper_calls": 1,
+    "listener_errors": 10,
+    "error": "Cannot establish any listening sockets",
+    "gl_renderer": null,
+    "external_clipboard_or_input_tool_used": false
+  },
+  "actual_application": {
+    "runs": [
+      {
+        "args": [
+          "--smoke-test",
+          "--language",
+          "en_US"
+        ],
+        "exit": 0,
+        "lines": 5,
+        "summary": {
+          "QOpenGLWidget is not supported on this platform.": 1,
+          "QOpenGLWidget: Failed to create context": 3,
+          "This plugin does not support propagateSizeHints()": 1
+        },
+        "sha256": "356cbce2fc9b4e85c9ca67025b9ba4f0506a313aca5685ebee785c9fac7c499f"
+      },
+      {
+        "args": [
+          "--smoke-test",
+          "--language",
+          "zh_CN"
+        ],
+        "exit": 0,
+        "lines": 5,
+        "summary": {
+          "QOpenGLWidget is not supported on this platform.": 1,
+          "QOpenGLWidget: Failed to create context": 3,
+          "This plugin does not support propagateSizeHints()": 1
+        },
+        "sha256": "356cbce2fc9b4e85c9ca67025b9ba4f0506a313aca5685ebee785c9fac7c499f"
+      },
+      {
+        "args": [
+          "--smoke-test",
+          "--language",
+          "ja_JP"
+        ],
+        "exit": 0,
+        "lines": 5,
+        "summary": {
+          "QOpenGLWidget is not supported on this platform.": 1,
+          "QOpenGLWidget: Failed to create context": 3,
+          "This plugin does not support propagateSizeHints()": 1
+        },
+        "sha256": "356cbce2fc9b4e85c9ca67025b9ba4f0506a313aca5685ebee785c9fac7c499f"
+      },
+      {
+        "args": [
+          "--smoke-test-multi-model-export",
+          "--language",
+          "en_US"
+        ],
+        "exit": 2,
+        "lines": 160781,
+        "summary": {
+          "BATCH_EXPORT FAIL: complete owned source loaded": 1,
+          "QOpenGLWidget is not supported on this platform.": 1,
+          "QOpenGLWidget: Failed to create context": 160778,
+          "This plugin does not support propagateSizeHints()": 1
+        },
+        "sha256": "0e8ed954875b6f944ecdd0144d3e6cf16091187245a3044d71e786d845d59577"
+      }
+    ],
+    "startup_pass": 3,
+    "startup_total": 3,
+    "multi_export_pass": 0,
+    "multi_export_total": 1,
+    "multi_export_failed_before_action": true,
+    "wait_condition": "activeSceneId matches AND exportableModelAvailable AND scenePath matches",
+    "wait_limit_ms": 12000,
+    "opengl_context_created": false,
+    "ctrl_e_delivered": false,
+    "real_render_verified": false
+  },
+  "widget_probe": {
+    "kind": "Standalone production ModelExportDialog, direct constructor. Reuses RC96 CMake object files. No MainWindow.",
+    "sha256": "efcad17105b131f95f32a9e27ab8f3652d213bd99fde53e0be97c8284b92ba81",
+    "rc79_fixture_executable_sha256": "7746fb91a4aecbe084d86c6284e062974cd1df077c8ffd26ef382c2b861a31bd",
+    "driver_sha256": {
+      "rc98-rc94-ui-smoke-2026-12-28.cpp": "8bf424d4988dc48925bc22217bf3bad9352b33c5f0710e799d31a2a28afa4daa",
+      "rc98-rc94-ui-smoke-2026-12-28.py": "9553b69f7c97efc634365d000e57c9f993935de9185fcef49e719d3e9b299403"
+    },
+    "initial_build_notes": [
+      "A preparation-only link attempted before review.o existed failed. No application build ran.",
+      "First independent zh_CN probe exited 3 in AppLanguage::initialize. Added the existing Qt base ja and zh_CN resource objects to the probe link, then used a fresh workspace."
+    ],
+    "pass": 6,
+    "total": 6,
+    "format_hidden": [
+      "Ply"
+    ],
+    "format_visible": [
+      "Xyz",
+      "Csv"
+    ],
+    "group_hidden": [
+      "selected",
+      "visible"
+    ],
+    "checks_per_case": [
+      "revision and active layer match package",
+      "wrong layer and path return no reference",
+      "read-only field",
+      "mouse copy",
+      "Return on focus proxy",
+      "Escape rejects",
+      "no submit click or file created",
+      "edited deletion hides reference",
+      "discard restores reference",
+      "modified document suppresses reference"
+    ],
+    "clipboard": "local Qt offscreen clipboard inside each synthetic process only",
+    "copy_checks": 12,
+    "ordinary_export_submissions": 0,
+    "cases": [
+      {
+        "copied": "e68aac0e-93b3-4ca8-b22b-122258040bb3.188cdca1-be97-4e75-900e-84d11778b892",
+        "copy": "复制图层标识",
+        "deleted": 0,
+        "label": "已保存的工程版本和图层 ID",
+        "language": "zh_CN",
+        "submitClicks": 0,
+        "title": "导出模型",
+        "package": "copy",
+        "stderr_bytes": 0
+      },
+      {
+        "copied": "e68aac0e-93b3-4ca8-b22b-122258040bb3.188cdca1-be97-4e75-900e-84d11778b892",
+        "copy": "Copy layer reference",
+        "deleted": 0,
+        "label": "Saved project revision and layer ID",
+        "language": "en_US",
+        "submitClicks": 0,
+        "title": "Export Model",
+        "package": "copy",
+        "stderr_bytes": 0
+      },
+      {
+        "copied": "e68aac0e-93b3-4ca8-b22b-122258040bb3.188cdca1-be97-4e75-900e-84d11778b892",
+        "copy": "レイヤー識別子をコピー",
+        "deleted": 0,
+        "label": "保存済みのプロジェクトの版とレイヤー ID",
+        "language": "ja_JP",
+        "submitClicks": 0,
+        "title": "モデルをエクスポート",
+        "package": "copy",
+        "stderr_bytes": 0
+      },
+      {
+        "copied": "176bdc8a-76de-45a8-ab26-7ea956f6d4c1.188cdca1-be97-4e75-900e-84d11778b892",
+        "copy": "复制图层标识",
+        "deleted": 2,
+        "label": "已保存的工程版本和图层 ID",
+        "language": "zh_CN",
+        "submitClicks": 0,
+        "title": "导出模型",
+        "package": "edited",
+        "stderr_bytes": 0
+      },
+      {
+        "copied": "176bdc8a-76de-45a8-ab26-7ea956f6d4c1.188cdca1-be97-4e75-900e-84d11778b892",
+        "copy": "Copy layer reference",
+        "deleted": 2,
+        "label": "Saved project revision and layer ID",
+        "language": "en_US",
+        "submitClicks": 0,
+        "title": "Export Model",
+        "package": "edited",
+        "stderr_bytes": 0
+      },
+      {
+        "copied": "176bdc8a-76de-45a8-ab26-7ea956f6d4c1.188cdca1-be97-4e75-900e-84d11778b892",
+        "copy": "レイヤー識別子をコピー",
+        "deleted": 2,
+        "label": "保存済みのプロジェクトの版とレイヤー ID",
+        "language": "ja_JP",
+        "submitClicks": 0,
+        "title": "モデルをエクスポート",
+        "package": "edited",
+        "stderr_bytes": 0
+      }
+    ],
+    "synthetic_panel_grabs": {
+      "en_US": {
+        "width": 758,
+        "height": 155,
+        "size": 31346,
+        "sha256": "27ba2d9a35aa408d8a72190c592728d047b864af606ccf366eb8b9e7e244ef66",
+        "git": "ea00f5821691858e74a29a7d5f0a6aae6079a242"
+      },
+      "ja_JP": {
+        "width": 744,
+        "height": 182,
+        "size": 50722,
+        "sha256": "7234f170a7008f064a932c10ec0643131f0dfc9be926325ba420c8aea8cdae00",
+        "git": "55996fd09766ffd460fc867d712e1c0ad211de6b"
+      },
+      "zh_CN": {
+        "width": 758,
+        "height": 161,
+        "size": 38366,
+        "sha256": "48ccce581ba564ef7bbc68bebea5174169e67d9c81137a2d8f61f528f3c1686a",
+        "git": "9a3e5f038f84a752b9f2fe91c76128408e8a54cd"
+      }
+    }
+  },
+  "attribute_cli": {
+    "matching": [
+      {
+        "package": "copy",
+        "rows": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "csv_sha256": "834046d0f7f81cb50716611feeb187d9a8a791b9dfd89c00ad2dd3ac60eb348e"
+      },
+      {
+        "package": "edited",
+        "rows": [
+          0,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          9
+        ],
+        "csv_sha256": "d1466bd7128a2b07c7f55ebb0e706669aa23e351b3afa468c6e322d74285f4c1"
+      }
+    ],
+    "wrong_revision_rejected_without_file": 2,
+    "inputs_with_equal_before_after_sha256": 43
+  },
+  "not_verified": [
+    "actual Ctrl+E on loaded model",
+    "rendered 3D viewport",
+    "multi-model export through the main window",
+    "normal user close/save prompts",
+    "desktop clipboard interoperability",
+    "Windows",
+    "hardware GPU",
+    "real scans",
+    "training",
+    "installation or release"
+  ]
+}

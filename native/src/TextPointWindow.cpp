@@ -28,6 +28,8 @@ namespace gsw {
 namespace {
 using namespace textpoints;
 class ColumnDialog final:public QDialog {
+  static constexpr int intensityFlagBox=cc_ascii::Roles;
+  static constexpr int colorFlagBox=cc_ascii::Roles+1;
 public:
   explicit ColumnDialog(Preview initial,QWidget *parent):QDialog(parent),preview(std::move(initial)){
     setObjectName(QStringLiteral("textPointColumnDialog"));
@@ -58,17 +60,20 @@ public:
     add(color,AppLanguage::source("归一化（0–1）"),int(ColorScale::Unit));
     add(color,AppLanguage::source("16 位整数（0–65535）"),int(ColorScale::Word));
     auto *mapLayout=new QGridLayout;layout->addLayout(mapLayout);
-    const std::array<const char*,7> titles{AppLanguage::source("X 坐标"),AppLanguage::source("Y 坐标"),AppLanguage::source("Z 坐标"),
-      AppLanguage::source("红色通道"),AppLanguage::source("绿色通道"),AppLanguage::source("蓝色通道"),AppLanguage::source("强度")};
-    const std::array<const char*,7> ids{"textMapX","textMapY","textMapZ","textMapR","textMapG","textMapB","textMapIntensity"};
-    for(int k=0;k<7;++k){
+    const std::array<const char*,colorFlagBox+1> titles{AppLanguage::source("X 坐标"),AppLanguage::source("Y 坐标"),AppLanguage::source("Z 坐标"),
+      AppLanguage::source("红色通道"),AppLanguage::source("绿色通道"),AppLanguage::source("蓝色通道"),AppLanguage::source("强度"),
+      AppLanguage::source("强度标志（1 有效，0 无效）"),AppLanguage::source("颜色标志（1 有效，0 无效）")};
+    const std::array<const char*,colorFlagBox+1> ids{"textMapX","textMapY","textMapZ","textMapR","textMapG","textMapB","textMapIntensity","textMapIntensityValidity","textMapColorValidity"};
+    for(int k=0;k<=colorFlagBox;++k){
       auto *c=boxes[k]=new QComboBox(this);c->setObjectName(QString::fromLatin1(ids[k]));
       c->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);c->setMinimumContentsLength(7);
       auto *l=AppLanguage::text(new QLabel(this),titles[k]);l->setBuddy(c);AppLanguage::bind(c,"accessibleName",titles[k]);
-      const int pos=k<3?k:k-3,row=k<3?0:2;
+      const int pos=k%3,row=2*(k/3);
       mapLayout->addWidget(l,row,pos);mapLayout->addWidget(c,row+1,pos);
       connect(c,&QComboBox::currentIndexChanged,this,[this]{validate();});
     }
+    AppLanguage::bind(boxes[intensityFlagBox],"toolTip",AppLanguage::source("仅当来源明确规定 1 有效、0 无效时选择。无效的强度不计入统计。"));
+    AppLanguage::bind(boxes[colorFlagBox],"toolTip",AppLanguage::source("仅当来源明确规定 1 有效、0 无效时选择。无效颜色以中性灰显示，原始颜色分量保留。"));
     table=new QTableWidget(this);table->setObjectName(QStringLiteral("textPointPreview"));table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table->setSelectionMode(QAbstractItemView::NoSelection);table->setAlternatingRowColors(true);
     table->horizontalHeader()->setDefaultSectionSize(112);layout->addWidget(table,1);
@@ -87,7 +92,14 @@ public:
     });
     populate(preview.suggested);resize(760,530);
   }
-  Mapping mapping() const {Mapping m;for(int i=0;i<7;++i)m.col[i]=boxes[i]->currentData().toInt();m.color=ColorScale(color->currentData().toInt());return m;}
+  Mapping mapping() const {
+    Mapping m;
+    for(int i=0;i<cc_ascii::Roles;++i)m.col[i]=boxes[i]->currentData().toInt();
+    m.intensityValidityColumn=boxes[intensityFlagBox]->currentData().toInt();
+    m.colorValidityColumn=boxes[colorFlagBox]->currentData().toInt();
+    m.color=ColorScale(color->currentData().toInt());
+    return m;
+  }
   Preview preview;
 private:
   void populate(Mapping m){
@@ -95,10 +107,11 @@ private:
     for(int i=0;i<preview.width;++i){const auto value=preview.names.value(i);
       names<< (value.isEmpty()?QCoreApplication::translate("Workbench","第 %1 列").arg(i+1):
         QCoreApplication::translate("Workbench","%1：%2").arg(i+1).arg(value.left(100)));}
-    for(int k=0;k<7;++k){auto *c=boxes[k];QSignalBlocker guard(c);c->clear();
+    const auto selected=m.allColumns();
+    for(int k=0;k<=colorFlagBox;++k){auto *c=boxes[k];QSignalBlocker guard(c);c->clear();
       c->addItem(QCoreApplication::translate("Workbench","不选取"),-1);
       for(int i=0;i<names.size();++i)c->addItem(names[i],i);
-      c->setCurrentIndex(std::max(0,c->findData(m.col[k])));}
+      c->setCurrentIndex(std::max(0,c->findData(selected[k])));}
     color->setCurrentIndex(color->findData(int(m.color)));
     table->clear();table->setColumnCount(int(names.size()));table->setRowCount(int(preview.rows.size()));
     table->setHorizontalHeaderLabels(names);
@@ -113,7 +126,7 @@ private:
     status->setText(error.isEmpty()?QCoreApplication::translate("Workbench","预览 %1 行、%2 列。导入时将校验整个文件。").arg(preview.rows.size()).arg(preview.width):error);
     buttons->button(QDialogButtonBox::Ok)->setEnabled(error.isEmpty());
   }
-  std::array<QComboBox*,7> boxes{};QComboBox *delimiter=nullptr,*header=nullptr,*color=nullptr;QSpinBox *skip=nullptr;
+  std::array<QComboBox*,colorFlagBox+1> boxes{};QComboBox *delimiter=nullptr,*header=nullptr,*color=nullptr;QSpinBox *skip=nullptr;
   QTableWidget *table=nullptr;QLabel *status=nullptr;QDialogButtonBox *buttons=nullptr;bool updating=false;
 };
 }

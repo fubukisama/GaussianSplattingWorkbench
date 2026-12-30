@@ -270,6 +270,30 @@ int main(int argc, char **argv) {
         "actual identity and heartbeat enable explicit controls for the owned CPU lease");
     observer.disconnectJob();check(owned.state()==QProcess::Running,"disconnect never owns or kills the observed process");
     observer.connectSelectedJob();check(waitFor([&]{return !observer.isBusy()&&observer.currentReport().value("liveness").toString()==QStringLiteral("live");}),"observer reconnects to the same process without launching another task");
+    // Change the published session between the accepted observation and
+    // a button click. Both leases refer to the same live CPU process, so a
+    // PID check alone cannot distinguish the two command destinations.
+    const QString otherSession(32,QLatin1Char('c'));
+    const auto leasePath=[&](const QString &key){return QDir(store).filePath(".c/"+key+".json");};
+    const auto replaceJson=[](const QString &path,const QJsonObject &data){
+      QSaveFile file(path);const auto bytes=QJsonDocument(data).toJson();
+      return file.open(QIODevice::WriteOnly)&&file.write(bytes)==bytes.size()&&file.commit();
+    };
+    QFile acceptedLease(leasePath(session));
+    if(!acceptedLease.open(QIODevice::ReadOnly))return 2;
+    auto nextLease=QJsonDocument::fromJson(acceptedLease.readAll()).object();acceptedLease.close();
+    nextLease["session"]=otherSession;
+    auto nextJob=record;
+    auto nextControl=nextJob.value("native_control").toObject();nextControl["session"]=otherSession;
+    nextJob["native_control"]=nextControl;
+    if(!replaceJson(leasePath(otherSession),nextLease)||!replaceJson(recordPath,nextJob))return 2;
+    observer.pauseJob();
+    check(waitFor([&]{return !observer.isBusy();})&&owned.state()==QProcess::Running&&
+        !QFileInfo::exists(QDir(store).filePath(".c/"+otherSession+"-cmd.json")),
+        "a pause from an older observation cannot be redirected to a replacement session");
+    if(!replaceJson(recordPath,record))return 2;
+    observer.refreshJobs();
+    check(waitFor([&]{return !observer.isBusy()&&pause->isEnabled();}),"explicit refresh restores the original verified session");
     bool safeDefault=false;
     QTimer::singleShot(0,[&]{auto *box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget());if(box){safeDefault=box->defaultButton()==box->button(QMessageBox::No);box->button(QMessageBox::No)->click();}});
     observer.stopJob();check(safeDefault&&owned.state()==QProcess::Running,"stop confirmation defaults to No and cancellation sends no stop request");
@@ -381,6 +405,16 @@ int main(int argc, char **argv) {
     QSet<QString> texts;
     for(const auto &locale:gsw::AppLanguage::supported()){gsw::AppLanguage::apply(locale,false);texts.insert(label->text());check(observer.currentReport()==report&&observer.isConnected(),"batch locale switching preserves plan, queue and observation without repair or launch");}
     check(texts.size()==3,"batch queue and coordinator status translate immediately in all three languages");
+    auto *counts=observer.findChild<QLabel*>("existingTrainingRuntimeState");
+    check(counts&&counts->text().contains(QLatin1Char('0'))&&counts->text().contains(QLatin1Char('1'))&&
+        report.value("totalRuns").toInt()==1&&report.value("completedRuns").toInt(-1)==0&&report.value("failedRuns").toInt(-1)==0,"batch summary shows verified counts even when no process is connected");
+    if(counts){
+      QSet<QString> summaries;
+      for(const auto &locale:gsw::AppLanguage::supported()){
+        gsw::AppLanguage::apply(locale,false);summaries.insert(counts->text());
+      }
+      check(summaries.size()==3,"completed and failed counts translate immediately in three languages");
+    }
     observer.close();plan.open(QIODevice::ReadOnly);stateFile.open(QIODevice::ReadOnly);
     check(plan.readAll()==planBytes&&stateFile.readAll()==stateBytes&&!QFileInfo::exists(QDir(batchRoot).filePath(".coordinator.json")),"closing batch observation keeps original queue bytes and creates no coordinator");
   }

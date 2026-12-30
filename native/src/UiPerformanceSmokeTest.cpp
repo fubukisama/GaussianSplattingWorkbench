@@ -288,7 +288,7 @@ bool prepareUiPerformanceWindow(QWidget &window) {
 
 int runUiPerformanceSmokeTest(NativeViewport &viewport) {
   const auto epoch = Clock::now();
-  const auto now = [&]() { return std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - epoch).count(); };
+  const auto now = [&]() -> qint64 { return std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - epoch).count(); };
   const QString outputPath = qEnvironmentVariable("GSW_UI_PERF_OUTPUT_DIR");
   const QString fixturePath = qEnvironmentVariable("GSW_UI_PERF_FIXTURE_DIR");
   const QString scenario = qEnvironmentVariable("GSW_UI_PERF_SCENARIO");

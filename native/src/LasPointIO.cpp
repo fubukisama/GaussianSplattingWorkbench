@@ -1,6 +1,8 @@
 #include "LasPointIO.h"
 #include "SourceCropPartition.h"
 #include <laszip_api.h>
+#include "../third_party/laszip/src/bytestreamin_array.hpp"
+#include "../third_party/laszip/src/integercompressor.hpp"
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -54,15 +56,22 @@ void putDouble(QByteArray &b,double d){append(b,std::bit_cast<quint64>(d));}
 QByteArray take(QFile &f,qint64 n){auto b=f.read(n);need(b.size()==n,invalid());return b;}
 bool rgb(int fmt){return fmt==2||fmt==3||fmt==7||fmt==8;}
 bool gps(int fmt){return fmt==1||fmt==3||fmt>=6;}
-struct Shape {int version=0,format=0,compressor=0;bool zipped=false,geoKeys=false,wkt=false;qint64 n=0,evlrOffset=0,evlrBytes=0;quint32 evlrs=0;QString crs;};
+struct Shape {int version=0,format=0,compressor=0;bool zipped=false,geoKeys=false,wkt=false;qint64 n=0,evlrOffset=0,evlrBytes=0;quint32 evlrs=0,chunkSize=0;QString crs;};
 QString epsg(const QByteArray &b){
   if(b.size()<8||b.size()%2)return {};
   const int n=at<quint16>(b,6);if(8+8*n>b.size())return {};
   int geographic=0;
+  bool projected=false;
   for(int i=0;i<n;++i){int o=8+8*i,id=at<quint16>(b,o),code=at<quint16>(b,o+6);
-    if(at<quint16>(b,o+2)!=0||at<quint16>(b,o+4)!=1||code<=0||code==32767)continue;
-    if(id==3072)return QStringLiteral("EPSG:%1").arg(code);if(id==2048)geographic=code;
-  }return geographic?QStringLiteral("EPSG:%1").arg(geographic):QString();
+    if(at<quint16>(b,o+2)!=0||at<quint16>(b,o+4)!=1)continue;
+    // A projected grid may name its base geographic CRS even when its own
+    // code is user-defined (32767). That base does not label the point axes.
+    if((id==1024&&code==1)||id==3072)projected=true;
+    if(code<=0||code>=32767)continue;
+    if(id==3072)return QStringLiteral("EPSG:%1").arg(code);
+    if(id==2048)geographic=code;
+  }
+  return !projected&&geographic?QStringLiteral("EPSG:%1").arg(geographic):QString();
 }
 void metadataRecord(QFile &f,const QByteArray &record,qint64 len,Shape &s,bool extended){
   const auto owner=record.mid(2,16).split('\0').value(0).trimmed();int id=at<quint16>(record,18);
@@ -73,7 +82,7 @@ void metadataRecord(QFile &f,const QByteArray &record,qint64 len,Shape &s,bool e
            .arg(QString::fromLatin1(owner.toPercentEncoding()),QString::number(id)));
   need(len>=0&&len<=f.size()-f.pos()&&len<=64*1024*1024,invalid());
   if(compression){
-    const auto vlr=take(f,len);need(len>=34,invalid());s.compressor=at<quint16>(vlr,0);
+    const auto vlr=take(f,len);need(len>=34,invalid());s.compressor=at<quint16>(vlr,0);s.chunkSize=at<quint32>(vlr,12);
     const int items=at<quint16>(vlr,32);
     need(s.compressor>=1&&s.compressor<=3&&at<quint16>(vlr,2)==0&&items>0&&items<=256&&34+items*6==len,invalid());
   }else if(projection&&id==2112){
@@ -88,7 +97,46 @@ void metadataRecord(QFile &f,const QByteArray &record,qint64 len,Shape &s,bool e
     if(!s.wkt){const auto authority=epsg(data);s.crs=authority.isEmpty()?QStringLiteral("GeoTIFF"):authority;}
   } else need(f.seek(f.pos()+len),invalid());
 }
-Shape inspect(const QString &path){
+// LASzip can recover an interrupted fixed-size index or read through it
+// into an adjacent EVLR / footer. Decode only the bounded index before
+// opening the point reader. The pinned arithmetic decoder uses getByte().
+struct TableInput final : ByteStreamInArrayLE {
+  QFile &file;
+  qint64 limit;
+  TableInput(QFile &f,qint64 end):file(f),limit(end){}
+  U32 getByte() override {
+    char c;
+    if(file.pos()>=limit||!file.getChar(&c))throw Failure{invalid()};
+    return quint8(c);
+  }
+};
+void checkTable(QFile &f,qint64 end,qint64 payload,quint32 chunks,const Shape &s,const Progress &progress,int pc){
+  const bool adaptive=!s.chunkSize||s.chunkSize==UINT32_MAX;
+  if(!adaptive)need((s.n-1)/s.chunkSize+1==chunks,invalid());
+  TableInput input(f,end);
+  try {
+    ArithmeticDecoder decoder;
+    need(decoder.init(&input),invalid());
+    IntegerCompressor delta(&decoder,32,2);
+    delta.initDecompressor();
+    qint64 points=s.n;
+    I32 rows=0,bytes=0;
+    for(quint32 i=0;i<chunks;++i){
+      if(i&&!(i&4095))check(progress,pc);
+      if(adaptive){
+        rows=delta.decompress(rows,0);
+        if(rows<=0||rows>points)throw Failure{invalid()};
+        points-=rows;
+      }
+      bytes=delta.decompress(bytes,1);
+      if(bytes<=0||bytes>payload)throw Failure{invalid()};
+      payload-=bytes;
+    }
+    decoder.done();
+    need(payload==0&&(!adaptive||points==0),invalid());
+  }catch(int){throw Failure{invalid()};} // LASzip arithmetic stream error
+}
+Shape inspect(const QString &path,const Progress &progress,int pc){
   QFile f(path);need(f.open(QIODevice::ReadOnly),ioError());auto b=take(f,227);Shape s;
   need(b.startsWith("LASF")&&quint8(b[24])==1,invalid());s.version=quint8(b[25]);
   need(s.version>=2&&s.version<=4,unsupported());int hs=at<quint16>(b,94),minimum=s.version==2?227:s.version==3?235:375;
@@ -127,6 +175,7 @@ Shape inspect(const QString &path){
     need(table>=qint64(data)+8+sizes[fmt]&&table<=tableEnd-8&&f.seek(table),invalid());
     const auto index=take(f,8);const auto chunks=at<quint32>(index,4);
     need(at<quint32>(index,0)==0&&chunks>0&&chunks<=quint64(s.n)&&chunks<=8'000'000,invalid());
+    checkTable(f,tableEnd,table-qint64(data)-8,chunks,s,progress,pc);
   }
   if(s.evlrs){need(f.seek(s.evlrOffset),invalid());for(quint32 i=0;i<s.evlrs;++i){auto t=take(f,60);auto n64=at<quint64>(t,20);need(n64<=64ULL*1024*1024,invalid());metadataRecord(f,t,qint64(n64),s,true);}
     need(f.pos()==f.size(),invalid());s.evlrBytes=f.pos()-s.evlrOffset;}
@@ -147,10 +196,18 @@ QByteArray transfer(QFile &src,QIODevice *dst,const Progress &progress,int from,
   need(src.pos()==size,changed());return hash.result().toHex();
 }
 QByteArray fileHash(const QString &p,const Progress &progress,int from,int to){QFile f(p);need(f.open(QIODevice::ReadOnly),ioError());return transfer(f,nullptr,progress,from,to);}
-template<class Fn> void atomicWrite(const QString &dest,const Progress &progress,Fn encode){
+enum class Output { Destination, WorkerStage };
+template<class Fn> void atomicWrite(const QString &dest,const Progress &progress,Fn encode,Output output=Output::Destination){
   QFileInfo info(dest);need(!dest.isEmpty()&&info.dir().exists()&&!info.isSymLink()&&!info.isJunction()&&!info.isDir(),ioError());
   QTemporaryDir dir(info.dir().filePath(".gsw-las-export-XXXXXX"));need(dir.isValid(),ioError());
   const QString p=QDir(dir.path()).filePath("encoded");encode(p);
+  if(output==Output::WorkerStage){
+    // Same-volume private handoff. The parent checks completion and owns the
+    // only commit to the user path. Never rename over an existing file.
+    check(progress,100);
+    need(QFile::rename(p,dest),ioError());
+    return;
+  }
   QFile in(p);need(in.open(QIODevice::ReadOnly),ioError());QSaveFile out(dest);out.setDirectWriteFallback(false);
   need(out.open(QIODevice::WriteOnly),ioError());transfer(in,&out,progress,85,99);check(progress,100);need(out.commit(),ioError());
 }
@@ -174,18 +231,23 @@ QString companion(const QString &ply){return QFileInfo(ply).dir().filePath(QStri
 ImportResult importCloud(const QString &source,const QString &root,const Progress &progress){
   ImportResult result;
   auto r=outcome([&]{
-    check(progress,0);const auto initial=inspect(source);
+    check(progress,0);const auto initial=inspect(source,progress,0);
     const qint64 free=QStorageInfo(root).bytesAvailable();
-    const qint64 workBytes=initial.n*(32+(rgb(initial.format)?9:0)+(gps(initial.format)?8:0)+(initial.format==8?2:0));
+    const int rowBytes=32+(rgb(initial.format)?9:0)+(gps(initial.format)?8:0)+(initial.format==8?2:0);
+    const qint64 workBytes=initial.n*rowBytes;
     need(free<0||(free>=QFileInfo(source).size()&&free-QFileInfo(source).size()>=workBytes+4096),ioError());
     auto stage=std::make_shared<QTemporaryDir>(QDir(root).filePath("las-points-XXXXXX"));need(stage->isValid(),ioError());
     const QString path=QDir(stage->path()).filePath("points.ply"),original=companion(path);QFile src(source),snapshot(original);
     need(src.open(QIODevice::ReadOnly)&&snapshot.open(QIODevice::NewOnly|QIODevice::WriteOnly),ioError());const QFileInfo before(src);const auto modified=before.lastModified();const auto sourceSize=before.size();
     const auto digest=transfer(src,&snapshot,progress,0,15);need(snapshot.flush(),ioError());snapshot.close();
     need(QFileInfo(source).size()==sourceSize&&QFileInfo(source).lastModified()==modified,changed());src.close();
-    const auto s=inspect(original);quint16 lo=65535,hi=0;
+    const auto s=inspect(original,progress,15);quint16 lo=65535,hi=0;
     {Reader rd(original,s);for(qint64 i=0;i<s.n;++i){if(!(i&4095))check(progress,15+int(25*i/s.n));rd.next();
-      lo=std::min(lo,rd.p->intensity);hi=std::max(hi,rd.p->intensity);}rd.zip.finish();}
+      lo=std::min(lo,rd.p->intensity);hi=std::max(hi,rd.p->intensity);
+      // At both representable limits the range is final. The next pass still
+      // decodes, validates and writes every point, including the remaining tail.
+      if(lo==0&&hi==std::numeric_limits<quint16>::max())break;
+    }rd.zip.finish();}
     Reader rd(original,s);const auto h=rd.h;const auto p=rd.p;
     QJsonArray scale{h->x_scale_factor,h->y_scale_factor,h->z_scale_factor},offset{h->x_offset,h->y_offset,h->z_offset};
     QSaveFile out(path);need(out.open(QIODevice::WriteOnly),ioError());QByteArray head="ply\nformat binary_little_endian 1.0\n";
@@ -195,14 +257,17 @@ ImportResult importCloud(const QString &source,const QString &root,const Progres
     if(rgb(s.format))head+="property uchar red\nproperty uchar green\nproperty uchar blue\nproperty ushort las_red\nproperty ushort las_green\nproperty ushort las_blue\n";
     if(gps(s.format))head+="property double gps_time\n";if(s.format==8)head+="property ushort nir\n";
     head+="end_header\n";need(out.write(head)==head.size(),ioError());QCryptographicHash plyHash(QCryptographicHash::Sha256);plyHash.addData(head);
-    QByteArray block;block.reserve(512*1024);auto flush=[&]{need(out.write(block)==block.size(),ioError());plyHash.addData(block);block.clear();};
-    for(qint64 i=0;i<s.n;++i){if(!(i&4095))check(progress,40+int(58*i/s.n));rd.next();for(double v:position(rd)){need(std::isfinite(v),invalid());putDouble(block,v);}
+    constexpr int blockBytes=512*1024;
+    QByteArray block;block.reserve(blockBytes+rowBytes);
+    auto flush=[&]{need(out.write(block)==block.size(),ioError());plyHash.addData(block);block.resize(0);};
+    for(qint64 i=0;i<s.n;++i){if(!(i&4095))check(progress,40+int(58*i/s.n));rd.next();
+      for(double v:position(rd)){if(!std::isfinite(v))throw Failure{invalid()};putDouble(block,v);}
       append(block,quint16(p->intensity));block+=char(hi==lo?128:1+qRound((p->intensity-lo)*254./(hi-lo)));
       block+=char(s.format>=6?p->extended_classification:p->classification);block+=char(s.format>=6?p->extended_return_number:p->return_number);
       block+=char(s.format>=6?p->extended_number_of_returns:p->number_of_returns);append(block,quint16(p->point_source_ID));
       if(rgb(s.format)){for(int k=0;k<3;++k)block+=char(qRound(p->rgb[k]/257.));for(int k=0;k<3;++k)append(block,quint16(p->rgb[k]));}
       if(gps(s.format))putDouble(block,p->gps_time);if(s.format==8)append(block,quint16(p->rgb[3]));
-      if(block.size()>=512*1024)flush();}
+      if(block.size()>=blockBytes)flush();}
     flush();rd.zip.finish();check(progress,100);need(out.commit(),ioError());
     result.metadata={{"schema","gsw.las_points/1"},{"name",QFileInfo(source).fileName()},{"pointCount",s.n},{"minorVersion",s.version},{"pointFormat",s.format},
       {"compressed",s.zipped},{"hasRgb",rgb(s.format)},{"hasIntensity",true},{"validIntensityCount",s.n},{"intensityRange",QJsonArray{lo,hi}},
@@ -211,11 +276,12 @@ ImportResult importCloud(const QString &source,const QString &root,const Progres
   });static_cast<Result&>(result)=r;return result;
 }
 
-Result exportSnapshot(const QString &work,const QJsonObject &m,const QString &dest,bool compressed,const QBitArray &deleted,const Progress &progress){
+static Result writeSnapshot(const QString &work,const QJsonObject &m,const QString &dest,bool compressed,
+                            const QBitArray &deleted,const Progress &progress,Output output){
   return outcome([&]{check(progress,0);const QString original=companion(work);const QFileInfo a(original),b(dest),wp(work);
     need(m["schema"]=="gsw.las_points/1"&&!a.isSymLink()&&!a.isJunction()&&a.isFile()&&a.canonicalFilePath()!=b.canonicalFilePath()&&wp.canonicalFilePath()!=b.canonicalFilePath(),changed());
     need(fileHash(original,progress,0,9)==m["sourceSha256"].toString().toLatin1()&&fileHash(work,progress,9,15)==m["workingSha256"].toString().toLatin1(),changed());
-    Shape s=inspect(original);need(s.n==m["pointCount"].toInteger()&&(deleted.isEmpty()||deleted.size()==s.n),changed());
+    Shape s=inspect(original,progress,15);need(s.n==m["pointCount"].toInteger()&&(deleted.isEmpty()||deleted.size()==s.n),changed());
     const qint64 count=s.n-deleted.count(true);need(count>0,invalid());
     atomicWrite(dest,progress,[&](const QString &tmp){Reader rd(original,s);std::ofstream out(native(tmp),std::ios::binary);Handle wr;codec(laszip_set_header(wr.h,rd.h));
       auto *h=wr.header();h->start_of_waveform_data_packet_record=0;h->number_of_extended_variable_length_records=0;h->start_of_first_extended_variable_length_record=0;
@@ -224,7 +290,14 @@ Result exportSnapshot(const QString &work,const QJsonObject &m,const QString &de
         codec(laszip_set_point(wr.h,rd.p));emitPoint(wr);}
       rd.zip.finish();finishFile(wr,out);patchEvlr(tmp,original,s,progress);
       need(fileHash(original,progress,82,84)==m["sourceSha256"].toString().toLatin1(),changed());
-    });});
+    },output);});
+}
+Result exportSnapshot(const QString &work,const QJsonObject &m,const QString &dest,bool compressed,const QBitArray &deleted,const Progress &progress){
+  return writeSnapshot(work,m,dest,compressed,deleted,progress,Output::Destination);
+}
+Result stageSnapshot(const QString &work,const QJsonObject &m,const QString &transactionDirectory,
+                     bool compressed,const QBitArray &deleted,const Progress &progress){
+  return writeSnapshot(work,m,QDir(transactionDirectory).filePath("encoded"),compressed,deleted,progress,Output::WorkerStage);
 }
 Result exportNew(const QString &source,const QString &dest,bool compressed,int fmt,const QString &crs,const Stream &stream,const Progress &progress){
   return outcome([&]{need(fmt>=6&&fmt<=8,invalid());check(progress,0);
@@ -270,7 +343,7 @@ void cropLas(const Request &r,const QDir &out,Partition &part,const Progress &pr
   const QString original=snapshot?companion(r.source):r.source;
   const auto result=outcome([&]{
     const auto before=fileHash(original,progress,0,5);
-    const Shape s=inspect(original);
+    const Shape s=inspect(original,progress,5);
     if(snapshot){
       const QFileInfo raw(original);need(raw.isFile()&&!raw.isSymLink()&&!raw.isJunction()&&r.survey["schema"]=="gsw.las_points/1"&&
           r.survey["pointCount"].toInteger()==s.n&&before==r.survey["sourceSha256"].toString().toLatin1()&&
@@ -303,7 +376,8 @@ void cropLas(const Request &r,const QDir &out,Partition &part,const Progress &pr
       }
       finishFile(wr,file);patchEvlr(path,original,s,[&](int){return progress&&progress(56+int(30.*total/part.writtenCount()));});
       // Verify header count/bounds inventory and a complete compression table before admission.
-      need(inspect(path).n==it->count,io());
+      need(inspect(path,progress,56+int(30.*total/part.writtenCount())).n==it->count,io());
+      spool.close();need(spool.remove(),io());
     }
     rd.zip.finish();need(fileHash(original,progress,86,96)==before,crop::changed());part.sourceDigest=before;
     if(snapshot)need(fileHash(r.source,progress,96,99)==r.survey["workingSha256"].toString().toLatin1(),crop::changed());

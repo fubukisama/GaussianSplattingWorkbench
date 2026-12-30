@@ -1,0 +1,102 @@
+{
+  "schema": "gsw.windows_plan/1",
+  "rc": "RC24",
+  "sourceCommit": "82c7703e841ef04595f4ebb3e1c43f4948212c1b",
+  "sourceTree": "9fdb39bd592d8b5a93109d04d9cc18fb7fc81f2b",
+  "compiledExecutableSha256": null,
+  "cases": {
+    "workspace": {
+      "projectSha256": null,
+      "inputsSha256": null,
+      "checks": [
+        "desktop_gpu",
+        "zh_CN",
+        "en_US",
+        "ja_JP",
+        "save_as_cancel",
+        "move_reopen",
+        "original_hashes"
+      ]
+    },
+    "history": {
+      "projectSha256": null,
+      "inputsSha256": null,
+      "checks": [
+        "short_copy_rejected",
+        "unsaved_kept",
+        "save_blocked",
+        "restore_retry"
+      ]
+    },
+    "units": {
+      "projectSha256": null,
+      "inputsSha256": null,
+      "checks": [
+        "source_cm",
+        "fitted_0_02",
+        "conflict_warning",
+        "dimension_report"
+      ]
+    },
+    "scans": {
+      "projectSha256": null,
+      "inputsSha256": null,
+      "checks": [
+        "e57_pose_once",
+        "raw_intensity",
+        "missing_vs_zero",
+        "rgb_roundtrip",
+        "ptx_metres_cells"
+      ]
+    },
+    "navigation": {
+      "projectSha256": null,
+      "inputsSha256": null,
+      "checks": [
+        "hidden_active_fit",
+        "wheel_preserved",
+        "home_reset",
+        "edited_reopen"
+      ]
+    },
+    "ctrl_e": {
+      "projectSha256": null,
+      "inputsSha256": null,
+      "checks": [
+        "keyboard",
+        "zh_CN_west_ply",
+        "zh_CN_west_las",
+        "zh_CN_west_laz",
+        "en_US_west_ply",
+        "en_US_west_las",
+        "en_US_west_laz",
+        "ja_JP_west_ply",
+        "ja_JP_west_las",
+        "ja_JP_west_laz"
+      ]
+    },
+    "geometry": {
+      "projectSha256": null,
+      "inputsSha256": null,
+      "checks": [
+        "readonly_legacy",
+        "role_mismatch",
+        "cancel_preserves",
+        "moved_replay",
+        "rmse_0_125",
+        "distances"
+      ]
+    },
+    "image_pairs": {
+      "projectSha256": null,
+      "inputsSha256": null,
+      "checks": [
+        "changed_pairs_blocked",
+        "refresh_required",
+        "split_count",
+        "mask_metrics",
+        "saved_compare"
+      ]
+    }
+  }
+}

@@ -48,6 +48,9 @@ class Backend:
     def mesh_export_options(self, options):
         return options
 
+    def inspect_training_point_cloud(self, path):
+        return {"properties": ["scale_0", "scale_1"] + (["scale_2"] if self.backend == "3dgs" else [])}
+
     def scene_backend(self, *_):
         return self.backend
 
@@ -251,6 +254,74 @@ class MeshJobTests(unittest.TestCase):
         self.assertIn("openmvs", backend.calls)
         self.assertFalse((self.root / "output/mesh-owned-test/.gsw-resume").exists())
 
+    def test_sugar_rejects_lost_obj_triangle_before_publishing_geometry(self):
+        from native.backend import compute
+
+        class Generated(Backend):
+            def start_mesh_export(self, scene, iteration, options):
+                directory = self.OUTPUT_DIR / scene
+                files = texture_fixture(directory)
+                obj = Path(files["obj"])
+                text = obj.read_text().replace("vt 0 0", "v 0 0 1\nvt 0 0")
+                obj.write_text(text + "f\t1/1 3/2 4/3\n")
+                self.original = obj.read_bytes()
+                mesh = compute.obj_to_ascii_ply(obj, directory / "mesh.ply")
+                self.MESH_JOBS["mesh"] = {"status": "done", "output_mesh": str(mesh), "texture": files}
+                return {"id": "mesh"}
+
+        self.config["mode"] = "sugar"
+        backend = Generated("3dgs")
+        self.assertEqual(self.run_job(backend), 1)
+        record = self.record()
+        self.assertEqual((record["state"], record["stage"]), ("failed", "mesh_validation"))
+        self.assertIn("SuGaR OBJ", record["error"])
+        self.assertEqual(record["completedStages"], [])
+        self.assertNotIn("meshPath", record)
+        self.assertNotIn("materialPreview", record)
+        files = backend.MESH_JOBS["mesh"]["texture"]
+        self.assertEqual(Path(files["obj"]).read_bytes(), backend.original)
+        self.assertFalse(any(event[1] in ("mesh_ready", "texture_ready", "done") for event in self.events))
+
+    def test_sugar_reports_only_changed_xyz_axes_and_keeps_the_owned_obj(self):
+        from native.backend import compute
+        from plyfile import PlyData
+
+        # Stand in for external generation only. Use the real conversion,
+        # validation, material adapter, log stream and result writer.
+        class OffsetModel(Backend):
+            def start_mesh_export(self, scene, iteration, options):
+                directory = self.OUTPUT_DIR / scene
+                files = texture_fixture(directory)
+                obj = Path(files["obj"])
+                obj.write_text(obj.read_text().replace("v 0 0 0", "v 2000000 0 0")
+                               .replace("v 1 0 0", "v 2000000.001 0 0")
+                               .replace("v 0 1 0", "v 2000001 1 0"))
+                self.original = obj.read_bytes()
+                mesh = compute.obj_to_ascii_ply(obj, directory / "mesh.ply")
+                self.MESH_JOBS["mesh"] = {"status": "done", "output_mesh": str(mesh), "texture": files}
+                return {"id": "mesh"}
+
+        self.config["mode"] = "sugar"
+        backend = OffsetModel("3dgs", own_texture=True)
+        log = io.StringIO()
+        with mock.patch("sys.stdin", io.StringIO()), contextlib.redirect_stdout(log):
+            self.assertEqual(mesh_generation.run(self.config, backend, lambda *args: self.events.append(args)), 0)
+        record = self.record()
+        self.assertEqual(record["state"], "done")
+        self.assertEqual(Path(record["texture"]["obj"]).read_bytes(), backend.original)
+        mesh_x = PlyData.read(record["meshPath"], mmap=False)["vertex"]["x"]
+        preview_x = PlyData.read(record["materialPreview"]["ply"], mmap=False)["vertex"]["x"]
+        self.assertEqual(mesh_x[0], mesh_x[1])
+        self.assertAlmostEqual(preview_x[1] - preview_x[0], .001, places=9)
+        self.assertEqual(self.events[-1][3]["previewPath"], record["materialPreview"]["ply"])
+        self.assertIn("coordinateStorageWarning", record)
+        warning = record["coordinateStorageWarning"]
+        self.assertEqual(warning["axes"], ["x"])
+        self.assertEqual(warning["meshTypes"], ["float32"])
+        self.assertEqual(warning["materialPreviewTypes"], ["float64"])
+        self.assertIn("SuGaR XYZ", log.getvalue())
+        self.assertIn("texture.obj", log.getvalue())
+
     def test_shared_material_preview_covers_every_mesh_backend(self):
         for index, (mode, backend_name) in enumerate(mesh_generation.MODES.items()):
             with self.subTest(mode=mode):
@@ -259,6 +330,7 @@ class MeshJobTests(unittest.TestCase):
                 self.assertEqual(self.run_job(backend), 0)
                 record = json.loads((self.root / "output" / self.config["runName"] / "result.json").read_text())
                 self.assertEqual(record["completedStages"], ["mesh", "texture", "texture_preview"])
+                self.assertNotIn("coordinateStorageWarning", record)
                 self.assertEqual(self.events[-1][3]["previewPath"], record["materialPreview"]["ply"])
                 self.assertEqual((self.source / "point_cloud/iteration_7/point_cloud.ply").read_bytes(), b"training input is immutable")
 
@@ -310,6 +382,26 @@ class MeshJobTests(unittest.TestCase):
         self.assertEqual(self.record()["completedStages"], [])
         self.assertNotIn("meshPath", self.record())
 
+    def test_fractional_or_nonfinite_faces_never_become_a_mesh_preview(self):
+        for mode, backend in mesh_generation.MODES.items():
+            for token in ("1.5", "nan"):
+                with self.subTest(mode=mode, token=token):
+                    self.events.clear()
+                    self.config.update(mode=mode, runName="invalid-{}-{}".format(mode, token))
+                    invalid = MESH.replace("uchar int", "uchar float").replace("3 0 1 2", "3 0 " + token + " 2")
+                    with mock.patch(__name__ + ".MESH", invalid):
+                        self.assertEqual(self.run_job(Backend(backend, own_texture=mode == "sugar")), 1)
+                    self.assertFalse(any(event[1] == "mesh_ready" for event in self.events))
+
+    def test_output_root_inside_model_is_rejected_before_creating_job(self):
+        self.config["outputRoot"] = str(self.source / "output")
+        for mode, backend in mesh_generation.MODES.items():
+            with self.subTest(mode=mode):
+                self.config.update(mode=mode, runName="unsafe-" + mode)
+                with self.assertRaises(ValueError):
+                    self.run_job(Backend(backend, own_texture=mode == "sugar"))
+                self.assertFalse((self.source / "output").exists())
+
     def test_texture_cancel_preserves_completed_geometry(self):
         self.config["bakeTexture"] = True
         backend = Backend("2dgs")
@@ -334,6 +426,46 @@ class MeshJobTests(unittest.TestCase):
         self.assertEqual(self.run_job(backend), 1)
         self.assertEqual(self.record()["completedStages"], ["mesh"])
         self.assertEqual(self.record()["state"], "failed")
+
+    def test_selected_ply_must_match_backend_before_any_mesh_environment(self):
+        from native.backend import compute
+        cloud = self.source / "point_cloud/iteration_7/point_cloud.ply"
+        for mode, backend_name in mesh_generation.MODES.items():
+            for fault in ("truncated", "wrong-scales"):
+                with self.subTest(mode=mode, fault=fault):
+                    self.config.update(mode=mode, runName=mode + "-" + fault)
+                    backend = Backend(backend_name, own_texture=mode == "sugar")
+                    backend.inspect_training_point_cloud = compute.inspect_training_point_cloud
+                    dimensions = 2 if backend_name == "2dgs" else 3
+                    if fault == "wrong-scales":
+                        dimensions = 5 - dimensions
+                    names = ["x", "y", "z", "opacity", "rot_0"] + ["scale_" + str(i) for i in range(dimensions)]
+                    vertices = numpy.ones(2, dtype=[(name, "f4") for name in names])
+                    from plyfile import PlyData
+                    PlyData([PlyElement.describe(vertices, "vertex")], byte_order="<").write(str(cloud))
+                    if fault == "truncated":
+                        cloud.write_bytes(cloud.read_bytes()[:-1])
+                    self.assertEqual(self.run_job(backend), 1)
+                    self.assertEqual(backend.calls, [])
+                    self.assertEqual(backend.MESH_JOBS, {})
+
+    def test_iteration_replaced_during_environment_check_is_not_staged_as_the_admitted_model(self):
+        class Swapped(Backend):
+            def ensure_mesh_environment(inner):
+                (self.source / "point_cloud/iteration_7/point_cloud.ply").write_bytes(b"changed")
+        backend = Swapped("2dgs")
+        self.assertEqual(self.run_job(backend), 1)
+        self.assertEqual(backend.MESH_JOBS, {})
+        self.assertEqual(self.record()["completedStages"], [])
+
+    def test_configuration_change_during_preflight_cannot_redirect_the_staged_dataset(self):
+        class Swapped(Backend):
+            def ensure_mesh_environment(inner):
+                (self.source / "cfg_args").write_text("Namespace(source_path='different-dataset')")
+        backend = Swapped("2dgs")
+        self.assertEqual(self.run_job(backend), 1)
+        self.assertEqual(backend.MESH_JOBS, {})
+        self.assertEqual(self.record()["completedStages"], [])
 
     def test_backend_mismatch_and_duplicate_run_never_overwrite(self):
         self.assertEqual(self.run_job(Backend("3dgs")), 1)

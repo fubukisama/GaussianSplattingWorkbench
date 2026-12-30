@@ -19,6 +19,7 @@
 
 namespace gsw {
 struct E57Layer;
+namespace ptx { struct Layer; }
 
 struct PlyMetadata {
   bool valid = false;
@@ -103,20 +104,28 @@ public:
   bool saveWithScenePointEdits(const QList<ScenePointEditSnapshot> &snapshots,
                                const std::function<bool()> &write, QString *error = nullptr);
   [[nodiscard]] bool hasSavedPointEdits() const;
+  // A selector for the published package, never a path or an instruction to save.
+  [[nodiscard]] QString savedTextLayerReference(const QString &viewId, const QString &source,
+                                                const QBitArray &deleted) const;
   bool addScenePath(const QString &path, QString *errorMessage = nullptr,
                     bool activateNew = true);
   bool adoptE57Stations(const QList<E57Layer> &layers, bool append, bool activateNew,
                         QString *errorMessage = nullptr);
+  bool adoptPtxStations(const QList<ptx::Layer> &layers, bool append, bool activateNew,
+                        QString *errorMessage = nullptr);
   bool adoptTextPointCloud(const QString &path, const QJsonObject &attributes, bool append,
                           bool activateNew, QString *errorMessage=nullptr);
   bool adoptLasPointCloud(const QString &path,const QJsonObject &attributes,bool append,bool activateNew,QString *errorMessage=nullptr);
-  bool appendSourceCrop(const QString &parentId, QList<SceneObject> layers, bool activateNew, QString *errorMessage);
+  // Source-unit translations by tile. A rotated or scaled parent requires
+  // explicit translations because every new layer has a different pivot.
+  bool appendSourceCrop(const QString &parentId, QList<SceneObject> layers, bool activateNew,
+                        QString *errorMessage, const QList<QVector3D> &tileTranslations = {});
   bool setPointIntensityView(const QString &id, bool enabled);
   // A generation result owns a stable object slot, independent of selection.
   bool publishGeneratedScene(const QString &path, const QString &resultSceneId,
                              QString *errorMessage = nullptr);
   bool activateSceneObject(const QString &id);
-  bool removeSceneObjects(const QStringList &ids);
+  bool removeSceneObjects(const QStringList &ids, QString *error = nullptr);
   bool setSceneObjectVisibility(const QStringList &ids, bool visible);
   bool isolateSceneObjects(const QStringList &ids);
   bool setSceneObjectTransforms(const QList<SceneObject> &objects,
@@ -158,6 +167,23 @@ public:
 
   static PlyMetadata inspectPly(const QString &filePath,
                                 QString *errorMessage = nullptr);
+  // Check the record layout once before asking to discard edits. Preparing
+  // reads only the source file and can run on a worker thread.
+  class PreparedPly {
+    friend class WorkspaceDocument;
+    QString path, canonicalPath;
+    qint64 modified = 0;
+    PlyMetadata metadata;
+    QJsonObject station;
+  public:
+    [[nodiscard]] bool valid() const { return metadata.valid; }
+  };
+  static PreparedPly preparePly(const QString &path, QString *error,
+                                const std::function<void()> &poll = {});
+  bool adoptPly(const PreparedPly &source, bool append, bool activateNew, QString *error,
+                const std::function<bool()> &beforeReplace = {});
+  static PlyMetadata inspectPlyForImport(const QString &filePath,
+                                         QString *errorMessage = nullptr);
   static qint64 countDatasetImages(const QString &directoryPath);
   static QString projectDataRootForFile(const QString &projectFilePath);
 

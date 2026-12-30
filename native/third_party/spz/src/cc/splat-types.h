@@ -335,7 +335,7 @@ inline CoordinateConverter coordinateConverter(CoordinateSystem from, Coordinate
         x * z,      // 20
         1.0f,       // 21
         x * z,      // 22
-        y,          // 23
+        1.0f,       // 23: real Y(4,+4) is proportional to x^4 - 6*x^2*y^2 + y^4.
       };
   return result;
 }

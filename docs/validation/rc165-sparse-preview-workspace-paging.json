@@ -1,0 +1,203 @@
+{
+  "scope": "RC165 synthetic CPU acceptance. No product changes.",
+  "base_commit": "6f5a7275f20da54e329a3ad7a81f5d38b7408031",
+  "base_tree": "92967a9ea298b1541b0cd4095f3e32b95a72f0c6",
+  "base_native": "26b1d5cc93c2246ee65bd0463e2441e5059c512b",
+  "unchanged_native_src": "f1f5e03fd55d6ee5fed4dde62bcd98ab495cfaa8",
+  "backend": "e40c84f20c5cde1c2520cdb0d294ea74eddf1371",
+  "evaluator_blob": "5f49e9ad99ad9e13da16318e6ea8cc7ca910f97a",
+  "build": {
+    "environment": "Debian 13 x86_64, Qt 6.8.2, GCC 14.2.0, CMake 3.31.6, Ninja 1.12.1, default empty CMAKE_BUILD_TYPE, Python 3.12.16",
+    "app": "RC156 original link inputs and flags. Recompiled RC162 PlyPointCloudLoader.cpp, reused unchanged objects, linked a separate executable. Output and source paths adjusted, linker dependency-file output omitted.",
+    "prior_commit": "f6c8be0e2c69442e7f1b50c0088af468b1b7296c",
+    "loader_source_sha256": "3dde2a92e58754cc0e0050ba6ac4e734fa360a4dc9208c1ab4fe31e7783a3e1c",
+    "app_executable_sha256": "25ec7bf791f48153fee386da6c8246fc95ee09964c45a06e0e9e2330f3d7286c",
+    "prior_executable_sha256": "768927e2b61df5a305e17b01bf6a4ccf72e47191a05e565c48a980fe7108ca46",
+    "changed_loader_object_sha256": "239aa1b68966be04bceba7e20cebc78489efea3c6da68aa7add6009c8ab1f688",
+    "unchanged_objects": 144,
+    "sha256_sorted_object_path_space_sha256_lf": "f22fb265cf1232aa59a0ef7473a82bd3ab60b21c0387114a3663932e884f50c5",
+    "qt_target": "Fresh BUILD_TESTING=ON configure and gsw_native_tests target",
+    "qt_test_source_sha256": "44a1c5ca589cb67613c261d836784eb9f2f66e312091da5e0d8d6b407231d61c",
+    "qt_test_executable_sha256": "968cddbc16df290273f1d6c7d167e220528a9089aca1a672e378d0964c9d1c11",
+    "cli_script_sha256": "8bd9b15748942782465658357ca7028cd521bfc5a305c2c98ba2596d8166a9fe",
+    "staged_inputs_verified": 1108,
+    "including_native_inputs": 1051
+  },
+  "qt": {
+    "selectors": [
+      "sparsePreviewWorkspacePaging",
+      "diagnosticPagingDoesNotReplaceGaussianOrSurfelAttributes"
+    ],
+    "passed_new": 2,
+    "passed_existing": 2,
+    "failed": 0,
+    "skipped": 0,
+    "exit": 0,
+    "setup_and_teardown_excluded": true,
+    "output": [
+      "********* Start testing of WorkspaceDocumentTests *********",
+      "Config: Using QtTest library 6.8.2, Qt 6.8.2 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 14.2.0), debian 13",
+      "PASS   : WorkspaceDocumentTests::initTestCase()",
+      "QINFO  : WorkspaceDocumentTests::sparsePreviewWorkspacePaging(ascii) Sparse fixture SHA-256 863610e61de32617cb88e9780c5d8af38c29fcc74ce59f1c25f7fdf70bfbe7f2",
+      "PASS   : WorkspaceDocumentTests::sparsePreviewWorkspacePaging(ascii)",
+      "QINFO  : WorkspaceDocumentTests::sparsePreviewWorkspacePaging(little-endian) Sparse fixture SHA-256 e5c55919017c33f6f66ea7d9b57296fdcbeb92601d0c08c7795f3f88ee328f24",
+      "PASS   : WorkspaceDocumentTests::sparsePreviewWorkspacePaging(little-endian)",
+      "PASS   : WorkspaceDocumentTests::diagnosticPagingDoesNotReplaceGaussianOrSurfelAttributes(3DGS)",
+      "PASS   : WorkspaceDocumentTests::diagnosticPagingDoesNotReplaceGaussianOrSurfelAttributes(2DGS)",
+      "PASS   : WorkspaceDocumentTests::cleanupTestCase()",
+      "Totals: 6 passed, 0 failed, 0 skipped, 0 blacklisted, 200ms",
+      "********* Finished testing of WorkspaceDocumentTests *********"
+    ],
+    "output_sha256": "8b9741640e745c91ee2210355638e4f007fd424edcba223d98a211ab81b7ac80",
+    "checks": {
+      "source_count": 12,
+      "cap": 4,
+      "scheduled": [
+        0,
+        3,
+        6,
+        9
+      ],
+      "finite": [
+        1,
+        2,
+        4,
+        8,
+        10,
+        11
+      ],
+      "coincident": [
+        1,
+        4
+      ],
+      "sample": [
+        1,
+        4,
+        8,
+        10
+      ],
+      "selected_by_rectangle": [
+        2,
+        8
+      ],
+      "source_row_mask_size": 12,
+      "retained_finite": [
+        1,
+        4,
+        10,
+        11
+      ],
+      "retained_after_undo": [
+        1,
+        2,
+        4,
+        8,
+        10,
+        11
+      ],
+      "page_leaf_tag_sets": {
+        "unmasked": [
+          1,
+          2,
+          4,
+          8,
+          10,
+          11
+        ],
+        "saved": [
+          1,
+          4,
+          10,
+          11
+        ],
+        "delete_11_only": [
+          1,
+          2,
+          4,
+          8,
+          10
+        ],
+        "other_layer_count": 12
+      },
+      "page_key": "Test-only RGB tags, checked alongside XYZ and intensity code. No assumption of page order or persistent per-point ID.",
+      "filtered_source_rows": 10,
+      "filtered_finite_rows": 4,
+      "expected_bytes": "original header with adjusted count and all ten undeleted records in source order",
+      "failures_checked": [
+        "empty finite set in both modes",
+        "preview-length deletion mask",
+        "explicit refresh interrupted on eighth poll",
+        "masked standalone refresh",
+        "one changed sensor byte with same count and length",
+        "cancelled package Save As",
+        "filtered export targeting its own input"
+      ]
+    }
+  },
+  "cli": {
+    "passed": 10,
+    "failed": 0,
+    "skipped": 0,
+    "expected_refusals_count_as_pass": true,
+    "output": {
+      "cases": [
+        [
+          "fresh",
+          0
+        ],
+        [
+          "pre-cancel",
+          3
+        ],
+        [
+          "retry",
+          0
+        ],
+        [
+          "invalid.ply",
+          1
+        ],
+        [
+          "2DGS.ply",
+          1
+        ],
+        [
+          "3DGS.ply",
+          1
+        ],
+        [
+          "nonfinite-spatial",
+          2
+        ],
+        [
+          "full-source",
+          0
+        ],
+        [
+          "existing-directory",
+          2
+        ],
+        [
+          "retry-new",
+          0
+        ]
+      ],
+      "source_sha256": {
+        "2DGS.ply": "8e79a9bebc8b531d11a9c276e69281e9517796da132a48da82b7d42dc00bfe18",
+        "3DGS.ply": "31cc5161e608bad90585277ca96b5e95f2fa53c55df3dcadf5300c6ada4e657b",
+        "finite.ply": "e0c68c48e1173bb367813e478d8203fbd34096df6a265ef8bae86673b260e7d2",
+        "invalid.ply": "c34aab572a5f4288d48207b989922f9f9a8168f0540a956ba4c52d9c96a0631b",
+        "sparse.ply": "e5c55919017c33f6f66ea7d9b57296fdcbeb92601d0c08c7795f3f88ee328f24"
+      }
+    },
+    "output_sha256": "bb9a35069745b4632df4cd4222f2c1bc37548d14e50d241470710ce867eaeca5",
+    "earlier_control": "The first generator produced +0 where the C++ fixture had -0 in Y. After matching signed zero the Qt and CLI binary sparse input hashes agree. Both trials gave the same exit vector, counted once."
+  },
+  "limits": [
+    "No product policy changes",
+    "The optional paging diagnostic is scoped to the test process",
+    "Cache reuse alone is not full-file SHA verification",
+    "CPU geometry selection only",
+    "No GL, display, Windows, GPU, training, real scans, installation or performance conclusions"
+  ]
+}

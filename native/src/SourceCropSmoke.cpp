@@ -2,6 +2,8 @@
 #include "MainWindow.h"
 #include "AppLanguage.h"
 #include "PointCloudCache.h"
+#include "PlyPointCloudLoader.h"
+#include "ModelExport.h"
 #include "TextPointImport.h"
 #include <QApplication>
 #include <QCheckBox>
@@ -143,12 +145,24 @@ bool runSourceCropSmoke(MainWindow &window,const QString &path){
   const QString masked=dir.filePath("masked.gsw");
   if(!need(doc->saveWithScenePointEdits({{par.id,par.path,removed,fs.size(),fs.lastModified().toMSecsSinceEpoch()}},[&]{return doc->save(masked,&err);},&err)&&window.openProjectFile(masked)&&loaded()&&active().savedDeletion==removed&&view->modelExportOptions().deletedVertices==removed,"load a genuine portable project with original row 1 already deleted: "+err))return false;
   const std::array<QString,6> bounds{"649999.125","4499000","100","650001.125","4501000","200"};
+  auto parentFrame=view->modelExportOptions();
+  parentFrame.applyTransform=true;parentFrame.sceneUnitScale=1.;
   auto grid=drive(*action,*view,bounds,2,{},false);
   if(!need(grid.applied&&grid.error.isEmpty()&&doc->sceneObjects().size()==3,"publish both non-empty LAS tiles in a single workspace action: "+grid.error))return false;
   QStringList tiles;
   for(const auto &o:doc->sceneObjects())if(o.id!=par.id){
-    if(!need(o.vertexCount==1&&o.lasCloud["pointCount"].toInteger()==1&&o.translation==par.translation&&
-        std::abs(QQuaternion::dotProduct(o.rotation,par.rotation))>.9999F,"preserve scene placement without baking; previous deletion not resurrected"))return false;tiles.append(o.id);}
+    // A one-point tile pivots on that point. Compare the placed point, not
+    // translation fields that now refer to different rotation centres.
+    const auto tile=PlyPointCloudLoader::load(o.path);
+    if(!need(tile.isValid()&&tile.coordinates.valid,"read placed tile"))return false;
+    const auto p=tile.coordinates.globalMinimum;
+    const auto expected=exportPosition(p,parentFrame);
+    const double drift=std::hypot(p.x+o.translation.x()-expected.x,p.y+o.translation.y()-expected.y,
+                                  p.z+o.translation.z()-expected.z);
+    if(!need(o.vertexCount==1&&o.lasCloud["pointCount"].toInteger()==1&&drift<.001&&o.scale==par.scale&&
+        std::abs(QQuaternion::dotProduct(o.rotation,par.rotation))>.9999F,"preserve scene placement without baking; previous deletion not resurrected"))return false;
+    tiles.append(o.id);
+  }
   if(!need(tiles.size()==2&&doc->removeSceneObjects({par.id})&&loaded(),"keep only the two independently portable tiles"))return false;
   const auto pack=dir.filePath("crop.gsw"),moved=dir.filePath("moved/portable.gsw");
   if(!need(doc->save(pack,&err)&&QFile::copy(pack,moved)&&QFile::copy(pack,out.filePath("portable.gsw")),"save and copy crop project: "+err))return false;

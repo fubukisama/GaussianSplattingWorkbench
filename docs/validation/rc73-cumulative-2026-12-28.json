@@ -1,0 +1,212 @@
+{
+  "source_parents": [
+    "a4d2f8a8f92af43249aaa501fac2691571983031",
+    "cca89717b54bf2693ab81a1df336cbc373be7c25"
+  ],
+  "changed_python_sha256": {
+    "native/backend/model_scale_version.py": "1a2e8b4334cab7f82e4191553b58def97bab992672039dba203fd5a7c12b701a",
+    "native/backend/tests/test_model_scale_version.py": "698305087cbd9ed978fcfce0bc10707ac102a6e98319701f36c5ac098ac096eb",
+    "native/worker/scale_constraints.py": "ca086966c1f0630cc5d1228de9241dab33b166998166e6cc56ac248c7793f5bd"
+  },
+  "platform": "Linux x86_64 CPU, synthetic only",
+  "versions": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "plyfile": "1.0.3",
+    "scipy": "1.17.0",
+    "pillow": "13.0.0",
+    "qt": "6.8.2",
+    "gxx": "14.2.0"
+  },
+  "tests": {
+    "model_scale_version": {
+      "passed": 39,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "scale_worker_selected": [
+      "test_conflicting_report_path_and_stale_estimate_fail_before_publication",
+      "test_create_version_preserves_source_holdouts_and_replays_internal_evidence",
+      "test_cancel_and_existing_report_leave_source_and_existing_data_unchanged",
+      "test_unicode_version_receipt_uses_utf8_with_inherited_cp932"
+    ],
+    "geometry_selected": [
+      "GeometryEvaluationTests.test_binary_triangle_lists_keep_order_across_batches_and_reject_invalid_tail",
+      "GeometryEvaluationTests.test_cancel_staged_report_before_publication_and_retry",
+      "MeshSearchTests.test_random_mesh_parity_with_odd_leaf_sizes_and_large_origin",
+      "MeshSearchTests.test_search_budget_and_cancellation_stop_without_partial_distances"
+    ],
+    "total": {
+      "passed": 47,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "quality_sidecar": {
+    "rows": "rc73-scale-sidecar-2026-12-28.json",
+    "equal_to_independent_rows": true,
+    "raw_stdout_sha256": {
+      "baseline": "4503a4c1f38e0ac236c64f1c629f5a88b2fa29a843c1925c592b9bdec0c5f8c0",
+      "merged": "673b91a747cee7024a47a80a934a653d0554e781d815a667d2018be01834034f"
+    },
+    "baseline_broken_reopen": 12,
+    "merged_rejected_before_write": 12,
+    "merged_reopened": 12,
+    "merged_retried": 12
+  },
+  "camera_output": {
+    "cases": [
+      "inspect_report",
+      "version_directory",
+      "report_in_separate_subdirectory"
+    ],
+    "columns": [
+      "worker_exit",
+      "portable_probe_exit",
+      "report_packed_as_legacy_camera"
+    ],
+    "per_model_before": [
+      [
+        0,
+        4,
+        null
+      ],
+      [
+        0,
+        4,
+        null
+      ],
+      [
+        0,
+        0,
+        null
+      ]
+    ],
+    "legacy_before": [
+      [
+        0,
+        0,
+        true
+      ],
+      [
+        0,
+        4,
+        null
+      ],
+      [
+        0,
+        0,
+        false
+      ]
+    ],
+    "per_model_after": [
+      [
+        2,
+        0,
+        null
+      ],
+      [
+        2,
+        0,
+        null
+      ],
+      [
+        0,
+        0,
+        null
+      ]
+    ],
+    "legacy_after": [
+      [
+        2,
+        0,
+        false
+      ],
+      [
+        2,
+        0,
+        false
+      ],
+      [
+        0,
+        0,
+        false
+      ]
+    ],
+    "source_ply_unchanged": true,
+    "unit_conflicts_rejected": 8,
+    "unit_alternate_directory_retries_succeeded": 2,
+    "null_meaning": "No archive or no separate ZIP comparison for this field"
+  },
+  "same_source_cli": {
+    "reports_per_kind": 3,
+    "all_reports_and_version_files_byte_identical": true,
+    "version_file_counts": {
+      "points": 10,
+      "2dgs": 10,
+      "3dgs": 10,
+      "mesh": 8
+    },
+    "scale": 3,
+    "matched_input_identities": 4,
+    "existing_metadata_protected": 3
+  },
+  "locked_examples": {
+    "origins": [
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      70,
+      72
+    ],
+    "originals": 9,
+    "moved": 9,
+    "run_count_each": 4,
+    "source_fingerprint_count_each": 18,
+    "training_attempts": 0,
+    "plan_sha256": "b477f6d302e1f556bd03fb2248a0c9c15fff9edd31923a153eca07999671143b",
+    "negative_checks": [
+      "batch_source_fingerprint_changed",
+      "batch_dataset_invalid",
+      "batch_dataset_invalid"
+    ]
+  },
+  "ordinary_delivery": {
+    "unchanged_donor_files": 578,
+    "reused": 6,
+    "rejected_then_backed_up_and_retried": 8,
+    "new": 14,
+    "second_reuse": 14,
+    "moved_bound_reexports": 2
+  },
+  "full_mip": {
+    "selected": 7,
+    "wrong_iteration_rejected": 7,
+    "other_mismatches_rejected": 26,
+    "unchanged_files": 522,
+    "model_only_rebinding": "unsupported"
+  },
+  "binary_sha256": {
+    "portable_probe": "a74bc0e9c081a6359d277ba92f97d1690e35e861e82755d96be2363a7586aa15",
+    "delivery_probe": "91ed536931ab009ff2b3d90a6afa68f17fa5e77e8547b7673f58597ec3d175a0",
+    "package_smoke": "e1e8de9e0dda3033d317643efbde13f2170e3be2408a39426cf7cae8732506f4"
+  },
+  "not_tested": [
+    "GUI",
+    "Windows",
+    "hardware GPU",
+    "training",
+    "real datasets",
+    "full build and CTest",
+    "installation",
+    "manual desktop save dialogs",
+    "power failures and concurrent changes",
+    "camera lookup in parent directories"
+  ]
+}

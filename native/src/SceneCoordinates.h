@@ -25,6 +25,13 @@ struct SceneCoordinate3D final {
   [[nodiscard]] bool isFinite() const;
 };
 
+// Advisory evidence only. A nonempty provenance object has a separate meaning
+// for verified transforms and export, so never store header conflicts there.
+struct SceneUnitConflict final {
+  QStringList plyUnits;
+  QString prjUnit;
+};
+
 struct SceneCoordinateMetadata final {
   SceneLengthUnit unit = SceneLengthUnit::Unknown;
   bool unitDeclared = false;
@@ -36,6 +43,7 @@ struct SceneCoordinateMetadata final {
   QString dataIdentity;
   QJsonObject provenance;
   QString validationError;
+  SceneUnitConflict unitConflict;
 };
 
 // Math-only validation of a v3 recorded export. File, camera and texture hashes
@@ -71,7 +79,9 @@ struct SceneCoordinateInfo final {
   QString dataIdentity;
   QJsonObject provenance;
   QString validationError;
+  SceneUnitConflict unitConflict;
 
+  [[nodiscard]] bool hasUnitConflict() const;
   [[nodiscard]] SceneCoordinate3D globalCenter() const;
   [[nodiscard]] SceneCoordinate3D globalSize() const;
   [[nodiscard]] double globalDiagonal() const;
@@ -103,6 +113,7 @@ private:
     const QStringList &headerMetadata, const QString &sourcePath,
     bool sourceUsesFloat64);
 
+[[nodiscard]] QString sceneUnitValidationHint(const QString &error);
 [[nodiscard]] QString sceneLengthUnitSymbol(SceneLengthUnit unit);
 // Physical scale of raw coordinates, not the viewport's numerical shift/scale.
 // A missing result means arbitrary/unknown units, never an implicit metre.

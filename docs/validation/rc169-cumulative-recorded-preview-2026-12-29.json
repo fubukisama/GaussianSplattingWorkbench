@@ -1,0 +1,470 @@
+{
+  "scope": "RC169. Synthetic inputs on Linux x86-64 CPU. No binary distribution.",
+  "parents": [
+    "77ab1806ebe836f4d1a099a42f8d087e65fc4988",
+    "14a9c8a2282057b933fd94fdfde22d561385facb"
+  ],
+  "merge_base": "8e7363dd994bf313fbebfd2f6a21bb3cbf06a3d5",
+  "resolution": [
+    "Reapply both RC166 edits to RC167 PlyPointCloudLoader.cpp and both test additions to WorkspaceDocumentTests.cpp. Reversing those four edits recovers the RC167 blobs.",
+    "Keep the three other RC166 source files, both sets of validation material and changelog entries. No additions to program logic."
+  ],
+  "native": "666c44683af4ecc0a3aee629e21582d888840e29",
+  "src": "b096f7abcdff374a26ddca2fdf47420fefef2df9",
+  "backend": "e40c84f20c5cde1c2520cdb0d294ea74eddf1371",
+  "worker": "e676553f060ff23ef1b3941e13bb3ef0522ac342",
+  "tests": "ef6bb33c66ff03a4384318ffe394ef3d0eace72e",
+  "locked_git_blobs": {
+    "native/backend/atomic_file.py": "23a4cabc1f0e9ea65e26b9772ea5e1e4d3505414",
+    "native/backend/training_batch_plan.py": "3450b7db6cb34dafebf79fd2e04a0d714295a047",
+    "native/backend/camera_dataset.py": "68f2fe43a198a1cce66b9d4ffb6ef3ce4256594b",
+    "native/worker/canonical_training.py": "795ecd2d8cd14b4503eca293d032e2738cded004",
+    "native/backend/compute.py": "87620c8cbe8baf42ccf6c5593556a7dc75762d01",
+    "native/worker/gsw_worker.py": "4595169b20968174b5d8e8164a9bb6897e67a041",
+    "native/worker/training_runtime.py": "9199b9d24ec433907397ca96345874570799c7b7",
+    "native/worker/training_checkpoint.py": "6092a695ebd610e5d4dd9515322e2e889ea860e5",
+    "native/worker/training_configuration.py": "5e185f1d8682db80d89a6db0702b46b25c0d98e5",
+    "native/worker/training_resource_policy.py": "18b6adb29c8fec70a9ea64be8fc047ddcd87b492",
+    "native/worker/training_failure.py": "7a44e1d703673f4568276d2356d31fa467652338",
+    "native/worker/two_dgs_train.py": "7c998529f2f96483f2a1f8bdccefeb51ef9a8f9f",
+    "gaussian-splatting/train.py": "4e2e80d07048cec05e069832b7d4436c09f29324",
+    "native/worker/training_seed.py": "dec16e0fb320176b977729222eedc38924e1d225",
+    "native/worker/training_batch.py": "86cccec7582d02ce974527d94e75ef0c5399bd0f",
+    "native/backend/camera_admission.py": "e77dde2e0d80e0d82e5fd19e187b8cc12e09a704",
+    "native/backend/scale_constraints.py": "8392a13c58d9ab2ba1a50dac5922d09fb663345f",
+    "native/backend/initialization.py": "55df92b7ca41f6fb970ccbef87a7eb465485e2a0"
+  },
+  "build": {
+    "method": "Incremental. Used the existing CMake compile_commands and Ninja target link commands with a separate candidate include root and outputs. No fresh configure. Reused unchanged objects from the RC135 build with RC146 crop archive, document, crop window and smoke objects. The package test document object matches RC146. Only CameraFileLookup.h and the three consumers below differ from RC146 under native/src.",
+    "recompiled": "CameraTrajectory.cpp and PlyPointCloudLoader.cpp separately for the app, workspace and export targets. PortableProject.cpp linked as an explicit object before the archive. Regenerated moc for the merged WorkspaceDocumentTests.cpp and compiled it and the separate RC166 probe. Relinked the app, three test executables and probe.",
+    "warning": "One deprecated Qt date/time overload in PortableProject.cpp:839.",
+    "toolchain": "Qt 6.8.2, GCC 14.2.0. The existing isolated SDK and tools were checked locally against rc156-cumulative-clean-linux-2026-12-29.json toolchainSHA256.",
+    "sdk_check": {
+      "match": [
+        "cmake",
+        "ctest",
+        "ninja",
+        "cc",
+        "c++",
+        "ld",
+        "python3",
+        "moc",
+        "lrelease",
+        "libE57Format.a",
+        "plyfile.py",
+        "libQt6Core.so",
+        "libQt6Gui.so",
+        "libQt6Svg.so",
+        "libQt6Widgets.so",
+        "libxerces-c.so",
+        "qtbase_zh_CN.qm",
+        "qtbase_ja.qm"
+      ],
+      "difference": {},
+      "python": "3.12.16",
+      "numpy": "2.3.5"
+    },
+    "plyfile": "1.0.3",
+    "executable_sha256": {
+      "Gaussian Scene Workbench": "fdfe653dbffb0e40063a7375c2ee7cbf565a992e98ac694b4080486f31268a69",
+      "workspace": "0f5b8039d329a2715b782f0abe31571629beed9b79c031ad32462d769472783a",
+      "projects": "e69ff29ee0c8ffbd147d9c617b311ea88a17f3fa8f7c58f11142c62c462936fd",
+      "models": "65b88d44241f8ce583f8d1ef7f7bb8844d35200191f4329445cee9959e518beb",
+      "probe": "1e83fc753214bac0e5a8ba4430163283ec1a1a827a4068f1a9edbd7462dfe7df"
+    },
+    "native_reused_sha256": {
+      "RC146 crop library": "080c87855d209e86707fb541c9af2329b71c52cc594282e57d034a093191e25d",
+      "RC146 app WorkspaceDocument": "bff4b7fc91f884430bb27d5331c632968c9d2d8a34946f5204add17f9a812521",
+      "RC146 workspace and RC166 package WorkspaceDocument": "cf107e62ccd01c615ad3b08659a325b65e755916e70809d3a96b7b876aa4a9e7",
+      "RC146 SourceCropSmoke": "6fe699ba82ac5aaa2fa3f8bfe72569dd42cddcc424b585ddc9b942103b7fe181",
+      "RC146 SourceCropWindow": "ad66edf2eeb558d94ad0bb9147a376b1fe723831ccb076a9ff35f88df4264073"
+    }
+  },
+  "source_blob": {
+    "scripts/test_audit_geometry_roi_support.py": "446f16484f091f2909c244c1c6abd8544fb11459",
+    "scripts/audit_geometry_roi_support.py": "9a373d2c8ab55f4229d32c467c53653dfb549b0a",
+    "scripts/run_geometry_with_record.py": "7b38cf713eadb6f24bb62ea31ef98fc309fad231",
+    "scripts/recompute_geometry_pair.py": "cba77f6359be6b990696512eb0578efcef347792",
+    "scripts/test_check_display_precision.py": "3efe8ed5c1ce23a1384bc09f0b8dd69266ee667a",
+    "scripts/test_audit_mesh_roi_support.py": "5fe3d1358f29226e9c6a661832beca12b33159d2",
+    "scripts/test_recompute_geometry_pair.py": "0e99af3a56586975db10f3135f8ab65e060e5581",
+    "scripts/test_compare_geometry_reports.py": "ff1311663bb5a1b0099d2c17884603e54f7b0a5d",
+    "scripts/compare_geometry_reports.py": "7ec1b9ecc66ada63cdd3aab6555ffd504a65c0f1",
+    "scripts/audit_mesh_roi_support.py": "6eebb51e1b2b8a6ed89671e56b15d69f9d4fa63b",
+    "scripts/test_mesh_roi_box_certification.py": "8eb4546a1fa4e73b663877c33d8de109faf6c08b",
+    "scripts/check_display_precision.py": "baa1b2de1cec7775b1146ce31adb839c6c7c1f45",
+    "scripts/test_run_geometry_with_record.py": "83bfffc1a101e347283a6b6ef24db5843ca481c6",
+    "scripts/native_i18n.py": "f1b3787d4998d111b87d1fc5977767c084708a55",
+    "docs/validation/rc157-geometry-roi-2026-12-29.py": "39bc271216adde5c88e27e24825092592c74eba7",
+    "docs/validation/rc164-cumulative-roi-2026-12-29.py": "9bae570065d1a964eb781112fbc2e817b0e56ccc",
+    "docs/validation/rc166-recorded-roundtrip-2026-12-29.py": "e86e187c6d852716635074bfa199a8bc14b3ecd3",
+    "docs/validation/rc165-sparse-workspace-cli.py": "85c0960744ebe436d1ac0b5fc752c99e790c996a",
+    "docs/validation/rc166-recorded-roundtrip-2026-12-29.cpp": "3175d535df8633e18a63f0fd2d41263f41c015b3",
+    "native/src/CameraFileLookup.h": "cd8c52fd248a4474a2c8c0fc01cd9295cf9b1b63",
+    "native/src/CameraTrajectory.cpp": "69ef40af0fd5094294082e3f9618920a7e970655",
+    "native/src/PortableProject.cpp": "fbe4371765b63495dd6c2446a2063aa2f1a5a097",
+    "native/src/PlyPointCloudLoader.cpp": "24fdb14b7009b13dcca473a9177d55e0f102269b",
+    "native/tests/WorkspaceDocumentTests.cpp": "eb34e41fdb23e8f174a5ccb68e91a29b8a3d4efd",
+    "native/backend/geometry_evaluation.py": "5f49e9ad99ad9e13da16318e6ea8cc7ca910f97a"
+  },
+  "reproduction": {
+    "layout": "In a fresh test folder, candidate is the merged source root. workspace, models and projects denote gsw_native_tests, gsw_model_export_tests and gsw_project_package_tests. Use the RC166 instructions for the separate probe. Set GSW_CAMERA_SCALE_EXPORT_ROOT to the absolute path to candidate and GSW_CAMERA_SCALE_EXPORT_PYTHON to a trusted Python with the dependencies directly installed. Use private HOME, XDG and temp directories. No display or PYTHONPATH. Disable Python bytecode writing. Keep assertions enabled.",
+    "commands": {
+      "workspace": "./workspace guardsOrphanRecordedPly loadsStandardCameraSidecarAndBuildsLegacyAxes retainsSourceCameraCalibrationAndLegacyDefaults skipsMalformedCameraEntries reportsMalformedCameraDocument treatsMissingCameraSidecarAsOptional reloadsCameraSidecarAfterRepair residentPreviewChecksSparseIntervals residentPreviewKeepsFiniteSourceRows sparsePreviewWorkspacePaging diagnosticPointPagingIsOptIn diagnosticPagingDoesNotReplaceGaussianOrSurfelAttributes mixedE57StationRoundTrip preservesGlobalCoordinatesWhilePagingLocalDisplayData",
+      "models": "./models recordedCameraMetadataCannotBeBypassedByPlainGaussianBake trainingCoordinateScaleReachesMeasurementAndJsonReport arbitraryCameraScaleDoesNotInventMetres cameraScaleSidecarIsBoundToExactPlyBytes cameraScaleMetadataRefreshesAnExistingGeometryCache recordedCameraCoordinatesUseRealNativeExportProcess recordedPointSceneEditUsesPivotOnceAndRetainsFrameHistory recordedKindsUseSharedNativeExportProcess bakesCroppedAscii3dGaussianTransformAndPreservesAttributes bakesBinary2dGaussianNonUniformTransformWithoutInventingThickness gaussianBakeCancellationKeepsDestinationAndBothSourceKinds protectsExistingProjectionSidecars",
+      "projects": "./projects recordedModelDependencies movedPackageDoesNotAdoptHostCameraPoses moveAndReopenWithoutSources cancellationRecoveryAndCrc linkedFullMipKeepsSidecarAndChecksWidths",
+      "recorded": "\"$GSW_CAMERA_SCALE_EXPORT_PYTHON\" -B candidate/docs/validation/rc166-recorded-roundtrip-2026-12-29.py ./probe",
+      "app": "python3 -I -B candidate/docs/validation/rc165-sparse-workspace-cli.py \"$PWD/Gaussian Scene Workbench\"",
+      "i18n": "python3 -B candidate/scripts/native_i18n.py",
+      "roi": "\"$GSW_CAMERA_SCALE_EXPORT_PYTHON\" -B candidate/docs/validation/rc164-cumulative-roi-2026-12-29.py"
+    }
+  },
+  "results": {
+    "workspace": {
+      "exit": 0,
+      "stdout_sha256": "16c75ef7d3313c8b4a8861dcbb492693deaf1cdf576cff6dafac3f4eab8b65a1",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "rows": [
+        "guardsOrphanRecordedPly(training)",
+        "guardsOrphanRecordedPly(source)",
+        "guardsOrphanRecordedPly(canonical)",
+        "guardsOrphanRecordedPly(after-64KiB)",
+        "guardsOrphanRecordedPly(legacy-note)",
+        "loadsStandardCameraSidecarAndBuildsLegacyAxes()",
+        "retainsSourceCameraCalibrationAndLegacyDefaults()",
+        "skipsMalformedCameraEntries()",
+        "reportsMalformedCameraDocument()",
+        "treatsMissingCameraSidecarAsOptional()",
+        "reloadsCameraSidecarAfterRepair()",
+        "residentPreviewChecksSparseIntervals()",
+        "residentPreviewKeepsFiniteSourceRows(format0-axes0-normal)",
+        "residentPreviewKeepsFiniteSourceRows(format0-axes0-fallback)",
+        "residentPreviewKeepsFiniteSourceRows(format0-axes2-normal)",
+        "residentPreviewKeepsFiniteSourceRows(format0-axes2-fallback)",
+        "residentPreviewKeepsFiniteSourceRows(format0-axes3-normal)",
+        "residentPreviewKeepsFiniteSourceRows(format0-axes3-fallback)",
+        "residentPreviewKeepsFiniteSourceRows(format1-axes0-normal)",
+        "residentPreviewKeepsFiniteSourceRows(format1-axes0-fallback)",
+        "residentPreviewKeepsFiniteSourceRows(format1-axes2-normal)",
+        "residentPreviewKeepsFiniteSourceRows(format1-axes2-fallback)",
+        "residentPreviewKeepsFiniteSourceRows(format1-axes3-normal)",
+        "residentPreviewKeepsFiniteSourceRows(format1-axes3-fallback)",
+        "residentPreviewKeepsFiniteSourceRows(format2-axes0-normal)",
+        "residentPreviewKeepsFiniteSourceRows(format2-axes0-fallback)",
+        "residentPreviewKeepsFiniteSourceRows(format2-axes2-normal)",
+        "residentPreviewKeepsFiniteSourceRows(format2-axes2-fallback)",
+        "residentPreviewKeepsFiniteSourceRows(format2-axes3-normal)",
+        "residentPreviewKeepsFiniteSourceRows(format2-axes3-fallback)",
+        "residentPreviewKeepsFiniteSourceRows(discard-invalid-sh)",
+        "residentPreviewKeepsFiniteSourceRows(retain-invalid-sh)",
+        "sparsePreviewWorkspacePaging(ascii)",
+        "sparsePreviewWorkspacePaging(little-endian)",
+        "diagnosticPointPagingIsOptIn()",
+        "diagnosticPagingDoesNotReplaceGaussianOrSurfelAttributes(3DGS)",
+        "diagnosticPagingDoesNotReplaceGaussianOrSurfelAttributes(2DGS)",
+        "mixedE57StationRoundTrip()",
+        "preservesGlobalCoordinatesWhilePagingLocalDisplayData()"
+      ],
+      "totals": "Totals: 41 passed, 0 failed, 0 skipped, 0 blacklisted, 440ms"
+    },
+    "projects": {
+      "exit": 0,
+      "stdout_sha256": "0ab4c69826dbe22f8f673b2f9199c2d52a70b71673d1bb2555de50fb99b85f31",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "rows": [
+        "recordedModelDependencies(ply)",
+        "recordedModelDependencies(cameras)",
+        "recordedModelDependencies(texture)",
+        "movedPackageDoesNotAdoptHostCameraPoses()",
+        "moveAndReopenWithoutSources()",
+        "cancellationRecoveryAndCrc()",
+        "linkedFullMipKeepsSidecarAndChecksWidths()"
+      ],
+      "totals": "Totals: 9 passed, 0 failed, 0 skipped, 0 blacklisted, 494ms"
+    },
+    "models": {
+      "exit": 0,
+      "stdout_sha256": "37b439fd705c8b69ac5a539f2daef04857a5c328ca4b699ea5420d8321fe8101",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "rows": [
+        "recordedCameraMetadataCannotBeBypassedByPlainGaussianBake()",
+        "trainingCoordinateScaleReachesMeasurementAndJsonReport()",
+        "arbitraryCameraScaleDoesNotInventMetres()",
+        "cameraScaleSidecarIsBoundToExactPlyBytes()",
+        "cameraScaleMetadataRefreshesAnExistingGeometryCache()",
+        "recordedCameraCoordinatesUseRealNativeExportProcess()",
+        "recordedPointSceneEditUsesPivotOnceAndRetainsFrameHistory()",
+        "recordedKindsUseSharedNativeExportProcess()",
+        "bakesCroppedAscii3dGaussianTransformAndPreservesAttributes()",
+        "bakesBinary2dGaussianNonUniformTransformWithoutInventingThickness()",
+        "gaussianBakeCancellationKeepsDestinationAndBothSourceKinds()",
+        "protectsExistingProjectionSidecars()"
+      ],
+      "totals": "Totals: 14 passed, 0 failed, 0 skipped, 0 blacklisted, 2288ms"
+    },
+    "recorded": {
+      "exit": 0,
+      "stdout_sha256": "a5698915ebaf111eb6a3aab7661e44d3e5ee60d21076d4928356ec1312ba5d77",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "cases": {
+        "canonical": {
+          "cameraError": true,
+          "cameras": 0,
+          "packed": false,
+          "plainBake": false,
+          "recordedRefused": true,
+          "verified": false
+        },
+        "changedCamera": {
+          "cameraError": true,
+          "cameras": 0,
+          "packed": false,
+          "plainBake": false,
+          "recordedRefused": true,
+          "verified": false
+        },
+        "legacy": {
+          "cameraError": false,
+          "cameras": 1,
+          "packed": true,
+          "plainBake": true,
+          "recordedRefused": true,
+          "verified": false
+        },
+        "missingCamera": {
+          "cameraError": true,
+          "cameras": 0,
+          "packed": false,
+          "plainBake": false,
+          "recordedRefused": true,
+          "verified": false
+        },
+        "missingScale": {
+          "cameraError": true,
+          "cameras": 0,
+          "packed": false,
+          "plainBake": false,
+          "recordedRefused": true,
+          "verified": false
+        },
+        "source": {
+          "cameraError": true,
+          "cameras": 0,
+          "packed": false,
+          "plainBake": false,
+          "recordedRefused": true,
+          "verified": false
+        },
+        "swappedCamera": {
+          "cameraError": true,
+          "cameras": 0,
+          "packed": false,
+          "plainBake": false,
+          "recordedRefused": true,
+          "verified": false
+        },
+        "swappedScale": {
+          "cameraError": true,
+          "cameras": 0,
+          "packed": false,
+          "plainBake": false,
+          "recordedRefused": true,
+          "verified": false
+        },
+        "training2": {
+          "cameraError": true,
+          "cameras": 0,
+          "packed": false,
+          "plainBake": false,
+          "recordedRefused": true,
+          "verified": false
+        },
+        "training3": {
+          "cameraError": true,
+          "cameras": 0,
+          "packed": false,
+          "plainBake": false,
+          "recordedRefused": true,
+          "verified": false
+        }
+      },
+      "lastSaveIntact": true,
+      "orphanSave": false,
+      "input_hashes": {
+        "A/sample.camera-scale.json": "c79baff59e14c75275666197b7448adece4e9af3d35da1f7dc60400cc8412cad",
+        "A/sample.cameras.json": "c8cd53b4bb9bb9a25c9be84e2e7126edf555a0e44ae3d65ab4bed2a0ed81428c",
+        "A/sample.ply": "d1617e8675dd1b38b0cde4080cc834e3a4c978daef47ef2611d3191981ffc667",
+        "B/sample.camera-scale.json": "bc7d4fc00ddfb3cd2ec0c4bca757e3c31f520bbedb868732a51ff1521fb870bd",
+        "B/sample.cameras.json": "baf6ef92b3ba7339f73bff8e5625b6b53058158cc16007615fd9efe85875d143",
+        "B/sample.ply": "55fa42c30d35fd45f16d41d9f93039395327750f6b54272bd3efaee579fb6c1c"
+      },
+      "outputs": {
+        "A-again.ply": "8d0b08d62e4299ff18f07e69c7152cc5dff8fe246f65e87c67fc847a055605cf",
+        "A.ply": "8d0b08d62e4299ff18f07e69c7152cc5dff8fe246f65e87c67fc847a055605cf",
+        "B-again.ply": "9b5a35299365af7427f1d8aff2c43a6ffc48053fcdf478daa62bcbdb8bcd8ca8",
+        "B.ply": "9b5a35299365af7427f1d8aff2c43a6ffc48053fcdf478daa62bcbdb8bcd8ca8"
+      },
+      "unchanged_inputs": 44
+    },
+    "app": {
+      "exit": 0,
+      "stdout_sha256": "bb9a35069745b4632df4cd4222f2c1bc37548d14e50d241470710ce867eaeca5",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "cases": [
+        [
+          "fresh",
+          0
+        ],
+        [
+          "pre-cancel",
+          3
+        ],
+        [
+          "retry",
+          0
+        ],
+        [
+          "invalid.ply",
+          1
+        ],
+        [
+          "2DGS.ply",
+          1
+        ],
+        [
+          "3DGS.ply",
+          1
+        ],
+        [
+          "nonfinite-spatial",
+          2
+        ],
+        [
+          "full-source",
+          0
+        ],
+        [
+          "existing-directory",
+          2
+        ],
+        [
+          "retry-new",
+          0
+        ]
+      ],
+      "source_sha256": {
+        "2DGS.ply": "8e79a9bebc8b531d11a9c276e69281e9517796da132a48da82b7d42dc00bfe18",
+        "3DGS.ply": "31cc5161e608bad90585277ca96b5e95f2fa53c55df3dcadf5300c6ada4e657b",
+        "finite.ply": "e0c68c48e1173bb367813e478d8203fbd34096df6a265ef8bae86673b260e7d2",
+        "invalid.ply": "c34aab572a5f4288d48207b989922f9f9a8168f0540a956ba4c52d9c96a0631b",
+        "sparse.ply": "e5c55919017c33f6f66ea7d9b57296fdcbeb92601d0c08c7795f3f88ee328f24"
+      }
+    },
+    "i18n": {
+      "exit": 0,
+      "stdout_sha256": "0d92849f2cd681eb38e869e1a2072cfd0290224628e449a009473652f4449a78",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "out": "Native i18n: 2987 UI messages, 3125 catalog entries; zh_CN / en_US / ja_JP complete."
+    },
+    "roi": {
+      "exit": 0,
+      "stdout_sha256": "6d47f5415e247d700de57910af620e24e3fc16245f90eee1b73908ea76133ffd",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "audit": {
+        "P": {
+          "status": "measured",
+          "archive": "7bf15a3c11b48c71ce7620282fdf17ade9626ae06d8622eb52919af4859013b4",
+          "queries": 5,
+          "hits": 5,
+          "exterior_hits": 3
+        },
+        "Q": {
+          "status": "measured",
+          "archive": "346711f1908700ba410aca0c02cf29d5db8b13d65297b93e09a3b2e1e0aea867",
+          "queries": 5,
+          "hits": 4,
+          "exterior_hits": 3
+        },
+        "empty": {
+          "status": "no_reconstruction_samples_in_roi",
+          "archive": "c31e38ac0daa630e9cfff82a52397821e0085ec3f729305133da4849d38fd2e9",
+          "queries": 2,
+          "hits": 2,
+          "exterior_hits": 2
+        },
+        "M": {
+          "status": "measured",
+          "archive": "9824c861acbe60e23337728c72e1b13b2f4560b24fac2c40a87378e3075f5cae",
+          "queries": 5,
+          "hits": 4,
+          "exterior_hits": 3
+        },
+        "N": {
+          "status": "measured",
+          "archive": "2e557a04f41496683b3ee3cb6ff32c0117b1b7347a2fafd28aee258121a9c3ef",
+          "queries": 5,
+          "hits": 3,
+          "exterior_hits": 2
+        }
+      },
+      "comparisons": [
+        {
+          "labels": [
+            "P",
+            "Q"
+          ],
+          "exit": 0,
+          "status": "comparable",
+          "byte_identical": true
+        },
+        {
+          "labels": [
+            "M",
+            "N"
+          ],
+          "exit": 0,
+          "status": "comparable",
+          "byte_identical": true
+        },
+        {
+          "labels": [
+            "P",
+            "empty"
+          ],
+          "exit": 3,
+          "status": "unknown",
+          "byte_identical": true
+        },
+        {
+          "labels": [
+            "P",
+            "M"
+          ],
+          "exit": 4,
+          "status": "not_comparable",
+          "byte_identical": true
+        }
+      ],
+      "archived_inputs_unchanged": true,
+      "pair": {
+        "complete": true,
+        "comparison": "comparable",
+        "measurements_and_npz_identical": true
+      }
+    }
+  },
+  "comparison": {
+    "qt_rows_excluding_setup_cleanup": 58,
+    "qt_failed": 0,
+    "qt_skipped": 0,
+    "workspace_rc166_guards_and_legacy": 11,
+    "workspace_rc167_rows": 27,
+    "workspace_extra_interval_test": 1,
+    "models": 12,
+    "projects": 7,
+    "recorded": "All observation fields, source and output hashes match RC166. Nine marked cases refused and one unmarked legacy control preserved. Missing companions did not replace the last good save.",
+    "app": "10 of 10 commands returned the expected exits, including cancellation and refusals. The driver stdout SHA-256 matches RC167.",
+    "roi": "The RC164 combined workflow output SHA-256 matches RC167. Empty candidate queries remain unknown even with 2/2 hits in the other direction."
+  },
+  "limits": "Only selected QtTest functions, linked application commands and synthetic probes. The earlier 35 CTest entries remain historical evidence. No new clean build, benchmark, visible GUI, Windows, GPU, actual training, survey accuracy, installation or release."
+}

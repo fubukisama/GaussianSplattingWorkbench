@@ -1,0 +1,505 @@
+{
+  "scope": "Linux CPU synthetic source handoff. RC165 native tree with RC164 optional ROI tools. No binary distribution or deployment.",
+  "parents": [
+    {
+      "rc": 165,
+      "commit": "666406b77b1d9d51894c08f56ecebf2af8089f09",
+      "tree": "8ccc8d7a1d2903e69f10aad1a394921a9a15f921"
+    },
+    {
+      "rc": 164,
+      "commit": "8e7363dd994bf313fbebfd2f6a21bb3cbf06a3d5",
+      "tree": "b5e554cd5d9ee81fd1a742fc26af15c072cf3cde"
+    }
+  ],
+  "merge_base": "73e0c09676758a3ab08aed0dba08dbb512f18e21",
+  "resolution": "Only dated changelog insertions overlapped. Retained each entry once in all three languages.",
+  "immutable": {
+    "native_tree": "9d85e10ccec06c06235c5fc7c14d3171a4cacfb5",
+    "native_src": "f1f5e03fd55d6ee5fed4dde62bcd98ab495cfaa8",
+    "backend": "e40c84f20c5cde1c2520cdb0d294ea74eddf1371",
+    "evaluator_rc153_blob": "5f49e9ad99ad9e13da16318e6ea8cc7ca910f97a",
+    "evaluator_sha256": "5e14a36c7b9ab0d4a3144bf3aa92e5c604184be6086c1c1f6ff1bf8dc3d957bd",
+    "training_sources_checked": 18,
+    "scripts_rc164": "c1ed8995b35a832dd82a3359aa5b3092b162ca82",
+    "optional_tools": {
+      "scripts/check_display_precision.py": "baa1b2de1cec7775b1146ce31adb839c6c7c1f45",
+      "scripts/recompute_geometry_pair.py": "cba77f6359be6b990696512eb0578efcef347792",
+      "scripts/audit_geometry_roi_support.py": "9a373d2c8ab55f4229d32c467c53653dfb549b0a",
+      "scripts/audit_mesh_roi_support.py": "6eebb51e1b2b8a6ed89671e56b15d69f9d4fa63b",
+      "docs/validation/rc151-spz-georeference-2026-12-29.json": "682e5c8c7766c0ed6c23de5509afec03d3e16e85"
+    }
+  },
+  "build": {
+    "platform": "Debian 13 x86_64, GCC 14.2.0, Qt 6.8.2, CPython 3.12.16",
+    "modules": {
+      "numpy": "2.3.5",
+      "scipy": "1.17.0",
+      "plyfile": "1.0.3"
+    },
+    "earlier_clean_commit": "f6c8be0e2c69442e7f1b50c0088af468b1b7296c",
+    "earlier_incremental_commit": "666406b77b1d9d51894c08f56ecebf2af8089f09",
+    "reuse": "RC165 main executable, prior loader rebuild and relink with 144 RC156 objects. RC165 Qt test target. SHA-256 checked before and after. No RC167 recompile.",
+    "sha256": {
+      "app": "25ec7bf791f48153fee386da6c8246fc95ee09964c45a06e0e9e2330f3d7286c",
+      "qt": "968cddbc16df290273f1d6c7d167e220528a9089aca1a672e378d0964c9d1c11",
+      "loader": "239aa1b68966be04bceba7e20cebc78489efea3c6da68aa7add6009c8ab1f688",
+      "prior": "768927e2b61df5a305e17b01bf6a4ccf72e47191a05e565c48a980fe7108ca46",
+      "inventory": "f22fb265cf1232aa59a0ef7473a82bd3ab60b21c0387114a3663932e884f50c5"
+    },
+    "verified_native_blobs": 1051,
+    "verified_test_checkout_inputs": 1119,
+    "rc151_baseline": "ccf43353825a725d81d51be7ef65f432ebe86922",
+    "rc151_baseline_blobs": {
+      "scripts/run_geometry_with_record.py": "7b38cf713eadb6f24bb62ea31ef98fc309fad231",
+      "scripts/compare_geometry_reports.py": "7ec1b9ecc66ada63cdd3aab6555ffd504a65c0f1",
+      "native/worker/camera_import.py": "2dc787a3931b93d21808caec434323e923bac45b",
+      "native/worker/geometry_evaluation.py": "d575361c37fb9e0784aaad6458fa5b8b8224401a",
+      "native/backend/__init__.py": "072f14dd588760e77f34e3ba802ae5d9c857f233",
+      "native/backend/atomic_file.py": "23a4cabc1f0e9ea65e26b9772ea5e1e4d3505414",
+      "native/backend/geometry_evaluation.py": "ec8a6b8a7babe1bca1f6fd75e3139b49644cf84a"
+    },
+    "isolated_dependency": "The isolated Python -I metadata check did not see the existing plyfile directory. The verified wheel was used through the QA process PYTHONPATH. No installation or environment changes outside the isolated run.",
+    "plyfile_module_sha256": "e62226d143a19cddbacf8f75df275f0238edd4df2ff82a70f3a316bd7fd44d11"
+  },
+  "scanner_boundary": {
+    "checked": "E57 three-station synthetic workspace round trip in the native test binary. Standalone E57 and PTX do not compile the changed PLY loader. Existing source identities checked. No standalone rebuild or scanner dataset rerun.",
+    "default_off": [
+      "GSW_STRUCTURE_TESTS",
+      "GSW_STRUCTURE_CROP",
+      "GSW_PTX_TESTS",
+      "GSW_PTX_CROP"
+    ],
+    "git_objects": {
+      "native/LasCodec.cmake": "ad8794f35190417a1705793a016fc0a05118e451",
+      "native/tests/E57FieldTests.cpp": "d2e45fc8b27bd9776df85e5f1fe872867221ada9",
+      "native/tests/PtxImportTests.cpp": "9eebc691d371be885722892e8cc4055efdbdca40",
+      "native/src/E57Import.cpp": "b20e93d031f84593c9c34b9a62f418b4307248ff",
+      "native/src/PtxImport.cpp": "bcac361429ed7bf0d60adbacfdd7282f75b52882",
+      "native/src/SourceCloudCrop.cpp": "d205100fdc3fd13980b1b791c403b2ab72d44907",
+      "native/src/SourceCropPartition.cpp": "ead34517deae88c4232c9f19338c189759e07dbe",
+      "native/src/SourceCropPly.cpp": "d411fca5d47633f7e424c2d4b2f9f2b12a57407c",
+      "native/src/ScenePointEdits.cpp": "358e3f73e47e6dfa6a7af30354189eab4d4b805d",
+      "native/src/LasPointIO.cpp": "d49915291cff58ace1272e9060426091aab0985c",
+      "native/src/SourceCropProcess.cpp": "4b36281454a3f0f1d1a080dceca8fac60c6d2fb1",
+      "scripts/ptx_provenance": "3e4090fcb0e869ecf7055ba13283d4a2b02152ee",
+      "scripts/e57_provenance": "18c5cb326a89f13bd48941bb8b3a06ebae48e8b1"
+    }
+  },
+  "reproduction": {
+    "workspace": "Use isolated temporary HOME, GSW_UNTITLED_ROOT, XDG roots and TMPDIR, a matching SDK, Python path to existing QA dependencies, and an explicit trusted RC151 baseline. Run at the checkout root with no DISPLAY, GSW_FORCE_POINT_PAGING unset and OPENBLAS_NUM_THREADS=OMP_NUM_THREADS=1.",
+    "commands": [
+      "\"$QT_TESTS\" residentPreviewKeepsFiniteSourceRows sparsePreviewWorkspacePaging diagnosticPointPagingIsOptIn diagnosticPagingDoesNotReplaceGaussianOrSurfelAttributes mixedE57StationRoundTrip preservesGlobalCoordinatesWhilePagingLocalDisplayData",
+      "python3 -I -B docs/validation/rc165-sparse-workspace-cli.py \"$APP\"",
+      "python3 -B -m unittest -v scripts.test_audit_geometry_roi_support.SupportTest.test_zero_candidate_queries_with_two_exterior_hits scripts.test_audit_geometry_roi_support.SupportTest.test_exact_cross_tie_and_duplicated_boundary_rows scripts.test_audit_geometry_roi_support.SupportTest.test_incomplete_or_different_evaluator scripts.test_audit_mesh_roi_support.MeshSupportTest.test_exact_face_projection_and_finite_edge scripts.test_audit_mesh_roi_support.MeshSupportTest.test_cancel_and_retry scripts.test_audit_mesh_roi_support.MeshSupportTest.test_stale_pins_and_bytes scripts.test_mesh_roi_box_certification.BoxChecks.test_original_oblique scripts.test_mesh_roi_box_certification.BoxChecks.test_cross_roi_and_reordered_near_ties scripts.test_mesh_roi_box_certification.BoxChecks.test_near_boundary_and_overlap",
+      "python3 -B scripts/test_recompute_geometry_pair.py --rc151 \"$RC151\"",
+      "python3 -B docs/validation/rc164-cumulative-roi-2026-12-29.py"
+    ]
+  },
+  "executed": {
+    "qt_rows": [
+      27,
+      27
+    ],
+    "qt_setup_and_cleanup_excluded": 2,
+    "app_cli_including_expected_refusals": [
+      10,
+      10
+    ],
+    "pair_tests": [
+      7,
+      7
+    ],
+    "roi_tests": [
+      9,
+      9
+    ],
+    "failed": 0,
+    "skipped": 0,
+    "additional_synthetic_workflow": "Five records. Four comparisons unchanged byte-for-byte after audits. P/Q rerun metrics and NPZ equal. No aggregate score.",
+    "cohorts": {
+      "qt": {
+        "exit": 0,
+        "stdout_sha256": "aa8d455324b121c51272cd9119eb921b3d1a8bb3a5277d04cfc4764a47a369c7",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "rows": [
+          "residentPreviewKeepsFiniteSourceRows(format0-axes0-normal)",
+          "residentPreviewKeepsFiniteSourceRows(format0-axes0-fallback)",
+          "residentPreviewKeepsFiniteSourceRows(format0-axes2-normal)",
+          "residentPreviewKeepsFiniteSourceRows(format0-axes2-fallback)",
+          "residentPreviewKeepsFiniteSourceRows(format0-axes3-normal)",
+          "residentPreviewKeepsFiniteSourceRows(format0-axes3-fallback)",
+          "residentPreviewKeepsFiniteSourceRows(format1-axes0-normal)",
+          "residentPreviewKeepsFiniteSourceRows(format1-axes0-fallback)",
+          "residentPreviewKeepsFiniteSourceRows(format1-axes2-normal)",
+          "residentPreviewKeepsFiniteSourceRows(format1-axes2-fallback)",
+          "residentPreviewKeepsFiniteSourceRows(format1-axes3-normal)",
+          "residentPreviewKeepsFiniteSourceRows(format1-axes3-fallback)",
+          "residentPreviewKeepsFiniteSourceRows(format2-axes0-normal)",
+          "residentPreviewKeepsFiniteSourceRows(format2-axes0-fallback)",
+          "residentPreviewKeepsFiniteSourceRows(format2-axes2-normal)",
+          "residentPreviewKeepsFiniteSourceRows(format2-axes2-fallback)",
+          "residentPreviewKeepsFiniteSourceRows(format2-axes3-normal)",
+          "residentPreviewKeepsFiniteSourceRows(format2-axes3-fallback)",
+          "residentPreviewKeepsFiniteSourceRows(discard-invalid-sh)",
+          "residentPreviewKeepsFiniteSourceRows(retain-invalid-sh)",
+          "sparsePreviewWorkspacePaging(ascii)",
+          "sparsePreviewWorkspacePaging(little-endian)",
+          "diagnosticPointPagingIsOptIn()",
+          "diagnosticPagingDoesNotReplaceGaussianOrSurfelAttributes(3DGS)",
+          "diagnosticPagingDoesNotReplaceGaussianOrSurfelAttributes(2DGS)",
+          "mixedE57StationRoundTrip()",
+          "preservesGlobalCoordinatesWhilePagingLocalDisplayData()"
+        ],
+        "status": "Totals: 29 passed, 0 failed, 0 skipped, 0 blacklisted, 261ms"
+      },
+      "roi": {
+        "exit": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "97559cabf17d10b28c619bb9d144f534aa1b27ef603c98f3985622d5026a57b9",
+        "rows": [
+          "test_zero_candidate_queries_with_two_exterior_hits",
+          "test_exact_cross_tie_and_duplicated_boundary_rows",
+          "test_incomplete_or_different_evaluator",
+          "test_exact_face_projection_and_finite_edge",
+          "test_cancel_and_retry",
+          "test_stale_pins_and_bytes",
+          "test_original_oblique",
+          "test_cross_roi_and_reordered_near_ties",
+          "test_near_boundary_and_overlap"
+        ]
+      },
+      "pair": {
+        "exit": 0,
+        "stdout_sha256": "4468193f2309013dcbf65ce7e0c7dd41596ed824eb032f17e9da5f496671a39d",
+        "stderr_sha256": "497da6836bfe4622618e262368d2ed1d5a6201d9b124d27b14e7fcfa0a7beae3",
+        "rows": [
+          "test_between_sides",
+          "test_cancel_and_retry",
+          "test_current_point_pair",
+          "test_input_pins",
+          "test_old_roi_denominator_cannot_silently_change",
+          "test_pair_and_source_records",
+          "test_protocol_conflicts"
+        ],
+        "data": {
+          "priorSource": "ab43aaf435970242719c6f984d0bf6f169b6db105fe0bc8a033cbce841796af5",
+          "currentSource": "5e14a36c7b9ab0d4a3144bf3aa92e5c604184be6086c1c1f6ff1bf8dc3d957bd",
+          "tests": 7,
+          "observations": {
+            "cancel_after_first": {
+              "route": "API polling",
+              "code": "geometry_evaluation_cancelled",
+              "partialOutput": false
+            },
+            "changed_after_first": {
+              "route": "API polling",
+              "code": "geometry_replay_input_mismatch",
+              "partialOutput": false
+            },
+            "cancel": {
+              "exit": 130,
+              "status": "incomplete",
+              "complete": false,
+              "stage": "preflight",
+              "reason": "geometry_evaluation_cancelled"
+            },
+            "retry": {
+              "exit": 2,
+              "status": "incomplete",
+              "complete": false,
+              "stage": "preflight",
+              "reason": "new_directory_required"
+            },
+            "points": {
+              "exit": 0,
+              "covered": [
+                2,
+                0
+              ],
+              "denominator": 2,
+              "status": "comparable",
+              "complete": true,
+              "stage": "published",
+              "priorDeclarations": "same"
+            },
+            "wrong_candidate": {
+              "exit": 2,
+              "status": "incomplete",
+              "complete": false,
+              "stage": "preflight",
+              "priorDeclarations": "different",
+              "reason": "candidate_2_hash_mismatch"
+            },
+            "wrong_reference": {
+              "exit": 2,
+              "status": "incomplete",
+              "complete": false,
+              "stage": "preflight",
+              "priorDeclarations": "different",
+              "reason": "reference_hash_mismatch"
+            },
+            "missing_candidate": {
+              "exit": 2,
+              "status": "incomplete",
+              "complete": false,
+              "stage": "preflight",
+              "reason": "candidate_ply_required"
+            },
+            "old_pin": {
+              "exit": 2,
+              "status": "incomplete",
+              "complete": false,
+              "stage": "preflight",
+              "reason": "old_records_hash_mismatch"
+            },
+            "source_pin": {
+              "exit": 2,
+              "status": "incomplete",
+              "complete": false,
+              "stage": "preflight",
+              "reason": "current_source_mismatch"
+            },
+            "stale_report": {
+              "exit": 2,
+              "status": "incomplete",
+              "complete": false,
+              "stage": "preflight",
+              "reason": "incomplete_old_declarations"
+            },
+            "missing_declaration": {
+              "exit": 2,
+              "status": "incomplete",
+              "complete": false,
+              "stage": "preflight",
+              "reason": "incomplete_old_declarations"
+            },
+            "missing_sampling": {
+              "exit": 2,
+              "status": "incomplete",
+              "complete": false,
+              "stage": "preflight",
+              "reason": "invalid_or_incomplete_record"
+            },
+            "roi_count": {
+              "exit": 2,
+              "oldDenominator": 60,
+              "currentDenominator": 64,
+              "status": "incomplete",
+              "complete": false,
+              "stage": "run_1",
+              "priorDeclarations": "same",
+              "reason": "remeasurement_contract_changed"
+            },
+            "pair": {
+              "oldComparisonExit": 4,
+              "oldCovered": [
+                60,
+                0
+              ],
+              "newCovered": [
+                64,
+                0
+              ],
+              "denominator": 64,
+              "newComparisonExit": 0,
+              "status": "comparable",
+              "complete": true,
+              "stage": "published",
+              "priorDeclarations": "different"
+            },
+            "seed": {
+              "exit": 2,
+              "status": "incomplete",
+              "complete": false,
+              "stage": "preflight",
+              "priorDeclarations": "different",
+              "reason": "protocol_mismatch_sampling"
+            },
+            "threshold": {
+              "exit": 2,
+              "status": "incomplete",
+              "complete": false,
+              "stage": "preflight",
+              "priorDeclarations": "different",
+              "reason": "protocol_mismatch_threshold"
+            },
+            "reference": {
+              "exit": 2,
+              "status": "incomplete",
+              "complete": false,
+              "stage": "preflight",
+              "priorDeclarations": "different",
+              "reason": "protocol_mismatch_reference"
+            },
+            "transform": {
+              "exit": 2,
+              "status": "incomplete",
+              "complete": false,
+              "stage": "preflight",
+              "priorDeclarations": "different",
+              "reason": "protocol_mismatch_candidate_frame_and_transform"
+            },
+            "roi": {
+              "exit": 2,
+              "status": "incomplete",
+              "complete": false,
+              "stage": "preflight",
+              "priorDeclarations": "different",
+              "reason": "protocol_mismatch_roi"
+            }
+          }
+        }
+      },
+      "integration": {
+        "exit": 0,
+        "stdout_sha256": "6d47f5415e247d700de57910af620e24e3fc16245f90eee1b73908ea76133ffd",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "data": {
+          "audit": {
+            "P": {
+              "status": "measured",
+              "archive": "7bf15a3c11b48c71ce7620282fdf17ade9626ae06d8622eb52919af4859013b4",
+              "queries": 5,
+              "hits": 5,
+              "exterior_hits": 3
+            },
+            "Q": {
+              "status": "measured",
+              "archive": "346711f1908700ba410aca0c02cf29d5db8b13d65297b93e09a3b2e1e0aea867",
+              "queries": 5,
+              "hits": 4,
+              "exterior_hits": 3
+            },
+            "empty": {
+              "status": "no_reconstruction_samples_in_roi",
+              "archive": "c31e38ac0daa630e9cfff82a52397821e0085ec3f729305133da4849d38fd2e9",
+              "queries": 2,
+              "hits": 2,
+              "exterior_hits": 2
+            },
+            "M": {
+              "status": "measured",
+              "archive": "9824c861acbe60e23337728c72e1b13b2f4560b24fac2c40a87378e3075f5cae",
+              "queries": 5,
+              "hits": 4,
+              "exterior_hits": 3
+            },
+            "N": {
+              "status": "measured",
+              "archive": "2e557a04f41496683b3ee3cb6ff32c0117b1b7347a2fafd28aee258121a9c3ef",
+              "queries": 5,
+              "hits": 3,
+              "exterior_hits": 2
+            }
+          },
+          "comparisons": [
+            {
+              "labels": [
+                "P",
+                "Q"
+              ],
+              "exit": 0,
+              "status": "comparable",
+              "byte_identical": true
+            },
+            {
+              "labels": [
+                "M",
+                "N"
+              ],
+              "exit": 0,
+              "status": "comparable",
+              "byte_identical": true
+            },
+            {
+              "labels": [
+                "P",
+                "empty"
+              ],
+              "exit": 3,
+              "status": "unknown",
+              "byte_identical": true
+            },
+            {
+              "labels": [
+                "P",
+                "M"
+              ],
+              "exit": 4,
+              "status": "not_comparable",
+              "byte_identical": true
+            }
+          ],
+          "archived_inputs_unchanged": true,
+          "pair": {
+            "complete": true,
+            "comparison": "comparable",
+            "measurements_and_npz_identical": true
+          }
+        }
+      },
+      "cli": {
+        "exit": 0,
+        "stdout_sha256": "bb9a35069745b4632df4cd4222f2c1bc37548d14e50d241470710ce867eaeca5",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "data": {
+          "cases": [
+            [
+              "fresh",
+              0
+            ],
+            [
+              "pre-cancel",
+              3
+            ],
+            [
+              "retry",
+              0
+            ],
+            [
+              "invalid.ply",
+              1
+            ],
+            [
+              "2DGS.ply",
+              1
+            ],
+            [
+              "3DGS.ply",
+              1
+            ],
+            [
+              "nonfinite-spatial",
+              2
+            ],
+            [
+              "full-source",
+              0
+            ],
+            [
+              "existing-directory",
+              2
+            ],
+            [
+              "retry-new",
+              0
+            ]
+          ],
+          "source_sha256": {
+            "2DGS.ply": "8e79a9bebc8b531d11a9c276e69281e9517796da132a48da82b7d42dc00bfe18",
+            "3DGS.ply": "31cc5161e608bad90585277ca96b5e95f2fa53c55df3dcadf5300c6ada4e657b",
+            "finite.ply": "e0c68c48e1173bb367813e478d8203fbd34096df6a265ef8bae86673b260e7d2",
+            "invalid.ply": "c34aab572a5f4288d48207b989922f9f9a8168f0540a956ba4c52d9c96a0631b",
+            "sparse.ply": "e5c55919017c33f6f66ea7d9b57296fdcbeb92601d0c08c7795f3f88ee328f24"
+          }
+        }
+      }
+    }
+  },
+  "limits": [
+    "No full CTest, exhaustive 896-case matrix, timing rerun or real datasets",
+    "No interactive GUI, GL, Windows, GPU, training, installation or released binary",
+    "Query counts and coverage alone cannot establish field accuracy or fair comparisons"
+  ]
+}

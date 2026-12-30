@@ -1,0 +1,564 @@
+{
+  "base": "5f717649c58dab04e250d3a36e327dedfe3bd840",
+  "base_tree": "9facece25808f2410e003509eae28246a5a3cda5",
+  "scope": "Linux CPU, generated PNG and PLY, standard Python child pipes",
+  "runtimes": {
+    "Python": "3.12.16",
+    "Pillow": "13.0.0",
+    "numpy": "2.3.5",
+    "plyfile": "1.0.3"
+  },
+  "scale_worker": {
+    "before_sha256": "caec36335f0626e74cc23d7b0678dd6783a2e0b67d904d3bdfd51049559e10a9",
+    "after_sha256": "4ddb067259e6a594c49dc015755f9937d19a5dd268b100787e1cc3e553015f3d"
+  },
+  "checks_sha256": "18e65bb162ebe03ed6e7e68887cc71f3c03abe52fc3458c97c3aca8b6cbbb755",
+  "training_sources": {
+    "count": 18,
+    "unchanged": true,
+    "digest": "a1c69419e5079caef49676a7848ef6c19f4f5cbeac04fa41cc385c3aa06513da"
+  },
+  "receipt_status": {
+    "ok": "exit 0, strict UTF-8, matching receipt paths and digests",
+    "invalid_utf8": "exit 0, strict UTF-8 decode failed",
+    "encoding_error": "exit 2, camera_scale_operation_failed with cp932 encoding error"
+  },
+  "scale": {
+    "before": {
+      "by_encoding": {
+        "utf-8": {
+          "total": 36,
+          "ok": 36
+        },
+        "cp932": {
+          "total": 36,
+          "ok": 12,
+          "invalid_utf8": 12,
+          "encoding_error": 12
+        }
+      },
+      "version_receipts": {
+        "total": 24,
+        "ok": 16,
+        "invalid_utf8": 4,
+        "encoding_error": 4
+      },
+      "by_case": {
+        "ascii": {
+          "dataset": {
+            "cp932": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            },
+            "utf-8": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            }
+          },
+          "model": {
+            "cp932": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            },
+            "utf-8": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            }
+          }
+        },
+        "root": {
+          "dataset": {
+            "cp932": {
+              "create-version": "invalid_utf8",
+              "inspect": "invalid_utf8",
+              "solve": "invalid_utf8"
+            },
+            "utf-8": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            }
+          },
+          "model": {
+            "cp932": {
+              "create-version": "invalid_utf8",
+              "inspect": "invalid_utf8",
+              "solve": "invalid_utf8"
+            },
+            "utf-8": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            }
+          }
+        },
+        "calibration": {
+          "dataset": {
+            "cp932": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            },
+            "utf-8": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            }
+          },
+          "model": {
+            "cp932": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            },
+            "utf-8": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            }
+          }
+        },
+        "japanese": {
+          "dataset": {
+            "cp932": {
+              "create-version": "invalid_utf8",
+              "inspect": "invalid_utf8",
+              "solve": "invalid_utf8"
+            },
+            "utf-8": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            }
+          },
+          "model": {
+            "cp932": {
+              "create-version": "invalid_utf8",
+              "inspect": "invalid_utf8",
+              "solve": "invalid_utf8"
+            },
+            "utf-8": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            }
+          }
+        },
+        "chinese": {
+          "dataset": {
+            "cp932": {
+              "create-version": "encoding_error",
+              "inspect": "encoding_error",
+              "solve": "encoding_error"
+            },
+            "utf-8": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            }
+          },
+          "model": {
+            "cp932": {
+              "create-version": "encoding_error",
+              "inspect": "encoding_error",
+              "solve": "encoding_error"
+            },
+            "utf-8": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            }
+          }
+        },
+        "mixed": {
+          "dataset": {
+            "cp932": {
+              "create-version": "encoding_error",
+              "inspect": "encoding_error",
+              "solve": "encoding_error"
+            },
+            "utf-8": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            }
+          },
+          "model": {
+            "cp932": {
+              "create-version": "encoding_error",
+              "inspect": "encoding_error",
+              "solve": "encoding_error"
+            },
+            "utf-8": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            }
+          }
+        }
+      }
+    },
+    "after": {
+      "by_encoding": {
+        "utf-8": {
+          "total": 36,
+          "ok": 36
+        },
+        "cp932": {
+          "total": 36,
+          "ok": 36
+        }
+      },
+      "version_receipts": {
+        "total": 24,
+        "ok": 24
+      },
+      "by_case": {
+        "ascii": {
+          "dataset": {
+            "cp932": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            },
+            "utf-8": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            }
+          },
+          "model": {
+            "cp932": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            },
+            "utf-8": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            }
+          }
+        },
+        "root": {
+          "dataset": {
+            "cp932": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            },
+            "utf-8": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            }
+          },
+          "model": {
+            "cp932": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            },
+            "utf-8": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            }
+          }
+        },
+        "calibration": {
+          "dataset": {
+            "cp932": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            },
+            "utf-8": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            }
+          },
+          "model": {
+            "cp932": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            },
+            "utf-8": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            }
+          }
+        },
+        "japanese": {
+          "dataset": {
+            "cp932": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            },
+            "utf-8": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            }
+          },
+          "model": {
+            "cp932": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            },
+            "utf-8": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            }
+          }
+        },
+        "chinese": {
+          "dataset": {
+            "cp932": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            },
+            "utf-8": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            }
+          },
+          "model": {
+            "cp932": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            },
+            "utf-8": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            }
+          }
+        },
+        "mixed": {
+          "dataset": {
+            "cp932": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            },
+            "utf-8": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            }
+          },
+          "model": {
+            "cp932": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            },
+            "utf-8": {
+              "create-version": "ok",
+              "inspect": "ok",
+              "solve": "ok"
+            }
+          }
+        }
+      }
+    }
+  },
+  "input_only": {
+    "before": {
+      "by_encoding": {
+        "cp932": {
+          "total": 4,
+          "ok": 1,
+          "invalid_utf8": 2,
+          "encoding_error": 1
+        },
+        "utf-8": {
+          "total": 4,
+          "ok": 4
+        }
+      },
+      "identity": "9955cf1fd34a1909f808f842fc73046d7a6c97b3f9a7e5068ab195e9ba05d97d",
+      "receipts": {
+        "cp932": {
+          "cloud 01.ply": "ok",
+          "地形 データ.ply": "invalid_utf8",
+          "地形 模型.ply": "invalid_utf8",
+          "雲 🌸.ply": "encoding_error"
+        },
+        "utf-8": {
+          "cloud 01.ply": "ok",
+          "地形 データ.ply": "ok",
+          "地形 模型.ply": "ok",
+          "雲 🌸.ply": "ok"
+        }
+      }
+    },
+    "after": {
+      "by_encoding": {
+        "cp932": {
+          "total": 4,
+          "ok": 4
+        },
+        "utf-8": {
+          "total": 4,
+          "ok": 4
+        }
+      },
+      "identity": "9955cf1fd34a1909f808f842fc73046d7a6c97b3f9a7e5068ab195e9ba05d97d",
+      "receipts": {
+        "cp932": {
+          "cloud 01.ply": "ok",
+          "地形 データ.ply": "ok",
+          "地形 模型.ply": "ok",
+          "雲 🌸.ply": "ok"
+        },
+        "utf-8": {
+          "cloud 01.ply": "ok",
+          "地形 データ.ply": "ok",
+          "地形 模型.ply": "ok",
+          "雲 🌸.ply": "ok"
+        }
+      }
+    }
+  },
+  "regression_tests_passed": [
+    "native.worker.test_scale_constraints.ScaleVersionTests.test_unicode_version_receipt_uses_utf8_with_inherited_cp932",
+    "native.worker.test_scale_constraints.ScaleVersionTests.test_create_version_preserves_source_holdouts_and_replays_internal_evidence",
+    "native.worker.test_scale_constraints.ScaleVersionTests.test_cancel_and_existing_report_leave_source_and_existing_data_unchanged",
+    "native.backend.tests.test_model_scale_version.ModelScaleVersionTests.test_model_only_inspection_and_scale_version_need_no_fake_cameras_and_preserve_input",
+    "native.worker.test_camera_import.CameraImportTests.test_selected_generic_manifest_is_archived_byte_for_byte",
+    "native.worker.test_camera_import.CameraImportTests.test_locked_import_copies_nested_holdouts_independently_and_preserves_source_bytes"
+  ],
+  "shared_results": {
+    "geometry": {
+      "candidate": "64778adfa650e7e59af946ade212946f4ee7c77081c670e0be965a3f50c2dd76",
+      "distances": "4d5e274b7d5d794b30720be387daaa59bf6f2ea5cae22c523820da7a4239cd7b",
+      "reference": "728416447fa5dd362d2833203023928b82582c67e5778599577917b9f4d9e7b8"
+    },
+    "model": {
+      "identity": "9955cf1fd34a1909f808f842fc73046d7a6c97b3f9a7e5068ab195e9ba05d97d",
+      "output": "a3abfcf13895e81b904f9c6714a44c1551bfe376640a9f67d68a4f1eccfb5f48",
+      "solution": "d387d06000fb86332e2e017e9263b5ddd55c937405966182973580fe343825ab"
+    },
+    "geometry_distances_m": [
+      0,
+      0.125
+    ],
+    "coverage_threshold_m": 0.0625,
+    "covered": 1,
+    "reference_count": 2,
+    "scaled_coordinates_m": [
+      [
+        3,
+        6,
+        9
+      ],
+      [
+        6,
+        6,
+        9
+      ]
+    ],
+    "scale": 3,
+    "cases": [
+      {
+        "case": "ascii",
+        "photo": {
+          "calibration": "3d4fded446d691788f0d8f771eb0359adb481c7ae0c669d7fba070ccac7c3d07",
+          "camera": "d688fd00e090f9f42701cca4d123fc6d432fd9c37165426007652edeb08819dd",
+          "png": "36380cf5316b91632af1a2845b95181ef21096f5c5c59fd76d39f58b02bcfb93",
+          "view": "v-af7bc705893f9485845e9231"
+        },
+        "dataset": {
+          "identity": "d688fd00e090f9f42701cca4d123fc6d432fd9c37165426007652edeb08819dd",
+          "output": "5827425227b954a8eeba4e8335ad595a180c80354fc9e3e0b0c24aec208bf58b",
+          "solution": "ccdc878fb7baffadf1e0e3d1746f6307f31a4154af909e24b6377689d4bdd4d6"
+        }
+      },
+      {
+        "case": "root",
+        "photo": {
+          "calibration": "3d4fded446d691788f0d8f771eb0359adb481c7ae0c669d7fba070ccac7c3d07",
+          "camera": "d688fd00e090f9f42701cca4d123fc6d432fd9c37165426007652edeb08819dd",
+          "png": "36380cf5316b91632af1a2845b95181ef21096f5c5c59fd76d39f58b02bcfb93",
+          "view": "v-af7bc705893f9485845e9231"
+        },
+        "dataset": {
+          "identity": "d688fd00e090f9f42701cca4d123fc6d432fd9c37165426007652edeb08819dd",
+          "output": "5827425227b954a8eeba4e8335ad595a180c80354fc9e3e0b0c24aec208bf58b",
+          "solution": "ccdc878fb7baffadf1e0e3d1746f6307f31a4154af909e24b6377689d4bdd4d6"
+        }
+      },
+      {
+        "case": "calibration",
+        "photo": {
+          "calibration": "3d4fded446d691788f0d8f771eb0359adb481c7ae0c669d7fba070ccac7c3d07",
+          "camera": "d688fd00e090f9f42701cca4d123fc6d432fd9c37165426007652edeb08819dd",
+          "png": "36380cf5316b91632af1a2845b95181ef21096f5c5c59fd76d39f58b02bcfb93",
+          "view": "v-af7bc705893f9485845e9231"
+        },
+        "dataset": {
+          "identity": "d688fd00e090f9f42701cca4d123fc6d432fd9c37165426007652edeb08819dd",
+          "output": "5827425227b954a8eeba4e8335ad595a180c80354fc9e3e0b0c24aec208bf58b",
+          "solution": "ccdc878fb7baffadf1e0e3d1746f6307f31a4154af909e24b6377689d4bdd4d6"
+        }
+      },
+      {
+        "case": "japanese",
+        "photo": {
+          "calibration": "79c09d69b38af8dbcad6a8c949c07f5c9c5c396e56062bd1fc33fc46bd2408d4",
+          "camera": "42d8fd5f61246d185998bdea2137c6e1315d3930549f2210f196f862bb6bf12a",
+          "png": "36380cf5316b91632af1a2845b95181ef21096f5c5c59fd76d39f58b02bcfb93",
+          "view": "v-a48b33f18472e982ede9a498"
+        },
+        "dataset": {
+          "identity": "42d8fd5f61246d185998bdea2137c6e1315d3930549f2210f196f862bb6bf12a",
+          "output": "5ea8819146b088ee656334f07c3f96f3e1970bc374119a46ee6542a06d5deb5f",
+          "solution": "e7690b2345a34684071e59bd23d0cc7c616ac235921c96f495e2a613c697ef37"
+        }
+      },
+      {
+        "case": "chinese",
+        "photo": {
+          "calibration": "77556ffeea3efb574ba26a29c9047ab3720fe2ce97af8f761ff57babb4d33587",
+          "camera": "816c36e60f60b004097dd4375e98926e97d7fa5fbd029c48d04b0fac9f1615d9",
+          "png": "36380cf5316b91632af1a2845b95181ef21096f5c5c59fd76d39f58b02bcfb93",
+          "view": "v-ff6d0c15ccf05b66a7b8d91b"
+        },
+        "dataset": {
+          "identity": "816c36e60f60b004097dd4375e98926e97d7fa5fbd029c48d04b0fac9f1615d9",
+          "output": "877bd875a396a40af0b70eb2face4b3ebd998e152418934dc8d9ed81d0e2ddcf",
+          "solution": "2b23a6e6323668054b6c30bcfe138331eb45d2eb5632f20e8996d1292bfb8f38"
+        }
+      },
+      {
+        "case": "mixed",
+        "photo": {
+          "calibration": "e0af845af067227a23bd8e50bef926b58ebb0ba9bcd6fef270fb6ed87650dc94",
+          "camera": "e5112b756c8a0e9b39233e958930bbe883e759ee4b939c8c13e89fd4c3547d93",
+          "png": "36380cf5316b91632af1a2845b95181ef21096f5c5c59fd76d39f58b02bcfb93",
+          "view": "v-747f8202387d3a82f5db7670"
+        },
+        "dataset": {
+          "identity": "e5112b756c8a0e9b39233e958930bbe883e759ee4b939c8c13e89fd4c3547d93",
+          "output": "10bb35a887dc7702ffc45c4fb8a5831b776426701c373d08139d7b0a07b9d0f6",
+          "solution": "6905bce0a67203fb8437f1b53b5c1271a5d95c4c015c734f07c5d9af7226641c"
+        }
+      }
+    ]
+  }
+}

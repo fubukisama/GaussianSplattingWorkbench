@@ -1,6 +1,6 @@
 """Opt-in quality control, real CPU optimizer/RNG recovery and durable schedules.
 
-No CUDA trainer or GUI is executed. All fixtures are owned D-drive children.
+No CUDA trainer or GUI is executed. Use owned temporary directories, preferring D: on Windows.
 """
 import copy
 import json
@@ -16,8 +16,20 @@ import numpy as np
 
 class QualityTrainingLifecycleTests(unittest.TestCase):
     def setUp(self):
-        base = Path(os.environ.get("GSW_QUALITY_LIFECYCLE_TEST_ROOT", "D:/Codex/quality-lifecycle-tests"))
-        base.mkdir(parents=True, exist_ok=True)
+        requested = os.environ.get("GSW_QUALITY_LIFECYCLE_TEST_ROOT")
+        if requested:
+            base = Path(requested).resolve()
+            base.mkdir(parents=True, exist_ok=True)
+        else:
+            base = Path(tempfile.gettempdir()).resolve()
+            if os.name == "nt":
+                system = Path(os.environ["SystemRoot"]).drive.casefold()
+                for candidate in (os.environ.get("RUNNER_TEMP"), str(base), str(Path(__file__).resolve().parents[2])):
+                    if candidate:
+                        path = Path(candidate).resolve()
+                        if path.drive.casefold() != system and path.is_dir() and os.access(path, os.W_OK):
+                            base = path
+                            break
         self.temporary = tempfile.TemporaryDirectory(prefix="owned-", dir=str(base))
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)

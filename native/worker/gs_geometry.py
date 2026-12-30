@@ -257,11 +257,6 @@ def extract_geometry(config, report_path, renderer_factory=None, cancelled=None,
             manifest["status"] = "completed"
         except Exception as error:
             failure = error if isinstance(error, GsGeometryError) else GsGeometryError("geometry_extraction_failed", str(error))
-            manifest["status"] = "cancelled" if failure.code == "geometry_cancelled" else "failed"
-            manifest["error"] = {"code": failure.code, "detail": failure.detail}
-            for name in ("points.raw", "point_cloud.ply", "point_cloud.camera-scale.json"):
-                if (stage / name).is_file():
-                    (stage / name).unlink()
         finally:
             if renderer is not None:
                 try:
@@ -269,12 +264,22 @@ def extract_geometry(config, report_path, renderer_factory=None, cancelled=None,
                 except Exception as error:
                     if failure is None:
                         failure = GsGeometryError("geometry_renderer_cleanup_failed", str(error))
-                        manifest["status"] = "failed"
-                        manifest["geometry"] = None
-                        manifest["error"] = {"code": failure.code, "detail": failure.detail}
+        # Teardown is part of the transaction. Keep completed views on failure,
+        # never the staged cloud or a success sidecar for an unpublished result.
+        if failure is None and cancelled is not None and cancelled():
+            failure = GsGeometryError("geometry_cancelled")
+        if failure is not None:
+            manifest["status"] = "cancelled" if failure.code == "geometry_cancelled" else "failed"
+            manifest["error"] = {"code": failure.code, "detail": failure.detail}
+            manifest["geometry"] = None
+            coordinates["transform"]["applied"] = False
+            for name in ("points.raw", "point_cloud.ply", "point_cloud.camera-scale.json"):
+                if (stage / name).is_file():
+                    (stage / name).unlink()
         _write_json(stage / "manifest.json", manifest)
-        _no_links(output.parent)
-        if output.exists():
+        _no_links(output)
+        _no_links(report)
+        if output.exists() or report.exists():
             raise GsGeometryError("geometry_fresh_output_required")
         os.rename(str(stage), str(output))
     result = {"schema": "gsw.gs_geometry_report/1", "success": failure is None,

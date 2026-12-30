@@ -1,0 +1,611 @@
+{
+  "parent": "ae0538d819fe570cab34dd23b8184908bd4bda2d",
+  "parentTree": "a08f9207a1cd8fcd379522b746a44e4c1ebff60c",
+  "parentNative": "d2cf0fdbe39ee713d46662365ea3ac7c4975814e",
+  "native": "f6e90b4238c7fa466b44c9fa16e0ec9e0e27431f",
+  "blob": {
+    "docs/validation/rc183-ply-read-diagnostics-2026-12-29.cpp": "b4c406d5fa3ce45c8aecea5ab0a9e45cd34cbb7a",
+    "docs/validation/rc183-ply-read-diagnostics-2026-12-29.py": "8c67cfe99319659f313404c35dbbb6330d6474cd",
+    "native/src/PlyPointCloudLoader.cpp": "fa2bc490a34449f1cbead135a9ebfcaa2f1c6e93",
+    "native/i18n/catalog.json": "fed1c174fcd3bd4348426cba0e1423d741eb2562",
+    "native/src/PointCacheRefreshCommand.h": "cc2ed10482db712aad125433e3b7c903feed150b",
+    "native/src/ModelExport.cpp": "67bdfda7964a3c69a198ead962b5d3c84e5324ae",
+    "native/src/WorkspaceDocument.cpp": "64476728f99d7f1e9b969c7390871bf61dd89a91",
+    "native/backend/geometry_evaluation.py": "5f49e9ad99ad9e13da16318e6ea8cc7ca910f97a",
+    "scripts/native_i18n.py": "f1b3787d4998d111b87d1fc5977767c084708a55",
+    "scripts/test_native_i18n.py": "5951ecdd0bc98f15313ef19d42d4d29215061d8e"
+  },
+  "sha256": {
+    "docs/validation/rc183-ply-read-diagnostics-2026-12-29.cpp": "6790c5112a9286726d1bd20ca95f5fcd2340b60b19449e1b83247b1318565436",
+    "docs/validation/rc183-ply-read-diagnostics-2026-12-29.py": "93f64db0c045959b221f267b809f0bae64f5805a2df0dd3db305288a82dadcc2",
+    "native/src/PlyPointCloudLoader.cpp": "3b1e31ea0cf276cf9ab3d5dc886c96eed58943226f0d7b4b682c74e3eeb2a280",
+    "native/i18n/catalog.json": "c43fe42f3633bee39064f41ec19d0ad49b76b98d30e6e8dbeff42b26aa9288d4",
+    "native/src/PointCacheRefreshCommand.h": "65d6b4b5078dea8015ba7446dc6f5b86ed60ae7138af1760f90931ba1881d306",
+    "native/src/ModelExport.cpp": "90b73adba184c02bc0300024eebbc5a5ef49de533513af8973995ed1636bc160",
+    "native/src/WorkspaceDocument.cpp": "1681cf57da244ad4dec833764baeb2dff4914e364034f6711429b9cec971934a",
+    "native/backend/geometry_evaluation.py": "5e14a36c7b9ab0d4a3144bf3aa92e5c604184be6086c1c1f6ff1bf8dc3d957bd",
+    "scripts/native_i18n.py": "04a7ea0e029dddc4905cb7f91fb9201772826f4d58c5d17446d2fa50765899e1",
+    "scripts/test_native_i18n.py": "33aebabadb1d5616eff3115bd3b23266ef5249ebbe51eaf23ed8fa1236a5c616",
+    "before": "35fa2e1a692d7ca33cba51294b44c336e93b0b4614c9fb250f379ea145c4be32",
+    "after": "98170f9145676da57cf80a79026de86248b449ebd61f5ad888ac8cf370c1884e",
+    "entry.o": "a8e3ea97bed6a2a4532ce5152a16e786a27d180b3f7f5ad6b3a0d3ca446d88d5",
+    "candidate.o": "d7d2adf155c053c36512959617eeb29b885a79b9a95f1151646756309dd3c82b",
+    "logs/qa.json": "5bc89fb21ff8e15fbd7d6656e85302e931244494cbe27bd2c0faa42e8cd87acd",
+    "candidate_app": "18b389b5d606d6109510e812512b416de6dd523927c65d1d4674714905294dbf",
+    "baseApp": "c290980382d4dce6cd3ce8ae3f6e1ff0b5f67c45229a3cb7f8cb0af3426f9b8d",
+    "rules": "e81e7f6b74bedff9917794c1d7eac949ca507b8b602f14be772b3675c94d8556"
+  },
+  "build": {
+    "qrc_workbench_languages.cpp": {
+      "object": "5d03be7e40f01ba23fac9a6a93416b8872a10d6c8b0402579319f995418b225e",
+      "clean": "6742d52d8eee9fe1a5a27c9062843e308afd4e565c30df096ca8cf2f33fad77f",
+      "warnings": {},
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "PlyPointCloudLoader.cpp": {
+      "object": "16b675fb2673e2034f6c324ef27212716a9cf5cd283aac74419e77accdbb0d65",
+      "clean": "4d0ebc2c40367c7f0f34ba5445cf44f101c8d56ff1b533a566d24fe0e3d55217",
+      "warnings": {},
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "app": "18b389b5d606d6109510e812512b416de6dd523927c65d1d4674714905294dbf"
+  },
+  "oldCLI": {
+    "first": {
+      "error": "ASCII PLY vertex 0 has an invalid or missing value.",
+      "status": "failed",
+      "exit": 1
+    },
+    "full": {
+      "error": "ASCII PLY vertex 2 has an invalid or missing value.",
+      "status": "failed",
+      "exit": 1
+    },
+    "short": {
+      "error": "ASCII PLY vertex 2 has an invalid or missing value.",
+      "status": "failed",
+      "exit": 1
+    },
+    "eof": {
+      "error": "ASCII PLY vertex 2 has an invalid or missing value.",
+      "status": "failed",
+      "exit": 1
+    },
+    "cancel": {
+      "status": "cancelled",
+      "exit": 3
+    },
+    "success": {
+      "coordinates": {
+        "automaticDisplayShift": false,
+        "coordinateReferenceSystem": "",
+        "dataIdentity": "",
+        "displayScale": 1,
+        "displayShift": [
+          0,
+          0,
+          0
+        ],
+        "globalMaximum": [
+          1,
+          2,
+          0
+        ],
+        "globalMinimum": [
+          0,
+          0,
+          0
+        ],
+        "provenance": {},
+        "scaleStatus": "",
+        "sourceUnit": "",
+        "sourceUsesFloat64": true,
+        "unit": "unknown",
+        "unitDeclared": false,
+        "valid": true,
+        "validationError": ""
+      },
+      "points": 3,
+      "status": "rebuilt",
+      "exit": 0
+    }
+  },
+  "newCLI": {
+    "first": {
+      "error": "Invalid or missing ASCII PLY value. Expected vertex 1, property X.",
+      "status": "failed",
+      "exit": 1
+    },
+    "full": {
+      "error": "Invalid or missing ASCII PLY value. Expected vertex 3, property y.",
+      "status": "failed",
+      "exit": 1
+    },
+    "short": {
+      "error": "Invalid or missing ASCII PLY value. Expected vertex 3, property z.",
+      "status": "failed",
+      "exit": 1
+    },
+    "eof": {
+      "error": "Invalid or missing ASCII PLY value. Expected vertex 3, property X.",
+      "status": "failed",
+      "exit": 1
+    },
+    "cancel": {
+      "status": "cancelled",
+      "exit": 3
+    },
+    "success": {
+      "coordinates": {
+        "automaticDisplayShift": false,
+        "coordinateReferenceSystem": "",
+        "dataIdentity": "",
+        "displayScale": 1,
+        "displayShift": [
+          0,
+          0,
+          0
+        ],
+        "globalMaximum": [
+          1,
+          2,
+          0
+        ],
+        "globalMinimum": [
+          0,
+          0,
+          0
+        ],
+        "provenance": {},
+        "scaleStatus": "",
+        "sourceUnit": "",
+        "sourceUsesFloat64": true,
+        "unit": "unknown",
+        "unitDeclared": false,
+        "valid": true,
+        "validationError": ""
+      },
+      "points": 3,
+      "status": "rebuilt",
+      "exit": 0
+    }
+  },
+  "controls": {
+    "full": {
+      "accepted": 2,
+      "count": 3,
+      "csv": false,
+      "csvError": "ASCII PLY record contains an invalid number.",
+      "format": "ascii",
+      "header": true,
+      "headerError": "",
+      "importCheck": true,
+      "importError": "",
+      "loadError": "ASCII PLY record contains an invalid number.",
+      "loaded": false,
+      "preview": 0,
+      "visited": false,
+      "visitorError": "ASCII PLY record contains an invalid number.",
+      "input": "a0cc6dd82a2356e9122c7a0e524d3eeff14e57f00177e8fdfac1f88932234b88"
+    },
+    "short": {
+      "accepted": 2,
+      "count": 3,
+      "csv": false,
+      "csvError": "ASCII PLY record has fewer values than its header declares.",
+      "format": "ascii",
+      "header": true,
+      "headerError": "",
+      "importCheck": false,
+      "importError": "The PLY file is incomplete or unreadable. Check the source file and try again.",
+      "loadError": "ASCII PLY record has fewer values than its header declares.",
+      "loaded": false,
+      "preview": 0,
+      "visited": false,
+      "visitorError": "ASCII PLY record has fewer values than its header declares.",
+      "input": "76cd2ed7973763bcceb689c0e7c0bf616783c5919fd6ef10dee90918359255b6"
+    },
+    "first": {
+      "accepted": 0,
+      "count": 3,
+      "csv": false,
+      "csvError": "ASCII PLY record contains an invalid number.",
+      "format": "ascii",
+      "header": true,
+      "headerError": "",
+      "importCheck": true,
+      "importError": "",
+      "loadError": "ASCII PLY record contains an invalid number.",
+      "loaded": false,
+      "preview": 0,
+      "visited": false,
+      "visitorError": "ASCII PLY record contains an invalid number.",
+      "input": "e148d3eed9e2343c9a53e1c05914e41d66ae053504d46a81c722517a5a515dd3"
+    },
+    "eof": {
+      "accepted": 2,
+      "count": 3,
+      "csv": false,
+      "csvError": "Unexpected end of ASCII PLY data.",
+      "format": "ascii",
+      "header": true,
+      "headerError": "",
+      "importCheck": false,
+      "importError": "The PLY file is incomplete or unreadable. Check the source file and try again.",
+      "loadError": "Unexpected end of ASCII PLY data.",
+      "loaded": false,
+      "preview": 0,
+      "visited": false,
+      "visitorError": "Unexpected end of ASCII PLY data.",
+      "input": "adec42d7d33d9cad696d9b6b3edac2d53ce9e14ce2b098d4f7f43292267729a7"
+    },
+    "list_count": {
+      "accepted": 2,
+      "count": 3,
+      "csv": false,
+      "csvError": "ASCII PLY list length is invalid.",
+      "format": "ascii",
+      "header": true,
+      "headerError": "",
+      "importCheck": false,
+      "importError": "The PLY file is incomplete or unreadable. Check the source file and try again.",
+      "loadError": "ASCII PLY list length is invalid.",
+      "loaded": false,
+      "preview": 0,
+      "visited": false,
+      "visitorError": "ASCII PLY list length is invalid.",
+      "input": "96b8a19e89733a5e122bd1676904b20daf38799e35b0f41a9c6f4b6ef5dc08ea"
+    },
+    "list_short": {
+      "accepted": 2,
+      "count": 3,
+      "csv": false,
+      "csvError": "ASCII PLY list property is truncated.",
+      "format": "ascii",
+      "header": true,
+      "headerError": "",
+      "importCheck": false,
+      "importError": "The PLY file is incomplete or unreadable. Check the source file and try again.",
+      "loadError": "ASCII PLY list property is truncated.",
+      "loaded": false,
+      "preview": 0,
+      "visited": false,
+      "visitorError": "ASCII PLY list property is truncated.",
+      "input": "22f6d95400d5ebf2afdb8d22239375da111774d8afa62df00e2450a1848de803"
+    },
+    "list_item": {
+      "accepted": 2,
+      "count": 3,
+      "csv": false,
+      "csvError": "ASCII PLY list contains an invalid number.",
+      "format": "ascii",
+      "header": true,
+      "headerError": "",
+      "importCheck": true,
+      "importError": "",
+      "loadError": "ASCII PLY list contains an invalid number.",
+      "loaded": false,
+      "preview": 0,
+      "visited": false,
+      "visitorError": "ASCII PLY list contains an invalid number.",
+      "input": "185a1b1fb6dfaafef890a2d1aebd1ccd3d6773b03d77e90d94c38ca46851b8e1"
+    },
+    "face": {
+      "accepted": 3,
+      "count": 3,
+      "csv": false,
+      "csvError": "ASCII PLY list contains an invalid number.",
+      "format": "ascii",
+      "header": true,
+      "headerError": "",
+      "importCheck": true,
+      "importError": "",
+      "loadError": "ASCII PLY list contains an invalid number.",
+      "loaded": false,
+      "preview": 0,
+      "visited": false,
+      "visitorError": "ASCII PLY list contains an invalid number.",
+      "input": "5ba745e363b2e181b64f31e0f84dd4786296352e34d81d1ffc45612be1e07b8e"
+    },
+    "valid_list": {
+      "accepted": 3,
+      "count": 3,
+      "csv": true,
+      "csvError": "",
+      "format": "ascii",
+      "header": true,
+      "headerError": "",
+      "importCheck": true,
+      "importError": "",
+      "loadError": "",
+      "loaded": true,
+      "preview": 3,
+      "visited": true,
+      "visitorError": "",
+      "input": "cffc0dcb0ee3bf56ea8cdede17bc5dd81cd526b69ed901f0af174814a7d67071",
+      "output": "94636c0d79823514a6cb7f039af6f2fd8b9ba8c21a80c3c533a05c3fc6b78122"
+    },
+    "nan": {
+      "accepted": 2,
+      "count": 3,
+      "csv": false,
+      "csvError": "The model contains non-finite coordinates; export was not written.",
+      "format": "ascii",
+      "header": true,
+      "headerError": "",
+      "importCheck": true,
+      "importError": "",
+      "loadError": "",
+      "loaded": true,
+      "preview": 2,
+      "visited": false,
+      "visitorError": "The model contains non-finite coordinates; export was not written.",
+      "input": "3e427909ca7f99b510d90384fdea9b51a866d6c16c9df5930e09d06a5533b55f"
+    },
+    "binary": {
+      "accepted": 3,
+      "count": 3,
+      "csv": true,
+      "csvError": "",
+      "format": "binary_big_endian",
+      "header": true,
+      "headerError": "",
+      "importCheck": true,
+      "importError": "",
+      "loadError": "",
+      "loaded": true,
+      "preview": 3,
+      "visited": true,
+      "visitorError": "",
+      "input": "879a60fb823753867ab4f28da623632a937f6021d18c42cdebe0264ffdfaf5e0",
+      "output": "ac864caa95efdf3cc68e7df2e74e36237e9cd89381436e89b7c75b0d4902e4a0"
+    },
+    "paged_first": {
+      "accepted": 0,
+      "count": 3,
+      "csv": false,
+      "csvError": "ASCII PLY record contains an invalid number.",
+      "format": "ascii",
+      "header": true,
+      "headerError": "",
+      "importCheck": true,
+      "importError": "",
+      "loadError": "ASCII PLY vertex 0 has an invalid or missing value.",
+      "loaded": false,
+      "preview": 0,
+      "visited": false,
+      "visitorError": "ASCII PLY record contains an invalid number.",
+      "input": "e148d3eed9e2343c9a53e1c05914e41d66ae053504d46a81c722517a5a515dd3"
+    },
+    "paged_full": {
+      "accepted": 2,
+      "count": 3,
+      "csv": false,
+      "csvError": "ASCII PLY record contains an invalid number.",
+      "format": "ascii",
+      "header": true,
+      "headerError": "",
+      "importCheck": true,
+      "importError": "",
+      "loadError": "ASCII PLY vertex 2 has an invalid or missing value.",
+      "loaded": false,
+      "preview": 0,
+      "visited": false,
+      "visitorError": "ASCII PLY record contains an invalid number.",
+      "input": "a0cc6dd82a2356e9122c7a0e524d3eeff14e57f00177e8fdfac1f88932234b88"
+    },
+    "paged_short": {
+      "accepted": 2,
+      "count": 3,
+      "csv": false,
+      "csvError": "ASCII PLY record has fewer values than its header declares.",
+      "format": "ascii",
+      "header": true,
+      "headerError": "",
+      "importCheck": false,
+      "importError": "The PLY file is incomplete or unreadable. Check the source file and try again.",
+      "loadError": "ASCII PLY vertex 2 has an invalid or missing value.",
+      "loaded": false,
+      "preview": 0,
+      "visited": false,
+      "visitorError": "ASCII PLY record has fewer values than its header declares.",
+      "input": "76cd2ed7973763bcceb689c0e7c0bf616783c5919fd6ef10dee90918359255b6"
+    },
+    "paged_eof": {
+      "accepted": 2,
+      "count": 3,
+      "csv": false,
+      "csvError": "Unexpected end of ASCII PLY data.",
+      "format": "ascii",
+      "header": true,
+      "headerError": "",
+      "importCheck": false,
+      "importError": "The PLY file is incomplete or unreadable. Check the source file and try again.",
+      "loadError": "ASCII PLY vertex 2 has an invalid or missing value.",
+      "loaded": false,
+      "preview": 0,
+      "visited": false,
+      "visitorError": "Unexpected end of ASCII PLY data.",
+      "input": "adec42d7d33d9cad696d9b6b3edac2d53ce9e14ce2b098d4f7f43292267729a7"
+    },
+    "retry": "94636c0d79823514a6cb7f039af6f2fd8b9ba8c21a80c3c533a05c3fc6b78122"
+  },
+  "diagnostics": {
+    "en_US": {
+      "full": [
+        "ASCII PLY record contains an invalid number.",
+        "ASCII PLY record contains an invalid number. Element vertex, record 3, property y."
+      ],
+      "short": [
+        "ASCII PLY record has fewer values than its header declares.",
+        "ASCII PLY record has fewer values than its header declares. Element vertex, record 3, property z."
+      ],
+      "first": [
+        "ASCII PLY record contains an invalid number.",
+        "ASCII PLY record contains an invalid number. Element vertex, record 1, property X."
+      ],
+      "eof": [
+        "Unexpected end of ASCII PLY data.",
+        "Unexpected end of ASCII PLY data. Expected record 3 of element vertex."
+      ],
+      "list_count": [
+        "ASCII PLY list length is invalid.",
+        "ASCII PLY list length is invalid. Element vertex, record 3, property samples."
+      ],
+      "list_short": [
+        "ASCII PLY list property is truncated.",
+        "ASCII PLY list property is truncated. Element vertex, record 3, property samples."
+      ],
+      "list_item": [
+        "ASCII PLY list contains an invalid number.",
+        "ASCII PLY list contains an invalid number. Element vertex, record 3, property samples."
+      ],
+      "face": [
+        "ASCII PLY list contains an invalid number.",
+        "ASCII PLY list contains an invalid number. Element face, record 2, property vertex_indices."
+      ],
+      "paged_first": [
+        "ASCII PLY vertex 0 has an invalid or missing value.",
+        "Invalid or missing ASCII PLY value. Expected vertex 1, property X."
+      ],
+      "paged_full": [
+        "ASCII PLY vertex 2 has an invalid or missing value.",
+        "Invalid or missing ASCII PLY value. Expected vertex 3, property y."
+      ],
+      "paged_short": [
+        "ASCII PLY vertex 2 has an invalid or missing value.",
+        "Invalid or missing ASCII PLY value. Expected vertex 3, property z."
+      ],
+      "paged_eof": [
+        "ASCII PLY vertex 2 has an invalid or missing value.",
+        "Invalid or missing ASCII PLY value. Expected vertex 3, property X."
+      ]
+    },
+    "zh_CN": {
+      "full": [
+        "ASCII PLY 记录包含无效数值。",
+        "ASCII PLY 记录包含无效数值。 元素 vertex 的第 3 条记录，属性 y。"
+      ],
+      "short": [
+        "ASCII PLY 记录的数值数量少于文件头声明。",
+        "ASCII PLY 记录的数值数量少于文件头声明。 元素 vertex 的第 3 条记录，属性 z。"
+      ],
+      "first": [
+        "ASCII PLY 记录包含无效数值。",
+        "ASCII PLY 记录包含无效数值。 元素 vertex 的第 1 条记录，属性 X。"
+      ],
+      "eof": [
+        "ASCII PLY 数据意外结束。",
+        "ASCII PLY 数据意外结束。 正在读取元素 vertex 的第 3 条记录。"
+      ],
+      "list_count": [
+        "ASCII PLY 列表长度无效。",
+        "ASCII PLY 列表长度无效。 元素 vertex 的第 3 条记录，属性 samples。"
+      ],
+      "list_short": [
+        "ASCII PLY 列表属性被截断。",
+        "ASCII PLY 列表属性被截断。 元素 vertex 的第 3 条记录，属性 samples。"
+      ],
+      "list_item": [
+        "ASCII PLY 列表包含无效数值。",
+        "ASCII PLY 列表包含无效数值。 元素 vertex 的第 3 条记录，属性 samples。"
+      ],
+      "face": [
+        "ASCII PLY 列表包含无效数值。",
+        "ASCII PLY 列表包含无效数值。 元素 face 的第 2 条记录，属性 vertex_indices。"
+      ],
+      "paged_first": [
+        "ASCII PLY 顶点 0 的数值无效或缺失。",
+        "ASCII PLY 数值无效或缺失。预期读取第 1 个顶点的属性 X。"
+      ],
+      "paged_full": [
+        "ASCII PLY 顶点 2 的数值无效或缺失。",
+        "ASCII PLY 数值无效或缺失。预期读取第 3 个顶点的属性 y。"
+      ],
+      "paged_short": [
+        "ASCII PLY 顶点 2 的数值无效或缺失。",
+        "ASCII PLY 数值无效或缺失。预期读取第 3 个顶点的属性 z。"
+      ],
+      "paged_eof": [
+        "ASCII PLY 顶点 2 的数值无效或缺失。",
+        "ASCII PLY 数值无效或缺失。预期读取第 3 个顶点的属性 X。"
+      ]
+    },
+    "ja_JP": {
+      "full": [
+        "ASCII PLY レコードに無効な数値が含まれています。",
+        "ASCII PLY レコードに無効な数値が含まれています。 要素 vertex の 3 件目、プロパティ y。"
+      ],
+      "short": [
+        "ASCII PLY レコードの値の数がヘッダーの宣言より少なくなっています。",
+        "ASCII PLY レコードの値の数がヘッダーの宣言より少なくなっています。 要素 vertex の 3 件目、プロパティ z。"
+      ],
+      "first": [
+        "ASCII PLY レコードに無効な数値が含まれています。",
+        "ASCII PLY レコードに無効な数値が含まれています。 要素 vertex の 1 件目、プロパティ X。"
+      ],
+      "eof": [
+        "ASCII PLY データが予期せず終了しました。",
+        "ASCII PLY データが予期せず終了しました。 要素 vertex の 3 件目を読み込む際に発生しました。"
+      ],
+      "list_count": [
+        "ASCII PLY リストの長さが無効です。",
+        "ASCII PLY リストの長さが無効です。 要素 vertex の 3 件目、プロパティ samples。"
+      ],
+      "list_short": [
+        "ASCII PLY リストプロパティが途中で切れています。",
+        "ASCII PLY リストプロパティが途中で切れています。 要素 vertex の 3 件目、プロパティ samples。"
+      ],
+      "list_item": [
+        "ASCII PLY リストに無効な数値が含まれています。",
+        "ASCII PLY リストに無効な数値が含まれています。 要素 vertex の 3 件目、プロパティ samples。"
+      ],
+      "face": [
+        "ASCII PLY リストに無効な数値が含まれています。",
+        "ASCII PLY リストに無効な数値が含まれています。 要素 face の 2 件目、プロパティ vertex_indices。"
+      ],
+      "paged_first": [
+        "ASCII PLY 頂点 0 の値が無効か欠落しています。",
+        "ASCII PLY の値が無効か欠落しています。読み取り位置は 1 番目の頂点のプロパティ X です。"
+      ],
+      "paged_full": [
+        "ASCII PLY 頂点 2 の値が無効か欠落しています。",
+        "ASCII PLY の値が無効か欠落しています。読み取り位置は 3 番目の頂点のプロパティ y です。"
+      ],
+      "paged_short": [
+        "ASCII PLY 頂点 2 の値が無効か欠落しています。",
+        "ASCII PLY の値が無効か欠落しています。読み取り位置は 3 番目の頂点のプロパティ z です。"
+      ],
+      "paged_eof": [
+        "ASCII PLY 頂点 2 の値が無効か欠落しています。",
+        "ASCII PLY の値が無効か欠落しています。読み取り位置は 3 番目の頂点のプロパティ X です。"
+      ]
+    }
+  },
+  "scope": "Linux CPU. Isolated QCoreApplication + actual Workbench --rebuild-point-cache. Only synthetic sources. RC180 clean object reuse on identical starting native tree. Recompiled loader, catalogs and probe and relinked both targets, no clean rebuild.",
+  "matrix": {
+    "perBuild": {
+      "languages": [
+        "en_US",
+        "zh_CN",
+        "ja_JP"
+      ],
+      "perLanguage": {
+        "resident": 11,
+        "forcedPaged": 4,
+        "sameDestinationRetry": 1
+      },
+      "cases": 48,
+      "changedLoadMessage": 36,
+      "changedVisitorAndCsvMessage": 36,
+      "unchangedCsvOutputCountIncludingRetry": 9,
+      "precheckChange": 0
+    },
+    "actualStandaloneCommandPerBuild": 6,
+    "i18nTestsPassed": 18,
+    "catalogEntriesPerLocale": 3133
+  },
+  "evidence": "controls are the English baseline. diagnostics hold [old load error, new load error]. All other native properties checked equal. Visitor and CSV errors use the resident wording, even during forced paging. The new and old CLI success replies omit only the varying source filename. logs/qa.json hashes the full comparison JSON as emitted by the test driver.",
+  "initialQA": "An exploratory driver was first started without its two arguments. A second assertion wrongly expected no directory after failed paging. PointCloudCache creates .gsw-cache. Both matched suites require exactly that empty directory on the forced paging errors and no CSV on export errors. No product workaround.",
+  "limits": "No physical line mapping, no changes to the separate importer layout check, accepted data or precision. No GUI, Windows, GPU, training, actual scans, timing or deployment."
+}

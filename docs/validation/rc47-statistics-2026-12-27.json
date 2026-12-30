@@ -1,0 +1,290 @@
+{
+  "arrays": [
+    {
+      "case": "unsorted",
+      "distances_sha256": "12313c9f9c0776e0c7b01aef5faf953aa7adf076509b745d1a802bcc8fa5136d",
+      "finite": 7,
+      "n": 7,
+      "quantiles": 6,
+      "rc46_calls": 6,
+      "rc47_calls": 1,
+      "reused": true,
+      "statistics_sha256": "1c6fa5c70e42d13d06db2d134f28371076296cf8cd8058223b67a283f91e2d8f"
+    },
+    {
+      "case": "empty",
+      "distances_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "finite": 0,
+      "n": 0,
+      "quantiles": 6,
+      "rc46_calls": 0,
+      "rc47_calls": 0,
+      "reused": false,
+      "statistics_sha256": "2c36cb48374c9d0fa5d2a4d8df7b85731471b18e662cc9701e7553513c183661"
+    },
+    {
+      "case": "no-finite",
+      "distances_sha256": "7efafaf4eeec5fb8e968a2a581b175fcb8aa0b126b4703563eaa5dc5d3ccb1a8",
+      "finite": 0,
+      "n": 2,
+      "quantiles": 6,
+      "rc46_calls": 0,
+      "rc47_calls": 0,
+      "reused": false,
+      "statistics_sha256": "ad70b14b3bd154fb882eb7c59714f2bc3db9929f0efb855234ab7327df92cf3e"
+    },
+    {
+      "case": "singleton",
+      "distances_sha256": "3f710ac088db33363087de2b9a657541fe5447821debaa9fe5cbd538eb1a5f29",
+      "finite": 1,
+      "n": 1,
+      "quantiles": 6,
+      "rc46_calls": 6,
+      "rc47_calls": 1,
+      "reused": true,
+      "statistics_sha256": "1ee0ad6d66526144ad776cc7e6ebf1ce9eb475cc5103023d41280d2fa43e6e42"
+    },
+    {
+      "case": "mixed",
+      "distances_sha256": "726e6214220d2353afd0129eaa7d1df889f75a3eea22e025649af7b04a952b73",
+      "finite": 4,
+      "n": 6,
+      "quantiles": 6,
+      "rc46_calls": 6,
+      "rc47_calls": 1,
+      "reused": false,
+      "statistics_sha256": "a3300620526309b044b2d5bdae16c79ce89391b048d24277da4e5f845968688c"
+    },
+    {
+      "case": "reversed-stride",
+      "distances_sha256": "5d7902c1c18c11d2fee3d8549da74e1681d5ba24d4b007a04a7eb2ef6b875175",
+      "finite": 6,
+      "n": 6,
+      "quantiles": 6,
+      "rc46_calls": 6,
+      "rc47_calls": 1,
+      "reused": false,
+      "statistics_sha256": "8ddd23af21755c4615881a1fc2d57cc9f504225749cdfec7fa5575d9153ee007"
+    },
+    {
+      "case": "tiny",
+      "distances_sha256": "fcc836d1e0ecc9b40b50e762964f690f24cfc64a8b952a468655f1bd93f423db",
+      "finite": 2,
+      "n": 2,
+      "quantiles": 6,
+      "rc46_calls": 6,
+      "rc47_calls": 1,
+      "reused": true,
+      "statistics_sha256": "d49d3b86cda31f5e2639515da5f8a2cbd4a4127036b6a96a1a5e54c3c4dcc6b2"
+    },
+    {
+      "case": "large",
+      "distances_sha256": "d008a5a2d1a39a0ac730a8b75e009f7766d74af72074e5d7e3fe983d759ecfb6",
+      "finite": 2,
+      "n": 2,
+      "quantiles": 6,
+      "rc46_calls": 6,
+      "rc47_calls": 1,
+      "reused": true,
+      "statistics_sha256": "2329dcc7d944643700a5affd64834fa8735db9ddbb52de5ae5e1b0d8182607ed"
+    },
+    {
+      "case": "large-range",
+      "distances_sha256": "b387a94ea6f8d05e712b3c1f2de44103809a5b62e9e3c0197c6e3ca99bfa6dc0",
+      "finite": 4,
+      "n": 4,
+      "quantiles": 6,
+      "rc46_calls": 6,
+      "rc47_calls": 1,
+      "reused": true,
+      "statistics_sha256": "a9ac1c1367ac05e4876affef37b7369bf0aeb83b4a8ae672cdc8b46f7f590963"
+    },
+    {
+      "case": "one-quantile",
+      "distances_sha256": "b72db020bbb29cd00e05312683bea7b03cc640c122ac774cf629c03ce14d2915",
+      "finite": 17,
+      "n": 17,
+      "quantiles": 1,
+      "rc46_calls": 1,
+      "rc47_calls": 1,
+      "reused": true,
+      "statistics_sha256": "597bb80374a7303267b6b25a5fdc330af175ba4716b821358f7772939aabdf3e"
+    },
+    {
+      "case": "descending-255",
+      "distances_sha256": "b563927f214d39d1b9259e803d6e1aea56bfa10f58257423f3cf2f56d475d07b",
+      "finite": 17,
+      "n": 17,
+      "quantiles": 255,
+      "rc46_calls": 255,
+      "rc47_calls": 1,
+      "reused": true,
+      "statistics_sha256": "fd395683103ceea30119b66852fe681f7b8a9f612afdf541877628160fd4a8fe"
+    },
+    {
+      "case": "descending-256",
+      "distances_sha256": "942f55c7d977144c50ebea3904d72aeba96b782b1d92319e88ca07c8676f2c64",
+      "finite": 17,
+      "n": 17,
+      "quantiles": 256,
+      "rc46_calls": 256,
+      "rc47_calls": 1,
+      "reused": true,
+      "statistics_sha256": "9ae9b7356e01cbc445e6b2156d408c0f536929b7d07d68989a13e9703a7b8c3c"
+    },
+    {
+      "case": "descending-257",
+      "distances_sha256": "68669f745548002682c009e9cd032145973b530ead3516b6c4bc22bfa49d0c5f",
+      "finite": 17,
+      "n": 17,
+      "quantiles": 257,
+      "rc46_calls": 257,
+      "rc47_calls": 2,
+      "reused": true,
+      "statistics_sha256": "ecb8a1efd7323360ef35b315102d15cd2e9bec0f414c606de5defa79ae11fb60"
+    },
+    {
+      "case": "descending-513",
+      "distances_sha256": "fbb2c49d02ec63e5cd457fac56580303fc3c063607a24ff13db4ec22fc3b1622",
+      "finite": 17,
+      "n": 17,
+      "quantiles": 513,
+      "rc46_calls": 513,
+      "rc47_calls": 3,
+      "reused": true,
+      "statistics_sha256": "9ed32b2ccc13b78e5800dffd22ee223320d29848f30a25bc3b8be9d94325233b"
+    },
+    {
+      "case": "mixed-513",
+      "distances_sha256": "c7fdc4313195ea5508d91875686da64e47df8c48a9d67c53b0973937048cc695",
+      "finite": 3,
+      "n": 5,
+      "quantiles": 513,
+      "rc46_calls": 513,
+      "rc47_calls": 3,
+      "reused": false,
+      "statistics_sha256": "bb1c73b4d89ff146681cb448cc954613ebab6bdaf41a777ceea63a4388350a4c"
+    },
+    {
+      "case": "finite-65536",
+      "distances_sha256": "5684e6a91f1003c7fc41abb196aaced81e11428b5644381f93a1cf4a935276f8",
+      "finite": 65536,
+      "n": 65536,
+      "quantiles": 6,
+      "rc46_calls": 6,
+      "rc47_calls": 1,
+      "reused": true,
+      "statistics_sha256": "c1e4d548a46c1cce337b907bea09676e7b85d8528b4461aca9705bfb05c4e6b1"
+    }
+  ],
+  "baseline_new_tests": {
+    "failed": "Expected one quantile call, observed six",
+    "passed": 1,
+    "total": 2
+  },
+  "chinese_case": {
+    "legacy_format_replays": 2,
+    "refusal": 4,
+    "scale": 12
+  },
+  "cli": {
+    "identical_pairs": 6,
+    "npz_sha256": "c81e4e1951c63a15a94642b65e6f24ed50e2cbfd384d08535420ae929d114086",
+    "rc46": {
+      "candidate_hashes": 2,
+      "hashes": 5,
+      "quantile_calls": 12,
+      "reference_hashes": 2
+    },
+    "rc47": {
+      "candidate_hashes": 2,
+      "hashes": 5,
+      "quantile_calls": 2,
+      "reference_hashes": 2
+    }
+  },
+  "common_ancestor": "66d2da515e3c5484bbe568a0122d9fec1e17541f",
+  "input_only_scale_receipts": {
+    "cp932": 4,
+    "total": 8,
+    "utf8": 4
+  },
+  "numpy": "2.3.5",
+  "parents": [
+    "0701366841e264ef8dc3187b66e3019010cd3320",
+    "8bfe0f19805a3c45b1a34dc0b6aacf199a280629"
+  ],
+  "previous_runs_percent_decrease": {
+    "quantiles": 6,
+    "results": [
+      37.1,
+      38.3
+    ],
+    "samples": 65536,
+    "scope": "One-direction _statistics only"
+  },
+  "prior_npz_matches": [
+    true,
+    true
+  ],
+  "python": "3.12.16",
+  "rc46_chinese_control": {
+    "case": "chinese",
+    "dataset": {
+      "identity": "816c36e60f60b004097dd4375e98926e97d7fa5fbd029c48d04b0fac9f1615d9",
+      "output": "877bd875a396a40af0b70eb2face4b3ebd998e152418934dc8d9ed81d0e2ddcf",
+      "solution": "2b23a6e6323668054b6c30bcfe138331eb45d2eb5632f20e8996d1292bfb8f38"
+    },
+    "geometry": {
+      "candidate": "64778adfa650e7e59af946ade212946f4ee7c77081c670e0be965a3f50c2dd76",
+      "distances": "4d5e274b7d5d794b30720be387daaa59bf6f2ea5cae22c523820da7a4239cd7b",
+      "reference": "728416447fa5dd362d2833203023928b82582c67e5778599577917b9f4d9e7b8"
+    },
+    "model": {
+      "identity": "9955cf1fd34a1909f808f842fc73046d7a6c97b3f9a7e5068ab195e9ba05d97d",
+      "output": "a3abfcf13895e81b904f9c6714a44c1551bfe376640a9f67d68a4f1eccfb5f48",
+      "solution": "d387d06000fb86332e2e017e9263b5ddd55c937405966182973580fe343825ab"
+    },
+    "photo": {
+      "calibration": "77556ffeea3efb574ba26a29c9047ab3720fe2ce97af8f761ff57babb4d33587",
+      "camera": "816c36e60f60b004097dd4375e98926e97d7fa5fbd029c48d04b0fac9f1615d9",
+      "png": "36380cf5316b91632af1a2845b95181ef21096f5c5c59fd76d39f58b02bcfb93",
+      "view": "v-ff6d0c15ccf05b66a7b8d91b"
+    },
+    "schemas": {
+      "dataset": {
+        "create-version": "dc1f8943a5a1481777a8e18c0711672b5d189c0c2c313b3968d3f73cb7c83dd9",
+        "inspect": "c6330d1c33f1c0d8ee5a6f4e1258cd088e8f10e92f74584d259a20c931224952",
+        "solve": "8c0ae43de34d37bed63b49472ae07c1adc91942c708a5e5ed52acc75d1a8cdd0"
+      },
+      "model": {
+        "create-version": "85ae697a7ca11b384d77308c8cf2412a5539eb0b6b243505e537902531dfc031",
+        "inspect": "1b280928c45a381c6a5c35a35a9bbf20879b792ff366a037a7700a7b0a4a7881",
+        "solve": "c0ab12d2f1f7cac23a78c8345cee5655f0d3c665607c9d1a9ca0f18513275b64"
+      }
+    }
+  },
+  "rc46_module": "d470bcea6a6a438c4ac22f91fc49dc24f1f6fd47ef9f65d15decec0ddb9a431b",
+  "rc47_module": "560705aeec017122a965005a0df363d54d028439b493883ed43b4fa463e7eed8",
+  "scope": "Synthetic Linux CPU, no new timing, no desktop, training, GPU or real data",
+  "source_sha256": {
+    "probe": "4bbf81be9cdc46f6b5547ffa2271482b6b56ee61f424d2b355f7e38fbd52b35b"
+  },
+  "tests_passed": [
+    "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_report_quantiles_use_one_batch_without_reordering_archived_distances",
+    "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_report_quantiles_keep_missing_counts_order_and_extremes",
+    "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_rmse_stays_finite_for_extreme_finite_distances",
+    "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_empty_reconstruction_reports_all_reference_samples_missing_not_zero_error",
+    "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_sampling_roles_record_actual_seeds_before_roi",
+    "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_sampling_roles_keep_repeated_rows_and_distinct_denominators",
+    "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_point_pairs_use_the_same_closed_threshold_in_all_units",
+    "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_report_replay_retains_mesh_search_and_sampling",
+    "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_free_scale_fit_is_diagnostic_and_never_replaces_original_scale_result",
+    "native.worker.test_scale_constraints.ScaleVersionTests.test_unicode_version_receipt_uses_utf8_with_inherited_cp932"
+  ],
+  "training_sources": {
+    "count": 18,
+    "digest": "a1c69419e5079caef49676a7848ef6c19f4f5cbeac04fa41cc385c3aa06513da",
+    "unchanged": true
+  }
+}

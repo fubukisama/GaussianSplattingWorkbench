@@ -6,6 +6,7 @@ later texture stage fails; this is an artifact, not an optimizer checkpoint.
 """
 
 import ast
+import hashlib
 import json
 import math
 import sys
@@ -14,7 +15,7 @@ import time
 from pathlib import Path
 
 from native.worker.training_checkpoint import atomic_json
-from native.worker.mesh_material_preview import prepare_material_preview
+from native.worker.mesh_material_preview import prepare_material_preview, validate_sugar_geometry_counts
 
 
 MODES = {"bounded": "2dgs", "unbounded": "2dgs", "sugar": "3dgs", "gs2mesh": "3dgs"}
@@ -82,8 +83,8 @@ def _within(path, root):
         return False
 
 
-def validate_mesh(path, cancel=None, textured=False):
-    """Check complete triangle payload, finite positions and index ranges."""
+def validate_mesh(path, cancel=None, textured=False, *, xyz_signature=None):
+    """Check geometry and optionally compare ordered XYZ across storage types."""
     import numpy as np
     from plyfile import PlyData
 
@@ -103,23 +104,40 @@ def validate_mesh(path, cancel=None, textured=False):
         raise ValueError("Mesh output has no XYZ coordinates")
     if "vertex_indices" not in faces.dtype.names:
         raise ValueError("Mesh output has no face indices")
+    digests = {axis: hashlib.sha256() for axis in "xyz"} if xyz_signature is not None else {}
     for start in range(0, len(vertices), 65536):
         if cancel and cancel.is_set():
             raise InterruptedError("Mesh validation cancelled")
         chunk = vertices[start:start + 65536]
         if not all(np.isfinite(chunk[name]).all() for name in ("x", "y", "z")):
             raise ValueError("Mesh output contains non-finite positions")
+        # SuGaR derives both PLYs from the same ordered OBJ. Compare decoded
+        # numbers, not file bytes. Do not modify a mapped or shared array.
+        for axis, digest in digests.items():
+            values = np.array(chunk[axis], dtype="<f8", copy=True)
+            values[values == 0.] = 0.  # +0 and -0 describe the same coordinate
+            digest.update(values)
+            del values
     for start in range(0, len(faces), 65536):
         if cancel and cancel.is_set():
             raise InterruptedError("Mesh validation cancelled")
         indices = np.asarray(list(faces["vertex_indices"][start:start + 65536]))
-        if indices.ndim != 2 or indices.shape[1] != 3 or indices.min() < 0 or indices.max() >= len(vertices):
+        if (indices.dtype.kind not in "iu" or indices.ndim != 2 or indices.shape[1] != 3
+                or indices.min() < 0 or indices.max() >= len(vertices)):
             raise ValueError("Mesh output contains invalid triangle indices")
+    if xyz_signature is not None:
+        xyz_signature.update({k: (vertices.dtype[k].name, h.digest()) for k, h in digests.items()})
     return {"vertices": len(vertices), "faces": len(faces)}
 
 
-def _copy_input(source, target, cancel):
+def _file_identity(info):
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns
+
+
+def _copy_input(source, target, cancel, admitted=None):
     before = source.stat()
+    if admitted is not None and _file_identity(before) != _file_identity(admitted):
+        raise RuntimeError("Training input changed while preparing mesh job")
     target.parent.mkdir(parents=True, exist_ok=True)
     with source.open("rb") as reader, target.open("xb") as writer:
         while True:
@@ -130,7 +148,7 @@ def _copy_input(source, target, cancel):
                 break
             writer.write(block)
     after = source.stat()
-    if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
+    if _file_identity(before) != _file_identity(after):
         raise RuntimeError("Training input changed while preparing mesh job")
 
 
@@ -157,8 +175,9 @@ def run_depth_geometry(config, server, emit):
     The result is an un-fused pointcloud, not a triangle mesh or optimizer state.
     """
     import subprocess
-    from native.backend.gs_geometry import GsGeometryError, _no_links, _read_json, file_sha256, inspect_geometry_source
-    from native.worker.gs_geometry import _config, _write_json
+    from native.backend.gs_geometry import (GsGeometryError, _no_links, _read_json, file_sha256,
+                                            geometry_coordinates, inspect_geometry_source, json_sha256)
+    from native.worker.gs_geometry import _config, _depth_policy, _write_json
     from native.worker.training_batch import _Commands, _run_child
     source, output_root = Path(config["modelDirectory"]), Path(config["outputRoot"])
     name = config["runName"]
@@ -170,6 +189,7 @@ def run_depth_geometry(config, server, emit):
     dataset = config.get("cameraDatasetPath") or config.get("datasetPath")
     if not dataset:
         raise GsGeometryError("geometry_explicit_camera_dataset_required")
+    _no_links(source)
     _no_links(output_root)
     source = source.resolve()
     output_root = output_root.resolve()
@@ -183,6 +203,8 @@ def run_depth_geometry(config, server, emit):
     options.pop("mode", None)
     request = _config(dict(options, schema="gsw.gs_geometry_request/1", model_directory=str(source), dataset_path=str(dataset),
         iteration=config["iteration"], output_directory=str(output_root / name / "geometry")))
+    _depth_policy(request, admitted["contract"])
+    coordinates = geometry_coordinates(admitted["contract"], request["coordinate_mode"])
     # Resolve a missing runtime before recording a running job. A setup failure
     # must not strand a result.json permanently marked running.
     backend = admitted["backend"]
@@ -226,23 +248,48 @@ def run_depth_geometry(config, server, emit):
         return subprocess.Popen(*args, env=environment, **kwargs)
     try:
         code, requested = _run_child(command, configuration, _Commands(), process_factory, on_line)
-        result = _read_json(receipt)
+        # Cancellation can precede receipt creation or arrive as the child exits.
         manifest_path = run_directory / "geometry/manifest.json"
+        if code == 130 or "cancel" in requested:
+            if receipt.is_file() and manifest_path.is_file():
+                record.update(manifestPath=str(manifest_path), geometryReportPath=str(receipt))
+            raise GsGeometryError("geometry_cancelled")
+        result = _read_json(receipt)
         if result.get("manifestPath") != str(manifest_path) or result.get("schema") != "gsw.gs_geometry_report/1":
             raise GsGeometryError("geometry_receipt_mismatch")
         manifest = _read_json(manifest_path)
         record.update(manifestPath=str(manifest_path), geometryReportPath=str(receipt))
-        if code or not result.get("success") or manifest.get("status") != "completed":
+        if code or result.get("success") is not True or manifest.get("status") != "completed":
             error = result.get("error", {})
             raise GsGeometryError(error.get("code", "geometry_extraction_failed"), error.get("detail", ""))
+        # The child independently admits the files. A coherent but different
+        # iteration, dataset, coordinate request or model must not win this job.
+        produced = manifest.get("source", {})
         geometry = manifest.get("geometry", {})
+        summary = result.get("summary", {})
         cloud = run_directory / "geometry/point_cloud.ply"
-        if (manifest.get("schema") != "gsw.gs_geometry/1" or geometry.get("path") != "point_cloud.ply"
-                or geometry.get("kind") != "depth_point_cloud" or geometry.get("fusion") != "none"
-                or geometry.get("sha256") != file_sha256(cloud) or result.get("geometryPath") != str(cloud)):
+        sidecar = cloud.with_suffix(".camera-scale.json")
+        linked = geometry.get("coordinate_sidecar", {})
+        _no_links(cloud)
+        _no_links(sidecar)
+        if (manifest.get("schema") != "gsw.gs_geometry/1" or manifest.get("request") != request
+                or produced.get("config_sha256") != json_sha256(request)
+                or any(produced.get(k) != admitted[k] for k in ("backend", "iteration", "input_data_identity", "hashes"))):
             raise GsGeometryError("geometry_product_mismatch")
+        if (geometry.get("path") != cloud.name or result.get("geometryPath") != str(cloud)
+                or geometry.get("kind") != "depth_point_cloud" or geometry.get("fusion") != "none"
+                or any(geometry.get(k) != coordinates[k] for k in ("frame", "frame_id", "unit", "meters_per_unit"))
+                or type(geometry.get("point_count")) is not int or not 0 < geometry["point_count"] <= request["max_points"]
+                or linked.get("path") != sidecar.name or linked.get("sha256") != file_sha256(sidecar)
+                or geometry.get("sha256") != file_sha256(cloud)):
+            raise GsGeometryError("geometry_product_mismatch")
+        expected_summary = {"backend": backend, "status": "completed", "coordinateMode": coordinates["frame"],
+                            "unit": coordinates["unit"], "metersPerUnit": coordinates["meters_per_unit"],
+                            "pointCount": geometry["point_count"], "viewCount": len(admitted["views"])}
+        if any(summary.get(key) != value for key, value in expected_summary.items()):
+            raise GsGeometryError("geometry_receipt_mismatch")
         record.update(state="done", stage="done", geometryPath=str(cloud), geometry=geometry,
-            completedStages=["depth", "pointcloud"], geometrySummary=result.get("summary", {}))
+            completedStages=["depth", "pointcloud"], geometrySummary=summary)
         atomic_json(record_path, record)
         emit("done", "done", 100, {"previewPath": str(cloud), "previewKind": "points", "previewIteration": 1})
         return 0
@@ -260,6 +307,8 @@ def run(config, server, emit):
         return run_depth_geometry(config, server, emit)
     source = Path(config["modelDirectory"]).resolve()
     output_root = Path(config["outputRoot"]).resolve()
+    if _within(output_root, source):
+        raise ValueError("geometry_output_overlaps_source")
     run_name = config["runName"]
     if not run_name or Path(run_name).name != run_name or run_name in {".", ".."} or ":" in run_name:
         raise ValueError("Invalid mesh run directory name")
@@ -341,8 +390,14 @@ def run(config, server, emit):
         input_ply = source / "point_cloud" / ("iteration_" + str(iteration)) / "point_cloud.ply"
         if not input_ply.is_file():
             raise FileNotFoundError("Selected training iteration is missing: " + str(input_ply))
+        # A backend marker cannot establish the selected iteration's layout
+        # or whether all declared binary vertex data reached disk.
+        admitted_ply = input_ply.stat()
+        properties = server.inspect_training_point_cloud(input_ply)["properties"]
+        scales = {key for key in properties if key.startswith("scale_")}
+        expected = {"scale_0", "scale_1"} if MODES[mode] == "2dgs" else {"scale_0", "scale_1", "scale_2"}
         server.OUTPUT_DIR = source.parent
-        if server.scene_backend(source.name, iteration) != MODES[mode]:
+        if scales != expected or server.scene_backend(source.name, iteration) != MODES[mode]:
             raise ValueError("Mesh method is incompatible with the source training backend")
         if mode == "sugar":
             server.ensure_sugar_environment()
@@ -356,11 +411,12 @@ def run(config, server, emit):
             raise InterruptedError("Mesh job cancelled")
         stage("mesh_inputs")
         model = run_dir / run_name
-        _copy_input(input_ply, model / "point_cloud" / input_ply.parent.name / input_ply.name, cancel)
+        _copy_input(input_ply, model / "point_cloud" / input_ply.parent.name / input_ply.name, cancel, admitted_ply)
         for name in ("cfg_args", "training_backend.json", "cameras.json", "input.ply", "exposure.json", "reconstruction_quality.json"):
             if (source / name).is_file():
                 _copy_input(source / name, model / name, cancel)
-        _validate_configuration(model / "cfg_args")
+        if _validate_configuration(model / "cfg_args") != values:
+            raise RuntimeError("Training input changed while preparing mesh job")
         server.OUTPUT_DIR = run_dir
         stage("mesh")
         result = stream(server.start_mesh_export(run_name, iteration, options)["id"], "Mesh generation")
@@ -368,7 +424,10 @@ def run(config, server, emit):
         if not _within(mesh, model.resolve()) or not mesh.is_file():
             raise ValueError("Mesh result is outside the current job directory")
         stage("mesh_validation")
-        geometry = validate_mesh(mesh, cancel)
+        mesh_xyz = {} if mode == "sugar" else None
+        geometry = validate_mesh(mesh, cancel, xyz_signature=mesh_xyz)
+        if mode == "sugar":
+            validate_sugar_geometry_counts(result.get("texture"), model, geometry, cancel)
         record.update(meshPath=str(mesh), geometry=geometry)
         record["completedStages"].append("mesh")
         preview = {"previewPath": str(mesh), "previewKind": "mesh", "previewIteration": 1}
@@ -394,8 +453,20 @@ def run(config, server, emit):
             record["completedStages"].append("texture")
             stage("texture_preview", None, preview)
             material = prepare_material_preview(files, model / "native-material", model, cancel)
-            validate_mesh(material["ply"], cancel, textured=True)
+            preview_xyz = {} if mesh_xyz is not None else None
+            checked = validate_mesh(material["ply"], cancel, textured=True, xyz_signature=preview_xyz)
             record["materialPreview"] = material
+            if mesh_xyz is not None and checked["vertices"] == geometry["vertices"]:
+                axes = [k for k in "xyz" if mesh_xyz[k][1] != preview_xyz[k][1]]
+                if axes:
+                    mesh_types = [mesh_xyz[k][0] for k in axes]
+                    preview_types = [preview_xyz[k][0] for k in axes]
+                    record["coordinateStorageWarning"] = {
+                        "code": "sugar_xyz_values_differ", "axes": axes,
+                        "meshTypes": mesh_types, "materialPreviewTypes": preview_types,
+                        "sourceField": "texture.obj"}
+                    print("[worker] WARNING: SuGaR XYZ [{}] meshPath ({}) != materialPreview.ply ({}) <- texture.obj"
+                          .format(",".join(axes), ",".join(mesh_types), ",".join(preview_types)), flush=True)
             record["completedStages"].append("texture_preview")
             preview = {"previewPath": material["ply"], "previewKind": "mesh", "previewIteration": 2}
             stage("texture_ready", None, preview)

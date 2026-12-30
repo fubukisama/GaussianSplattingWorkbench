@@ -1,0 +1,540 @@
+{
+  "schema": "gsw.structured_tools_integration/1",
+  "date_utc": "2026-12-29",
+  "source": {
+    "base_RC135": "77aae604ef0775f693f412e0b8f481edef70dbf5",
+    "native_tree": "557fc1fc7e0853ac6d0792a35f87f3ec2597efa9",
+    "parents": [
+      "6fd42e44d827a084ee85f5279a23e6151d972326",
+      "d892049152697fe10b8bcd429c06910883d10784"
+    ],
+    "merge_base": "337cddf2795a4b793a6f5712634675c8078d00fc",
+    "ptx_ancestry": [
+      "77aae604ef0775f693f412e0b8f481edef70dbf5",
+      "65596e429cb61469dc8b82592fbbadb8ff218b96",
+      "6fd42e44d827a084ee85f5279a23e6151d972326"
+    ],
+    "e57_ancestry": [
+      "337cddf2795a4b793a6f5712634675c8078d00fc",
+      "628831594038d3842457fbcdc6b8bd34ef142720",
+      "d892049152697fe10b8bcd429c06910883d10784"
+    ],
+    "retained_tools": {
+      "e57": "1d0aa9b688ef431315cb5a454e6729a4e29a4e1d",
+      "ptx": "3e4090fcb0e869ecf7055ba13283d4a2b02152ee"
+    },
+    "excluded": [
+      "RC139",
+      "RC142",
+      "external main"
+    ]
+  },
+  "environment": {
+    "os": "Linux x86_64 Debian 13 CPU",
+    "compiler": "GCC 14.2.0 C++20",
+    "cmake": "3.31.6",
+    "configuration": "Release",
+    "python": "3.12.16",
+    "qt_core": "6.8.2",
+    "qt_core_sha256": "4b54b2e9d67a5fcf670b28e32144fd8c84d86d48f5f18e28e60bd91368d7a54a",
+    "e57_codec": "libE57Format 3.5.0",
+    "e57_codec_static_sha256": "de51cac1b00c4d04a518bf7a1f1cc70d02fea1c1c54027c9044ae4c011bd61f9",
+    "xerces": "3.2.4",
+    "xerces_sha256": "a4c2b234fb38209123cd702e6269e7dfd0dd77c819da319dfc031881b770d1a6",
+    "notes": "Existing matched local SDK, no download or installation. 92 native and 16 tool source inputs checked against pinned Git blobs before and after. Four separate build directories. Default builds omit tests and crop. Only the two explicit builds register CTest."
+  },
+  "build_and_tests": {
+    "guide": "docs/STRUCTURED_SCAN_TOOLS.md",
+    "commands": [
+      "Use the linked per-tool instructions with fresh matching SDK directories. Add -DCMAKE_BUILD_TYPE=Release. For the OFF build omit all test and crop options.",
+      "E57 ON adds -DGSW_STRUCTURE_TESTS=ON -DGSW_STRUCTURE_CROP=ON. PTX ON adds -DGSW_PTX_TESTS=ON -DGSW_PTX_CROP=ON.",
+      "cmake --build <dir> --parallel 3",
+      "ctest --test-dir <on-dir> -V --output-on-failure",
+      "python3 -I -B docs/validation/rc143-structured-tools-2026-12-29.py --e57-old <RC136-build-with-fixture> --ptx-old <RC140-build-with-fixture> --e57-off <off> --e57-on <on> --ptx-off <off> --ptx-on <on>",
+      "For the prior control, substitute the matching RC138 and RC141 builds for the --e57-on and --ptx-on directories. Compare the two aggregate JSON outputs.",
+      "Each public test uses the corresponding test_crop.py with --exe, --control, --fixture and --pump. For PTX supply the trusted local --pump-ply-sha256 and --pump-receipt-sha256 from the previous station 4 import at the same canonical path."
+    ],
+    "status": {
+      "configure_build_exit": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "ctest_exit": [
+        0,
+        0
+      ],
+      "pair_test_exit": 0,
+      "previous_pair_test_exit": 0,
+      "both_pair_test_summaries_identical": true,
+      "public_exit": [
+        0,
+        0
+      ],
+      "guide_examples_verified": {
+        "e57": {
+          "saved_deletion": 5,
+          "no_edits": 6
+        },
+        "ptx": {
+          "saved_deletion": 5,
+          "no_edits": 6
+        },
+        "tiles_per_case": 2,
+        "absolute_paths": true
+      }
+    },
+    "e57": {
+      "ctest_passed": [
+        "existing_e57_fields",
+        "e57_structure_cli",
+        "e57_crop_bridge"
+      ],
+      "failed": 0,
+      "skipped": 0,
+      "station": {
+        "stations": [
+          {
+            "invalid": 2,
+            "nonfinite": 0,
+            "records": 6,
+            "rowsSha256": "0dab5842954cf9ddea7705704cd73041576523a4aac9b13f936827a3df7ce44e",
+            "vertices": 4
+          },
+          {
+            "invalid": 0,
+            "nonfinite": 0,
+            "records": 6,
+            "rowsSha256": "1dc0a2734fa3208e4a4a11666c1c58b06d8bc7776ffdbc70844b16855e47a70b",
+            "vertices": 6
+          },
+          {
+            "invalid": 1,
+            "nonfinite": 0,
+            "records": 6,
+            "rowsSha256": "dd02b17b21953f707fcae93db7d41536ce10be01fd3542d060b5e950475f4c3d",
+            "vertices": 5
+          },
+          {
+            "invalid": 0,
+            "nonfinite": 0,
+            "records": 6,
+            "rowsSha256": "841aa152ecb2b615202337b286f2d20dd75350bd802856ea749e37c73f97576e",
+            "vertices": 6
+          }
+        ],
+        "refusals": [
+          "same_ply_different_e57",
+          "other_structure_vs_receipt",
+          "wrong_station",
+          "station_absent",
+          "old_output",
+          "wrong_ply_pin",
+          "missing_pin",
+          "new_pin_reordered",
+          "subset",
+          "reordered_receipt"
+        ],
+        "equal_ply_distinct_source": true,
+        "deterministic_retry": true,
+        "unchanged_inputs_and_receipts": true
+      },
+      "crop": {
+        "verified_bundles": 7,
+        "unmasked_grid_counts": [
+          3,
+          3
+        ],
+        "masked_grid_counts": [
+          2,
+          3
+        ],
+        "other_station_counts": [
+          4,
+          6,
+          5
+        ],
+        "outside_count": 2,
+        "identical_native_outputs_with_opposite_masks": true,
+        "distinct_provenance": true,
+        "unchanged_inputs_and_existing_outputs": true,
+        "refusals": [
+          "legacy_crop_no_mask_identity",
+          "no_edit_choice",
+          "both_edit_choices",
+          "swapped_mask",
+          "other_mask_same_tile_bytes",
+          "missing_mask",
+          "same_count_foreign_mask",
+          "same_ply_foreign_source",
+          "replaced_source_pin",
+          "missing_receipt",
+          "other_station_ledger",
+          "no_lineage_pin",
+          "wrong_lineage_pin",
+          "old_target",
+          "changed_grid",
+          "empty_selection",
+          "manifest",
+          "reordered_tile",
+          "swapped_rows",
+          "missing_rows",
+          "replaced_index"
+        ],
+        "deterministic_retry": true,
+        "unmasked_lineage_sha256": "57786a6e8ebe99133b83e12944b796cbcd9df416446ba0159bbf408aae9c5606"
+      },
+      "public": {
+        "source_sha256": "c705b2d16098a97d902f39363e227a4356f308279a016bc956457e680663607b",
+        "station_ply_sha256": "34df9eda4cf3ded71068a9364dabb856dd4be96a1de388b4a1511ae429211fdb",
+        "station_receipt_sha256": "60f22a8625d5791d18c7a7b6fe94dae7c4b89e4b46a2efa31801d2354de2c188",
+        "station_vertices": 465603,
+        "retained": 4657,
+        "per_return": [
+          914,
+          1530,
+          2213
+        ],
+        "compared_with_independent_bitstreams": true,
+        "unchanged_inputs": true,
+        "identical_native_crop_and_manifest": true,
+        "verified_lineage_sha256": "1e7248dbfc72050a3deb6e043505b9dd2f45fb1ea07ccf1af4388b1da3b3fffe",
+        "cancellation_after_native_crop_exit": 130,
+        "publication_race_exit": 2,
+        "retry": true
+      },
+      "on": {
+        "options": {
+          "GSW_STRUCTURE_CROP": "ON",
+          "GSW_STRUCTURE_TESTS": "ON"
+        },
+        "exe_sha256": "327d1fa001c10593b2385cdd5c77e0f2f95628d0c205986da199581c63bc1ba3"
+      },
+      "off": {
+        "options": {
+          "GSW_STRUCTURE_CROP": "OFF",
+          "GSW_STRUCTURE_TESTS": "OFF"
+        },
+        "exe_sha256": "c345780d4ea3dd204491ebdf58e5796ee28e963e75783798caf0e3c6edbf590d"
+      }
+    },
+    "ptx": {
+      "ctest_passed": [
+        "original_ptx_import",
+        "ptx_structure_cli",
+        "ptx_crop_bridge"
+      ],
+      "failed": 0,
+      "skipped": 0,
+      "station": {
+        "verified": [
+          {
+            "station": 1,
+            "grid_columns": 3,
+            "grid_rows": 2,
+            "noReturn": 2,
+            "records": 6,
+            "rowsSha256": "163422f09b7867a9329fa207e5d4a863544fdb2417fb85913d4bb55558099afb",
+            "vertices": 4,
+            "zeroIntensity": 2,
+            "zeroRgb": 2,
+            "excludes_zero_and_twice": 4,
+            "max_once_abs_m": 0,
+            "verification_exit": 0,
+            "receipt_unchanged": true
+          },
+          {
+            "station": 2,
+            "grid_columns": 2,
+            "grid_rows": 2,
+            "noReturn": 1,
+            "records": 4,
+            "rowsSha256": "56b6203a46f869e2b170ecb4b9cd1ddfa191c47b34c3ada7e0c4075e047f2bb1",
+            "vertices": 3,
+            "zeroIntensity": 2,
+            "zeroRgb": null,
+            "excludes_zero_and_twice": 0,
+            "max_once_abs_m": 0,
+            "verification_exit": 0,
+            "receipt_unchanged": true
+          },
+          {
+            "station": 3,
+            "grid_columns": 3,
+            "grid_rows": 2,
+            "noReturn": 2,
+            "records": 6,
+            "rowsSha256": "163422f09b7867a9329fa207e5d4a863544fdb2417fb85913d4bb55558099afb",
+            "vertices": 4,
+            "zeroIntensity": 2,
+            "zeroRgb": 2,
+            "excludes_zero_and_twice": 4,
+            "max_once_abs_m": 0,
+            "verification_exit": 0,
+            "receipt_unchanged": true
+          }
+        ],
+        "refused_exit_2": [
+          "existing_receipt",
+          "wrong_source_pin",
+          "wrong_ply_pin",
+          "missing_pin",
+          "duplicate_station",
+          "bad_station_0",
+          "bad_station_4",
+          "identical_body_wrong_station",
+          "path_changed",
+          "changed_hole",
+          "partial_later_station",
+          "reordered_duplicates",
+          "trimmed",
+          "different_display_only",
+          "missing_ptx",
+          "missing_ply",
+          "edited_receipt"
+        ],
+        "cancel_exit": 130,
+        "concurrent_target_exit": 2,
+        "cancel_retry_verified": 96000,
+        "inputs_unchanged": true,
+        "repeat_byte_equal": true,
+        "scratch_clean": true
+      },
+      "crop": {
+        "distinct_small_bundles": 7,
+        "unmasked_grid_counts": [
+          3,
+          3
+        ],
+        "masked_grid_counts": [
+          2,
+          3
+        ],
+        "alternate_station_counts": [
+          6,
+          6
+        ],
+        "outside_count": 2,
+        "same_manifest_opposite_deletions": true,
+        "different_tile_cells": true,
+        "identical_native_crop_when_edit_excluded": true,
+        "distinct_lineage_when_edit_excluded": true,
+        "unchanged_inputs_and_existing_outputs": true,
+        "refused_exit_2": [
+          "legacy_crop_no_mask_identity",
+          "no_edit_choice",
+          "both_edit_choices",
+          "swapped_mask",
+          "other_mask_same_tile_bytes",
+          "missing_mask",
+          "same_count_foreign_mask",
+          "wrong_source_pin",
+          "wrong_ply_pin",
+          "wrong_receipt_pin",
+          "wrong_station_same_payload",
+          "no_full_receipt",
+          "station_receipt_swap",
+          "missing_cell",
+          "duplicate_cell",
+          "hole_cell",
+          "wrong_station_header",
+          "no_lineage_pin",
+          "wrong_lineage_pin",
+          "old_target",
+          "changed_grid",
+          "empty_selection",
+          "manifest",
+          "reordered_tile",
+          "replicated_cell",
+          "different_station_tile",
+          "swapped_rows",
+          "missing_rows",
+          "extra_file",
+          "replaced_index"
+        ],
+        "relative_target_retry_verified": true,
+        "cancel_after_native_crop_exit": 130,
+        "concurrent_directory_exit": 2,
+        "retry_after_cancel_verified": 96000
+      },
+      "public": {
+        "source_sha256": "02fbb5f6d8978d068b6397a1a33bb18dda487f4ded7ee4ab06c7d595f6a538d4",
+        "station_ply_sha256": "65e59d5204b4b9da43c6929f448aa8db1932fb0f0e27782f0aebe0045351e43c",
+        "station_receipt_sha256": "8c770ebbea0739107ce4be274dbe2e6157297f74dfcdd50969e0ce0e7247f0f2",
+        "station": 4,
+        "station_slots": 258020,
+        "station_vertices": 118053,
+        "missing": 139967,
+        "retained": 1180,
+        "native_manifest_and_ply_equal": true,
+        "unchanged_inputs": true,
+        "raw_source_cells_checked": 1180,
+        "independently_selected": true,
+        "lineage_sha256": "aaaf57aa6a50370929dec7ff9dd4c3b77967c71dace2f577e60d9f45be4d0ee6"
+      },
+      "on": {
+        "options": {
+          "GSW_PTX_CROP": "ON",
+          "GSW_PTX_TESTS": "ON"
+        },
+        "exe_sha256": "5b5b3b7407c5dcc7b239c23ece9eb4d39908569b03b9ef8c27de4e3f093364e1"
+      },
+      "off": {
+        "options": {
+          "GSW_PTX_CROP": "OFF",
+          "GSW_PTX_TESTS": "OFF"
+        },
+        "exe_sha256": "172493f7973bf7b2b5323c987e3946cd4d8153fbd272e130045e12653be25310"
+      }
+    },
+    "pair_checks": {
+      "e57": {
+        "old_station_verified_by_both": true,
+        "both_exports_identical": true,
+        "old_reader_verified_both": true,
+        "default_crop_disabled": true,
+        "cross_format_receipt_rejected": true,
+        "absolute_bundle_verified": true,
+        "changed_grid_rejected": true,
+        "overwrite_refused": true,
+        "relative_bundle_exit": 2,
+        "relative_bundle_result": "native_crop_failed",
+        "existing_files_unchanged": true
+      },
+      "ptx": {
+        "old_station_verified_by_both": true,
+        "both_exports_identical": true,
+        "old_reader_verified_both": true,
+        "default_crop_disabled": true,
+        "cross_format_receipt_rejected": true,
+        "absolute_bundle_verified": true,
+        "changed_grid_rejected": true,
+        "overwrite_refused": true,
+        "relative_bundle_exit": 0,
+        "relative_bundle_result": "identical",
+        "existing_files_unchanged": true
+      }
+    },
+    "prior_commands_sha256": {
+      "136": "f8f597ca8b255a20767d0f9fc310e7240fe3b3c91faed148b276e1c02092a02c",
+      "138": "4c6f775cba70002a09a03a2ce936aae42ebd2775daf4b17264e67346ffe04914",
+      "140": "aee2409c828e713dc5a3e1a6ac1c61d02b08c191f66ae7790c595a8fd30cd79f",
+      "141": "6e3fb897bbe3dd79dca5456fc3a8fa0cbc05f1fba51338024ec4a1d0c1df424c"
+    },
+    "pair_test_sha256": "c14876855f3389a3f5605bf6fa9b25a9d3a0ded78cd38efa7f7cc049ef12ad8b"
+  },
+  "publisher": {
+    "credit": "© Copyright 2008, Carnahan-Proctor and Cross, Inc.",
+    "url": "https://e57-3d-imgfmt.sourceforge.net/data.html",
+    "sections": [
+      5,
+      7,
+      17
+    ],
+    "e57": "PumpARowColumnIndex3ReturnIndex.e57, additional returns generated from real scan",
+    "ptx": "Pump.ptx station 4, same original path as RC140",
+    "note": "Existing local copies only. No raw data, coordinate tables or per-point records included."
+  },
+  "source_identity": {
+    "declaration": "native/backend/training_batch_plan.py _SOURCE_FILES",
+    "method": "Recomputed SHA-256 of repository blobs after CRLF to LF normalization (text-lf-v1). No training or batch execution.",
+    "fingerprints": {
+      "native/backend/atomic_file.py": {
+        "blob": "23a4cabc1f0e9ea65e26b9772ea5e1e4d3505414",
+        "sha256": "cc64d8ab0dc3667190cec904d30c045a3055210175ab396a14a9aa05b5c9d2cb",
+        "text_lf_v1": "cc64d8ab0dc3667190cec904d30c045a3055210175ab396a14a9aa05b5c9d2cb"
+      },
+      "native/backend/training_batch_plan.py": {
+        "blob": "3450b7db6cb34dafebf79fd2e04a0d714295a047",
+        "sha256": "053e64ef95677a2e64b73a2a81785b1498b540a822bfba9692c06a7f7a77636c",
+        "text_lf_v1": "053e64ef95677a2e64b73a2a81785b1498b540a822bfba9692c06a7f7a77636c"
+      },
+      "native/backend/camera_dataset.py": {
+        "blob": "68f2fe43a198a1cce66b9d4ffb6ef3ce4256594b",
+        "sha256": "14e09a96fceebaea88c76d5a00c05bd9ed8cc17786b5d857ac34f18180775fba",
+        "text_lf_v1": "14e09a96fceebaea88c76d5a00c05bd9ed8cc17786b5d857ac34f18180775fba"
+      },
+      "native/worker/canonical_training.py": {
+        "blob": "795ecd2d8cd14b4503eca293d032e2738cded004",
+        "sha256": "7cf35c7eb65c48ce889b5070ffdae7b4866b9f46c8a589e48e7d295403ff9ae9",
+        "text_lf_v1": "7cf35c7eb65c48ce889b5070ffdae7b4866b9f46c8a589e48e7d295403ff9ae9"
+      },
+      "native/backend/compute.py": {
+        "blob": "87620c8cbe8baf42ccf6c5593556a7dc75762d01",
+        "sha256": "6cd5c975ed7b7b195803ce3796927c003c9146affcef8d16324d0da0cb242e47",
+        "text_lf_v1": "6cd5c975ed7b7b195803ce3796927c003c9146affcef8d16324d0da0cb242e47"
+      },
+      "native/worker/gsw_worker.py": {
+        "blob": "4595169b20968174b5d8e8164a9bb6897e67a041",
+        "sha256": "55d790b155c2fccdf0a4a4860cd34eaf1a534d1fb6473b9427b3194d8d733f16",
+        "text_lf_v1": "55d790b155c2fccdf0a4a4860cd34eaf1a534d1fb6473b9427b3194d8d733f16"
+      },
+      "native/worker/training_runtime.py": {
+        "blob": "9199b9d24ec433907397ca96345874570799c7b7",
+        "sha256": "220c99708889a4c5b3851af68ebd370921c1133c0e4d532acacc641e0f16fcd5",
+        "text_lf_v1": "220c99708889a4c5b3851af68ebd370921c1133c0e4d532acacc641e0f16fcd5"
+      },
+      "native/worker/training_checkpoint.py": {
+        "blob": "6092a695ebd610e5d4dd9515322e2e889ea860e5",
+        "sha256": "626935b8615645e245aaef15034af94b2a080132668cf993c872991578b0cf9b",
+        "text_lf_v1": "626935b8615645e245aaef15034af94b2a080132668cf993c872991578b0cf9b"
+      },
+      "native/worker/training_configuration.py": {
+        "blob": "5e185f1d8682db80d89a6db0702b46b25c0d98e5",
+        "sha256": "6a7d95636ac35ff229889f397d02492fb2ce22cfd58ccba0b1893e488e422f11",
+        "text_lf_v1": "6a7d95636ac35ff229889f397d02492fb2ce22cfd58ccba0b1893e488e422f11"
+      },
+      "native/worker/training_resource_policy.py": {
+        "blob": "18b6adb29c8fec70a9ea64be8fc047ddcd87b492",
+        "sha256": "45a48c6fcc3b5bb68068b56f8a6edafc378d0b32573b53c2d7c9332be751c97e",
+        "text_lf_v1": "45a48c6fcc3b5bb68068b56f8a6edafc378d0b32573b53c2d7c9332be751c97e"
+      },
+      "native/worker/training_failure.py": {
+        "blob": "7a44e1d703673f4568276d2356d31fa467652338",
+        "sha256": "1ea902be33f520401fea799f0302889bd12821e0870796c2bc3fa689c4e114c7",
+        "text_lf_v1": "1ea902be33f520401fea799f0302889bd12821e0870796c2bc3fa689c4e114c7"
+      },
+      "native/worker/two_dgs_train.py": {
+        "blob": "7c998529f2f96483f2a1f8bdccefeb51ef9a8f9f",
+        "sha256": "df93001739af3d57f4d0e890891bb903394870de6ccff0ce41631bbcbc99f839",
+        "text_lf_v1": "df93001739af3d57f4d0e890891bb903394870de6ccff0ce41631bbcbc99f839"
+      },
+      "gaussian-splatting/train.py": {
+        "blob": "4e2e80d07048cec05e069832b7d4436c09f29324",
+        "sha256": "71a1b04d0072733283662721e71fdc4234f0b45083644018bc3994958969ea3d",
+        "text_lf_v1": "71a1b04d0072733283662721e71fdc4234f0b45083644018bc3994958969ea3d"
+      },
+      "native/worker/training_seed.py": {
+        "blob": "dec16e0fb320176b977729222eedc38924e1d225",
+        "sha256": "88b9e3fad307d869b58c024bbe584357d053a66afd01f906ccd578a2b9b19b0d",
+        "text_lf_v1": "88b9e3fad307d869b58c024bbe584357d053a66afd01f906ccd578a2b9b19b0d"
+      },
+      "native/worker/training_batch.py": {
+        "blob": "86cccec7582d02ce974527d94e75ef0c5399bd0f",
+        "sha256": "ced40ee593ab9760f7ab08f34a529235d41698031b98cbf78eb97cee02541a15",
+        "text_lf_v1": "ced40ee593ab9760f7ab08f34a529235d41698031b98cbf78eb97cee02541a15"
+      },
+      "native/backend/camera_admission.py": {
+        "blob": "e77dde2e0d80e0d82e5fd19e187b8cc12e09a704",
+        "sha256": "4e07ff4d9307bb1df3d117d9caf0167dc0fc5cd03b515d27a9fe3c1be2292494",
+        "text_lf_v1": "4e07ff4d9307bb1df3d117d9caf0167dc0fc5cd03b515d27a9fe3c1be2292494"
+      },
+      "native/backend/scale_constraints.py": {
+        "blob": "8392a13c58d9ab2ba1a50dac5922d09fb663345f",
+        "sha256": "9c02e237b4efeaeeec7cbdb3a9b0482d646ab2bd0cde053d576686256c23d3b1",
+        "text_lf_v1": "9c02e237b4efeaeeec7cbdb3a9b0482d646ab2bd0cde053d576686256c23d3b1"
+      },
+      "native/backend/initialization.py": {
+        "blob": "55df92b7ca41f6fb970ccbef87a7eb465485e2a0",
+        "sha256": "cee516a52f77e1cfb736b70e03404b04c7aea7572554780de8c05b7681b0fa8f",
+        "text_lf_v1": "cee516a52f77e1cfb736b70e03404b04c7aea7572554780de8c05b7681b0fa8f"
+      }
+    }
+  },
+  "limits": [
+    "A relative E57 --bundle path fails with native_crop_failed (exit 2, no target) in the previous RC138 build and here. Use an absolute new directory. PTX passes both forms.",
+    "Prior complete-station checks used the actual RC136/RC140 programs with fresh synthetic material. Supplied pins do not establish historic provenance. Legacy crops are not certified.",
+    "No Windows, desktop build, installation, GUI, GPU, training, independent field accuracy or release acceptance."
+  ]
+}

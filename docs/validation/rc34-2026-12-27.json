@@ -1,0 +1,959 @@
+{
+  "nativeTree": "2f87c4392f887f4c203e7da157d14ae2e540e524",
+  "orderedParents": [
+    {
+      "commit": "fe580c10dfe2ae12e742875ecd9b7ceb5d6a22c1",
+      "tree": "5e339b3b2e3accf5862d889028292fccc178c164"
+    },
+    {
+      "commit": "8c66b09dbc663a149456cd2114defbe53536ed1b",
+      "tree": "d504c0ef6901a724c363848dbdb65e199d0f20b9"
+    }
+  ],
+  "mergeBase": "6b83014b10350ba54ec0b7fb6e627d968342ed37",
+  "viewportBlob": "0120c025c6328823f473fc479f62b8b7387d2423",
+  "nativeResultFromBothPatchOrders": [
+    "C P 2f87c4392f887f4c203e7da157d14ae2e540e524 0120c025c6328823f473fc479f62b8b7387d2423",
+    "P C 2f87c4392f887f4c203e7da157d14ae2e540e524 0120c025c6328823f473fc479f62b8b7387d2423"
+  ],
+  "nativeChangesSinceCommonAncestor": {
+    "native/src/LinuxMemoryProbe.h": "27fe3a18c9f942e7c0540fe2733d17f1e73dcdd5",
+    "native/src/MeshCache.cpp": "d2635b787831c2894c342a3e6b035b9af78fd39c",
+    "native/src/NativeViewport.cpp": "0120c025c6328823f473fc479f62b8b7387d2423",
+    "native/src/PlyPointCloudLoader.cpp": "33bb74e7c87c6d8fb3278fad1af26c19b717ebd5",
+    "native/src/ResourceBudgetDialog.cpp": "fa37412637651ca299757df39da9a5d96e617c83",
+    "native/src/SystemResourceProbe.cpp": "d385f073ce0b5d2aba821d40b7ac43be149f42a8",
+    "native/src/WindowUi.cpp": "9fcae5a6f7207540b9b4ac2be767516a46d4f488",
+    "native/tests/SystemResourceProbeTests.cpp": "67e29564a3355a47b2550fa12135b65438fb2e7b",
+    "native/tests/WorkspaceDocumentTests.cpp": "5e27871fa3fd1898da921a4e461d53f89edf7a4a"
+  },
+  "platform": {
+    "os": "Debian 13 x86_64",
+    "Qt": "6.8.2",
+    "GCC": "14.2.0",
+    "OpenGL": "SOFTWARE_GL llvmpipe (LLVM 19.1.7, 256 bits) 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1",
+    "display": [
+      "cloudmesa",
+      "unitsoft"
+    ],
+    "liveCgroupMount": false,
+    "realProcfs": true,
+    "liveDedicatedGpuMemory": false,
+    "realHardwareGpu": false,
+    "syntheticOnly": true
+  },
+  "programSha256": {
+    "desktop-34": "b64db0a8bc3e80cd5f39515616c91cf8367a1c9d6636122d27323cc113bc41f2",
+    "mesh34": "e1e3aadd2369c2344eb7ef8586f7797fc7e68c58e0f71f736b22695297f02782",
+    "probe": "8ecd60288488be140dbc11e06817661c62b24a1a033bfd638c4d2342fb0de771",
+    "ledger": "1984fa5b3a32ce93eab4bf7e72ee7c8f9783a541f6ecd82ca6044de6748f185e",
+    "geometry": "db6961c6695a52eaf663e3af9c0019e62476166c0b8f42494507767373aaeb65",
+    "pick-34": "88acddfe54cf4d7fb39e63c5ed4f982f05f958cc46041a2d8c0db6158ef38e3f",
+    "scan34": "d2e012576ff163ed0a4c04212d35d2a0185b8b0053439ec01a5c39b5e337086c",
+    "large34": "576598a5dd62b0a1ebda71c7b72cd72e1555ffef99639b25fa1db81ab7f25488",
+    "baseline": "091f4a3cbb40548d93dbf524f3171dd8823554778bf05a9d7b9fe7e35c945245",
+    "later": "ba8c73b978794ca7a5ca353ef91398dede84b8261d424bcd4c63697a68327663",
+    "scan-qa": "31107eb2389dab92956abb1f1cf0633ab600dcddf9d00acc1bb2bf6107f335dd"
+  },
+  "desktopRebuiltObjects": [
+    {
+      "name": "NativeViewport.o",
+      "sourceSha256": "5cec14e5549ca3705b26a8f895099fb3c04f2b76850edcd402ed1316e912b7f2",
+      "objectSha256": "e30d6aaa940495a2db125f12e87b5170a66fc5992bafe7d10f7b2b7b44cc1000",
+      "optimization": "-O0"
+    },
+    {
+      "name": "SystemResourceProbe.o",
+      "sourceSha256": "6c0dc1d1e2cd73016244be12838bccc8b9919e011671a8d16e6d43f43f463cd9",
+      "objectSha256": "8a04a9ee6c065541bdc2817f7e473a31b280db77cfaa263386b7e24053fda51f",
+      "optimization": "-O0"
+    },
+    {
+      "name": "ResourceBudgetDialog.o",
+      "sourceSha256": "2127d491cc97663651923c3ad1bce5d0d6eac3501d95f130a76936467dc75787",
+      "objectSha256": "6035e029ebca7862c4ad04624dbe21e287637317471be72f7aa9ed5b77bf99f1",
+      "optimization": "-O0"
+    },
+    {
+      "name": "WindowUi.o",
+      "sourceSha256": "500620472e7d561703358204a9e739ccc3e2b66e6b068a0601c5fcbfeaf45ce4",
+      "objectSha256": "a81e78510890703af096b3d45e3b4d828275a3e2533f28b19505631fe65b77fc",
+      "optimization": "-O0"
+    },
+    {
+      "name": "MeshCache.o",
+      "sourceSha256": "0c56de5ce3b278e0be22b938d11747a02dc9f29b5d5676129134b28672dd1ec9",
+      "objectSha256": "8688107a685f9188106fcedf3f9c9eb871cf0a1122acd410b7f294883f19edd9",
+      "optimization": "-O0"
+    },
+    {
+      "name": "PlyPointCloudLoader.o",
+      "sourceSha256": "8bc8bbd36475e93a605f55313378e768513ba0547f9e2d06f8baadf59d531959",
+      "objectSha256": "4cfdd770f963b9352062dfc57331e35de9c6fb8b783e47e089deef17ad1b0cf0",
+      "optimization": "-O0"
+    },
+    {
+      "name": "O2-MeshCache.o",
+      "sourceSha256": "0c56de5ce3b278e0be22b938d11747a02dc9f29b5d5676129134b28672dd1ec9",
+      "objectSha256": "f41bd8064a835639413f3eee7d7e5c4093f823e0ed1b7c0422ac5c6b4e3613cf",
+      "optimization": "-O2"
+    },
+    {
+      "name": "O2-PlyPointCloudLoader.o",
+      "sourceSha256": "8bc8bbd36475e93a605f55313378e768513ba0547f9e2d06f8baadf59d531959",
+      "objectSha256": "e841551d11a3deabd969229b2da7b9956f99a02046e5c67e0c2a7965e68c717b",
+      "optimization": "-O2"
+    }
+  ],
+  "applicationSmoke": {
+    "cases": 14,
+    "runs": 23,
+    "passed": 20,
+    "results": [
+      {
+        "case": 44,
+        "tag": "desktop-34-settings",
+        "build": "desktop-34",
+        "exit": 0
+      },
+      {
+        "case": 45,
+        "tag": "o0-45",
+        "build": "desktop-34",
+        "exit": 0
+      },
+      {
+        "case": 45,
+        "tag": "o2-45",
+        "build": "mesh34",
+        "exit": 0
+      },
+      {
+        "case": 47,
+        "tag": "o2-47",
+        "build": "mesh34",
+        "exit": 0
+      },
+      {
+        "case": 48,
+        "tag": "o2-48",
+        "build": "mesh34",
+        "exit": 0
+      },
+      {
+        "case": 52,
+        "tag": "desktop-34-ui",
+        "build": "desktop-34",
+        "exit": 0
+      },
+      {
+        "case": 56,
+        "tag": "workspace-drop",
+        "build": "desktop-34",
+        "exit": 2
+      },
+      {
+        "case": 56,
+        "tag": "short-drop",
+        "build": "desktop-34",
+        "exit": 0
+      },
+      {
+        "case": 56,
+        "tag": "drop-realpath-rc34",
+        "build": "desktop-34",
+        "exit": 0
+      },
+      {
+        "case": 56,
+        "tag": "same-plain",
+        "build": "desktop-34",
+        "exit": 0
+      },
+      {
+        "case": 56,
+        "tag": "same-alias",
+        "build": "desktop-34",
+        "exit": 2
+      },
+      {
+        "case": 76,
+        "tag": "point-1",
+        "build": "desktop-34",
+        "exit": 0
+      },
+      {
+        "case": 76,
+        "tag": "point-2",
+        "build": "desktop-34",
+        "exit": 0
+      },
+      {
+        "case": 76,
+        "tag": "point-3",
+        "build": "desktop-34",
+        "exit": 0
+      },
+      {
+        "case": 88,
+        "tag": "orthographic-navigation",
+        "build": "desktop-34",
+        "exit": 0
+      },
+      {
+        "case": 105,
+        "tag": "desktop-34-text-0",
+        "build": "desktop-34",
+        "exit": 0
+      },
+      {
+        "case": 106,
+        "tag": "desktop-34-text-1",
+        "build": "desktop-34",
+        "exit": 0
+      },
+      {
+        "case": 118,
+        "tag": "o0-118",
+        "build": "desktop-34",
+        "exit": 0
+      },
+      {
+        "case": 118,
+        "tag": "o2-118",
+        "build": "mesh34",
+        "exit": 0
+      },
+      {
+        "case": 126,
+        "tag": "o0-126",
+        "build": "desktop-34",
+        "exit": 2
+      },
+      {
+        "case": 126,
+        "tag": "o2-126",
+        "build": "mesh34",
+        "exit": 0
+      },
+      {
+        "case": 133,
+        "tag": "observation-navigation",
+        "build": "desktop-34",
+        "exit": 0
+      },
+      {
+        "case": 136,
+        "tag": "scene-coordinates",
+        "build": "desktop-34",
+        "exit": 0
+      }
+    ]
+  },
+  "drop": {
+    "noDisplayConfigBeforeTest": 134,
+    "controlRC31": {
+      "symlink": 2,
+      "direct": 0
+    },
+    "RC34": {
+      "workspace-drop": {
+        "exit": 2,
+        "symlink": true,
+        "passLines": 214,
+        "failure": [
+          "Workspace save evidence: chooser=0 suffix=0 errors=1 accepted= actual= entries=",
+          "Workspace drop FAIL: default Save publishes exactly one self-contained project through the real dialog"
+        ]
+      },
+      "short-drop": {
+        "exit": 0,
+        "symlink": false,
+        "passLines": 211,
+        "failure": []
+      },
+      "drop-realpath-rc34": {
+        "exit": 0,
+        "symlink": false,
+        "passLines": 229,
+        "failure": []
+      },
+      "same-plain": {
+        "exit": 0,
+        "symlink": false,
+        "passLines": 211,
+        "failure": []
+      },
+      "same-alias": {
+        "exit": 2,
+        "symlink": true,
+        "passLines": 196,
+        "failure": [
+          "Workspace save evidence: chooser=0 suffix=0 errors=1 accepted= actual= entries=",
+          "Workspace drop FAIL: default Save publishes exactly one self-contained project through the real dialog"
+        ]
+      }
+    }
+  },
+  "qtTest": {
+    "probe": {
+      "withLifecycle": 9,
+      "businessCount": 7,
+      "passed": [
+        "initTestCase",
+        "systemMemoryRemainsAvailableWithoutAGraphicsContext",
+        "softwareRenderingDoesNotInventDedicatedGpuMemory",
+        "linuxAvailableAndStrictCommit",
+        "linuxRejectsInvalidMeasurements",
+        "linuxUnifiedLimitsAndAncestors",
+        "linuxLegacyMemoryController",
+        "linuxSubtreeMountDoesNotHideParentLimit",
+        "cleanupTestCase"
+      ]
+    },
+    "ledger": {
+      "withLifecycle": 14,
+      "businessCount": 12,
+      "passed": [
+        "initTestCase",
+        "concurrentReservationsShareOneBudgetAtomically",
+        "refusedResizeRetainsThePreviousReservation",
+        "runningWorkerKeepsItsLeaseAfterTheUiOwnerDropsIt",
+        "reservationsCanOutliveTheirController",
+        "knownZeroHeadroomIsNotTheUnknownFallback",
+        "nvxReserveShortfallRequestsTrimmingOfManagedStorage",
+        "dxgiOverBudgetUsageRequestsAdditionalTrimming",
+        "managedGrowthCannotReuseAnOldFreeMemorySnapshot",
+        "manualUnknownGpuUsesTheCeilingWithoutInventingMeasurements",
+        "ramAdmissionRespectsTheCommitAllowance",
+        "clearingRamAndGpuAreIndependent",
+        "existingReservationsCanShrinkAfterTheCeilingIsLowered",
+        "cleanupTestCase"
+      ]
+    },
+    "geo": {
+      "withLifecycle": 11,
+      "businessCount": 9,
+      "passed": [
+        "initTestCase",
+        "pagedMeshReusesBucketBudgetForPageAssembly",
+        "loadsAsciiPolygonMeshAndTriangulates",
+        "loadsAdaptiveAsciiMeshEfficientlyAndPreservesChunkedRecords",
+        "loadsBinaryBigEndianMesh",
+        "loadsOversizedAsciiMeshIntoDiskCache",
+        "preservesResidentMeshUvSeams",
+        "buildsPagesAndInvalidatesDiskResidentMesh",
+        "loadsAsciiPointColorsAndSamplesDeterministically",
+        "buildsAndInvalidatesDiskResidentPointOctree",
+        "cleanupTestCase"
+      ]
+    }
+  },
+  "i18n": [
+    "Native i18n: 2957 UI messages, 3095 catalog entries; zh_CN / en_US / ja_JP complete.",
+    "17/17"
+  ],
+  "mesh": [
+    {
+      "tag": "o2-45",
+      "binary": "mesh34",
+      "limit": 90,
+      "flags": "--smoke-test-resource-budget-mesh --language zh_CN",
+      "overrides": {},
+      "code": 0,
+      "seconds": 6.34,
+      "peakRssKiB": 648916,
+      "observations": [
+        "RESOURCE_BUDGET_MESH: low-budget paging visible 2683",
+        "RESOURCE_BUDGET_MESH: promoted coverage versus independent two-triangle plane 1 reference interior 139596",
+        "RESOURCE_BUDGET_MESH: same-model live demotion resident/paged/loading 0 1 0 managed GPU bytes 9082704 reserved RAM/GPU bytes 41566032 0 real surface pixels 1194 source unchanged true target difference 0 distance difference 0 angles unchanged true translation/rotation/scale unchanged true true true",
+        "RESOURCE_BUDGET_MESH PASS: live settings page, promote and demote real geometry without user reimport"
+      ]
+    },
+    {
+      "tag": "o2-118",
+      "binary": "mesh34",
+      "limit": 180,
+      "flags": "--smoke-test-resource-budget-hidden",
+      "overrides": {},
+      "code": 0,
+      "seconds": 24.979,
+      "peakRssKiB": 1097252,
+      "observations": [
+        "RESOURCE_BUDGET_HIDDEN: cold texture resident/paged/loading/exportable 0 1 0 true managed RAM/GPU 67108864 0 reserved RAM/GPU 0 0",
+        "RESOURCE_BUDGET_HIDDEN PASS: visible-first residency, deferred hidden promotion, reveal and unchanged sources"
+      ]
+    },
+    {
+      "tag": "o2-126",
+      "binary": "mesh34",
+      "limit": 60,
+      "flags": "--smoke-test-mesh-rendering --theme light",
+      "overrides": {
+        "GSW_MESH_TEST_GRID_SIDE": "1024",
+        "GSW_MESH_TEST_DEFAULT_POLICY": "1",
+        "GSW_MESH_TEST_MAX_COMPLETE_MS": "10000"
+      },
+      "code": 0,
+      "seconds": 11.89,
+      "peakRssKiB": 845104,
+      "observations": [
+        "Mesh load timing: policy resident source \"<synthetic>.ply\" source parsed milliseconds 2545 first visible milliseconds 3902 complete display milliseconds 3903 first visible to complete milliseconds 1 GPU triangles 0",
+        "Mesh load timing: policy default source \"<synthetic>.ply\" source parsed milliseconds 2181 first visible milliseconds 3478 complete display milliseconds 3478 first visible to complete milliseconds 0 GPU triangles 0",
+        "Mesh surface comparison: resident source vertices/faces/preview triangles/frame 1050625 2097152 2097152 QSize(918, 645) paged source vertices/faces/preview triangles/frame 1050625 2097152 2097152 QSize(918, 645)",
+        "Mesh surface comparison: source \"<synthetic>.ply\" theme light fixture side 1024 vertices 1050625 faces 2097152 resident preview triangles 2097152 paged preview triangles 2097152 frame QSize(918, 645) resident GPU triangles 0 paged GPU triangles 0 resident settling milliseconds 670 paged settling milliseconds 656 resident surface interior pixels 252450 paged surface interior pixels 252450 paged foreground pixels 254150 preserved surface coverage 1",
+        "Mesh surface comparison PASS: paging preserves the visible surface"
+      ]
+    },
+    {
+      "tag": "o2-47",
+      "binary": "mesh34",
+      "limit": 75,
+      "flags": "--smoke-test-resource-budget-texture-page --language zh_CN",
+      "overrides": {},
+      "code": 0,
+      "seconds": 3.101,
+      "peakRssKiB": 564708,
+      "observations": [
+        "RESOURCE_BUDGET_TEXTURE_PAGE: independently measured complete GPU bytes 109925716",
+        "RESOURCE_BUDGET_TEXTURE_PAGE: lower budget resident/paged 0 1 texture available true managed GPU bytes 94590292 effective GPU bytes 98566144 reserved RAM/GPU bytes 0 0 real surface pixels 57314",
+        "RESOURCE_BUDGET_TEXTURE_PAGE PASS: bounded texture paging presents real geometry without exhausting hardware"
+      ]
+    },
+    {
+      "tag": "o2-48",
+      "binary": "mesh34",
+      "limit": 75,
+      "flags": "--smoke-test-resource-budget-minimum-page --language en_US",
+      "overrides": {},
+      "code": 0,
+      "seconds": 3.668,
+      "peakRssKiB": 468124,
+      "observations": [
+        "RESOURCE_BUDGET_MINIMUM_PAGE: 86 MiB outcome loaded/failed false true message \"メモリまたは GPU メモリの予算が不足しているため、メッシュプレビューとテクスチャを読み込めません。\" texture available false managed/effective GPU bytes 0 90177536 reserved RAM/GPU bytes 384139282 89478484 real surface pixels 0",
+        "RESOURCE_BUDGET_MINIMUM_PAGE: recovered real surface pixels 58240",
+        "RESOURCE_BUDGET_MINIMUM_PAGE: 64-to-94 MiB atlas recovery real surface pixels 59375",
+        "RESOURCE_BUDGET_MINIMUM_PAGE PASS: insufficient minimum display cost rejects clearly and live budget recovers"
+      ]
+    },
+    {
+      "tag": "o0-126",
+      "binary": "desktop-34",
+      "limit": 60,
+      "flags": "--smoke-test-mesh-rendering --theme light",
+      "overrides": {
+        "GSW_MESH_TEST_GRID_SIDE": "1024",
+        "GSW_MESH_TEST_DEFAULT_POLICY": "1",
+        "GSW_MESH_TEST_MAX_COMPLETE_MS": "10000"
+      },
+      "code": 2,
+      "seconds": 26.543,
+      "peakRssKiB": 918652,
+      "observations": [
+        "Mesh load timing: policy resident source \"<synthetic>.ply\" source parsed milliseconds 9931 first visible milliseconds 11225 complete display milliseconds 11226 first visible to complete milliseconds 1 GPU triangles 0",
+        "Mesh load timing: policy default source \"<synthetic>.ply\" source parsed milliseconds 9879 first visible milliseconds 11216 complete display milliseconds 11216 first visible to complete milliseconds 0 GPU triangles 0",
+        "Mesh surface comparison: resident source vertices/faces/preview triangles/frame 1050625 2097152 2097152 QSize(918, 645) paged source vertices/faces/preview triangles/frame 1050625 2097152 2097152 QSize(918, 645)",
+        "Mesh surface comparison: source \"<synthetic>.ply\" theme light fixture side 1024 vertices 1050625 faces 2097152 resident preview triangles 2097152 paged preview triangles 2097152 frame QSize(918, 645) resident GPU triangles 0 paged GPU triangles 0 resident settling milliseconds 702 paged settling milliseconds 665 resident surface interior pixels 252450 paged surface interior pixels 252450 paged foreground pixels 254150 preserved surface coverage 1",
+        "Mesh load timing FAIL: default complete display milliseconds 11216 exceeds public performance gate 10000"
+      ]
+    },
+    {
+      "tag": "o0-45",
+      "binary": "desktop-34",
+      "limit": 90,
+      "flags": "--smoke-test-resource-budget-mesh --language zh_CN",
+      "overrides": {},
+      "code": 0,
+      "seconds": 23.701,
+      "peakRssKiB": 604792,
+      "observations": [
+        "RESOURCE_BUDGET_MESH: low-budget paging visible 3490",
+        "RESOURCE_BUDGET_MESH: promoted coverage versus independent two-triangle plane 1 reference interior 139596",
+        "RESOURCE_BUDGET_MESH: same-model live demotion resident/paged/loading 0 1 0 managed GPU bytes 9187104 reserved RAM/GPU bytes 28905984 0 real surface pixels 3303 source unchanged true target difference 0 distance difference 0 angles unchanged true translation/rotation/scale unchanged true true true",
+        "RESOURCE_BUDGET_MESH PASS: live settings page, promote and demote real geometry without user reimport"
+      ]
+    },
+    {
+      "tag": "o0-118",
+      "binary": "desktop-34",
+      "limit": 180,
+      "flags": "--smoke-test-resource-budget-hidden",
+      "overrides": {},
+      "code": 0,
+      "seconds": 52.31,
+      "peakRssKiB": 1015648,
+      "observations": [
+        "RESOURCE_BUDGET_HIDDEN: cold texture resident/paged/loading/exportable 0 1 0 true managed RAM/GPU 67108864 0 reserved RAM/GPU 0 0",
+        "RESOURCE_BUDGET_HIDDEN PASS: visible-first residency, deferred hidden promotion, reveal and unchanged sources"
+      ]
+    }
+  ],
+  "point": {
+    "ordinary": [
+      {
+        "visibleMs": 509,
+        "stableMs": 5834,
+        "summary": "POINT_STREAMING PASS: source points/leaves 110592 512 source bytes 1659060 first-visible/ready milliseconds 509 5834 frameSwapped first-visible/ready 6 77 resident points 364544 colored framebuffer pixels 70371 managed RAM/GPU bytes 0 5832704 source SHA256 \"75412125f0db9a2dec8837315cc010116153d82456001a9d7f85eff8d06f4423\"",
+        "pngSha256": "ab8eaf5ff3b8d3b57e756391b807d7c058b33e2afa045130ca4e908184358bc1"
+      },
+      {
+        "visibleMs": 518,
+        "stableMs": 6048,
+        "summary": "POINT_STREAMING PASS: source points/leaves 110592 512 source bytes 1659060 first-visible/ready milliseconds 518 6048 frameSwapped first-visible/ready 6 77 resident points 364544 colored framebuffer pixels 70371 managed RAM/GPU bytes 0 5832704 source SHA256 \"75412125f0db9a2dec8837315cc010116153d82456001a9d7f85eff8d06f4423\"",
+        "pngSha256": "ab8eaf5ff3b8d3b57e756391b807d7c058b33e2afa045130ca4e908184358bc1"
+      },
+      {
+        "visibleMs": 476,
+        "stableMs": 5753,
+        "summary": "POINT_STREAMING PASS: source points/leaves 110592 512 source bytes 1659060 first-visible/ready milliseconds 476 5753 frameSwapped first-visible/ready 6 77 resident points 364544 colored framebuffer pixels 70371 managed RAM/GPU bytes 0 5832704 source SHA256 \"75412125f0db9a2dec8837315cc010116153d82456001a9d7f85eff8d06f4423\"",
+        "pngSha256": "ab8eaf5ff3b8d3b57e756391b807d7c058b33e2afa045130ca4e908184358bc1"
+      }
+    ],
+    "medianStableMs": 5834,
+    "naturalLargeDriver": {
+      "tag": "natural",
+      "binary": "large34",
+      "limit": 195,
+      "flags": "--smoke-test-workspace-drop --language zh_CN",
+      "overrides": {},
+      "code": 0,
+      "seconds": 41.593,
+      "peakRssKiB": 1321512
+    },
+    "largeObservations": [
+      "NATURAL RAM \"2.46 GiB\" true 10451402752 2639867904 2639867904 1073741824 67108864 \"llvmpipe (LLVM 19.1.7, 256 bits)\"",
+      "NATURAL OK live cap",
+      "NATURAL PLY 60466358 \"3b3763f31444901abc4f86d0fa9a9d97bcb95e774be786225f078859595a25c4\"",
+      "NATURAL OK drop accepted",
+      "NATURAL LOADED 10077696",
+      "NATURAL OK natural > 10M read-only",
+      "NATURAL INDEX 512 10077696 18406",
+      "NATURAL OK all source leaves",
+      "NATURAL OK focus cloud",
+      "NATURAL STATE first 0 0 0 false 0 25165824 0 0 18414",
+      "NATURAL OK hide and drain",
+      "NATURAL STATE hidden 0 0 0 false 0 0 0 0 18432",
+      "NATURAL OK show",
+      "NATURAL STATE show 0 0 0 false 0 25165824 0 0 18442",
+      "NATURAL STATE settle 4190592 176 4092288 true 67049472 0 0 0 38320",
+      "NATURAL FRAME 25407 QSize(320, 200) \"3b3763f31444901abc4f86d0fa9a9d97bcb95e774be786225f078859595a25c4\"",
+      "NATURAL OK visible source and transform preserved",
+      "NATURAL OK settled in 30s",
+      "NATURAL LOADED 4",
+      "NATURAL OK append ordinary layer",
+      "NATURAL OK reactivate large layer",
+      "NATURAL STATE return 4190592 1 19683 true 67049712 0 0 0 40113",
+      "NATURAL OK both layers intact"
+    ],
+    "largeShowToSettleMs": 19878
+  },
+  "textPointData": {
+    "resident": {
+      "export.csv": "eb9c7b1a7476bbea720466c62ce73a51f7f7a4cd4883362c4f26bd5eb2eafbe7",
+      "export.xyz": "7aad8b26b4859da558a65e7a85e94cd12e5bd2f709ef5e6cbb2709b442fef511",
+      "mapped.ply": "ea272502665787a339b0c75a09bc0f49afd858d89d752396e7e8beb0489a6632",
+      "reimport-csv.ply": "29a0995aea092cd552b67cda371ac2656d07175315973182ff4590b87d90394c",
+      "reimport-xyz.ply": "29a0995aea092cd552b67cda371ac2656d07175315973182ff4590b87d90394c",
+      "result.json": "4da37e97676407190567c453ed56d56f1e71b47e11814046920b03e639b79ca5"
+    },
+    "paged": {
+      "export.csv": "eb9c7b1a7476bbea720466c62ce73a51f7f7a4cd4883362c4f26bd5eb2eafbe7",
+      "export.xyz": "7aad8b26b4859da558a65e7a85e94cd12e5bd2f709ef5e6cbb2709b442fef511",
+      "mapped.ply": "ea272502665787a339b0c75a09bc0f49afd858d89d752396e7e8beb0489a6632",
+      "reimport-csv.ply": "29a0995aea092cd552b67cda371ac2656d07175315973182ff4590b87d90394c",
+      "reimport-xyz.ply": "29a0995aea092cd552b67cda371ac2656d07175315973182ff4590b87d90394c",
+      "result.json": "01cc7543e968de2719ec5d066902281c3c615f9f6c192585f6cd5318a2a1665a"
+    },
+    "extraAfter1100ms": {
+      "after-intensity.png": "18120938361265abef4870d2e4c20ee999516c9226e66c5aca24ce896afc8d4e",
+      "after-rgb.png": "2fd4035bef6daaa50edb656ab19dd27fece36ed6361462fbd78a6e259cab0677"
+    }
+  },
+  "desktop": {
+    "sessions": [
+      {
+        "case": "deskshortcut/main",
+        "actions": 38,
+        "frames": 15,
+        "f11": 4,
+        "esc": 1,
+        "ctrlE": 0,
+        "inputsSha256": {
+          "sample.gsw": "cf43a7ea2d84ddaf518a0e0a66494a35f50164dadaf2145477cc13ff30655efd"
+        },
+        "modelsSha256": [
+          [
+            "238c1ef4781994565bbd49b7bd5a29297031a8f667d2025f7fcc35f3020fe4c5",
+            "a33f7b638bd99e4106c21d5e3aae1d5c35b16c47640afc2e1bb8f6f5710580e4"
+          ]
+        ]
+      },
+      {
+        "case": "deskshortcut/dock",
+        "actions": 38,
+        "frames": 15,
+        "f11": 4,
+        "esc": 1,
+        "ctrlE": 0,
+        "inputsSha256": {
+          "sample.gsw": "cf43a7ea2d84ddaf518a0e0a66494a35f50164dadaf2145477cc13ff30655efd"
+        },
+        "modelsSha256": [
+          [
+            "238c1ef4781994565bbd49b7bd5a29297031a8f667d2025f7fcc35f3020fe4c5",
+            "a33f7b638bd99e4106c21d5e3aae1d5c35b16c47640afc2e1bb8f6f5710580e4"
+          ]
+        ]
+      },
+      {
+        "case": "cloud/2d-m",
+        "actions": 36,
+        "frames": 14,
+        "f11": 3,
+        "esc": 2,
+        "ctrlE": 0,
+        "inputsSha256": {
+          "rear.ply": "e65e9bda45eaa7870fef1b048af215ba8d83105dd5ee7e33765d78d8bdb9b324"
+        },
+        "modelsSha256": [
+          [
+            "e65e9bda45eaa7870fef1b048af215ba8d83105dd5ee7e33765d78d8bdb9b324"
+          ]
+        ]
+      },
+      {
+        "case": "cloud/3d-cm",
+        "actions": 36,
+        "frames": 14,
+        "f11": 3,
+        "esc": 2,
+        "ctrlE": 0,
+        "inputsSha256": {
+          "rear.ply": "5b954d5888220717260b01301f5d42996e716f91372738ce230fc21e8751a442"
+        },
+        "modelsSha256": [
+          [
+            "5b954d5888220717260b01301f5d42996e716f91372738ce230fc21e8751a442"
+          ]
+        ]
+      },
+      {
+        "case": "alternating/3d-cm",
+        "actions": 36,
+        "frames": 14,
+        "f11": 6,
+        "esc": 2,
+        "ctrlE": 0,
+        "inputsSha256": {
+          "rear.ply": "5b954d5888220717260b01301f5d42996e716f91372738ce230fc21e8751a442"
+        },
+        "modelsSha256": [
+          [
+            "5b954d5888220717260b01301f5d42996e716f91372738ce230fc21e8751a442"
+          ]
+        ]
+      },
+      {
+        "case": "history/m-en",
+        "actions": 47,
+        "frames": 8,
+        "f11": 0,
+        "esc": 0,
+        "ctrlE": 0,
+        "inputsSha256": {
+          "rear.ply": "11ee05c3be3cb357326a43a74790f15097333ea6a85586dd9e7aebe12fa8f81b",
+          "strip.ply": "a33f7b638bd99e4106c21d5e3aae1d5c35b16c47640afc2e1bb8f6f5710580e4"
+        },
+        "modelsSha256": [
+          [
+            "11ee05c3be3cb357326a43a74790f15097333ea6a85586dd9e7aebe12fa8f81b",
+            "a33f7b638bd99e4106c21d5e3aae1d5c35b16c47640afc2e1bb8f6f5710580e4"
+          ],
+          [
+            "11ee05c3be3cb357326a43a74790f15097333ea6a85586dd9e7aebe12fa8f81b",
+            "a33f7b638bd99e4106c21d5e3aae1d5c35b16c47640afc2e1bb8f6f5710580e4"
+          ],
+          [
+            "11ee05c3be3cb357326a43a74790f15097333ea6a85586dd9e7aebe12fa8f81b",
+            "a33f7b638bd99e4106c21d5e3aae1d5c35b16c47640afc2e1bb8f6f5710580e4"
+          ]
+        ]
+      },
+      {
+        "case": "history/cm-en",
+        "actions": 47,
+        "frames": 8,
+        "f11": 0,
+        "esc": 0,
+        "ctrlE": 0,
+        "inputsSha256": {
+          "rear.ply": "947be510cc53ccb6099b437494e48dd4620fa98d5714caecd22fcd2304182a2d",
+          "strip.ply": "0fd14788776893cce305bf12fb051cd37eb32de394ddfa35ad612425e2cd100c"
+        },
+        "modelsSha256": [
+          [
+            "0fd14788776893cce305bf12fb051cd37eb32de394ddfa35ad612425e2cd100c",
+            "947be510cc53ccb6099b437494e48dd4620fa98d5714caecd22fcd2304182a2d"
+          ],
+          [
+            "0fd14788776893cce305bf12fb051cd37eb32de394ddfa35ad612425e2cd100c",
+            "947be510cc53ccb6099b437494e48dd4620fa98d5714caecd22fcd2304182a2d"
+          ],
+          [
+            "0fd14788776893cce305bf12fb051cd37eb32de394ddfa35ad612425e2cd100c",
+            "947be510cc53ccb6099b437494e48dd4620fa98d5714caecd22fcd2304182a2d"
+          ]
+        ]
+      },
+      {
+        "case": "export/m",
+        "actions": 14,
+        "frames": 3,
+        "f11": 0,
+        "esc": 0,
+        "ctrlE": 1,
+        "inputsSha256": {
+          "reopen.gsw": "333d663aae361c7270deac39580d61128046365f05ce254a7cc6b64b013b51a2",
+          "broken.ply": "600fe03351621a3c6c6caa0490fb9e9ee00dd44223c44952bd2a0790fa694abe"
+        },
+        "modelsSha256": [],
+        "csvSha256": "82962d5c3cf62e5476887abc37453226b77305d9e414a36f35b7373ef2c02cc6",
+        "matchingRows": 3704
+      },
+      {
+        "case": "export/cm",
+        "actions": 14,
+        "frames": 3,
+        "f11": 0,
+        "esc": 0,
+        "ctrlE": 1,
+        "inputsSha256": {
+          "reopen.gsw": "79186f30328431d94ee8512eb02e0890f19953f7f1911dd619c5e2057bc4d13f",
+          "broken.ply": "297f9bb44f65d1fdd672ebad7fe787c0ca55a3af5feaeb72a870a49c9e427f4d"
+        },
+        "modelsSha256": [],
+        "csvSha256": "cd82af0403e916a068c32191cdaaebef4118b4e47d5871f6a8ac54e9d46e207e",
+        "matchingRows": 3704
+      }
+    ],
+    "total": {
+      "actions": 306,
+      "frames": 94,
+      "f11": 20,
+      "esc": 8,
+      "ctrlE": 2
+    },
+    "alternatingFocus": [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        0
+      ]
+    ]
+  },
+  "navigation": {
+    "rc31Equal": 8,
+    "cases": [
+      "on-0.125-cm",
+      "on-0.125-m",
+      "on-100-cm",
+      "on-100-m",
+      "quiet-0.125-cm",
+      "quiet-0.125-m",
+      "quiet-100-cm",
+      "quiet-100-m"
+    ]
+  },
+  "scan": {
+    "sourceSha256": {
+      "dense.e57": "84b15f3665ab3f0deec56e9b153e0257b2f7e84814ae59aa518e45e1041b7770",
+      "dense.ptx": "138fb7c87dfe09c5c62ea805ecf0ef9955d564919010411439f167ee6b5cb8e0",
+      "empty-last.e57": "c6c3b2d741e7898666bc1483f8fdb641433cdadab2ff1c5ee12fc0e12b307e87",
+      "empty-last.ptx": "3925eea7a0d6c1b2343e4496c4e9d81db00440f0211b4b504b4c9b98ce443112",
+      "small.e57": "e63d785ffa574393f801f5d2cb50c4c3fc71cdd3a782c2902d1ebfc08e2ece7b",
+      "small.ptx": "b949e8fc3957b99b01536f115baa111bda6564e64db45fc80265d438ccc2da18"
+    },
+    "mixed": {
+      "small-ply-moved-zh_CN": {
+        "activeSame": true,
+        "clicked": 0,
+        "dirty": true,
+        "discard": 1,
+        "editedPreserved": true,
+        "errors": 1,
+        "ids": 1,
+        "reopenActive": true,
+        "reopenCount": 1,
+        "reopenMask": 4,
+        "reopenSame": true,
+        "save": true,
+        "sourcesSame": true
+      },
+      "short-ply-first-zh_CN": {
+        "activeSame": true,
+        "clicked": 0,
+        "dirty": true,
+        "discard": 0,
+        "editedPreserved": true,
+        "errors": 1,
+        "ids": 1,
+        "reopenActive": true,
+        "reopenCount": 1,
+        "reopenMask": 4,
+        "reopenSame": true,
+        "save": true,
+        "sourcesSame": true
+      },
+      "small-ptx-batch-zh_CN": {
+        "activeSame": true,
+        "clicked": 0,
+        "dirty": true,
+        "discard": 0,
+        "editedPreserved": true,
+        "errors": 1,
+        "ids": 3,
+        "reopenActive": true,
+        "reopenCount": 3,
+        "reopenMask": 4,
+        "reopenSame": true,
+        "save": true,
+        "sourcesSame": true
+      },
+      "small-e57-batch-ja_JP": {
+        "activeSame": true,
+        "clicked": 0,
+        "dirty": true,
+        "discard": 0,
+        "editedPreserved": true,
+        "errors": 1,
+        "ids": 3,
+        "reopenActive": true,
+        "reopenCount": 3,
+        "reopenMask": 4,
+        "reopenSame": true,
+        "save": true,
+        "sourcesSame": true
+      },
+      "dense-ptx-cancel-ja_JP": {
+        "activeSame": true,
+        "clicked": 1,
+        "dirty": true,
+        "discard": 0,
+        "editedPreserved": true,
+        "errors": 0,
+        "ids": 2,
+        "reopenActive": true,
+        "reopenCount": 10,
+        "reopenMask": 4,
+        "reopenSame": true,
+        "retryCount": 10,
+        "save": true,
+        "sourcesSame": true
+      },
+      "dense-e57-cancel-en_US": {
+        "activeSame": true,
+        "clicked": 1,
+        "dirty": true,
+        "discard": 0,
+        "editedPreserved": true,
+        "errors": 0,
+        "ids": 2,
+        "reopenActive": true,
+        "reopenCount": 10,
+        "reopenMask": 4,
+        "reopenSame": true,
+        "retryCount": 10,
+        "save": true,
+        "sourcesSame": true
+      },
+      "small-las-batch-en_US": {
+        "activeSame": true,
+        "clicked": 0,
+        "dirty": true,
+        "discard": 0,
+        "editedPreserved": true,
+        "errors": 1,
+        "ids": 3,
+        "reopenActive": true,
+        "reopenCount": 3,
+        "reopenMask": 4,
+        "reopenSame": true,
+        "save": true,
+        "sourcesSame": true
+      }
+    },
+    "repositoryDriver": {
+      "scan-qa-dense-e57-retry-en_US": {
+        "mode": "retry",
+        "format": "e57",
+        "language": "en_US",
+        "profile": "dense",
+        "errors": 0,
+        "reshow": 0,
+        "updated_after_cancel": 0,
+        "painted_after_cancel": 0,
+        "save_close_reopen": true,
+        "working_sha256": "1e224c8cdfa6b7f6ba782e3e06c453b6885d625406906d7434804fb233b600b3",
+        "cancel_ms": 36
+      },
+      "scan-qa-dense-ptx-retry-ja_JP": {
+        "mode": "retry",
+        "format": "ptx",
+        "language": "ja_JP",
+        "profile": "dense",
+        "errors": 0,
+        "reshow": 0,
+        "updated_after_cancel": 0,
+        "painted_after_cancel": 0,
+        "save_close_reopen": true,
+        "working_sha256": "380e15a595792c085cc8d54c358b791c37b955dfc566912266b529e23474af96",
+        "cancel_ms": 23
+      },
+      "scan-qa-small-e57-batch-ja_JP": {
+        "mode": "batch",
+        "format": "e57",
+        "language": "ja_JP",
+        "profile": "small",
+        "errors": 1,
+        "reshow": 0,
+        "updated_after_cancel": 0,
+        "painted_after_cancel": 0,
+        "save_close_reopen": true,
+        "working_sha256": "1e224c8cdfa6b7f6ba782e3e06c453b6885d625406906d7434804fb233b600b3",
+        "cancel_ms": -1
+      },
+      "scan-qa-small-ptx-batch-zh_CN": {
+        "mode": "batch",
+        "format": "ptx",
+        "language": "zh_CN",
+        "profile": "small",
+        "errors": 1,
+        "reshow": 0,
+        "updated_after_cancel": 0,
+        "painted_after_cancel": 0,
+        "save_close_reopen": true,
+        "working_sha256": "380e15a595792c085cc8d54c358b791c37b955dfc566912266b529e23474af96",
+        "cancel_ms": -1
+      }
+    }
+  }
+}

@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 import socket
+import stat
 import struct
 import subprocess
 import sys
@@ -32,7 +33,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 from native.backend import reconstruction_quality
-from native.backend.atomic_file import owned_directory
+from native.backend.atomic_file import atomic_sibling_directory, owned_directory
 from native.worker.training_summary import (
     configured_training_summary, normalize_training_summary, PARAMETER_FIELDS,
 )
@@ -207,7 +208,7 @@ def gs2mesh_cache_signature(scene, iteration, options, model_path):
         "downsample": opts["gs2mesh_downsample"],
         "baseline_percentage": opts["gs2mesh_baseline_percentage"],
         "scene_360": opts["gs2mesh_scene_360"],
-        "point_cloud": gs2mesh_file_identity(point_cloud),
+        "point_cloud": gs2mesh_file_identity(point_cloud, digest=True),
         "cameras": gs2mesh_file_identity(
             sparse / "cameras.txt", digest=True, include_mtime=False
         ),
@@ -346,6 +347,9 @@ def gs2mesh_colmap_renderer_intrinsics(cameras_txt, image_records):
 
 def gs2mesh_legacy_cache_matches(output_dir, colmap_dir, signature):
     output_dir = Path(output_dir)
+    # A mismatched or unreadable manifest is not an untracked legacy cache.
+    if os.path.lexists(gs2mesh_cache_manifest_path(output_dir)):
+        return False
     camera_data_path = output_dir / "camera_data.json"
     if not camera_data_path.exists():
         return False
@@ -478,10 +482,15 @@ def profile_gs2mesh_render_cache(output_dir, options, max_samples=2_000_000):
     opts = mesh_export_options(options)
     use_occlusion_mask = opts["gs2mesh_use_occlusion_mask"]
     camera_data, baseline, positions = gs2mesh_camera_data(output_dir)
-    depth_paths = sorted(output_dir.glob("[0-9][0-9][0-9]/out_DLNR_Middlebury/depth.npy"))
-    if len(depth_paths) != len(camera_data):
+    # Frame labels use a *minimum* width of three, as in gs2mesh_cache_complete.
+    # Counts alone cannot detect a missing frame replaced by a stale one.
+    depth_paths = [output_dir / f"{index:03d}" / "out_DLNR_Middlebury/depth.npy"
+                   for index in range(len(camera_data))]
+    found = {path for path in output_dir.glob("[0-9]*/out_DLNR_Middlebury/depth.npy")
+             if path.parent.parent.name.isdigit()}
+    if found != set(depth_paths):
         raise RuntimeError(
-            f"GS2Mesh cache has {len(depth_paths)} depth maps for {len(camera_data)} cameras: {output_dir}"
+            f"GS2Mesh depth frames do not match cameras 0..{len(camera_data) - 1}: {output_dir}"
         )
     per_view_target = max(4096, int(max_samples) // max(1, len(depth_paths)))
     sampled = []
@@ -502,12 +511,18 @@ def profile_gs2mesh_render_cache(output_dir, options, max_samples=2_000_000):
         if unmasked_values.size:
             sampled_unmasked.append(unmasked_values)
         mask_path = depth_path.with_name("occlusion_mask.npy")
-        if use_occlusion_mask and mask_path.exists():
+        if use_occlusion_mask:
+            if not mask_path.is_file():
+                raise RuntimeError(f"Missing GS2Mesh occlusion mask: {mask_path}")
             mask = np.load(mask_path, mmap_mode="r")
             if mask.ndim != 2:
                 mask = np.squeeze(mask)
-            if mask.shape == depth.shape:
-                positive &= np.asarray(mask[::stride, ::stride], dtype=bool).reshape(-1)
+            if mask.shape != depth.shape:
+                raise RuntimeError(f"GS2Mesh mask shape {mask.shape} differs from depth {depth.shape}: {mask_path}")
+            visibility = mask[::stride, ::stride].reshape(-1)
+            if visibility.dtype.kind not in "buif" or not np.isfinite(visibility).all():
+                raise RuntimeError(f"Invalid GS2Mesh occlusion mask: {mask_path}")
+            positive &= np.asarray(visibility, dtype=bool)
         values = depth_sample[positive]
         sampled_masked += int(values.size)
         if values.size:
@@ -1858,7 +1873,7 @@ def gs2mesh_output_dirs(scene, iteration, options):
 
 
 GS2MESH_CACHE_MANIFEST = ".gs_editor_cache.json"
-GS2MESH_CACHE_SIGNATURE_VERSION = 2
+GS2MESH_CACHE_SIGNATURE_VERSION = 3
 
 
 def count_colmap_images(images_txt):
@@ -2297,7 +2312,7 @@ def mesh_export_command(scene, iteration, options=None):
 
 
 def ensure_mesh_environment():
-    report = training_environment_report("2dgs")
+    report = training_environment_report("2dgs", for_mesh=True)
     problems = []
     python_path = Path(report["two_dgs_python"])
     render_path = TWO_DGS_DIR / "render.py"
@@ -2305,8 +2320,10 @@ def ensure_mesh_environment():
         problems.append(f"Missing 2DGS directory: {report['two_dgs_dir']}")
     if not python_path.exists():
         problems.append(f"Missing 2DGS venv Python: {python_path}")
-    if not render_path.exists():
+    if not render_path.is_file():
         problems.append(f"Missing 2DGS render.py: {render_path}")
+    if not problems and not report["runtime_imports_ok"]:
+        problems.append(f"2DGS TSDF runtime probe failed in {python_path}: {report['runtime_imports_error']}")
     if problems:
         raise RuntimeError("; ".join(problems))
     return report
@@ -3269,6 +3286,7 @@ def job_snapshot(job):
         "progressPercent": job.get("progressPercent"),
         "loss": job.get("loss"),
         "psnr": job.get("psnr"),
+        "psnr_reason": job.get("psnr_reason"),
         "gaussian_count": job.get("gaussian_count"),
         "density_guard_iteration": job.get("density_guard_iteration"),
         "density_guard_deferred": job.get("density_guard_deferred"),
@@ -3323,6 +3341,13 @@ def apply_training_metrics(job, payload):
             0, min(100, round(job["iteration"] / effective_total * 100))
         )
 
+    # Only an explicit exact match clears an old finite sample. Incomplete
+    # or unrelated progress events continue to leave previous fields intact.
+    if payload.get("psnr_reason") == "zero_mse" and "psnr" in payload and payload["psnr"] is None:
+        job["psnr"] = None
+        job["psnr_reason"] = "zero_mse"
+    elif finite_training_number(payload.get("psnr")) is not None:
+        job.pop("psnr_reason", None)
     for name in ("loss", "psnr", "iteration_milliseconds", "elapsed_seconds"):
         value = finite_training_number(payload.get(name))
         if value is not None:
@@ -3628,8 +3653,11 @@ def vs_build_tools_installation():
 
 
 def python_probe(python_path, env, code, timeout=20):
-    if not python_path or not Path(python_path).exists():
+    if not python_path or not Path(python_path).is_file():
         return False, "python missing"
+    # A launcher can exit zero without running -c, or an import can exit early.
+    marker = "gsw.python_probe/1"
+    code += "\nprint('\\n" + marker + "')"
     try:
         result = subprocess.run(
             [str(python_path), "-c", code],
@@ -3637,18 +3665,24 @@ def python_probe(python_path, env, code, timeout=20):
             env=env,
             stdin=subprocess.DEVNULL,
             capture_output=True,
-            text=True,
+            encoding="utf-8",
+            errors="replace",
             check=False,
             timeout=timeout,
         )
+    except subprocess.TimeoutExpired:
+        return False, f"Python probe timed out after {timeout} s: {python_path}"
     except Exception as exc:
         return False, str(exc)
     if result.returncode == 0:
-        return True, (result.stdout or "").strip()
+        output, _, last = (result.stdout or "").rstrip().rpartition("\n")
+        if last != marker:
+            return False, f"python_probe_incomplete: {python_path}"
+        return True, output.strip()
     return False, ((result.stderr or result.stdout or "").strip() or f"exit {result.returncode}")
 
 
-def training_environment_report(backend="3dgs", camera_policy=None):
+def training_environment_report(backend="3dgs", camera_policy=None, *, for_mesh=False):
     backend = safe_training_backend(backend)
     env = training_env(backend)
     env_root = Path(env["CONDA_PREFIX"])
@@ -3676,6 +3710,8 @@ def training_environment_report(backend="3dgs", camera_policy=None):
         "from simple_knn._C import distCUDA2; "
         "assert torch.cuda.is_available(), 'PyTorch cannot access a CUDA device'; "
         "print('cuda', torch.cuda.get_device_name(0))")
+    if for_mesh and backend == "2dgs":
+        runtime_code += "; import open3d"
     if camera_policy == 'locked' and backend == '3dgs':
         env['GSW_POSE_POLICY'] = 'locked'
         env['GSW_CAMERA_DATASET'] = 'explicit-known-camera-runtime-admission'
@@ -3849,6 +3885,12 @@ def run_logged(job, args, cwd, backend=None):
     native_control = job.get("native_control") if len(args) > 1 and str(args[1]) == "train.py" and backend in TRAINING_BACKENDS else None
     camera_training = len(args) > 1 and str(args[1]) == "train.py" and backend in TRAINING_BACKENDS
     if camera_training:
+        if job.get("legacySeed"):
+            from native.worker.training_reconstruction_summary import legacy_seed_hashes
+            seed = job["legacySeed"]
+            model = Path(args[args.index("-s") + 1]) / "sparse/0"
+            if legacy_seed_hashes(model, seed["format"]) != seed["sha256"]:
+                raise ValueError("legacy_seed_changed_before_launch")
         from native.worker.training_seed import validate_training_seed
         process_env["GSW_TRAINING_SEED"] = str(validate_training_seed(job.get("training_seed", 0)))
         process_env.pop("GSW_CAMERA_DATASET", None)
@@ -4625,12 +4667,59 @@ def _archived_extraction_fps(dataset, record):
     return next(iter(rates)) if len(rates) == 1 else None
 
 
+def _check_source_cancel(job):
+    if job is not None and job.get("cancel_requested"):
+        raise InterruptedError("Video input preparation cancelled")
+
+
+def _media_digest(path, job=None):
+    _regular_media_file(path)
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            _check_source_cancel(job)
+            digest.update(chunk)
+    return digest.digest()
+
+
+def _video_sequence_digest(directory, video, record, job=None):
+    # Bind the rate and original as well as the ordered, collision-free JPEGs.
+    digest = hashlib.sha256(b"gsw.video_frames/1\0")
+    digest.update(struct.pack("<d", _video_rate(record["extractionFps"])))
+    digest.update(bytes.fromhex(record["sha256"]))
+    for index in range(record["extractedFrames"]):
+        _check_source_cancel(job)
+        name = _frame_name(video, index)
+        digest.update(name.encode("ascii") + b"\0")
+        digest.update(_media_digest(directory / name, job))
+    return digest.hexdigest()
+
+
+def _verify_video_sequence(directory, video, record, job):
+    if "frameSetSha256" not in record and "sha256" not in record:
+        return  # Older records only bound the count.
+    count = record.get("extractedFrames")
+    if (type(count) is not int or count < 1 or "extractionFps" not in record
+            or not isinstance(record.get("sha256"), str)
+            or not re.fullmatch("[0-9a-f]{64}", record["sha256"])):
+        raise RuntimeError("source_frames_missing: invalid video record")
+    try:
+        actual = _video_sequence_digest(directory, video, record, job)
+    except InterruptedError:
+        raise
+    except (OSError, RuntimeError, ValueError, TypeError, OverflowError) as exc:
+        raise RuntimeError("source_frames_missing: video frame unavailable") from exc
+    if actual != record.get("frameSetSha256"):
+        raise RuntimeError("source_frames_missing: video frame identity changed")
+
+
 def preserve_colmap_source_images(dataset, job=None, staging=None):
     """Retain all raw input frames before publishing a registered subset.
 
     Older datasets are repaired from their archived media, in a private
     staging folder. Existing input, training images and archive are not edited.
     """
+    _check_source_cancel(job)
     dataset = Path(dataset).resolve()
     if not dataset.is_dir():
         return dataset / "images"
@@ -4639,11 +4728,20 @@ def preserve_colmap_source_images(dataset, job=None, staging=None):
     records = []
     if manifest_path.is_file():
         records = json.loads(manifest_path.read_text(encoding="utf-8-sig")).get("files", [])
+    from native.backend.camera_admission import _is_reparse
+    if _is_reparse(destination):
+        raise RuntimeError("source_frames_missing: input cannot be a reparse point")
     count = reconstruction_quality.image_count(destination)
     expected = sum(1 if r.get("kind") == "image" else max(int(r.get("extractedFrames", 0)), 0) for r in records)
+    videos = [item for item in records if item.get("kind") == "video"]
     if count:
-        if expected > count:
-            raise RuntimeError("source_frames_missing: existing input does not contain all original frames")
+        if expected > count or (count != expected and any("frameSetSha256" in v for v in videos)):
+            raise RuntimeError("source_frames_missing: existing input does not match original frame count")
+        # Masks may convert raw JPEGs to alpha PNGs. Their pixels are not the raw sequence.
+        masks = dataset / "source" / "masks"
+        if videos and not (masks.is_dir() and any(p.suffix.lower() in MASK_EXTS for p in masks.iterdir())):
+            for record in videos:
+                _verify_video_sequence(destination, Path(record.get("archivePath", "")), record, job)
         return destination
     # An explicitly supplied empty input folder must not be replaced silently.
     if destination.exists():
@@ -4655,6 +4753,7 @@ def preserve_colmap_source_images(dataset, job=None, staging=None):
     with owned_directory(staging):
         if records:
             for record in records:
+                _check_source_cancel(job)
                 archive = (dataset / record.get("archivePath", "")).resolve()
                 if dataset not in archive.parents or not archive.is_file():
                     raise RuntimeError("source_frames_missing: archived source is unavailable")
@@ -4667,10 +4766,15 @@ def preserve_colmap_source_images(dataset, job=None, staging=None):
                     fps = _archived_extraction_fps(dataset, record)
                     if fps is None:
                         raise RuntimeError("source_frames_missing: legacy extraction FPS is unknown; reimport original media")
-                    expected = int(record.get("extractedFrames", 0))
-                    extracted = extract_video_frames(archive, staging, fps)
-                    if expected > 0 and extracted != expected:
+                    if "sha256" in record and _media_digest(archive, job).hex() != record["sha256"]:
+                        raise RuntimeError("source_frames_missing: archived video changed")
+                    expected_frames = int(record.get("extractedFrames", 0))
+                    options = {"job": job} if job is not None else {}
+                    extracted = extract_video_frames(archive, staging, fps, **options)
+                    _check_source_cancel(job)
+                    if expected_frames > 0 and extracted != expected_frames:
                         raise RuntimeError("source_frames_missing: original frame count changed")
+                    _verify_video_sequence(staging, archive, record, job)
             if not reconstruction_quality.image_count(staging):
                 raise RuntimeError("source_frames_missing: no recoverable archived images")
         elif images.is_dir():
@@ -4693,6 +4797,11 @@ def preserve_colmap_source_images(dataset, job=None, staging=None):
             for image in (mask_root / "images").iterdir():
                 image.rename(staging / image.name)
             shutil.rmtree(mask_root)
+        _check_source_cancel(job)
+        if videos and expected > 0 and all(v.get("extractedFrames") for v in videos):
+            if reconstruction_quality.image_count(staging) != expected:
+                raise RuntimeError("source_frames_missing: incomplete video input")
+        _check_source_cancel(job)
         staging.rename(destination)
         if job is not None:
             add_job_log(job, "Preserved/recovered {} original COLMAP frames: {}".format(reconstruction_quality.image_count(destination), destination))
@@ -4818,6 +4927,7 @@ def run_colmap_convert(job, dataset, options):
     snapshot_root = planned["snapshots"]
     preview_publisher = None
     preserve_colmap_source_images(dataset, job, staging=planned["sourceStage"])
+    _check_source_cancel(job)
     if options.get("reset", True):
         database = dataset / "database.db"
         if database.exists():
@@ -5328,6 +5438,20 @@ def run_training_job(job, run_convert, quality, overwrite):
             if images_dir.name == "input" and not (dataset / "images").exists() and not run_convert:
                 add_job_log(job, "Dataset contains input images but no undistorted images; enabling COLMAP conversion.")
                 run_convert = True
+            # Recheck the legacy inputs independently of the desktop probe, before
+            # cache restoration, automatic repair or replacement of prior output.
+            from native.worker.training_reconstruction_summary import summarize_reconstruction
+            admission = summarize_reconstruction(dataset, run_convert)
+            if "legacySeed" in admission:
+                job["legacySeed"] = admission["legacySeed"]
+                add_job_log(job, "[gsw-legacy-seed] " + json.dumps(job["legacySeed"], sort_keys=True))
+            if admission["decision"] == "legacy_seed_conflict":
+                raise ValueError("legacy_seed_conflict: " + admission["legacySeed"]["detail"])
+            if ((job.get("native_control") or {}).get("resume") and
+                    admission.get("legacySeed", {}).get("mode") == "colmap"):
+                raise ValueError("legacy_seed_missing_on_resume")
+            if admission["sourceKind"] in ("colmap", "alignment_cache") and admission["blocked"]:
+                raise ValueError("invalid_colmap_source")
             if dataset_has_colmap_scene(dataset):
                 quality_report = reconstruction_quality.assess_dataset(dataset)
                 if not quality_report["usable"]:
@@ -6164,31 +6288,77 @@ def start_texture_bake(scene, iteration, options=None):
     return mesh_job_snapshot(job)
 
 
-def extract_video_frames_with_cv2(video_path, images_dir, fps):
+def _video_rate(value):
+    rate = float(value)
+    if isinstance(value, bool) or not math.isfinite(rate) or not 0.2 <= rate <= 10:
+        raise ValueError("video_fps_out_of_range")
+    return rate
+
+
+def _video_archive_names(items, images, originals):
+    """Reserve the whole stem_NNNNNN namespace before starting any decoders."""
+    reserved = set()
+
+    def reserve_photo(path):
+        stem, _, suffix = path.stem.rpartition("_")
+        if stem and len(suffix) >= 6 and suffix.isdecimal():
+            reserved.add(stem.casefold())
+
+    for path in images.iterdir():
+        reserve_photo(path)
+    for path in originals.iterdir():
+        if path.suffix.lower() in VIDEO_EXTS:
+            reserved.add(path.stem.casefold())
+    names = [Path(safe_filename(item.get("name") or Path(item.get("path", "")).name)) for item in items]
+    for path in names:
+        if path.suffix.lower() in IMAGE_EXTS:
+            reserve_photo(path)
+    next_number = {}
+    for path in names:
+        if path.suffix.lower() not in VIDEO_EXTS:
+            yield path.name
+            continue
+        base = path.stem
+        key = base.casefold()
+        stem = base
+        number = next_number.get(key, 2)
+        while stem.casefold() in reserved:
+            stem = f"{base}_{number}"
+            number += 1
+        next_number[key] = number
+        reserved.add(stem.casefold())
+        yield stem + path.suffix
+
+
+def extract_video_frames_with_cv2(video_path, images_dir, fps, job=None):
     try:
         import cv2
     except Exception as exc:
         raise RuntimeError(f"OpenCV is not available in the worker Python: {exc}")
 
     cap = cv2.VideoCapture(str(video_path))
-    if not cap.isOpened():
-        raise RuntimeError(f"Could not open video: {video_path.name}")
-    source_fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
-    step = max(1, int(round(source_fps / max(float(fps), 0.1))))
-    stem = safe_filename(video_path.stem)
-    written = 0
-    frame_index = 0
-    while True:
-        ok, frame = cap.read()
-        if not ok:
-            break
-        if frame_index % step == 0:
-            target = images_dir / f"{stem}_{written:06d}.jpg"
-            cv2.imwrite(str(target), frame)
-            written += 1
-        frame_index += 1
-    cap.release()
-    return written
+    try:
+        if not cap.isOpened():
+            raise RuntimeError(f"Could not open video: {video_path.name}")
+        source_fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
+        step = max(1, int(round(source_fps / fps)))
+        stem = safe_filename(video_path.stem)
+        written = 0
+        frame_index = 0
+        while True:
+            _check_source_cancel(job)
+            ok, frame = cap.read()
+            if not ok:
+                break
+            if frame_index % step == 0:
+                target = images_dir / f"{stem}_{written:06d}.jpg"
+                if not cv2.imwrite(str(target), frame):
+                    raise RuntimeError(f"Could not write frame: {target.name}")
+                written += 1
+            frame_index += 1
+        return written
+    finally:
+        cap.release()
 
 
 def conda_executable():
@@ -6216,40 +6386,64 @@ def ffmpeg_executable():
     return None
 
 
-def extract_video_frames_with_ffmpeg(video_path, images_dir, fps):
+def _run_ffmpeg_extraction(command, job):
+    # Ordinary imports use the desktop's process-tree stop and journal recovery.
+    # The reconstruction worker instead sets cancel_requested on its live job.
+    if job is None:
+        return subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True,
+                              text=True, errors="replace")
+    _check_source_cancel(job)
+    with subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, text=True, errors="replace") as process:
+        while True:
+            if job.get("cancel_requested"):
+                if process.poll() is None:
+                    process.kill()
+                process.communicate()
+                raise InterruptedError("Video input preparation cancelled")
+            try:
+                stdout, stderr = process.communicate(timeout=0.1)
+            except subprocess.TimeoutExpired:
+                continue
+            _check_source_cancel(job)
+            return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
+
+
+def extract_video_frames_with_ffmpeg(video_path, images_dir, fps, job=None):
     ffmpeg = ffmpeg_executable()
     if not ffmpeg:
         raise RuntimeError("ffmpeg.exe was not found")
+    if any(images_dir.iterdir()):
+        raise RuntimeError("Video staging directory must be empty")
     stem = safe_filename(video_path.stem)
-    pattern = images_dir / f"{stem}_%06d.jpg"
-    before = {p.name for p in images_dir.glob(f"{stem}_*.jpg")}
-    result = subprocess.run(
+    pattern = Path(str(images_dir).replace("%", "%%")) / f"{stem}_%06d.jpg"
+    result = _run_ffmpeg_extraction(
         [
             str(ffmpeg),
             "-hide_banner",
             "-loglevel",
             "error",
-            "-y",
+            "-nostdin", "-n", "-xerror",
+            "-protocol_whitelist", "file",
+            "-threads", "2", "-filter_threads", "1",
             "-i",
             str(video_path),
             "-vf",
-            f"fps={max(float(fps), 0.1):.6f}",
+            f"fps={_video_rate(fps):.6f}",
+            "-threads", "1",
             "-q:v",
             "2",
             "-start_number",
             "0",
             str(pattern),
-        ],
-        capture_output=True,
-        text=True,
+        ], job,
     )
-    if result.returncode != 0:
-        detail = (result.stderr or result.stdout or "").strip()
+    # Some demuxers report damaged packets at loglevel error but still exit 0.
+    if result.returncode != 0 or (result.stderr or "").strip():
+        detail = (result.stderr or result.stdout or "").strip()[:2048]
         raise RuntimeError(f"ffmpeg extraction failed: {detail}")
-    after = [p for p in images_dir.glob(f"{stem}_*.jpg") if p.name not in before or p.stat().st_size > 0]
-    if not after:
-        raise RuntimeError("ffmpeg extraction produced no frames")
-    return len(after)
+    # The caller owns an empty, per-attempt folder. No shared prefix glob.
+    return sum(1 for _ in images_dir.iterdir())
 
 
 def extract_video_frames_with_conda(video_path, images_dir, fps):
@@ -6259,8 +6453,7 @@ def extract_video_frames_with_conda(video_path, images_dir, fps):
     script = Path(__file__).resolve().parent / "video_extract.py"
     result = subprocess.run(
         [str(conda), "run", "-n", "gaussian_splatting", "python", str(script), str(video_path), str(images_dir), str(fps)],
-        capture_output=True,
-        text=True,
+        stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace",
     )
     if result.returncode != 0:
         detail = (result.stderr or result.stdout or "").strip()
@@ -6272,20 +6465,64 @@ def extract_video_frames_with_conda(video_path, images_dir, fps):
     raise RuntimeError(f"conda video extraction did not report frame count: {(result.stdout or '').strip()}")
 
 
-def extract_video_frames(video_path, images_dir, fps):
+def _frame_name(video_path, index):
+    return f"{safe_filename(video_path.stem)}_{index:06d}.jpg"
+
+
+def _regular_media_file(path):
+    info = path.lstat()
+    if (not stat.S_ISREG(info.st_mode) or not info.st_size
+            or getattr(info, "st_file_attributes", 0) & 0x400):
+        raise RuntimeError(f"Invalid media file: {path.name}")
+
+
+def _accept_video_frames(video_path, stage, images_dir, count, job):
+    from PIL import Image
+
+    if type(count) is not int or count <= 0 or sum(1 for _ in stage.iterdir()) != count:
+        raise RuntimeError(f"Invalid video frame count: {video_path.name}")
+    for index in range(count):
+        _check_source_cancel(job)
+        name = _frame_name(video_path, index)
+        path = stage / name
+        _regular_media_file(path)
+        if os.path.lexists(images_dir / name):
+            raise RuntimeError(f"Duplicate video frame: {name}")
+        with Image.open(path, formats=("JPEG",)) as frame:
+            if Image.MAX_IMAGE_PIXELS and frame.width * frame.height > Image.MAX_IMAGE_PIXELS:
+                raise RuntimeError(f"Invalid video frame: {name}")
+            frame.load()
+    # The caller's outer import/source transaction owns this entire directory.
+    for index in range(count):
+        _check_source_cancel(job)
+        name = _frame_name(video_path, index)
+        (stage / name).rename(images_dir / name)
+
+
+def extract_video_frames(video_path, images_dir, fps, job=None):
+    fps = _video_rate(fps)
     errors = []
-    try:
-        return extract_video_frames_with_ffmpeg(video_path, images_dir, fps)
-    except Exception as exc:
-        errors.append(str(exc))
-    try:
-        return extract_video_frames_with_cv2(video_path, images_dir, fps)
-    except Exception as exc:
-        errors.append(str(exc))
-    try:
-        return extract_video_frames_with_conda(video_path, images_dir, fps)
-    except Exception as exc:
-        errors.append(str(exc))
+    for decoder in (extract_video_frames_with_ffmpeg, extract_video_frames_with_cv2,
+                    extract_video_frames_with_conda):
+        _check_source_cancel(job)
+        with atomic_sibling_directory(images_dir / ".frames") as stage:
+            try:
+                if job is not None and decoder is not extract_video_frames_with_conda:
+                    count = decoder(video_path, stage, fps, job=job)
+                else:
+                    count = decoder(video_path, stage, fps)
+            except InterruptedError:
+                raise
+            except Exception as exc:
+                _check_source_cancel(job)
+                # Never downgrade a partial decode or failed write into success.
+                if any(stage.iterdir()):
+                    raise RuntimeError(f"Incomplete video: {video_path.name}: {exc}") from exc
+                errors.append(str(exc))
+                continue
+            _check_source_cancel(job)
+            _accept_video_frames(video_path, stage, images_dir, count, job)
+            return count
     raise RuntimeError(f"Could not extract frames from {video_path.name}: {'; '.join(errors)}")
 
 
@@ -6410,11 +6647,19 @@ def import_archived_media_batch(entries, dataset, images_dir, fps, import_job_id
             "extractedFrames": 0,
         }
         record.update(entry.get("extra_record", {}))
+        # The native plan records file sizes. Older requests may omit them.
+        expected = record["size"]
+        if not record["byteSize"] or (type(expected) is int and expected > 0 and expected != record["byteSize"]):
+            raise ValueError("Import source is missing or invalid: {} [size={}, byteSize={}]".format(
+                record.get("sourcePath", archive_target), expected, record["byteSize"]))
         records[index] = record
         if ext in IMAGE_EXTS:
             update_import_job(import_job_id, current_file=archive_target.name)
             target = unique_path(images_dir, archive_target.name)
             shutil.copy2(archive_target, target)
+            if target.stat().st_size != record["byteSize"]:
+                raise ValueError("Import source is missing or invalid: {}".format(
+                    record.get("sourcePath", archive_target)))
             record["trainingPath"] = target.relative_to(dataset).as_posix()
             saved_images += 1
             update_import_job(import_job_id, saved_images=saved_images)
@@ -6459,10 +6704,24 @@ def import_archived_media_batch(entries, dataset, images_dir, fps, import_job_id
                     processed_videos += 1
                     update_import_job(import_job_id, extracted_frames=extracted_frames, processed_videos=processed_videos, current_file="")
                     append_import_recent(import_job_id, {"name": archive_target.name, "frames": frames})
+        for index, archive_target in video_entries:
+            record = records[index]
+            record["sha256"] = _media_digest(archive_target).hex()
+            record["frameSetSha256"] = _video_sequence_digest(images_dir, archive_target, record)
     return records, saved_images, saved_videos, extracted_frames
 
 
 def archive_local_source(source, target):
+    if target.suffix.lower() in VIDEO_EXTS:
+        # A later in-place source edit must not rewrite a managed video's archive.
+        before = source.stat()
+        with source.open("rb") as incoming, target.open("xb") as outgoing:
+            shutil.copyfileobj(incoming, outgoing, length=1024 * 1024)
+        after = source.stat()
+        if (not os.path.samestat(before, after) or before.st_mtime_ns != after.st_mtime_ns
+                or before.st_size != after.st_size or target.stat().st_size != before.st_size):
+            raise RuntimeError(f"Video source changed during import: {source.name}")
+        return "copy"
     try:
         os.link(source, target)
         return "hardlink"
@@ -6609,14 +6868,17 @@ def save_path_dataset(data):
     """Import sources explicitly selected by the owned native worker."""
     scene = safe_name(data.get("scene", ""))
     overwrite = bool(data.get("overwrite", False))
-    fps = float(data.get("fps", 2))
+    fps = data.get("fps", 2)
     import_job_id = data.get("import_job_id") or ""
     source_items = [item for item in data.get("files", []) if isinstance(item, dict)]
     total_videos = sum(1 for item in source_items if Path(item.get("name") or item.get("path", "")).suffix.lower() in VIDEO_EXTS)
     init_import_job(import_job_id, scene, len(source_items), total_videos)
     try:
         update_import_job(import_job_id, stage="preparing")
+        if total_videos:
+            fps = _video_rate(fps)
         dataset, images_dir, source_dir, originals_dir = prepare_dataset_import(scene, overwrite)
+        previous_images = reconstruction_quality.image_count(images_dir) if total_videos else 0
         update_import_job(import_job_id, stage="archiving")
     except Exception as exc:
         finish_import_job(import_job_id, "failed", error=str(exc))
@@ -6625,14 +6887,18 @@ def save_path_dataset(data):
     import_entries = []
     try:
         processed_files = 0
+        names = _video_archive_names(source_items, images_dir, originals_dir) if total_videos else None
         for item in source_items:
             source = Path(item.get("path", ""))
+            # Worker preflight runs before staging. A selected source can
+            # disappear in between. Never publish a partial replacement.
             if not source.is_absolute() or not source.is_file():
-                continue
-            filename = safe_filename(item.get("name") or source.name)
+                raise FileNotFoundError("Import source is missing or invalid: {}".format(source))
+            filename = next(names) if names is not None else safe_filename(item.get("name") or source.name)
             ext = Path(filename).suffix.lower()
-            if ext not in IMAGE_EXTS and ext not in VIDEO_EXTS:
-                continue
+            if (ext not in IMAGE_EXTS and ext not in VIDEO_EXTS
+                    or (ext in VIDEO_EXTS) != (source.suffix.lower() in VIDEO_EXTS)):
+                raise ValueError("Unsupported import source: {}".format(source))
             update_import_job(import_job_id, current_file=filename)
             archive_target = unique_path(originals_dir, filename)
             archive_mode = archive_local_source(source, archive_target)
@@ -6651,9 +6917,11 @@ def save_path_dataset(data):
             processed_files += 1
             update_import_job(import_job_id, processed_files=processed_files)
         manifest_records, saved_images, saved_videos, extracted_frames = import_archived_media_batch(import_entries, dataset, images_dir, fps, import_job_id)
+        total_images = reconstruction_quality.image_count(images_dir)
+        if saved_videos and total_images != previous_images + saved_images + extracted_frames:
+            raise RuntimeError("Video frame count does not match imported images")
         if manifest_records:
             write_import_manifest(source_dir, manifest_records)
-        total_images = sum(1 for p in images_dir.iterdir() if p.suffix.lower() in IMAGE_EXTS)
         if total_images == 0:
             raise ValueError("No images were imported. Choose photos, or a readable video.")
         result = {

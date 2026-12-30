@@ -1,6 +1,7 @@
 #include "MainWindow.h"
 #include "AppLanguage.h"
 #include "SourceCropPartition.h"
+#include "SourceCropPlacement.h"
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
@@ -119,6 +120,10 @@ void MainWindow::openSourceCloudCrop(){
   if(mWorkspace.activeSceneId()!=id||mWorkspace.rootPath()!=root||mProcessSupervisor.isRunning()){fail(crop::changed());return;}
   const auto rows=result.manifest["tiles"].toArray();
   if(req.prepareLayers){
+    if(mWorkspace.scenePath()!=parent.path||mWorkspace.sceneTranslation()!=parent.translation||
+       mWorkspace.sceneRotation()!=parent.rotation||mWorkspace.sceneScale()!=parent.scale){fail(crop::changed());return;}
+    const auto translations=crop::tileTranslations(parent,opt.pivot,rows);
+    if(!translations){fail(crop::changed());return;}
     QList<SceneObject> additions;
     for(const auto &v:rows){const auto t=v.toObject();SceneObject o;const auto name=t["file"].toString();o.vertexCount=t["count"].toInteger();o.intensityView=parent.intensityView;
       if(t.contains("working")){o.path=dir.filePath(t["working"].toString());o.lasCloud=t["lasCloud"].toObject();}
@@ -129,7 +134,7 @@ void MainWindow::openSourceCloudCrop(){
           if(m==&o.textCloud){(*m)["validColorCount"]=t["validColorCount"];m->remove("intensityRange");if(t.contains("intensityRange"))(*m)["intensityRange"]=t["intensityRange"];}}
       }additions.append(o);}
     QString err;
-    if(!mWorkspace.appendSourceCrop(id,additions,!mViewport->hasUnsavedSceneEdits(),&err)){fail(err.isEmpty()?crop::changed():err);return;}
+    if(!mWorkspace.appendSourceCrop(id,additions,!mViewport->hasUnsavedSceneEdits(),&err,*translations)){fail(err.isEmpty()?crop::changed():err);return;}
     holder.setAutoRemove(false);
   }else if(!crop::publishDirectory(dir,target)){fail(crop::io());return;}
   const auto msg=QCoreApplication::translate("Workbench","已从 %1 个原始点中保留 %2 个，生成 %3 个非空分块。")

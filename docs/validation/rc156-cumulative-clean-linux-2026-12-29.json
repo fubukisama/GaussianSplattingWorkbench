@@ -1,0 +1,549 @@
+{
+  "scope": "RC156, source only. Clean Linux CPU application build, selected CTest and synthetic CLI checks. No published binaries or installation. No Windows, interactive GUI, hardware rendering, physical accuracy or training.",
+  "ancestry": {
+    "firstMerge": {
+      "commit": "e71c4673cc02e539b4b5f7b97cadd81e7849698d",
+      "tree": "88f8bff5264225f82228be54f9835910794a90ec",
+      "parents": [
+        "3c096a899eaeb8752a0ea426c7ba3a689690deb7",
+        "6447ced69d52613b4a24df170d7f9afe33a5dc37"
+      ],
+      "commonBase": "1b24d69e60ddc593627b1ff943387966ba1912d8"
+    },
+    "handoffMerge": {
+      "parents": [
+        "e71c4673cc02e539b4b5f7b97cadd81e7849698d",
+        "adf79dd701c33a4e70addf7d88e513b3d59079a8"
+      ],
+      "commonBase": "d37e006cf3e21a9da3b644de8574669731dfff77",
+      "resolution": "Keep RC153 entries and insert RC150 before RC149 in all three changelogs. Add RC156 handoff and receipt only."
+    },
+    "source": {
+      "native": "ef583962722ce22c1143f294d631576308bded53",
+      "native/src": "20fb6bc01ad39e0c88dcf456372b7cbcc3ad9cbe",
+      "identicalCppTo": "83751818e086e62d0726502e746956684ba491aa",
+      "identicalNativeTo": "6447ced69d52613b4a24df170d7f9afe33a5dc37",
+      "scripts": "0675753371878d14fcb78183bae37bd3001ff54c",
+      "optionalE57": "18c5cb326a89f13bd48941bb8b3a06ebae48e8b1",
+      "optionalPTX": "3e4090fcb0e869ecf7055ba13283d4a2b02152ee",
+      "evaluatorBlob": "5f49e9ad99ad9e13da16318e6ea8cc7ca910f97a",
+      "evaluatorSHA256": "5e14a36c7b9ab0d4a3144bf3aa92e5c604184be6086c1c1f6ff1bf8dc3d957bd",
+      "workerSHA256": "82e5ba63392d3a083dd9889de838168d77e191f0c94806e67fcc0f1f88fbc40e",
+      "displayToolSHA256": "1b38d3688308193c49302d5a57aac0474fb7a76e88fa85013c0ef801544def24"
+    },
+    "trainingTextLFv1": {
+      "native/backend/atomic_file.py": "cc64d8ab0dc3667190cec904d30c045a3055210175ab396a14a9aa05b5c9d2cb",
+      "native/backend/training_batch_plan.py": "053e64ef95677a2e64b73a2a81785b1498b540a822bfba9692c06a7f7a77636c",
+      "native/backend/camera_dataset.py": "14e09a96fceebaea88c76d5a00c05bd9ed8cc17786b5d857ac34f18180775fba",
+      "native/worker/canonical_training.py": "7cf35c7eb65c48ce889b5070ffdae7b4866b9f46c8a589e48e7d295403ff9ae9",
+      "native/backend/compute.py": "6cd5c975ed7b7b195803ce3796927c003c9146affcef8d16324d0da0cb242e47",
+      "native/worker/gsw_worker.py": "55d790b155c2fccdf0a4a4860cd34eaf1a534d1fb6473b9427b3194d8d733f16",
+      "native/worker/training_runtime.py": "220c99708889a4c5b3851af68ebd370921c1133c0e4d532acacc641e0f16fcd5",
+      "native/worker/training_checkpoint.py": "626935b8615645e245aaef15034af94b2a080132668cf993c872991578b0cf9b",
+      "native/worker/training_configuration.py": "6a7d95636ac35ff229889f397d02492fb2ce22cfd58ccba0b1893e488e422f11",
+      "native/worker/training_resource_policy.py": "45a48c6fcc3b5bb68068b56f8a6edafc378d0b32573b53c2d7c9332be751c97e",
+      "native/worker/training_failure.py": "1ea902be33f520401fea799f0302889bd12821e0870796c2bc3fa689c4e114c7",
+      "native/worker/two_dgs_train.py": "df93001739af3d57f4d0e890891bb903394870de6ccff0ce41631bbcbc99f839",
+      "gaussian-splatting/train.py": "71a1b04d0072733283662721e71fdc4234f0b45083644018bc3994958969ea3d",
+      "native/worker/training_seed.py": "88b9e3fad307d869b58c024bbe584357d053a66afd01f906ccd578a2b9b19b0d",
+      "native/worker/training_batch.py": "ced40ee593ab9760f7ab08f34a529235d41698031b98cbf78eb97cee02541a15",
+      "native/backend/camera_admission.py": "4e07ff4d9307bb1df3d117d9caf0167dc0fc5cd03b515d27a9fe3c1be2292494",
+      "native/backend/scale_constraints.py": "9c02e237b4efeaeeec7cbdb3a9b0482d646ab2bd0cde053d576686256c23d3b1",
+      "native/backend/initialization.py": "cee516a52f77e1cfb736b70e03404b04c7aea7572554780de8c05b7681b0fa8f"
+    },
+    "inputs": {
+      "verifiedFiles": 1103,
+      "allNativeFiles": 1051,
+      "additionalFiles": [
+        ".github/qa/las-points/check_exchange.py",
+        ".github/qa/las-points/make_fixtures.py",
+        "docs/validation/rc148-las-survey-coordinate-2026-12-29.cpp",
+        "docs/validation/rc148-las-survey-coordinate-2026-12-29.json",
+        "docs/validation/rc148-las-survey-coordinate-2026-12-29.py",
+        "docs/validation/rc150-display-precision-2026-12-29.cpp",
+        "docs/validation/rc150-display-precision-2026-12-29.py",
+        "docs/validation/rc151-spz-georeference-2026-12-29-reader.cpp",
+        "docs/validation/rc151-spz-georeference-2026-12-29-writer.cpp",
+        "docs/validation/rc151-spz-georeference-2026-12-29.json",
+        "docs/validation/rc151-spz-georeference-2026-12-29.py",
+        "docs/validation/rc152-survey-layer-crop-placement-2026-12-29.cpp",
+        "docs/validation/rc152-survey-layer-crop-placement-2026-12-29.py",
+        "docs/validation/rc154-gaussian-transform-export-2026-12-29.cpp",
+        "docs/validation/rc154-gaussian-transform-export-2026-12-29.py",
+        "gaussian-splatting/train.py",
+        "scripts/check_display_precision.py",
+        "scripts/check_supervision_mask_bindings.py",
+        "scripts/check_training_initialization.py",
+        "scripts/compare_geometry_reports.py",
+        "scripts/e57_provenance/CMakeLists.txt",
+        "scripts/e57_provenance/CROP.md",
+        "scripts/e57_provenance/README.md",
+        "scripts/e57_provenance/control.cpp",
+        "scripts/e57_provenance/crop.cpp",
+        "scripts/e57_provenance/crop.hpp",
+        "scripts/e57_provenance/fixture.cpp",
+        "scripts/e57_provenance/main.cpp",
+        "scripts/e57_provenance/test_crop.py",
+        "scripts/e57_provenance/verify.py",
+        "scripts/initialization_projection.py",
+        "scripts/native_i18n.py",
+        "scripts/ptx_provenance/CMakeLists.txt",
+        "scripts/ptx_provenance/CROP.md",
+        "scripts/ptx_provenance/README.md",
+        "scripts/ptx_provenance/control.cpp",
+        "scripts/ptx_provenance/crop.cpp",
+        "scripts/ptx_provenance/crop.hpp",
+        "scripts/ptx_provenance/fixture.cpp",
+        "scripts/ptx_provenance/main.cpp",
+        "scripts/ptx_provenance/test_crop.py",
+        "scripts/ptx_provenance/verify.py",
+        "scripts/run_geometry_with_record.py",
+        "scripts/test_check_display_precision.py",
+        "scripts/test_check_supervision_mask_bindings.py",
+        "scripts/test_check_training_initialization.py",
+        "scripts/test_compare_geometry_reports.py",
+        "scripts/test_initialization_projection.py",
+        "scripts/test_initialization_view_report.py",
+        "scripts/test_native_i18n.py",
+        "scripts/test_run_geometry_with_record.py",
+        "scripts/test_training_diagnostic_handoff.py"
+      ],
+      "digestRule": "SHA256 of concatenated UTF-8 lines sorted by the complete line, each relative POSIX path + one space + lowercase file SHA256 + LF. Input file bytes are unmodified.",
+      "nativeSHA256": "3eda41bbb602e24d34d8d4a93ba66acce4bfa3bc8c03bea2a144c5aa76fba643",
+      "allSHA256": "bfe3a41e22ed40b70b06b16ac16134420d6bf6cc47bf56fe8c221817cfda27cb"
+    }
+  },
+  "platform": "Linux x86_64",
+  "toolchainSHA256": {
+    "cmake": "9a2692f4d712265eb29c90c3366bfc40df400ea586b0477edabbcf3bae745dc1",
+    "ctest": "1ddd40c3d50e0662e98413f06d2742f5839f56c8b25e2035043066d6a047eeba",
+    "ninja": "e8e646527e23aa7a66d0f04b86b89f1bb2f25edcc1c5e402a0989e5364c8779b",
+    "cc": "a23ecab8ff08f09ad8c80602c2c5df7f49e09c25905cb8975902e101bf72635f",
+    "c++": "6b3696e4dcb85e1c949c732a02befa50e3983ecf94ce7e8e58d9d503b954b79d",
+    "ld": "d2766988b6a1b1d1518cdc09242e726d1f24e151e16410ada3092b11ffd9081b",
+    "python3": "ffa91f4fb142089dcfe1b2b874ce8641ef1a6f55c2505b8a81ca687ed7b8e796",
+    "moc": "ca8e04229062b0720bfe5642738e911d79983de5316cb8ee9145599d7cd9fced",
+    "lrelease": "eb2a98bafd9619a0fa30c32f929ba74885a0fe8eb4c1408befdcb28da49a12a4",
+    "libE57Format.a": "562377cf15c56889c856630256489764bc10fd9e8569e6e6fc7197464ef83d07",
+    "plyfile.py": "e62226d143a19cddbacf8f75df275f0238edd4df2ff82a70f3a316bd7fd44d11",
+    "libQt6Core.so": "4b54b2e9d67a5fcf670b28e32144fd8c84d86d48f5f18e28e60bd91368d7a54a",
+    "libQt6Gui.so": "0c608f37f3eee52c8903fe0112f858c9f90df79058a1cef04489c9d7a954e960",
+    "libQt6Svg.so": "8520b094b05e5da9dc415bc38d0605241e8ef328e989ab02b1af493e62643c73",
+    "libQt6Widgets.so": "68c7784c828bb18892713b766e8caeee9976e7e6f046094090ee0aae24e64632",
+    "libxerces-c.so": "a4c2b234fb38209123cd702e6269e7dfd0dd77c819da319dfc031881b770d1a6",
+    "qtbase_zh_CN.qm": "98fd4b97dbec8af5cdd15f85a16c33efc77301b1aeb0469daafc04b9ab2f3570",
+    "qtbase_ja.qm": "2b9581c69b975f59be505b127cd3c19d403ef3d12e0e8386fb97238223e9c1df"
+  },
+  "binary": {
+    "filename": "Gaussian Scene Workbench",
+    "size": 31608872,
+    "sha256": "768927e2b61df5a305e17b01bf6a4ccf72e47191a05e565c48a980fe7108ca46"
+  },
+  "otherBuiltSHA256": {
+    "e57/gsw-e57-structure": "723c6b0c21af1a2e8c458018995ece9dd073fdf925dbfcaecd07f374d57fb5f0",
+    "e57/structure_fixture": "9e00a661a24a735feeef0adcdce255362d3c84412dd4030477cc0f46bf10fe5f",
+    "linux/gsw_e57_field_tests": "a4c1082b99fde9eee05fc7eefe45a62f2ad97e5f14c2595f09b6fb53df9bca3c",
+    "linux/gsw_generation_history_tests": "706923665dac8f1df7db9074a14fbfb10ded5eb7f36bc70c729469f944f1cd1d",
+    "linux/gsw_las_codec_probe": "a179cc1e1321a6bf20cc664b70ab78ee18233b43e89ac4b1206a38eefc486cc9",
+    "linux/gsw_model_export_tests": "9922611f291e2113e7964caab9aa288aa29326c6b2501fc711b58c3c723f1133",
+    "linux/gsw_model_scale_coordinate_tests": "ddbd66f59ded013406687ff5e972452468f5715a7f4d5e251520338559b33d77",
+    "linux/gsw_project_package_tests": "1653c6b6eeee2ab306132d783d65304e4a8bfdc02cb5d7fa522cc70289bccacd",
+    "linux/gsw_ptx_tests": "b7aeefa63a8acc6e29a8ee4cd8f3bb0dc46348bff5e202de30c473ea00a19672",
+    "linux/gsw_recovery_store_tests": "a9822c67701bdb5fe8b8e7543c5475333d08e150d8522f29bc537fc4b9c6af52",
+    "linux/gsw_scale_constraint_report_tests": "9a641ab199094de7f7f08d4d63a61ec655c20f386c42993d7e8e20313b3315ce",
+    "linux/gsw_scene_display_mapping_tests": "d520e11730365beaf386259f8385d663c92fd518f6b58d6c5cc9eb64bb2bfe7d",
+    "linux/gsw_text_point_tests": "53097965f5c46853966e5f69afc0ba0ae68f355f097ad63948f2b2b0f6530694",
+    "linux/gsw_workspace_scene_format_tests": "a19fd2dcc9e50f58ca059c3efa718f40692efcc04ce16c6b6c7f2333d015cc82",
+    "linux/i18n/workbench_en_US.qm": "1bccd37dd6ce9e67e41b3c185ca21dfabd7afe25128083f7ff59fc1fb087e6e6",
+    "linux/i18n/workbench_ja_JP.qm": "9ecd00e36113fa5ada26dd99f4bf827df4eb7179f649837af912e57ac4ec3cd8",
+    "linux/i18n/workbench_zh_CN.qm": "06f83223531f16db268a0d622e13f168d01221e2eb5c1b633ec2655fb89bf9fb",
+    "linux/libgsw_laszip.a": "d485f4dfe8046edc1771289d4e0181ba6e2e1d4d32023b7f791a62ab02b94d63",
+    "linux/libgsw_spz.a": "4a559e5300ef679090530d7e04592efc5356d5157d599182267221c03b5502cb",
+    "ptx/gsw-ptx-structure": "537f3c640ddbff58aa29ed8547dc867aa85e765bc7510d00aedf2b6c7ac982c6",
+    "rc148": "cb69093ac6497315adf968bc38cbfc1c8774745011cd26fb56d0c70ea9b3b990",
+    "rc150": "9185ae8def41f9a9b4a942ffa789b0acfb2d8f65889f78980876e1db3b2a06f5",
+    "rc152": "1a4c6ee94ea81bc6537ad884a766c2349395752f0a6a08e17a2042508f97f986",
+    "rc154": "0e15a01cafccc09b8bc70d48c454ed9b006084f6839d7662765c8c311d2e9006",
+    "reader": "133399adc98e5116bb3bcc1e61d2c52cfb21a77eb6e0e75cf10c3fecadeedde0",
+    "writer": "f7d13638c97c75b5dac6f2abb6715b9bbe5fb5c13091e07a98af66fd4a8fb4cc"
+  },
+  "wallSeconds": {
+    "linux-config": 2,
+    "build": 180,
+    "extra": 15
+  },
+  "warnings": {
+    "-Wdeprecated-declarations": 3,
+    "-Wmissing-field-initializers": 193,
+    "-Wmisleading-indentation": 37,
+    "-Wunused-but-set-variable": 1,
+    "-Wrange-loop-construct": 2,
+    "-Wsign-compare": 1,
+    "-Wunused-parameter": 2,
+    "-Wunused-variable": 1,
+    "-Wunused-function": 5,
+    "-Wunused-result": 2
+  },
+  "ctest": {
+    "ctest.log": {
+      "nameToOutcome": {
+        "native_model_scale_coordinates": "Passed",
+        "e57_station_fields": "Passed",
+        "las_point_exchange": "Failed",
+        "ptx_cyclone_scans": "Passed",
+        "text_point_fields": "Passed",
+        "generation_history": "Passed",
+        "model_export": "Failed",
+        "native_scene_display_mapping": "Passed",
+        "scale_constraint_coordinate_report": "Passed",
+        "recovery_store": "Passed",
+        "workspace_scene_format": "Passed",
+        "native_portable_project": "Passed"
+      },
+      "wallSeconds": 3.06
+    },
+    "retry.log": {
+      "nameToOutcome": {
+        "las_point_exchange": "Failed",
+        "model_export": "Passed"
+      },
+      "wallSeconds": 3.73
+    },
+    "final.ctest": {
+      "nameToOutcome": {
+        "native_model_scale_coordinates": "Passed",
+        "e57_station_fields": "Passed",
+        "las_point_exchange": "Failed",
+        "ptx_cyclone_scans": "Passed",
+        "text_point_fields": "Passed",
+        "generation_history": "Passed",
+        "model_export": "Passed",
+        "native_scene_display_mapping": "Passed",
+        "scale_constraint_coordinate_report": "Passed",
+        "recovery_store": "Passed",
+        "workspace_scene_format": "Passed",
+        "native_portable_project": "Passed"
+      },
+      "wallSeconds": 5.74
+    },
+    "e57.ctest": {
+      "nameToOutcome": {
+        "existing_e57_fields": "Passed",
+        "e57_structure_cli": "Passed",
+        "e57_crop_bridge": "Passed"
+      },
+      "wallSeconds": 3.2
+    },
+    "ptx.ctest": {
+      "nameToOutcome": {
+        "original_ptx_import": "Passed",
+        "ptx_structure_cli": "Passed",
+        "ptx_crop_bridge": "Passed"
+      },
+      "wallSeconds": 9.5
+    }
+  },
+  "registeredMainSuite": 190,
+  "skipsInPassingModelExport": [
+    "realGaussianPlyBakeWhenRequested",
+    "spzRealModelWhenRequested",
+    "realGpuTrainingModelMeasurementAndCoordinateExports"
+  ],
+  "unittest": {
+    "native.backend.tests.test_geometry_evaluation": {
+      "passed": 40,
+      "seconds": 28.098,
+      "skips": 0
+    },
+    "scripts.test_check_display_precision": {
+      "passed": 10,
+      "seconds": 1.74,
+      "skips": 0
+    },
+    "scripts.test_compare_geometry_reports": {
+      "passed": 14,
+      "seconds": 0.115,
+      "skips": 0
+    },
+    "scripts.test_run_geometry_with_record": {
+      "passed": 3,
+      "seconds": 1.484,
+      "skips": 0
+    },
+    "scripts.test_initialization_projection": {
+      "passed": 6,
+      "seconds": 7.141,
+      "skips": 0
+    },
+    "scripts.test_check_training_initialization": {
+      "passed": 5,
+      "seconds": 4.312,
+      "skips": 0
+    },
+    "scripts.test_initialization_view_report": {
+      "passed": 4,
+      "seconds": 2.628,
+      "skips": 0
+    },
+    "scripts.test_check_supervision_mask_bindings": {
+      "passed": 13,
+      "seconds": 5.784,
+      "skips": 0
+    },
+    "scripts.test_training_diagnostic_handoff": {
+      "passed": 1,
+      "seconds": 3.088,
+      "skips": 0
+    }
+  },
+  "appPlyAxes": {
+    "exits": {
+      "missing": 2,
+      "occupied": 2,
+      "outside": 0,
+      "retry": 0,
+      "same": 2,
+      "splat": 2,
+      "splat-case": 2,
+      "splat-mixed": 2,
+      "x-first": 2,
+      "x-last": 2,
+      "x-mixed": 0,
+      "x-normal": 0,
+      "y-first": 2,
+      "y-last": 2,
+      "y-mixed": 0,
+      "y-normal": 0,
+      "z-first": 2,
+      "z-last": 2,
+      "z-mixed": 0,
+      "z-normal": 0
+    },
+    "mismatches": [],
+    "runnerExit": 0
+  },
+  "probesJsonSHA256": {
+    "148": "d788947c3feacae00f58ce1310ede39ebc69826a97da94b69ff164e83c865788",
+    "150": "0e61e178b9e6905ecddceea488edc28a5ae07ac0344359bb2d540c354fbc776d",
+    "151": "2c574f2146b3b84d99177b7bb1a24ed2f34ea6e9eb87d8c2fe59c6d38f5da2f4",
+    "152": "ce4cbdc883c68d321cd08d88e7075dfb0731a50ade7814ac4746c0788806f081",
+    "154": "95839fb07d37c9633c18131733576ee987cce8f393038b5f7557eaee085f8df0"
+  },
+  "probeSummaries": {
+    "148": {
+      "pairs": 8,
+      "files": 16,
+      "rejected": [
+        "extra.las",
+        "short.las",
+        "short.laz",
+        "zero_step.las",
+        "zero_step.laz"
+      ],
+      "guards": [
+        "large_signed.las",
+        "large_signed.laz"
+      ]
+    },
+    "150": {
+      "nativeDistinct": {
+        "above_first": 6,
+        "at_first": 6,
+        "below_first": 2,
+        "large_signed": 6,
+        "negative_edge": 6,
+        "small": 6
+      },
+      "otherPly": 5
+    },
+    "151": {
+      "workflow": 22,
+      "exitCounts": {
+        "0": 4,
+        "2": 14,
+        "3": 4
+      },
+      "unchanged": true
+    },
+    "152": {
+      "passed": 12,
+      "children": 56,
+      "placed": 124,
+      "maxAbsAxisDifference": {
+        "cpu_vs_analytic": 9.5367431640625e-7,
+        "ply_vs_analytic": 8.881784197001252e-16,
+        "cpu_child_vs_parent": 9.5367431640625e-7,
+        "ply_child_vs_parent": 0
+      }
+    },
+    "154": {
+      "passed": 16,
+      "rows": 60,
+      "directions": 38,
+      "sh_band_channel_pairs": 14592
+    }
+  },
+  "versions": {
+    "gcc": "14.2.0",
+    "cmake": "3.31.6",
+    "ninja": "1.12.1",
+    "Qt": "6.8.2",
+    "XercesC": "3.2.4",
+    "E57Format": "3.5.0",
+    "LASzip": "3.5.1 bundled",
+    "spzWriterUpstream": "83980b75bc008dda571fd2f98fed36fac6c6052e",
+    "spzWriterVerifiedFiles": 16,
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "pillow": "13.0.0",
+    "plyfile": "1.0.3",
+    "laspy": null,
+    "lazrs": null
+  },
+  "build": {
+    "sdk": "Reused isolated offline SDK. No previous application objects or build cache. GNU toolchain, Ninja single configuration, CMAKE_BUILD_TYPE and CMAKE_CXX_FLAGS empty. Build-only install prefix.",
+    "attempt1": {
+      "exit": 1,
+      "at": "native/CMakeLists.txt:483",
+      "error": "qtbase_zh_CN.qm not located automatically"
+    },
+    "attempt2": {
+      "exit": 0,
+      "change": "Fresh build directory. Explicit QMs from the SDK, both SHA256 values equal to corresponding Debian Qt translations."
+    },
+    "mainExit": 0,
+    "extraTargetsExit": 0,
+    "warningLines": 247,
+    "translationCheck": {
+      "messages": 2987,
+      "catalog": 3125,
+      "generated": [
+        "zh_CN",
+        "en_US",
+        "ja_JP"
+      ]
+    },
+    "timerNote": "Elapsed seconds rounded to epoch-second boundaries. Other CPU jobs were concurrent. Build paths and SDK can affect hashes."
+  },
+  "testContext": {
+    "ctestInitial": {
+      "exit": 8,
+      "passed": 10,
+      "failed": 2,
+      "reason": "Missing .github/qa/las-points in the staged test inputs. The model exporter sets its own PYTHONPATH and lacked plyfile in the selected runtime. Three recorded-coordinate cases failed, 70 Qt passes and 3 skips."
+    },
+    "retry": {
+      "exit": 8,
+      "passed": 1,
+      "failed": 1,
+      "action": "Staged the exact two repository LAS QA scripts. Selected an isolated no-pip Python venv with the existing verified plyfile module on its site path for the native subprocess. No source, assertions or limits changed."
+    },
+    "finalCtest": {
+      "exit": 8,
+      "passed": 11,
+      "failed": 1,
+      "ctestSkipped": 0,
+      "notSelected": 178,
+      "remaining": "las_point_exchange stops at import laspy before the independent oracle can run. lazrs also unavailable offline. Keep this failure open.",
+      "modelExportQt": {
+        "passIncludingInitCleanup": 73,
+        "fail": 0,
+        "skip": 3
+      }
+    },
+    "standalone": {
+      "e57": 0,
+      "ptx": 0,
+      "overlap": "Separate optional builds including existing native reader controls. Do not total as independent desktop coverage."
+    },
+    "unittest": {
+      "pass": 96,
+      "fail": 0,
+      "error": 0,
+      "skip": 0,
+      "trainingRun": false
+    },
+    "cli": "Real headless --crop-point-cloud in freshly linked app. 8 accepted and 12 correctly rejected by native/tests/crop/ply_axes.py. Exit 2 is expected for the rejected inputs.",
+    "adapters": "RC148/150/152/154 linked to this clean application's objects and libraries plus CMake-generated workspace meta-object code. All 4 runners exited 0. RC148 LAZ writer and import share LASzip, so not a replacement for the independent LAS test. RC150's embedded source label is historical. RC151 adapter used all freshly built model-export src objects and workbench QMs, and its JSON equalled the prior results object including 12 extension refusals, 2 alias refusals and 4 cancellations."
+  },
+  "reproduction": {
+    "instructions": "Bash excerpts for a new private Linux working directory P with an exact checkout in source. Use an offline matching SDK usr prefix S, installed isolated E57Format prefix B, verified Niantic RC151 producer source U and existing CPU Python including NumPy, Pillow, SciPy and plyfile. EXPORT_PYTHON must independently import plyfile and NumPy when PYTHONPATH points only to source. For a full oracle run also provide laspy and lazrs for the configured Python. Set trusted tool paths before running. Run groups independently and retain failures. For adapters use the stated GCC/Ninja layout. No download, checkout or installation is part of these commands.",
+    "environment": [
+      "P=$PWD",
+      "umask 077",
+      "mkdir home tmp logs",
+      "export HOME=\"$P/home\" TMPDIR=\"$P/tmp\" OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1",
+      "N=\"$P/source/native\"",
+      "L=\"$S/lib/x86_64-linux-gnu\"",
+      "export PATH=\"$S/bin:$PATH\" LD_LIBRARY_PATH=\"$L\" PKG_CONFIG_PATH=\"$L/pkgconfig\"",
+      "unset DISPLAY WAYLAND_DISPLAY"
+    ],
+    "native": [
+      "cmake -G Ninja -S source/native -B linux -DBUILD_TESTING=ON \"-DCMAKE_INSTALL_PREFIX=$P/unused\" \"-DGSW_QTBASE_zh_CN:FILEPATH=$S/share/qt6/translations/qtbase_zh_CN.qm\" \"-DGSW_QTBASE_ja:FILEPATH=$S/share/qt6/translations/qtbase_ja.qm\" \"-DCMAKE_PREFIX_PATH=$S;$B\" \"-DXercesC_LIBRARY=$L/libxerces-c.so\" \"-DPython3_EXECUTABLE=$(command -v python3)\" -DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+      "cmake --build linux --parallel 5 --target GaussianSceneWorkbench gsw_workspace_scene_format_tests gsw_model_export_tests gsw_scene_display_mapping_tests gsw_e57_field_tests gsw_las_codec_probe gsw_ptx_tests gsw_text_point_tests gsw_recovery_store_tests gsw_generation_history_tests",
+      "cmake --build linux --parallel 3 --target gsw_project_package_tests gsw_model_scale_coordinate_tests gsw_scale_constraint_report_tests"
+    ],
+    "tests": [
+      "export PYTHONPATH=\"$P/source${PYTHONPATH:+:$PYTHONPATH}\" GSW_CAMERA_SCALE_EXPORT_ROOT=\"$P/source\" GSW_CAMERA_SCALE_EXPORT_PYTHON=\"$EXPORT_PYTHON\" GSW_UNTITLED_ROOT=\"$P/tmp/session\"",
+      "unset GSW_GAUSSIAN_BAKE_SOURCE GSW_SPZ_SOURCE GSW_CAMERA_SCALE_GPU_PLY GSW_MODEL_EXPORT_FIXTURE_DIR",
+      "ctest --test-dir linux -V --no-tests=error -R '^(e57_station_fields|las_point_exchange|ptx_cyclone_scans|text_point_fields|generation_history|model_export|native_scene_display_mapping|recovery_store|workspace_scene_format|native_portable_project|native_model_scale_coordinates|scale_constraint_coordinate_report)$'",
+      "python3 -B source/native/tests/crop/ply_axes.py \"$P/linux/Gaussian Scene Workbench\"",
+      "(cd source && python3 -B -m unittest -v native.backend.tests.test_geometry_evaluation)",
+      "(cd source && python3 -B -m unittest -v scripts.test_check_display_precision)",
+      "(cd source && python3 -B -m unittest -v scripts.test_compare_geometry_reports)",
+      "(cd source && python3 -B -m unittest -v scripts.test_run_geometry_with_record)",
+      "(cd source && python3 -B -m unittest -v scripts.test_initialization_projection)",
+      "(cd source && python3 -B -m unittest -v scripts.test_check_training_initialization)",
+      "(cd source && python3 -B -m unittest -v scripts.test_initialization_view_report)",
+      "(cd source && python3 -B -m unittest -v scripts.test_check_supervision_mask_bindings)",
+      "(cd source && python3 -B -m unittest -v scripts.test_training_diagnostic_handoff)"
+    ],
+    "optionalBuilds": [
+      "for t in e57 ptx; do",
+      "  flags=(\"-DGSW_NATIVE=$N\" \"-DQT_HEADERS=$S/include/x86_64-linux-gnu/qt6\" \"-DQT_CORE=$L/libQt6Core.so\" \"-DPython3_EXECUTABLE=$(command -v python3)\")",
+      "  if test \"$t\" = e57; then flags+=(-DGSW_STRUCTURE_CROP=ON -DGSW_STRUCTURE_TESTS=ON \"-DCODEC_HEADERS=$B/include/E57Format\" \"-DCODEC_BUILD=$B/lib\" \"-DXERCES_LIB=$L/libxerces-c.so\"); else flags+=(-DGSW_PTX_CROP=ON -DGSW_PTX_TESTS=ON); fi",
+      "  cmake -G Ninja -S \"source/scripts/${t}_provenance\" -B \"$t\" \"${flags[@]}\" >\"logs/$t.configure\" 2>&1 || { tail -20 \"logs/$t.configure\"; exit 1; }",
+      "  cmake --build \"$t\" --parallel 3 >\"logs/$t.compile\" 2>&1 || { tail -20 \"logs/$t.compile\"; exit 1; }",
+      "  ret=0;ctest --test-dir \"$t\" -V --no-tests=error >\"logs/$t.ctest\" 2>&1||ret=$?",
+      "  echo \"$t $ret\" |tee -a logs/optional.exit",
+      "  tail -6 \"logs/$t.ctest\"",
+      "done"
+    ],
+    "additionalAdapters": [
+      "V=source/docs/validation",
+      "Q=\"$S/include/x86_64-linux-gnu/qt6\"",
+      "A=linux/CMakeFiles/GaussianSceneWorkbench.dir/src",
+      "W=linux/CMakeFiles/gsw_project_package_tests.dir",
+      "flags=(-std=c++20 -fPIC -DGSW_NATIVE_LAS -I\"$Q\" -I\"$Q/QtGui\" -I\"$Q/QtCore\" -I\"$N/src\" -I\"$N/third_party/laszip/dll\" -I\"$N/third_party/laszip/include/laszip\" -I\"$B/include/E57Format\")",
+      "objects=(\"$W\"/gsw_project_package_tests_autogen/mocs_compilation.cpp.o \"$A\"/{WorkspaceDocument,ExternalBackupStore,ModelInteraction,ModelExport,LasModelExport,GaussianGlb,SpzIO,CameraTrajectory,SceneCoordinates,PointCloudCache,MeshCache,PlyPointCloudLoader}.cpp.o)",
+      "libs=(-Wl,--start-group linux/libgsw_{project_package,project_zip,las_points,laszip,e57,text_points,runtime_components,quality_mip_contract,resource_budget,spz}.a -Wl,--end-group \"$B/lib/libE57Format.a\" \"$L\"/lib{xerces-c,Qt6Gui,Qt6Core}.so -lz -lzstd -pthread)",
+      "for n in 148 150 152 154;do",
+      " c++ \"${flags[@]}\" \"$V\"/rc$n-*.cpp \"${objects[@]}\" \"${libs[@]}\" -o rc$n >logs/rc$n.link 2>&1 || { tail -18 logs/rc$n.link; exit 1; }",
+      " sha256sum rc$n",
+      "done",
+      "V=source/docs/validation",
+      "for n in 148 150 152 154; do",
+      " case \"$n\" in",
+      "  148) args=(./rc148);;",
+      "  150) args=(./rc148 ./rc150);;",
+      "  152) args=(./rc148 ./e57/structure_fixture ./rc152 \"$V\"/rc148-*.py);;",
+      "  154) args=(./rc154);;",
+      " esac",
+      " stat=0",
+      " python3 -I -B \"$V\"/rc$n-*.py \"${args[@]}\" >logs/rc$n.json 2>logs/rc$n.err || stat=$?",
+      " echo \"rc$n $stat\"|tee -a logs/linked.exit",
+      " if [ \"$stat\" -ne 0 ];then tail -12 logs/rc$n.err |cut -c1-225; fi",
+      "done"
+    ],
+    "spzAdapters": [
+      "F=\"$P/source/docs/validation/rc151-spz-georeference-2026-12-29\"",
+      "Q=\"$S/include/x86_64-linux-gnu/qt6\"",
+      "c++ -std=c++20 -pthread -DSPZ_BUILD_EXTENSIONS -I\"$U/src/cc\" -I\"$U/extensions/cc\" \"$F-writer.cpp\" \"$U\"/src/cc/*.cc \"$U\"/extensions/cc/*.cc -lz -lzstd -o writer >logs/producer.log 2>&1 || { tail -7 logs/producer.log;exit 1; }",
+      "c++ -std=c++20 -DGSW_NATIVE_LAS -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NO_DEBUG -I\"$N/src\" -I\"$N/third_party/spz/src/cc\" -isystem \"$Q\" -isystem \"$Q/QtCore\" -isystem \"$Q/QtGui\" -isystem \"$S/include\" -isystem \"$L/qt6/mkspecs/linux-g++\" \"$F-reader.cpp\" linux/CMakeFiles/gsw_model_export_tests.dir/src/*.cpp.o -Llinux -L\"$L\" -Wl,-rpath-link,\"$L\" -lQt6Gui -lgsw_spz -lgsw_resource_budget -lgsw_runtime_components -lgsw_las_points -lgsw_quality_mip_contract -lGL -lz /usr/lib/x86_64-linux-gnu/libzstd.a -lgsw_laszip -lQt6Core -o reader >logs/consumer.log 2>&1 || { tail -7 logs/consumer.log;exit 1; }",
+      "python3 -B \"$F.py\" ./writer ./reader \"$P/linux/i18n\" \"$N/i18n/catalog.json\" >logs/rc151.json 2>logs/rc151.err || { tail -9 logs/rc151.err;exit 1; }",
+      "sha256sum writer reader",
+      "python3 -I -B -c 'import json,sys; o=json.load(open(\"logs/rc151.json\")); print(\"matches RC151 results\",o==json.load(open(sys.argv[1]))[\"results\"],len(o))' \"$F.json\""
+    ]
+  }
+}

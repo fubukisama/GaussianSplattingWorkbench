@@ -77,15 +77,19 @@ private slots:
   void retainsFullCalibrationStableIdsAndAllSplits();
   void readsHashBoundLegacyTrainingViewsWithoutBorrowingNeighbors();
   void usesFullIntrinsicsAfterDoublePrecisionDisplayShift();
+  void keepsSourcePhotoCalibrationSeparateFromTrainingLens();
+  void invalidPhotoEvidenceDoesNotReplacePoseOrOriginal();
   void rejectsMismatchedMetadataWithoutBorrowingNeighbors_data();
   void rejectsMismatchedMetadataWithoutBorrowingNeighbors();
   void keepsSameDirectoryModelsSeparateAndPortable();
   void appliesLegacyRecordedRotationScaleAndTranslationExactlyOnce();
   void boundsMetadataReadsAndRefusesIncompleteBundle();
   void keepsLegacyUnboundDisplayExplicitAndCompatible();
+  void limitsLegacyLookupToTheWorkingCopy();
   void metadataFailureUsesCurrentLanguageWithoutReloadingModel();
   void clippingLengthsUseTheModelFrame();
   void loadsConfiguredNativeBundleSample();
+  void preserveLargeSourceOriginRequiresIdentity();
   void validatesEditedV3ModelAndCameraFrameTogether();
 };
 
@@ -97,6 +101,38 @@ void CameraTrajectoryTests::loadsBoundCameraBundleWithoutImages() {
   QVERIFY2(trajectory.error().isEmpty(), qPrintable(trajectory.error()));
   QCOMPARE(trajectory.cameras().size(), qsizetype(1));
   QCOMPARE(trajectory.cameras().first().imageName, QString("not-present/image.png"));
+}
+
+void CameraTrajectoryTests::preserveLargeSourceOriginRequiresIdentity() {
+  const double c = 0.7986355100472928, s = 0.6018150231520483;
+  auto root = contract({});
+  root["scale"] = QJsonObject{{"status","source_declared"},{"source_unit","mm"},
+      {"canonical_unit","m"},{"meters_per_unit",.001}};
+  auto chain = root["transforms"].toObject();
+  chain["source_to_canonical"] = QJsonObject{{"s",.001},{"applied",true},
+      {"input_frame","source"},{"output_frame","canonical"},
+      {"R",QJsonArray{vector3(c,-s,0),vector3(s,c,0),vector3(0,0,1)}},
+      {"t",vector3(650000.125,-4500000.25,-101.5)}};
+  root["transforms"] = chain;
+  const auto identity = [](const QString &frame) {
+    return QJsonObject{{"s",1.},{"R",identityRotation()},{"t",vector3(0,0,0)},
+        {"input_frame",frame},{"output_frame",frame},{"applied",true}};
+  };
+  QJsonObject record{{"schema","gsw.coordinate_export/1"},{"export_version",3},
+      {"training_contract",root},{"input_data_identity",QString(64,'a')},
+      {"input_frame","source"},{"input_unit","mm"},{"current_frame","source"},{"current_unit","mm"},
+      {"output_frame","source"},{"output_unit","mm"},{"transform_applied",true},
+      {"applied_transform",identity("source")},{"input_canonical_scene_transform",identity("canonical")},
+      {"canonical_scene_transform",identity("canonical")},{"scene_scale_multiplier",1.},
+      {"physical_scale_modified",false},{"scale_evidence_scope","immutable_training_contract"},
+      {"scene_edit_independent_validation",false},{"full_optimizer_state_transformed",false}};
+  QString reason;
+  QVERIFY2(gsw::recordedExportFrameTransforms(record,&reason).has_value(),qPrintable(reason));
+  auto applied = identity("source");
+  applied["t"] = vector3(.001,0,0);
+  record["applied_transform"] = applied;
+  QVERIFY(!gsw::recordedExportFrameTransforms(record,&reason));
+  QCOMPARE(reason,QStringLiteral("camera_scale_applied_chain_mismatch"));
 }
 
 void CameraTrajectoryTests::validatesEditedV3ModelAndCameraFrameTogether() {
@@ -245,6 +281,70 @@ void CameraTrajectoryTests::readsHashBoundLegacyTrainingViewsWithoutBorrowingNei
   QVERIFY(trajectory.metadataVerified());
 }
 
+void CameraTrajectoryTests::keepsSourcePhotoCalibrationSeparateFromTrainingLens() {
+  QTemporaryDir root;
+  QVERIFY(root.isValid());
+  const auto scene = root.filePath("resize.ply");
+  QVERIFY(write(scene, "synthetic-model"));
+  auto v = view("off-centre");
+  v["sha256"] = QString(64, 'b');
+  v["training_size"] = QJsonArray{600, 400};
+  // Noncentral principal point and skew must follow the corresponding row.
+  v["training_K"] = QJsonArray{QJsonArray{450.,12.5,235.}, QJsonArray{0.,425.,157.5}, QJsonArray{0,0,1}};
+  auto record = contract({v});
+  record["resolution_policy"] = "manual_scale";
+  record["ply_sha256"] = digest(fileBytes(scene));
+  QVERIFY(writeJson(root.filePath("resize.camera-scale.json"), record));
+  const auto t = gsw::CameraTrajectory::loadForScene(scene);
+  QCOMPARE(t.cameras().size(), 1);
+  const auto &camera = t.cameras().first();
+  QCOMPARE(camera.intrinsics, v["training_K"].toArray());
+  QCOMPARE(camera.width, 600);
+  QCOMPARE(camera.height, 400);
+  QCOMPARE(camera.globalPosition.x, 7.);
+  QVERIFY(camera.photoIntrinsics);
+  const gsw::CameraPose::PhotoIntrinsics original{900.,850.,470.,315.,25.,1200.,800.};
+  QVERIFY(*camera.photoIntrinsics == original);
+}
+
+void CameraTrajectoryTests::invalidPhotoEvidenceDoesNotReplacePoseOrOriginal() {
+  QTemporaryDir root;
+  QVERIFY(root.isValid());
+  const auto scene = root.filePath("guard.ply");
+  QVERIFY(write(scene, "synthetic-model"));
+  auto v = view("reference");
+  v["sha256"] = QString(64, 'c');
+  v["pixel_coordinates"] = "opencv_integer";
+  v["distortion"] = QJsonArray{0.,0.};
+  const auto load = [&](const QJsonObject &row) {
+    auto record = contract({row});
+    record["ply_sha256"] = digest(fileBytes(scene));
+    if (!writeJson(root.filePath("guard.camera-scale.json"), record)) return gsw::CameraTrajectory{};
+    return gsw::CameraTrajectory::loadForScene(scene);
+  };
+  const auto ok = load(v);
+  QCOMPARE(ok.cameras().size(), 1);
+  QVERIFY(ok.cameras().first().photoIntrinsics);
+  const auto &k = *ok.cameras().first().photoIntrinsics;
+  QCOMPARE(k[2], 470.5);
+  QCOMPARE(k[3], 315.5);
+  for (const auto &invalid : {QJsonObject{{"distortion", QJsonArray{.1}}},
+                              QJsonObject{{"distortion", QJsonArray{"bad"}}},
+                              QJsonObject{{"undistorted", false}},
+                              QJsonObject{{"training_size", QJsonArray{600,400}}},
+                              QJsonObject{{"training_K", QJsonArray{QJsonArray{900.,25.,471.},
+                                  QJsonArray{0.,850.,315.},QJsonArray{0,0,1}}}}}) {
+    auto row = v;
+    for (auto it = invalid.begin(); it != invalid.end(); ++it) row.insert(it.key(), it.value());
+    const auto t = load(row);
+    QCOMPARE(t.cameras().size(), 1);
+    const auto &camera = t.cameras().first();
+    QVERIFY(!camera.photoIntrinsics);
+    QCOMPARE(camera.imageSha256, QString(64,'c'));
+    QCOMPARE(camera.cameraToWorld, ok.cameras().first().cameraToWorld);
+  }
+}
+
 void CameraTrajectoryTests::usesFullIntrinsicsAfterDoublePrecisionDisplayShift() {
   QTemporaryDir temporary; QVERIFY(temporary.isValid());
   const QString scene = QDir(temporary.path()).filePath("large-origin.ply");
@@ -388,6 +488,30 @@ void CameraTrajectoryTests::keepsLegacyUnboundDisplayExplicitAndCompatible() {
   const auto geometry=trajectory.geometry(2.F);QCOMPARE(geometry.frustums.size(),qsizetype(8));
   const auto corner=geometry.frustums[0].end;
   QVERIFY((corner-QVector3D(.92F,1.96F,3.128F)).length()<1.e-6F);
+}
+
+void CameraTrajectoryTests::limitsLegacyLookupToTheWorkingCopy() {
+  for (const auto &marker : {QStringLiteral(".gsw/recovery-state.json"), QStringLiteral(".gsw-working.gsw.json")}) {
+    QTemporaryDir temporary;
+    QVERIFY(temporary.isValid());
+    QDir host(temporary.path());
+    QVERIFY(host.mkpath("work/.gsw") && host.mkpath("work/output/point_cloud/iteration_7"));
+    QDir work(host.filePath("work"));
+    const QString scene = work.filePath("output/point_cloud/iteration_7/cloud.ply");
+    const QByteArray camera = R"([{"img_name":"local","position":[1,2,3],"rotation":[[1,0,0],[0,1,0],[0,0,1]]}])";
+    QVERIFY(write(host.filePath("cameras.json"), QByteArray(camera).replace("local","outside")));
+    // An external training output can still use a shared ancestor.
+    QCOMPARE(gsw::CameraTrajectory::loadForScene(scene).sourcePath(), host.filePath("cameras.json"));
+    QVERIFY(write(work.filePath(marker), "{}"));
+    const auto empty = gsw::CameraTrajectory::loadForScene(scene);
+    QVERIFY(empty.cameras().isEmpty() && empty.sourcePath().isEmpty() && empty.error().isEmpty());
+    QVERIFY(write(work.filePath("cameras.json"), camera));
+    const auto own = gsw::CameraTrajectory::loadForScene(scene);
+    QCOMPARE(own.cameras().size(), qsizetype(1));
+    QCOMPARE(own.cameras().first().imageName, QString("local"));
+    QVERIFY(write(work.filePath("output/cameras.json"), QByteArray(camera).replace("local","nearer")));
+    QCOMPARE(gsw::CameraTrajectory::loadForScene(scene).sourcePath(), work.filePath("output/cameras.json"));
+  }
 }
 
 void CameraTrajectoryTests::metadataFailureUsesCurrentLanguageWithoutReloadingModel() {

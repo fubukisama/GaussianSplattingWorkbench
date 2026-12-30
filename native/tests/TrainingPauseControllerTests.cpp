@@ -6,6 +6,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
+#include <QScopeGuard>
 #include <QTemporaryDir>
 #include <QtTest>
 #ifdef Q_OS_WIN
@@ -106,6 +107,10 @@ private slots:
   void preservesAnExistingForeignSessionRequest();
   void rejectsLinkedRequest();
   void rejectsLinkedJobStore();
+  void recoveryRequiresAnExplicitProject();
+  void recoveryRejectsLinkedMarkerDirectory();
+  void recoveryBoundsMetadataAndPreservesPreviousMarker();
+  void recoveryDistinguishesLookupErrorsFromAbsence();
 };
 
 void TrainingPauseControllerTests::publishesPauseWithoutWorkerStdin_data() {
@@ -216,6 +221,98 @@ void TrainingPauseControllerTests::rejectsLinkedJobStore() {
   QString error;
   QVERIFY(!requestActiveTrainingPause(fixture.root.path(), &error));
   QVERIFY(!QFileInfo::exists(QDir(moved).filePath(QFileInfo(fixture.request).fileName())));
+}
+
+void TrainingPauseControllerTests::recoveryRequiresAnExplicitProject() {
+  Fixture fixture;
+  QVERIFY(fixture.create(QStringLiteral("3dgs")));
+  const QString previous = QDir::currentPath();
+  const auto restore = qScopeGuard([previous] { QDir::setCurrent(previous); });
+  QVERIFY(QDir::setCurrent(fixture.root.path()));
+  const auto loaded = loadActiveTrainingJob({});
+  const bool cleared = clearActiveTrainingJob({});
+  QVERIFY(!loaded.isValid());
+  QVERIFY(!cleared);
+  QVERIFY(loadActiveTrainingJob(fixture.root.path()).isValid());
+}
+
+void TrainingPauseControllerTests::recoveryRejectsLinkedMarkerDirectory() {
+  Fixture fixture;
+  QVERIFY(fixture.create(QStringLiteral("2dgs")));
+  const auto store = fixture.root.filePath(QStringLiteral(".gsw/jobs"));
+  const auto moved = fixture.root.filePath(QStringLiteral("old-jobs"));
+  QVERIFY(QDir().rename(store, moved));
+  if (!directoryLink(moved, store)) QSKIP("This account cannot create a directory-link fixture.");
+  const auto marker = QDir(moved).filePath(QStringLiteral("active-training.json"));
+  QFile file(marker);
+  QVERIFY(file.open(QIODevice::ReadOnly));
+  const auto before = file.readAll();
+  file.close();
+  QString error;
+  const auto loaded = loadActiveTrainingJob(fixture.root.path(), &error);
+  const bool saved = saveActiveTrainingJob(fixture.root.path(), {fixture.configuration, fixture.output, true});
+  const bool cleared = clearActiveTrainingJob(fixture.root.path());
+  QVERIFY(!loaded.isValid() && !error.isEmpty());
+  QVERIFY(!saved && !cleared);
+  QVERIFY(file.open(QIODevice::ReadOnly));
+  QCOMPARE(file.readAll(), before);
+}
+
+void TrainingPauseControllerTests::recoveryBoundsMetadataAndPreservesPreviousMarker() {
+  Fixture fixture;
+  QVERIFY(fixture.create(QStringLiteral("3dgs")));
+  QFile file(fixture.root.filePath(QStringLiteral(".gsw/jobs/active-training.json")));
+  QVERIFY(file.open(QIODevice::Append));
+  const auto padding = NativeResumeManifestMaximumBytes - file.size();
+  QVERIFY(padding > 0);
+  QCOMPARE(file.write(QByteArray(padding, ' ')), padding);
+  file.close();
+  QString error;
+  QVERIFY(loadActiveTrainingJob(fixture.root.path(), &error).isValid());
+  QVERIFY(file.open(QIODevice::Append));
+  QCOMPARE(file.write(" "), 1);
+  file.close();
+  QVERIFY(!loadActiveTrainingJob(fixture.root.path(), &error).isValid());
+  QVERIFY(!error.isEmpty());
+  QVERIFY(!requestActiveTrainingPause(fixture.root.path()));
+  QVERIFY(!QFileInfo::exists(fixture.request));
+  QVERIFY(file.resize(NativeResumeManifestMaximumBytes));
+  const ActiveTrainingJob oversized{fixture.configuration, fixture.output, false,
+                                    QString(NativeResumeManifestMaximumBytes, QLatin1Char('a'))};
+  QVERIFY(!saveActiveTrainingJob(fixture.root.path(), oversized, &error));
+  QVERIFY(!error.isEmpty());
+  QCOMPARE(file.size(), NativeResumeManifestMaximumBytes);
+  QCOMPARE(loadActiveTrainingJob(fixture.root.path()).outputSceneRoot, fixture.output);
+}
+
+void TrainingPauseControllerTests::recoveryDistinguishesLookupErrorsFromAbsence() {
+#ifdef Q_OS_UNIX
+  Fixture fixture;
+  QVERIFY(fixture.create(QStringLiteral("2dgs")));
+  QString error;
+  const auto missing = fixture.root.filePath(QStringLiteral("not-created"));
+  QVERIFY(!loadActiveTrainingJob(missing, &error).isValid());
+  QVERIFY(error.isEmpty());
+  QVERIFY(clearActiveTrainingJob(missing, &error));
+  // A file as an ancestor produces ENOTDIR. An overlong name produces
+  // ENAMETOOLONG. Neither proves that the optional marker is absent.
+  QStringList invalid{fixture.configuration};
+  const auto limit = ::pathconf(QFile::encodeName(fixture.root.path()).constData(), _PC_NAME_MAX);
+  if (limit > 0 && limit < 65536)
+    invalid << fixture.root.filePath(QString(limit + 1, QLatin1Char('x')));
+  for (const auto &path : invalid) {
+    QVERIFY(!loadActiveTrainingJob(path, &error).isValid());
+    QVERIFY(!error.isEmpty());
+    error.clear();
+    QVERIFY(!clearActiveTrainingJob(path, &error));
+    QVERIFY(!error.isEmpty());
+    error.clear();
+  }
+  QCOMPARE(loadActiveTrainingJob(fixture.root.path(), &error).configurationPath, fixture.configuration);
+  QVERIFY(error.isEmpty());
+#else
+  QSKIP("POSIX lookup error contract");
+#endif
 }
 
 QTEST_GUILESS_MAIN(TrainingPauseControllerTests)

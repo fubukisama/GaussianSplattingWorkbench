@@ -1,0 +1,637 @@
+{
+  "base": "3c22499babd10c51853d40f00e11687f2e135590",
+  "parents": [
+    "3d5d74e9107afb503f6b909cb18b8cf8d1b8d269",
+    "003c438d9a53f1bad0555b376dd21617fd721ccd"
+  ],
+  "source": {
+    "mergedBlobs": {
+      "CHANGELOG.ja.md": "e9ace9861ebb496c3726360d51d31d98ab1d927e",
+      "CHANGELOG.md": "775c5517bc36365a6a6e3a962c7b40901418c114",
+      "CHANGELOG.zh-CN.md": "ed65155341f4c0fd861f265e8ca298576eb8ec75",
+      "docs/validation/rc120-ply-crop-axes-2026-12-29.json": "daa9807d7c8bd4b1f4df77617275dbc461ff4fb9",
+      "docs/validation/rc120-ply-crop-axes-2026-12-29.zh-CN.md": "bc41ac7499a31d4a4afe26a51ff9832e2de79cb1",
+      "docs/validation/rc122-survey-scale-2026-12-29.json": "464dcd78167a60d519793f687328306722d0a8ce",
+      "docs/validation/rc122-survey-scale-2026-12-29.zh-CN.md": "b1e0abb9d5d7e157ee9673352ddb13551945b8e1",
+      "native/src/PlyPointCloudLoader.cpp": "d7abf9963553a9e4271cbefd59912a4c30eae7e3",
+      "native/src/SourceCropPly.cpp": "becac3948eeba84898c46e0703e6451aaaeb7c08",
+      "native/tests/ModelExportTests.cpp": "3529e61f97aae82c5807ee30b27636cad4daf25a",
+      "native/tests/crop/PlyCropCancelProbe.cpp": "29a6b1a7bd3400d780c7a731369764bd01b0181f",
+      "native/tests/crop/ply_axes.py": "ab5b55137ae97a9219380fc386d3a7d01618e3d4",
+      "native/tests/crop/run.py": "2f6859899a1f9736870ea4318664ab9a6cf9a018"
+    },
+    "nativeAfter": "c4579f0bbebcfdbfd15fff2e1d363475a4d92f97",
+    "nativeBefore": "a9182867429d0c96402eb1be4a063a16bec19dd2",
+    "nativeFiles": 1049
+  },
+  "platform": "Linux x86-64 CPU synthetic only",
+  "qt": "6.8.2",
+  "ninja": "1.12.1",
+  "cmake": "3.31.6",
+  "compiler": "GCC 14.2.0",
+  "python": "3.12.16",
+  "verifiedSdkRecords": 41,
+  "build": {
+    "catalogs": {
+      "en_US": "4e5f42484d8cf16e5a324035c6278d17c25e0a7e2d4a4a37ecc2869f35f7ae30",
+      "ja_JP": "5c26f0ce902fb2330689383266545267db7feb183edcceb618d68bc4fbdea6b5",
+      "zh_CN": "3953d8dcac40e39187d824b5a20daa4b9c68e7dfbea6b34efb2aa91d1e290106"
+    },
+    "changedArchiveMembers": [
+      "SourceCropPly.cpp.o"
+    ],
+    "elf": {
+      "Gaussian Scene Workbench": "bb590866294185729cd4b6fe2128faf2d6b78e034622b918447c1766f0b9a888",
+      "cancel": "5271f9ff2f606036c0304595a8865ac416fe301445372269df654976b78777e3",
+      "gsw_model_export_tests": "aa82be5a78de7183717742620c8281f8e816d7aa45a5d293bc7a850586eefd31"
+    },
+    "linkedArchiveSha256": "cb2ae8c8f69099748173996eee516a461371b19358220d9fe454f4a87b5595fe",
+    "oldBuildUnchanged": true,
+    "updatedObjects": {
+      "CMakeFiles/GaussianSceneWorkbench.dir/src/PlyPointCloudLoader.cpp.o": "d55db3f837a837a46857d67a0d7eca2934c3cc5d3956518fda8c0f028fb53768",
+      "CMakeFiles/gsw_las_points.dir/src/SourceCropPly.cpp.o": "e3fa666a9aaf2d04d6747f17fc236ebe1f5490a35c6ae2295c5b782a23ec7de9",
+      "CMakeFiles/gsw_model_export_tests.dir/src/PlyPointCloudLoader.cpp.o": "83ab0418d5d250c73326883d2527bb9de427a07228c026bae9adca2f8d35a64e",
+      "CMakeFiles/gsw_model_export_tests.dir/tests/ModelExportTests.cpp.o": "5a8b2cb5918ffa63685d92f094f5cbbac1b218a4f1cb54461068a54330b22b76"
+    },
+    "verificationBaseElf": "ce6cfc56c5837018e53050c4f9841b836c800544c028cc3de9ecd5184a6d45c7",
+    "firstLink": {
+      "ninjaExit": 0,
+      "wrapperExit": 1,
+      "diagnostic": "KeyError: 'crop.o'",
+      "reason": "Probe build graph used a different archive member name. Original membership assertion failed after linking.",
+      "firstElf": {
+        "Gaussian Scene Workbench": "bb590866294185729cd4b6fe2128faf2d6b78e034622b918447c1766f0b9a888",
+        "cancel": "5271f9ff2f606036c0304595a8865ac416fe301445372269df654976b78777e3",
+        "gsw_model_export_tests": "aa82be5a78de7183717742620c8281f8e816d7aa45a5d293bc7a850586eefd31"
+      }
+    },
+    "checkedRelink": {
+      "ninjaExit": 0,
+      "wrapperExit": 0,
+      "fix": "Name the object SourceCropPly.cpp.o, remake the archive, retain all original assertions and relink three targets.",
+      "sameThreeElfSha256": true,
+      "archiveIdenticalToRC120": true
+    },
+    "crossProbeElf": "61da10c5b8ed0910cbe3a84cea7de749f748e0c598dc06edc91f7ab9acf3a3cd",
+    "buildDescription": "Isolated incremental Ninja graph using CMake compile_commands, Ninja link lines, regenerated test moc, recompiled changed sources per target and original verified unchanged objects. Catalogs regenerated and byte-compared before resource reuse."
+  },
+  "cropCLI": {
+    "exit": 0,
+    "matchedRC120": true,
+    "cases": {
+      "missing": {
+        "exit": 2,
+        "source": "2cf2780653297f6ae90a4dfb204b7faa390a4f198c73c6d30a4c71b04c395750"
+      },
+      "occupied": {
+        "exit": 2,
+        "source": "d161da451f025114f0183dce2d298da26e732f18581239083f0cb93ae4af2b8f"
+      },
+      "outside": {
+        "exit": 0,
+        "files": {
+          "crop.json": "92bcd0a6d51ec8d35e8f9792a139387f384173179b579b960644fabaae7eda67",
+          "crop.ply": "cbe2ae0ef36e636178c08179012696c3041a1aaec39f3a30df91d34f9ee28e98",
+          "crop.prj": "21f08ee8c82b0f35c8fbdd0ce99689399c425b57cb4366939fb51a824a5ea87c"
+        },
+        "source": "325b47a47d78e5a6cd49b5bb63a93569350dc6f8522eec190140834823c23919"
+      },
+      "retry": {
+        "exit": 0,
+        "files": {
+          "crop.json": "f72e2f4439fba5a0fbd01f909ba2e6e89c153881c5490ba2d496a36249fb0a11",
+          "tile_0_0_0.ply": "cafa19c77e029785bed0e0a41e6f5cb124f36e7a4b571aae40d8a0437c35a641",
+          "tile_0_0_0.prj": "21f08ee8c82b0f35c8fbdd0ce99689399c425b57cb4366939fb51a824a5ea87c",
+          "tile_1_0_0.ply": "57068c76215c35727a31747034e69f623f8006f0b1b6d262b924edf4e21e0e8e",
+          "tile_1_0_0.prj": "21f08ee8c82b0f35c8fbdd0ce99689399c425b57cb4366939fb51a824a5ea87c"
+        },
+        "source": "d161da451f025114f0183dce2d298da26e732f18581239083f0cb93ae4af2b8f"
+      },
+      "same": {
+        "exit": 2,
+        "source": "f3e9e64dbc8d2673d7d5767a287db3960b846935c746f428205b84a5c81b71ff"
+      },
+      "splat": {
+        "exit": 2,
+        "source": "ed7aba6acd31d27ebe3eed9826dedf3c37b76139a5554825cbcbff33d00c304e"
+      },
+      "splat-case": {
+        "exit": 2,
+        "source": "30f5dd4aea6229adc1fa8477274ba3020f17aad4183780cc14f69188d066a787"
+      },
+      "splat-mixed": {
+        "exit": 2,
+        "source": "367e66aee56844dd7d3462495b835411cfce3575352273dd0820154c3069ad66"
+      },
+      "x-first": {
+        "exit": 2,
+        "source": "9ff67979cc08ff7367805b6a42ea4daf2e71f6667fc01b0e8afa3b12afef057d"
+      },
+      "x-last": {
+        "exit": 2,
+        "source": "8e7b9aef29d532ff42466afc6ab7c3a8c4ce2bb622514c2f34f5b56691161225"
+      },
+      "x-mixed": {
+        "exit": 0,
+        "files": {
+          "crop.json": "795ddff6dd907a91ba306fcca0c361e47a7604339d97cd229594a5361653bb20",
+          "tile_0_0_0.ply": "13e16df743a0360c682b33f99dd9106a70880b2438f12a31bd9327caad3895f8",
+          "tile_0_0_0.prj": "21f08ee8c82b0f35c8fbdd0ce99689399c425b57cb4366939fb51a824a5ea87c",
+          "tile_1_0_0.ply": "eac8785f84326ec4f90f5b72719aaaf6266104ed161de010ada75717edfa74f5",
+          "tile_1_0_0.prj": "21f08ee8c82b0f35c8fbdd0ce99689399c425b57cb4366939fb51a824a5ea87c"
+        },
+        "source": "9cfa26402f75d4a6a5b1c9fbba448439864ca6efaef271476203ce017d71bfdc"
+      },
+      "x-normal": {
+        "exit": 0,
+        "files": {
+          "crop.json": "c94f1ca6e2d67945fea48e07031317f4c9348d9bcea3e18488135969f787540c",
+          "tile_0_0_0.ply": "cafa19c77e029785bed0e0a41e6f5cb124f36e7a4b571aae40d8a0437c35a641",
+          "tile_0_0_0.prj": "21f08ee8c82b0f35c8fbdd0ce99689399c425b57cb4366939fb51a824a5ea87c",
+          "tile_1_0_0.ply": "57068c76215c35727a31747034e69f623f8006f0b1b6d262b924edf4e21e0e8e",
+          "tile_1_0_0.prj": "21f08ee8c82b0f35c8fbdd0ce99689399c425b57cb4366939fb51a824a5ea87c"
+        },
+        "source": "d161da451f025114f0183dce2d298da26e732f18581239083f0cb93ae4af2b8f"
+      },
+      "y-first": {
+        "exit": 2,
+        "source": "80b200da9632939741cfb05dd84d2a5d1c496fb39b18056cb1b68380c6603c8e"
+      },
+      "y-last": {
+        "exit": 2,
+        "source": "983e8d855fe8abffd8b7f7d840ef744e60ade44a2ec9c9714f4f07f8f16774c8"
+      },
+      "y-mixed": {
+        "exit": 0,
+        "files": {
+          "crop.json": "adc3a9b118cdf22fe3d2c83a04797b9e9e7b62b2d7dcae29b8fba449b27dd4b6",
+          "tile_0_0_0.ply": "c9a4f1cb70c5d8c3ecd44863733fd8219955813d1b7575be8e95ddfb00fe562c",
+          "tile_0_0_0.prj": "21f08ee8c82b0f35c8fbdd0ce99689399c425b57cb4366939fb51a824a5ea87c",
+          "tile_1_0_0.ply": "d45c9868d1e0546ed9b4cf0a181d0f7b23bf709ca766061b078a5d9471492103",
+          "tile_1_0_0.prj": "21f08ee8c82b0f35c8fbdd0ce99689399c425b57cb4366939fb51a824a5ea87c"
+        },
+        "source": "d02ba0e945f18c9b2fea563323470c78ff63c6c3ea4a3cbdc40cc7b3f63895f9"
+      },
+      "y-normal": {
+        "exit": 0,
+        "files": {
+          "crop.json": "d60e050460367566d08efbc8f68f48d880fe4c935a78a8156d5909f200e3c170",
+          "tile_0_0_0.ply": "d2276db428ced05ebca98e900cade27b6e071eadb26eda8999674239407a1595",
+          "tile_0_0_0.prj": "21f08ee8c82b0f35c8fbdd0ce99689399c425b57cb4366939fb51a824a5ea87c",
+          "tile_1_0_0.ply": "c29b838888438bf611665c0fedd0f5e9b5591e2af2f8389e9be1f7383dab47e6",
+          "tile_1_0_0.prj": "21f08ee8c82b0f35c8fbdd0ce99689399c425b57cb4366939fb51a824a5ea87c"
+        },
+        "source": "2a66cf82258148922d9e8a192e05c83b287b84a20b7c18341de6539f2a9679cf"
+      },
+      "z-first": {
+        "exit": 2,
+        "source": "f22c110635d09be705968c81c6295fd4e4277a2b16aa42c2d9e3c23718bdb2ed"
+      },
+      "z-last": {
+        "exit": 2,
+        "source": "0153c9e3f1c717e8eb03102d844847449066bfb86a9ca4e5ad50ca12de1f3be5"
+      },
+      "z-mixed": {
+        "exit": 0,
+        "files": {
+          "crop.json": "e074977b2c7ae64f3c1454d16043c0d2a44f9cf831696c44f34de3919b819efd",
+          "tile_0_0_0.ply": "5dcc3f9977df496ee63fd5c140ff221c6c4a9bb15de33c4015b7ad551b53695c",
+          "tile_0_0_0.prj": "21f08ee8c82b0f35c8fbdd0ce99689399c425b57cb4366939fb51a824a5ea87c",
+          "tile_1_0_0.ply": "281ad079182c927b9de844caf8366638f9b6e5d34fe06d5dd7eded5a5ff23f21",
+          "tile_1_0_0.prj": "21f08ee8c82b0f35c8fbdd0ce99689399c425b57cb4366939fb51a824a5ea87c"
+        },
+        "source": "f7d7f90fdbf5177e0d83bbc1afbef7027caf71c88e62be1c07451f1859dadf05"
+      },
+      "z-normal": {
+        "exit": 0,
+        "files": {
+          "crop.json": "445faa80bf6a0f84ece4cfd8225d58cf22d0441626a6e230f1c34041051d7488",
+          "tile_0_0_0.ply": "10418a78cf467f9f9c63e3b987fe7b642f77eb1d76af71c534f4fb4905fe928a",
+          "tile_0_0_0.prj": "21f08ee8c82b0f35c8fbdd0ce99689399c425b57cb4366939fb51a824a5ea87c",
+          "tile_1_0_0.ply": "0563ef1f72c14bccdde693616a863dcf44862677f1b3d012831882827ed7feee",
+          "tile_1_0_0.prj": "21f08ee8c82b0f35c8fbdd0ce99689399c425b57cb4366939fb51a824a5ea87c"
+        },
+        "source": "8d10df031ff98712512d0d9b994a8bef4c42ea51f486fab8ba86658b68d55114"
+      }
+    },
+    "mismatches": []
+  },
+  "workerCancellation": {
+    "exit": 0,
+    "observed": [
+      "stop=59 last=59 cancelled=1 ok=0",
+      "stop=78 last=78 cancelled=1 ok=0",
+      "stop=-1 last=78 cancelled=0 ok=0",
+      "stop=0 last=100 cancelled=0 ok=1"
+    ]
+  },
+  "gridEdges": {
+    "exit": 0,
+    "cliCalls": 12,
+    "sourceIdsVerified": {
+      "ascii": {
+        "idsByCell": {
+          "(0, 0, 0)": [
+            2
+          ],
+          "(0, 0, 1)": [
+            7
+          ],
+          "(0, 1, 0)": [
+            6
+          ],
+          "(1, 0, 0)": [
+            3,
+            4
+          ],
+          "(1, 1, 1)": [
+            0,
+            1
+          ]
+        },
+        "sourceSha256": "869da9a55b0778e652434afed4fc1415cb4c195441e931fd4c9d789380452b52"
+      },
+      "binary_big_endian": {
+        "idsByCell": {
+          "(0, 0, 0)": [
+            2
+          ],
+          "(0, 0, 1)": [
+            7
+          ],
+          "(0, 1, 0)": [
+            6
+          ],
+          "(1, 0, 0)": [
+            3,
+            4
+          ],
+          "(1, 1, 1)": [
+            0,
+            1
+          ]
+        },
+        "sourceSha256": "b889a11249c061ba02309ebc10c4f9400637db779af63cbe6d8cb4c682113b07"
+      },
+      "binary_little_endian": {
+        "idsByCell": {
+          "(0, 0, 0)": [
+            2
+          ],
+          "(0, 0, 1)": [
+            7
+          ],
+          "(0, 1, 0)": [
+            6
+          ],
+          "(1, 0, 0)": [
+            3,
+            4
+          ],
+          "(1, 1, 1)": [
+            0,
+            1
+          ]
+        },
+        "sourceSha256": "a2a5de300d72c0cb892561da1bddc8bba558b4cae12a367589657265baa6eb20"
+      }
+    }
+  },
+  "surveyScale": {
+    "exit": 0,
+    "qtTotals": "Totals: 15 passed, 0 failed, 0 skipped, 0 blacklisted, 88ms",
+    "passed": [
+      "bakesSurveyScalar(ascii-scale_0-auto)",
+      "bakesSurveyScalar(ascii-scale_0-point_cloud)",
+      "bakesSurveyScalar(ascii-survey_size-auto)",
+      "bakesSurveyScalar(ascii-survey_size-point_cloud)",
+      "bakesSurveyScalar(binary_little_endian-scale_0-auto)",
+      "bakesSurveyScalar(binary_little_endian-scale_0-point_cloud)",
+      "bakesSurveyScalar(binary_little_endian-survey_size-auto)",
+      "bakesSurveyScalar(binary_little_endian-survey_size-point_cloud)",
+      "bakesSurveyScalar(binary_big_endian-scale_0-auto)",
+      "bakesSurveyScalar(binary_big_endian-scale_0-point_cloud)",
+      "bakesSurveyScalar(binary_big_endian-survey_size-auto)",
+      "bakesSurveyScalar(binary_big_endian-survey_size-point_cloud)",
+      "rejectsNonIsolatedSurveyScale()"
+    ],
+    "passedCount": 13,
+    "sha256Pairs": {
+      "ascii-scale_0-auto": [
+        "3e40dadc25c28bf9f0bf88822e57c59da6c64b00bd304658f6fb2de78edab902",
+        "ec0ba04048a2c359307e134cc1e4e4e64d25064839386ff87e1fb70653c91b0c"
+      ],
+      "ascii-scale_0-point_cloud": [
+        "3e40dadc25c28bf9f0bf88822e57c59da6c64b00bd304658f6fb2de78edab902",
+        "ec0ba04048a2c359307e134cc1e4e4e64d25064839386ff87e1fb70653c91b0c"
+      ],
+      "ascii-survey_size-auto": [
+        "925c7ca27e028c8edf76206b712190b46f4213568a43d6b753f9472e50de1a38",
+        "bcbe889fdf8dc0f3578ac8fc1429b168e3437c42e1147530c5f6323c9fadee00"
+      ],
+      "ascii-survey_size-point_cloud": [
+        "925c7ca27e028c8edf76206b712190b46f4213568a43d6b753f9472e50de1a38",
+        "bcbe889fdf8dc0f3578ac8fc1429b168e3437c42e1147530c5f6323c9fadee00"
+      ],
+      "binary_little_endian-scale_0-auto": [
+        "9dcdef61bb2a39e13411e21225d427f5eacf2964c3a6fecbecb6d0787a0ce4b7",
+        "bc717fe9895607f70d69965e73cd10d2f71abda58f89e5f15ea26bbf6868c22c"
+      ],
+      "binary_little_endian-scale_0-point_cloud": [
+        "9dcdef61bb2a39e13411e21225d427f5eacf2964c3a6fecbecb6d0787a0ce4b7",
+        "bc717fe9895607f70d69965e73cd10d2f71abda58f89e5f15ea26bbf6868c22c"
+      ],
+      "binary_little_endian-survey_size-auto": [
+        "eabbbfbf933eb44646ac47d4da8a4d3a913d9295fe904b177778acfb28c1935a",
+        "10774b337d5de372b6d083c2addc4c8719d09c5e3b7b78dca2e00e1663adadef"
+      ],
+      "binary_little_endian-survey_size-point_cloud": [
+        "eabbbfbf933eb44646ac47d4da8a4d3a913d9295fe904b177778acfb28c1935a",
+        "10774b337d5de372b6d083c2addc4c8719d09c5e3b7b78dca2e00e1663adadef"
+      ],
+      "binary_big_endian-scale_0-auto": [
+        "f4594712a6e5c603dfa87990c2216bfa8c6bf0a14071faf6e8f7c2ab3fec0685",
+        "e80957efaca0ba920ccf13e0cf47aa95e44f2cd305d341b949d69d805b5430a0"
+      ],
+      "binary_big_endian-scale_0-point_cloud": [
+        "f4594712a6e5c603dfa87990c2216bfa8c6bf0a14071faf6e8f7c2ab3fec0685",
+        "e80957efaca0ba920ccf13e0cf47aa95e44f2cd305d341b949d69d805b5430a0"
+      ],
+      "binary_big_endian-survey_size-auto": [
+        "7cb9c17778d29bc5632019697d7607340cd3a8eb029a950e081584b79e2a7699",
+        "33b3fc2193bed61aba6fc0c2fe1a1baa0a6e9766d7b28cb3d1260720ca69f794"
+      ],
+      "binary_big_endian-survey_size-point_cloud": [
+        "7cb9c17778d29bc5632019697d7607340cd3a8eb029a950e081584b79e2a7699",
+        "33b3fc2193bed61aba6fc0c2fe1a1baa0a6e9766d7b28cb3d1260720ca69f794"
+      ]
+    }
+  },
+  "regression": {
+    "exit": 0,
+    "qtTotals": "Totals: 17 passed, 0 failed, 0 skipped, 0 blacklisted, 95ms",
+    "passed": [
+      "preservesPlyAndCroppedGaussianAttributes()",
+      "bakesCroppedAscii3dGaussianTransformAndPreservesAttributes()",
+      "bakesBinary2dGaussianNonUniformTransformWithoutInventingThickness()",
+      "recordedCameraMetadataCannotBeBypassedByPlainGaussianBake()",
+      "gaussianTranslationPreservesDoublePrecisionNormalValues()",
+      "nonUniformGaussianBakeRejectsOnlyRetainedDirectionalHarmonics()",
+      "gaussianBakeRejectsDuplicateScaleAndRotationProperties()",
+      "gaussianBakeCancellationKeepsDestinationAndBothSourceKinds()",
+      "transformsBinaryEndianPly()",
+      "exportsEditedStationMeasurements()",
+      "ordinaryGlbKeepsCustomScaleAndRotationMetadataOutOfSplatRouting()",
+      "scenePlyDoesNotPublishSourceCrs()",
+      "protectsExistingProjectionSidecars()",
+      "rejectsSourceChangesBeforeCommit()",
+      "keepsExistingFilesOnCancellationAndFailure()"
+    ],
+    "passedCount": 15,
+    "sha256Pairs": {}
+  },
+  "combined": {
+    "exit": 0,
+    "data": {
+      "ascii": {
+        "ids": [
+          91,
+          13,
+          4000000123,
+          42
+        ],
+        "rows": [
+          [
+            4,
+            650000.625,
+            4500000,
+            0.125,
+            91,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ],
+          [
+            0,
+            650001.125,
+            4500001,
+            0.75,
+            13,
+            88,
+            77,
+            66,
+            0,
+            999,
+            0
+          ],
+          [
+            -1,
+            650005.625,
+            4500002,
+            1.25,
+            4000000123,
+            65535,
+            257,
+            7,
+            1,
+            12.5,
+            1
+          ],
+          [
+            1,
+            650002.625,
+            4500000,
+            0.5,
+            42,
+            42,
+            2,
+            1,
+            0,
+            42.25,
+            1
+          ]
+        ],
+        "sha256": {
+          "crop": "6c49b26eda28d15259f66900a8c81420300191ca0cc360b402297a2bc0e75258",
+          "input": "3c9c9a5938fa2b540efd7bc9cf7226be3dfcb5a78d6208ae5a0e9c80260c5c29",
+          "projection": "b7cbbad5d358b4c21f8c7cec55343da96296355d3df261f244356514ef3e25e7",
+          "recrop": "3845500be27c314fef5a20ac4cb101f28d21099037fb186d45a565b16bb7097f",
+          "scene": "3845500be27c314fef5a20ac4cb101f28d21099037fb186d45a565b16bb7097f"
+        }
+      },
+      "binary_little_endian": {
+        "ids": [
+          91,
+          13,
+          4000000123,
+          42
+        ],
+        "rows": [
+          [
+            4,
+            650000.625,
+            4500000,
+            0.125,
+            91,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ],
+          [
+            0,
+            650001.125,
+            4500001,
+            0.75,
+            13,
+            88,
+            77,
+            66,
+            0,
+            999,
+            0
+          ],
+          [
+            -1,
+            650005.625,
+            4500002,
+            1.25,
+            4000000123,
+            65535,
+            257,
+            7,
+            1,
+            12.5,
+            1
+          ],
+          [
+            1,
+            650002.625,
+            4500000,
+            0.5,
+            42,
+            42,
+            2,
+            1,
+            0,
+            42.25,
+            1
+          ]
+        ],
+        "sha256": {
+          "crop": "8a6ef91310c57bf4b5914845a468e2d496800a05f742ee4f3686f43197c80d25",
+          "input": "f619ea5979ec0ca98a1db19795a9cb772840713dbfd4f1eb0b71afdd0a6041b1",
+          "projection": "b7cbbad5d358b4c21f8c7cec55343da96296355d3df261f244356514ef3e25e7",
+          "recrop": "5e114c55f84d11538a3c78a07b335d0bd529d32140f252a8a270db2667a425e4",
+          "scene": "5e114c55f84d11538a3c78a07b335d0bd529d32140f252a8a270db2667a425e4"
+        }
+      },
+      "binary_big_endian": {
+        "ids": [
+          91,
+          13,
+          4000000123,
+          42
+        ],
+        "rows": [
+          [
+            4,
+            650000.625,
+            4500000,
+            0.125,
+            91,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ],
+          [
+            0,
+            650001.125,
+            4500001,
+            0.75,
+            13,
+            88,
+            77,
+            66,
+            0,
+            999,
+            0
+          ],
+          [
+            -1,
+            650005.625,
+            4500002,
+            1.25,
+            4000000123,
+            65535,
+            257,
+            7,
+            1,
+            12.5,
+            1
+          ],
+          [
+            1,
+            650002.625,
+            4500000,
+            0.5,
+            42,
+            42,
+            2,
+            1,
+            0,
+            42.25,
+            1
+          ]
+        ],
+        "sha256": {
+          "crop": "925bd0361517329a4176a67e31d5782dde4aadb694f8f98248f24ea36232fdb7",
+          "input": "b460af1196eb270cf58718e3effabf3ff62ed033a8bf2300f2c76a1fdaea45d8",
+          "projection": "b7cbbad5d358b4c21f8c7cec55343da96296355d3df261f244356514ef3e25e7",
+          "recrop": "a69288b029d2525eff5b204fc5186a0189a5e4bb2e652546e1b24b3fd0134eff",
+          "scene": "a69288b029d2525eff5b204fc5186a0189a5e4bb2e652546e1b24b3fd0134eff"
+        }
+      }
+    },
+    "expectedCounts": {
+      "source": 6,
+      "crop": 5,
+      "edited": 4,
+      "afterRecrop": 4,
+      "validIntensity": [
+        4,
+        3
+      ],
+      "validColor": [
+        3,
+        2
+      ]
+    },
+    "checks": [
+      "input and crop bytes + PRJ unchanged",
+      "conflicting destination PRJ refused with previous files intact",
+      "cancel at 99 keeps previous target",
+      "same destination retry",
+      "4 ordered raw rows after native reload",
+      "scene retains m and clears previous CRS",
+      "recrop byte-identical to transformed source"
+    ]
+  },
+  "scriptsSha256": {
+    "docs/validation/rc124-data-integration-2026-12-29.cpp": "cf50bf146ebf3fcf0301edb429c9014565a4f754b9aa6bed964715197dbe12ff",
+    "docs/validation/rc124-data-integration-2026-12-29.py": "12d8644760c6f86982f782c536b44df23872b07d8e622fc81be6491df8c90057"
+  },
+  "fullCtestRun": false,
+  "fullBuild": false,
+  "windows": false,
+  "gui": false,
+  "extraLanesMerged": []
+}

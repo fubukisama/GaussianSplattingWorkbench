@@ -16,6 +16,7 @@
 #include <functional>
 #include <array>
 #include <limits>
+#include <optional>
 
 namespace gsw {
 
@@ -144,11 +145,17 @@ struct PointCloudData {
   [[nodiscard]] float radius() const;
 };
 
+// Explicit, synchronous refresh of an unedited standalone point source.
+struct PointCacheRefresh final {
+  std::function<bool()> cancelled;
+};
+
 struct LoaderResourcePolicy final {
   std::shared_ptr<ResourceReservation> reservation;
   bool forcePaged = false;
   ObservationFileIntegrity observation;
   QBitArray savedPointDeletion;
+  std::optional<PointCacheRefresh> pointCacheRefresh = std::nullopt;
 };
 
 class PlyPointCloudLoader final {
@@ -163,6 +170,10 @@ public:
       std::numeric_limits<qint64>::max();
   static constexpr qint64 DefaultMaximumResidentMeshBytes =
       std::numeric_limits<qint64>::max();
+
+  // Check the worker's exact Full Mip PLY layout without staging its points.
+  [[nodiscard]] static bool matchesMipDelivery(const QString &path, qint64 count,
+      const QString &expectedSha256, bool raw);
 
   [[nodiscard]] static PointCloudData load(
       const QString &filePath,
@@ -183,6 +194,8 @@ public:
       const PlyGeometryVisitor &visitor, QString &error);
   [[nodiscard]] static ModelExportResult exportSourcePly(
       const ModelExportOptions &options);
+  [[nodiscard]] static ModelExportResult exportSourcePly(
+      const ModelExportOptions &options, const std::function<bool()> &beginTextureCommit);
   [[nodiscard]] static bool visitSourceGaussians(const QString &sourcePath,
       const PlyGaussianVisitor &visitor, QString &error);
 };

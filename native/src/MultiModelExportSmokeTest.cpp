@@ -17,6 +17,7 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QMenu>
+#include <QOpenGLContext>
 #include <QPushButton>
 #include <QScopedValueRollback>
 #include <QScopeGuard>
@@ -127,7 +128,26 @@ bool runMultiModelExportSmokeTest(MainWindow &window) {
     }
     if(!writeFixture(path,b)||!doc->addScenePath(path,&error)) return false;
     paths<<path;ids<<doc->activeSceneId();originals<<b;
-    if(!check(waitForBatchFixture([&]{return v->activeSceneId()==ids.last()&&v->exportableModelAvailable()&&v->scenePath()==path;}),"complete owned source loaded"))return false;
+    // Observe the real wait without scheduling frames or logging fixture paths.
+    auto *uploads = v->findChild<QTimer *>(QStringLiteral("viewportUploadRefreshTimer"));
+    quint64 wakeups = 0;
+    QObject observer;
+    if (uploads)
+      QObject::connect(uploads, &QTimer::timeout, &observer, [&] { ++wakeups; });
+    if(!check(waitForBatchFixture([&]{return v->activeSceneId()==ids.last()&&v->exportableModelAvailable()&&v->scenePath()==path;}),"complete owned source loaded")) {
+      const auto *gl = v->context();
+      qCritical() << "BATCH_EXPORT readiness" << "index" << i
+                  << "activeMatch" << (v->activeSceneId() == ids.last())
+                  << "exportable" << v->exportableModelAvailable()
+                  << "pathMatch" << (v->scenePath() == path)
+                  << "widgetValid" << v->isValid()
+                  << "contextPresent" << (gl != nullptr)
+                  << "contextValid" << (gl && gl->isValid())
+                  << "uploadTimerMs" << (uploads ? uploads->interval() : -1)
+                  << "uploadTimerActive" << (uploads && uploads->isActive())
+                  << "uploadWakeups" << wakeups << "renderedSerial" << v->renderedFrameSerial();
+      return false;
+    }
   }
   auto objects=doc->sceneObjects();objects[0].translation={10,0,0};objects[1].translation={-7,0,0};
   objects[2].translation={5,4,3};objects[3].translation={-8,6,1};

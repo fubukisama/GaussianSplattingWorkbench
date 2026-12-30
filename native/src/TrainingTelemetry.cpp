@@ -44,6 +44,10 @@ bool TrainingTelemetry::ingest(const WorkerStatus &status) {
 
   update(mIteration, status.iteration);
   update(mLoss, status.loss);
+  if (status.psnrZeroMse && mPsnr.has_value()) {
+    mPsnr.reset();
+    changed = true;
+  }
   update(mPsnr, status.psnr);
   update(mGaussianCount, status.gaussianCount);
   update(mIterationMilliseconds, status.iterationMilliseconds);
@@ -69,7 +73,7 @@ bool TrainingTelemetry::ingest(const WorkerStatus &status) {
     if (status.loss.has_value()) {
       sample.loss = status.loss;
     }
-    if (status.psnr.has_value()) {
+    if (status.psnr.has_value() || status.psnrZeroMse) {
       sample.psnr = status.psnr;
     }
     return true;

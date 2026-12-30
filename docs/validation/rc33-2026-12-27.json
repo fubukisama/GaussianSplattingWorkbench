@@ -1,0 +1,536 @@
+{
+  "source": {
+    "rc32": "72353a3d205f181fbce1e076b4aca471b2c625a3",
+    "rc32_tree": "cb962594bf3a1a15149d6e57576309374945f07e",
+    "mesh_candidate": "1fd500a680f359a8ff27ea83fc89c9dfeb488782",
+    "mesh_tree": "a2b03a6e8bd3e9e6fad9a88191a16dd2b010979c",
+    "common_base": "6b83014b10350ba54ec0b7fb6e627d968342ed37",
+    "native_tree": "dc8e33925537ca730bfdeb7ce4f462d1c6aa18a7",
+    "blobs": {
+      "src/MeshCache.cpp": "d2635b787831c2894c342a3e6b035b9af78fd39c",
+      "src/NativeViewport.cpp": "b8d6400d86ba0c0f0ec5202fa196fd2c5c8d5caf",
+      "src/PlyPointCloudLoader.cpp": "33bb74e7c87c6d8fb3278fad1af26c19b717ebd5",
+      "src/WindowUi.cpp": "9fcae5a6f7207540b9b4ac2be767516a46d4f488",
+      "tests/WorkspaceDocumentTests.cpp": "5e27871fa3fd1898da921a4e461d53f89edf7a4a"
+    }
+  },
+  "environment": {
+    "platform": "Debian 13 x86_64, Qt 6.8.2 XCB, Xvfb, Mesa 25.0.7 llvmpipe GL 4.5, LP_NUM_THREADS=2",
+    "cpu_quota": 4,
+    "memory_limit_GiB": 16,
+    "toolchain": "GCC 14.2, CMake 3.31.6, Ninja",
+    "config": "Release with C/C++ -O0 -DNDEBUG, BUILD_TESTING=ON, GSW_ENABLE_RENDER_DIAGNOSTICS_CAPTURE_TEST=OFF",
+    "two_O2": "relinked with -O2 for MeshCache.cpp and PlyPointCloudLoader.cpp only",
+    "matched_compile_rules": 203,
+    "mesh_relink_sha256": [
+      "91a4c690742b8686075ddb5d559c29a332ab755e3fcc9b97e61add4e847e4caf",
+      "5fc1ae20fb062604971a4131a85fb668d604951cf485d148fb94ea431d540285"
+    ],
+    "window_ui_compile_seconds": 7.81,
+    "window_ui_compile_and_four_links_seconds": 19.71,
+    "application_sha256": {
+      "O0": "ca47b50fc804b3aa20e625111718e210bb27a29c17d35c4e99ed8ca72eac9713",
+      "two_O2": "2ff8a95e0afba901d825c07df31547ee6e3fda386f9df258017820c0a9312552",
+      "rc32_control": "af3f15c6b1952fe29a6659d183c7d881c8a961501ff1012aed27348deb93f8de"
+    },
+    "rc31_control_check": {
+      "previous_sha256": "fe0ef2a5cb32e089531bfeaeb224997a6f0653149eb8829c031d265d8a3a5ca0",
+      "relinked_sha256": "d645be69fae517ea2a4d5cc6698dcb5d2b41a5ba252ea3f78e4fa5004823fa2a",
+      "different_bytes": 28,
+      "build_id_bytes": 19,
+      "qt_resource_timestamp_bytes": 9
+    },
+    "clean_build": false,
+    "default_release_flags_tested": false
+  },
+  "prior_rc29_unchanged": {
+    "source": "27b112ab7ec9e43e243211d0c4698567be89e3ea",
+    "registered": 194,
+    "attempted": 190,
+    "last_pass": 182,
+    "last_failed": 8,
+    "not_run": 4
+  },
+  "prior_rc31_unchanged": "rc31-mesh-2026-12-27.json",
+  "scope": {
+    "main_project_registrations": 190,
+    "selected_unique_direct_app_entries": 11,
+    "outside_direct_subset": 179,
+    "rc33_direct_attempts": 15,
+    "direct_pass": 11,
+    "direct_fail": 4,
+    "controls_and_other_evidence_excluded": true
+  },
+  "direct_app": {
+    "O0_mesh": [
+      {
+        "id": 126,
+        "name": "native_mesh_default_complete_surface",
+        "args": "--smoke-test-mesh-rendering --theme light",
+        "app": "O0",
+        "exit": 2,
+        "process_s": 41.957,
+        "timeout_s": 60,
+        "failures": [
+          "Mesh load timing FAIL: default complete display milliseconds 17349 exceeds public performance gate 10000"
+        ],
+        "env": {
+          "GSW_MESH_TEST_GRID_SIDE": 1024,
+          "GSW_MESH_TEST_DEFAULT_POLICY": 1,
+          "GSW_MESH_TEST_MAX_COMPLETE_MS": 10000
+        },
+        "parsed_ms": 14543,
+        "complete_ms": 17349,
+        "vertices": 1050625,
+        "triangles_per_preview": 2097152,
+        "reference_interior_px": 286296,
+        "paged_interior_px": 286296,
+        "coverage": 1
+      },
+      {
+        "id": 45,
+        "name": "native_resource_budget_mesh_transition",
+        "args": "--smoke-test-resource-budget-mesh --language zh_CN",
+        "app": "O0",
+        "exit": 2,
+        "process_s": 25.425,
+        "timeout_s": 90,
+        "failures": [
+          "RESOURCE_BUDGET_MESH FAIL: connected grid loads under controlled low GPU budget"
+        ],
+        "fixture_cleanup_warning": true
+      },
+      {
+        "id": 118,
+        "name": "native_resource_budget_hidden_mesh",
+        "args": "--smoke-test-resource-budget-hidden",
+        "app": "O0",
+        "exit": 2,
+        "process_s": 47.94,
+        "timeout_s": 180,
+        "failures": [
+          "RESOURCE_BUDGET_HIDDEN FAIL: revealing a cold mesh reacquires admission or normal paging without exceeding the real shared cap"
+        ]
+      }
+    ],
+    "two_O2_mesh": [
+      {
+        "id": 126,
+        "name": "native_mesh_default_complete_surface",
+        "args": "--smoke-test-mesh-rendering --theme light",
+        "app": "two_O2",
+        "exit": 0,
+        "process_s": 21.579,
+        "timeout_s": 60,
+        "env": {
+          "GSW_MESH_TEST_GRID_SIDE": 1024,
+          "GSW_MESH_TEST_DEFAULT_POLICY": 1,
+          "GSW_MESH_TEST_MAX_COMPLETE_MS": 10000
+        },
+        "parsed_ms": 3836,
+        "complete_ms": 6786,
+        "vertices": 1050625,
+        "triangles_per_preview": 2097152,
+        "reference_interior_px": 286296,
+        "paged_interior_px": 286296,
+        "coverage": 1
+      },
+      {
+        "id": 45,
+        "name": "native_resource_budget_mesh_transition",
+        "args": "--smoke-test-resource-budget-mesh --language zh_CN",
+        "app": "two_O2",
+        "exit": 0,
+        "process_s": 15.119,
+        "timeout_s": 90,
+        "policy_gpu_MiB": [
+          64,
+          512,
+          64
+        ],
+        "promoted_interior_px": 172023,
+        "promoted_coverage": 1,
+        "demoted_managed_gpu_bytes": 10993728,
+        "demoted_reserved_ram_bytes_at_sample": 28905984,
+        "source_view_and_transform_unchanged": true
+      },
+      {
+        "id": 118,
+        "name": "native_resource_budget_hidden_mesh",
+        "args": "--smoke-test-resource-budget-hidden",
+        "app": "two_O2",
+        "exit": 0,
+        "process_s": 56.046,
+        "timeout_s": 180
+      },
+      {
+        "id": 47,
+        "name": "native_resource_budget_texture_page",
+        "args": "--smoke-test-resource-budget-texture-page --language zh_CN",
+        "app": "two_O2",
+        "exit": 0,
+        "process_s": 6.92,
+        "timeout_s": 75
+      },
+      {
+        "id": 48,
+        "name": "native_resource_budget_minimum_page",
+        "args": "--smoke-test-resource-budget-minimum-page --language en_US",
+        "app": "two_O2",
+        "exit": 0,
+        "process_s": 8.323,
+        "timeout_s": 75
+      }
+    ],
+    "O0_core": [
+      {
+        "id": 56,
+        "name": "native_workspace_drop_en_US",
+        "args": "--smoke-test-workspace-drop --language en_US",
+        "app": "O0",
+        "exit": 0,
+        "process_s": 14.035,
+        "timeout_s": 90,
+        "pass_messages": 211
+      },
+      {
+        "id": 133,
+        "name": "native_observation_navigation",
+        "args": "--smoke-test-observation-navigation",
+        "app": "O0",
+        "exit": 0,
+        "process_s": 3.31,
+        "timeout_s": 30
+      },
+      {
+        "id": 88,
+        "name": "native_persistent_orthographic_navigation",
+        "args": "--smoke-test-orthographic-navigation",
+        "app": "O0",
+        "exit": 0,
+        "process_s": 5.577,
+        "timeout_s": 15
+      },
+      {
+        "id": 93,
+        "name": "native_multi_scene_import",
+        "args": "--smoke-test-multi-scene",
+        "app": "O0",
+        "exit": 0,
+        "process_s": 7.999,
+        "timeout_s": 40
+      },
+      {
+        "id": 109,
+        "name": "native_scene_visibility_zh_CN_dark",
+        "args": "--smoke-test-scene-visibility --language zh_CN --theme dark",
+        "app": "O0",
+        "exit": 0,
+        "process_s": 31.462,
+        "timeout_s": 90
+      },
+      {
+        "id": 136,
+        "name": "native_scene_coordinates_en_US",
+        "args": "--smoke-test-scene-coordinates --language en_US",
+        "app": "O0",
+        "exit": 2,
+        "process_s": 23.699,
+        "timeout_s": 90,
+        "failures": [
+          "COORDINATE_SCENE FAIL: background load publishes the unconfirmed-coordinate warning without changing selection"
+        ]
+      }
+    ],
+    "O0_retry": [
+      {
+        "id": 136,
+        "name": "native_scene_coordinates_en_US",
+        "args": "--smoke-test-scene-coordinates --language en_US",
+        "app": "O0",
+        "exit": 0,
+        "process_s": 22.909,
+        "timeout_s": 90
+      }
+    ]
+  },
+  "coordinates_control_and_observer_only": [
+    {
+      "id": 136,
+      "name": "native_scene_coordinates_en_US",
+      "args": "--smoke-test-scene-coordinates --language en_US",
+      "app": "rc32_control",
+      "exit": 0,
+      "process_s": 23.903,
+      "timeout_s": 90
+    },
+    {
+      "id": 136,
+      "name": "native_scene_coordinates_en_US",
+      "args": "--smoke-test-scene-coordinates --language en_US",
+      "app": "rc32_observation",
+      "exit": 0,
+      "process_s": 22.356,
+      "timeout_s": 90,
+      "probe_sha256": "ec25995efcc4229f7b4c9f6ee923b1954248730f3d99999a9ad9f409b9858bc3",
+      "observations": [
+        "RC33_DIAG after_original_assertion matchesText true matchesTooltip true matchesScene true matchesActive true",
+        "RC33_DIAG after_100_ms_no_input matchesText true matchesTooltip true matchesScene true matchesActive true",
+        "RC33_DIAG metadata_signals 0"
+      ]
+    },
+    {
+      "id": 136,
+      "name": "native_scene_coordinates_en_US",
+      "args": "--smoke-test-scene-coordinates --language en_US",
+      "app": "rc33_observation",
+      "exit": 0,
+      "process_s": 24.104,
+      "timeout_s": 90,
+      "probe_sha256": "880ef1eef34d914cbb3e062617a722a12a0a3d8b234dc34b8235e1fa4fc82221",
+      "observations": [
+        "RC33_DIAG after_original_assertion matchesText true matchesTooltip true matchesScene true matchesActive true",
+        "RC33_DIAG after_100_ms_no_input matchesText true matchesTooltip true matchesScene true matchesActive true",
+        "RC33_DIAG metadata_signals 0"
+      ]
+    }
+  ],
+  "qt_test_cases_without_init_cleanup": {
+    "geometry": [
+      "pagedMeshReusesBucketBudgetForPageAssembly",
+      "loadsAsciiPolygonMeshAndTriangulates",
+      "loadsAdaptiveAsciiMeshEfficientlyAndPreservesChunkedRecords",
+      "loadsBinaryBigEndianMesh",
+      "loadsOversizedAsciiMeshIntoDiskCache",
+      "preservesResidentMeshUvSeams",
+      "buildsPagesAndInvalidatesDiskResidentMesh",
+      "loadsAsciiPointColorsAndSamplesDeterministically",
+      "buildsAndInvalidatesDiskResidentPointOctree"
+    ],
+    "budget": [
+      "concurrentReservationsShareOneBudgetAtomically",
+      "refusedResizeRetainsThePreviousReservation",
+      "runningWorkerKeepsItsLeaseAfterTheUiOwnerDropsIt",
+      "reservationsCanOutliveTheirController",
+      "knownZeroHeadroomIsNotTheUnknownFallback",
+      "nvxReserveShortfallRequestsTrimmingOfManagedStorage",
+      "dxgiOverBudgetUsageRequestsAdditionalTrimming",
+      "managedGrowthCannotReuseAnOldFreeMemorySnapshot",
+      "manualUnknownGpuUsesTheCeilingWithoutInventingMeasurements",
+      "ramAdmissionRespectsTheCommitAllowance",
+      "clearingRamAndGpuAreIndependent",
+      "existingReservationsCanShrinkAfterTheCeilingIsLowered"
+    ],
+    "reused_from_mesh_candidate": true
+  },
+  "history_menu": {
+    "sessions_passed": 3,
+    "sessions": 3,
+    "missing_and_same_size_substitution_refused": true,
+    "old_snapshot_refused_preserving_3_layers": true,
+    "valid_restore_layers": 2,
+    "reopened_source_hashes": 4,
+    "snapshots": 6,
+    "confirmed_clean_exits": 2
+  },
+  "linked_focus_probe": {
+    "instrumentation": "QtTest observer linked alongside the unchanged application main",
+    "sha256": "acc3c7932f34499a4f4ed71411268616f5ae88469614e50be4ba2da79a37771d",
+    "setup_attempt": {
+      "exit": 2,
+      "message": "no magenta surface sampled at startup before keys; no key events sent"
+    },
+    "ready_session": {
+      "exit": 0,
+      "keys": [
+        "key F11 main/dock 0 1 full false true",
+        "key F11 main/dock 0 2 full false false",
+        "key F11 main/dock 1 2 full true false",
+        "key F11 main/dock 2 2 full false false",
+        "key F11 main/dock 2 3 full false true",
+        "key Esc main/dock 2 3 full false false",
+        "key F11 main/dock 3 3 full true false",
+        "key Esc main/dock 3 3 full false false"
+      ],
+      "frames_magenta_pixels": [
+        46630,
+        47172,
+        47172,
+        47172,
+        47172,
+        47172,
+        47172,
+        47172,
+        47172,
+        47172
+      ],
+      "redocked": true,
+      "original_project_hash_unchanged": true
+    }
+  },
+  "scan_qa": {
+    "sha256": "f2dcf81a04f7be8df9acfc417bbf0d3f9bfa3f5bb0fa648f0ff8684ee7b35095",
+    "results": [
+      {
+        "mode": "retry",
+        "profile": "dense",
+        "format": "e57",
+        "language": "en_US",
+        "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+        "added": 0,
+        "errors": 0,
+        "cancel_ms": 85,
+        "unchanged": true,
+        "save_close_reopen": true,
+        "reshow": 0,
+        "updated_after_cancel": 0,
+        "painted_after_cancel": 0
+      },
+      {
+        "mode": "retry",
+        "profile": "dense",
+        "format": "ptx",
+        "language": "ja_JP",
+        "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+        "added": 0,
+        "errors": 0,
+        "cancel_ms": 63,
+        "unchanged": true,
+        "save_close_reopen": true,
+        "reshow": 0,
+        "updated_after_cancel": 0,
+        "painted_after_cancel": 0
+      },
+      {
+        "mode": "batch",
+        "profile": "small",
+        "format": "e57",
+        "language": "zh_CN",
+        "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+        "added": 2,
+        "errors": 1,
+        "cancel_ms": -1,
+        "unchanged": false,
+        "save_close_reopen": true,
+        "reshow": 0,
+        "updated_after_cancel": 0,
+        "painted_after_cancel": 0
+      },
+      {
+        "mode": "batch",
+        "profile": "small",
+        "format": "ptx",
+        "language": "en_US",
+        "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+        "added": 2,
+        "errors": 1,
+        "cancel_ms": -1,
+        "unchanged": false,
+        "save_close_reopen": true,
+        "reshow": 0,
+        "updated_after_cancel": 0,
+        "painted_after_cancel": 0
+      }
+    ],
+    "note": "added and unchanged refer to the scene immediately after the first import attempt. Retry then imports a good file. Batch expects the second file to be rejected."
+  },
+  "navigation_qa": {
+    "sha256": "fa9586ca892066ae0e5a724945d9deeb487dab66a4f7d06898f25f410f4923bc",
+    "passed_runs": 8,
+    "equal_on_and_quiet_pairs": [
+      {
+        "before": "82e18cad3a0d35ef01a4789f511f15ce7f5ca37cd9d830b322eca4132b973dc3",
+        "centered": "8226a9b30d501055685a539086bc88562516520cd0d8ed0a32fe1974eacae5f7",
+        "eyeLocal": 99.99999237060547,
+        "planeYMillimetres": 0,
+        "rangeMetres": 100,
+        "stripYLocal": 15,
+        "targetLocal": [
+          -15.851479530334473,
+          0,
+          5.372259140014648
+        ],
+        "unit": "m"
+      },
+      {
+        "before": "c8ab8cad1cccc1c0e8b32a05be604005667fecd1e2b8627783ff5833f7d13649",
+        "centered": "341a84712fb201100ec7b7c08e0a4166f1676dcdb6f0c2cbb5ed526390c61e94",
+        "eyeLocal": 10000,
+        "planeYMillimetres": 0,
+        "rangeMetres": 100,
+        "stripYLocal": 1500,
+        "targetLocal": [
+          -1585.1480712890625,
+          0,
+          537.2259521484375
+        ],
+        "unit": "cm"
+      },
+      {
+        "before": "6b7873c19e33c10f30626617d2eb46a3889a18cd74d0bde4a5b75a2d218dda52",
+        "centered": "ded6df37292d3f10ccb686706ec10620d6346ff3f882b5f88f9e686ce04a98d4",
+        "eyeLocal": 0.125,
+        "planeYMillimetres": 0,
+        "rangeMetres": 0.125,
+        "stripYLocal": 0.018750004470348358,
+        "targetLocal": [
+          -0.019814351573586464,
+          0,
+          0.006715324241667986
+        ],
+        "unit": "m"
+      },
+      {
+        "before": "066ae54cee348d1ccb8c6ee9a02fea515f2251c07d538cfc73f07fcf8ec31dbc",
+        "centered": "d7e562314866e0a84f6024326c0a29205d5a7178f862f7128d10b40efe9e7105",
+        "eyeLocal": 12.499999046325684,
+        "planeYMillimetres": 0,
+        "rangeMetres": 0.125,
+        "stripYLocal": 1.875,
+        "targetLocal": [
+          -1.981434941291809,
+          0,
+          0.671532392501831
+        ],
+        "unit": "cm"
+      }
+    ]
+  },
+  "menu_paged_plane": {
+    "prior_sessions_matching": "RC31 and mesh candidate",
+    "input_is_export_and_package_payload": true,
+    "model": {
+      "bytes": 875608,
+      "sha256": "e8471a698c03914bc5da04ae67360c7c0dd1e802045e31b4a1abcd58e7a8c05b",
+      "crc32": "6087163a"
+    },
+    "source_equals_export_and_package": true,
+    "cache": {
+      "bytes": 6295536,
+      "sha256": "a4088c64acbba9a18050c3babb86426d98c56e1e2b548af2f7afe10176148ee6",
+      "crc32": "3bcb42a2"
+    },
+    "import": {
+      "magenta_pixels": 23030,
+      "shape_differences": 0,
+      "rgb_differences": 0,
+      "rgb_crc32": "9135c85b"
+    },
+    "reopen": {
+      "magenta_pixels": 23030,
+      "shape_differences": 0,
+      "rgb_differences": 0,
+      "rgb_crc32": "9135c85b"
+    }
+  },
+  "not_tested": [
+    "default Release build",
+    "clean rebuild",
+    "Windows",
+    "hardware GPU",
+    "real survey data",
+    "training",
+    "full CTest",
+    "installer"
+  ]
+}

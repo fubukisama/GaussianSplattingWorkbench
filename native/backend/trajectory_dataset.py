@@ -6,8 +6,10 @@ does not infer calibration, units, rolling shutter, rig relationships or CRS.
 import copy
 import bisect
 import csv
+from contextlib import contextmanager
 from decimal import Decimal, InvalidOperation, localcontext
 import hashlib
+import io
 import math
 import os
 from pathlib import Path, PurePosixPath
@@ -18,6 +20,13 @@ from native.backend import camera_dataset
 SCHEMA = "gsw.trajectory_dataset/1"
 MANIFEST_NAME = "trajectory_dataset.json"
 _UNITS = {"m": 1., "cm": .01, "mm": .001}
+_IMAGE_FIELDS = {"image_path", "timestamp_s", "view_id", "split", "calibration_id", "sensor_id"}
+# Calibration metadata is copied to views. It must never supply a second
+# pose, a canonical override, image identity or sensor assignment.
+_RESERVED_VIEW_FIELDS = _IMAGE_FIELDS | {
+    "source_c2w_opencv", "c2w_opencv", "w2c_opencv", "c2w_blender", "w2c_blender",
+    "c2w", "w2c", "camera_axes", "source_K", "source_pixel_coordinates", "sha256", "infer_extension",
+}
 
 
 def _fail(code, detail=""):
@@ -54,7 +63,8 @@ def _time(value, name):
     if isinstance(value, bool) or not isinstance(value, (str, int, Decimal)):
         _fail("trajectory_timestamp_requires_decimal", name)
     lexical = str(value)
-    if len(lexical) > 256 or not lexical.strip() or lexical != lexical.strip():
+    # Decimal silently discards even repeated or trailing underscores.
+    if len(lexical) > 256 or "_" in lexical or not lexical.strip() or lexical != lexical.strip():
         _fail("trajectory_invalid_timestamp", name)
     try:
         number = Decimal(lexical)
@@ -66,7 +76,7 @@ def _time(value, name):
 
 
 def _number(value, name):
-    if isinstance(value, bool):
+    if isinstance(value, bool) or (isinstance(value, str) and "_" in value):
         _fail("trajectory_invalid_number", name)
     try:
         result = float(value)
@@ -75,6 +85,24 @@ def _number(value, name):
     if not math.isfinite(result):
         _fail("trajectory_invalid_number", name)
     return result
+
+
+@contextmanager
+def _source_text(path, digest, cancelled, newline=None):
+    """Hash exactly the bytes consumed, before BOM and newline decoding."""
+    class Reader(io.RawIOBase):
+        def readable(self):
+            return True
+
+        def readinto(self, buffer):
+            _cancel(cancelled)
+            size = raw.readinto(buffer)
+            digest.update(memoryview(buffer)[:size])
+            return size
+
+    with path.open("rb", buffering=0) as raw:
+        with io.TextIOWrapper(io.BufferedReader(Reader()), encoding="utf-8-sig", newline=newline) as stream:
+            yield stream
 
 
 def _hash(path, cancelled):
@@ -90,7 +118,8 @@ def _quaternion_pose(values, tolerance):
     translation = [_number(value, "translation") for value in values[:3]]
     qx, qy, qz, qw = [_number(value, "quaternion") for value in values[3:]]
     norm = math.hypot(qx, qy, qz, qw)
-    if norm <= 0 or abs(norm - 1.) > tolerance:
+    # Compare the two rounded endpoints directly, including both limits.
+    if not 1. - tolerance <= norm <= 1. + tolerance:
         _fail("trajectory_nonunit_quaternion", "norm=" + str(norm))
     qx, qy, qz, qw = [value / norm for value in (qx, qy, qz, qw)]
     matrix = [[1. - 2. * (qy * qy + qz * qz), 2. * (qx * qy - qz * qw), 2. * (qx * qz + qy * qw)],
@@ -99,14 +128,14 @@ def _quaternion_pose(values, tolerance):
     return [matrix[index] + [translation[index]] for index in range(3)] + [[0., 0., 0., 1.]], norm
 
 
-def _read_tum(path, trajectory, cancelled):
+def _read_tum(path, trajectory, cancelled, digest):
     if trajectory.get("pose_convention") != "c2w" or trajectory.get("camera_axes") != "opencv":
         _fail("trajectory_conflicting_pose_convention", "TUM requires c2w/OpenCV optical camera")
     tolerance = _number(trajectory.get("quaternion_norm_tolerance"), "quaternion_norm_tolerance")
     if tolerance < 0 or tolerance > 1e-3:
         _fail("trajectory_invalid_quaternion_tolerance")
     output, timestamps = [], set()
-    with path.open(encoding="utf-8-sig") as stream:
+    with _source_text(path, digest, cancelled) as stream:
         for line_number, line in enumerate(stream, 1):
             _cancel(cancelled)
             stripped = line.strip()
@@ -128,7 +157,7 @@ def _read_tum(path, trajectory, cancelled):
     return output
 
 
-def _read_csv(path, trajectory, cancelled):
+def _read_csv(path, trajectory, cancelled, digest):
     convention, axes = trajectory.get("pose_convention"), trajectory.get("camera_axes")
     if convention not in ("c2w", "w2c") or axes not in ("opencv", "blender"):
         _fail("trajectory_conflicting_pose_convention")
@@ -136,7 +165,7 @@ def _read_csv(path, trajectory, cancelled):
     if tolerance < 0 or tolerance > 1e-3:
         _fail("trajectory_invalid_quaternion_tolerance")
     output, timestamps = [], set()
-    with path.open(encoding="utf-8-sig", newline="") as stream:
+    with _source_text(path, digest, cancelled, newline="") as stream:
         reader = csv.reader(stream, strict=True)
         if next(reader, None) != ["timestamp_s", "tx", "ty", "tz", "qx", "qy", "qz", "qw"]:
             _fail("trajectory_csv_header_mismatch")
@@ -157,12 +186,12 @@ def _read_csv(path, trajectory, cancelled):
     return output
 
 
-def _read_pose_json(path, trajectory, cancelled):
+def _read_pose_json(path, trajectory, cancelled, digest):
     convention, axes = trajectory.get("pose_convention"), trajectory.get("camera_axes")
     if convention not in ("c2w", "w2c") or axes not in ("opencv", "blender"):
         _fail("trajectory_conflicting_pose_convention")
     expected = convention + "_" + axes
-    document = camera_dataset._read_json(path)
+    document = camera_dataset._read_json(path, text_source=_source_text(path, digest, cancelled))
     if document.get("schema") != "gsw.pose_trajectory/1" or set(document) != {"schema", "poses"}:
         _fail("trajectory_unsupported_pose_schema")
     rows = document.get("poses")
@@ -184,6 +213,10 @@ def _read_pose_json(path, trajectory, cancelled):
     return output
 
 
+def _valid_id(value):
+    return isinstance(value, str) and bool(value.strip()) and not any(ord(char) < 32 for char in value)
+
+
 def _calibrations(manifest):
     if "calibration" in manifest and "calibrations" in manifest:
         _fail("trajectory_ambiguous_calibration")
@@ -198,8 +231,10 @@ def _calibrations(manifest):
     result = {}
     for value in values:
         identifier = value.get("id")
-        if not isinstance(identifier, str) or not identifier or identifier in result:
+        if not _valid_id(identifier) or identifier in result:
             _fail("trajectory_ambiguous_calibration", identifier)
+        if _RESERVED_VIEW_FIELDS.intersection(value):
+            _fail("trajectory_invalid_calibration", identifier)
         if (value.get("undistorted") is not True or value.get("projection_model") not in ("PINHOLE", "SIMPLE_PINHOLE")
                 or value.get("pixel_coordinates") not in ("opencv_integer", "pixel_border")
                 or not isinstance(value.get("distortion"), list)
@@ -214,9 +249,9 @@ def _calibrations(manifest):
 
 def _image_calibration(image, calibrations):
     identifier = image.get("calibration_id")
-    if identifier is None and len(calibrations) == 1:
+    if "calibration_id" not in image and len(calibrations) == 1:
         identifier = next(iter(calibrations))
-    if identifier not in calibrations:
+    if not isinstance(identifier, str) or identifier not in calibrations:
         _fail("trajectory_unknown_calibration", image.get("image_path"))
     value = copy.deepcopy(calibrations[identifier])
     value.pop("id", None)
@@ -228,36 +263,40 @@ def _images(manifest, root, cancelled):
     if not isinstance(rows, list) or not rows:
         _fail("trajectory_no_images")
     output, timestamps, identifiers, paths, sensors = [], set(), set(), set(), set()
-    allowed = {"image_path", "timestamp_s", "view_id", "split", "calibration_id", "sensor_id"}
     for original in rows:
         _cancel(cancelled)
-        if not isinstance(original, dict) or set(original) - allowed:
+        if not isinstance(original, dict) or set(original) - _IMAGE_FIELDS:
             _fail("trajectory_invalid_image_fields")
         row = copy.deepcopy(original)
         if row.get("split") not in ("train", "val", "test"):
             _fail("trajectory_explicit_split_required", row.get("image_path"))
         path = _file(root, row.get("image_path"))
         relative = path.relative_to(root).as_posix()
+        info = path.stat()
         key = os.path.normcase(str(path.resolve()))
-        if key in paths:
+        file_id = (info.st_dev, info.st_ino)
+        if key in paths or (info.st_ino and file_id in paths):
             _fail("trajectory_duplicate_image", relative)
         paths.add(key)
+        if info.st_ino:
+            paths.add(file_id)
         row["image_path"] = relative
-        identifier = row.get("view_id") or "v-" + hashlib.sha256(relative.encode("utf-8")).hexdigest()[:24]
-        if not isinstance(identifier, str) or not identifier or len(identifier) > 256 or any(ord(char) < 32 for char in identifier):
+        if "view_id" not in row:
+            row["view_id"] = "v-" + hashlib.sha256(relative.encode("utf-8")).hexdigest()[:24]
+        identifier = row["view_id"]
+        if not _valid_id(identifier) or len(identifier) > 256:
             _fail("trajectory_invalid_view_id", relative)
         if identifier in identifiers:
             _fail("trajectory_duplicate_view_id", identifier)
         identifiers.add(identifier)
-        row["view_id"] = identifier
         timestamp, lexical = _time(row.get("timestamp_s"), identifier)
         if timestamp in timestamps:
             _fail("trajectory_duplicate_timestamp", lexical)
         timestamps.add(timestamp)
         row["timestamp_s"] = lexical
-        sensor = row.get("sensor_id")
-        if sensor is not None:
-            if not isinstance(sensor, str) or not sensor.strip():
+        if "sensor_id" in row:
+            sensor = row["sensor_id"]
+            if not _valid_id(sensor):
                 _fail("trajectory_invalid_sensor_id", identifier)
             sensors.add(sensor)
         output.append(row)
@@ -267,6 +306,7 @@ def _images(manifest, root, cancelled):
 
 
 def _read_trajectory_dataset(manifest_path, cancelled=None):
+    _cancel(cancelled)
     original = Path(os.path.abspath(str(manifest_path)))
     if original.is_dir():
         original = original / MANIFEST_NAME
@@ -274,7 +314,9 @@ def _read_trajectory_dataset(manifest_path, cancelled=None):
     if root.is_symlink() or getattr(root.lstat(), "st_file_attributes", 0) & 0x400:
         _fail("trajectory_reparse_path_unsupported", str(root))
     manifest_path = _file(root, original.name)
-    manifest = camera_dataset._read_json(manifest_path)
+    manifest_digest = hashlib.sha256()
+    manifest = camera_dataset._read_json(manifest_path,
+                                         text_source=_source_text(manifest_path, manifest_digest, cancelled))
     if manifest.get("schema") != SCHEMA:
         _fail("trajectory_unsupported_schema", manifest.get("schema"))
     unsupported = set(manifest) - {"schema", "trajectory", "images", "association", "calibration", "calibrations",
@@ -292,7 +334,8 @@ def _read_trajectory_dataset(manifest_path, cancelled=None):
         _fail("trajectory_unit_declaration_required")
     trajectory_path = _file(root, trajectory.get("path"))
     reader = {"tum": _read_tum, "gsw_pose_csv_v1": _read_csv, "gsw_pose_json_v1": _read_pose_json}[trajectory["format"]]
-    poses = reader(trajectory_path, trajectory, cancelled)
+    trajectory_digest = hashlib.sha256()
+    poses = reader(trajectory_path, trajectory, cancelled, trajectory_digest)
     association = manifest.get("association")
     if (not isinstance(association, dict) or association.get("mode") not in ("exact", "nearest_one_to_one")
             or association.get("missing") not in ("reject", "drop")):
@@ -314,13 +357,18 @@ def _read_trajectory_dataset(manifest_path, cancelled=None):
         image_path = _file(root, image.get("image_path"))
         calibration_id, calibration = _image_calibration(image, calibrations)
         from PIL import Image
+        # The shared admission step checks this digest again. Opening a header
+        # alone cannot establish that the referenced frame can be decoded.
+        image["sha256"] = _hash(image_path, cancelled)
         try:
             with Image.open(image_path) as pixels:
-                actual_size = pixels.size
-        except (OSError, ValueError) as error:
+                if pixels.size != (calibration["width"], calibration["height"]):
+                    _fail("trajectory_image_dimensions_mismatch", image["image_path"])
+                pixels.load()
+        except camera_dataset.CameraDatasetError:
+            raise
+        except (OSError, ValueError, SyntaxError, EOFError, Image.DecompressionBombError) as error:
             _fail("trajectory_invalid_image", str(image_path) + ": " + str(error))
-        if actual_size != (calibration["width"], calibration["height"]):
-            _fail("trajectory_image_dimensions_mismatch", image["image_path"])
         selected_time = timestamp if timestamp in by_time else None
         if association["mode"] == "nearest_one_to_one":
             position = bisect.bisect_left(ordered_times, timestamp)
@@ -337,7 +385,7 @@ def _read_trajectory_dataset(manifest_path, cancelled=None):
             if association["missing"] == "reject":
                 _fail("trajectory_unmatched_image", image.get("image_path"))
             relative = image["image_path"]
-            dropped.append({"view_id": image.get("view_id") or "v-" + hashlib.sha256(relative.encode("utf-8")).hexdigest()[:24],
+            dropped.append({"view_id": image["view_id"],
                             "image_path": relative, "timestamp_s": lexical, "split": image.get("split"),
                             "reason": "no_pose_within_declared_association"})
             continue
@@ -355,8 +403,12 @@ def _read_trajectory_dataset(manifest_path, cancelled=None):
                         "difference_s": str(abs(timestamp - pose["timestamp"])),
                         "pose_source_row": pose["source_row"], "quaternion_norm": pose["quaternion_norm"],
                         "quaternion_normalized_rounding_only": pose["quaternion_normalized_rounding_only"]})
-    source_files = [{"path": original.name, "sha256": _hash(manifest_path, cancelled)},
-                    {"path": trajectory["path"], "sha256": _hash(trajectory_path, cancelled)}]
+    # A later version must not be archived as evidence for earlier poses.
+    source_files = [{"path": original.name, "sha256": manifest_digest.hexdigest()},
+                    {"path": trajectory["path"], "sha256": trajectory_digest.hexdigest()}]
+    for record in source_files:
+        if _hash(_file(root, record["path"]), cancelled) != record["sha256"]:
+            _fail("trajectory_source_changed", record["path"])
     scale = ({"status": "arbitrary", "source_unit": "unknown", "meters_per_unit": None, "evidence": []}
              if unit == "unknown" else
              {"status": "source_declared", "source_unit": unit, "meters_per_unit": _UNITS[unit],
@@ -373,6 +425,8 @@ def _read_trajectory_dataset(manifest_path, cancelled=None):
                                       "rig": False, "crs": False}}}
     for name in ("initialization", "normalization"):
         if name in manifest:
+            if not isinstance(manifest[name], dict):
+                _fail("trajectory_invalid_manifest", name)
             raw[name] = copy.deepcopy(manifest[name])
     if "source" in manifest:
         raw["source"]["user_metadata"] = copy.deepcopy(manifest["source"])

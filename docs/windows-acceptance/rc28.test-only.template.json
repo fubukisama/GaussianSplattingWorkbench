@@ -1,0 +1,61 @@
+{
+  "schema": "gsw.rc28.receipt/1",
+  "role": "test-only",
+  "commit": "6a15ab7aca11ae83ab4b9a59acf1ed1b2387ca79",
+  "tree": "54daf25aa42428a2061b1b6161236bbd0a7bb6f3",
+  "cleanWorktree": null,
+  "machines": {
+    "A": {
+      "execution": "not_run",
+      "machineTag": null,
+      "platform": null,
+      "gpuKind": "unknown",
+      "renderer": null,
+      "driver": null,
+      "gpuEvidenceSha256": null,
+      "executableSha256": null,
+      "proofSha256": null,
+      "checks": {},
+      "photos": [
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run"
+      ]
+    },
+    "B": {
+      "execution": "not_run",
+      "machineTag": null,
+      "platform": null,
+      "gpuKind": "unknown",
+      "renderer": null,
+      "driver": null,
+      "gpuEvidenceSha256": null,
+      "executableSha256": null,
+      "proofSha256": null,
+      "checks": {},
+      "photos": [
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run",
+        "not_run"
+      ]
+    }
+  }
+}

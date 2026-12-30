@@ -1,4 +1,5 @@
 #include "SourceCropPartition.h"
+#include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QFileInfo>
@@ -32,6 +33,7 @@ Type type(const QByteArray &s){
 int bytes(Type t){constexpr int n[]{1,1,2,2,4,4,4,8};return n[int(t)];}
 Layout layout(QFile &f,QCryptographicHash &hash){
   Layout h;bool ended=false,format=false,vertex=false,scale=false,rotation=false,dc=false,sh=false,opacity=false;qsizetype n=0;int elements=0;
+  bool red=false,green=false,blue=false;
   while(!f.atEnd()&&n<MaxHeader){
     auto line=f.readLine(MaxHeader-n+1);if(line.isEmpty()||!line.endsWith('\n'))throw Error{unsuitable()};
     n+=line.size();hash.addData(line);const int ln=h.lines.size();h.lines.append(line);
@@ -56,10 +58,23 @@ Layout layout(QFile &f,QCryptographicHash &hash){
       require(p.size()==3&&h.fields.size()<1024,unsuitable());const auto name=p[2];const auto st=type(p[1]);
       require(std::none_of(h.fields.cbegin(),h.fields.cend(),[&](const auto &a){return a.name==name;}),unsuitable());
       const int i=h.fields.size();
-      if(name=="x")h.ix=i;else if(name=="y")h.iy=i;else if(name=="z")h.iz=i;
-      else if(name=="intensity")h.intensity=i;else if(name=="intensity_valid"||name=="e57_intensity_valid")h.ivalid=i;
-      else if(name=="text_color_valid"||name=="e57_color_valid")h.cvalid=i;else if(name=="red"||name=="r"||name=="diffuse_red")h.rgb=true;
-      scale|=name=="scale_0";rotation|=name=="rot_0";dc|=name=="f_dc_0";sh|=name.startsWith("f_rest_");opacity|=name=="opacity";
+      // Match the native reader without folding arbitrary survey fields or rewriting the header.
+      const auto key=name.toLower();
+      if(key=="x"||key=="y"||key=="z"){
+        int &axis=key=="x"?h.ix:(key=="y"?h.iy:h.iz);
+        if(axis>=0)throw Error{QCoreApplication::translate("Workbench",
+            "Multiple PLY vertex fields match coordinate %1. "
+            "Check the source and keep one column per axis in a separate copy.").arg(QString::fromLatin1(key))};
+        axis=i;
+      }else if(name=="intensity")h.intensity=i;else if(name=="intensity_valid"||name=="e57_intensity_valid")h.ivalid=i;
+      else if(name=="text_color_valid"||name=="e57_color_valid")h.cvalid=i;
+      else {
+        // Match the PLY loader's case-insensitive RGB aliases. A single survey scalar is not RGB.
+        red|=key=="red"||key=="r"||key=="diffuse_red";
+        green|=key=="green"||key=="g"||key=="diffuse_green";
+        blue|=key=="blue"||key=="b"||key=="diffuse_blue";
+      }
+      scale|=key=="scale_0";rotation|=key=="rot_0";dc|=key=="f_dc_0";sh|=key.startsWith("f_rest_");opacity|=key=="opacity";
       h.fields.append({name,st,h.width});h.width+=bytes(st);
     }else if(s=="end_header"){ended=true;break;}else throw Error{unsuitable()};
   }
@@ -67,6 +82,7 @@ Layout layout(QFile &f,QCryptographicHash &hash){
   // scalar named scale_0 alone is not a 3D or 2D Gaussian representation.
   const bool splat=(scale&&rotation)||((scale||rotation)&&(dc||sh||opacity))||(sh&&opacity);
   require(ended&&format&&h.countLine>=0&&h.ix>=0&&h.iy>=0&&h.iz>=0&&h.width>0&&!splat,unsuitable());
+  h.rgb=red&&green&&blue;
   return h;
 }
 template<class U> U from(const char *p,bool big){return big?qFromBigEndian<U>(p):qFromLittleEndian<U>(p);}
@@ -85,21 +101,29 @@ double number(const QByteArray &s,Type t){
   if(t==Type::F32||t==Type::F64){
     auto a=std::from_chars(p,end,d,std::chars_format::general);
     if(a.ec!=std::errc()||a.ptr!=end||(t==Type::F32&&std::isfinite(d)&&std::abs(d)>std::numeric_limits<float>::max()))throw Error{unsuitable()};
-    return t==Type::F32?double(float(d)):d;
+    return d; // The PLY loader reads ASCII positions as doubles, even under a float header.
   }
   qint64 k=0;auto a=std::from_chars(p,end,k);
   constexpr qint64 lo[]{-128,0,-32768,0,INT32_MIN,0},hi[]{127,255,32767,65535,INT32_MAX,UINT32_MAX};
   if(a.ec!=std::errc()||a.ptr!=end||k<lo[int(t)]||k>hi[int(t)])throw Error{unsuitable()};return double(k);
 }
-template<class Value> void route(const Layout &h,Partition &b,qint64 i,QByteArrayView raw,const Value &v){
+template<class Value> void route(const Layout &h,Partition &b,qint64 i,QByteArrayView raw,const Value &v,const Point *asciiPosition=nullptr){
   Measurements m;
   if(h.intensity>=0){m.intensity=v(h.intensity);m.intensityValid=std::isfinite(m.intensity)&&(h.ivalid<0||v(h.ivalid)==1);}
   m.colorValid=h.rgb&&(h.cvalid<0||v(h.cvalid)==1);
-  b.append(i,{v(h.ix),v(h.iy),v(h.iz)},raw,m);
+  b.append(i,{v(h.ix),v(h.iy),v(h.iz)},raw,m,asciiPosition);
 }
-void copy(QFile &f,QFile &to,const Progress &progress,int pc){
-  require(f.open(QIODevice::ReadOnly),io());QByteArray buf(Block,Qt::Uninitialized);
-  while(!f.atEnd()){poll(progress,pc);auto n=f.read(buf.data(),buf.size());require(n>0&&to.write(buf.constData(),n)==n,io());}
+void copy(QFile &f,QFile &to,qint64 expected,const Progress &progress,int pc){
+  // Row lengths vary in ASCII. EOF alone is not proof of a complete spool.
+  require(f.open(QIODevice::ReadOnly)&&f.size()==expected,io());
+  QByteArray buf(std::min<qint64>(Block,expected),Qt::Uninitialized);
+  while(expected>0){
+    poll(progress,pc);
+    const auto n=f.read(buf.data(),std::min<qint64>(expected,buf.size()));
+    require(n>0&&to.write(buf.constData(),n)==n,io());
+    expected-=n;
+  }
+  require(f.atEnd()&&f.error()==QFileDevice::NoError,io());
 }
 }
 void cropPly(const Request &r,const QDir &out,Partition &b,const Progress &progress){
@@ -109,11 +133,17 @@ void cropPly(const Request &r,const QDir &out,Partition &b,const Progress &progr
   if(hasPrj){require(projection.size()<=MaxHeader&&projection.open(QIODevice::ReadOnly),io());prj=projection.readAll();require(prj.size()==projection.size(),io());}
   QFile f(r.source);require(f.open(QIODevice::ReadOnly),io());const auto length=f.size();const auto stamp=si.lastModified();
   QCryptographicHash hash(QCryptographicHash::Sha256);auto h=layout(f,hash);b.begin(h.count);
+  const auto incomplete=[&](){return QCoreApplication::translate("Workbench","未能读完 PLY 文件头声明的 %1 个点。请检查源文件是否完整且可读后重试。").arg(h.count);};
   if(!h.ascii){
-    const auto remainder=length-f.pos();require(remainder>=0&&remainder%h.width==0&&remainder/h.width==h.count,changed());
+    const auto remainder=length-f.pos();
+    require(remainder>=0,changed());
+    if(remainder%h.width!=0||remainder/h.width!=h.count)
+      throw Error{QCoreApplication::translate("Workbench","二进制 PLY 数据长度与文件头声明的 %1 个点及字段布局不符。请检查源文件是否完整。").arg(h.count)};
     const qint64 per=std::max<qint64>(1,Block/h.width);
     for(qint64 i=0;i<h.count;){poll(progress,int(62.*i/h.count));auto n=std::min(per,h.count-i);
-      const auto raw=f.read(n*h.width);require(raw.size()==n*h.width,io());hash.addData(raw);
+      const auto raw=f.read(n*h.width);
+      if(raw.size()!=n*h.width)throw Error{incomplete()};
+      hash.addData(raw);
       for(qint64 j=0;j<n;++j,++i){
         const char *row=raw.constData()+j*h.width;route(h,b,i,QByteArrayView(row,h.width),[&](int k){return binary(h.fields[k],row,h.big);});
       }
@@ -122,11 +152,16 @@ void cropPly(const Request &r,const QDir &out,Partition &b,const Progress &progr
     QVector<double> v(h.fields.size());
     for(qint64 i=0;i<h.count;){
       if(!(i&2047))poll(progress,int(62.*f.pos()/std::max<qint64>(1,length)));
-      auto row=f.readLine(MaxRow+1);require(!row.isEmpty()&&row.size()<MaxRow,unsuitable());hash.addData(row);
+      auto row=f.readLine(MaxRow+1);
+      if(row.isEmpty())throw Error{incomplete()};
+      require(row.size()<MaxRow,unsuitable());hash.addData(row);
       auto stripped=row.simplified();if(stripped.isEmpty())continue;
       const auto words=stripped.split(' ');require(words.size()==v.size(),unsuitable());
       for(qsizetype k=0;k<v.size();++k)v[k]=number(words[k],h.fields[k].type);
-      route(h,b,i++,row,[&](int k){return v[k];});
+      // Keep the declared scalar conversion for selection and measurements.
+      // Only the new layer's pivot uses the unrounded XYZ the loader will read.
+      const Point loaded{v[h.ix],v[h.iy],v[h.iz]};
+      route(h,b,i++,row,[&](int k){return h.fields[k].type==Type::F32?double(float(v[k])):v[k];},&loaded);
     }
     while(!f.atEnd()){auto tail=f.read(Block);require(!tail.isEmpty()&&tail.trimmed().isEmpty(),unsuitable());hash.addData(tail);poll(progress,62);}
   }
@@ -141,7 +176,9 @@ void cropPly(const Request &r,const QDir &out,Partition &b,const Progress &progr
         line="comment gsw_e57_station "+QJsonDocument(m).toJson(QJsonDocument::Compact).toBase64()+'\n';}
       require(tile.write(line)==line.size(),io());
     }
-    QFile spool(b.spool(it.key()));copy(spool,tile,progress,pc);require(tile.flush(),io());tile.close();done+=it->count;
+    QFile spool(b.spool(it.key()));copy(spool,tile,it->payloadBytes,progress,pc);
+    require(tile.flush(),io());tile.close();done+=it->count;
+    spool.close();require(spool.remove(),io());
     if(hasPrj){QFile side(out.filePath(stem+".prj"));require(side.open(QIODevice::WriteOnly|QIODevice::NewOnly)&&side.write(prj)==prj.size()&&side.flush(),io());}
   }
   // Re-read the authoritative input, not the cache, before publishing any output.

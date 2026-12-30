@@ -1,0 +1,732 @@
+{
+  "schema": "gsw.rc99_synthetic_integration/1",
+  "date": "2026-12-28",
+  "platform": "Debian 13 x86-64, Linux CPU, synthetic data only",
+  "parents": [
+    "cef743e28c0ca408654946ca0a9c42d3ec1fafd6",
+    "d71493cffa1e06b4f869973acad56d858dbc7832",
+    "cd12c6999077617c285fa74663460c3959662b8b"
+  ],
+  "rc95_ancestor": "8f93daed001f5146b7a1c52480ab5b9cd75be825",
+  "native_tree": "9ed17db1a4f10236122407cbef4b2d24047bb999",
+  "native_files_verified": 1047,
+  "all_local_source_and_fixture_files_verified": 1072,
+  "unchanged_subtrees": {
+    "native": "9ed17db1a4f10236122407cbef4b2d24047bb999",
+    "native/worker": "4d8217aa44aab3edef84b45e9abbea5845c255d1",
+    "native/backend": "4fa584f5185c8e05ebce05e7ddfe0dd75e937520",
+    "gaussian-splatting": "e14a48f8375f9c72c36983573b15afd9dde48502",
+    "training_kit": "f0743fbb44b351dbf19cf6eafd3c106c0cb780a2"
+  },
+  "inputs": [
+    {
+      "path": "docs/validation/rc95-camera-validity-mask-preflight-2026-12-28.json",
+      "git_blob": "7f65f0d70e88b7f159766f95d69439a673aa3e83"
+    },
+    {
+      "path": "docs/validation/rc95-camera-validity-mask-preflight-2026-12-28.zh-CN.md",
+      "git_blob": "21023b4a04830c2e0596894cdee97c6b5206e63b"
+    },
+    {
+      "path": "docs/validation/rc97-masked-evidence-scoring-2026-12-28.json",
+      "git_blob": "bc91fb5d846521ada5d05c14b4ef39141232209f"
+    },
+    {
+      "path": "docs/validation/rc97-masked-evidence-scoring-2026-12-28.zh-CN.md",
+      "git_blob": "aa338a59a04400790ba05d7b5c19f860b35e5631"
+    },
+    {
+      "path": "scripts/check_colmap_validity_masks.py",
+      "git_blob": "4d8c2ca2d4ed122a89c88dbb0a9bbb30b002fb20"
+    },
+    {
+      "path": "scripts/check_masked_image_evidence.py",
+      "git_blob": "155a6a43241f7c71aaaee8a3d8c8fe56ee414d5c"
+    },
+    {
+      "path": "scripts/test_check_colmap_validity_masks.py",
+      "git_blob": "51d6fd07b1a15e831ea854801f7d2e4ab5c56b9d"
+    },
+    {
+      "path": "scripts/test_check_masked_image_evidence.py",
+      "git_blob": "49a0d617573fc1cb9bcd44b9b7a8ceddd5d687fd"
+    },
+    {
+      "path": "docs/validation/rc96-rc94-build-and-cli-2026-12-28.json",
+      "git_blob": "f36e8722133409af499284b447a578d1bfdca401"
+    },
+    {
+      "path": "docs/validation/rc96-rc94-build-and-cli-2026-12-28.py",
+      "git_blob": "bd07371ff33118fd5e55f74cf19a66309534abbd"
+    },
+    {
+      "path": "docs/validation/rc96-rc94-build-and-cli-2026-12-28.zh-CN.md",
+      "git_blob": "256fd505c51c23fd2cd31973bf27bd51aa3bf6d2"
+    }
+  ],
+  "compiled_this_round": false,
+  "rc96_historical_only": {
+    "commit": "cd12c6999077617c285fa74663460c3959662b8b",
+    "verified_source": "cef743e28c0ca408654946ca0a9c42d3ec1fafd6",
+    "application": "4d5c99de81698455f9a263b1f224f1e8153e63a982d07451216556e6ab194284",
+    "registered": 190,
+    "selected": 20,
+    "passed": 20,
+    "unselected": 170,
+    "qt_rows": {
+      "passed": 356,
+      "failed": 0,
+      "skipped": 7,
+      "blacklisted": 0,
+      "includes_init_and_cleanup": true
+    },
+    "reran_ctest": false
+  },
+  "rc99": {
+    "python": [
+      {
+        "module": "native.worker.test_image_quality_measurement",
+        "passed": 28,
+        "methods": [
+          "test_cli_base_directory_duplicate_keys_and_owned_cancel_have_distinct_results",
+          "test_cli_cancel_is_observed_without_input_eof_or_published_report",
+          "test_cli_completes_and_publishes_report_without_input_eof",
+          "test_cli_measures_real_files_progress_and_never_overwrites_inputs",
+          "test_cli_rejects_stale_totals_and_scores_before_publishing_comparison",
+          "test_aba_path_swap_cannot_measure_b_while_attesting_restored_a_bytes",
+          "test_aggregation_pools_valid_pixels_and_weights_complete_ssim_windows",
+          "test_black_white_pair_has_measured_zero_db_psnr_and_known_constant_ssim",
+          "test_cancellation_and_progress_do_not_mutate_inputs_or_sampler_state",
+          "test_candidate_pixels_do_not_change_comparison_identity_but_gt_and_mask_do",
+          "test_cpu_tiles_cover_every_pixel_and_valid_window_across_both_tile_edges",
+          "test_gaussian_impulse_has_independently_derived_psnr_and_population_ssim",
+          "test_hardlink_reference_alias_is_a_duplicate_but_distinct_equal_files_are_not",
+          "test_image_summary_checks_rows_without_reopening_or_copying_paths",
+          "test_input_change_during_real_decoding_is_not_attested_as_the_original_content",
+          "test_invalid_pairing_or_unproven_heldout_is_rejected_without_guessing",
+          "test_mask_excludes_pixels_and_incomplete_ssim_windows_without_zero_filling",
+          "test_matched_frame_pins_camera_and_crop_but_allows_a_new_render",
+          "test_missing_inputs_duplicate_reference_and_oversized_dimensions_are_explicit_errors",
+          "test_paired_declarations_reject_same_size_wrong_views_cameras_crops_and_assets",
+          "test_png_snapshot_requires_complete_chunks_and_valid_checksums",
+          "test_produced_settings_stay_within_the_comparison_json_contract",
+          "test_protocol_identity_records_the_actual_cpu_decoder_and_numeric_runtime",
+          "test_same_file_pair_remains_valid_without_claiming_independent_quality",
+          "test_size_alpha_orientation_and_empty_mask_are_hard_errors",
+          "test_sparse_mask_keeps_cross_tile_window_and_isolated_psnr_pixel",
+          "test_textured_patch_matches_independent_scalar_weighted_population_reference",
+          "test_true_rgb16_png_and_images_below_ssim_size_are_not_silently_converted"
+        ],
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "scripts.test_check_colmap_validity_masks",
+        "passed": 10,
+        "methods": [
+          "test_binary_import_locked_plan_and_migration",
+          "test_black_pixels_have_different_support_in_explicit_pair_measurement",
+          "test_dimensions_encoding_and_empty_mask",
+          "test_duplicate_key_and_transparent_grayscale",
+          "test_explicit_view_set_and_file_identity",
+          "test_managed_copy_requires_pin_and_matching_calibration",
+          "test_no_implicit_mask_or_output",
+          "test_old_receipt_does_not_rebind_split_or_mask",
+          "test_photo_grid_and_split_ambiguity",
+          "test_text_import_locked_plan_and_migration"
+        ],
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "scripts.test_check_masked_image_evidence",
+        "passed": 13,
+        "methods": [
+          "test_binding_enforces_pinned_split_and_distinct_methods",
+          "test_default_unmasked_report_and_relocated_diagnostics_are_byte_identical",
+          "test_empty_prediction_list_keeps_both_methods_and_all_planned_views",
+          "test_hardlink_alias_and_unmatched_rgb_channels",
+          "test_mask_replacement_new_version_and_no_valid_pixels_block_diagnostics",
+          "test_masked_black_and_whole_against_hand_calculation_and_exact_replay",
+          "test_missing_row_and_missing_file_do_not_shrink_or_search_for_substitutes",
+          "test_no_common_views_even_when_each_method_has_one",
+          "test_no_window_is_unknown_and_never_substitutes_whole_for_masked",
+          "test_repeated_prediction_or_original_as_prediction",
+          "test_sized_pairs_can_differ_across_views_but_never_within_pairs",
+          "test_stale_pin_relabelled_method_extra_view_and_duplicate_row",
+          "test_wrong_split_reference_mask_or_prediction_digest_do_not_score"
+        ],
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "commands": [
+      "python -B -m unittest -v scripts.test_check_colmap_validity_masks",
+      "python -B -m unittest -v scripts.test_check_masked_image_evidence",
+      "python -B -m unittest -v native.worker.test_image_quality_measurement",
+      "python3 -B smoke.py \"$APP\" crop",
+      "python3 -B src/docs/validation/rc96-rc94-build-and-cli-2026-12-28.py \"$APP\" attribute-replay",
+      "\"$TEST\" mixedE57StationRoundTrip",
+      "python3 -B src/docs/validation/rc91-cumulative-2026-12-28.py \"$HISTORY\" \"$MIXED\" \"$WRITER\" src/scripts/export_text_point_attributes.py"
+    ],
+    "ordinary_unmasked_prior_path_replay": {
+      "byte_identical": true,
+      "bytes": 2118,
+      "synthetic_files_unchanged": 17
+    },
+    "native_mixed_qt": {
+      "method": "WorkspaceDocumentTests::mixedE57StationRoundTrip",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "init_cleanup_excluded": true
+    },
+    "initial_wrapper_failure": "Attribute fixture requested an existing XDG cache directory. FileExistsError exit 1 before application invocation. Same script and application succeeded using a new output path.",
+    "attribute_and_crop_results_equal_to_rc96": true,
+    "mixed_result_equal_to_rc94": true,
+    "unchanged_binary_digests_before_and_after": true,
+    "attributes": {
+      "executable_sha256": "4d5c99de81698455f9a263b1f224f1e8153e63a982d07451216556e6ab194284",
+      "cases": {
+        "ascii": {
+          "length": 248,
+          "mtime_ms": 1700000000000,
+          "calls": [
+            [
+              0,
+              "rebuilt"
+            ],
+            [
+              3,
+              "cancelled"
+            ],
+            [
+              1,
+              "failed"
+            ],
+            [
+              0,
+              "rebuilt"
+            ]
+          ],
+          "identical_receipts": true,
+          "original_sha256": "34c3c39c27d7e3f23723f60b791084fdfd77acbccc9488ec1cbfc7d429b9d2e6",
+          "replacement_sha256": "154622c2bff6d526d2411ade0b9e8eab6e81d4641417fffec4f5bda8bc76cf5f",
+          "old_cache_sha256": "90a71313e48a5260fad4c2a9304cbab9092869f8ac7190194981dcebd27ecda5",
+          "new_cache_sha256": "e549016eb1d920d2538b2023829bbfc2fa1367cf621e83aee7b382c553f5efe6",
+          "original_vertices": [
+            [
+              1,
+              0,
+              0,
+              255,
+              0,
+              0,
+              0
+            ],
+            [
+              2,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1
+            ]
+          ],
+          "refreshed_vertices": [
+            [
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1
+            ],
+            [
+              2,
+              0,
+              0,
+              0,
+              0,
+              255,
+              0
+            ]
+          ],
+          "preserved": true
+        },
+        "binary": {
+          "length": 289,
+          "mtime_ms": 1700000000000,
+          "calls": [
+            [
+              0,
+              "rebuilt"
+            ],
+            [
+              3,
+              "cancelled"
+            ],
+            [
+              1,
+              "failed"
+            ],
+            [
+              0,
+              "rebuilt"
+            ]
+          ],
+          "identical_receipts": true,
+          "original_sha256": "7393a018cb5d2395062b859e0abf569d0a106d5503692526fce965d26171e137",
+          "replacement_sha256": "96a039f0fd05930ab28fcc22958c26bbd293da6a2762fa67ea9ea602e2a42708",
+          "old_cache_sha256": "90a71313e48a5260fad4c2a9304cbab9092869f8ac7190194981dcebd27ecda5",
+          "new_cache_sha256": "e549016eb1d920d2538b2023829bbfc2fa1367cf621e83aee7b382c553f5efe6",
+          "original_vertices": [
+            [
+              1,
+              0,
+              0,
+              255,
+              0,
+              0,
+              0
+            ],
+            [
+              2,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1
+            ]
+          ],
+          "refreshed_vertices": [
+            [
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1
+            ],
+            [
+              2,
+              0,
+              0,
+              0,
+              0,
+              255,
+              0
+            ]
+          ],
+          "preserved": true
+        }
+      }
+    },
+    "mixed": {
+      "stations": [
+        "4f31fc08d6f16a4a3a631642abb7aab2152c58c6a0dce2063c9b9aa72e8dbaa1",
+        "a1f4962c71650dea0419a2b2c54c4bf71e3782045c7a61e0402eaa8554a7270c",
+        "c18fee57178293eca92cb07780836d020c47a93d0bb9da7ade9359c4a4ff2f28"
+      ],
+      "text_layers": 2,
+      "kept_per_export": 8,
+      "csv": [
+        "d1466bd7128a2b07c7f55ebb0e706669aa23e351b3afa468c6e322d74285f4c1",
+        "d1466bd7128a2b07c7f55ebb0e706669aa23e351b3afa468c6e322d74285f4c1",
+        "d1466bd7128a2b07c7f55ebb0e706669aa23e351b3afa468c6e322d74285f4c1"
+      ],
+      "stale_refusals": 2,
+      "no_publication": [
+        "missing",
+        "swapped",
+        "cancel"
+      ],
+      "retry": true,
+      "inputs_unchanged": true
+    },
+    "crop": {
+      "executable_sha256": "4d5c99de81698455f9a263b1f224f1e8153e63a982d07451216556e6ab194284",
+      "exit_codes": [
+        0,
+        2,
+        0
+      ],
+      "kept_rows": 4,
+      "result_sha256": {
+        "crop.json": "aac21114bb9c5889d028540a2f48bb9be06dc788e1660c69abcdcd720884b8aa",
+        "tile_0_0_0.ply": "281379e717d02de85ce5f8a2e047bc55e4462a7633a5efe9c6b89b266d738635",
+        "tile_1_0_0.ply": "ba90cf65991ad5721cc6a607e7e9a133f79611fea67f0d54c070502af27c61e3"
+      },
+      "same_on_retry": true,
+      "source_rows": 6,
+      "source_sha256": "6148d62177b3de875f9687452e6561225197d92e1841992490372b6a73c6a1da",
+      "tile_rows": [
+        2,
+        2
+      ]
+    },
+    "locks": {
+      "plan_sha256": "b477f6d302e1f556bd03fb2248a0c9c15fff9edd31923a153eca07999671143b",
+      "originals_and_new_copies": {
+        "rc62": {
+          "files": 27,
+          "plan_file_sha256": "e7b13174085a5fe6735a71b6c74d1a7992808a0dc49bf71c294fc71b41059a79",
+          "state_sha256": "e3c3a51522cc8309f21d7a19e580d630a3faa3741068408d8d00aea4c1051480"
+        },
+        "rc63": {
+          "files": 27,
+          "plan_file_sha256": "5792e8e7244948218557e8eea03c4120e62c53c9f55b92e9cacdc72ae2f90430",
+          "state_sha256": "1daf3faec828d144e2f9925091b19b6d069811966584c473aa18bdb3c6ca67fc"
+        },
+        "rc64": {
+          "files": 27,
+          "plan_file_sha256": "1e315f892fb1ae04511214b59830f273e537f62be688dd2fc23e5c9143e7b9d4",
+          "state_sha256": "f0d409c5d3e049d81eb5f4b27587051a12ced88068164e5d125800f8abde9dd8"
+        },
+        "rc65": {
+          "files": 27,
+          "plan_file_sha256": "d4d946b5423319765f7420b182d6878f1472550c5e5fb063ca5c012c5f065c2b",
+          "state_sha256": "af64c4e14a8c2babb115bc55f6733ec422f7a64e20c51ef25afad0d9c5b890ea"
+        },
+        "rc66": {
+          "files": 27,
+          "plan_file_sha256": "ad03bae5262ffeb307b455e8a19467ae92ae44549e477b27f40a0efa7595c356",
+          "state_sha256": "1e8b396aa6d596200a7034cb4e096a176e261078fd08d6b23f00762036022fe7"
+        },
+        "rc67": {
+          "files": 27,
+          "plan_file_sha256": "9397ffb1c9862c6e44d6f9196359881d76145c2d1d554d1faa97b001077e90aa",
+          "state_sha256": "59d5016a92959cefe90c49d830750db38ba2cb2ed680f0c0dd1ddff194bfdd0e"
+        },
+        "rc68": {
+          "files": 27,
+          "plan_file_sha256": "b6e68fbd47dcf3054b4ca3b27fa6f4b127578402606bcf5749f87f40b9da0524",
+          "state_sha256": "5fccf7ceb7dde4dfcc0ccd9634c40eff60b0d012cafc816bba618d42c659199f"
+        },
+        "rc70": {
+          "files": 27,
+          "plan_file_sha256": "dd3fe64405ddfed8dead703114f452ec05d0bb5a4aade8bb08e1f16aa2c71edd",
+          "state_sha256": "cc87eea206fd5eef24a7633820dc95a4c23d0cf4022028dadfcbdced8eeaeaef"
+        },
+        "rc72": {
+          "files": 27,
+          "plan_file_sha256": "6b3513f79525dfe27efb1bee59a60a2a402c1dcf62101b6958fd893be663c349",
+          "state_sha256": "12c708a5a63e360f5f2cfd0c23b23597efc67cfd882753ce87766a485e649069"
+        },
+        "rc73": {
+          "files": 27,
+          "plan_file_sha256": "bfbb5c74aa1fb06f6bbf2c710c3678ea58071fa41326006d4bb4b94e7d3ea72b",
+          "state_sha256": "94b075ef34bc86a34cfa5258417eadd95792c1ab1ffbb177277cfc5557ab2c44"
+        },
+        "rc74": {
+          "files": 27,
+          "plan_file_sha256": "5e123c4c4ea701625935ff1c6bdf79b582eb3e9a9b2c2c3fb6117d6fcba35df5",
+          "state_sha256": "84e3489c42b7321582a7df09f09554c71bd78a75fe720f8a7dede6ce798e2ceb"
+        },
+        "rc75": {
+          "files": 27,
+          "plan_file_sha256": "a4ad777ec0538782de4f5b45b99ff042447c75b1333b6634f2283000164ad575",
+          "state_sha256": "adab4df7a06402f8a3d870345fa763ba079b498c1a10a60d8107609fabe549f5"
+        },
+        "rc76": {
+          "files": 27,
+          "plan_file_sha256": "b885a507a9e3bfb04044d8d2796152d65acf47a00bceaab353f4b5c85e149fb7",
+          "state_sha256": "095071510a0c24a74960ddffac97a8cbd89d4c64c6136640d28e43d29a79aeaa"
+        },
+        "rc77": {
+          "files": 27,
+          "plan_file_sha256": "2dfb4e807eb1f1068f5291e7dd6c9e0914e0b63a866d375a4942aced3e8ba40c",
+          "state_sha256": "49b9c0e8d1c94f7b9d3a156ee5e07841cd422646e694ffcee8d7b0002fabe825"
+        },
+        "rc78": {
+          "files": 27,
+          "plan_file_sha256": "bc03fba42252a39e671cee8ea5f33762ca36afea2fe4f8398143073cd019a4a4",
+          "state_sha256": "ec2e1d45478aa33de3bd60aea63748cbfdc481e4ebc66b5c876b8a7b829eed42"
+        },
+        "rc79": {
+          "files": 27,
+          "plan_file_sha256": "959a2d52cdffeed3d069076240cb5760a3222ea014ee245e0654e0942183a1a3",
+          "state_sha256": "516f95f38b9f6b077c4510e7fde2a6b660e16a6e61879be8f7ccb6e50aca4e48"
+        },
+        "rc82": {
+          "files": 27,
+          "plan_file_sha256": "3d54a0fb005f103161b9688d6dd3265e4a89be6343853453026b48e9e1498b60",
+          "state_sha256": "b56abc42e9ff3bfdd9b5e2acdd4f545567745a47cf65691e085873ed217c4aec"
+        },
+        "rc84": {
+          "files": 27,
+          "plan_file_sha256": "e33b1acef8fc57e88228b09ba0339d557cd76698c040d2ed5837569afa27b83e",
+          "state_sha256": "fe8643062aebafc23b20504183d8a7751816c334ebf06b89863dfdbd2196e5af"
+        }
+      },
+      "moved_inspect_ready": 18,
+      "source_fingerprints_digest": "a1c69419e5079caef49676a7848ef6c19f4f5cbeac04fa41cc385c3aa06513da",
+      "source_count": 18,
+      "unchanged": true,
+      "pending_each": 4,
+      "attempts": 0,
+      "rejections": {
+        "plain": "batch_source_fingerprint_changed",
+        "collision": "batch_dataset_invalid",
+        "changed_image": "batch_dataset_invalid"
+      }
+    },
+    "binaries": {
+      "RC96_application": "4d5c99de81698455f9a263b1f224f1e8153e63a982d07451216556e6ab194284",
+      "RC96_gsw_native_tests": "033b284020b7405e8c073fa5a81648b712a24d95c724dee4740e4116c1536f3f",
+      "RC94_history": "7746fb91a4aecbe084d86c6284e062974cd1df077c8ffd26ef382c2b861a31bd",
+      "RC94_mixed": "3f09ff543b3877c2f267d769620315cfa7c5a629cc541fb2e1cf42ee5f3916c2",
+      "RC86_writer": "8f00e0c6b2eb49618e64b1c1b1dcb5d844d05e083f1bc8f18adcb25b2a2cdf09"
+    },
+    "combined": {
+      "base_commit": "cef743e28c0ca408654946ca0a9c42d3ec1fafd6",
+      "base_tree": "efd2d000aecdb160608acb689057b9b72bb20d0a",
+      "existing_locked_plans": {
+        "bin": {
+          "attempts": 0,
+          "batch_status": "ready",
+          "locked_source_count": 18,
+          "managed_receipt_equal": true,
+          "original_version": "5b686ed7ff2b4656b5f497466f71eb3bfd1d57f3d0c107d8168bcf65124bf5a7",
+          "plan_file_sha256": "521681f58bcd0547538f45fc2385c3951175658c050d8e19e3d02aad6bdcb83e",
+          "plan_sha256": "a492452b8f2b7503476870dd631b2d51fee123615afbb22d1cb2c2bc88215d56",
+          "runs": 2,
+          "source_fingerprints_digest": "a1c69419e5079caef49676a7848ef6c19f4f5cbeac04fa41cc385c3aa06513da",
+          "state_sha256": "83648c6c949a655d7cb8f12ec5ef2a4e597aea49ca97f7aa439e9c64cd248a55",
+          "unchanged_synthetic_files": 29,
+          "val_planned_views": 1
+        },
+        "txt": {
+          "attempts": 0,
+          "batch_status": "ready",
+          "locked_source_count": 18,
+          "managed_receipt_equal": true,
+          "original_version": "e122ffd4b44b732334672d60704224d6bb0981412f8a48393c9cab0c345dfc19",
+          "plan_file_sha256": "60af5de0935944e6ad7e519bd09600a2401d1f429946dd80513efacd5c5c78ce",
+          "plan_sha256": "afeba55dc37791bfb279aacd13b04c89030e0452f41615843ba59638f81b29db",
+          "runs": 2,
+          "source_fingerprints_digest": "a1c69419e5079caef49676a7848ef6c19f4f5cbeac04fa41cc385c3aa06513da",
+          "state_sha256": "9aa4de5e31f1edc36f0e1f5b44b213a2d509a5091ef743a3916ccccb1fdfdf75",
+          "unchanged_synthetic_files": 29,
+          "val_planned_views": 1
+        }
+      },
+      "numpy": "2.3.5",
+      "ordinary_unmasked_equal_bytes": 2114,
+      "output_repeat_byte_identical": true,
+      "output_sha256": "2b21aca765a90177ca03fe75f576e1dc25f962997815fc3bb2fb0c2d8f31ecdc",
+      "pillow": "13.0.0",
+      "platform": "Linux CPU",
+      "python": "3.12.16",
+      "source_sha256": {
+        "native/worker/image_quality_measurement.py": "a70a291a42f27a723a4ba04ffa705754cd6aba4e0b6acebc8d50dd039d08c624",
+        "scripts/check_colmap_validity_masks.py": "2994bd9df63e812579071bd4789f3fa98d032c3fb717ad8f6390a90ab8a6af2f",
+        "scripts/check_masked_image_evidence.py": "7294a003f670ae7eb4d125fbf6311395f411dd8dc55dc3e8b31b815ef66ac077",
+        "scripts/measure_image_quality.py": "87c72dfa2a1469ea194f26daf661f2199820ae73b482e3338e46f425c738ffb9",
+        "scripts/test_check_masked_image_evidence.py": "58b36e5f7265310fbf24f5e52576d8a3071eca4e4894eb614d55a9e7f587d1b7"
+      },
+      "synthetic_only": true,
+      "mask_case": {
+        "common": {
+          "masked": {
+            "complete": true,
+            "evaluable": 2,
+            "planned": 2
+          },
+          "views": [
+            {
+              "masked": true,
+              "missing": {},
+              "source_image_id": "2",
+              "whole": true
+            },
+            {
+              "masked": true,
+              "missing": {},
+              "source_image_id": "3",
+              "whole": true
+            }
+          ],
+          "whole": {
+            "complete": true,
+            "evaluable": 2,
+            "planned": 2
+          }
+        },
+        "methods": {
+          "A": {
+            "coverage": {
+              "masked": {
+                "complete": true,
+                "evaluable": 2,
+                "planned": 2
+              },
+              "whole": {
+                "complete": true,
+                "evaluable": 2,
+                "planned": 2
+              }
+            },
+            "views": [
+              {
+                "masked": {
+                  "metrics": {
+                    "mse": 0,
+                    "psnr": {
+                      "reason": "zero_mse",
+                      "special": "positive_infinity",
+                      "value": null
+                    },
+                    "ssim": 1
+                  },
+                  "ssim_windows": 10,
+                  "valid_channels": 540,
+                  "valid_pixels": 180
+                },
+                "prediction_sha256": "a90f2222812704cf45afab0498f1ff15d99e2d4614971811938cb7313d59e3ad",
+                "reason": null,
+                "source_image_id": "2",
+                "whole": {
+                  "metrics": {
+                    "mse": 0.005208333333333333,
+                    "psnr": 22.833012287035498,
+                    "ssim": 0.9999295555693871
+                  },
+                  "ssim_windows": 12,
+                  "valid_channels": 576,
+                  "valid_pixels": 192
+                }
+              },
+              {
+                "masked": {
+                  "metrics": {
+                    "mse": 0,
+                    "psnr": {
+                      "reason": "zero_mse",
+                      "special": "positive_infinity",
+                      "value": null
+                    },
+                    "ssim": 1
+                  },
+                  "ssim_windows": 12,
+                  "valid_channels": 576,
+                  "valid_pixels": 192
+                },
+                "prediction_sha256": "e6c8071ff4a21e86d2ffd33845c97d17231aa2135f6b43eda6cdc8d682e3dc7c",
+                "reason": null,
+                "source_image_id": "3",
+                "whole": {
+                  "metrics": {
+                    "mse": 0,
+                    "psnr": {
+                      "reason": "zero_mse",
+                      "special": "positive_infinity",
+                      "value": null
+                    },
+                    "ssim": 1
+                  },
+                  "ssim_windows": 12,
+                  "valid_channels": 576,
+                  "valid_pixels": 192
+                }
+              }
+            ]
+          },
+          "B": {
+            "coverage": {
+              "masked": {
+                "complete": true,
+                "evaluable": 2,
+                "planned": 2
+              },
+              "whole": {
+                "complete": true,
+                "evaluable": 2,
+                "planned": 2
+              }
+            },
+            "views": [
+              {
+                "masked": {
+                  "metrics": {
+                    "mse": 0.005555555555555556,
+                    "psnr": 22.55272505103306,
+                    "ssim": 0.9999358655567399
+                  },
+                  "ssim_windows": 10,
+                  "valid_channels": 540,
+                  "valid_pixels": 180
+                },
+                "prediction_sha256": "8f04b725434d28c98ad37326fdcc51291bc1cf86ff559ed6612235637c5b29b5",
+                "reason": null,
+                "source_image_id": "2",
+                "whole": {
+                  "metrics": {
+                    "mse": 0.005208333333333333,
+                    "psnr": 22.833012287035498,
+                    "ssim": 0.9994291072270985
+                  },
+                  "ssim_windows": 12,
+                  "valid_channels": 576,
+                  "valid_pixels": 192
+                }
+              },
+              {
+                "masked": {
+                  "metrics": {
+                    "mse": 0,
+                    "psnr": {
+                      "reason": "zero_mse",
+                      "special": "positive_infinity",
+                      "value": null
+                    },
+                    "ssim": 1
+                  },
+                  "ssim_windows": 12,
+                  "valid_channels": 576,
+                  "valid_pixels": 192
+                },
+                "prediction_sha256": "e6c8071ff4a21e86d2ffd33845c97d17231aa2135f6b43eda6cdc8d682e3dc7c",
+                "reason": null,
+                "source_image_id": "3",
+                "whole": {
+                  "metrics": {
+                    "mse": 0,
+                    "psnr": {
+                      "reason": "zero_mse",
+                      "special": "positive_infinity",
+                      "value": null
+                    },
+                    "ssim": 1
+                  },
+                  "ssim_windows": 12,
+                  "valid_channels": 576,
+                  "valid_pixels": 192
+                }
+              }
+            ]
+          }
+        },
+        "status": "hold",
+        "rc97_output_sha256_equal": true,
+        "training_admitted": false,
+        "fair_scoring_admitted": false,
+        "lpips": null,
+        "plan_sha256": "8a13ed381c9b96cd26d68e20cc0af96313fa8b9bb0e2d7f127f9ea13a9a99bd1",
+        "expected_version": "1706675ebdfea5553b0574d1e0e03113aa8803dc8dbff13fe4a55f3643fd0aba"
+      }
+    }
+  },
+  "exclusions": [
+    "No RC98 integration, UI, installation, Windows, GPU, real scans or training.",
+    "No mask-aware training, fair scoring, independent holdout verification, LPIPS or ranking.",
+    "No PTX performance experiment, control point reprepare, Full Mip scale rebinding or RC88/89 E57 digest change."
+  ]
+}

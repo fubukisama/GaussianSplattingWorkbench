@@ -1,0 +1,422 @@
+{
+  "base_commit": "8f93daed001f5146b7a1c52480ab5b9cd75be825",
+  "base_tree": "b386bcf572645c3ca72f625b995289445676b0f0",
+  "existing_locked_plans": {
+    "bin": {
+      "attempts": 0,
+      "batch_status": "ready",
+      "locked_source_count": 18,
+      "managed_receipt_equal": true,
+      "original_version": "5b686ed7ff2b4656b5f497466f71eb3bfd1d57f3d0c107d8168bcf65124bf5a7",
+      "plan_file_sha256": "521681f58bcd0547538f45fc2385c3951175658c050d8e19e3d02aad6bdcb83e",
+      "plan_sha256": "a492452b8f2b7503476870dd631b2d51fee123615afbb22d1cb2c2bc88215d56",
+      "runs": 2,
+      "source_fingerprints_digest": "a1c69419e5079caef49676a7848ef6c19f4f5cbeac04fa41cc385c3aa06513da",
+      "state_sha256": "83648c6c949a655d7cb8f12ec5ef2a4e597aea49ca97f7aa439e9c64cd248a55",
+      "unchanged_synthetic_files": 29,
+      "val_planned_views": 1
+    },
+    "txt": {
+      "attempts": 0,
+      "batch_status": "ready",
+      "locked_source_count": 18,
+      "managed_receipt_equal": true,
+      "original_version": "e122ffd4b44b732334672d60704224d6bb0981412f8a48393c9cab0c345dfc19",
+      "plan_file_sha256": "60af5de0935944e6ad7e519bd09600a2401d1f429946dd80513efacd5c5c78ce",
+      "plan_sha256": "afeba55dc37791bfb279aacd13b04c89030e0452f41615843ba59638f81b29db",
+      "runs": 2,
+      "source_fingerprints_digest": "a1c69419e5079caef49676a7848ef6c19f4f5cbeac04fa41cc385c3aa06513da",
+      "state_sha256": "9aa4de5e31f1edc36f0e1f5b44b213a2d509a5091ef743a3916ccccb1fdfdf75",
+      "unchanged_synthetic_files": 29,
+      "val_planned_views": 1
+    }
+  },
+  "numpy": "2.3.5",
+  "ordinary_unmasked_equal_bytes": 2118,
+  "output_repeat_byte_identical": true,
+  "output_sha256": "2b21aca765a90177ca03fe75f576e1dc25f962997815fc3bb2fb0c2d8f31ecdc",
+  "pillow": "13.0.0",
+  "platform": "Linux CPU",
+  "python": "3.12.16",
+  "source_sha256": {
+    "native/worker/image_quality_measurement.py": "a70a291a42f27a723a4ba04ffa705754cd6aba4e0b6acebc8d50dd039d08c624",
+    "scripts/check_colmap_validity_masks.py": "2994bd9df63e812579071bd4789f3fa98d032c3fb717ad8f6390a90ab8a6af2f",
+    "scripts/check_masked_image_evidence.py": "7294a003f670ae7eb4d125fbf6311395f411dd8dc55dc3e8b31b815ef66ac077",
+    "scripts/measure_image_quality.py": "87c72dfa2a1469ea194f26daf661f2199820ae73b482e3338e46f425c738ffb9",
+    "scripts/test_check_masked_image_evidence.py": "58b36e5f7265310fbf24f5e52576d8a3071eca4e4894eb614d55a9e7f587d1b7"
+  },
+  "synthetic_only": true,
+  "synthetic_output": {
+    "camera_crop": "unverified",
+    "common": {
+      "masked": {
+        "complete": true,
+        "evaluable": 2,
+        "planned": 2
+      },
+      "views": [
+        {
+          "masked": true,
+          "missing": {},
+          "source_image_id": "2",
+          "whole": true
+        },
+        {
+          "masked": true,
+          "missing": {},
+          "source_image_id": "3",
+          "whole": true
+        }
+      ],
+      "whole": {
+        "complete": true,
+        "evaluable": 2,
+        "planned": 2
+      }
+    },
+    "fair_scoring_admitted": false,
+    "held_out_verified": false,
+    "lpips": null,
+    "message": {
+      "en": "Check the fixed plan and missing rows. Training independence is unverified. No ranking.",
+      "ja": "固定計画の照合です。対象数と欠測行を確認してください。学習からの独立性は未確認で、順位は付けません。",
+      "zh-CN": "请检查固定计划和缺测行。训练独立性未核实，不排名。"
+    },
+    "methods": {
+      "A": {
+        "coverage": {
+          "masked": {
+            "complete": true,
+            "evaluable": 2,
+            "planned": 2
+          },
+          "whole": {
+            "complete": true,
+            "evaluable": 2,
+            "planned": 2
+          }
+        },
+        "views": [
+          {
+            "masked": {
+              "metrics": {
+                "mse": 0.0,
+                "psnr": {
+                  "reason": "zero_mse",
+                  "special": "positive_infinity",
+                  "value": null
+                },
+                "ssim": 1.0
+              },
+              "ssim_windows": 10,
+              "valid_channels": 540,
+              "valid_pixels": 180
+            },
+            "prediction_sha256": "a90f2222812704cf45afab0498f1ff15d99e2d4614971811938cb7313d59e3ad",
+            "reason": null,
+            "source_image_id": "2",
+            "whole": {
+              "metrics": {
+                "mse": 0.005208333333333333,
+                "psnr": 22.833012287035498,
+                "ssim": 0.9999295555693871
+              },
+              "ssim_windows": 12,
+              "valid_channels": 576,
+              "valid_pixels": 192
+            }
+          },
+          {
+            "masked": {
+              "metrics": {
+                "mse": 0.0,
+                "psnr": {
+                  "reason": "zero_mse",
+                  "special": "positive_infinity",
+                  "value": null
+                },
+                "ssim": 1.0
+              },
+              "ssim_windows": 12,
+              "valid_channels": 576,
+              "valid_pixels": 192
+            },
+            "prediction_sha256": "e6c8071ff4a21e86d2ffd33845c97d17231aa2135f6b43eda6cdc8d682e3dc7c",
+            "reason": null,
+            "source_image_id": "3",
+            "whole": {
+              "metrics": {
+                "mse": 0.0,
+                "psnr": {
+                  "reason": "zero_mse",
+                  "special": "positive_infinity",
+                  "value": null
+                },
+                "ssim": 1.0
+              },
+              "ssim_windows": 12,
+              "valid_channels": 576,
+              "valid_pixels": 192
+            }
+          }
+        ]
+      },
+      "B": {
+        "coverage": {
+          "masked": {
+            "complete": true,
+            "evaluable": 2,
+            "planned": 2
+          },
+          "whole": {
+            "complete": true,
+            "evaluable": 2,
+            "planned": 2
+          }
+        },
+        "views": [
+          {
+            "masked": {
+              "metrics": {
+                "mse": 0.005555555555555556,
+                "psnr": 22.55272505103306,
+                "ssim": 0.9999358655567399
+              },
+              "ssim_windows": 10,
+              "valid_channels": 540,
+              "valid_pixels": 180
+            },
+            "prediction_sha256": "8f04b725434d28c98ad37326fdcc51291bc1cf86ff559ed6612235637c5b29b5",
+            "reason": null,
+            "source_image_id": "2",
+            "whole": {
+              "metrics": {
+                "mse": 0.005208333333333333,
+                "psnr": 22.833012287035498,
+                "ssim": 0.9994291072270985
+              },
+              "ssim_windows": 12,
+              "valid_channels": 576,
+              "valid_pixels": 192
+            }
+          },
+          {
+            "masked": {
+              "metrics": {
+                "mse": 0.0,
+                "psnr": {
+                  "reason": "zero_mse",
+                  "special": "positive_infinity",
+                  "value": null
+                },
+                "ssim": 1.0
+              },
+              "ssim_windows": 12,
+              "valid_channels": 576,
+              "valid_pixels": 192
+            },
+            "prediction_sha256": "e6c8071ff4a21e86d2ffd33845c97d17231aa2135f6b43eda6cdc8d682e3dc7c",
+            "reason": null,
+            "source_image_id": "3",
+            "whole": {
+              "metrics": {
+                "mse": 0.0,
+                "psnr": {
+                  "reason": "zero_mse",
+                  "special": "positive_infinity",
+                  "value": null
+                },
+                "ssim": 1.0
+              },
+              "ssim_windows": 12,
+              "valid_channels": 576,
+              "valid_pixels": 192
+            }
+          }
+        ]
+      }
+    },
+    "phase": "diagnostics",
+    "plan": {
+      "bridge_sha256": "7294a003f670ae7eb4d125fbf6311395f411dd8dc55dc3e8b31b815ef66ac077",
+      "data_identity": "3afef5133177081eb19ab9080ef8f4abd4b7d7a2e47745141634b21ea45d2c70",
+      "evaluator_sha256": "a70a291a42f27a723a4ba04ffa705754cd6aba4e0b6acebc8d50dd039d08c624",
+      "mapping_sha256": "928b2a345244d55ea58c029cdbb42f6ef4ad151f4b3da666ed0979f2fbfc34aa",
+      "methods": [
+        "A",
+        "B"
+      ],
+      "preflight_sha256": "2994bd9df63e812579071bd4789f3fa98d032c3fb717ad8f6390a90ab8a6af2f",
+      "schema": "gsw.masked_view_plan/1",
+      "split": "test",
+      "version": "1706675ebdfea5553b0574d1e0e03113aa8803dc8dbff13fe4a55f3643fd0aba",
+      "views": [
+        {
+          "height": 12,
+          "image_sha256": "05ec483c4113a677f1ca5d69f0c89277eeab79a2210b829d722d24f09caa8050",
+          "invalid_pixels": 12,
+          "mask_sha256": "37d5f7f943df53fd11472e770558188cd53f469691d87835db67e9a1711c03cf",
+          "source_image_id": "2",
+          "split": "test",
+          "valid_pixels": 180,
+          "view_id": "v-86a744ec29266f48edf9e41b",
+          "width": 16
+        },
+        {
+          "height": 12,
+          "image_sha256": "e6c8071ff4a21e86d2ffd33845c97d17231aa2135f6b43eda6cdc8d682e3dc7c",
+          "invalid_pixels": 0,
+          "mask_sha256": "fa0ed59726877f722546df45dd074ae30ff87d90963da9feddcd4cb49141f99d",
+          "source_image_id": "3",
+          "split": "test",
+          "valid_pixels": 192,
+          "view_id": "v-cb8aef9ba6dd6e79370ea945",
+          "width": 16
+        }
+      ]
+    },
+    "plan_sha256": "8a13ed381c9b96cd26d68e20cc0af96313fa8b9bb0e2d7f127f9ea13a9a99bd1",
+    "planned_pairs": 4,
+    "planned_views": 2,
+    "predictions_sha256": "38db4e4b6c8e6d1be3323db6a7a0e2763bb633918a69abc345e1b45f309e4e45",
+    "protocol": {
+      "color_transform": "none",
+      "colorimetry": "not_assumed_from_code_values",
+      "crop": "none",
+      "exif_orientation": "identity_only",
+      "failed_views": "fail_entire_measurement",
+      "icc_conversion": "none",
+      "input": "encoded_rgb8_div_255_float64",
+      "input_binding": "hash_and_decode_same_owned_byte_snapshot",
+      "mask": "L8_nonzero_valid_same_shape",
+      "psnr": "pooled_valid_channel_mse_peak_1",
+      "registration": "none",
+      "resize": "none",
+      "runtime": {
+        "libjpeg_build": "6.2",
+        "libjpeg_turbo_build": "3.2.0",
+        "numpy": "2.3.5",
+        "pillow": "13.0.0",
+        "zlib_build": "1.3.1"
+      },
+      "ssim": "gaussian_11_sigma_1.5_valid_population_rgb_mean_all_valid_mask_windows",
+      "ssim_aggregation": "valid_window_weighted_mean",
+      "ssim_constants": [
+        0.0001,
+        0.0009
+      ],
+      "ssim_fp64_roundoff_tolerance": 1e-09,
+      "ssim_numerical_bounds": [
+        -1,
+        1
+      ],
+      "version": 1
+    },
+    "schema": "gsw.masked_image_evidence/1",
+    "status": "hold",
+    "training_admitted": false
+  },
+  "synthetic_predictions": {
+    "schema": "gsw.masked_predictions/1",
+    "plan_sha256": "8a13ed381c9b96cd26d68e20cc0af96313fa8b9bb0e2d7f127f9ea13a9a99bd1",
+    "rows": [
+      {
+        "method": "A",
+        "prediction_path": "予測 A 2.png",
+        "prediction_sha256": "a90f2222812704cf45afab0498f1ff15d99e2d4614971811938cb7313d59e3ad",
+        "split": "test",
+        "source_image_id": "2",
+        "image_sha256": "05ec483c4113a677f1ca5d69f0c89277eeab79a2210b829d722d24f09caa8050",
+        "mask_sha256": "37d5f7f943df53fd11472e770558188cd53f469691d87835db67e9a1711c03cf"
+      },
+      {
+        "method": "A",
+        "prediction_path": "予測 A 3.png",
+        "prediction_sha256": "e6c8071ff4a21e86d2ffd33845c97d17231aa2135f6b43eda6cdc8d682e3dc7c",
+        "split": "test",
+        "source_image_id": "3",
+        "image_sha256": "e6c8071ff4a21e86d2ffd33845c97d17231aa2135f6b43eda6cdc8d682e3dc7c",
+        "mask_sha256": "fa0ed59726877f722546df45dd074ae30ff87d90963da9feddcd4cb49141f99d"
+      },
+      {
+        "method": "B",
+        "prediction_path": "予測 B 2.png",
+        "prediction_sha256": "8f04b725434d28c98ad37326fdcc51291bc1cf86ff559ed6612235637c5b29b5",
+        "split": "test",
+        "source_image_id": "2",
+        "image_sha256": "05ec483c4113a677f1ca5d69f0c89277eeab79a2210b829d722d24f09caa8050",
+        "mask_sha256": "37d5f7f943df53fd11472e770558188cd53f469691d87835db67e9a1711c03cf"
+      },
+      {
+        "method": "B",
+        "prediction_path": "予測 B 3.png",
+        "prediction_sha256": "e6c8071ff4a21e86d2ffd33845c97d17231aa2135f6b43eda6cdc8d682e3dc7c",
+        "split": "test",
+        "source_image_id": "3",
+        "image_sha256": "e6c8071ff4a21e86d2ffd33845c97d17231aa2135f6b43eda6cdc8d682e3dc7c",
+        "mask_sha256": "fa0ed59726877f722546df45dd074ae30ff87d90963da9feddcd4cb49141f99d"
+      }
+    ]
+  },
+  "unit_tests": [
+    {
+      "command": "python -B -m unittest -v scripts.test_check_masked_image_evidence",
+      "passed": 13,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "tests": [
+        "test_binding_enforces_pinned_split_and_distinct_methods",
+        "test_default_unmasked_report_and_relocated_diagnostics_are_byte_identical",
+        "test_empty_prediction_list_keeps_both_methods_and_all_planned_views",
+        "test_hardlink_alias_and_unmatched_rgb_channels",
+        "test_mask_replacement_new_version_and_no_valid_pixels_block_diagnostics",
+        "test_masked_black_and_whole_against_hand_calculation_and_exact_replay",
+        "test_missing_row_and_missing_file_do_not_shrink_or_search_for_substitutes",
+        "test_no_common_views_even_when_each_method_has_one",
+        "test_no_window_is_unknown_and_never_substitutes_whole_for_masked",
+        "test_repeated_prediction_or_original_as_prediction",
+        "test_sized_pairs_can_differ_across_views_but_never_within_pairs",
+        "test_stale_pin_relabelled_method_extra_view_and_duplicate_row",
+        "test_wrong_split_reference_mask_or_prediction_digest_do_not_score"
+      ]
+    },
+    {
+      "command": "python -B -m unittest -v native.worker.test_image_quality_measurement",
+      "passed": 28,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "tests": [
+        "test_cli_base_directory_duplicate_keys_and_owned_cancel_have_distinct_results",
+        "test_cli_cancel_is_observed_without_input_eof_or_published_report",
+        "test_cli_completes_and_publishes_report_without_input_eof",
+        "test_cli_measures_real_files_progress_and_never_overwrites_inputs",
+        "test_cli_rejects_stale_totals_and_scores_before_publishing_comparison",
+        "test_aba_path_swap_cannot_measure_b_while_attesting_restored_a_bytes",
+        "test_aggregation_pools_valid_pixels_and_weights_complete_ssim_windows",
+        "test_black_white_pair_has_measured_zero_db_psnr_and_known_constant_ssim",
+        "test_cancellation_and_progress_do_not_mutate_inputs_or_sampler_state",
+        "test_candidate_pixels_do_not_change_comparison_identity_but_gt_and_mask_do",
+        "test_cpu_tiles_cover_every_pixel_and_valid_window_across_both_tile_edges",
+        "test_gaussian_impulse_has_independently_derived_psnr_and_population_ssim",
+        "test_hardlink_reference_alias_is_a_duplicate_but_distinct_equal_files_are_not",
+        "test_image_summary_checks_rows_without_reopening_or_copying_paths",
+        "test_input_change_during_real_decoding_is_not_attested_as_the_original_content",
+        "test_invalid_pairing_or_unproven_heldout_is_rejected_without_guessing",
+        "test_mask_excludes_pixels_and_incomplete_ssim_windows_without_zero_filling",
+        "test_matched_frame_pins_camera_and_crop_but_allows_a_new_render",
+        "test_missing_inputs_duplicate_reference_and_oversized_dimensions_are_explicit_errors",
+        "test_paired_declarations_reject_same_size_wrong_views_cameras_crops_and_assets",
+        "test_png_snapshot_requires_complete_chunks_and_valid_checksums",
+        "test_produced_settings_stay_within_the_comparison_json_contract",
+        "test_protocol_identity_records_the_actual_cpu_decoder_and_numeric_runtime",
+        "test_same_file_pair_remains_valid_without_claiming_independent_quality",
+        "test_size_alpha_orientation_and_empty_mask_are_hard_errors",
+        "test_sparse_mask_keeps_cross_tile_window_and_isolated_psnr_pixel",
+        "test_textured_patch_matches_independent_scalar_weighted_population_reference",
+        "test_true_rgb16_png_and_images_below_ssim_size_are_not_silently_converted"
+      ]
+    }
+  ]
+}

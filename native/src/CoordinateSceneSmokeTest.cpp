@@ -358,6 +358,28 @@ bool runCoordinateSceneSmokeTest(NativeViewport &viewport) {
   if (!check(useTopOrthographicView(viewport), "physical-size oracle uses an actual orthographic view")) return false;
   viewport.clearSelection();
   if (!requireVisible()) return false;
+  // These fixtures use a top view and a metre reference. Frame the known
+  // extents inside the existing framebuffer sampling area, including room
+  // for the outer splats. A fixed wheel count depends on the dock layout.
+  const auto framePairForMeasurement = [&](double xExtent) {
+    const QSize pixels = viewport.size() * viewport.devicePixelRatioF();
+    const double xRoom = pixels.width() * 0.5 - 150;
+    const double yRoom = pixels.height() * 0.5 - 110;
+    const double scale = viewport.sceneCoordinates().displayScale;
+    const QPointF center = viewport.rect().center();
+    for (int step = 0; step < 20; ++step) {
+      const auto projection = viewport.projectionMatrix();
+      const double xPixels = pixels.width() * 0.5 * projection(0, 0) * scale;
+      const double yPixels = pixels.height() * 0.5 * projection(1, 1) * scale;
+      if ((xExtent + 0.25) * xPixels < xRoom && 1.25 * yPixels < yRoom) return true;
+      QWheelEvent out(center, viewport.mapToGlobal(center.toPoint()), {}, {0, -120},
+                      Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+      QApplication::sendEvent(&viewport, &out);
+    }
+    return false;
+  };
+  // Both selected: the outside cube faces are 4 m from the common centre.
+  if (!check(framePairForMeasurement(4.0), "frame both mixed-unit cubes for measurement")) return false;
   const QImage mixedBefore = viewport.grabFramebuffer();
   if (!requireVisible()) return false;
   const auto metre = footprint(mixedBefore, false);
@@ -447,6 +469,56 @@ bool runCoordinateSceneSmokeTest(NativeViewport &viewport) {
     check(AppLanguage::apply(initialLanguage, false), "export dialog restores the original language");
   }
   viewport.setSceneObjects({}, {});
+  // Shifted files in one frame can be kilometres apart. A group move is a
+  // vector in the shared scene unit, independent of the group's pivot.
+  QList<SceneObject> distant;
+  for (int i = 0; i < 2; ++i) {
+    const QString path = QDir(temporary.path()).filePath(QString("distant-%1.ply").arg(i));
+    if (!check(writeCube(path, i == 1, i == 1 ? 100.0 : 1.0, true,
+                         "gsw-coordinate-smoke-local", 1.0, false, i == 1 ? 119997.0 : 0.0),
+               "write mixed-unit cubes with centres 120 km apart in Z")) return false;
+    SceneObject cube;
+    cube.id = QString("distant-%1").arg(i);
+    cube.path = path;
+    cube.vertexCount = 8;
+    distant.append(cube);
+  }
+  viewport.setSceneObjects(distant, distant.first().id);
+  for (const auto &object : distant) {
+    if (!check(viewport.activateSceneObject(object.id) &&
+               waitUntil([&] { return viewport.meshRenderingAvailable(); }),
+               "distant mesh finishes loading")) return false;
+  }
+  viewport.setEditToolsLocked(false);
+  const auto movedBy = [&](float metres) {
+    const auto layers = viewport.modelCollectionLayers();
+    return layers.size() == 2 &&
+        (layers[0].model.transform.translation - QVector3D(0, 0, metres)).length() < 1.0e-8F &&
+        (layers[1].model.transform.translation - QVector3D(0, 0, metres * 100)).length() < 1.0e-6F;
+  };
+  for (const auto &object : distant) {
+    if (!check(viewport.activateSceneObject(object.id), "activate either source unit")) return false;
+    viewport.selectAllModels();
+    key(Qt::Key_G); key(Qt::Key_Z); key(Qt::Key_0, "0"); key(Qt::Key_Period, ".");
+    key(Qt::Key_0, "0"); key(Qt::Key_0, "0"); key(Qt::Key_1, "1"); key(Qt::Key_Return);
+    const auto layers = viewport.modelCollectionLayers();
+    if (layers.size() == 2)
+      qInfo() << "COORDINATE_SCENE distant 1 mm move (m, cm):"
+              << layers[0].model.transform.translation << layers[1].model.transform.translation;
+    check(movedBy(0.001F) && viewport.editHistoryPosition() == 1,
+          "both distant layers move by 1 mm in one step");
+    key(Qt::Key_S); key(Qt::Key_1, "1"); key(Qt::Key_Return);
+    key(Qt::Key_R); key(Qt::Key_Z); key(Qt::Key_0, "0"); key(Qt::Key_Return);
+    check(movedBy(0.001F) && viewport.editHistoryPosition() == 1,
+          "identity scale and rotation preserve the group move and history");
+    viewport.undoEdit();
+    check(movedBy(0) && viewport.editHistoryPosition() == 0, "undo the full distant group move");
+    viewport.redoEdit();
+    check(movedBy(0.001F) && viewport.editHistoryPosition() == 1, "redo the full distant group move");
+    viewport.undoEdit();
+  }
+  viewport.setEditToolsLocked(true);
+  viewport.setSceneObjects({}, {});
   const QString unknownPath = QDir(temporary.path()).filePath("unknown-coordinate-system.ply");
   if (!check(writeCube(unknownPath, true, 1.0, false), "undeclared-coordinate fixture is written")) return false;
   const SceneObject known = objects[0];
@@ -455,10 +527,8 @@ bool runCoordinateSceneSmokeTest(NativeViewport &viewport) {
   if (!check(waitUntil([&] { return viewport.meshRenderingAvailable(); }), "reference mesh finishes loading")) return false;
   viewport.resetCamera();
   if (!check(useTopOrthographicView(viewport), "background-loading oracle uses an orthographic view")) return false;
-  const QPointF zoomCenter = viewport.rect().center();
-  QWheelEvent zoomOut(zoomCenter, viewport.mapToGlobal(zoomCenter.toPoint()), {}, {0, -480},
-                      Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
-  QApplication::sendEvent(&viewport, &zoomOut);
+  // Only the first cube is loaded. The far face is 6 + 1 m from its centre.
+  if (!check(framePairForMeasurement(7.0), "reserve room for the background cube")) return false;
   // Append to an already loaded active scene. Do not activate the background
   // object, select anything, or explicitly refresh the inspector: its visible
   // coordinate warning must update when the real background load completes.
@@ -469,6 +539,10 @@ bool runCoordinateSceneSmokeTest(NativeViewport &viewport) {
         unknownFrame = viewport.grabFramebuffer();
         return footprint(unknownFrame, false).pixels > 100 && footprint(unknownFrame, true).pixels > 100;
       }), "known and unknown-coordinate models are both visible after background loading")) return false;
+  const QRect body(100, 110, unknownFrame.width() - 250, unknownFrame.height() - 210);
+  check(body.contains(footprint(unknownFrame, false, true).bounds) &&
+        body.contains(footprint(unknownFrame, true, true).bounds),
+        "both background-load markers fit fully inside the measurement region");
   const auto unknownSummary = [] {
     return QCoreApplication::translate("Workbench", "坐标关系未确认");
   };
@@ -611,10 +685,7 @@ bool runCoordinateSceneSmokeTest(NativeViewport &viewport) {
     viewport.selectAllModels();
     if (!check(viewport.focusModel(), "matrix objects can be framed together")) return false;
     viewport.clearSelection();
-    const QPointF matrixZoomCenter = viewport.rect().center();
-    QWheelEvent matrixZoomOut(matrixZoomCenter, viewport.mapToGlobal(matrixZoomCenter.toPoint()), {}, {0, -240},
-                             Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
-    QApplication::sendEvent(&viewport, &matrixZoomOut);
+    if (!check(framePairForMeasurement(4.0), "frame the full pair of point or Gaussian patches")) return false;
     processFor(150);
     if (!requireVisible()) return false;
     const QImage matrixBefore = viewport.grabFramebuffer();
@@ -885,12 +956,16 @@ bool runCoordinateSceneSmokeTest(NativeViewport &viewport) {
       const QPointF center(viewport.width() * 0.5, viewport.height() * 0.5);
       viewport.setEditToolsLocked(false);
       viewport.selectModel();
+      // The previous zoom-out leaves space for a full metre of travel.
+      // Reframe for the separate drag so its world-sized handle is usable.
+      if (!check(viewport.focusModel(), "frame the model for the Z arrow drag")) return false;
       QPointF zHandle;
       qreal longest = 0;
       const QString zTooltip = QCoreApplication::translate("Workbench", "沿 %1 轴移动").arg("Z");
       for (int dy = -220; dy < -20; dy += 3) {
         for (int dx = -6; dx <= 6; dx += 3) {
           const QPointF point = center + QPointF(dx, dy);
+          if (!viewport.rect().contains(point.toPoint())) continue;
           mouse(QEvent::MouseMove, point, Qt::NoButton, Qt::NoButton);
           if (viewport.toolTip().startsWith(zTooltip) && QLineF(center, point).length() > longest) {
             zHandle = point;

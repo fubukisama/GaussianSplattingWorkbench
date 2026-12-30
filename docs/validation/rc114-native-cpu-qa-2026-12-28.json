@@ -1,0 +1,140 @@
+{
+  "baseline": "06e169745f6a8e7296033d8f8214648e221e2a78",
+  "source_tree": "2420ec3dd14e7de8a7fac83d101ec3d69fd925b8",
+  "native_tree": "a9182867429d0c96402eb1be4a063a16bec19dd2",
+  "native_git_blobs_checked": 1047,
+  "selection_sha256": "f167175c00b44c0aa5c5173abcb248a20f66725cb1d669ab1ec457dfaf2335d6",
+  "names_lf_sha256": "9ea1dde2189fc8aa52e01fe676ffb43a958b506d3232a79d0f7a74b969c2c8ec",
+  "frozen_before_build": true,
+  "environment": {
+    "system": "Linux x86_64",
+    "cmake": "cmake version 3.31.6",
+    "ctest": "ctest version 3.31.6",
+    "ninja": "1.12.1",
+    "compiler": "c++ (Debian 14.2.0-19) 14.2.0",
+    "local_dependency_manifest_sha256": "015a95c3a6fdeb882a8f34792c27e83be111b57e95e52dc2d63a827d0d32660f",
+    "dependency_manifest_entries_checked_before_and_after": 41,
+    "display": false,
+    "installs": 0
+  },
+  "build": {
+    "exit": 0,
+    "wall_seconds": 21.245,
+    "parallel": 2,
+    "new_targets": [
+      "gsw_training_request_store_tests",
+      "gsw_durable_artifact_store_tests",
+      "gsw_recovery_store_tests",
+      "gsw_external_backup_store_tests"
+    ],
+    "diagnostics": [],
+    "application_relinked_or_started": false,
+    "existing_rc107_elf_sha256": "ce6cfc56c5837018e53050c4f9841b836c800544c028cc3de9ecd5184a6d45c7"
+  },
+  "ctest": {
+    "exit": 0,
+    "wall_seconds_reported": 0.17,
+    "serial": true,
+    "attempts": 1,
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0,
+    "results": {
+      "native_training_request_store": {
+        "registration": 17,
+        "status": "passed",
+        "exit": 0,
+        "seconds": 0.0390473,
+        "executable_sha256": "9494d5c45635e8a041b2e3fb78bb958fb0d6db74574332bce30cd13fc09f11ac",
+        "checks": [
+          "accepted request survives project-store reopen",
+          "another dataset never inherits manual training values",
+          "another project never inherits a dataset request",
+          "canonical request saves under its explicit identity",
+          "same canonical identity remains reusable after source relocation",
+          "different camera identity cannot reuse a request implicitly",
+          "saving canonical values does not overwrite the ordinary dataset scope",
+          "restoration never stores an output-overwrite target",
+          "invalid save retains the last accepted request",
+          "optional quality plan survives project-store reopen without normalization"
+        ]
+      },
+      "recovery_store": {
+        "registration": 161,
+        "status": "passed",
+        "exit": 0,
+        "seconds": 0.065515,
+        "executable_sha256": "f4081dccae6b7fc7c784598dd3f5508e6c77165c23d248854b32c3f4b5621c5a",
+        "qt_totals": {
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0,
+          "blacklisted": 0
+        },
+        "qt_passes": [
+          "RecoveryStoreTests::initTestCase()",
+          "RecoveryStoreTests::recoversAndDiscardsAnUntitledWorkspace()",
+          "RecoveryStoreTests::removesRecoveryMetadataWhenWorkspaceBecomesManaged()",
+          "RecoveryStoreTests::retainsAndRestoresProjectSnapshots()",
+          "RecoveryStoreTests::rejectsUnsafeRecoveryDeletion()",
+          "RecoveryStoreTests::preservesViewportGridValuesWithoutLosingRecoveryModelState()",
+          "RecoveryStoreTests::legacyRecoveryOmitsViewportGridUntilExplicitlyProvided()",
+          "RecoveryStoreTests::cleanupTestCase()"
+        ],
+        "qt_version": "6.8.2"
+      },
+      "durable_artifact_store": {
+        "registration": 162,
+        "status": "passed",
+        "exit": 0,
+        "seconds": 0.0211992,
+        "executable_sha256": "0e36ac5ca13db1c129d773a56ac1c52024e7af9d4390dfe812e98f0f275e0c4d",
+        "qt_totals": {
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0,
+          "blacklisted": 0
+        },
+        "qt_passes": [
+          "DurableArtifactStoreTests::initTestCase()",
+          "DurableArtifactStoreTests::publishesAndRejectsCorruptedArtifacts()",
+          "DurableArtifactStoreTests::cleanupTestCase()"
+        ],
+        "qt_version": "6.8.2"
+      },
+      "external_backup_store": {
+        "registration": 163,
+        "status": "passed",
+        "exit": 0,
+        "seconds": 0.033065,
+        "executable_sha256": "3f1a9527b87ac9ff040a29e9a1592d5123ed58e73d6e6244d86dacab185ff7b2",
+        "qt_totals": {
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0,
+          "blacklisted": 0
+        },
+        "qt_passes": [
+          "ExternalBackupStoreTests::initTestCase()",
+          "ExternalBackupStoreTests::deduplicatesAndRestoresProjectBackups()",
+          "ExternalBackupStoreTests::restoresExternallyLinkedDatasetAndSceneIntoManagedData()",
+          "ExternalBackupStoreTests::cleanupTestCase()"
+        ],
+        "qt_version": "6.8.2"
+      }
+    }
+  },
+  "notes": [
+    "The numeric exits of passed executables follow from unchanged CTest default success semantics. Top-level build and CTest exits recorded directly. No expected failures or custom success codes.",
+    "Qt totals include initTestCase and cleanupTestCase. The ten QCoreApplication checks are messages in one program. No additional CTest credit.",
+    "All work was isolated, with no desktop, training, GPU, Windows, real model or physical accuracy claims."
+  ],
+  "registration_coverage": {
+    "registered": 190,
+    "prior_rc110": 25,
+    "prior_rc111": 5,
+    "new_rc114": 4,
+    "remaining": 156,
+    "previous_rc111_failure_preserved": "native_compute_import"
+  }
+}

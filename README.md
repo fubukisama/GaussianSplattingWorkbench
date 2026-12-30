@@ -158,6 +158,8 @@ GSW is general-purpose: small objects, rooms and buildings are workflows, not ha
 
 ## Choose your starting point
 
+Before importing photos, [back up the originals and check test split independence](native/README.md#photo-backups-and-test-splits).
+
 ### Photos or video
 
 Add media or link a dataset, reconstruct cameras with COLMAP, then train 3DGS or 2DGS. Follow the stages from sparse reconstruction and initialization to training preview and final output. [Import & reconstruction](docs/WORKSPACE_DROP.md) · [Training & full-state resume](docs/TRAINING_RESUME.md)
@@ -168,7 +170,7 @@ Validate camera conventions, units and train / validation / test splits; choose 
 
 ### Existing models
 
-Import supported PLY / SPZ files, compare independent layers, adjust visibility and transforms, and export without rerunning training. [Multiple models](docs/MULTI_SCENE_IMPORT.md) · [Coordinates & units](docs/SCENE_COORDINATES.md)
+Import supported PLY / SPZ files, compare independent layers, adjust visibility and transforms, and export without rerunning training. [Multiple models](docs/MULTI_SCENE_IMPORT.md) · [Coordinates & units](docs/SCENE_COORDINATES.md) · [SPZ axes and georeferencing](docs/SPZ_COORDINATES.md)
 
 ## Capabilities
 

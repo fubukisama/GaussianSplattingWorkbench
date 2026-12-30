@@ -1,0 +1,69 @@
+{
+  "native": {
+    "matched_rc78_package": {
+      "history": {
+        "indices": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "csv_sha256": "834046d0f7f81cb50716611feeb187d9a8a791b9dfd89c00ad2dd3ac60eb348e"
+      },
+      "edited": {
+        "indices": [
+          0,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          9
+        ],
+        "csv_sha256": "d1466bd7128a2b07c7f55ebb0e706669aa23e351b3afa468c6e322d74285f4c1"
+      }
+    },
+    "no_publication": [
+      "bare_linked",
+      "bare.gsw.json",
+      "bare.json",
+      "bare.gswjson",
+      "copy_override",
+      "wrong_same_name_same_size",
+      "no_explicit_ply",
+      "unknown_layer",
+      "unrequested_mask",
+      "required_mask",
+      "missing_mask_file",
+      "edited_wrong_ply",
+      "existing_destination",
+      "missing_parent",
+      "early_cancel",
+      "no_digest",
+      "unknown_version",
+      "asset_order",
+      "wrong_layer_binding",
+      "incomplete_assets",
+      "duplicate_layer",
+      "missing_encoding",
+      "missing_mapping",
+      "missing_edit_key",
+      "other_bound_source"
+    ],
+    "same_name_bytes": 1022,
+    "input_bytes_unchanged": true,
+    "retry": true
+  },
+  "stream": {
+    "input_points": 32768,
+    "cancelled_while_writing": true,
+    "retry_points": 32766
+  }
+}

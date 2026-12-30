@@ -1,0 +1,602 @@
+{
+  "base": "3c22499babd10c51853d40f00e11687f2e135590",
+  "baseNative": "a9182867429d0c96402eb1be4a063a16bec19dd2",
+  "orderedParents": [
+    {
+      "sha": "aed8048e76e632483f119acbf96932a7128de1c3",
+      "tree": "f070ee8d10e985f18e1fe25bdb54164c71a0fb81",
+      "native": "c4579f0bbebcfdbfd15fff2e1d363475a4d92f97"
+    },
+    {
+      "sha": "86ce9444cea39b9530f9f6aed070d7d0b83d8ff1",
+      "tree": "028b4dede44c0904b2062d07674c00bd1c4b6b4e",
+      "native": "99a5f5b76c6520a6f2196a034b10d8ecc4afd266"
+    }
+  ],
+  "nativeAfter": "d8a628140e1dfa0ff5d6941966d9bfd8d0acf09c",
+  "nativeFileCount": 1049,
+  "auxiliaryInputsChecked": 29,
+  "nativeBlobs": {
+    "native/src/MainWindow.cpp": "a378a790f077b9a09f60b59bc4d81a8e09edd273",
+    "native/src/MultiSceneSmokeTest.cpp": "40852c384b1c7aa1c9fad2b5b308c1d2cbfa2fe1",
+    "native/src/PlyPointCloudLoader.cpp": "d7abf9963553a9e4271cbefd59912a4c30eae7e3",
+    "native/src/SourceCropPly.cpp": "becac3948eeba84898c46e0703e6451aaaeb7c08",
+    "native/src/WorkspaceDocument.cpp": "d5d4da662a6868a3437253450b9e4e0acfbac0bd",
+    "native/src/WorkspaceDocument.h": "0583b9f7f6311b7b3eb9f4edfff61b42d460b56e",
+    "native/tests/ModelExportTests.cpp": "3529e61f97aae82c5807ee30b27636cad4daf25a",
+    "native/tests/PortableProjectTests.cpp": "4e959bdeef1e9d22012c5a33bd818785e53a4efb",
+    "native/tests/ProjectPortabilityUiTests.cpp": "d85f546bc6d7b51afd1535e690ecf8ff976412af",
+    "native/tests/crop/PlyCropCancelProbe.cpp": "29a6b1a7bd3400d780c7a731369764bd01b0181f",
+    "native/tests/crop/ply_axes.py": "ab5b55137ae97a9219380fc386d3a7d01618e3d4",
+    "native/tests/crop/run.py": "2f6859899a1f9736870ea4318664ab9a6cf9a018"
+  },
+  "onlyMergeOverlap": [
+    "CHANGELOG.md",
+    "CHANGELOG.ja.md",
+    "CHANGELOG.zh-CN.md"
+  ],
+  "excluded": [
+    "RC121",
+    "RC126",
+    "RC128",
+    "RC129"
+  ],
+  "env": {
+    "platform": "Debian 13, Linux x86_64. Qt offscreen, synthetic isolated projects only.",
+    "cxx": "GCC 14.2.0",
+    "cmake": "3.31.6",
+    "ninja": "1.12.1",
+    "qt": "6.8.2",
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "plyfile": "1.0.3 (existing pure Python wheel, test processes only)",
+    "wheel_sha256": "66255dca882553f1fcd0c01fd8444bb4c6cf3965c7659106bf7c6c1ac6793a08",
+    "plyfile_py_sha256": "e62226d143a19cddbacf8f75df275f0238edd4df2ff82a70f3a316bd7fd44d11",
+    "qtcore_sha256": "4b54b2e9d67a5fcf670b28e32144fd8c84d86d48f5f18e28e60bd91368d7a54a",
+    "platform_plugin_sha256": "11f045568fa1c53b708a06ffd0a42bbe7353e47d37d1ecf2e78e398216a50742"
+  },
+  "build": {
+    "newCMakeNinjaDirectory": true,
+    "configureExit": 0,
+    "sdkEntriesVerified": 41,
+    "buildExit": 0,
+    "elapsedSecondsFromBuildMarkers": 338,
+    "parallel": 5,
+    "targets": [
+      "GaussianSceneWorkbench",
+      "gsw_native_tests",
+      "gsw_generation_history_tests",
+      "gsw_workspace_scene_format_tests",
+      "gsw_project_package_tests",
+      "gsw_model_export_tests"
+    ],
+    "warnings": {
+      "total": 247,
+      "missingFieldInitializers": 193,
+      "misleadingIndentation": 38,
+      "other": 16
+    },
+    "i18n": {
+      "exit": 0,
+      "uiMessages": 2978,
+      "catalogEntries": 3116,
+      "languages": [
+        "zh_CN",
+        "en_US",
+        "ja_JP"
+      ]
+    },
+    "directWorkspaceDocumentIncludes": {
+      "src/CoordinateSceneSmokeTest.cpp": "895e6347119afb0277d7718e13e0d2c6ae2f0f27",
+      "src/GenerationHistoryStore.cpp": "bb2d0087005a8517959b6cab123902d040105f9f",
+      "src/LanguageSmokeTest.cpp": "f81fd2c13d229e57676a859c9844adb14ff82247",
+      "src/MainWindow.h": "17bcb727396533ed7ecd1e4ce244c18e9dbded18",
+      "src/MeshGenerationDialog.cpp": "4dbe4dc4903a7c51acda2d7482b28449f35f4147",
+      "src/ModelImportDialog.cpp": "710930faebcc33a0a951cbf61255f1346f6575f5",
+      "src/MultiSceneSmokeTest.cpp": "40852c384b1c7aa1c9fad2b5b308c1d2cbfa2fe1",
+      "src/ResourceBudgetSmokeTest.cpp": "f01a84be4279983513ae0e0ae721d36a72f34d11",
+      "src/SceneVisibilitySmokeTest.cpp": "0fcf6f584177da3a18a28e9fa43a23702c00bb06",
+      "src/ViewportSchedulingSmokeTest.cpp": "22cbd9619c5d16ed6539471fff2f465cdfcd5b0a",
+      "src/ViewportStatusControlsSmokeTest.cpp": "0668d8caef3cdca3f325304e90a5bebc9023fa42",
+      "src/WorkspaceDocument.cpp": "d5d4da662a6868a3437253450b9e4e0acfbac0bd",
+      "src/WorkspaceDropSmokeTest.cpp": "975413cd643d6def4dc71432c264942d909cc822",
+      "tests/PortableProjectTests.cpp": "4e959bdeef1e9d22012c5a33bd818785e53a4efb",
+      "tests/ProjectPortabilityUiTests.cpp": "d85f546bc6d7b51afd1535e690ecf8ff976412af",
+      "tests/UiMenuKeyboardAssertions.h": "1492f252ea502ef0d328022802e64beff2180c19",
+      "tests/WorkspaceDocumentTests.cpp": "5e27871fa3fd1898da921a4e461d53f89edf7a4a",
+      "tests/WorkspaceSceneFormatTests.cpp": "3f23c56a10a1ac74c31b0fb5c6edc3da08349c59"
+    },
+    "headerDependenciesByTarget": {
+      "GaussianSceneWorkbench": 35,
+      "gsw_native_tests": 3,
+      "gsw_generation_history_tests": 3,
+      "gsw_workspace_scene_format_tests": 3,
+      "gsw_project_package_tests": 3
+    },
+    "ninjaEvidence": "Freshly linked targets. Ninja deps reported 47 CMake object consumers plus autogen records. The 18 direct source includes were enumerated and checked against the two source trees. MainWindow.h is included in MainWindow.cpp and UiMenuKeyboardAssertions.h in LanguageSmokeTest.cpp. ProjectPortabilityUiTests.cpp was built separately with the test plan and its dependency file checked. No individual RC130 object hashes retained.",
+    "sharedCompileCommandsCompared": 569,
+    "sharedLinkedObjects": {
+      "projectWithApp": 144,
+      "crossWithModelExport": 12
+    },
+    "testCompileAndLinkExits": {
+      "project": 0,
+      "cross": 0,
+      "cancel": 0,
+      "joint": 0
+    },
+    "executableSha256": {
+      "app": "8c5df48e1fc176ae2c0141c5cfa7151da1e3bc3d34382e22bbeae2362a461cbc",
+      "modelExport": "9ddd1179e67fd8c79296adc329150d6b4a49b7b7192525667942b6416f1956a1",
+      "project": "1f7d741bf529b62f8ec1a49e495e39fe4dc37f3040064c43bf90fee960e97f15",
+      "cross": "97ff4f39c6814cab2d667c244af94708ae387c3d61adc8a0ffb60b956d531f6c",
+      "cancel": "67baa86133a52030c8c92dac6cc2969c4ecb544a9f7df1f7b36958678a7f1aef",
+      "joint": "d235ab5f15df1fe2f99ee2edd5522a2dd23c0761078380c60abb3e12f185e41c"
+    }
+  },
+  "data": {
+    "suiteExit": 0,
+    "comparison": "Fresh runs compared against RC124 before teardown. crop, worker, combined stdout byte-identical. Both modelExport selections matched all PASS and QINFO lines and the expected Qt totals. See adjacent RC124 JSON for the matched reference values. Timings below are individual process durations only.",
+    "reference": "rc124-data-integration-2026-12-29.json",
+    "crop": {
+      "exit": 0,
+      "seconds": 3.014,
+      "cases": 20,
+      "expectedExit0": 8,
+      "expectedExit2": 12,
+      "mismatches": [],
+      "caseExit": {
+        "missing": 2,
+        "occupied": 2,
+        "outside": 0,
+        "retry": 0,
+        "same": 2,
+        "splat": 2,
+        "splat-case": 2,
+        "splat-mixed": 2,
+        "x-first": 2,
+        "x-last": 2,
+        "x-mixed": 0,
+        "x-normal": 0,
+        "y-first": 2,
+        "y-last": 2,
+        "y-mixed": 0,
+        "y-normal": 0,
+        "z-first": 2,
+        "z-last": 2,
+        "z-mixed": 0,
+        "z-normal": 0
+      },
+      "separateGridSuiteRepeated": false
+    },
+    "worker": {
+      "exit": 0,
+      "seconds": 0.017,
+      "lines": [
+        "stop=59 last=59 cancelled=1 ok=0",
+        "stop=78 last=78 cancelled=1 ok=0",
+        "stop=-1 last=78 cancelled=0 ok=0",
+        "stop=0 last=100 cancelled=0 ok=1"
+      ]
+    },
+    "export": {
+      "exit": 0,
+      "seconds": 0.216,
+      "passedExcludingFixture": 13,
+      "failed": 0,
+      "skipped": 0,
+      "tests": [
+        "bakesSurveyScalar(ascii-scale_0-auto)",
+        "bakesSurveyScalar(ascii-scale_0-point_cloud)",
+        "bakesSurveyScalar(ascii-survey_size-auto)",
+        "bakesSurveyScalar(ascii-survey_size-point_cloud)",
+        "bakesSurveyScalar(binary_little_endian-scale_0-auto)",
+        "bakesSurveyScalar(binary_little_endian-scale_0-point_cloud)",
+        "bakesSurveyScalar(binary_little_endian-survey_size-auto)",
+        "bakesSurveyScalar(binary_little_endian-survey_size-point_cloud)",
+        "bakesSurveyScalar(binary_big_endian-scale_0-auto)",
+        "bakesSurveyScalar(binary_big_endian-scale_0-point_cloud)",
+        "bakesSurveyScalar(binary_big_endian-survey_size-auto)",
+        "bakesSurveyScalar(binary_big_endian-survey_size-point_cloud)",
+        "rejectsNonIsolatedSurveyScale()"
+      ]
+    },
+    "related": {
+      "exit": 0,
+      "seconds": 0.167,
+      "passedExcludingFixture": 15,
+      "failed": 0,
+      "skipped": 0,
+      "tests": [
+        "preservesPlyAndCroppedGaussianAttributes()",
+        "bakesCroppedAscii3dGaussianTransformAndPreservesAttributes()",
+        "bakesBinary2dGaussianNonUniformTransformWithoutInventingThickness()",
+        "recordedCameraMetadataCannotBeBypassedByPlainGaussianBake()",
+        "gaussianTranslationPreservesDoublePrecisionNormalValues()",
+        "nonUniformGaussianBakeRejectsOnlyRetainedDirectionalHarmonics()",
+        "gaussianBakeRejectsDuplicateScaleAndRotationProperties()",
+        "gaussianBakeCancellationKeepsDestinationAndBothSourceKinds()",
+        "transformsBinaryEndianPly()",
+        "exportsEditedStationMeasurements()",
+        "ordinaryGlbKeepsCustomScaleAndRotationMetadataOutOfSplatRouting()",
+        "scenePlyDoesNotPublishSourceCrs()",
+        "protectsExistingProjectionSidecars()",
+        "rejectsSourceChangesBeforeCommit()",
+        "keepsExistingFilesOnCancellationAndFailure()"
+      ]
+    },
+    "combined": {
+      "exit": 0,
+      "seconds": 2.158,
+      "passed": 3,
+      "checked": [
+        "input and crop bytes + PRJ unchanged",
+        "conflicting destination PRJ refused with previous files intact",
+        "cancel at 99 keeps previous target",
+        "same destination retry",
+        "4 ordered raw rows after native reload",
+        "scene retains m and clears previous CRS",
+        "recrop byte-identical to transformed source"
+      ],
+      "verifiedData": {
+        "ascii": {
+          "ids": [
+            91,
+            13,
+            4000000123,
+            42
+          ],
+          "rows": [
+            [
+              4,
+              650000.625,
+              4500000,
+              0.125,
+              91,
+              0,
+              0,
+              0,
+              1,
+              0,
+              1
+            ],
+            [
+              0,
+              650001.125,
+              4500001,
+              0.75,
+              13,
+              88,
+              77,
+              66,
+              0,
+              999,
+              0
+            ],
+            [
+              -1,
+              650005.625,
+              4500002,
+              1.25,
+              4000000123,
+              65535,
+              257,
+              7,
+              1,
+              12.5,
+              1
+            ],
+            [
+              1,
+              650002.625,
+              4500000,
+              0.5,
+              42,
+              42,
+              2,
+              1,
+              0,
+              42.25,
+              1
+            ]
+          ],
+          "sha256": {
+            "crop": "6c49b26eda28d15259f66900a8c81420300191ca0cc360b402297a2bc0e75258",
+            "input": "3c9c9a5938fa2b540efd7bc9cf7226be3dfcb5a78d6208ae5a0e9c80260c5c29",
+            "projection": "b7cbbad5d358b4c21f8c7cec55343da96296355d3df261f244356514ef3e25e7",
+            "recrop": "3845500be27c314fef5a20ac4cb101f28d21099037fb186d45a565b16bb7097f",
+            "scene": "3845500be27c314fef5a20ac4cb101f28d21099037fb186d45a565b16bb7097f"
+          }
+        },
+        "binary_little_endian": {
+          "ids": [
+            91,
+            13,
+            4000000123,
+            42
+          ],
+          "rows": [
+            [
+              4,
+              650000.625,
+              4500000,
+              0.125,
+              91,
+              0,
+              0,
+              0,
+              1,
+              0,
+              1
+            ],
+            [
+              0,
+              650001.125,
+              4500001,
+              0.75,
+              13,
+              88,
+              77,
+              66,
+              0,
+              999,
+              0
+            ],
+            [
+              -1,
+              650005.625,
+              4500002,
+              1.25,
+              4000000123,
+              65535,
+              257,
+              7,
+              1,
+              12.5,
+              1
+            ],
+            [
+              1,
+              650002.625,
+              4500000,
+              0.5,
+              42,
+              42,
+              2,
+              1,
+              0,
+              42.25,
+              1
+            ]
+          ],
+          "sha256": {
+            "crop": "8a6ef91310c57bf4b5914845a468e2d496800a05f742ee4f3686f43197c80d25",
+            "input": "f619ea5979ec0ca98a1db19795a9cb772840713dbfd4f1eb0b71afdd0a6041b1",
+            "projection": "b7cbbad5d358b4c21f8c7cec55343da96296355d3df261f244356514ef3e25e7",
+            "recrop": "5e114c55f84d11538a3c78a07b335d0bd529d32140f252a8a270db2667a425e4",
+            "scene": "5e114c55f84d11538a3c78a07b335d0bd529d32140f252a8a270db2667a425e4"
+          }
+        },
+        "binary_big_endian": {
+          "ids": [
+            91,
+            13,
+            4000000123,
+            42
+          ],
+          "rows": [
+            [
+              4,
+              650000.625,
+              4500000,
+              0.125,
+              91,
+              0,
+              0,
+              0,
+              1,
+              0,
+              1
+            ],
+            [
+              0,
+              650001.125,
+              4500001,
+              0.75,
+              13,
+              88,
+              77,
+              66,
+              0,
+              999,
+              0
+            ],
+            [
+              -1,
+              650005.625,
+              4500002,
+              1.25,
+              4000000123,
+              65535,
+              257,
+              7,
+              1,
+              12.5,
+              1
+            ],
+            [
+              1,
+              650002.625,
+              4500000,
+              0.5,
+              42,
+              42,
+              2,
+              1,
+              0,
+              42.25,
+              1
+            ]
+          ],
+          "sha256": {
+            "crop": "925bd0361517329a4176a67e31d5782dde4aadb694f8f98248f24ea36232fdb7",
+            "input": "b460af1196eb270cf58718e3effabf3ff62ed033a8bf2300f2c76a1fdaea45d8",
+            "projection": "b7cbbad5d358b4c21f8c7cec55343da96296355d3df261f244356514ef3e25e7",
+            "recrop": "a69288b029d2525eff5b204fc5186a0189a5e4bb2e652546e1b24b3fd0134eff",
+            "scene": "a69288b029d2525eff5b204fc5186a0189a5e4bb2e652546e1b24b3fd0134eff"
+          }
+        }
+      }
+    }
+  },
+  "ctest": {
+    "exit": 0,
+    "registry": 190,
+    "selected": 4,
+    "unselected": 186,
+    "passedRegistrations": 4,
+    "seconds": 6.61,
+    "qtPassedExcludingSetupCleanup": 163,
+    "qtFailed": 0,
+    "qtSkipped": 2,
+    "tests": [
+      {
+        "id": 148,
+        "name": "workspace_document",
+        "rawTotals": "Totals: 91 passed, 0 failed, 2 skipped, 0 blacklisted, 3552ms",
+        "passedExcludingSetupCleanup": 89
+      },
+      {
+        "id": 150,
+        "name": "generation_history",
+        "rawTotals": "Totals: 39 passed, 0 failed, 0 skipped, 0 blacklisted, 586ms",
+        "passedExcludingSetupCleanup": 37
+      },
+      {
+        "id": 170,
+        "name": "workspace_scene_format",
+        "rawTotals": "Totals: 12 passed, 0 failed, 0 skipped, 0 blacklisted, 79ms",
+        "passedExcludingSetupCleanup": 10
+      },
+      {
+        "id": 190,
+        "name": "native_portable_project",
+        "rawTotals": "Totals: 29 passed, 0 failed, 0 skipped, 0 blacklisted, 2078ms",
+        "passedExcludingSetupCleanup": 27
+      }
+    ],
+    "skipped": [
+      "WorkspaceDocumentTests::loadsConfiguredRealMeshFixture() GSW_REAL_MESH_FIXTURE is not configured.",
+      "WorkspaceDocumentTests::loadsConfiguredRealCoordinateFixture() GSW_REAL_COORDINATE_PLY is not configured."
+    ]
+  },
+  "workspace": {
+    "reference": "rc127-workspace-integration-2026-12-29.json",
+    "outsideCTest": true,
+    "qpa": "offscreen",
+    "gpu": false,
+    "comparison": "Fresh runs, each with isolated HOME, project and settings. Compared exact distinct PROJECT_TREE_SELECTION / RC123 / PASS / OBSERVED / FAIL lines and arguments against RC127. Registration 107 supplied the zh_CN arguments only. No renderer readiness was inferred.",
+    "runs": {
+      "menu-107": {
+        "target": "app",
+        "args": [
+          "--smoke-test-project-tree-selection",
+          "--language",
+          "zh_CN",
+          "--theme",
+          "light"
+        ],
+        "exit": 0,
+        "seconds": 1.99,
+        "contextCreationFailureLines": 11,
+        "proofDistinctCount": 3,
+        "matchedDistinctLinesToRC127": true
+      },
+      "menu-en_US": {
+        "target": "app",
+        "args": [
+          "--smoke-test-project-tree-selection",
+          "--language",
+          "en_US",
+          "--theme",
+          "light"
+        ],
+        "exit": 0,
+        "seconds": 1.473,
+        "contextCreationFailureLines": 11,
+        "proofDistinctCount": 3,
+        "matchedDistinctLinesToRC127": true
+      },
+      "menu-ja_JP": {
+        "target": "app",
+        "args": [
+          "--smoke-test-project-tree-selection",
+          "--language",
+          "ja_JP",
+          "--theme",
+          "light"
+        ],
+        "exit": 0,
+        "seconds": 2.07,
+        "contextCreationFailureLines": 11,
+        "proofDistinctCount": 3,
+        "matchedDistinctLinesToRC127": true
+      },
+      "ui-snapshot-transaction": {
+        "target": "project",
+        "args": [
+          "--snapshot-transaction"
+        ],
+        "exit": 0,
+        "seconds": 2.187,
+        "contextCreationFailureLines": 0,
+        "proofDistinctCount": 24,
+        "matchedDistinctLinesToRC127": true
+      },
+      "ui-workspace-sequence": {
+        "target": "project",
+        "args": [
+          "--workspace-sequence"
+        ],
+        "exit": 0,
+        "seconds": 2.322,
+        "contextCreationFailureLines": 0,
+        "proofDistinctCount": 32,
+        "matchedDistinctLinesToRC127": true
+      }
+    },
+    "joint": {
+      "target": "joint",
+      "args": [
+        "--workspace-sequence"
+      ],
+      "exit": 0,
+      "seconds": 1.688,
+      "contextCreationFailureLines": 0,
+      "proofDistinctCount": 33,
+      "matchedDistinctLinesToRC127": "after removing the one extra line",
+      "extraLine": "PASS moved layer matches real crop bytes",
+      "sourceSha256": "f58f86fbc8d840988549209dc1fa36980e44627dba3868f0714d6b204d4dc581",
+      "cropSha256": "c57acbaa9bc2c41f232592bd1819cce348bb8d98ed6d0cc80437d18ef0119989",
+      "driverSha256": "4bd9a9850f1de724a435b56bd2b630e4b7b029f75fb696a31df38778b4328090",
+      "fixtureSha256": "a84125f34d7351b9316cf3b549c823e1f7dcc195b3c9a0135fdc15aad71deeb2",
+      "ids": [
+        91,
+        44,
+        13,
+        4000000123
+      ],
+      "deletedBit": 1,
+      "observed": [
+        "OBSERVED before_unload selectable=0 move=0 undo=0 cursor=0 entries=0",
+        "OBSERVED checkpoint_conflict prompts=3 failures=2 changes=0 dirty_events=0 grid_events=0 modified=1 layers=2 same_scene=1 cursor=0->0 snapshots=3->3 files=1",
+        "PASS retry publishes the selected state once without changing the original package",
+        "PASS reopened copy contains the same cropped layer, mask and deletion bytes"
+      ]
+    }
+  },
+  "limits": [
+    "After the tests completed, the temporary workspace was lost on reconnection. This summary uses the captured command output and comparisons completed before the loss. Raw log files and binaries are no longer available. No old binary hashes were substituted.",
+    "No valid OpenGL rendering, nonempty undo history, visible desktop, Windows, hardware GPU, real data, installation or release tested."
+  ]
+}

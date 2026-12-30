@@ -1,0 +1,118 @@
+{
+  "qt": "6.8.2",
+  "expectedXYZIntensityValidCode": [
+    [
+      650000.125,
+      -2.5,
+      0.125,
+      0.0,
+      1,
+      255
+    ],
+    [
+      -4.0,
+      5.0,
+      -0.25,
+      -2.0,
+      1,
+      1
+    ],
+    [
+      3.0,
+      1.0,
+      8.0,
+      null,
+      0,
+      0
+    ]
+  ],
+  "accepted": 3,
+  "expectedRejections": 2,
+  "results": [
+    {
+      "name": "decimal.csv",
+      "sha256": "cea866a1a0495b6c69608cfe6129cc4d84c6cf8e2d475b725322d3e97dfc978b",
+      "intact": true,
+      "lines": [
+        2,
+        3,
+        4
+      ],
+      "columns": [
+        0,
+        1,
+        2,
+        -1,
+        -1,
+        -1,
+        3
+      ],
+      "plySha256": "ce2486090df72c92f308fd30d3886f9a5506cdd8e0ad50da92920d49289f3a97",
+      "outcome": "imported"
+    },
+    {
+      "name": "signed.csv",
+      "sha256": "8fb9e9b23e7abe5e4ae61ac8dd6418edf9f5bd8236cfb9f12469a7fa931dc9d5",
+      "intact": true,
+      "lines": [
+        2,
+        3,
+        4
+      ],
+      "columns": [
+        0,
+        1,
+        2,
+        -1,
+        -1,
+        -1,
+        3
+      ],
+      "plySha256": "ce2486090df72c92f308fd30d3886f9a5506cdd8e0ad50da92920d49289f3a97",
+      "outcome": "imported"
+    },
+    {
+      "name": "mapped.xyz",
+      "sha256": "2f3f1e3faffb2e80848d90ac5a45ffcadf1df1345c049da4934479de08091454",
+      "intact": true,
+      "lines": [
+        1,
+        2,
+        3
+      ],
+      "columns": [
+        1,
+        3,
+        2,
+        -1,
+        -1,
+        -1,
+        0
+      ],
+      "plySha256": "ce2486090df72c92f308fd30d3886f9a5506cdd8e0ad50da92920d49289f3a97",
+      "outcome": "imported"
+    },
+    {
+      "name": "coordinate.csv",
+      "sha256": "ba7cec01ae11ecd648db7db0ec3086060d6a8a4cb55e55058f9c5edbc585a9a5",
+      "intact": true,
+      "lines": [
+        2
+      ],
+      "outcome": "rejected",
+      "firstCell": "NaN",
+      "diagnostic": "第 2 行、第 1 列不是有效的有限坐标。"
+    },
+    {
+      "name": "comma.csv",
+      "sha256": "6ad74161b237c9dbe48a3b912b46ceaeea47c3313575386a80436cae427165ca",
+      "intact": true,
+      "lines": [
+        2
+      ],
+      "outcome": "rejected",
+      "firstCell": "1,25",
+      "diagnostic": "第 2 行、第 1 列不是有效的有限坐标。"
+    }
+  ]
+}

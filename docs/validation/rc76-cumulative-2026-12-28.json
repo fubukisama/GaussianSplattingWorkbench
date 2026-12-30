@@ -1,0 +1,384 @@
+{
+  "source_parents": [
+    "ae9ebb47c681bb1d2541a3887bd43298ea88886e",
+    "e653ce479772048efec2840bd8c0d10b9ce066db"
+  ],
+  "merge_base": "d262be577947c213bf35866affe49b2318d93046",
+  "staged_files_verified": 163,
+  "source_blobs": {
+    "native/src/TextPointImport.cpp": "4d5ecb8de44f181d3417a16e1e4f7aa84a33e6e9",
+    "native/tests/TextPointImportTests.cpp": "d82c8e0af0630c35167847de78328cfdfb18c3b4",
+    "native/src/PlyPointCloudLoader.cpp": "7c308a036ec40a3510b405d6f92450d380ef9c5f",
+    "native/src/ModelExport.cpp": "67bdfda7964a3c69a198ead962b5d3c84e5324ae",
+    "native/src/TextPointImport.h": "425ad04e4f6bbf3216ad1fbf365be83032c12394",
+    "native/src/TextPointRecord.h": "13aa5ab99619cf93ee6a189432723fe385ff4c44",
+    "native/src/WorkspaceDocument.cpp": "5ec95d1e9459b7b75d392b75ad928e9cb7497c89",
+    "native/src/SourceCropPly.cpp": "fbaad092a9c58263290882054bf1b8ed486d0e67",
+    "docs/validation/rc76-intensity-validity-2026-12-28.cpp": "cc94d3db3e97b33f3adff893d4128befe2c9a45a",
+    "docs/validation/rc76-intensity-validity-2026-12-28.json": "aa2facad7278ce993c2b2772cb7cbfca242925aa",
+    "docs/validation/rc76-intensity-validity-2026-12-28.py": "b534fb4a8905956804661f6e3be82937e20ce642",
+    "docs/validation/rc76-intensity-validity-2026-12-28.zh-CN.md": "03e0bcdbd596d8feda8ac444c1a69c07d0d470e6",
+    "native/i18n/catalog.json": "0611032dcebb1e2ecf43bcf34a57ca00dafe2072",
+    "native/src/TextPointWindow.cpp": "2c96b64721216c044110bff15f369d934eef3d7c",
+    "scripts/native_i18n.py": "f1b3787d4998d111b87d1fc5977767c084708a55"
+  },
+  "platform": "Linux x86-64 CPU, synthetic inputs, QCoreApplication, no windows",
+  "versions": {
+    "gcc": "14.2.0",
+    "qt": "6.8.2",
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "plyfile": "1.0.3",
+    "pillow": "13.0.0",
+    "scipy": "1.17.0"
+  },
+  "compile": [
+    "-std=c++20",
+    "-O2",
+    "-fPIC",
+    "-ffunction-sections",
+    "-fdata-sections"
+  ],
+  "sha256": {
+    "mixed-package": "5fc38db3f87644ca0e60b437d44fd5b56631a970c8f12218b8c501e3ece9318e",
+    "portable-after": "91d37e2b9cb60e68a50383335d331db9cde1e30a79c365d43eb98672f2292031",
+    "resave": "22a2ecfc8a874688ba40735dd1d3d3944129bde51ba069290d446a7c2b738640",
+    "scan-after": "46dd4095c26443bd2f8788101f715a5330a53ebbd33c0ad82e79df53c8cc219e",
+    "test-new": "5e6e094b818625e643882369e106e29273308b73cf3d0af3f317f9e7b2c48d9a",
+    "test-ptx": "66f4a1498ea4b48507f9cf17861375ca6211fbcc339c305de1feee4c6756b5a7",
+    "after.o": "a64d7652a51edcf14c98a2a6998222ac76099fc1aa3238fc34a9f5b4853c86a9",
+    "ColumnDialog.cpp": "fd91a8c95e43e74a42f699946209cf9d56947dcb31809604b386a6e14e8a0374",
+    "disabled.json": "a7593901e7f8bbb4b21e831edccd317d808e7e00f3d043dbc42421fae23ff7eb",
+    "round.json": "3b2e5f18a3f3293ca5accc102bd537aa3f6a691cc325601b0d09639cf7f62b26",
+    "explicit.json": "3e6cdf0ed355349e753b727485547e8c18f88a1046c2cb0ca713febb0f92b9dc",
+    "portable76.py": "52c00d7cd57335f51a032fa1c022b2eca016534af45e3f5b1afc87a28f806cbe",
+    "rc75-scan": "d39638e70b35900658a76644e88c0d3fc3d36ca2f0c766f9bb0383ab15ae3ebf",
+    "rc75-portable": "5aade1a665cb10c1fad3ce5a3c22f6a9c19b227e7bff6491630a4de13809c22d"
+  },
+  "rebuilt": [
+    "TextPointImport",
+    "TextPointImportTests",
+    "PtxImport",
+    "PtxImportTests",
+    "SourceCropPartition",
+    "SourceCropPly",
+    "ModelInteraction",
+    "project and export probes"
+  ],
+  "reused": "Unmodified workspace, package, PLY and delivery components of the headless native build",
+  "native": {
+    "text_test_exit": 0,
+    "ptx_test_exit": 0,
+    "flag_errors_or_invalid_readings_refused": 11,
+    "duplicate_or_invalid_flag_mapping_refused": 5,
+    "missing_intensity_column_refused": true,
+    "late_bad_flag_line": 25,
+    "cancel_before_commit": true,
+    "all_invalid_xyz_keeps_points": true
+  },
+  "localization": {
+    "entries": 3103,
+    "selected_messages": 469,
+    "additions": 5,
+    "languages": [
+      "zh_CN",
+      "en_US",
+      "ja_JP"
+    ],
+    "column_dialog_syntax_only": true
+  },
+  "disabled_default_by_case": {
+    "key": [
+      "[full_valid,crop_valid]",
+      "working_ply_sha256_equal_to_rc75"
+    ],
+    "rc75_vs_rc76": {
+      "validity": [
+        [
+          0,
+          0
+        ],
+        "ec50c54dc889250911f4912097dedb00168f8bab30529438a637f625243a8c5d"
+      ],
+      "station_validity": [
+        [
+          0,
+          0
+        ],
+        "ec50c54dc889250911f4912097dedb00168f8bab30529438a637f625243a8c5d"
+      ],
+      "display": [
+        [
+          0,
+          0
+        ],
+        "ec50c54dc889250911f4912097dedb00168f8bab30529438a637f625243a8c5d"
+      ],
+      "station_display": [
+        [
+          0,
+          0
+        ],
+        "ec50c54dc889250911f4912097dedb00168f8bab30529438a637f625243a8c5d"
+      ],
+      "raw_display": [
+        [
+          2,
+          1
+        ],
+        "e1f7c76a949e3c2ce76045d3bfea1bc86a7c54840728eebfca638b74a149eddb"
+      ],
+      "display_raw": [
+        [
+          2,
+          1
+        ],
+        "e1f7c76a949e3c2ce76045d3bfea1bc86a7c54840728eebfca638b74a149eddb"
+      ],
+      "raw_mask": [
+        [
+          0,
+          0
+        ],
+        "ec50c54dc889250911f4912097dedb00168f8bab30529438a637f625243a8c5d"
+      ],
+      "manual": [
+        [
+          2,
+          1
+        ],
+        "e1f7c76a949e3c2ce76045d3bfea1bc86a7c54840728eebfca638b74a149eddb"
+      ],
+      "normal": [
+        [
+          2,
+          1
+        ],
+        "e1f7c76a949e3c2ce76045d3bfea1bc86a7c54840728eebfca638b74a149eddb"
+      ],
+      "rgb": [
+        [
+          0,
+          0
+        ],
+        "ec50c54dc889250911f4912097dedb00168f8bab30529438a637f625243a8c5d"
+      ]
+    }
+  },
+  "repeated_independent_checks": {
+    "unchanged_prior_cases": [
+      "raw_mask",
+      "manual",
+      "normal",
+      "rgb"
+    ],
+    "rc75_raw_only": {
+      "valid": 3,
+      "range": [
+        -9999,
+        42
+      ],
+      "crop_valid": 2
+    },
+    "rc76_disabled": {
+      "valid": 3,
+      "range": [
+        -9999,
+        42
+      ],
+      "crop_valid": 2
+    },
+    "rc76_enabled": {
+      "valid": 2,
+      "range": [
+        0,
+        42
+      ],
+      "crop_valid": 1
+    },
+    "missing_marker": {
+      "valid": 2,
+      "range": [
+        0,
+        42
+      ],
+      "crop_valid": 1
+    },
+    "all_invalid": {
+      "valid": 0,
+      "range": null,
+      "crop_valid": 0
+    },
+    "legacy_json_sessions": 14,
+    "older_reader_opened_masked": true,
+    "masked_crop_metric_export": {
+      "points": 2,
+      "other_fields_byte_equal": 10,
+      "source_archive_equal": true,
+      "input_unit": "mm",
+      "checked_output_unit": "m"
+    }
+  },
+  "rechecked_legacy_sessions_overlap": "The four default controls in the 14 independent sessions overlap with the ten default input pairs. Counts are not unique tests.",
+  "portable_full_and_crop": [
+    {
+      "case": "legacy",
+      "writer": 75,
+      "enabled": false,
+      "valid": 3,
+      "range": [
+        0,
+        73
+      ],
+      "crop_valid": 2,
+      "source_sha256": "d368235115d521fcfb4dc849951c0c02d79e517890c377a1e86e295e8e3388b5",
+      "working_sha256": "47e2096c96bfd330fc4fcd0ffeaf9c3a982877c7e7f88d66b9bf443b0dad1bb4",
+      "crop_sha256": "6fe886690004d3f301bb6d01832dde9ef9fee41c0a7ced0e64794e033c581107",
+      "metric_crop_sha256": "02093ffecc274e55af050c3c1d84b937c821e6c5dae395622f890e12efaff177"
+    },
+    {
+      "case": "off",
+      "writer": 76,
+      "enabled": false,
+      "valid": 3,
+      "range": [
+        0,
+        73
+      ],
+      "crop_valid": 2,
+      "source_sha256": "d368235115d521fcfb4dc849951c0c02d79e517890c377a1e86e295e8e3388b5",
+      "working_sha256": "47e2096c96bfd330fc4fcd0ffeaf9c3a982877c7e7f88d66b9bf443b0dad1bb4",
+      "crop_sha256": "6fe886690004d3f301bb6d01832dde9ef9fee41c0a7ced0e64794e033c581107",
+      "metric_crop_sha256": "02093ffecc274e55af050c3c1d84b937c821e6c5dae395622f890e12efaff177"
+    },
+    {
+      "case": "masked",
+      "writer": 76,
+      "enabled": true,
+      "valid": 2,
+      "range": [
+        0,
+        42
+      ],
+      "crop_valid": 1,
+      "source_sha256": "d368235115d521fcfb4dc849951c0c02d79e517890c377a1e86e295e8e3388b5",
+      "working_sha256": "424285d8d778779401b2039c54f1f7a01270562be0f52aa7881df37a4e394b18",
+      "crop_sha256": "3c9256d331869939848a1da642058e34e8a4d7aea3c4b1fa88d57fa22e6d3485",
+      "metric_crop_sha256": "f24b949e61cddbd5343f0564915ea9325f07ffe97cfe35ddc9415e32d556f970"
+    },
+    {
+      "case": "missing",
+      "writer": 76,
+      "enabled": true,
+      "valid": 2,
+      "range": [
+        0,
+        42
+      ],
+      "crop_valid": 1,
+      "source_sha256": "1cd61393d6a7d67cc4379ab79f7c4710c7a283c647ce5a5c8ac2cdf27d7f57a1",
+      "working_sha256": "e1f7c76a949e3c2ce76045d3bfea1bc86a7c54840728eebfca638b74a149eddb",
+      "crop_sha256": "5bc8c9e4f289a325da4c136b1a03d7cf844dceccb15a7125978dcd1d908216ac",
+      "metric_crop_sha256": "e7e6f7fec57a02c189095c32396b331c3db370dab9a3b970df63e02bc9576531"
+    },
+    {
+      "case": "none",
+      "writer": 76,
+      "enabled": true,
+      "valid": 0,
+      "range": null,
+      "crop_valid": 0,
+      "source_sha256": "a6d338f598e7231d07ff20ca97dfee4c14bff308b5d7d522ad7d6b398e0e9808",
+      "working_sha256": "3984e9c09b3a2e934c20d0dbb8e75afe0f8f88068b8f9e943baa73800e926d1f",
+      "crop_sha256": "118c735f92b9ffd9408112f37c8b3f42b9cf8e86b534d5e91cb688d80cba7276",
+      "metric_crop_sha256": "96a8ce6b8754734efc7423cf56231878c2e11dbc061bba317500a245682a8abd"
+    }
+  ],
+  "portable_counts": {
+    "legacy_to_package": 5,
+    "relocated_to_version": 5,
+    "package_reopen_and_source_coordinate_exports": 10,
+    "cropped_metric_ply_exports": 5,
+    "non_xyz_fields_compared": 10,
+    "full_masked_metric_version_and_original_archive_equal": 1
+  },
+  "normal_text_and_ptx": {
+    "refused_first_rows_per_version": 5,
+    "versions": [
+      75,
+      76
+    ],
+    "moved_packages_read_in_rc76": 2,
+    "points_each": 10,
+    "equal_working_ply_pairs": 4
+  },
+  "compatibility": {
+    "moved_csv_and_full_mip_preserved_on_cancel": true,
+    "model_and_geometry_selected": [
+      "native.backend.tests.test_model_scale_version.ModelScaleVersionTests.test_model_output_cannot_claim_camera_path_needed_by_portable_projects",
+      "native.backend.tests.test_model_scale_version.ModelScaleVersionTests.test_bound_model_does_not_reserve_the_legacy_camera_fallback",
+      "native.backend.tests.test_model_scale_version.ModelScaleVersionTests.test_model_reports_and_version_cannot_claim_reserved_quality_path",
+      "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_binary_triangle_lists_keep_order_across_batches_and_reject_invalid_tail",
+      "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_cancel_staged_report_before_publication_and_retry",
+      "native.backend.tests.test_geometry_evaluation.MeshSearchTests.test_random_mesh_parity_with_odd_leaf_sizes_and_large_origin",
+      "native.backend.tests.test_geometry_evaluation.MeshSearchTests.test_search_budget_and_cancellation_stop_without_partial_distances"
+    ],
+    "tests_passed": 7,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "batch": {
+      "origins": [
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        70,
+        72,
+        73,
+        74,
+        75
+      ],
+      "strict_original": 12,
+      "strict_moved": 12,
+      "source_fingerprints_each": 18,
+      "plan_sha256": "b477f6d302e1f556bd03fb2248a0c9c15fff9edd31923a153eca07999671143b",
+      "runs_each": 4,
+      "attempts": 0,
+      "rejections": [
+        "batch_source_fingerprint_changed",
+        "batch_dataset_invalid",
+        "batch_dataset_invalid"
+      ]
+    },
+    "ordinary_delivery": {
+      "unchanged_donor_files": 578,
+      "reused": 6,
+      "rejected_then_backed_up_and_retried": 8,
+      "fresh": 14,
+      "second_reuse": 14,
+      "moved_reexports": 2
+    },
+    "full_mip": {
+      "selected": 7,
+      "wrong_iteration_rejected": 7,
+      "missing_or_mismatched_rejected": 26,
+      "unchanged_files": 522,
+      "model_only_rebinding": "unsupported"
+    }
+  },
+  "not_verified": [
+    "full CMake/CTest",
+    "full GUI",
+    "complete crop CLI",
+    "full localization source scan",
+    "Windows",
+    "GPU",
+    "E57 import",
+    "real models or training",
+    "installation or release"
+  ]
+}

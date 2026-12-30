@@ -105,7 +105,7 @@ int workerMain(const QString &path){
     const auto count=req.value("maskBits").toInteger(-1);if(count<0||count>std::numeric_limits<int>::max())return 4;
     QBitArray mask;if(count){auto mf=dir.filePath("mask.bin");QFile file(mf);if(!safeFile(mf)||file.size()!=(count+7)/8||!file.open(QIODevice::ReadOnly))return 4;
       auto b=file.readAll();if(b.size()!=(count+7)/8)return 4;mask=QBitArray::fromBits(b.constData(),qsizetype(count));}
-    result=exportSnapshot(source,req.value("metadata").toObject(),dir.filePath("encoded"),req.value("compressed").toBool(),mask,progress);
+    result=stageSnapshot(source,req.value("metadata").toObject(),dir.absolutePath(),req.value("compressed").toBool(),mask,progress);
   }
   if(!writeJson(dir.filePath("result.json"),{{"schema","gsw.las_worker_result/1"},{"method",method},{"ok",result.ok},{"metadata",meta},{"error",result.error}}))return 4;
   return result.ok?0:2;

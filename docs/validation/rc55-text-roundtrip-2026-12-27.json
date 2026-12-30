@@ -1,0 +1,78 @@
+{
+    "cases": [
+        {
+            "intensityCodes": [
+                1,
+                0,
+                255
+            ],
+            "intensityPresent": true,
+            "name": "millimetres.csv",
+            "plySha256": "2132e93c18a75e01f063eed9bbe1faaf438fff66560e52a207f7a470e34ea8b2",
+            "rows": 3,
+            "sourceRgbMaximum": 255,
+            "sourceSha256": "c3ae488e2f4e00678496b89839dc0bd89233eace7a9757621a451e9d4a06a159",
+            "unit": "mm",
+            "validIntensityCount": 2
+        },
+        {
+            "intensityCodes": [
+                1,
+                0,
+                255
+            ],
+            "intensityPresent": true,
+            "name": "mixed.csv",
+            "plySha256": "598a4e86a79ec7a7747bc8293916ae14e1b45885cabfafae205e8004a2383879",
+            "rows": 3,
+            "sourceRgbMaximum": 255,
+            "sourceSha256": "8bb0d02af073555e63ce02fe7fb64addbc1cf387ed901a4f440aef469ba470eb",
+            "unit": "unknown",
+            "validIntensityCount": 2
+        },
+        {
+            "intensityCodes": [
+                1,
+                0,
+                255
+            ],
+            "intensityPresent": true,
+            "name": "centimetres.csv",
+            "plySha256": "2d9e37a98fdaebdf582c86e0473cd8b0e223dc6ed6ae475a5708fcf140b155af",
+            "rows": 3,
+            "sourceRgbMaximum": 65535,
+            "sourceSha256": "e5859a4b1200133ddc6a7e3f5cc9206fe1b2b494560862bda6edf38cac466483",
+            "unit": "cm",
+            "validIntensityCount": 2
+        },
+        {
+            "intensityCodes": [
+                1,
+                0,
+                255
+            ],
+            "intensityPresent": true,
+            "name": "mapped.xyz",
+            "plySha256": "598a4e86a79ec7a7747bc8293916ae14e1b45885cabfafae205e8004a2383879",
+            "rows": 3,
+            "sourceRgbMaximum": 255,
+            "sourceSha256": "dc920c202b385754aa9a1ee9fa2c0cdd524186caf6f6e62e07b2207aa3b337cd",
+            "unit": "unknown",
+            "validIntensityCount": 2
+        },
+        {
+            "intensityCodes": [
+            ],
+            "intensityPresent": false,
+            "name": "standard.xyz",
+            "plySha256": "3f0f88003c41221dae04c863cf3d3f5f2dd445e738a0eb95971e3b007774610b",
+            "rows": 3,
+            "sourceRgbMaximum": 255,
+            "sourceSha256": "ae126a7be4f518032ae3ba08a4d08ae78c53e3f2b7c15e0b4f1c19e367923cc7",
+            "unit": "unknown",
+            "validIntensityCount": 0
+        }
+    ],
+    "passed": 5,
+    "qt": "6.8.2"
+}

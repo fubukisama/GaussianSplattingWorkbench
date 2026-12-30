@@ -1,0 +1,211 @@
+{
+  "source": "bea01345c10f909082644e25a6f35c1395f72f83",
+  "sourceTree": "5064b24a5700eb4d3199fbfc946636ea04e380cb",
+  "trainingSourcePins": {
+    "native/backend/atomic_file.py": "23a4cabc1f0e9ea65e26b9772ea5e1e4d3505414",
+    "native/backend/training_batch_plan.py": "3450b7db6cb34dafebf79fd2e04a0d714295a047",
+    "native/backend/camera_dataset.py": "68f2fe43a198a1cce66b9d4ffb6ef3ce4256594b",
+    "native/worker/canonical_training.py": "795ecd2d8cd14b4503eca293d032e2738cded004",
+    "native/backend/compute.py": "87620c8cbe8baf42ccf6c5593556a7dc75762d01",
+    "native/worker/gsw_worker.py": "4595169b20968174b5d8e8164a9bb6897e67a041",
+    "native/worker/training_runtime.py": "9199b9d24ec433907397ca96345874570799c7b7",
+    "native/worker/training_checkpoint.py": "6092a695ebd610e5d4dd9515322e2e889ea860e5",
+    "native/worker/training_configuration.py": "5e185f1d8682db80d89a6db0702b46b25c0d98e5",
+    "native/worker/training_resource_policy.py": "18b6adb29c8fec70a9ea64be8fc047ddcd87b492",
+    "native/worker/training_failure.py": "7a44e1d703673f4568276d2356d31fa467652338",
+    "native/worker/two_dgs_train.py": "7c998529f2f96483f2a1f8bdccefeb51ef9a8f9f",
+    "gaussian-splatting/train.py": "4e2e80d07048cec05e069832b7d4436c09f29324",
+    "native/worker/training_seed.py": "dec16e0fb320176b977729222eedc38924e1d225",
+    "native/worker/training_batch.py": "86cccec7582d02ce974527d94e75ef0c5399bd0f",
+    "native/backend/camera_admission.py": "e77dde2e0d80e0d82e5fd19e187b8cc12e09a704",
+    "native/backend/scale_constraints.py": "8392a13c58d9ab2ba1a50dac5922d09fb663345f",
+    "native/backend/initialization.py": "55df92b7ca41f6fb970ccbef87a7eb465485e2a0"
+  },
+  "evaluatorBlob": "5f49e9ad99ad9e13da16318e6ea8cc7ca910f97a",
+  "native": "6771e119fc5f3de233898f3eeb094e506450cff9",
+  "blob": {
+    "docs/validation/rc175-default-paging-admission-2026-12-29.cpp": "167a8d22be336c00d82b176d38ec1f29d86791c1",
+    "docs/validation/rc175-default-paging-admission-2026-12-29.py": "f47c32e9b5bc7476e677cc3688bdab035a53b197"
+  },
+  "sha256": {
+    "native/src/PlyPointCloudLoader.h": "94c750edff8f9490187d8110d7be2364141a7c73e42d36625a180d5b2eef2a2c",
+    "native/src/PlyPointCloudLoader.cpp": "92a016c895fb34806a94f9e5c41fe77f7665b27fdc5e584c19c3f228ea85a19e",
+    "native/src/NativeViewport.cpp": "5cec14e5549ca3705b26a8f895099fb3c04f2b76850edcd402ed1316e912b7f2",
+    "native/src/PointCloudCache.cpp": "a5d77d7c695068a4608d04aed0fa97e0b01b81255674a11bdeb910d141c6e1b8",
+    "native/src/PointCloudCache.h": "713a404adfd1d2a56e93664eccda8607d4b384acc5cd2b20c363dc4902c175ef",
+    "native/src/SourceCropProcess.cpp": "52606af4ffac962346aab31f47cc0915bff6e53e94c1c894361a7ec8bdd1986e",
+    "native/src/SourceCropPly.cpp": "427dd12877b520063eed86a0c3fc2a6f567bd9ed606aa3bbc35a34c45b15f105",
+    "native/src/SourceCropPartition.cpp": "a108f86d3234d377b29d34cf700bf6322c0eeba24c1710cc96d7cf5bc954fc2e",
+    "native/src/SceneCoordinates.cpp": "8c232df99c27e4da3e3afe92cd989b541bcd19f4da3e09842bc80a1d36599c31",
+    "native/src/SourceCloudCrop.cpp": "1a045ada0b605c376d651c247c1a7fc7f6500c9854228e71ddb128f1d33fcf90",
+    "native/src/main.cpp": "96728ef94311548a39495ebaa36d4041b17694573410d83f6d9d40130e75f529",
+    "docs/validation/rc175-default-paging-admission-2026-12-29.cpp": "f60e904dcbb31afaa88dea5036736790d6a26e8280e5b29484c48f8e536ce2c1",
+    "docs/validation/rc175-default-paging-admission-2026-12-29.py": "3a9a50b386421235d96ee3c5ce38786de88dae9747ac37123648952b062483c2"
+  },
+  "core_blobs": {
+    "native/src/PlyPointCloudLoader.h": "c836f7cf1fc643880233460fec70c9b20d5d2630",
+    "native/src/PlyPointCloudLoader.cpp": "24fdb14b7009b13dcca473a9177d55e0f102269b",
+    "native/src/NativeViewport.cpp": "0120c025c6328823f473fc479f62b8b7387d2423",
+    "native/src/PointCloudCache.cpp": "99add3e228cf6ecae82acf8ca6350def3eff47f2",
+    "native/src/PointCloudCache.h": "fde91b816a68485994e913f4e23e9701d72b9abc",
+    "native/src/SourceCropProcess.cpp": "4b36281454a3f0f1d1a080dceca8fac60c6d2fb1",
+    "native/src/SourceCropPly.cpp": "d411fca5d47633f7e424c2d4b2f9f2b12a57407c",
+    "native/src/SourceCropPartition.cpp": "ead34517deae88c4232c9f19338c189759e07dbe",
+    "native/src/SceneCoordinates.cpp": "724ea066d0e56c2f0f417740e1fb67548249a30e",
+    "native/src/SourceCloudCrop.cpp": "d205100fdc3fd13980b1b791c403b2ab72d44907",
+    "native/src/main.cpp": "4a56a3ea38886a6265a70e97e8ef29888ce3721f"
+  },
+  "rc172_inputs": {
+    "CMakeFiles/gsw_native_tests.dir/src/PlyPointCloudLoader.cpp.o": "caaa29d35e66c1787c9e83759970a6e9dea19ac167825a1fe7537ce0ecf2a574",
+    "CMakeFiles/gsw_native_tests.dir/src/SceneCoordinates.cpp.o": "d703aa5f8596b5980a6b24b3308028c21ac206607b3b75658be58cb8d9cd1ba1",
+    "CMakeFiles/gsw_native_tests.dir/src/PointCloudCache.cpp.o": "2f74ad4a6b14d24332927a118cda64e2f8d00ac9c6e3e3e038595bd3c72f21e2",
+    "compile_commands.json": "17ccdc921ece0e7be6a3c2c68cf063d2fe401c95c252baf698b00489806299ec",
+    "build.ninja": "ecf28958d6b3cc1772d5de8fb087c7a7fdf4bee4857642b4b04dc89cfe04b79a"
+  },
+  "rc173_inputs": {
+    "WorkspaceDocument": "cf107e62ccd01c615ad3b08659a325b65e755916e70809d3a96b7b876aa4a9e7",
+    "LasModelExport": "73fa5b5e30985ea9b6bf178edae2d64f5a2f49403e4bc0f40e0017096c72d212"
+  },
+  "app": "5b9747569ec2bb375a8e63fa0d2899a433dd90a14d2e4549fa6cb2a1f7b838cd",
+  "probe": "e5db0811b3f244c5c348eac91e4ca15653e4e1efa6635c36e05efd08f1edd7c8",
+  "results_sha256": "336c301a925d2807f728b7046f12bbbc1e7224c621336e2e56e68ef189b49c93",
+  "results": {
+    "bytes": 180000281,
+    "sha256": "451d76a61dd36711bcc05889f15338b251ae338e2948e11569dde2adf381e074",
+    "checks": [
+      {
+        "exit": 0,
+        "wallMs": 15203.9
+      },
+      {
+        "exit": 2,
+        "wallMs": 86.5
+      },
+      {
+        "exit": 0,
+        "wallMs": 134.2
+      }
+    ],
+    "paging": {
+      "filterMs": 8163,
+      "loadMs": 3154,
+      "masked": {
+        "declaredRows": 10000001,
+        "fullPointCount": 39867,
+        "indexBytes": 117077,
+        "pageCounts": [
+          1,
+          8,
+          64,
+          512
+        ],
+        "payloadBytes": 2437904,
+        "pointsByLevel": [
+          32768,
+          39867,
+          39867,
+          39867
+        ],
+        "previewPointCount": 39867
+      },
+      "maskedLoadMs": 3063,
+      "original": {
+        "declaredRows": 10000001,
+        "fullPointCount": 39871,
+        "indexBytes": 116975,
+        "pageCounts": [
+          1,
+          8,
+          64,
+          512
+        ],
+        "payloadBytes": 2438096,
+        "pointsByLevel": [
+          32768,
+          39871,
+          39871,
+          39871
+        ],
+        "previewPointCount": 39871
+      },
+      "sameCacheReopen": true,
+      "shortMaskRejected": true
+    },
+    "finiteSha256": "c4af1d85bbfa1dcbcec4d3f4d389f474df0b911c21887536ac16c598aab96e0b",
+    "sparseRefusal": "The source points or deletion mask no longer match. No crop was committed.",
+    "cropSha256": "2904fe58943c75698bc8529f5c3517e82a4b521423e26ba5d2427f9d3cf1bfd3",
+    "crop": {
+      "blockPayloadLimit": 4194304,
+      "boundsMax": [
+        4882.8125,
+        16,
+        16
+      ],
+      "boundsMin": [
+        0,
+        -16,
+        -16
+      ],
+      "grid": [
+        1,
+        1,
+        1
+      ],
+      "keptPoints": 19936,
+      "outside": false,
+      "peakBufferedPayload": 358848,
+      "schema": "gsw.source_cloud_crop/1",
+      "sourceName": "finite.ply",
+      "sourcePoints": 39871,
+      "sourceSha256": "c4af1d85bbfa1dcbcec4d3f4d389f474df0b911c21887536ac16c598aab96e0b",
+      "tiles": [
+        {
+          "cell": 0,
+          "count": 19936,
+          "file": "crop.ply",
+          "intensityRange": [
+            0,
+            65518
+          ],
+          "validColorCount": 19936,
+          "validIntensityCount": 19936
+        }
+      ]
+    },
+    "finalFilesBytes": 186188161,
+    "cleaned": true,
+    "wallSeconds": 16.515,
+    "cpuSeconds": 16.497,
+    "maxChildRssKiB": 37840,
+    "runnerRssKiB": 21264
+  },
+  "purpose": "RC175 Linux CPU default editable-source paging boundary and source-row filtering",
+  "scope": {
+    "run": "One generated little-endian PLY. 10,000,001 source rows, 39,871 finite. Default load, reopen, independent source mask, explicit finite-only derivative and application crop. No product changes.",
+    "firstRun": "Three checks in order. The native probe passed, the CLI refused the NaN-bearing original and published nothing, and the CLI accepted the finite derivative at the same destination. All three exits expected.",
+    "environment": "Linux x86-64, GCC 14.2.0, Qt 6.8.2, Ninja 1.12.1, CMake 3.31.6, Python 3.12.16. No additional dependencies.",
+    "link": "Only the standalone probe compiled. Used the RC172 gsw_native_tests flags in place of WorkspaceDocumentTests.cpp and matching RC173 object updates. Ran the existing RC173 Linux application for both crop commands. RC174 native tree identical.",
+    "execution": "Python 3.12 runner takes the compiled probe and app as arguments. Each process has 512 MiB soft address-space, 200 MiB single-file and 90 s CPU limits. Child wall timeouts 120 s for probe, 30 s per CLI. The job requires 1 GiB free disk and visible available memory. No sample or binary distributed.",
+    "resources": "C++ durations are elapsed ms. Runner totals include input generation, hashing, validation, CLI and cleanup. RUSAGE_CHILDREN maxrss is a child high-water mark, not simultaneous combined memory. finalFilesBytes was measured before job cleanup, not peak disk usage. Only one run."
+  },
+  "protocol": {
+    "defaultMaximumEditablePoints": 10000000,
+    "defaultMaximumPreviewPoints": 1500000,
+    "sourceStrideBytes": 18,
+    "fullResolutionChunkRows": 1000000,
+    "finiteRows": "Multiples of 251 and each multiple of 1,000,000 plus or minus one and itself, restricted to zero-based source indices [0,10000000]. Other rows have x=NaN.",
+    "pageVerification": "Read every nonempty node on all four levels, including every leaf. Require no duplicate RGB identity within a level. The leaves cover the full finite set. Validate local XYZ, metre unit, global bounds and intensity display code, with no dependence on node order. The page format itself has no source ID or raw intensity.",
+    "deletedSourceIds": [
+      999999,
+      1000000,
+      5000000,
+      9999999
+    ],
+    "crop": "First use writeFiltered with a separate N-bit mask of non-finite rows. The runner independently constructs the expected byte stream in source order. Spatial crop of the original is required to refuse. Retry on that finite derivative with inclusive x in [0,4882.8125] through source ID 5000000. Compare exact header, payload, RGB, code and raw uint16 intensity with expected bytes and receipt counts. Neither operation is an automatic data-cleaning policy.",
+    "sha256": "External SHA-256 checked before and after each top-level child. Ordinary cache lookup still uses path, file size and timestamp."
+  },
+  "limits": [
+    "No dense 10-million-finite-point stress run or speed claim. No actual GUI admission, screen selection, GPU, Windows, site data or training. No new full application build.",
+    "The original file was intentionally unsuitable for the strict spatial crop. Its generic error is preserved. Programmatic filtering by an explicit source mask does not establish availability of interactive edits on a paged read-only layer."
+  ]
+}

@@ -13,6 +13,7 @@ import sys
 import uuid
 
 import numpy as np
+import plyfile
 from plyfile import PlyData, PlyElement, PlyListProperty
 
 from native.backend import camera_dataset
@@ -86,7 +87,9 @@ def _quaternion_from_rotation(matrix):
 def _normalized_quaternions(values):
     # Quaternion magnitude carries no orientation. Scale each row before its
     # squared norm, so valid finite double values neither overflow to infinity
-    # nor underflow to zero during normalization.
+    # nor underflow to zero during normalization. Keep the full precision
+    # through the Hamilton product, rounding only on assignment to the PLY.
+    values = np.asarray(values, dtype=np.float64)
     if not np.isfinite(values).all():
         _fail("camera_scale_export_invalid_quaternion")
     largest = np.max(np.abs(values), axis=1, keepdims=True)
@@ -330,6 +333,7 @@ def _context(record):
                 _fail("camera_scale_export_conflicting_applied_frame")
             before = _frame_to_canonical(root, record.get("input_frame"), record.get("input_unit"))
             after = _frame_to_canonical(root, frame, unit)
+            same_frame = (frame, unit) == (record.get("input_frame"), record.get("input_unit"))
             if record.get("export_version", 1) >= 3:
                 old_scene = _validated_scene_state(record.get("input_canonical_scene_transform"))
                 new_scene = _validated_scene_state(record.get("canonical_scene_transform"))
@@ -341,8 +345,13 @@ def _context(record):
                     expected_scene = old_scene
                 if not _similarities_close(new_scene, expected_scene):
                     _fail("camera_scale_export_invalid_scene_history")
-                expected = _compose(camera_dataset.invert_sim3(after), _compose(new_scene,
-                    _compose(camera_dataset.invert_sim3(old_scene), before)))
+                # Match the writer's exact identity for a passive copy. Recomputing
+                # inverse(T) * T can lose low bits at large millimetre origins.
+                if same_frame and "scene_transform" not in record and new_scene == old_scene:
+                    expected = _identity(frame)
+                else:
+                    expected = _compose(camera_dataset.invert_sim3(after), _compose(new_scene,
+                        _compose(camera_dataset.invert_sim3(old_scene), before)))
                 if (type(record.get("scene_scale_multiplier")) not in (int, float) or
                         not math.isclose(record["scene_scale_multiplier"], new_scene["s"], rel_tol=1e-12) or
                         record.get("physical_scale_modified") is not (abs(new_scene["s"] - 1.) > 1e-12) or
@@ -351,7 +360,7 @@ def _context(record):
                         record.get("full_optimizer_state_transformed") is not False):
                     _fail("camera_scale_export_invalid_scene_history")
             else:
-                expected = _compose(camera_dataset.invert_sim3(after), before)
+                expected = _identity(frame) if same_frame else _compose(camera_dataset.invert_sim3(after), before)
             if (not math.isclose(applied["s"], expected["s"], rel_tol=1e-12) or
                     not np.allclose(applied["R"], expected["R"], atol=1e-11, rtol=0) or
                     not np.allclose(applied["t"], expected["t"], atol=2e-7, rtol=1e-12)):
@@ -839,7 +848,55 @@ def _describe_like(data, element, comments=None):
         val_types={prop.name: prop.val_dtype for prop in lists}, comments=element.comments if comments is None else comments)
 
 
-def _mesh_faces(element, vertex_count, rotation, retained):
+def _position_fields(names):
+    """Resolve unique PLY vertex axes in XYZ order without renaming fields."""
+    # The native reader matches case-insensitively. If both X and x exist,
+    # choosing either one could leave a reader displaying untransformed data.
+    fields = [name for name in names if name.lower() in ("x", "y", "z")]
+    by_axis = {name.lower(): name for name in fields}
+    if len(fields) != 3 or len(by_axis) != 3:
+        return None
+    return tuple(by_axis[axis] for axis in "xyz")
+
+
+def _normal_fields(element, rotated):
+    """Original axis names in XYZ order, () if absent, None if unsafe."""
+    axes = ("nx", "ny", "nz")
+    names = element.data.dtype.names
+    exact = tuple(axis for axis in axes if axis in names)
+    if not rotated and not exact:
+        # Copy legacy custom fields (including integral NX/NY/NZ) as before.
+        return ()
+    if element.name in ("vertex", "face"):
+        # Match the native PLY reader without renaming any stored field.
+        matches = [name for name in names if name.lower() in axes]
+        by_axis = {name.lower(): name for name in matches}
+        if len(by_axis) == 3:
+            if len(matches) == 3:
+                return tuple(by_axis[axis] for axis in axes)
+            if rotated:
+                return None  # e.g. both NX and nx, no unique vector to rotate
+    # Keep the exact-name rules for custom elements, incomplete layouts
+    # and copies of ambiguous fields that require no rotation.
+    return exact if len(exact) in (0, 3) else None
+
+
+def _recorded_directions(element, rotated):
+    normals = _normal_fields(element, rotated)
+    if normals is None:
+        _fail("camera_scale_export_incomplete_direction_fields")
+    dtype = element.data.dtype
+    groups = []
+    for fields in (normals, ("tangent_x", "tangent_y", "tangent_z"),
+                   ("bitangent_x", "bitangent_y", "bitangent_z")):
+        if any(name in dtype.names for name in fields):
+            if not all(name in dtype.names and dtype[name].kind == "f" for name in fields):
+                _fail("camera_scale_export_incomplete_direction_fields")
+            groups.append(fields)
+    return groups
+
+
+def _mesh_faces(element, vertex_count, rotation, retained, *, rotated):
     names = element.data.dtype.names
     indices = [name for name in ("vertex_indices", "vertex_index") if name in names]
     if len(indices) != 1:
@@ -854,23 +911,53 @@ def _mesh_faces(element, vertex_count, rotation, retained):
             _fail("camera_scale_export_invalid_mesh_indices")
     if not retained.all():
         keep = np.array([bool(retained[polygon].all()) for polygon in faces[indices[0]]], dtype=bool)
+        # The recorded mesh must still be readable as a mesh on the next export.
+        if not keep.any():
+            _fail("camera_scale_export_invalid_mesh_indices", "no complete polygon remains after vertex deletion")
         faces = faces[keep].copy()
         remap = np.full(vertex_count, -1, dtype=np.int64)
         remap[retained] = np.arange(int(retained.sum()))
         for row, polygon in enumerate(faces[indices[0]]):
             faces[indices[0]][row] = remap[polygon].astype(np.dtype(prop.val_dtype), copy=False)
-    for fields in (("nx", "ny", "nz"), ("tangent_x", "tangent_y", "tangent_z"),
-                   ("bitangent_x", "bitangent_y", "bitangent_z")):
-        if any(name in names for name in fields):
-            if not all(name in names and faces.dtype[name].kind == "f" for name in fields):
-                _fail("camera_scale_export_incomplete_direction_fields")
-            directions = np.column_stack([faces[name] for name in fields]).astype(np.float64)
-            if not np.isfinite(directions).all():
-                _fail("camera_scale_export_nonfinite_direction")
-            directions = directions @ rotation.T
-            for axis, name in enumerate(fields):
-                faces[name] = directions[:, axis]
+    for fields in _recorded_directions(element, rotated):
+        directions = np.column_stack([faces[name] for name in fields]).astype(np.float64)
+        if not np.isfinite(directions).all():
+            _fail("camera_scale_export_nonfinite_direction")
+        directions = directions @ rotation.T
+        for axis, name in enumerate(fields):
+            faces[name] = directions[:, axis]
     return _describe_like(faces, element)
+
+
+# Match the declarations consumed by parsePlyCoordinateMetadata. In particular,
+# 'units: m' must not precede a new 'units mm' in the exported file.
+_HEADER_UNIT = re.compile(
+    r"\b(?:coordinate[_ ]?unit|units?)\s*[:=]?\s*"
+    r"(?:mm|millimet(?:er|re)s?|cm|centimet(?:er|re)s?|m|met(?:er|re)s?)\b", re.I)
+_HEADER_CRS = re.compile(
+    r"\b(?:crs|coordinate[_ ]?system)\s*[:=]\s*.+$|\bEPSG\s*[:=]?\s*\d{3,8}\b", re.I)
+
+
+def _recorded_header(values, changed_frame):
+    """Replace declarations, retaining unrelated text and ordered resource references."""
+    result = []
+    for value in values:
+        if re.match(r"^TextureFile\s+", value, re.I):
+            result.append(value)
+            continue
+        if re.match(r"^(?:gsw_coordinate_frame|gsw_scale_status)\b", value, re.I):
+            continue
+        if re.fullmatch(r"(?:coordinate[_ ]?unit|units?)\s*[:=]?\s*(?:training|arbitrary|unknown|u)", value, re.I):
+            continue
+        cleaned = _HEADER_UNIT.sub("", value)
+        if changed_frame:
+            # A frame conversion or scene edit cannot establish a target CRS.
+            cleaned = _HEADER_CRS.sub("", cleaned)
+        if cleaned == value:
+            result.append(value)
+        elif cleaned.strip():
+            result.append(cleaned.strip())
+    return result
 
 
 def _check_crop_relations(ply):
@@ -881,6 +968,57 @@ def _check_crop_relations(ply):
             if (re.search(r"(?:^|_)(?:index|indices)(?:_|$)", prop.name, re.IGNORECASE) or
                     re.search(r"(?:vertex|vertices|face|faces|edge|edges|point|points)(?:_|[0-9]|$)", prop.name, re.IGNORECASE)):
                 _fail("camera_scale_export_unsupported_index_relation", element.name + "." + prop.name)
+
+
+def _packed_header_parser():
+    """Use the private header hook only for tested distributions and call shapes."""
+    parser = getattr(PlyData, "_parse_header", None)
+    if not callable(parser):
+        return None
+    try:
+        import inspect
+        from importlib import metadata
+        package = metadata.distribution("plyfile")
+        # A different copy of plyfile.py can precede the distribution on sys.path.
+        if (package.version not in ("0.8.1", "1.0.3") or
+                Path(str(package.locate_file("plyfile.py"))) != Path(plyfile.__file__)):
+            return None
+        params = tuple(inspect.signature(parser).parameters.values())
+    except (ImportError, AttributeError, OSError, TypeError, ValueError):
+        return None
+    if (len(params) != 1 or params[0].name != "stream" or
+            params[0].kind not in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)):
+        return None
+    return parser
+
+
+def _read_export_ply(source, cancelled):
+    """Read one packed binary vertex table into owned memory, without a live file mapping."""
+    # Both pinned readers decode each scalar separately when mmap is disabled.
+    # Keep its own header grammar, endian-aware dtype and element sanity checks.
+    parse_header = _packed_header_parser()
+    if parse_header is not None:
+        with source.open("rb") as stream:
+            ply = parse_header(stream)
+            if (isinstance(ply, PlyData) and not ply.text and len(ply.elements) == 1 and
+                    ply.elements[0].name == "vertex"):
+                vertex = ply.elements[0]
+                dtype = vertex.dtype(ply.byte_order)
+                # List properties have object dtype. Leave them, truncated
+                # payloads and trailing bytes to the original parser.
+                if (not dtype.hasobject and dtype.itemsize and vertex.count > 0 and
+                        os.fstat(stream.fileno()).st_size - stream.tell() == vertex.count * dtype.itemsize):
+                    data = np.empty(vertex.count, dtype=dtype)
+                    raw = memoryview(data.view(np.uint8))
+                    block_size = 4 * 1024 * 1024
+                    for offset in range(0, len(raw), block_size):
+                        _check_cancel(cancelled)
+                        block = raw[offset:offset + block_size]
+                        if stream.readinto(block) != len(block):
+                            _fail("camera_scale_export_source_changed")
+                    vertex.data = data
+                    return ply
+    return PlyData.read(source, mmap=False)
 
 
 def _export_recorded_ply(input_ply, output_ply, mode, sidecar, cancelled, deleted_indices,
@@ -923,7 +1061,11 @@ def _export_recorded_ply(input_ply, output_ply, mode, sidecar, cancelled, delete
         transform = dict(_compose(transform, edit), input_frame=current_frame, output_frame=frame, applied=True)
     s, rotation, translation = transform["s"], np.asarray(transform["R"]), np.asarray(transform["t"])
     rotated = not np.allclose(rotation, np.eye(3), rtol=0., atol=1e-12)
-    ply = PlyData.read(source, mmap=False)
+    try:
+        ply = _read_export_ply(source, cancelled)
+    except plyfile.PlyParseError as error:
+        # A data error must not trigger a different decoding attempt.
+        _fail("camera_scale_export_invalid_ply", str(error))
     source_assets = _texture_inputs(source, ply, contract)
     asset_directory = _asset_directory(output) if source_assets else None
     if asset_directory is not None and asset_directory.exists():
@@ -939,10 +1081,14 @@ def _export_recorded_ply(input_ply, output_ply, mode, sidecar, cancelled, delete
     if deleted_vertex_count is not None and (type(deleted_vertex_count) is not int or deleted_vertex_count != len(original)):
         _fail("camera_scale_export_edit_state_mismatch")
     names = original.dtype.names
-    if not all(name in names and original.dtype.fields[name][0].kind in "fiu" for name in ("x", "y", "z")):
+    positions = _position_fields(names)
+    if positions is None or any(original.dtype[name].kind not in "fiu" for name in positions):
         _fail("camera_scale_export_invalid_vertex_positions")
     if representation == "auto":
-        gaussian_markers = any(re.fullmatch(r"(?:scale|rot|f_dc|f_rest)_\d+", name) for name in names)
+        # Newly accepted axis spellings must not turn noncanonical Gaussian
+        # records into ordinary point clouds. Keep existing XYZ layouts intact.
+        markers = names if positions == ("x", "y", "z") else (name.lower() for name in names)
+        gaussian_markers = any(re.fullmatch(r"(?:scale|rot|f_dc|f_rest)_\d+", name) for name in markers)
         if gaussian_markers and has_faces:
             _fail("camera_scale_export_mesh_not_supported")
         representation = "gaussian" if gaussian_markers else "mesh" if has_faces else "point_cloud"
@@ -965,19 +1111,13 @@ def _export_recorded_ply(input_ply, output_ply, mode, sidecar, cancelled, delete
         _fail("camera_scale_export_missing_gaussian_rotation")
     if gaussian and not all(name in names and original.dtype.fields[name][0].kind == "f" for name in ("f_dc_0", "f_dc_1", "f_dc_2")):
         _fail("camera_scale_export_missing_gaussian_color")
-    direction_fields = []
-    for fields in (("nx", "ny", "nz"), ("tangent_x", "tangent_y", "tangent_z"),
-                   ("bitangent_x", "bitangent_y", "bitangent_z")):
-        if any(name in names for name in fields):
-            if not all(name in names and original.dtype.fields[name][0].kind == "f" for name in fields):
-                _fail("camera_scale_export_incomplete_direction_fields")
-            direction_fields.append(fields)
+    direction_fields = _recorded_directions(ply["vertex"], rotated)
     covariance = _covariance_fields(names)
     if covariance and any(original.dtype.fields[name][0].kind != "f" for name in covariance):
         _fail("camera_scale_export_requires_float_covariance")
     if any(original.dtype.fields[name][0].kind != "f" for name in sh_fields):
         _fail("camera_scale_export_requires_float_SH")
-    dtype = [(name, "f8" if name in ("x", "y", "z") else original.dtype.fields[name][0]) for name in names]
+    dtype = [(name, "f8" if name in positions else original.dtype.fields[name][0]) for name in names]
     retained = np.ones(len(original), dtype=bool)
     if deleted_indices is not None:
         indices = np.asarray(list(deleted_indices))
@@ -988,7 +1128,8 @@ def _export_recorded_ply(input_ply, output_ply, mode, sidecar, cancelled, delete
         _fail("camera_scale_export_empty_gaussian")
     if not retained.all():
         _check_crop_relations(ply)
-    mesh_element = _mesh_faces(ply["face"], len(original), rotation, retained) if representation == "mesh" else None
+    mesh_element = (_mesh_faces(ply["face"], len(original), rotation, retained, rotated=rotated)
+                    if representation == "mesh" else None)
     vertices = np.empty(int(retained.sum()), dtype=dtype)
     for name in names:
         vertices[name] = original[name][retained]
@@ -998,24 +1139,26 @@ def _export_recorded_ply(input_ply, output_ply, mode, sidecar, cancelled, delete
         if progress:
             progress(int(start * 85 / count))
         block = vertices[start:start + 65536]
-        xyz = np.stack([block[name] for name in ("x", "y", "z")], axis=1)
+        xyz = np.stack([block[name] for name in positions], axis=1)
         if not np.isfinite(xyz).all() or any(not np.isfinite(block[name]).all() for name in scale_fields):
             _fail("camera_scale_export_nonfinite_gaussian")
         if gaussian:
-            quaternions = np.stack([block[name] for name in rotations], axis=1).astype(np.float64)
-            _normalized_quaternions(quaternions)
+            quaternions = np.stack([block[name] for name in rotations], axis=1)
+            if not rotated:
+                _normalized_quaternions(quaternions)
         if s != 1. or rotated or bool(np.any(translation != 0.)):
             xyz = s * (xyz @ rotation.T) + translation
         if not np.isfinite(xyz).all():
             _fail("camera_scale_export_nonfinite_output")
-        for index, name in enumerate(("x", "y", "z")):
+        for index, name in enumerate(positions):
             block[name] = xyz[:, index]
         if s != 1.:
             for name in scale_fields:
-                block[name] += math.log(s)
+                # A float32 add can round log(s) to exactly -block[name].
+                np.add(block[name], math.log(s), out=block[name], dtype=np.float64)
         if rotated:
             if gaussian:
-                q = _rotate_quaternions(np.stack([block[name] for name in rotations], axis=1), rotation)
+                q = _rotate_quaternions(quaternions, rotation)
                 for index, name in enumerate(rotations):
                     block[name] = q[:, index]
             for fields in direction_fields:
@@ -1078,7 +1221,9 @@ def _export_recorded_ply(input_ply, output_ply, mode, sidecar, cancelled, delete
                 _fail("camera_scale_export_source_changed")
             assets.append({"kind": "texture_file", "path": final.relative_to(output.parent).as_posix(),
                 "sha256": asset["sha256"], "bytes": asset["bytes"], "source_reference": asset["source_reference"]})
-        comments = [value for value in ply.comments if not value.lower().startswith(("units ", "unit ", "coordinate_unit "))]
+        changed_frame = (frame, unit) != (current_frame, current_unit) or scene_request is not None
+        comments = _recorded_header(ply.comments, changed_frame)
+        obj_info = _recorded_header(ply.obj_info, changed_frame)
         if quality is not None:
             comments = [value for value in comments if not value.startswith("GSW_QUALITY_REQUIRES_SIDECAR ")]
             comments.append("GSW_QUALITY_REQUIRES_SIDECAR full_mip_fused_v1")
@@ -1099,7 +1244,7 @@ def _export_recorded_ply(input_ply, output_ply, mode, sidecar, cancelled, delete
         comments += ["gsw_coordinate_frame " + frame, "gsw_scale_status " + scale_status]
         elements = []
         for element in ply.elements:
-            element_comments = rewrite_texture_comments(element.comments)
+            element_comments = rewrite_texture_comments(_recorded_header(element.comments, changed_frame))
             if quality is not None:
                 # Historical trainer markers were written before end_header,
                 # which plyfile associates with the last element. Normalize a
@@ -1107,7 +1252,7 @@ def _export_recorded_ply(input_ply, output_ply, mode, sidecar, cancelled, delete
                 element_comments = [value for value in element_comments if not value.startswith("GSW_QUALITY_REQUIRES_SIDECAR ")]
             data = vertices if element.name == "vertex" else mesh_element.data if element.name == "face" and mesh_element is not None else element.data
             elements.append(_describe_like(data, element, element_comments))
-        PlyData(elements, text=False, byte_order="<", comments=comments, obj_info=ply.obj_info).write(temporary)
+        PlyData(elements, text=False, byte_order="<", comments=comments, obj_info=obj_info).write(temporary)
         _check_cancel(cancelled)
         if progress:
             progress(95)
@@ -1264,9 +1409,15 @@ def deliver_training_result(input_ply, output_directory, sidecar=None, cancelled
                 (output, metadata, output.with_suffix(".cameras.json"), output.with_suffix(".quality.json"))):
             delivered_info = inspect_coordinate_metadata(output)
             report = _json_read(metadata)
+            # A manual crop, scene edit or XYZ-only export can have the same
+            # input hashes and metric frame. Only reuse an unedited GS export.
             if (report.get("input_sha256") != info["model_sha256"] or
                     report.get("input_metadata_sha256") != info["metadata_sha256"] or
-                    report.get("output_frame") != "canonical" or report.get("output_unit") != "m"):
+                    report.get("output_frame") != "canonical" or report.get("output_unit") != "m" or
+                    type(report.get("deleted_vertices")) is not int or report["deleted_vertices"] != 0 or
+                    "scene_transform" in report or
+                    (report.get("representation"), report.get("gaussian_dimensions")) not in
+                    (("2dgs_surfel_gaussian", 2), ("3dgs_gaussian", 3))):
                 _fail("camera_scale_export_existing_delivery_mismatch")
             if (("quality" in info) != ("quality" in delivered_info) or "quality" in info and
                     delivered_info["quality"].get("coordinate_provenance", {}).get("source_quality_sha256") != info["quality_sha256"]):

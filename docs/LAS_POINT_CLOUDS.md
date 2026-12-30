@@ -2,6 +2,8 @@
 
 ## 简体中文
 
+导入前可用[只读网格预检](LAS_COORDINATE_PRECISION.zh-CN.md)查看每轴比例、偏移和声明范围。
+
 外部 LAS/LAZ 在独立后台进程中解码；导出源测量记录也与界面隔离。截断或不完整的 LAZ 分块表在解码前被拒绝，后台进程失败不会提交工作副本或输出。
 
 本版单图层最多 2,147,483,647 个点，超过上限会拒绝整个文件，不截断后显示为成功。
@@ -18,6 +20,8 @@
 
 ## English
 
+The [offline header check](LAS_COORDINATE_PRECISION.zh-CN.md) lists scale, offset and declared bounds for each axis before import.
+
 External surveys are decoded in a separate, windowless process. Snapshot re-encoding is also isolated. Incomplete LAZ chunk tables are rejected before decoding; a worker failure does not publish a layer or destination.
 
 The per-layer limit is 2,147,483,647 points. Larger inputs are refused, never truncated.
@@ -27,6 +31,8 @@ Open or drop a LAS/LAZ file. For LAS 1.2–1.4 this stage handles the standard n
 A portable project contains both the original measurements and a display cloud; it needs more space but does not depend on the external source. A failed or cancelled operation does not publish half a layer or replace the destination. Ordinary scalar PLY is quantized per axis when exported as LAS 1.4; 8-bit color expands losslessly to 16-bit and missing measurements are never silently turned into zero. Missing fields in a newly created LAS use neutral defaults (zero intensity/classification, single return). Unsupported/ambiguous scalars, waveform records, COPC, custom Extra Bytes and unknown metadata are refused. Geographic metadata is exchanged, not reprojected.
 
 ## 日本語
+
+インポート前に[ヘッダーの読み取り専用チェック](LAS_COORDINATE_PRECISION.zh-CN.md)で各軸の倍率、オフセット、宣言範囲を確認できます。
 
 外部の計測データの復号と元レコードの再圧縮は、ウィンドウを持たない別プロセスで行います。不完全な LAZ チャンクテーブルは復号前に拒否し、異常終了時にレイヤーや出力ファイルを確定しません。
 

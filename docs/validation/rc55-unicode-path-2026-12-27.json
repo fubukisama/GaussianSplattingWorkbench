@@ -1,0 +1,204 @@
+{
+    "cases": [
+        {
+            "columns": [
+                2,
+                4,
+                0,
+                5,
+                3,
+                1,
+                -1
+            ],
+            "input": "source/scan.csv",
+            "root": "work",
+            "sourceSha256": "caa8f9adc7beb95c90acf41ab74c46d1301e0aee8bac7a0f127826ac23de1dc2"
+        },
+        {
+            "columns": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                -1
+            ],
+            "input": "source/scan.xyz",
+            "root": "work",
+            "sourceSha256": "ae0f6903c6884bea37017207cefe99a1b3fee17b93b8eaa19de291893abf841d"
+        },
+        {
+            "columns": [
+                2,
+                4,
+                0,
+                5,
+                3,
+                1,
+                -1
+            ],
+            "input": "input data/scan 01.csv",
+            "root": "work folder",
+            "sourceSha256": "caa8f9adc7beb95c90acf41ab74c46d1301e0aee8bac7a0f127826ac23de1dc2"
+        },
+        {
+            "columns": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                -1
+            ],
+            "input": "input data/scan 01.xyz",
+            "root": "work folder",
+            "sourceSha256": "ae0f6903c6884bea37017207cefe99a1b3fee17b93b8eaa19de291893abf841d"
+        },
+        {
+            "columns": [
+                2,
+                4,
+                0,
+                5,
+                3,
+                1,
+                -1
+            ],
+            "input": "source/测量 一号.csv",
+            "root": "work",
+            "sourceSha256": "caa8f9adc7beb95c90acf41ab74c46d1301e0aee8bac7a0f127826ac23de1dc2"
+        },
+        {
+            "columns": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                -1
+            ],
+            "input": "source/测量 一号.xyz",
+            "root": "work",
+            "sourceSha256": "ae0f6903c6884bea37017207cefe99a1b3fee17b93b8eaa19de291893abf841d"
+        },
+        {
+            "columns": [
+                2,
+                4,
+                0,
+                5,
+                3,
+                1,
+                -1
+            ],
+            "input": "source/測量 データ.csv",
+            "root": "work",
+            "sourceSha256": "caa8f9adc7beb95c90acf41ab74c46d1301e0aee8bac7a0f127826ac23de1dc2"
+        },
+        {
+            "columns": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                -1
+            ],
+            "input": "source/測量 データ.xyz",
+            "root": "work",
+            "sourceSha256": "ae0f6903c6884bea37017207cefe99a1b3fee17b93b8eaa19de291893abf841d"
+        },
+        {
+            "columns": [
+                2,
+                4,
+                0,
+                5,
+                3,
+                1,
+                -1
+            ],
+            "input": "原始 数据/現場 点群/scan.csv",
+            "root": "work",
+            "sourceSha256": "caa8f9adc7beb95c90acf41ab74c46d1301e0aee8bac7a0f127826ac23de1dc2"
+        },
+        {
+            "columns": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                -1
+            ],
+            "input": "原始 数据/現場 点群/scan.xyz",
+            "root": "work",
+            "sourceSha256": "ae0f6903c6884bea37017207cefe99a1b3fee17b93b8eaa19de291893abf841d"
+        },
+        {
+            "columns": [
+                2,
+                4,
+                0,
+                5,
+                3,
+                1,
+                -1
+            ],
+            "input": "source/scan.csv",
+            "root": "作業 フォルダー/工作 副本",
+            "sourceSha256": "caa8f9adc7beb95c90acf41ab74c46d1301e0aee8bac7a0f127826ac23de1dc2"
+        },
+        {
+            "columns": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                -1
+            ],
+            "input": "source/scan.xyz",
+            "root": "作業 フォルダー/工作 副本",
+            "sourceSha256": "ae0f6903c6884bea37017207cefe99a1b3fee17b93b8eaa19de291893abf841d"
+        },
+        {
+            "columns": [
+                2,
+                4,
+                0,
+                5,
+                3,
+                1,
+                -1
+            ],
+            "input": "建物 調査/原始 点云/観測 点 甲.csv",
+            "root": "測量 工程/输出 结果",
+            "sourceSha256": "caa8f9adc7beb95c90acf41ab74c46d1301e0aee8bac7a0f127826ac23de1dc2"
+        },
+        {
+            "columns": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                -1
+            ],
+            "input": "建物 調査/原始 点云/観測 点 甲.xyz",
+            "root": "測量 工程/输出 结果",
+            "sourceSha256": "ae0f6903c6884bea37017207cefe99a1b3fee17b93b8eaa19de291893abf841d"
+        }
+    ],
+    "passed": 14,
+    "plySha256": "ea949ee2ec4fc0256f8a6e69f55e3ba8325e15cc390a0b6328b234b0bf16a93f",
+    "qt": "6.8.2",
+    "vertexDataSha256": "f15df58d2c60e3e623933e1525ca475d41ad11cf86ef95b5513dbed742b5db3e"
+}

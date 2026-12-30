@@ -1,0 +1,179 @@
+{
+  "schema": "gsw.ptx_structure_acceptance/1",
+  "date_utc": "2026-12-29",
+  "base": {
+    "commit": "77aae604ef0775f693f412e0b8f481edef70dbf5",
+    "tree": "fda6c5abc4a5ca7ccfa46888d525f8e24c317d32",
+    "native_tree": "557fc1fc7e0853ac6d0792a35f87f3ec2597efa9",
+    "native_sources": {
+      "native/src/PtxImport.cpp": {
+        "blob": "bcac361429ed7bf0d60adbacfdd7282f75b52882",
+        "sha256": "7add6eb34311553555aa0cbfeee63ad04e211aacaa58f48f186fe498360a3056"
+      },
+      "native/src/PtxImport.h": {
+        "blob": "2a0da1cb0df90cf80b989019a988191541b8c0ff",
+        "sha256": "5de5b75acbbc9a172a5633d813691cd32523ec3a2bb68cf5acb6f1520dcbcffe"
+      },
+      "native/src/TextPointRecord.h": {
+        "blob": "13aa5ab99619cf93ee6a189432723fe385ff4c44",
+        "sha256": "e779206e46cc01f4467f7e1386b52c5bdea09963817b99ebc4c3cc085919e71a"
+      },
+      "native/tests/PtxImportTests.cpp": {
+        "blob": "9eebc691d371be885722892e8cc4055efdbdca40",
+        "sha256": "6c6f8b1b09c8c0bcd6d0f776f505c6b8a13cd07154382058c04ba49f588bd147"
+      }
+    }
+  },
+  "scope": "Linux x86_64 CPU. New opt-in CLI and test executables only. No desktop build, physical accuracy, GUI, Windows or GPU acceptance.",
+  "build": {
+    "compiler": "Debian GCC 14.2.0",
+    "python": "3.12.16",
+    "cmake": "3.31.6",
+    "config": "Release, GSW_PTX_TESTS=ON, matching isolated QT_HEADERS and QT_CORE, Qt 6.8.2",
+    "qtcore_sha256": "4b54b2e9d67a5fcf670b28e32144fd8c84d86d48f5f18e28e60bd91368d7a54a",
+    "built_sha256": {
+      "build/gsw-ptx-structure": "aee2409c828e713dc5a3e1a6ac1c61d02b08c191f66ae7790c595a8fd30cd79f",
+      "build/ptx_fixture": "f091031df0f68c31126d5f577792a9ca2f4dde0b2e26bc0561dcbe49d8acaca2",
+      "build/ptx_control": "8ef93165391b9c0f25860037117f69d53216ad07d9895bb073125712665d9d0f"
+    },
+    "tested_sources_sha256": {
+      "scripts/ptx_provenance/main.cpp": "8cac972facf8d57179e6b0087cfbe45d79987a2701db4da62f22b2dd70b9e01e",
+      "scripts/ptx_provenance/CMakeLists.txt": "a25f958eb7317b411de75b2100cbdcf7dfda1145136b75670b80cd4b1fbc6335",
+      "scripts/ptx_provenance/fixture.cpp": "4d4a6272caefff8ea87c632b1fecf26821a58ca05176f342122b957e23cd5fb9",
+      "scripts/ptx_provenance/verify.py": "bbc5756561d1022280fca5fe7de477c180a260cefc666a2eaa3896b579655e98"
+    }
+  },
+  "ctest": {
+    "registered_here": 2,
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0,
+    "exit": 0,
+    "tests": [
+      "original_ptx_import",
+      "ptx_structure_cli"
+    ],
+    "original_reader_control": {
+      "invalid_inputs": 44,
+      "cancellations": 5,
+      "mutation_and_retry": true
+    }
+  },
+  "extra_run": {
+    "entry": "verify.py --exe … --fixture … --pump …",
+    "exit": 0,
+    "synthetic_repeated_not_added_to_ctest": true
+  },
+  "publisher": {
+    "catalog": "https://e57-3d-imgfmt.sourceforge.net/data.html",
+    "sections": [
+      7,
+      17
+    ],
+    "credit": "© Copyright 2008, Carnahan-Proctor and Cross, Inc.",
+    "file": "https://sourceforge.net/projects/e57-3d-imgfmt/files/E57Example-data/pump.ptx/download",
+    "bytes": 94464444,
+    "sha256": "02fbb5f6d8978d068b6397a1a33bb18dda487f4ded7ee4ab06c7d595f6a538d4",
+    "measured_sha256_matches": true,
+    "rc129_public_pin": "https://github.com/fubukisama/GaussianSplattingWorkbench/blob/e65105226a76844651dcc46625a7e075adbda75b/docs/validation/rc129-pump-2026-12-29.json"
+  },
+  "note": "Native sourceKey depends on the original canonical PTX path. PLY and receipt hashes describe this run. The ordered row hash alone does not identify the station.",
+  "result": {
+    "executable_sha256": "aee2409c828e713dc5a3e1a6ac1c61d02b08c191f66ae7790c595a8fd30cd79f",
+    "synthetic": {
+      "verified": [
+        {
+          "station": 1,
+          "grid_columns": 3,
+          "grid_rows": 2,
+          "noReturn": 2,
+          "records": 6,
+          "rowsSha256": "163422f09b7867a9329fa207e5d4a863544fdb2417fb85913d4bb55558099afb",
+          "vertices": 4,
+          "zeroIntensity": 2,
+          "zeroRgb": 2,
+          "excludes_zero_and_twice": 4,
+          "max_once_abs_m": 0,
+          "verification_exit": 0,
+          "receipt_unchanged": true
+        },
+        {
+          "station": 2,
+          "grid_columns": 2,
+          "grid_rows": 2,
+          "noReturn": 1,
+          "records": 4,
+          "rowsSha256": "56b6203a46f869e2b170ecb4b9cd1ddfa191c47b34c3ada7e0c4075e047f2bb1",
+          "vertices": 3,
+          "zeroIntensity": 2,
+          "zeroRgb": null,
+          "excludes_zero_and_twice": 0,
+          "max_once_abs_m": 0,
+          "verification_exit": 0,
+          "receipt_unchanged": true
+        },
+        {
+          "station": 3,
+          "grid_columns": 3,
+          "grid_rows": 2,
+          "noReturn": 2,
+          "records": 6,
+          "rowsSha256": "163422f09b7867a9329fa207e5d4a863544fdb2417fb85913d4bb55558099afb",
+          "vertices": 4,
+          "zeroIntensity": 2,
+          "zeroRgb": 2,
+          "excludes_zero_and_twice": 4,
+          "max_once_abs_m": 0,
+          "verification_exit": 0,
+          "receipt_unchanged": true
+        }
+      ],
+      "refused_exit_2": [
+        "existing_receipt",
+        "wrong_source_pin",
+        "wrong_ply_pin",
+        "missing_pin",
+        "duplicate_station",
+        "bad_station_0",
+        "bad_station_4",
+        "identical_body_wrong_station",
+        "path_changed",
+        "changed_hole",
+        "partial_later_station",
+        "reordered_duplicates",
+        "trimmed",
+        "different_display_only",
+        "missing_ptx",
+        "missing_ply",
+        "edited_receipt"
+      ],
+      "cancel_exit": 130,
+      "concurrent_target_exit": 2,
+      "cancel_retry_verified": 96000,
+      "inputs_unchanged": true,
+      "repeat_byte_equal": true,
+      "scratch_clean": true
+    },
+    "pump": {
+      "source_sha256": "02fbb5f6d8978d068b6397a1a33bb18dda487f4ded7ee4ab06c7d595f6a538d4",
+      "station": 4,
+      "grid_columns": 190,
+      "grid_rows": 1358,
+      "noReturn": 139967,
+      "records": 258020,
+      "rowsSha256": "81253c9f717735b0a733eefbd0e185c977f6ac1b52bde448337a86460a484ecd",
+      "vertices": 118053,
+      "zeroIntensity": 0,
+      "zeroRgb": 0,
+      "excludes_zero_and_twice": 118053,
+      "max_once_abs_m": 8.881784197001252e-16,
+      "verification_exit": 0,
+      "receipt_unchanged": true,
+      "receipt_sha256": "8c770ebbea0739107ce4be274dbe2e6157297f74dfcdd50969e0ce0e7247f0f2",
+      "station_ply_sha256": "65e59d5204b4b9da43c6929f448aa8db1932fb0f0e27782f0aebe0045351e43c",
+      "receipt_bytes": 11529272,
+      "station_ply_bytes": 10626238,
+      "inputs_unchanged": true
+    }
+  }
+}

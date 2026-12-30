@@ -39,6 +39,7 @@ private:
   QString mLastStage;
   bool mHasTraining = false;
   bool mFinished = false;
+  bool mWorkerStopped = false;
   bool mSucceeded = false;
   bool mCancelled = false;
   bool mPaused = false;

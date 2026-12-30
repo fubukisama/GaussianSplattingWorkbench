@@ -1,0 +1,727 @@
+{
+  "date": "2026-12-29",
+  "candidate": "RC162",
+  "base": {
+    "commit": "73e0c09676758a3ab08aed0dba08dbb512f18e21",
+    "tree": "094da321c829951404d20941f639c346c83531a3",
+    "native_tree": "ef583962722ce22c1143f294d631576308bded53",
+    "loader_sha256": "c86c03751b9762c5bce7035e5588a73f24c4ad5cff844213666dfeade1d17ebe"
+  },
+  "change": {
+    "loader_sha256": "3dde2a92e58754cc0e0050ba6ac4e734fa360a4dc9208c1ab4fe31e7783a3e1c",
+    "test_sha256": "1a530ef59b2266f033f7f8e0375e9d2abbe24ae209b784769cf178b532852422",
+    "source_differences_among_1108_staged_inputs": [
+      "native/src/PlyPointCloudLoader.cpp",
+      "native/tests/WorkspaceDocumentTests.cpp"
+    ],
+    "controls": "Only the resident PLY display sample may change when it previously had no finite representative. No change to source records, full-resolution source IDs, ceilings, edits, cancellation, pages, export, evaluator, training or optional defaults."
+  },
+  "environment": {
+    "os": "Linux x86_64 Debian 13",
+    "toolchain": "GCC 14.2.0, Qt 6.8.2, CMake 3.31.6, Ninja 1.12.1, E57Format 3.5.0",
+    "target": "gsw_native_tests",
+    "test_build_type": "unspecified (project default)",
+    "tools_sha256": {
+      "cmake": "9a2692f4d712265eb29c90c3366bfc40df400ea586b0477edabbcf3bae745dc1",
+      "ctest": "1ddd40c3d50e0662e98413f06d2742f5839f56c8b25e2035043066d6a047eeba",
+      "ninja": "e8e646527e23aa7a66d0f04b86b89f1bb2f25edcc1c5e402a0989e5364c8779b",
+      "cc": "a23ecab8ff08f09ad8c80602c2c5df7f49e09c25905cb8975902e101bf72635f",
+      "c++": "6b3696e4dcb85e1c949c732a02befa50e3983ecf94ce7e8e58d9d503b954b79d",
+      "ld": "d2766988b6a1b1d1518cdc09242e726d1f24e151e16410ada3092b11ffd9081b",
+      "python3": "ffa91f4fb142089dcfe1b2b874ce8641ef1a6f55c2505b8a81ca687ed7b8e796",
+      "moc": "ca8e04229062b0720bfe5642738e911d79983de5316cb8ee9145599d7cd9fced",
+      "lrelease": "eb2a98bafd9619a0fa30c32f929ba74885a0fe8eb4c1408befdcb28da49a12a4",
+      "libE57Format.a": "562377cf15c56889c856630256489764bc10fd9e8569e6e6fc7197464ef83d07",
+      "plyfile.py": "e62226d143a19cddbacf8f75df275f0238edd4df2ff82a70f3a316bd7fd44d11",
+      "libQt6Core.so": "4b54b2e9d67a5fcf670b28e32144fd8c84d86d48f5f18e28e60bd91368d7a54a",
+      "libQt6Gui.so": "0c608f37f3eee52c8903fe0112f858c9f90df79058a1cef04489c9d7a954e960",
+      "libQt6Svg.so": "8520b094b05e5da9dc415bc38d0605241e8ef328e989ab02b1af493e62643c73",
+      "libQt6Widgets.so": "68c7784c828bb18892713b766e8caeee9976e7e6f046094090ee0aae24e64632",
+      "libxerces-c.so": "a4c2b234fb38209123cd702e6269e7dfd0dd77c819da319dfc031881b770d1a6",
+      "qtbase_zh_CN.qm": "98fd4b97dbec8af5cdd15f85a16c33efc77301b1aeb0469daafc04b9ab2f3570",
+      "qtbase_ja.qm": "2b9581c69b975f59be505b127cd3c19d403ef3d12e0e8386fb97238223e9c1df"
+    },
+    "baseline_relink": "Same final Qt tests linked against verified RC160 loader object. All other objects identical. Default loader compile arguments matched after substituting build and source locations.",
+    "baseline_qtest_binary_sha256": "f550352034be3c4ef1ff8b5f9019cea7a71a85e2e89a844e0039c163cf58d7bb",
+    "final_qtest_binary_sha256": "d4ed79f6ea3a1b7d28344a6230dd75a61a44ddeb490052f272be28eaef412e22"
+  },
+  "qt": {
+    "accounting": "Rows exclude initTestCase and cleanupTestCase. Existing methods run directly by name, no full CTest run. Before runs only residentPreviewKeepsFiniteSourceRows. Confirmed adds the sparse matrix.",
+    "baseline_first_run": "10 passed, 10 failed. Exact same failure in all 10 failures on the final-test baseline relink.",
+    "before_failure": "The PLY file contains no finite vertices.",
+    "on_rc160": {
+      "passed": 10,
+      "failed": 10,
+      "skipped": 0
+    },
+    "on_rc162_new": {
+      "passed": 21,
+      "failed": 0,
+      "skipped": 0
+    },
+    "on_rc162_existing": {
+      "passed": 19,
+      "failed": 0,
+      "skipped": 0
+    },
+    "existing_methods": [
+      "loadsAsciiPointColorsAndSamplesDeterministically",
+      "loadsOversizedBinaryPointCloudAtFullResolution",
+      "diagnosticPointPagingIsOptIn",
+      "diagnosticPagingDoesNotReplaceGaussianOrSurfelAttributes",
+      "loadsOversizedAsciiPointCloudIntoDiskCache",
+      "preservesGlobalCoordinatesWhilePagingLocalDisplayData",
+      "loadsAsciiPolygonMeshAndTriangulates",
+      "loadsBinaryBigEndianMesh",
+      "loadsBinaryGaussianSphericalHarmonicColors",
+      "rejectsTruncatedBinarySplatsWithoutRetainingPreviewBuffers",
+      "shortBinaryPlyKeepsActiveSceneAndTransform",
+      "incompletePlyKeepsSceneOnAppendAndReplace",
+      "retainsFullSphericalHarmonics",
+      "activatesGaussianScaleRotationAndOpacity",
+      "loadsTwoScaleSurfelsWithoutChangingSource",
+      "tracksSelectionDeletionUndoAndRedo",
+      "exportsFilteredAsciiPlyWithOriginalFields",
+      "exportsFilteredBinaryPlyWithoutReencoding"
+    ],
+    "results": {
+      "before-same": {
+        "exit": 10,
+        "passed": [
+          "residentPreviewKeepsFiniteSourceRows(format0-axes0-normal)",
+          "residentPreviewKeepsFiniteSourceRows(format0-axes2-normal)",
+          "residentPreviewKeepsFiniteSourceRows(format0-axes3-normal)",
+          "residentPreviewKeepsFiniteSourceRows(format1-axes0-normal)",
+          "residentPreviewKeepsFiniteSourceRows(format1-axes2-normal)",
+          "residentPreviewKeepsFiniteSourceRows(format1-axes3-normal)",
+          "residentPreviewKeepsFiniteSourceRows(format2-axes0-normal)",
+          "residentPreviewKeepsFiniteSourceRows(format2-axes2-normal)",
+          "residentPreviewKeepsFiniteSourceRows(format2-axes3-normal)",
+          "residentPreviewKeepsFiniteSourceRows(discard-invalid-sh)"
+        ],
+        "failed": [
+          "residentPreviewKeepsFiniteSourceRows(format0-axes0-fallback)",
+          "residentPreviewKeepsFiniteSourceRows(format0-axes2-fallback)",
+          "residentPreviewKeepsFiniteSourceRows(format0-axes3-fallback)",
+          "residentPreviewKeepsFiniteSourceRows(format1-axes0-fallback)",
+          "residentPreviewKeepsFiniteSourceRows(format1-axes2-fallback)",
+          "residentPreviewKeepsFiniteSourceRows(format1-axes3-fallback)",
+          "residentPreviewKeepsFiniteSourceRows(format2-axes0-fallback)",
+          "residentPreviewKeepsFiniteSourceRows(format2-axes2-fallback)",
+          "residentPreviewKeepsFiniteSourceRows(format2-axes3-fallback)",
+          "residentPreviewKeepsFiniteSourceRows(retain-invalid-sh)"
+        ],
+        "skipped": [],
+        "raw_sha256": "670471c3e98007cab492aa193c2adc7425542e50b76979ef9fc90ce1582a04a2"
+      },
+      "confirmed": {
+        "exit": 0,
+        "passed": [
+          "residentPreviewKeepsFiniteSourceRows(format0-axes0-normal)",
+          "residentPreviewKeepsFiniteSourceRows(format0-axes0-fallback)",
+          "residentPreviewKeepsFiniteSourceRows(format0-axes2-normal)",
+          "residentPreviewKeepsFiniteSourceRows(format0-axes2-fallback)",
+          "residentPreviewKeepsFiniteSourceRows(format0-axes3-normal)",
+          "residentPreviewKeepsFiniteSourceRows(format0-axes3-fallback)",
+          "residentPreviewKeepsFiniteSourceRows(format1-axes0-normal)",
+          "residentPreviewKeepsFiniteSourceRows(format1-axes0-fallback)",
+          "residentPreviewKeepsFiniteSourceRows(format1-axes2-normal)",
+          "residentPreviewKeepsFiniteSourceRows(format1-axes2-fallback)",
+          "residentPreviewKeepsFiniteSourceRows(format1-axes3-normal)",
+          "residentPreviewKeepsFiniteSourceRows(format1-axes3-fallback)",
+          "residentPreviewKeepsFiniteSourceRows(format2-axes0-normal)",
+          "residentPreviewKeepsFiniteSourceRows(format2-axes0-fallback)",
+          "residentPreviewKeepsFiniteSourceRows(format2-axes2-normal)",
+          "residentPreviewKeepsFiniteSourceRows(format2-axes2-fallback)",
+          "residentPreviewKeepsFiniteSourceRows(format2-axes3-normal)",
+          "residentPreviewKeepsFiniteSourceRows(format2-axes3-fallback)",
+          "residentPreviewKeepsFiniteSourceRows(discard-invalid-sh)",
+          "residentPreviewKeepsFiniteSourceRows(retain-invalid-sh)",
+          "residentPreviewChecksSparseIntervals()"
+        ],
+        "failed": [],
+        "skipped": [],
+        "raw_sha256": "63497b38c5888f540e27ff4f63641c2afbe9a35587d90b075c7b7e90f6335c69"
+      },
+      "regression": {
+        "exit": 0,
+        "passed": [
+          "loadsAsciiPointColorsAndSamplesDeterministically()",
+          "loadsOversizedBinaryPointCloudAtFullResolution()",
+          "diagnosticPointPagingIsOptIn()",
+          "diagnosticPagingDoesNotReplaceGaussianOrSurfelAttributes(3DGS)",
+          "diagnosticPagingDoesNotReplaceGaussianOrSurfelAttributes(2DGS)",
+          "loadsOversizedAsciiPointCloudIntoDiskCache()",
+          "preservesGlobalCoordinatesWhilePagingLocalDisplayData()",
+          "loadsAsciiPolygonMeshAndTriangulates()",
+          "loadsBinaryBigEndianMesh()",
+          "loadsBinaryGaussianSphericalHarmonicColors()",
+          "rejectsTruncatedBinarySplatsWithoutRetainingPreviewBuffers()",
+          "shortBinaryPlyKeepsActiveSceneAndTransform()",
+          "incompletePlyKeepsSceneOnAppendAndReplace()",
+          "retainsFullSphericalHarmonics()",
+          "activatesGaussianScaleRotationAndOpacity()",
+          "loadsTwoScaleSurfelsWithoutChangingSource()",
+          "tracksSelectionDeletionUndoAndRedo()",
+          "exportsFilteredAsciiPlyWithOriginalFields()",
+          "exportsFilteredBinaryPlyWithoutReencoding()"
+        ],
+        "failed": [],
+        "skipped": [],
+        "raw_sha256": "39140a5e3621366f5f3930af49e76022ca4f38a5cd215b53574a1a698fe987ca"
+      }
+    }
+  },
+  "source_ids": {
+    "count": 12,
+    "finite_zero_based": [
+      1,
+      2,
+      4,
+      8,
+      10,
+      11
+    ],
+    "coincident": [
+      1,
+      4
+    ],
+    "selection_excluding_deleted_1": [
+      2,
+      4,
+      8,
+      10,
+      11
+    ],
+    "caps_expected": {
+      "1": [
+        1
+      ],
+      "2": [
+        1,
+        8
+      ],
+      "3": [
+        4,
+        8
+      ],
+      "4": [
+        1,
+        4,
+        8,
+        10
+      ],
+      "6": [
+        2,
+        4,
+        8,
+        10
+      ],
+      "default": [
+        1,
+        2,
+        4,
+        8,
+        10,
+        11
+      ]
+    },
+    "nonfinite_sh": "Invalid provisional band discarded if an original sample survives. Otherwise invalid preview SH falls back to DC, with no partial SH sidecar.",
+    "exhaustive": {
+      "rows": 7,
+      "patterns": 128,
+      "limits": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "total": 896,
+      "scheduled_nonempty": 769,
+      "all_missed_with_valid_alternative": 120,
+      "no_valid_record_refused": 7
+    },
+    "additional_checks": [
+      "short stream with one provisional row rejected",
+      "zero cap rejected",
+      "file bytes unchanged"
+    ]
+  },
+  "paired_probe": {
+    "rows": 65536,
+    "source_sha256": "0d7b30d033cb9268cdbf963f57287362a30b799d1dac507e6d2f1cfd3c701126",
+    "fixture": "One deterministic binary little-endian layout. Odd source indices finite. File regenerated with same SHA for each invocation. All temp files new.",
+    "protocol": "Each series alternates first loader across six pairs. Per process order is default (0 sentinel), 21845, 32767, 32768. Zero sentinel calls the default overload, never a zero budget. QElapsedTimer wall ns around load only. Final optimized control also uses std::clock CPU microseconds. Ratio summaries are medians of six per-pair percentage differences. All values retained. No speed comparison for the former error case.",
+    "raw_vertex_hash": "SHA-256 of the native array of PointCloudVertex used in this Linux build. Comparison only on this ABI. Every emitted record was independently checked for ordinal, XYZ, RGB and display intensity.",
+    "first_default": {
+      "note": "Interim fix using per-row vector size checks, superseded. Same fixture and test logic before adding CPU clock.",
+      "loader_sha256": "8192b6956f78e85031aa7451e6efa39abc8f4ce699c0a602d50bfd5a2193c325",
+      "probe_cpp_sha256": "e81a073f6bd59fdf763dee3f9006c19f244a6035716593e4ffc2185024999a31",
+      "binaries": [
+        "e098b7216c26361002c7ad002b86341e23a60e2a8fd7283e79ea529f569097dc",
+        "24e7a4df888dd3a6ec8a70fc289446bc8b9b760d7b4221827d868aea0b859f3b"
+      ],
+      "runs": {
+        "0": {
+          "rc160": {
+            "preview_rows": 32768,
+            "vertex_bytes_sha256": "79cf5184666a825731a802fc37dcc59d2e8ada9ba5e10de6ef3a9af35f6ab0ac",
+            "ns": [
+              56132185,
+              53721258,
+              77095238,
+              62831964,
+              59981443,
+              58311982
+            ],
+            "median_ms": 59.1467
+          },
+          "rc162": {
+            "preview_rows": 32768,
+            "vertex_bytes_sha256": "79cf5184666a825731a802fc37dcc59d2e8ada9ba5e10de6ef3a9af35f6ab0ac",
+            "ns": [
+              61581524,
+              70609898,
+              56862462,
+              58033745,
+              108055397,
+              64839913
+            ],
+            "median_ms": 63.2107
+          },
+          "output_identical": true,
+          "median_paired_percent_change": 10.45
+        },
+        "21845": {
+          "rc160": {
+            "preview_rows": 10922,
+            "vertex_bytes_sha256": "880faf99380f0e8308a3d1f7cbc12cba7ba1707fd3027eda383ef835364dc588",
+            "ns": [
+              51833839,
+              46474264,
+              55013530,
+              58905523,
+              58013030,
+              52345605
+            ],
+            "median_ms": 53.6796
+          },
+          "rc162": {
+            "preview_rows": 10922,
+            "vertex_bytes_sha256": "880faf99380f0e8308a3d1f7cbc12cba7ba1707fd3027eda383ef835364dc588",
+            "ns": [
+              65204234,
+              74851990,
+              60734158,
+              62380377,
+              52140636,
+              54340750
+            ],
+            "median_ms": 61.5573
+          },
+          "output_identical": true,
+          "median_paired_percent_change": 8.15
+        },
+        "32767": {
+          "rc160": {
+            "preview_rows": 16383,
+            "vertex_bytes_sha256": "50a5996624ec9aff98df4d01b9426ce0674d97e183949a2381236ba3e93370ff",
+            "ns": [
+              74891074,
+              52901679,
+              59607672,
+              51785898,
+              48854967,
+              49007240
+            ],
+            "median_ms": 52.3438
+          },
+          "rc162": {
+            "preview_rows": 16383,
+            "vertex_bytes_sha256": "50a5996624ec9aff98df4d01b9426ce0674d97e183949a2381236ba3e93370ff",
+            "ns": [
+              74235222,
+              70128076,
+              71691888,
+              60258795,
+              57799246,
+              55864842
+            ],
+            "median_ms": 65.1934
+          },
+          "output_identical": true,
+          "median_paired_percent_change": 17.33
+        },
+        "32768": {
+          "rc160": {
+            "preview_rows": 0,
+            "vertex_bytes_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "ns": [
+              59628168,
+              53243927,
+              45516118,
+              47751585,
+              44388351,
+              50637936
+            ],
+            "median_ms": 49.1948
+          },
+          "rc162": {
+            "preview_rows": 32768,
+            "vertex_bytes_sha256": "79cf5184666a825731a802fc37dcc59d2e8ada9ba5e10de6ef3a9af35f6ab0ac",
+            "ns": [
+              53612130,
+              70685541,
+              62607701,
+              53177829,
+              73965562,
+              52857357
+            ],
+            "median_ms": 58.1099
+          },
+          "output_identical": false
+        }
+      }
+    },
+    "final_default": {
+      "note": "Final fix uses the boolean mapping result. Same default CMake compile flags on the two loader objects.",
+      "binaries": [
+        "e098b7216c26361002c7ad002b86341e23a60e2a8fd7283e79ea529f569097dc",
+        "c27609e311ebe4b9301896825a2fc2acf7fcb61ae058e24595c34ca95860cef0"
+      ],
+      "runs": {
+        "0": {
+          "rc160": {
+            "preview_rows": 32768,
+            "vertex_bytes_sha256": "79cf5184666a825731a802fc37dcc59d2e8ada9ba5e10de6ef3a9af35f6ab0ac",
+            "ns": [
+              63563123,
+              62473041,
+              58213470,
+              68143500,
+              66009964,
+              64695458
+            ],
+            "median_ms": 64.1293
+          },
+          "rc162": {
+            "preview_rows": 32768,
+            "vertex_bytes_sha256": "79cf5184666a825731a802fc37dcc59d2e8ada9ba5e10de6ef3a9af35f6ab0ac",
+            "ns": [
+              91496356,
+              85088785,
+              61726279,
+              62764355,
+              84114080,
+              88985631
+            ],
+            "median_ms": 84.6014
+          },
+          "output_identical": true,
+          "median_paired_percent_change": 31.81
+        },
+        "21845": {
+          "rc160": {
+            "preview_rows": 10922,
+            "vertex_bytes_sha256": "880faf99380f0e8308a3d1f7cbc12cba7ba1707fd3027eda383ef835364dc588",
+            "ns": [
+              55682093,
+              53344144,
+              52560087,
+              48352765,
+              58813143,
+              57525127
+            ],
+            "median_ms": 54.5131
+          },
+          "rc162": {
+            "preview_rows": 10922,
+            "vertex_bytes_sha256": "880faf99380f0e8308a3d1f7cbc12cba7ba1707fd3027eda383ef835364dc588",
+            "ns": [
+              57901477,
+              98108798,
+              59590371,
+              55060288,
+              69430095,
+              60271845
+            ],
+            "median_ms": 59.9311
+          },
+          "output_identical": true,
+          "median_paired_percent_change": 13.62
+        },
+        "32767": {
+          "rc160": {
+            "preview_rows": 16383,
+            "vertex_bytes_sha256": "50a5996624ec9aff98df4d01b9426ce0674d97e183949a2381236ba3e93370ff",
+            "ns": [
+              62222888,
+              54029393,
+              49113927,
+              52863899,
+              56205142,
+              64760285
+            ],
+            "median_ms": 55.1173
+          },
+          "rc162": {
+            "preview_rows": 16383,
+            "vertex_bytes_sha256": "50a5996624ec9aff98df4d01b9426ce0674d97e183949a2381236ba3e93370ff",
+            "ns": [
+              62760519,
+              80856341,
+              69150348,
+              68913656,
+              112447885,
+              63654339
+            ],
+            "median_ms": 69.032
+          },
+          "output_identical": true,
+          "median_paired_percent_change": 35.58
+        },
+        "32768": {
+          "rc160": {
+            "preview_rows": 0,
+            "vertex_bytes_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "ns": [
+              48634093,
+              51566618,
+              44475414,
+              43390759,
+              42864186,
+              50925153
+            ],
+            "median_ms": 46.5548
+          },
+          "rc162": {
+            "preview_rows": 32768,
+            "vertex_bytes_sha256": "79cf5184666a825731a802fc37dcc59d2e8ada9ba5e10de6ef3a9af35f6ab0ac",
+            "ns": [
+              58526157,
+              74648111,
+              84572011,
+              59965578,
+              70892812,
+              71212858
+            ],
+            "median_ms": 71.0528
+          },
+          "output_identical": false
+        }
+      }
+    },
+    "final_optimized_units": {
+      "note": "Only control and loader compiled with -O3 -DNDEBUG per CMake CXX release flags. Remaining objects reused from default build. No Release app build.",
+      "probe_cpp_sha256": "18ba3c0b67e8c66cd5cb92d1f9320892cbc878bc507c58b110e5c4fd7214fdff",
+      "binaries": [
+        "ddcb6f731dc3ab36f205e444e8f82df8eb751bef9d8923fe8c78e05a40953e4e",
+        "8eeb12c3b08cfba2b76af3e1838ebf2a67a493278bd5b668ee408afd1282b9ec"
+      ],
+      "runs": {
+        "0": {
+          "rc160": {
+            "preview_rows": 32768,
+            "vertex_bytes_sha256": "79cf5184666a825731a802fc37dcc59d2e8ada9ba5e10de6ef3a9af35f6ab0ac",
+            "ns": [
+              9048407,
+              13935471,
+              10116215,
+              9879563,
+              11053781,
+              10380950
+            ],
+            "cpu_us": [
+              9063,
+              13953,
+              10131,
+              9991,
+              11071,
+              10396
+            ],
+            "median_ms": 10.2486,
+            "process_median_ms": 10.2635
+          },
+          "rc162": {
+            "preview_rows": 32768,
+            "vertex_bytes_sha256": "79cf5184666a825731a802fc37dcc59d2e8ada9ba5e10de6ef3a9af35f6ab0ac",
+            "ns": [
+              9498306,
+              9952201,
+              9913363,
+              10653645,
+              14238330,
+              15423754
+            ],
+            "cpu_us": [
+              9511,
+              10028,
+              9931,
+              10669,
+              14256,
+              15444
+            ],
+            "median_ms": 10.3029,
+            "process_median_ms": 10.3485
+          },
+          "output_identical": true,
+          "process_median_paired_percent_change": 5.86,
+          "median_paired_percent_change": 6.4
+        },
+        "21845": {
+          "rc160": {
+            "preview_rows": 10922,
+            "vertex_bytes_sha256": "880faf99380f0e8308a3d1f7cbc12cba7ba1707fd3027eda383ef835364dc588",
+            "ns": [
+              8871814,
+              11943755,
+              10136606,
+              10492856,
+              8464287,
+              12212405
+            ],
+            "cpu_us": [
+              8876,
+              11951,
+              10143,
+              10500,
+              8469,
+              12219
+            ],
+            "median_ms": 10.3147,
+            "process_median_ms": 10.3215
+          },
+          "rc162": {
+            "preview_rows": 10922,
+            "vertex_bytes_sha256": "880faf99380f0e8308a3d1f7cbc12cba7ba1707fd3027eda383ef835364dc588",
+            "ns": [
+              8363106,
+              9877875,
+              7956451,
+              10624126,
+              11439394,
+              9416073
+            ],
+            "cpu_us": [
+              8369,
+              9884,
+              7962,
+              10630,
+              11446,
+              9422
+            ],
+            "median_ms": 9.647,
+            "process_median_ms": 9.653
+          },
+          "output_identical": true,
+          "process_median_paired_percent_change": -11.5,
+          "median_paired_percent_change": -11.52
+        },
+        "32767": {
+          "rc160": {
+            "preview_rows": 16383,
+            "vertex_bytes_sha256": "50a5996624ec9aff98df4d01b9426ce0674d97e183949a2381236ba3e93370ff",
+            "ns": [
+              9282705,
+              11436055,
+              10701137,
+              9191219,
+              11813902,
+              9584545
+            ],
+            "cpu_us": [
+              9288,
+              11463,
+              10706,
+              9197,
+              11820,
+              9591
+            ],
+            "median_ms": 10.1428,
+            "process_median_ms": 10.1485
+          },
+          "rc162": {
+            "preview_rows": 16383,
+            "vertex_bytes_sha256": "50a5996624ec9aff98df4d01b9426ce0674d97e183949a2381236ba3e93370ff",
+            "ns": [
+              13065875,
+              9546859,
+              10692583,
+              11046590,
+              12355468,
+              8437437
+            ],
+            "cpu_us": [
+              13056,
+              9553,
+              10697,
+              11052,
+              12361,
+              8441
+            ],
+            "median_ms": 10.8696,
+            "process_median_ms": 10.8745
+          },
+          "output_identical": true,
+          "process_median_paired_percent_change": 2.25,
+          "median_paired_percent_change": 2.25
+        },
+        "32768": {
+          "rc160": {
+            "preview_rows": 0,
+            "vertex_bytes_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "ns": [
+              12454470,
+              10384906,
+              8838093,
+              9390225,
+              9750311,
+              10390334
+            ],
+            "cpu_us": [
+              12460,
+              10393,
+              8844,
+              9395,
+              9756,
+              10398
+            ],
+            "median_ms": 10.0676,
+            "process_median_ms": 10.0745
+          },
+          "rc162": {
+            "preview_rows": 32768,
+            "vertex_bytes_sha256": "79cf5184666a825731a802fc37dcc59d2e8ada9ba5e10de6ef3a9af35f6ab0ac",
+            "ns": [
+              8015499,
+              9784221,
+              8327444,
+              10853563,
+              9908607,
+              9622421
+            ],
+            "cpu_us": [
+              8020,
+              9790,
+              8333,
+              10857,
+              9913,
+              9630
+            ],
+            "median_ms": 9.7033,
+            "process_median_ms": 9.71
+          },
+          "output_identical": false
+        }
+      }
+    }
+  },
+  "limitations": [
+    "Synthetic CPU only. No GPU or GL, real rendering, GUI, picking, measurement, training, Windows, installation or release.",
+    "The normal 1500000 point cap is unchanged. Exhaustive checks use small explicit caps. No full-size scene throughput claims.",
+    "Late first valid scheduled records can cost additional provisional decoding. Default build wall times rose on this fixture."
+  ]
+}

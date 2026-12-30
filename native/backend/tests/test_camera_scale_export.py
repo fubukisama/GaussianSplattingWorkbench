@@ -162,6 +162,56 @@ class CameraScaleExportTests(unittest.TestCase):
         self.assertEqual(blocked["reason"], "camera_scale_export_unknown_metric_scale")
         self.assertFalse((self.root / "unknown-delivery").exists())
 
+    def test_metric_delivery_refuses_valid_but_edited_or_point_only_exports(self):
+        from native.worker.gsw_worker import publish_training_delivery
+
+        for backend in ("3dgs", "2dgs"):
+            _, base, contract = self.fixture(backend)
+            vertices = np.repeat(base, 2)
+            vertices["x"][1] = -3.
+            for variant in ("crop", "move", "point_cloud"):
+                with self.subTest(backend=backend, variant=variant):
+                    output = self.root.resolve() / backend / variant
+                    source = output / "point_cloud/iteration_64/point_cloud.ply"
+                    source.parent.mkdir(parents=True)
+                    PlyData([PlyElement.describe(vertices, "vertex")]).write(source)
+                    contract["ply_sha256"] = hashlib.sha256(source.read_bytes()).hexdigest()
+                    source.with_suffix(".camera-scale.json").write_text(json.dumps(contract), encoding="utf-8")
+                    folder = output / ".gsw-deliveries/i64"
+                    folder.mkdir(parents=True)
+                    target = folder / "point_cloud.metric-m.ply"
+                    edit = {"schema": "gsw.scene_transform/1", "frame": "training", "unit": "training",
+                            "transform": {"s": 1., "R": np.eye(3).tolist(), "t": [20., 0., 0.]}}
+                    camera_scale_export.export_recorded_ply(source, target, mode="metric",
+                        deleted_indices=[1] if variant == "crop" else None,
+                        scene_transform=edit if variant == "move" else None,
+                        representation="point_cloud" if variant == "point_cloud" else "gaussian")
+                    self.assertTrue(camera_scale_export.inspect_coordinate_metadata(target)["metric_available"])
+                    originals = {path: path.read_bytes() for path in output.rglob("*") if path.is_file()}
+                    refused = publish_training_delivery(output, 64)
+                    self.assertEqual(refused["training_status"], "done")
+                    self.assertEqual(refused["export_status"], "failed")
+                    self.assertEqual(refused["reason"], "camera_scale_export_existing_delivery_mismatch")
+                    self.assertFalse(refused["already_available"])
+                    self.assertEqual(refused["model_path"], str(source))
+                    self.assertEqual(json.loads((output / "model-delivery.json").read_bytes()), refused)
+                    for path, original in originals.items():
+                        self.assertEqual(path.read_bytes(), original)
+
+                    # Keep the manual bundle together, then retry in the free slot.
+                    saved = output / "manual"
+                    folder.rename(saved)
+                    result = publish_training_delivery(output, 64)
+                    self.assertEqual(result["export_status"], "ready")
+                    self.assertFalse(result["already_available"])
+                    data = PlyData.read(target, mmap=False)["vertex"].data
+                    np.testing.assert_allclose(data["x"], [.05, -.15], atol=1e-12)
+                    np.testing.assert_allclose(data["scale_0"], -2. + math.log(.05), atol=1e-6)
+                    self.assertTrue(publish_training_delivery(output, 64)["already_available"])
+                    for path, original in originals.items():
+                        current = saved / path.name if path.parent == folder else path
+                        self.assertEqual(current.read_bytes(), original)
+
     def test_bundle_publication_race_rolls_back_only_own_files(self):
         source, _, _ = self.fixture()
         destination = self.root / "race.ply"
@@ -316,6 +366,63 @@ class CameraScaleExportTests(unittest.TestCase):
                                 xyz = np.column_stack([result[name] for name in ("x", "y", "z")])
                                 np.testing.assert_allclose(xyz, original, rtol=0, atol=2e-7 / meters if large else 1e-10)
                                 self.assertEqual(source.read_bytes(), before)
+
+    def test_cli_rotated_splats_round_once_and_keep_encoded_attributes(self):
+        # The recorded inverse maps training to source by +90 degrees about
+        # z and scale 5. For p = (1,2,3,4), q_z * normalized(p) is known.
+        rotation = [[0., 1., 0.], [-1., 0., 0.], [0., 0., 1.]]
+        expected_q = (np.array([-3., -1., 5., 5.]) / math.sqrt(60.)).astype("f4")
+        for backend in ("2dgs", "3dgs"):
+            with self.subTest(backend=backend):
+                source, base, contract = self.fixture(backend, rotation=rotation, sh=True)
+                fields = [(k, "f4") for k in base.dtype.names if not k.startswith("cov_")]
+                data = np.empty(3, dtype=fields + [("red", "u1"), ("green", "u1"), ("blue", "u1"), ("label", "u4")])
+                for name, _ in fields:
+                    data[name] = base[name]
+                data["scale_0"] = -math.log(5.)
+                data["opacity"] = [-80., 0., 80.]
+                data["red"], data["green"], data["blue"], data["label"] = 17, 32, 251, 4000000123
+                data["f_rest_0"], data["f_rest_4"], data["f_rest_8"] = 1., 2., 3.
+                for i in range(4):
+                    data["rot_" + str(i)] = (i + 1) * np.array([1., 2.**-90, 2.**90])
+                PlyData([PlyElement.describe(data, "vertex", comments=["row note"])],
+                        text=backend == "2dgs", byte_order=">", comments=["model note"]).write(source)
+                original = source.read_bytes()
+                sidecar = source.with_suffix(".camera-scale.json")
+                contract["ply_sha256"] = hashlib.sha256(original).hexdigest()
+                sidecar.write_text(json.dumps(contract), encoding="utf-8")
+                metadata = sidecar.read_bytes()
+                current = source
+                for frame in ("source", "training"):
+                    target = self.root / f"{backend}-{frame}.ply"
+                    run, out, err = self.run_cli_with_legacy_encoding(
+                        ["--input", str(current.resolve()), "--output", str(target.resolve()),
+                         "--coordinates", frame, "--representation", "gaussian", "--progress-json"], "utf-8")
+                    self.assertEqual(run.returncode, 0, (out, err))
+                    exported = PlyData.read(target, mmap=False)
+                    values = exported["vertex"].data
+                    self.assertEqual(values.dtype.names, data.dtype.names)
+                    self.assertIn("model note", exported.comments)
+                    self.assertIn("row note", exported["vertex"].comments)
+                    for field in ("opacity", "f_dc_0", "f_dc_1", "f_dc_2", "red", "green", "blue", "label"):
+                        np.testing.assert_array_equal(values[field], data[field])
+                    self.assertEqual(camera_scale_export.inspect_coordinate_metadata(target)["model_sha256"],
+                                     hashlib.sha256(target.read_bytes()).hexdigest())
+                    if frame == "source":
+                        for i, value in enumerate(expected_q):
+                            np.testing.assert_array_equal(values["rot_" + str(i)], value)
+                        # Channel-major degree-one basis is proportional to (-y, z, -x).
+                        for i, value in enumerate((0., 0., -1., 0., 2., 0., 3., 0., 0.)):
+                            np.testing.assert_allclose(values["f_rest_" + str(i)], value, rtol=0, atol=1e-12)
+                        expected = np.float32(float(data["scale_0"][0]) + math.log(5.))
+                        np.testing.assert_array_equal(values["scale_0"], expected)
+                    else:
+                        np.testing.assert_array_equal(values["scale_0"], data["scale_0"])
+                        for i in range(9):
+                            key = "f_rest_" + str(i)
+                            np.testing.assert_allclose(values[key], data[key], rtol=0, atol=1e-12)
+                    current = target
+                self.assertEqual((source.read_bytes(), sidecar.read_bytes()), (original, metadata))
 
     def test_rotation_of_all_supported_sh_bands_preserves_upstream_direction_function(self):
         # Independent renderer reference: the existing BSD PlenOctree evaluator,
@@ -517,6 +624,23 @@ class CameraScaleExportTests(unittest.TestCase):
         self.assertEqual(sidecar["scale"], original_contract["scale"])
         self.assertEqual(sidecar["export_operations"][-1]["deleted_vertices"], 1)
         self.assertEqual(sidecar["ply_sha256"], hashlib.sha256(destination.read_bytes()).hexdigest())
+
+    def test_preserve_large_source_origin_keeps_v2_gaussian_bundle_readable(self):
+        for backend in ("3dgs", "2dgs"):
+            with self.subTest(backend=backend):
+                source, _, contract = self.fixture(backend)
+                c, s = 0.7986355100472928, 0.6018150231520483
+                contract["scale"].update(source_unit="mm", meters_per_unit=.001)
+                contract["transforms"]["source_to_canonical"].update(
+                    s=.001, R=[[c, -s, 0.], [s, c, 0.], [0., 0., 1.]], t=[650000.125, -4500000.25, -101.5])
+                source.with_suffix(".camera-scale.json").write_text(json.dumps(contract), encoding="utf-8")
+                first = self.root / (backend + "-source.ply")
+                second = self.root / (backend + "-same.ply")
+                camera_scale_export.export_camera_scale_ply(source, first, mode="source")
+                report = camera_scale_export.export_camera_scale_ply(first, second, mode="preserve")
+                self.assertEqual(report["export_version"], 2)
+                np.testing.assert_array_equal(PlyData.read(first)["vertex"].data, PlyData.read(second)["vertex"].data)
+                self.assertEqual(camera_scale_export.inspect_coordinate_metadata(second)["current_unit"], "mm")
 
     def test_restored_coordinate_copy_never_applies_inverse_chain_twice(self):
         source, _, _ = self.fixture()

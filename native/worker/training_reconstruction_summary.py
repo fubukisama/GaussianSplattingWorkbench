@@ -111,6 +111,92 @@ def _has_colmap(model):
                 for extension in ("bin", "txt"))))
 
 
+def legacy_seed_hashes(model, extension):
+    """Bind what the two stock readers can choose, including an absent PLY."""
+    from native.worker.training_checkpoint import file_digest
+    if extension == "txt" and ((model / "points3D.bin").is_file() or
+                               all((model / name).is_file() for name in ("images.bin", "cameras.bin"))):
+        raise ValueError("mixed_colmap_formats")
+    files = [model / (name + "." + extension) for name in ("cameras", "images", "points3D")]
+    if not all(path.is_file() for path in files):
+        raise ValueError("incomplete_colmap_triplet")
+    ply = model / "points3D.ply"
+    if ply.is_symlink() or (ply.exists() and not ply.is_file()):
+        raise ValueError("unsafe_ply")
+    if ply.is_file():
+        files.append(ply)
+    return {path.name: file_digest(path) for path in files}
+
+
+def _check_seed_rows(model, extension, count, has_ply):
+    """Match Graphdeco's float32 XYZ and RGB, in order. Do not infer authorship."""
+    import itertools
+    import numpy as np
+    from native.backend.camera_dataset import _point_records
+    if has_ply:
+        from plyfile import PlyData, PlyParseError
+        try:
+            vertices = PlyData.read(str(model / "points3D.ply"))["vertex"].data
+        except PlyParseError as error:
+            raise ValueError("unreadable_ply") from error
+        if len(vertices) != count or any(key not in vertices.dtype.names for key in
+                ("x", "y", "z", "nx", "ny", "nz", "red", "green", "blue")):
+            raise ValueError("incompatible_ply")
+    records = _point_records(model / ("points3D." + extension), "colmap_" + extension)
+    for start in range(0, count, 8192):
+        size = min(8192, count - start)
+        rows = np.asarray(list(itertools.islice(records, size)), dtype=np.float64)
+        if rows.shape != (size, 2, 3):
+            raise ValueError("point_count_changed")
+        with np.errstate(over="raise", invalid="raise"):
+            xyz = rows[:, 0].astype(np.float32)
+            if not np.isfinite(xyz).all():
+                raise ValueError("invalid_xyz")
+            if has_ply:
+                block = vertices[start:start + size]
+                actual = np.column_stack([block[key] for key in ("x", "y", "z")]).astype(np.float32)
+                rgb = np.column_stack([block[key] for key in ("red", "green", "blue")])
+                if not np.array_equal(actual, xyz) or not np.array_equal(rgb, rows[:, 1] * 255.):
+                    raise ValueError("ply_xyz_rgb_mismatch")
+    if next(records, None) is not None:
+        raise ValueError("point_count_changed")
+
+
+def _inspect_legacy_seed(report, model, dataset, extension, image_names):
+    # Reruns replace sparse/ and the alignment cache. Restoration replaces sparse/.
+    # A PLY without same-model evidence may be a user's only copy.
+    active = dataset / "sparse/0/points3D.ply"
+    cached = dataset / ".alignment_cache/sparse/0/points3D.ply"
+    ply = model / "points3D.ply"
+    replacing = ((report["effectiveRunColmap"] and any(p.exists() or p.is_symlink() for p in (active, cached)))
+                 or (model != active.parent and (active.exists() or active.is_symlink())))
+    if not replacing and report["decision"] not in ("reuse", "reuse_cache") and not (ply.exists() or ply.is_symlink()):
+        return
+    evidence = {"format": extension, "model": model.relative_to(dataset).as_posix()}
+    report["legacySeed"] = evidence
+    try:
+        if replacing:
+            raise ValueError("would_replace_existing_ply")
+        if report["decision"] not in ("reuse", "reuse_cache"):
+            raise ValueError("no_verified_colmap_source")
+        evidence["sha256"] = legacy_seed_hashes(model, extension)
+        # Both stock readers decode binary image names one byte at a time.
+        # A multibyte name can select text poses while retaining binary points.
+        if (extension == "bin" and any(not name.isascii() for name in image_names)
+                and all((model / name).is_file() for name in ("images.txt", "cameras.txt"))):
+            raise ValueError("ambiguous_binary_camera_fallback")
+        has_ply = ply.name in evidence["sha256"]
+        _check_seed_rows(model, extension, report["sparsePoints"], has_ply)
+        evidence.update(mode="equivalent_ply" if has_ply else "colmap",
+                        count=report["sparsePoints"], points="points3D." + extension)
+        if has_ply:
+            report["pointFile"] = str(ply)
+    except (OSError, ValueError, ArithmeticError, KeyError, IndexError, TypeError, struct.error, ImportError) as error:
+        evidence.update(mode="blocked", detail=str(error)[:256])
+        report.update(usable=False, decision="legacy_seed_conflict", blocked=True, effectiveRunColmap=False,
+                      reasons=list(report["reasons"]) + ["legacy_seed_conflict"])
+
+
 def _transforms_summary(dataset, input_images):
     report = dict(sourceKind="transforms", format="transforms_json",
                   registeredImages=None, cameraCount=None, frameCount=None,
@@ -201,7 +287,7 @@ def summarize_reconstruction(dataset, run_colmap=False, pose_policy=None,
         model = dataset / ".alignment_cache" / "sparse" / "0"
         quality = reconstruction_quality.assess_model(model, quality["inputImages"])
         source_kind = "alignment_cache"
-    quality.pop("imageNames", None)
+    image_names = quality.pop("imageNames", [])
     binary = all((model / name).is_file() for name in ("cameras.bin", "images.bin"))
     extension = "bin" if binary else "txt"
     count = None
@@ -254,6 +340,7 @@ def summarize_reconstruction(dataset, run_colmap=False, pose_policy=None,
     else:
         report.update(decision="reuse_cache" if source_kind == "alignment_cache" else
                       "reuse_transforms" if source_kind == "transforms" else "reuse", effectiveRunColmap=False)
+    _inspect_legacy_seed(report, model, dataset, extension, image_names)
     return report
 
 

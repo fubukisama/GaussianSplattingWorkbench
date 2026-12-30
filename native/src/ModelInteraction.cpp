@@ -274,17 +274,16 @@ std::optional<float> pointModelPickDepth(
     if (sourceIndex < deleted.size() && deleted.testBit(sourceIndex)) continue;
     const QVector4D clip = modelViewProjection * QVector4D(vertex.x, vertex.y, vertex.z, 1.0F);
     if (!std::isfinite(clip.x()) || !std::isfinite(clip.y()) ||
-        !std::isfinite(clip.z()) || !std::isfinite(clip.w()) || clip.w() <= 0.0001F ||
+        !std::isfinite(clip.z()) || !std::isfinite(clip.w()) || clip.w() <= 0.0F ||
         clip.x() < -clip.w() || clip.x() > clip.w() ||
         clip.y() < -clip.w() || clip.y() > clip.w() ||
         clip.z() < -clip.w() || clip.z() >= clip.w()) continue;
-    const float inverseW = 1.0F / clip.w();
-    const float depth = (clip.z() * inverseW) * 0.5F + 0.5F;
+    const float depth = (clip.z() / clip.w()) * 0.5F + 0.5F;
     if (!std::isfinite(depth) || depth < 0.0F || depth >= 1.0F) continue;
     if (result && depth >= *result) continue;
-    const qreal x = (clip.x() * inverseW * 0.5F + 0.5F) *
+    const qreal x = (clip.x() / clip.w() * 0.5F + 0.5F) *
                         mapping.sourceViewportSize.width() + mapping.viewportOrigin.x();
-    const qreal y = (clip.y() * inverseW * 0.5F + 0.5F) *
+    const qreal y = (clip.y() / clip.w() * 0.5F + 0.5F) *
                         mapping.sourceViewportSize.height() + mapping.viewportOrigin.y();
     // The closest pixel centre in the rectangular readback region decides
     // whether any fragment of the circular point footprint can be covered.

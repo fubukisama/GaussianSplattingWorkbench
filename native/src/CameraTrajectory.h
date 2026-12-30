@@ -7,6 +7,9 @@
 #include <QString>
 #include <QVector3D>
 
+#include <array>
+#include <optional>
+
 namespace gsw {
 
 struct CameraPose final {
@@ -19,6 +22,10 @@ struct CameraPose final {
   QString pixelCoordinates;
   QJsonArray intrinsics;
   QJsonArray cameraToWorld;
+  // Verified original pixel-border fx, fy, cx, cy, skew, width, height.
+  // The model camera above retains its own effective training intrinsics.
+  using PhotoIntrinsics = std::array<double, 7>;
+  std::optional<PhotoIntrinsics> photoIntrinsics;
   // Current model-file coordinates. Never round these to float before the
   // model's display shift has been applied. position is legacy compatibility.
   SceneCoordinate3D globalPosition;
@@ -60,6 +67,8 @@ struct CameraTrajectoryGeometry final {
 class CameraTrajectory final {
 public:
   [[nodiscard]] static CameraTrajectory loadForScene(const QString &scenePath);
+  // Compare the bound camera file against an unedited training-to-metre export.
+  [[nodiscard]] bool matchesMetricDelivery(const QJsonObject &record) const;
   [[nodiscard]] static CameraTrajectory fromReconstructionReview(const QJsonObject &report);
 
   [[nodiscard]] const QList<CameraPose> &cameras() const;

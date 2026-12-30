@@ -1,0 +1,345 @@
+{
+  "subject": "RC111 isolated synthetic Linux CPU script checks",
+  "source_commit": "a6a75210f92b138842f68e52e3862947af82ed94",
+  "source_tree": "d668f6e9e3eb26749a4c9808a02a6d26c01ce9dd",
+  "native_tree": "a9182867429d0c96402eb1be4a063a16bec19dd2",
+  "source_check": {
+    "native_git_blobs_sha256": "2d283d65a25c1cb257de4440417b02451c989b797c919795d49773b9c5b39375",
+    "native_files": 1047,
+    "extra_verified": 24,
+    "helper_sha256": "2e7a9ef3a63b20af36f35789a88b90c2ff0322f39439802cc9f662dc31d05892",
+    "elf_sha256": "ce6cfc56c5837018e53050c4f9841b836c800544c028cc3de9ecd5184a6d45c7",
+    "native_git_blobs_hash_input": "UTF-8 sorted native/ paths, each followed by one space, Git blob ID and LF. Checked against RC109. Extra files are non-native files in the isolated source subset.",
+    "rc107_linked_at": "a9ab2d8bf7726872ce9366b58a961103914b5fcb",
+    "elf_executed": false,
+    "rebuilt": false,
+    "tests_and_product_edits": 0
+  },
+  "entry_blobs": {
+    "native/worker/test_native_compute_package.py": "ab12a1afff2d5bf5a551d23d5e9d77a05269504c",
+    "native/worker/test_camera_undistort.py": "5ee8653451b51e6a59a2e6614957d179eb1de219",
+    "native/backend/tests/test_recorded_ply_export.py": "7c7c95516531baf5119e701e49bf522102940f0f",
+    "native/worker/test_reconstruction_diagnostics.py": "76ee352d589c815496df9c9bf8404b10743921b3",
+    "native/worker/test_reconstruction_review.py": "04b2ec878a615774fc14287f20cf060a2373b590",
+    "native/worker/test_reconstruction_quality.py": "fef5236e1ec4b3d1565b49033bd02dfc2014034f",
+    "native/worker/test_camera_admission_paths.py": "d9de472a5e455b76bf7b6317e635b3427f10ca05",
+    "native/worker/test_colmap_path_budget.py": "3e42aa64922cb8edab6b4b24d353661c6c8831ae",
+    "native/worker/test_solve_output_publication.py": "889b41c45ba52aacfd46ccb8beb7899be1c6fd16",
+    "native/backend/tests/test_camera_identity_portability.py": "72310e1b3491151a777e3c99d0b5629f57e66d7f",
+    "native/backend/tests/test_trajectory_dataset.py": "2cd0210ae9d03d9021f988736629eb6d82f90bef",
+    "native/backend/tests/test_initialization.py": "033c5451f002c8ab4a72cdb9f97a5a46ced9e2ba",
+    "native/backend/tests/test_scale_constraints.py": "dac667544db14f4325af15330b82c0c624caa349",
+    "native/worker/test_training_batch.py": "9672984f1c9b83cdd93a9fb10fbeee972f8fa086",
+    "native/worker/test_training_configuration.py": "974b21ce95f0a015276910e103d989b0102f8c43",
+    "native/worker/test_runtime_checkpoint_binding.py": "7b7d6923190b9ca45d5b85b254e0ad79591d5691",
+    "native/worker/test_training_failure.py": "df113343753c96891a7a8c608ac2be764a6ec429",
+    "native/worker/test_training_resource_policy.py": "4567e328b3266c3500dc37f2918038434bed6639",
+    "native/worker/test_training_quality_plan.py": "d8c7a8dd24a49c22b85accdcc93ba64b5284f273",
+    "native/worker/test_training_quality.py": "a67eb23435c260baa248bad2e163db85c392959c",
+    "scripts/test_native_texture_text_masks.py": "52b169c8d64285664371854b03fb2e105db94a38",
+    "scripts/test_native_texture_text.py": "96b4712132bbbd055958538bbbb5bf61d23b7860",
+    "scripts/compare_training_quality.py": "4cef8fba23e6c527ad82d344d673e51277f107f0",
+    "native/CMakeLists.txt": "115a5800d01ed7b85fc8c0fa9cdf8087d16bee54"
+  },
+  "environment": {
+    "platform": "Linux x86_64",
+    "python": "3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]",
+    "python_sha256": "ffa91f4fb142089dcfe1b2b874ce8641ef1a6f55c2505b8a81ca687ed7b8e796",
+    "ctest": "ctest version 3.31.6",
+    "ctest_sha256": "1ddd40c3d50e0662e98413f06d2742f5839f56c8b25e2035043066d6a047eeba",
+    "dependencies": {
+      "numpy": {
+        "version": "2.3.5",
+        "RECORD_sha256": "6b617ed2ee8397bdd738aa4e7d9985308d9481f21e372c0cfb657679a3288a9c",
+        "file": "numpy/__init__.py",
+        "entry_sha256": "93924ac4b793328947dfd9eb9355e54eccdfd26a92c8dd52188aed2e52c7eb38"
+      },
+      "pillow": {
+        "version": "13.0.0",
+        "RECORD_sha256": "8a825a0cc300e145dedf519a1506c3e13fdd8848024da884357e5494e9386353",
+        "file": "PIL/__init__.py",
+        "entry_sha256": "7361b6ad3878589affe5956e4a4da24d71398b0891fd3a8c15e9362217b4ca01"
+      },
+      "plyfile": {
+        "version": "1.0.3",
+        "RECORD_sha256": "fc1305ebfff7bb82a33e9433f78667f376e5d8518769314b8128fc7effd25e7e",
+        "file": "plyfile.py",
+        "entry_sha256": "e62226d143a19cddbacf8f75df275f0238edd4df2ff82a70f3a316bd7fd44d11"
+      },
+      "scipy": {
+        "version": "1.17.0",
+        "RECORD_sha256": "94900eedcc86c473afe4836110d54baef222f0c57218d725902c9aa6ab10ff73",
+        "file": "scipy/__init__.py",
+        "entry_sha256": "335bc6e0a9909dc7534f9569a3685a92dc8001cb8c63a6da4c239849ff02d4d0"
+      }
+    },
+    "absent": [
+      "cv2",
+      "torch"
+    ],
+    "notes": [
+      "RECORD digests refer to installed metadata. Entry file hashes cover the named file, not the original wheel. SciPy listed as available, not necessarily exercised.",
+      "Isolated temporary workspace, HOME, XDG, no user site, no bytecode, BLAS/OpenMP/Rayon limited to one thread. CTest used pre-existing local Linux build registration and test roots. Standalone processes used a separate scratch cwd.",
+      "No real images, devices, GPU, rendering, training, COLMAP, external service, installations or releases."
+    ]
+  },
+  "selection_file": "rc111-pure-cpu-regression-2026-12-28-selection.json",
+  "accounting": {
+    "registered": 190,
+    "earlier_rc110_not_repeated": 25,
+    "rc111_new_ctest": 5,
+    "rc111_not_executed_this_pass": 185,
+    "never_selected_across_these_two_runs": 160,
+    "standalone_targets": 14,
+    "additional_ctest_credit_for_standalone": 0,
+    "policy": "First run only. Nested unittest counts include skips. Do not add CTest wrapper counts or retry assertions to these counts."
+  },
+  "selection_sha256": "a7cb5a48610d0d1b8cc0881cf8c633c6ec76140c258d050eae3e7c94c4d7c383",
+  "names_lf_sha256": "e0bec9465700bfa29204bae3f10145ec2adb4742df69f09f019893fa1416c1d8",
+  "ctest": {
+    "exit": 8,
+    "seconds": 22,
+    "registered_selected": 5,
+    "passed": 4,
+    "failed": 1,
+    "skipped": 0,
+    "groups": {
+      "native_compute_import": {
+        "junit_status": "fail",
+        "seconds": 0.82109,
+        "ran": 2,
+        "passed": 1,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0,
+        "unittest_seconds": 0.665,
+        "diagnostic": "F.\n======================================================================\nFAIL: test_import_command_publishes_photos_and_preserves_existing_dataset (native.worker.test_native_compute_package.NativeComputePackageTests.test_import_command_publishes_photos_and_preserves_existing_dataset)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"native/worker/test_native_compute_package.py\", line 116, in test_import_command_publishes_photos_and_preserves_existing_dataset\n    self.assertEqual(first.returncode, 0, first.stdout)\nAssertionError: 1 != 0 : [worker] Fatal error: No module named 'plyfile'\n\n\n----------------------------------------------------------------------\nRan 2 tests in 0.665s\n\nFAILED (failures=1)\n"
+      },
+      "native_texture_text_masks": {
+        "junit_status": "run",
+        "seconds": 0.548966,
+        "ran": 2,
+        "passed": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "unittest_seconds": 0.234
+      },
+      "native_camera_undistort": {
+        "junit_status": "run",
+        "seconds": 9.41855,
+        "ran": 15,
+        "passed": 15,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "unittest_seconds": 9.108
+      },
+      "native_recorded_ply_export_contracts": {
+        "junit_status": "run",
+        "seconds": 4.24293,
+        "ran": 35,
+        "passed": 35,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "unittest_seconds": 3.883
+      },
+      "native_reconstruction_review_contracts": {
+        "junit_status": "run",
+        "seconds": 7.51592,
+        "ran": 28,
+        "passed": 28,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "unittest_seconds": 7.245
+      }
+    },
+    "nested_unittest": {
+      "ran": 82,
+      "passed": 81,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "direct": {
+    "groups": {
+      "native.worker.test_camera_admission_paths": {
+        "exit": 0,
+        "ran": 7,
+        "passed": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 2,
+        "unittest_seconds": 0.199,
+        "skips": [
+          "test_excessive_generated_path_is_rejected_before_copy_or_parent_creation (native.worker.test_camera_admission_paths.CameraAdmissionPathTests.test_excessive_generated_path_is_rejected_before_copy_or_parent_creation) ... skipped 'legacy Windows API path budget'",
+          "test_windows_budget_counts_surrogate_pairs_not_python_characters (native.worker.test_camera_admission_paths.CameraAdmissionPathTests.test_windows_budget_counts_surrogate_pairs_not_python_characters) ... skipped 'UTF-16 Windows API path budget'"
+        ]
+      },
+      "native.worker.test_colmap_path_budget": {
+        "exit": 0,
+        "ran": 5,
+        "passed": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 2,
+        "unittest_seconds": 0.156,
+        "skips": [
+          "test_historical_normal_root_fits_without_relaxing_legacy_limits (native.worker.test_colmap_path_budget.ColmapPathBudgetTests.test_historical_normal_root_fits_without_relaxing_legacy_limits) ... skipped 'historical Windows root path boundary'",
+          "test_invalid_generated_paths_fail_before_reset_or_external_process (native.worker.test_colmap_path_budget.ColmapPathBudgetTests.test_invalid_generated_paths_fail_before_reset_or_external_process) ... skipped 'legacy Windows path budget'"
+        ]
+      },
+      "native.worker.test_solve_output_publication": {
+        "exit": 0,
+        "ran": 6,
+        "passed": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "unittest_seconds": 0.265
+      },
+      "native.backend.tests.test_camera_identity_portability": {
+        "exit": 0,
+        "ran": 12,
+        "passed": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "unittest_seconds": 1.038
+      },
+      "native.backend.tests.test_trajectory_dataset": {
+        "exit": 0,
+        "ran": 28,
+        "passed": 28,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "unittest_seconds": 0.906
+      },
+      "native.backend.tests.test_initialization": {
+        "exit": 0,
+        "ran": 19,
+        "passed": 19,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "unittest_seconds": 0.524
+      },
+      "native.backend.tests.test_scale_constraints": {
+        "exit": 0,
+        "ran": 26,
+        "passed": 26,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "unittest_seconds": 0.319
+      },
+      "native.worker.test_training_batch.TrainingBatchWorkerTests.test_preview_does_not_launch_or_persist_training_and_create_plan_requires_pins": {
+        "exit": 0,
+        "ran": 1,
+        "passed": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "unittest_seconds": 0.779
+      },
+      "native.worker.test_training_configuration": {
+        "exit": 0,
+        "ran": 6,
+        "passed": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "unittest_seconds": 0.004
+      },
+      "native.worker.test_runtime_checkpoint_binding": {
+        "exit": 0,
+        "ran": 4,
+        "passed": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "unittest_seconds": 0.06
+      },
+      "native.worker.test_training_failure": {
+        "exit": 0,
+        "ran": 5,
+        "passed": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 1,
+        "unittest_seconds": 0.046,
+        "skips": [
+          "test_installed_torch_typed_oom_is_classified_without_initializing_cuda (native.worker.test_training_failure.TrainingFailureTests.test_installed_torch_typed_oom_is_classified_without_initializing_cuda) ... skipped 'Run under either supported training runtime for actual Torch exception types'"
+        ]
+      },
+      "native.worker.test_training_resource_policy": {
+        "exit": 0,
+        "ran": 19,
+        "passed": 19,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "unittest_seconds": 0.07
+      },
+      "native.worker.test_training_quality_plan": {
+        "exit": 0,
+        "ran": 9,
+        "passed": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "unittest_seconds": 0.037
+      },
+      "native.worker.test_training_quality": {
+        "exit": 0,
+        "ran": 22,
+        "passed": 22,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "unittest_seconds": 0.147
+      }
+    },
+    "exits_zero": 14,
+    "unittest": {
+      "ran": 169,
+      "passed": 164,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 5
+    }
+  },
+  "all_first_attempt_unittest": {
+    "ran": 251,
+    "passed": 245,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 5
+  },
+  "retry_import_module": {
+    "exit": 0,
+    "ran": 2,
+    "passed": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "unittest_seconds": 1.258
+  },
+  "ctest_wall_seconds_from_console": 22.57,
+  "diagnosis": {
+    "stage": "native_compute_import",
+    "worker_exit": 1,
+    "ctest_exit": 8,
+    "ctest_child_report": "JUnit fail. No separate numeric unittest exit in CTest JUnit.",
+    "cause": "The test clears PYTHONPATH for its child. plyfile is visible to the parent by path only. With PYTHONPATH empty, the registered interpreter cannot find plyfile. The existing virtual environment resolves plyfile 1.0.3 with the listed module SHA-256. Both interpreters resolve to the same Python binary SHA-256.",
+    "action": "Direct rerun of the two-test import module only, using the existing system-site-packages virtual environment and identical -B -m unittest arguments from source root. No changes to CTest, assertions, fixtures or dependencies. No second CTest run.",
+    "direct_retry_exit": 0,
+    "retry_counted_in_first": false,
+    "diagnostic_redaction": "Source root prefix removed from the JUnit failure text. No other traceback edits.",
+    "product_defect_confirmed": false
+  }
+}

@@ -390,7 +390,19 @@ bool runTaskActionsSmokeTest(MainWindow &window) {
   cutRecord->appendLog(QStringLiteral("\r\n") + boundedBody + emoji);
   TaskDetailsDialog cutDialog(cutRecord, &window);
   auto *cutLogs = cutDialog.findChild<QPlainTextEdit *>(QStringLiteral("taskDetailsLogs"));
+  TaskDetailsDialog selectionDialog(cutRecord, &window);
+  auto *selectionLogs = selectionDialog.findChild<QPlainTextEdit *>(QStringLiteral("taskDetailsLogs"));
+  auto *selectionFollow = selectionDialog.findChild<QCheckBox *>(QStringLiteral("taskDetailsFollow"));
+  if (selectionLogs && selectionFollow) {
+    selectionFollow->setChecked(false);
+    QTextCursor cursor = selectionLogs->textCursor();
+    cursor.movePosition(QTextCursor::End);
+    cursor.setPosition(cursor.position() - static_cast<int>(emoji.size()), QTextCursor::KeepAnchor);
+    selectionLogs->setTextCursor(cursor);
+  }
   cutRecord->appendLog(QStringLiteral("Z"));
+  check(selectionLogs && selectionFollow && selectionLogs->textCursor().selectedText() == emoji,
+        "a CRLF retention cut keeps the selected emoji intact when follow is off");
   check(cutRecord->logTruncated() && cutRecord->logText().size() == TaskRecord::MaximumLogCharacters &&
         cutRecord->logText() == QLatin1Char('\n') + boundedBody + emoji + QLatin1Char('Z'),
         "retention cut preserves the CRLF tail and Unicode raw data within the bound");

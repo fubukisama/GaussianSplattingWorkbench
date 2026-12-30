@@ -48,7 +48,10 @@ public:
     mFullScreen = new QAction(this);
     mFullScreen->setObjectName(QStringLiteral("windowFullScreenAction"));
     mFullScreen->setShortcut(QKeySequence(QStringLiteral("F11")));
-    mFullScreen->setShortcutContext(Qt::WindowShortcut);
+    // Qt treats a floating tool window as active for its parent too. Scope
+    // F11 to the focused widget tree so a dock and its host do not compete.
+    mFullScreen->setShortcutContext(qobject_cast<QMainWindow *>(window) || qobject_cast<QDockWidget *>(window)
+                                       ? Qt::WidgetWithChildrenShortcut : Qt::WindowShortcut);
     window->addAction(mFullScreen);
     connect(mFullScreen, &QAction::triggered, this, [this] { toggleFullScreen(); });
     if (auto *dock = qobject_cast<QDockWidget *>(window))

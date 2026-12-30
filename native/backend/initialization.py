@@ -186,6 +186,7 @@ def _coverage(views, points, normalization, resolution, cancelled=None):
     rotation = np.asarray(normalization["R"], dtype=np.float64)
     rows = []
     union = np.zeros(len(points), dtype=bool)
+    xyz = None
     for view in views:
         _cancel(cancelled)
         if view["split"] != "train":
@@ -194,22 +195,35 @@ def _coverage(views, points, normalization, resolution, cancelled=None):
         pose[:3, 3] = transform_points(normalization, [pose[:3, 3]])[0]
         pose[:3, :3] = rotation @ pose[:3, :3]
         w2c = np.linalg.inv(pose).astype(np.float32)
-        xyz = localized.astype(np.float32)
-        products = xyz[:, None, :] * w2c[None, :3, :3]
-        local = ((products[:, :, 0] + products[:, :, 1]) + products[:, :, 2]) + w2c[:3, 3]
+        if xyz is None:
+            # Every camera uses the same rounded coordinates. Work along contiguous
+            # point vectors and keep just one axis of products at a time.
+            xyz = localized.T.astype(np.float32, order="C")
+            del localized
+            local = np.empty((len(points), 3), dtype=np.float32)
+        # Preserve the float32 multiply/add order (no matmul/FMA). The last
+        # axis is depth, whose three rounded products also define the margin.
+        for axis in range(3):
+            products = xyz * w2c[axis, :3, None]
+            local[:, axis] = ((products[0] + products[1]) + products[2]) + w2c[axis, 3]
         margin = (8. * np.finfo(np.float32).eps) * (
-            np.abs(products[:, 2, :]).sum(axis=1, dtype=np.float64) + abs(float(w2c[2, 3])))
+            np.abs(products).sum(axis=0, dtype=np.float64) + abs(float(w2c[2, 3])))
+        del products
         boundary = np.abs(local[:, 2].astype(np.float64) - float(np.float32(.2))) <= margin
         positive = local[:, 2] > np.float32(.2)
         safe = positive & ~boundary
         size = _training_size(view["width"], view["height"], resolution)
         k = np.asarray(resized_intrinsics(view["K"], (view["width"], view["height"]), size))
-        image_xy = np.full((len(points), 2), np.nan, dtype=np.float64)
-        image_xy[safe] = local[safe, :2] / local[safe, 2:3]
-        image_xy[safe] *= [k[0, 0], k[1, 1]]
-        image_xy[safe] += [k[0, 2], k[1, 2]]
-        inside = safe & (image_xy[:, 0] >= 0) & (image_xy[:, 0] < size[0]) & (
+        # Divide in float32, apply intrinsics in float64. Keep safe rows
+        # packed until scattering their final decision to the original IDs.
+        indices = np.flatnonzero(safe)
+        image_xy = (local[indices, :2] / local[indices, 2:3]).astype(np.float64)
+        image_xy *= [k[0, 0], k[1, 1]]
+        image_xy += [k[0, 2], k[1, 2]]
+        inside = np.zeros_like(safe)
+        inside[indices] = (image_xy[:, 0] >= 0) & (image_xy[:, 0] < size[0]) & (
             image_xy[:, 1] >= 0) & (image_xy[:, 1] < size[1])
+        del image_xy, indices
         union |= inside
         rows.append({"view_id": view["view_id"], "split": "train", "initial_points": len(points),
             "positive_depth": int((local[:, 2] > 0).sum()),

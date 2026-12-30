@@ -19,7 +19,6 @@
 #include <QPushButton>
 #include <QScopedValueRollback>
 #include <QTableWidget>
-#include <QTemporaryDir>
 #include <QThread>
 #include <QTimer>
 #include <QtEndian>
@@ -90,7 +89,13 @@ using pointqa::graySamples;
 }
 
 bool runTextPointSmokeTest(MainWindow &window){
-  QTemporaryDir tmp;if(!tmp.isValid())return false;QDir dir(tmp.path());for(const auto *s:{"work","inputs","moved","sessions"})if(!dir.mkdir(s))return false;
+  // The reopened package still holds its session lock when this function returns.
+  // main owns the isolated smoke directory until after MainWindow is destroyed.
+  const QString root = qApp->property("gswSmokeSettingsDirectory").toString();
+  QDir dir(root);
+  if (!verify(QDir::isAbsolutePath(root) && dir.mkdir("text-points") && dir.cd("text-points"),
+              "fresh isolated text-point workspace")) return false;
+  for(const auto *s:{"work","inputs","moved","sessions"})if(!dir.mkdir(s))return false;
   qputenv("GSW_UNTITLED_ROOT",dir.filePath("sessions").toUtf8());
   QDir input(dir.filePath("inputs"));QDir evidence(qEnvironmentVariable("GSW_TEXT_POINT_EVIDENCE"));
   const bool retain=!qEnvironmentVariableIsEmpty("GSW_TEXT_POINT_EVIDENCE");

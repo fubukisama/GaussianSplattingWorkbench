@@ -80,6 +80,19 @@ class CatalogTests(unittest.TestCase):
         for text in dock_help.values():
             self.assertIn('Ctrl', text)
 
+    def test_fixed_camera_import_advisories(self):
+        catalog = i18n.load_catalog()
+        sources = i18n.sources()
+        for source, tokens in (
+            ('训练前请核对解码后照片的方向与相机标定是否一致。程序不会根据 EXIF 方向自动调整相机参数。', ('EXIF',)),
+            ('检测到高位深 PNG 或 TIFF。固定相机训练使用 8 位图像。解码可能损失精度或产生不支持的图像模式，请在训练前核对解码后的像素。', ('PNG', 'TIFF', '8')),
+        ):
+            self.assertIn('native/src/CameraDatasetInfo.cpp', [p for p, _, _ in sources[source]])
+            self.assertEqual(set(catalog[source]), {'zh_CN', 'en_US', 'ja_JP'})
+            for text in catalog[source].values():
+                for token in tokens:
+                    self.assertIn(token, text)
+
     def test_production_catalog(self):
         self.assertEqual(i18n.validate(i18n.load_catalog(), i18n.sources()), [])
 
@@ -133,6 +146,13 @@ class CatalogTests(unittest.TestCase):
         for text in catalog[tooltip].values():
             for token in ('Ctrl+', 'Shift+'):
                 self.assertIn(token, text)
+        for locale, terms in {
+            'zh_CN': ('导航', '测量', '远处'),
+            'en_US': ('navigation', 'Measure', 'distant'),
+            'ja_JP': ('表示用', '計測', '遠方'),
+        }.items():
+            for term in terms:
+                self.assertIn(term, catalog[tooltip][locale])
 
     def test_day_and_night_theme_messages(self):
         catalog = i18n.load_catalog()

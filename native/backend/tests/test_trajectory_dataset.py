@@ -297,6 +297,144 @@ class TrajectoryDatasetTests(unittest.TestCase):
         self.assertEqual((final / "original.txt").read_bytes(), b"preserve existing project")
         self.assertFalse((final / "camera_dataset.json").exists())
 
+    def test_unsorted_nearest_at_extreme_precision_keeps_row_pose_and_identity(self):
+        stem = "9007199254740993." + "0" * 218
+        path = self.manifest("# timestamp tx ty tz qx qy qz qw\n"
+                             + stem + "9 4 5 6 0 0 0 -1\n"
+                             + stem + "1 1 2 3 .5 .5 .5 .5\n",
+                             [{"image_path": "a.png", "timestamp_s": stem + "2", "split": "train"},
+                              {"image_path": "b.png", "timestamp_s": stem + "8", "split": "val"}],
+                             association={"mode": "nearest_one_to_one", "max_difference_s": "1e-219",
+                                          "missing": "reject"})
+        data = camera_dataset.load_camera_dataset(path)
+        matches = data["source"]["association"]["matches"]
+        self.assertEqual([(m["pose_source_row"], m["pose_timestamp_s"], m["difference_s"]) for m in matches],
+                         [(3, stem + "1", "1E-219"), (2, stem + "9", "1E-219")])
+        self.assertEqual(data["views"][0]["source_c2w_opencv"],
+                         [[0., 0., 1., 1.], [1., 0., 0., 2.], [0., 1., 0., 3.], [0., 0., 0., 1.]])
+        saved = self.root / "camera_dataset.json"
+        camera_dataset.write_camera_dataset(data, saved)
+        self.assertEqual(camera_dataset.load_camera_dataset(self.root), data)
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        doc["association"]["max_difference_s"] = "9.999999999999999999999999999999e-220"
+        path.write_text(json.dumps(doc), encoding="utf-8")
+        with self.assertRaises(camera_dataset.CameraDatasetError) as raised:
+            camera_dataset.load_camera_dataset(path)
+        self.assertEqual(raised.exception.code, "trajectory_unmatched_image")
+
+    def test_calibration_cannot_replace_the_pose_pixel_origin_or_sensor(self):
+        path = self.manifest()
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        doc["trajectory"]["source_unit"] = "cm"
+        replacement = [[1, 0, 0, 100], [0, 1, 0, 200], [0, 0, 1, 300], [0, 0, 0, 1]]
+        for key, value in (("source_c2w_opencv", replacement), ("source_pixel_coordinates", "pixel_border"),
+                           ("sensor_id", "another"), ("source_K", doc["calibration"]["K"])):
+            modified = copy.deepcopy(doc)
+            modified["calibration"][key] = value
+            path.write_text(json.dumps(modified), encoding="utf-8")
+            with self.subTest(key=key), self.assertRaises(camera_dataset.CameraDatasetError) as raised:
+                camera_dataset.load_camera_dataset(path)
+            self.assertEqual(raised.exception.code, "trajectory_invalid_calibration")
+
+    def test_invalid_ids_decimal_and_option_types_are_not_treated_as_defaults(self):
+        path = self.manifest()
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        for key, value, code in (("view_id", 0, "trajectory_invalid_view_id"),
+                                 ("view_id", "", "trajectory_invalid_view_id"),
+                                 ("view_id", "  ", "trajectory_invalid_view_id"),
+                                 ("sensor_id", None, "trajectory_invalid_sensor_id"),
+                                 ("calibration_id", None, "trajectory_unknown_calibration"),
+                                 ("timestamp_s", "1__.00000000000000000001", "trajectory_invalid_timestamp")):
+            modified = copy.deepcopy(doc)
+            modified["images"][0][key] = value
+            path.write_text(json.dumps(modified), encoding="utf-8")
+            with self.subTest(key=key, value=value), self.assertRaises(camera_dataset.CameraDatasetError) as raised:
+                camera_dataset.load_camera_dataset(path)
+            self.assertEqual(raised.exception.code, code)
+        for name in ("initialization", "normalization"):
+            path.write_text(json.dumps(dict(doc, **{name: 1})), encoding="utf-8")
+            with self.subTest(name=name), self.assertRaises(camera_dataset.CameraDatasetError) as raised:
+                camera_dataset.load_camera_dataset(path)
+            self.assertEqual(raised.exception.code, "trajectory_invalid_manifest")
+        path.write_text(json.dumps(doc), encoding="utf-8")
+        with self.assertRaises(camera_dataset.CameraDatasetError) as raised:
+            camera_dataset.load_camera_dataset(path, options={"pose_policy": "solve"})
+        self.assertEqual(raised.exception.code, "camera_pose_policy_mismatch")
+
+    def test_both_quaternion_limits_are_inclusive_and_bad_coordinates_fail(self):
+        for component, code in (("0.999", None), ("1.001", None), ("0", "trajectory_nonunit_quaternion"),
+                                ("0.9989999", "trajectory_nonunit_quaternion"),
+                                ("1.0010001", "trajectory_nonunit_quaternion"), ("1_0", "trajectory_invalid_number")):
+            path = self.manifest("1 1 2 3 0 0 0 " + component + "\n",
+                                 [{"image_path": "a.png", "timestamp_s": "1", "split": "train"}])
+            doc = json.loads(path.read_text(encoding="utf-8"))
+            doc["trajectory"]["quaternion_norm_tolerance"] = .001
+            path.write_text(json.dumps(doc), encoding="utf-8")
+            with self.subTest(component=component):
+                if code is None:
+                    d = camera_dataset.load_camera_dataset(path)
+                    self.assertEqual(d["source"]["association"]["matches"][0]["quaternion_norm"], float(component))
+                else:
+                    with self.assertRaises(camera_dataset.CameraDatasetError) as raised:
+                        camera_dataset.load_camera_dataset(path)
+                    self.assertEqual(raised.exception.code, code)
+
+    def test_hashes_belong_to_parsed_bytes_even_if_the_file_is_restored(self):
+        from unittest import mock
+        from native.backend import trajectory_dataset
+        path = self.manifest()
+        poses = self.root / "poses.txt"
+        original = poses.read_bytes()
+        read = trajectory_dataset._read_tum
+
+        def read_during_edit(*args, **kwargs):
+            poses.write_bytes(original.replace(b" 1 2 3 ", b" 9 2 3 "))
+            try:
+                return read(*args, **kwargs)
+            finally:
+                poses.write_bytes(original)
+
+        with mock.patch.object(trajectory_dataset, "_read_tum", read_during_edit):
+            with self.assertRaises(camera_dataset.CameraDatasetError) as raised:
+                camera_dataset.load_camera_dataset(path)
+        self.assertEqual(raised.exception.code, "trajectory_source_changed")
+        self.assertEqual(poses.read_bytes(), original)
+
+    def test_dropping_an_unmatched_image_still_requires_decodable_pixels(self):
+        path = self.manifest("1 0 0 0 0 0 0 1\n",
+                             [{"image_path": "a.png", "timestamp_s": "1", "split": "train"},
+                              {"image_path": "b.png", "timestamp_s": "2", "split": "test"}],
+                             association={"mode": "exact", "max_difference_s": "0", "missing": "drop"})
+        image = self.root / "b.png"
+        image.write_bytes(image.read_bytes()[:45])
+        with self.assertRaises(camera_dataset.CameraDatasetError) as raised:
+            camera_dataset.load_camera_dataset(path)
+        self.assertEqual(raised.exception.code, "trajectory_invalid_image")
+
+    def test_worker_metadata_cannot_replace_a_trajectory_image(self):
+        path = self.manifest()
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        image = self.root / "camera_dataset.json"
+        image.write_bytes((self.root / "train/same.png").read_bytes())
+        doc["images"][0]["image_path"] = image.name
+        path.write_text(json.dumps(doc), encoding="utf-8")
+        repository = Path(__file__).resolve().parents[3]
+        project = self.root / "project"
+        project.mkdir()
+        job = self.root / "job.json"
+        job.write_text(json.dumps({"task": "import", "repositoryRoot": str(repository), "projectRoot": str(project),
+                                   "datasetRoot": str(project / "datasets"), "scene": "capture",
+                                   "cameraInput": {"adapter": "trajectory_dataset", "sourcePath": str(path),
+                                                   "posePolicy": "locked"}}), encoding="utf-8")
+        result = subprocess.run([sys.executable, "-B", str(repository / "native/worker/gsw_worker.py"),
+                                 "--task", "import", "--config", str(job)], input="", text=True,
+                                encoding="utf-8", errors="replace", capture_output=True, timeout=30,
+                                cwd=str(self.root), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("trajectory_invalid_path", result.stdout + result.stderr)
+        self.assertFalse((project / "datasets/capture").exists())
+        self.assertEqual(image.read_bytes(), (self.root / "train/same.png").read_bytes())
+
     def test_unimplemented_rig_or_time_offset_fields_are_explicit_refusals(self):
         for group, field in (("trajectory", "rig"), ("association", "time_offset_s")):
             path = self.manifest()

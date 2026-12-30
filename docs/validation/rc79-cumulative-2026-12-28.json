@@ -1,0 +1,132 @@
+{
+  "source_parents": [
+    "8f69ee932f115bf983de50bc266d23fcc41e2629",
+    "699eff294146ea3c17283343ad5deabf8bcb3962"
+  ],
+  "merge_base": "76f7b23564f797d539c0666378022ba4e10d70c7",
+  "native_tree": "2c5a8e23186bfddf74ad806d3fea811b4313898a",
+  "platform": "Linux x86-64, GCC 14.2, Qt 6.8.2, QCoreApplication, Python 3.12.16",
+  "build": {
+    "new_units": [
+      "docs/validation/rc79-linked-attribute-export-2026-12-28.cpp",
+      "native/src/RecoveryStore.cpp",
+      "native/src/TextPointImport.cpp",
+      "native/src/ScenePointEdits.cpp"
+    ],
+    "snapshot_probe_sha256": "2ca85534e436036a10f8096d4ea953ffbc1045646580b78d940fd8a45b815575",
+    "rc78_probe_reused_sha256": "bafad05214ec2f3535ee036e8a52b50b1c6d57d25c3b20200e1dba13b68cd330"
+  },
+  "cli": {
+    "path": "scripts/export_text_point_attributes.py",
+    "blob": "3c54a1aa2227f87118599a7c36096838c5630ef6",
+    "sha256": "a4c4b89918eeb85774e7b8ac2a32dac9702ddd60f3652d78df1995ef039f7522",
+    "baseline_rc78_sha256": "0c3a68880d466025b741947d16eb01dda7d37d6fbb799fb65d4a9ea0846eb873"
+  },
+  "snapshot": {
+    "unchanged_receipt": "docs/validation/rc79-linked-attribute-export-2026-12-28.json",
+    "sha256": "0457e788e54b1c5ee0f973486a3a4f10b5c05d9891894e180e807a5f6c126dca",
+    "matching_package_rows": [
+      10,
+      8
+    ],
+    "same_name_different_hash_bytes": 1022,
+    "refused": 25,
+    "input_points": 32768,
+    "cancelled_while_writing": true,
+    "retry_points": 32766
+  },
+  "same_snapshot_two_layers": {
+    "layers": [
+      {
+        "kept": 32768,
+        "matches_rc78": true,
+        "csv_sha256": "73c6f4569a1a483c220d5a6955a6483dd9088009c8bee382b430a6f16d8276e0"
+      },
+      {
+        "kept": 32766,
+        "matches_rc78": true,
+        "csv_sha256": "b349680e77c47d6690d31393f8185936467383b728098d7aa9fe6c2f5df8ce68"
+      }
+    ],
+    "layer_specific_mask_refusals": 2,
+    "competing_file_preserved": true,
+    "original_input_bytes_unchanged": true,
+    "fresh_target_retry": true,
+    "matching_linux_cp932_receipt_sha256": "467126a00bd1da61f13ba146a44d7a2703ead60e13ff8d8fade7df72a8a3601f"
+  },
+  "portable": {
+    "unchanged_receipt": "docs/validation/rc78-attribute-text-export-2026-12-28.json",
+    "sha256": "1eb8439dffabe678c035223763932c5db4eee1434aa9bb3def9a5a0bd271d2fb",
+    "round_trips": 8,
+    "retained_rows": 56,
+    "ordinary_csv_and_xyz_unchanged": 16,
+    "refusals": 20,
+    "cancel_during_write": true,
+    "late_occupied_name_preserved": true,
+    "retry_points": 32768,
+    "rc78_moved_package_test_receipt_sha256": "1058be6c7c218a506a5872dc1621d79dd2c78c9abecca8c0a85dd252a989d157"
+  },
+  "compatibility": {
+    "strict_batch": {
+      "origins": [
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        70,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78
+      ],
+      "originals": 15,
+      "moved": 15,
+      "source_fingerprints": 18,
+      "runs_per_plan": 4,
+      "attempts": 0,
+      "plan_sha256": "b477f6d302e1f556bd03fb2248a0c9c15fff9edd31923a153eca07999671143b",
+      "rejections": [
+        "batch_source_fingerprint_changed",
+        "batch_dataset_invalid",
+        "batch_dataset_invalid"
+      ]
+    },
+    "selected": [
+      "native.backend.tests.test_model_scale_version.ModelScaleVersionTests.test_model_output_cannot_claim_camera_path_needed_by_portable_projects",
+      "native.backend.tests.test_model_scale_version.ModelScaleVersionTests.test_bound_model_does_not_reserve_the_legacy_camera_fallback",
+      "native.backend.tests.test_model_scale_version.ModelScaleVersionTests.test_model_reports_and_version_cannot_claim_reserved_quality_path",
+      "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_binary_triangle_lists_keep_order_across_batches_and_reject_invalid_tail",
+      "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_cancel_staged_report_before_publication_and_retry",
+      "native.backend.tests.test_geometry_evaluation.MeshSearchTests.test_random_mesh_parity_with_odd_leaf_sizes_and_large_origin",
+      "native.backend.tests.test_geometry_evaluation.MeshSearchTests.test_search_budget_and_cancellation_stop_without_partial_distances"
+    ],
+    "passed": 7,
+    "skipped": 0,
+    "failures": 0,
+    "errors": 0,
+    "full_mip": {
+      "selected": 7,
+      "wrong_iteration_rejected": 7,
+      "incomplete_or_mismatched_rejected": 26,
+      "unchanged_files": 522
+    }
+  },
+  "not_verified": [
+    "authenticity of historical declarations",
+    "latest project state",
+    "full build",
+    "Windows",
+    "GUI",
+    "GPU",
+    "E57",
+    "physical measurements",
+    "training",
+    "installation"
+  ]
+}

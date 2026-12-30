@@ -1,0 +1,592 @@
+{
+  "base": "77aae604ef0775f693f412e0b8f481edef70dbf5",
+  "baseTree": "fda6c5abc4a5ca7ccfa46888d525f8e24c317d32",
+  "nativeSubtrees": {
+    "old": "557fc1fc7e0853ac6d0792a35f87f3ec2597efa9",
+    "new": "37afb77f24bea91b44079bbfa5ad34675d311c4f",
+    "blobs": {
+      "native/src/SourceCloudCrop.cpp": "d205100fdc3fd13980b1b791c403b2ab72d44907",
+      "native/src/SourceCropPartition.cpp": "ead34517deae88c4232c9f19338c189759e07dbe",
+      "native/src/SourceCropPartition.h": "cccd8aae437c7e85914eea6ee5f240e2c74b2c93",
+      "native/src/SourceCropPlacement.h": "f328825a9bba59eeecec6d8026e82a97ea775b38",
+      "native/src/SourceCropPly.cpp": "d411fca5d47633f7e424c2d4b2f9f2b12a57407c",
+      "native/src/SourceCropSmoke.cpp": "ec0172b6e8916258c3998731e3bdc81f6e35ebc3",
+      "native/src/SourceCropWindow.cpp": "aedaf695968e9fe8b7b6638a99fb0ad1f996dd0e",
+      "native/src/WorkspaceDocument.cpp": "9dcae455b82d453ffbbd494b35024a28efe28690",
+      "native/src/WorkspaceDocument.h": "a4f62efec49f9ae79679d9e6a2d5eed6d4b5b076"
+    }
+  },
+  "scope": "Synthetic PLY and Qt CPU document/worker paths. Linux x86_64, Qt 6.8.2, Python 3.12.16. Incremental CMake/Ninja object reuse. No visible viewport, GL, Windows, real scan, installation or general performance claim.",
+  "variants": {
+    "control": "Unchanged RC135 native objects plus the same standalone C++ probe",
+    "prototype": "Intermediate experiment using declared float32 rounding also for ASCII placement bounds. Failed the shifted ASCII float case. Discarded.",
+    "after": "RC146 candidate. Same C++ probe, uses placement metadata when available.",
+    "cli-final": "Two linked native applications. Index 0 is RC135 and index 1 is RC146. Public path returns 0, 2 for existing destination, 0 for fresh retry. Private responses compared after removing the candidate-only placementBounds.",
+    "cancel": "Original native/tests/crop/PlyCropCancelProbe.cpp rebuilt against RC146",
+    "workspace": "10 original QtTest methods plus 2 lifecycle hooks on RC146"
+  },
+  "maxErrorCmLimitExclusive": 0.00001,
+  "workspaceMethods": [
+    "truncatedLastCropTileKeepsEntireScene",
+    "shortBinaryPlyKeepsActiveSceneAndTransform",
+    "incompletePlyKeepsSceneOnAppendAndReplace",
+    "preservesIndependentSceneObjectsAcrossImportAndSave",
+    "commitsObjectTransformsAtomically",
+    "retainsFineTransformEditsAcrossSave",
+    "savesAndLoadsPortableProject",
+    "exportsFilteredAsciiPlyWithOriginalFields",
+    "exportsFilteredBinaryPlyWithoutReencoding",
+    "removesMultipleModelsWithoutDeletingFiles"
+  ],
+  "sha256": {
+    "control": "2d15a439d45af7834c36e12a3b980d22af1fb86081fa942f93e2abe7fd86ed1f",
+    "after": "ba0ee34be49ac97929a3cd4982e0a279a83eef5ac6518d309767ab393c79ec80",
+    "workspace-cases": "92c416da0b4025908a5e9ee066c1df9546346b12f093e2218ba0e988c686ba90",
+    "cancel": "1257100cadeb743c11a5921b79ce1bbbe412400636199c6914f3c9b3e87e33b8",
+    "rc146-workbench": "58e8dad745b30fffa9309e3d116e3ed2c0b38c05be64a874d95ef6f6258c274b",
+    "candidate/docs/validation/rc146-layer-transform-2026-12-29.cpp": "dd12ff896dfaa9f31afaa8413bddf8885fcd4ee48cec9398aa0fd66c6139bf20",
+    "candidate/docs/validation/rc146-layer-transform-2026-12-29.py": "056b0b619d68283ce9d1b5d05e0f60969b52f3769634b6c8e748d104b177dd9a"
+  },
+  "records": {
+    "control": {
+      "exit": 1,
+      "observations": [
+        {
+          "child": [
+            1,
+            2,
+            0
+          ],
+          "childPivot": [
+            2,
+            3,
+            1
+          ],
+          "cpuLocalMatrixToGlobal": [
+            1,
+            2,
+            0
+          ],
+          "expected": [
+            1,
+            2,
+            0
+          ],
+          "maxErrorCm": 0,
+          "parentPivot": [
+            5,
+            5,
+            2
+          ],
+          "reopenedBaked": [
+            1,
+            2,
+            0
+          ],
+          "reopenedBakedMetres": [
+            0.01,
+            0.02,
+            0
+          ],
+          "reportSizeMetres": [
+            0.02,
+            0.02,
+            0.02
+          ],
+          "rotate": false,
+          "sha256A": "3012cf7b0d97e1685d9726f76e13cad8a9803950a48b8ad474c572d565dfecd7",
+          "sha256B": "26b2d80ac1f2411a57bd77327d07873d927b403b37dcbaf544d9414a4be2d1b9",
+          "source": [
+            1,
+            2,
+            0
+          ]
+        },
+        {
+          "child": [
+            14,
+            -5,
+            3
+          ],
+          "childPivot": [
+            2,
+            3,
+            1
+          ],
+          "cpuLocalMatrixToGlobal": [
+            14,
+            -5,
+            3
+          ],
+          "expected": [
+            19,
+            -6,
+            3
+          ],
+          "maxErrorCm": 5.099019513592785,
+          "parentPivot": [
+            5,
+            5,
+            2
+          ],
+          "reopenedBaked": [
+            14,
+            -5,
+            3
+          ],
+          "reopenedBakedMetres": [
+            0.14,
+            -0.05,
+            0.03
+          ],
+          "reportSizeMetres": [
+            0.02,
+            0.02,
+            0.02
+          ],
+          "rotate": true,
+          "sha256A": "3012cf7b0d97e1685d9726f76e13cad8a9803950a48b8ad474c572d565dfecd7",
+          "sha256B": "26b2d80ac1f2411a57bd77327d07873d927b403b37dcbaf544d9414a4be2d1b9",
+          "source": [
+            1,
+            2,
+            0
+          ]
+        },
+        {
+          "gridType": "double",
+          "keptIDs": [
+            101,
+            102,
+            103,
+            104
+          ],
+          "maxErrorCm": 8.463444923826163,
+          "sha256": "247154a5e16181643fb9b08b8acb34b99d369474e8c0df43de03b544c2df5d5a"
+        },
+        {
+          "gridType": "float",
+          "keptIDs": [
+            101,
+            102,
+            103,
+            104
+          ],
+          "maxErrorCm": 8.463444923826163,
+          "sha256": "aea74e359f25fca65a60b1eeca839b4d4492b3fc306a249dc7b56c57ddba0757"
+        }
+      ]
+    },
+    "prototype": {
+      "exit": 1,
+      "observations": [
+        {
+          "child": [
+            1,
+            2,
+            0
+          ],
+          "childPivot": [
+            2,
+            3,
+            1
+          ],
+          "cpuLocalMatrixToGlobal": [
+            1,
+            2,
+            0
+          ],
+          "expected": [
+            1,
+            2,
+            0
+          ],
+          "maxErrorCm": 0,
+          "parentPivot": [
+            5,
+            5,
+            2
+          ],
+          "reopenedBaked": [
+            1,
+            2,
+            0
+          ],
+          "reopenedBakedMetres": [
+            0.01,
+            0.02,
+            0
+          ],
+          "reportSizeMetres": [
+            0.02,
+            0.02,
+            0.02
+          ],
+          "rotate": false,
+          "sha256A": "3012cf7b0d97e1685d9726f76e13cad8a9803950a48b8ad474c572d565dfecd7",
+          "sha256B": "26b2d80ac1f2411a57bd77327d07873d927b403b37dcbaf544d9414a4be2d1b9",
+          "source": [
+            1,
+            2,
+            0
+          ]
+        },
+        {
+          "child": [
+            19,
+            -6,
+            3
+          ],
+          "childPivot": [
+            2,
+            3,
+            1
+          ],
+          "cpuLocalMatrixToGlobal": [
+            19,
+            -6,
+            3
+          ],
+          "expected": [
+            19,
+            -6,
+            3
+          ],
+          "maxErrorCm": 0,
+          "parentPivot": [
+            5,
+            5,
+            2
+          ],
+          "reopenedBaked": [
+            19,
+            -6,
+            3
+          ],
+          "reopenedBakedMetres": [
+            0.19,
+            -0.06,
+            0.03
+          ],
+          "reportSizeMetres": [
+            0.02,
+            0.02,
+            0.02
+          ],
+          "rotate": true,
+          "sha256A": "3012cf7b0d97e1685d9726f76e13cad8a9803950a48b8ad474c572d565dfecd7",
+          "sha256B": "26b2d80ac1f2411a57bd77327d07873d927b403b37dcbaf544d9414a4be2d1b9",
+          "source": [
+            1,
+            2,
+            0
+          ]
+        },
+        {
+          "gridType": "double",
+          "keptIDs": [
+            101,
+            102,
+            103,
+            104
+          ],
+          "maxErrorCm": 0,
+          "sha256": "247154a5e16181643fb9b08b8acb34b99d369474e8c0df43de03b544c2df5d5a"
+        },
+        {
+          "gridType": "float",
+          "keptIDs": [
+            101,
+            102,
+            103,
+            104
+          ],
+          "maxErrorCm": 0.13975424859373686,
+          "sha256": "aea74e359f25fca65a60b1eeca839b4d4492b3fc306a249dc7b56c57ddba0757"
+        }
+      ]
+    },
+    "after": {
+      "exit": 0,
+      "observations": [
+        {
+          "child": [
+            1,
+            2,
+            0
+          ],
+          "childPivot": [
+            2,
+            3,
+            1
+          ],
+          "cpuLocalMatrixToGlobal": [
+            1,
+            2,
+            0
+          ],
+          "expected": [
+            1,
+            2,
+            0
+          ],
+          "maxErrorCm": 0,
+          "parentPivot": [
+            5,
+            5,
+            2
+          ],
+          "reopenedBaked": [
+            1,
+            2,
+            0
+          ],
+          "reopenedBakedMetres": [
+            0.01,
+            0.02,
+            0
+          ],
+          "reportSizeMetres": [
+            0.02,
+            0.02,
+            0.02
+          ],
+          "rotate": false,
+          "sha256A": "3012cf7b0d97e1685d9726f76e13cad8a9803950a48b8ad474c572d565dfecd7",
+          "sha256B": "26b2d80ac1f2411a57bd77327d07873d927b403b37dcbaf544d9414a4be2d1b9",
+          "source": [
+            1,
+            2,
+            0
+          ]
+        },
+        {
+          "child": [
+            19,
+            -6,
+            3
+          ],
+          "childPivot": [
+            2,
+            3,
+            1
+          ],
+          "cpuLocalMatrixToGlobal": [
+            19,
+            -6,
+            3
+          ],
+          "expected": [
+            19,
+            -6,
+            3
+          ],
+          "maxErrorCm": 0,
+          "parentPivot": [
+            5,
+            5,
+            2
+          ],
+          "reopenedBaked": [
+            19,
+            -6,
+            3
+          ],
+          "reopenedBakedMetres": [
+            0.19,
+            -0.06,
+            0.03
+          ],
+          "reportSizeMetres": [
+            0.02,
+            0.02,
+            0.02
+          ],
+          "rotate": true,
+          "sha256A": "3012cf7b0d97e1685d9726f76e13cad8a9803950a48b8ad474c572d565dfecd7",
+          "sha256B": "26b2d80ac1f2411a57bd77327d07873d927b403b37dcbaf544d9414a4be2d1b9",
+          "source": [
+            1,
+            2,
+            0
+          ]
+        },
+        {
+          "gridType": "double",
+          "keptIDs": [
+            101,
+            102,
+            103,
+            104
+          ],
+          "maxErrorCm": 0,
+          "sha256": "247154a5e16181643fb9b08b8acb34b99d369474e8c0df43de03b544c2df5d5a"
+        },
+        {
+          "gridType": "float",
+          "keptIDs": [
+            101,
+            102,
+            103,
+            104
+          ],
+          "maxErrorCm": 0,
+          "sha256": "aea74e359f25fca65a60b1eeca839b4d4492b3fc306a249dc7b56c57ddba0757"
+        }
+      ]
+    },
+    "cli-final": {
+      "exit": 0,
+      "observations": {
+        "appSha256": [
+          "39f07764bfdf2e0050b650889da5ff8bfcadde25e23821997869cc619c8d0482",
+          "58e8dad745b30fffa9309e3d116e3ed2c0b38c05be64a874d95ef6f6258c274b"
+        ],
+        "cases": {
+          "ascii": {
+            "input": "c135a60d3c4384dffd4c74a6efd8acb7b6f966b3ef19f1bda19a82c16ed616ef",
+            "stdout": "a750073c654f06122c08f8b45152e6dce4501904392510d27d9e659337cf7d61",
+            "existingError": "8e8e3741e20bfdcd608b9a46852499fb311a4de2d69efc23699ebd89cc13f031",
+            "exitPerVersion": [
+              0,
+              2,
+              0
+            ],
+            "identical": {
+              "crop.json": "31f020a01ae8c873d118c552e8137d45022238447c49e5bb859439b83fd83863",
+              "tile_0_0_0.ply": "9b462bc6cebac996a95c2d9077022398e4ba8c98cea8a57bf7d4d0e69f2f945a",
+              "tile_1_0_0.ply": "00cc2a4b9549a7efe1b114013d1cc87883f6a0fdab974fab3b226d92129b4f08"
+            }
+          },
+          "ascii_float": {
+            "input": "4fb11135b479dfa3d554bfca036eecc887e5748fceaa30c8eef4cd185a8dec06",
+            "stdout": "0a805bfa244c8666d94e7c9d8a278037178f956e667273ec5db13b81aba97a1c",
+            "existingError": "8e8e3741e20bfdcd608b9a46852499fb311a4de2d69efc23699ebd89cc13f031",
+            "exitPerVersion": [
+              0,
+              2,
+              0
+            ],
+            "identical": {
+              "crop.json": "a2523105a4f3cec4413dd4148947437c316746f44db01a6cb76be845904d8caf",
+              "tile_0_0_0.ply": "74019b7d30fa9d3c00ab445983a791116d0cfc90a76486646d1f141586841335",
+              "tile_1_0_0.ply": "d785925b45bcc9dd5d4f9270a769a20c6eb502e51de71ffc22b48202b1be2c5d"
+            }
+          },
+          "binary_little_endian": {
+            "input": "2c6be25ca81de182acd86bc1be5d2c1083c7430037307838464ac58fec8efe11",
+            "stdout": "a217c473d0369bc8af27f800a8a58497007fe7916ab3599c0f63367f2a30403c",
+            "existingError": "8e8e3741e20bfdcd608b9a46852499fb311a4de2d69efc23699ebd89cc13f031",
+            "exitPerVersion": [
+              0,
+              2,
+              0
+            ],
+            "identical": {
+              "crop.json": "c5ce2469d8dba9c01d1910a9bbf722f7ae447d7b7f5123c614e18f32dc877e1e",
+              "tile_0_0_0.ply": "c97f6de9d70ecb53f3ca2116c230a6013fefb5d60646a72f18261acca4201e3b",
+              "tile_1_0_0.ply": "67a02ae51bdb9aa7a75dd65276406f5a882b6e4ed1cdd3e3d941de967a0db924"
+            }
+          },
+          "binary_big_endian": {
+            "input": "13bf7fd5d6dc9558db3a8506f209dd6fac94f6dd484de893b873cf31ddb29318",
+            "stdout": "0328c480466c083b3974450bbaae0e7651918d1b33febc3fd875053d1e2331e0",
+            "existingError": "8e8e3741e20bfdcd608b9a46852499fb311a4de2d69efc23699ebd89cc13f031",
+            "exitPerVersion": [
+              0,
+              2,
+              0
+            ],
+            "identical": {
+              "crop.json": "61e9a548f0fc4b95d728ec183d2b605d8da1305d21f36437beca1aa2629db15f",
+              "tile_0_0_0.ply": "0eadc389ddb0b128f18444f863064b6b21fa1c3e49331998ca9932607a2a5522",
+              "tile_1_0_0.ply": "9fffe13219e372914add562b743c13ddbd1a7e0239d3222bba430cf963e3cd22"
+            }
+          }
+        },
+        "privateWorker": {
+          "input": "318c9b53b5ee1faca46e4eefcb7a9a768f404339d1b238d622029bb5680b70b1",
+          "exitCodes": [
+            0,
+            0
+          ],
+          "tilePointCounts": [
+            2,
+            1
+          ],
+          "candidateBounds": [
+            [
+              [
+                0,
+                4500002.375,
+                0
+              ],
+              [
+                0,
+                4500002.375,
+                0
+              ],
+              [
+                3,
+                4500004.375,
+                2
+              ]
+            ],
+            [
+              [
+                4.99999999,
+                4500008.125,
+                4
+              ],
+              [
+                4.99999999,
+                4500008.125,
+                4
+              ],
+              [
+                4.99999999,
+                4500008.125,
+                4
+              ]
+            ]
+          ],
+          "identical": {
+            "crop.json": "64ccd73f9b4b076d6bfb8ec721627783e6d0f06533373dde4c98e4c7d92a592f",
+            "tile_0_0_0.ply": "b8b26142a4f28906b971e3223e6e064048d51dc8203f4d4bed402c1f45e16a3c",
+            "tile_1_0_0.ply": "05b8a1c4c9abe1c10e10a72bffce7747fc5596effeeb8803110bb2db2ac8302f"
+          }
+        }
+      }
+    },
+    "cancel": {
+      "exit": 0,
+      "observations": [
+        "stop=59 last=59 cancelled=1 ok=0",
+        "stop=78 last=78 cancelled=1 ok=0",
+        "stop=-1 last=78 cancelled=0 ok=0",
+        "stop=0 last=100 cancelled=0 ok=1"
+      ]
+    },
+    "workspace": {
+      "exit": 0,
+      "observations": [
+        "********* Start testing of WorkspaceDocumentTests *********",
+        "Config: Using QtTest library 6.8.2, Qt 6.8.2 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 14.2.0), debian 13",
+        "PASS   : WorkspaceDocumentTests::initTestCase()",
+        "PASS   : WorkspaceDocumentTests::truncatedLastCropTileKeepsEntireScene()",
+        "PASS   : WorkspaceDocumentTests::shortBinaryPlyKeepsActiveSceneAndTransform()",
+        "PASS   : WorkspaceDocumentTests::incompletePlyKeepsSceneOnAppendAndReplace()",
+        "PASS   : WorkspaceDocumentTests::preservesIndependentSceneObjectsAcrossImportAndSave()",
+        "PASS   : WorkspaceDocumentTests::commitsObjectTransformsAtomically()",
+        "PASS   : WorkspaceDocumentTests::retainsFineTransformEditsAcrossSave()",
+        "PASS   : WorkspaceDocumentTests::savesAndLoadsPortableProject()",
+        "PASS   : WorkspaceDocumentTests::exportsFilteredAsciiPlyWithOriginalFields()",
+        "PASS   : WorkspaceDocumentTests::exportsFilteredBinaryPlyWithoutReencoding()",
+        "PASS   : WorkspaceDocumentTests::removesMultipleModelsWithoutDeletingFiles()",
+        "PASS   : WorkspaceDocumentTests::cleanupTestCase()",
+        "Totals: 12 passed, 0 failed, 0 skipped, 0 blacklisted, 32ms",
+        "********* Finished testing of WorkspaceDocumentTests *********"
+      ]
+    }
+  }
+}

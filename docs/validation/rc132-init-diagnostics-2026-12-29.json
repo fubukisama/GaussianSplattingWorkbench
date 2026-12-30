@@ -1,0 +1,430 @@
+{
+  "base": "337cddf2795a4b793a6f5712634675c8078d00fc",
+  "baseTree": "02beae827757c01c46876a8699c49ad0a25e5282",
+  "unchangedNativeTree": "d8a628140e1dfa0ff5d6941966d9bfd8d0acf09c",
+  "scope": "Linux CPU. Synthetic locked, imported COLMAP text and generated camera manifests only. No training, new pose solve, GUI, GPU, Windows or field measurements.",
+  "environment": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "Pillow": "13.0.0",
+    "plyfile": {
+      "sha": "66255dca882553f1fcd0c01fd8444bb4c6cf3965c7659106bf7c6c1ac6793a08",
+      "psha": "e62226d143a19cddbacf8f75df275f0238edd4df2ff82a70f3a316bd7fd44d11",
+      "version": "1.0.3",
+      "bytes": 23562,
+      "note": "Original initialization backend tests only. Existing RC130 checksums, official PyPI wheel without installation. No extra module path for the new CLI."
+    }
+  },
+  "originalRC130": {
+    "adoptedIdentity": "3532084a06a200bbb0e7f1a138a3ebc8bd3d7bfd12d9882b8a9dba16a8fdba55",
+    "prepareError": [
+      "camera_no_visible_initialization",
+      "v-3f06982c3207dd3408e62e2d"
+    ],
+    "preparedExists": false,
+    "inspectExit": 0,
+    "inspectReceiptSuccess": true,
+    "initialRecipe": {
+      "bounds": null,
+      "color_policy": "source_rgb_or_neutral_gray",
+      "count": 6,
+      "format": "colmap_txt",
+      "frame": "source",
+      "kind": "sfm_sparse",
+      "path": "points3D.txt",
+      "point_bounds": [
+        [
+          0,
+          0,
+          -0.1
+        ],
+        [
+          0.25,
+          0,
+          1.1
+        ]
+      ],
+      "priors": [
+        "sfm_sparse"
+      ],
+      "seed": null,
+      "sha256": "76699cb2540361381d272cdc57eca2514387bf5a6e48079dd9dd42ccb12e0a90"
+    },
+    "coverage": {
+      "any_training_view": 4,
+      "geometry_only": true,
+      "not_surface_evidence": true,
+      "per_view": [
+        {
+          "forward_past_backend_near": 4,
+          "initial_points": 6,
+          "inside_image": 4,
+          "maximum_view_z": 0.5191221237182617,
+          "minimum_view_z": -0.047192901372909546,
+          "near_boundary_uncertain": 0,
+          "positive_depth": 5,
+          "ratios": {
+            "forward": 0.6666666666666666,
+            "inside_image": 0.6666666666666666
+          },
+          "split": "train",
+          "view_id": "v-2778edcb85f8bd660d4a1422"
+        },
+        {
+          "forward_past_backend_near": 4,
+          "initial_points": 6,
+          "inside_image": 0,
+          "maximum_view_z": 0.5191221237182617,
+          "minimum_view_z": -0.047192901372909546,
+          "near_boundary_uncertain": 0,
+          "positive_depth": 5,
+          "ratios": {
+            "forward": 0.6666666666666666,
+            "inside_image": 0
+          },
+          "split": "train",
+          "view_id": "v-3f06982c3207dd3408e62e2d"
+        },
+        {
+          "forward_past_backend_near": 4,
+          "initial_points": 6,
+          "inside_image": 0,
+          "maximum_view_z": 0.5191221237182617,
+          "minimum_view_z": -0.047192901372909546,
+          "near_boundary_uncertain": 0,
+          "positive_depth": 5,
+          "ratios": {
+            "forward": 0.6666666666666666,
+            "inside_image": 0
+          },
+          "split": "train",
+          "view_id": "v-2b6bb2369ebade9a79c3cdb2"
+        },
+        {
+          "forward_past_backend_near": 0,
+          "initial_points": 6,
+          "inside_image": 0,
+          "maximum_view_z": 0.07078936696052551,
+          "minimum_view_z": -0.49552562832832336,
+          "near_boundary_uncertain": 0,
+          "positive_depth": 4,
+          "ratios": {
+            "forward": 0,
+            "inside_image": 0
+          },
+          "split": "train",
+          "view_id": "v-2bc0ec4624a077d5d0fae835"
+        },
+        {
+          "forward_past_backend_near": 0,
+          "initial_points": 6,
+          "inside_image": 0,
+          "maximum_view_z": -0.18877166509628296,
+          "minimum_view_z": -0.7550866603851318,
+          "near_boundary_uncertain": 0,
+          "positive_depth": 0,
+          "ratios": {
+            "forward": 0,
+            "inside_image": 0
+          },
+          "split": "train",
+          "view_id": "v-ccff0fefb7e7175e5f5c6394"
+        }
+      ],
+      "visibility_definition": "conservative_point_centers_not_splat_footprints"
+    },
+    "status": "invalid",
+    "errors": [
+      "initialization_backend_near_excludes_all_points",
+      "initialization_no_points_inside_training_image"
+    ],
+    "views": [
+      [
+        "v-2778edcb85f8bd660d4a1422",
+        "images/正面.png",
+        "train"
+      ],
+      [
+        "v-3f06982c3207dd3408e62e2d",
+        "images/left A.png",
+        "train"
+      ],
+      [
+        "v-2b6bb2369ebade9a79c3cdb2",
+        "images/右 B.png",
+        "train"
+      ],
+      [
+        "v-2bc0ec4624a077d5d0fae835",
+        "images/near.png",
+        "train"
+      ],
+      [
+        "v-ccff0fefb7e7175e5f5c6394",
+        "images/behind.png",
+        "train"
+      ],
+      [
+        "v-94e688313d18c40267439f1d",
+        "images/holdout.png",
+        "test"
+      ]
+    ],
+    "deniedExit": 2,
+    "deniedCode": "initialization_not_ready",
+    "versionExists": false,
+    "versionReportExists": false,
+    "sourceIntact": true
+  },
+  "diagnosticCLI": {
+    "exit": 2,
+    "inputsUnchanged": true,
+    "output": {
+      "data_identity": "3532084a06a200bbb0e7f1a138a3ebc8bd3d7bfd12d9882b8a9dba16a8fdba55",
+      "backend": "3dgs",
+      "resolution": 1,
+      "errors": [
+        "initialization_backend_near_excludes_all_points",
+        "initialization_no_points_inside_training_image"
+      ],
+      "geometry_only": true,
+      "training_verified": false,
+      "status": "rejected",
+      "training_views": 5,
+      "rejected_views": [
+        {
+          "view_id": "v-3f06982c3207dd3408e62e2d",
+          "image_path": "images/left A.png",
+          "code": "camera_no_visible_initialization",
+          "reason": "outside",
+          "explanation": "通过近裁剪检查的点中心全部落在画幅外。",
+          "nonpositive_depth": 1,
+          "positive_excluded_by_near": 1,
+          "near_boundary_uncertain": 0,
+          "outside_after_near": 4,
+          "inside_image": 0
+        },
+        {
+          "view_id": "v-2b6bb2369ebade9a79c3cdb2",
+          "image_path": "images/右 B.png",
+          "code": "camera_no_visible_initialization",
+          "reason": "outside",
+          "explanation": "通过近裁剪检查的点中心全部落在画幅外。",
+          "nonpositive_depth": 1,
+          "positive_excluded_by_near": 1,
+          "near_boundary_uncertain": 0,
+          "outside_after_near": 4,
+          "inside_image": 0
+        },
+        {
+          "view_id": "v-2bc0ec4624a077d5d0fae835",
+          "image_path": "images/near.png",
+          "code": "camera_no_forward_initialization",
+          "reason": "near",
+          "explanation": "有正深度点，但没有点中心安全越过近裁剪面。",
+          "nonpositive_depth": 2,
+          "positive_excluded_by_near": 4,
+          "near_boundary_uncertain": 0,
+          "outside_after_near": 0,
+          "inside_image": 0
+        },
+        {
+          "view_id": "v-ccff0fefb7e7175e5f5c6394",
+          "image_path": "images/behind.png",
+          "code": "camera_no_forward_initialization",
+          "reason": "behind",
+          "explanation": "所有点中心都在相机平面上或后方。",
+          "nonpositive_depth": 6,
+          "positive_excluded_by_near": 0,
+          "near_boundary_uncertain": 0,
+          "outside_after_near": 0,
+          "inside_image": 0
+        }
+      ],
+      "rejected_count": 4,
+      "point_count": 6,
+      "point_sha256": "5848cc65925f33cf82a4ef7744a077f1a4a91fa1e023afa4d72f195dec7cd06e",
+      "any_training_view": 4,
+      "near": 0.2,
+      "depth_unit": "numerical_training_units",
+      "canonical_to_training_scale": 0.4719291781830087,
+      "depth_rule": "相机 Z 深度须大于 0.2（训练坐标单位），并留出 float32 舍入余量。",
+      "limits": "仅检查几何。未使用掩码，不能凭黑色判断 RGB 是否实测。",
+      "masks": "not_used_by_visibility_check",
+      "rgb_basis": "colmap_rgb_fields",
+      "measured_rgb": "not_verified",
+      "message": "请核对下列训练图像、位姿、内参与初始点。"
+    }
+  },
+  "positiveControl": {
+    "exit": 0,
+    "response": {
+      "data_identity": "8f099778cde0ee6d441e6f00750b9441a8e9f5cf0da68ee6e6c234505fb12610",
+      "backend": "2dgs",
+      "resolution": 2,
+      "errors": [],
+      "geometry_only": true,
+      "training_verified": false,
+      "status": "geometry_pass_only",
+      "training_views": 2,
+      "rejected_views": [],
+      "rejected_count": 0,
+      "point_count": 6,
+      "point_sha256": "5848cc65925f33cf82a4ef7744a077f1a4a91fa1e023afa4d72f195dec7cd06e",
+      "any_training_view": 4,
+      "near": 0.2,
+      "depth_unit": "numerical_training_units",
+      "canonical_to_training_scale": 1.6316340328960082,
+      "depth_rule": "Camera Z must exceed 0.2 in training units, with a float32 safety margin.",
+      "limits": "Geometry only. Masks are not used. Black alone cannot establish whether RGB was measured.",
+      "masks": "not_used_by_visibility_check",
+      "rgb_basis": "colmap_rgb_fields",
+      "measured_rgb": "not_verified",
+      "message": "Every training view contains a point center. Training readiness is unverified."
+    },
+    "preparedFileSha256": {
+      "training-camera-dataset.json": "e52c6513cd04ed7c61c2934b828bad16507e976a6a2334eddde7e25c6154942e",
+      "training-camera-contract.json": "be9aed5698977aba3419499437a6e85bc3f4c4f04e6f3f41a47c7c045faf38ed",
+      "training-initialization.npz": "c7cdfd012326a496ee37aa51a18ca6d146fc3d0fe13c736407a965c7647c28c8"
+    },
+    "preparedAndInputsUntouched": true
+  },
+  "tests": {
+    "existing": {
+      "exit": 0,
+      "logSHA256": "4d4da80bb31805947bb74c6320b0a41c54f70fe3d05961ab9e2e3615fc5187f0",
+      "ok": 43,
+      "failed": [],
+      "total": 43,
+      "seconds": 2.315,
+      "groups": [
+        "native.backend.tests.test_initialization",
+        "native.worker.test_canonical_training",
+        "native.worker.test_initialization.InitializationWorkerTests.test_real_inspection_finishes_while_parent_stdin_is_open_and_preserves_source",
+        "native.worker.test_initialization.InitializationWorkerTests.test_new_version_persists_actual_random_points_without_claiming_an_external_prior",
+        "native.worker.test_initialization.InitializationWorkerTests.test_report_conflict_leaves_version_name_available_for_retry",
+        "native.worker.test_initialization.InitializationWorkerTests.test_real_create_version_returns_an_admittable_identity_and_an_immutable_actual_report",
+        "native.worker.test_initialization.InitializationWorkerTests.test_published_report_bytes_are_bound_in_the_replayable_version",
+        "native.worker.test_initialization.InitializationWorkerTests.test_full_resume_identity_changes_when_only_the_initializer_implementation_changes",
+        "native.worker.test_initialization.InitializationWorkerTests.test_actual_training_preparation_uses_the_same_float32_near_boundary_as_inspection",
+        "native.worker.test_initialization.InitializationWorkerTests.test_real_pipe_cancel_returns_130_without_publishing_or_changing_source",
+        "native.worker.test_initialization.InitializationWorkerTests.test_machine_json_is_utf8_even_when_parent_requests_cp932"
+      ],
+      "testNames": [
+        "test_axis_intersection_suggests_only_a_hypothesis_and_requires_explicit_extent",
+        "test_bad_suggestion_view_selectors_are_typed_rejections",
+        "test_camera_coverage_alone_does_not_become_a_guessed_object_box",
+        "test_camera_preview_is_bounded_without_subsampling_training_coverage",
+        "test_cancelled_inspection_exits_before_reading_any_declared_geometry",
+        "test_declared_geometry_prior_uses_the_same_explicit_binary64_sim3_as_random_points",
+        "test_depth_interval_uses_the_selected_training_camera_full_k_not_an_object_guess",
+        "test_explicit_point_cloud_is_hash_bound_and_remains_a_declared_geometry_prior",
+        "test_finite_but_unrepresentable_sampling_intervals_are_typed_rejections",
+        "test_heldout_cameras_do_not_change_initial_points_normalization_or_training_coverage",
+        "test_initialization_input_transform_is_validated_and_cannot_be_silently_ignored",
+        "test_inspection_refuses_a_recipe_bound_to_another_input_identity",
+        "test_metric_unit_conversion_rotation_and_large_origin_preserve_the_declared_physical_volume",
+        "test_orbit_parallel_and_outward_layouts_do_not_share_a_guessed_object_volume",
+        "test_random_points_are_sampled_in_declared_box_before_a_single_similarity",
+        "test_report_echoes_the_exact_original_request_separately_from_normalized_defaults",
+        "test_shared_resolver_returns_the_actual_points_inspected_for_both_backends",
+        "test_stock_near_clip_and_float32_boundary_fail_with_actual_coverage_diagnostics",
+        "test_unsupported_or_unsafe_recipe_options_are_rejected_not_silently_ignored",
+        "test_complete_checkpoint_carries_and_rejects_changed_camera_scale_contract",
+        "test_explicit_holdouts_are_never_folded_into_training_and_default_keeps_pixels",
+        "test_explicit_solve_strategy_ignores_old_nearby_locked_manifest",
+        "test_explicit_unlocalized_near_geometry_is_rejected_not_silently_culled",
+        "test_opencv_integer_principal_point_projects_exactly_after_canonical_conversion",
+        "test_preparation_publishes_legal_long_output_without_longer_initialization_temp_path",
+        "test_prepared_manifest_reloads_without_relocalizing_and_checks_current_image_bytes",
+        "test_rgba_composition_uses_unsigned_bytes_for_pillow_12_compatibility",
+        "test_test_camera_pose_cannot_change_training_normalization_or_initial_points",
+        "test_user_resolution_is_recorded_with_scaled_full_k",
+        "test_explicit_training_transform_is_not_recomputed_or_applied_twice",
+        "test_large_origin_is_localized_in_double_precision_and_round_trips",
+        "test_off_center_full_k_reaches_rasterizer_pixel_centers",
+        "test_scaling_intrinsics_preserves_noncentral_principal_point",
+        "test_zero_coverage_without_declared_bounds_is_rejected",
+        "test_real_inspection_finishes_while_parent_stdin_is_open_and_preserves_source",
+        "test_new_version_persists_actual_random_points_without_claiming_an_external_prior",
+        "test_report_conflict_leaves_version_name_available_for_retry",
+        "test_real_create_version_returns_an_admittable_identity_and_an_immutable_actual_report",
+        "test_published_report_bytes_are_bound_in_the_replayable_version",
+        "test_full_resume_identity_changes_when_only_the_initializer_implementation_changes",
+        "test_actual_training_preparation_uses_the_same_float32_near_boundary_as_inspection",
+        "test_real_pipe_cancel_returns_130_without_publishing_or_changing_source",
+        "test_machine_json_is_utf8_even_when_parent_requests_cp932"
+      ]
+    },
+    "diagnosticFirstRun": {
+      "exit": 1,
+      "logSHA256": "4d226353e85f92a02c0c12ce52c5dcf83dec161b3c02593c60175e5443865928",
+      "ok": 2,
+      "failed": [
+        "test_accepted_geometry_and_reopen_preserve_artifacts",
+        "test_all_rejections_and_existing_worker_contract",
+        "test_identity_and_changed_image_are_not_geometry_results"
+      ],
+      "total": 5,
+      "seconds": 2.52,
+      "note": "New tool passed a str to the existing inspector instead of Path. Existing COLMAP reader requires Path.joinpath."
+    },
+    "correctedRun": {
+      "exit": 0,
+      "logSHA256": "f906f962c23263b32ce5a33795f4e8a49a2a6a3466048bc157414e926cf21f81",
+      "ok": 5,
+      "failed": [],
+      "total": 5,
+      "seconds": 3.834,
+      "command": "python3 -B -m unittest -v scripts.test_check_training_initialization",
+      "note": "Only the new code changed. Correct Path type and exercise CP932 for the Japanese output without -I ignoring the environment. No original assertions removed."
+    }
+  },
+  "unchangedTrainingSourceBlobs": {
+    "native/backend/atomic_file.py": "23a4cabc1f0e9ea65e26b9772ea5e1e4d3505414",
+    "native/backend/training_batch_plan.py": "3450b7db6cb34dafebf79fd2e04a0d714295a047",
+    "native/backend/camera_dataset.py": "68f2fe43a198a1cce66b9d4ffb6ef3ce4256594b",
+    "native/worker/canonical_training.py": "795ecd2d8cd14b4503eca293d032e2738cded004",
+    "native/backend/compute.py": "87620c8cbe8baf42ccf6c5593556a7dc75762d01",
+    "native/worker/gsw_worker.py": "4595169b20968174b5d8e8164a9bb6897e67a041",
+    "native/worker/training_runtime.py": "9199b9d24ec433907397ca96345874570799c7b7",
+    "native/worker/training_checkpoint.py": "6092a695ebd610e5d4dd9515322e2e889ea860e5",
+    "native/worker/training_configuration.py": "5e185f1d8682db80d89a6db0702b46b25c0d98e5",
+    "native/worker/training_resource_policy.py": "18b6adb29c8fec70a9ea64be8fc047ddcd87b492",
+    "native/worker/training_failure.py": "7a44e1d703673f4568276d2356d31fa467652338",
+    "native/worker/two_dgs_train.py": "7c998529f2f96483f2a1f8bdccefeb51ef9a8f9f",
+    "gaussian-splatting/train.py": "4e2e80d07048cec05e069832b7d4436c09f29324",
+    "native/worker/training_seed.py": "dec16e0fb320176b977729222eedc38924e1d225",
+    "native/worker/training_batch.py": "86cccec7582d02ce974527d94e75ef0c5399bd0f",
+    "native/backend/camera_admission.py": "e77dde2e0d80e0d82e5fd19e187b8cc12e09a704",
+    "native/backend/scale_constraints.py": "8392a13c58d9ab2ba1a50dac5922d09fb663345f",
+    "native/backend/initialization.py": "55df92b7ca41f6fb970ccbef87a7eb465485e2a0"
+  },
+  "verifiedInputAndNewScriptBlobs": {
+    "AGENTS.md": "d2539c69b305992d68108f696097f74aa769383a",
+    "docs/CHAT_COORDINATION.md": "7ad2a526c9ac3a8f251b1a549b53248cdbb2ac0f",
+    "native/backend/__init__.py": "072f14dd588760e77f34e3ba802ae5d9c857f233",
+    "native/backend/atomic_file.py": "23a4cabc1f0e9ea65e26b9772ea5e1e4d3505414",
+    "native/backend/path_budget.py": "92fdfe8d6afcd66d0d4db2c47d5478812d869703",
+    "native/backend/camera_admission.py": "e77dde2e0d80e0d82e5fd19e187b8cc12e09a704",
+    "native/backend/camera_dataset.py": "68f2fe43a198a1cce66b9d4ffb6ef3ce4256594b",
+    "native/backend/initialization.py": "55df92b7ca41f6fb970ccbef87a7eb465485e2a0",
+    "native/backend/scale_constraints.py": "8392a13c58d9ab2ba1a50dac5922d09fb663345f",
+    "native/backend/training_batch_plan.py": "3450b7db6cb34dafebf79fd2e04a0d714295a047",
+    "native/backend/tests/test_initialization.py": "033c5451f002c8ab4a72cdb9f97a5a46ced9e2ba",
+    "native/worker/gsw_worker.py": "4595169b20968174b5d8e8164a9bb6897e67a041",
+    "native/worker/camera_import.py": "2dc787a3931b93d21808caec434323e923bac45b",
+    "native/worker/training_summary.py": "849f2a8088f750dee29496c9bb11d67256e88161",
+    "native/worker/training_step_profile.py": "9d5a9dd13bdceca652c614689e2394d4691939ce",
+    "native/worker/training_resource_policy.py": "18b6adb29c8fec70a9ea64be8fc047ddcd87b492",
+    "native/worker/canonical_training.py": "795ecd2d8cd14b4503eca293d032e2738cded004",
+    "native/worker/initialization.py": "4c32f0332de15b67a86fc93afbc6ce036706fe03",
+    "native/worker/scale_constraints.py": "b42a67a3032ef9dbf2f61a9ef2b593cab60d8de0",
+    "native/worker/test_initialization.py": "f857a6226a124274be18f740d59a070aa7d684af",
+    "native/worker/test_canonical_training.py": "d853f7d3f8604440932609d83bdb9ebe773532b0",
+    "native/worker/training_checkpoint.py": "6092a695ebd610e5d4dd9515322e2e889ea860e5",
+    "native/worker/training_density_control.py": "5f2ab98c32f86cddf77eabd558729530823eee43",
+    "scripts/check_training_initialization.py": "776b468963ca35aab5896d73b412e8b9610ce6f4",
+    "scripts/test_check_training_initialization.py": "8e799304ac62b02eaea1c734c5126d46cf92195b"
+  }
+}

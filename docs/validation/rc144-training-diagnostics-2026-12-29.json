@@ -1,0 +1,348 @@
+{
+  "schema": "gsw.rc144_diagnostic_evidence/1",
+  "comparison_base": {
+    "commit": "77aae604ef0775f693f412e0b8f481edef70dbf5",
+    "tree": "fda6c5abc4a5ca7ccfa46888d525f8e24c317d32",
+    "native_tree": "557fc1fc7e0853ac6d0792a35f87f3ec2597efa9"
+  },
+  "merge_parents": [
+    {
+      "commit": "5a9537d15bbb2d10f09f8fa2d8a436ceafa9e466",
+      "tree": "3b21f779867b7c9cee4db67bb6319627501429b2",
+      "single_parent": "77aae604ef0775f693f412e0b8f481edef70dbf5",
+      "unchanged_files": {
+        "docs/validation/rc139-inspection-only-optimization-2026-12-29.json": "368475db9139efb8748a11d5465d05857bfb1b4b",
+        "docs/validation/rc139-inspection-only-optimization-2026-12-29.zh-CN.md": "309a8b4e30cb40343cc8afd4be60220dc1424da1",
+        "docs/validation/rc139-inspection-only-optimization-2026-12-29/bench.py": "55098b9bc590236b400a915076f62dc8b3b7b2b3",
+        "docs/validation/rc139-inspection-only-optimization-2026-12-29/criteria.txt": "9329b5a02551ca2be30de94faab42aad231cff7a",
+        "docs/validation/rc139-inspection-only-optimization-2026-12-29/cross.py": "7dd1337366a5bfd3b8e2efc02a785e04ac16eff8",
+        "docs/validation/rc139-inspection-only-optimization-2026-12-29/verify.py": "68adc887ac9d729bc74f46b74cc72fa30728a633",
+        "scripts/check_training_initialization.py": "a496a34244b22c717b76d8bb62cabbd8a2412a26",
+        "scripts/initialization_projection.py": "60d785e77287bcaa8105db46479cf3cf0322d7e9",
+        "scripts/test_initialization_projection.py": "33aea07ae890af8b5fa3aad769615a5813f040f3"
+      }
+    },
+    {
+      "commit": "f4c5caca3ca3c3c55c1f9a1ac186d0072fe031fb",
+      "tree": "f7a17f60347c828a6be0856b1ed0ac2edac0a32c",
+      "single_parent": "77aae604ef0775f693f412e0b8f481edef70dbf5",
+      "unchanged_files": {
+        "docs/validation/rc142-mask-binding-preflight-2026-12-29.json": "91d89165c083fb9ae3349fa8a42d58799b9f4e98",
+        "docs/validation/rc142-mask-binding-preflight-2026-12-29.zh-CN.md": "25a287e638a3348574ed30baf8943031835d3f94",
+        "scripts/check_supervision_mask_bindings.py": "42d38f19beaa33a7dc623c709e5b0768f075b896",
+        "scripts/test_check_supervision_mask_bindings.py": "80c5934f5af87091011ed02718051190b2ed2ade"
+      }
+    }
+  ],
+  "inherited_changes": "Only the three changelogs overlap. Both parent entries are retained verbatim, with an added decision-page link. No changes in native/, training sources or installation files.",
+  "scope": "Linux CPU only. The test checkout included the relevant sources verified by Git blob ID against the parent trees. Fresh synthetic inputs only. No training, checkpoint payload, rendering, GPU, GUI, Windows, deployment or new timing benchmark.",
+  "commands": {
+    "geometry": "python3 -B -m unittest -v scripts.test_initialization_projection scripts.test_check_training_initialization scripts.test_initialization_view_report",
+    "bindings": "python3 -B -m unittest -v scripts.test_check_supervision_mask_bindings",
+    "handoff": "python3 -B -m scripts.test_training_diagnostic_handoff -v",
+    "original_and_regressions": "Use python3 -B -m unittest -v with the test names in results.original.tests and results.regressions.tests, respectively. Use an empty temporary HOME/TMPDIR and set GSW_CAMERA_P1_TEST_ROOT, GSW_INITIALIZATION_TEST_ROOT, GSW_SUPERVISION_TEST_ROOT to a fresh temporary directory. Pin BLAS/OMP threads to 1, no user site or inherited PYTHONPATH.",
+    "cross": "From a fresh directory with the baseline/ and candidate/ test sources, logs/, fixtures/ and private home and temporary directories as in RC139, run the candidate's RC139 bench.py setup then cross.py. No compare phase. Six inherited tests overlap the geometry group. Do not add as independent cases.",
+    "identity": "In that directory, use docs/validation/rc139-inspection-only-optimization-2026-12-29/verify.py's driver(root, \"plan\", workspace, \"create\") and driver(peer, \"plan\", workspace, \"load\", path) on the small setup fixture in both directions. Assert exact report equality, including all 18 pins, and equal before/after file hashes. Compare the contract, plan and both checkpoint identities across directions. No launch or optimizer state restore."
+  },
+  "environment_error": {
+    "initial_group": "original",
+    "exit": 1,
+    "diagnostic": "ModuleNotFoundError: No module named 'plyfile'",
+    "at": "native/backend/camera_dataset.py:_point_records",
+    "retry_group": "retry",
+    "retry_scope": "Only both errored cases, unchanged test names and assertions. Used python3 -I -B with the checked source root and the existing verified pure-Python wheel on this test process's import path. No installation or product changes.",
+    "wheel": "plyfile-1.0.3-py3-none-any.whl",
+    "wheel_sha256": "66255dca882553f1fcd0c01fd8444bb4c6cf3965c7659106bf7c6c1ac6793a08",
+    "source": "docs/validation/rc132-init-diagnostics-2026-12-29.json"
+  },
+  "notes": {
+    "handoff": "One test with five subcases. Each compares full and fast JSON except the explicit fast_diagnostic object, independently invokes the mask checker, asserts exit and privacy constraints, and compares all fixture file hashes per CLI. The stale identity applies only to the geometry command. In the outside case the real preparation API rejects B without creating the requested output. None of these checks admits training.",
+    "identities": "Both directions also match the previously measured RC139 small fixture. The 18 source pins also equal the RC142 evidence. These are identity-function checks, not a training replay.",
+    "performance": "See docs/validation/rc139-inspection-only-optimization-2026-12-29.zh-CN.md and docs/validation/rc139-inspection-only-optimization-2026-12-29.json for both original and final RC139 synthetic rounds, including slower controls. No RC144 performance results."
+  },
+  "runtime": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "pillow": "13.0.0"
+  },
+  "results": {
+    "geometry": {
+      "tests": {
+        "scripts.test_initialization_projection.ReadOnlyProjectionTests.test_all_reasons_and_splits_in_three_languages": "ok",
+        "scripts.test_initialization_projection.ReadOnlyProjectionTests.test_bounds_missing_uncertain_unrepresentable_and_nonfinite": "ok",
+        "scripts.test_initialization_projection.ReadOnlyProjectionTests.test_float32_edges_and_distinct_union": "ok",
+        "scripts.test_initialization_projection.ReadOnlyProjectionTests.test_multilingual_help_with_cp932_parent": "ok",
+        "scripts.test_initialization_projection.ReadOnlyProjectionTests.test_pass_witness_cancel_identity_and_image_change": "ok",
+        "scripts.test_initialization_projection.ReadOnlyProjectionTests.test_reference_disagreement_is_an_error": "ok",
+        "scripts.test_check_training_initialization.InitializationDiagnosticsTests.test_accepted_geometry_and_reopen_preserve_artifacts": "ok",
+        "scripts.test_check_training_initialization.InitializationDiagnosticsTests.test_all_rejections_and_existing_worker_contract": "ok",
+        "scripts.test_check_training_initialization.InitializationDiagnosticsTests.test_identity_and_changed_image_are_not_geometry_results": "ok",
+        "scripts.test_check_training_initialization.InitializationDiagnosticsTests.test_missing_bounds_are_unknown": "ok",
+        "scripts.test_check_training_initialization.InitializationDiagnosticsTests.test_uncertain_near_is_never_counted_twice": "ok",
+        "scripts.test_initialization_view_report.InspectorReportTests.test_all_training_rows_are_bound_to_ids_without_replacing_statistics": "ok",
+        "scripts.test_initialization_view_report.InspectorReportTests.test_identity_cancel_retry_and_existing_report": "ok",
+        "scripts.test_initialization_view_report.InspectorReportTests.test_missing_bounds_and_incomplete_counts_do_not_label_cameras_as_behind": "ok",
+        "scripts.test_initialization_view_report.InspectorReportTests.test_ready_inspection_hints_do_not_enter_version_or_archive": "ok"
+      },
+      "passed": 15,
+      "errors": [],
+      "exit": 0,
+      "seconds": 11.985,
+      "skipped": 0
+    },
+    "bindings": {
+      "tests": {
+        "scripts.test_check_supervision_mask_bindings.MaskBindingChecks.test_ambiguous_receipt_and_label_code": "ok",
+        "scripts.test_check_supervision_mask_bindings.MaskBindingChecks.test_changed_image_and_stale_declared_image": "ok",
+        "scripts.test_check_supervision_mask_bindings.MaskBindingChecks.test_independent_digest_and_no_output_option": "ok",
+        "scripts.test_check_supervision_mask_bindings.MaskBindingChecks.test_independent_geometry_and_image_pins": "ok",
+        "scripts.test_check_supervision_mask_bindings.MaskBindingChecks.test_manifest_members": "ok",
+        "scripts.test_check_supervision_mask_bindings.MaskBindingChecks.test_old_crop_and_exact_original_grid": "ok",
+        "scripts.test_check_supervision_mask_bindings.MaskBindingChecks.test_original_order_and_reordered_declarations": "ok",
+        "scripts.test_check_supervision_mask_bindings.MaskBindingChecks.test_real_provider_new_declarations_reverse_semantics_without_count_change": "ok",
+        "scripts.test_check_supervision_mask_bindings.MaskBindingChecks.test_receipt_members": "ok",
+        "scripts.test_check_supervision_mask_bindings.MaskBindingChecks.test_swapped_paths_and_redefined_labels": "ok",
+        "scripts.test_check_supervision_mask_bindings.MaskBindingChecks.test_two_masks_rehashed_in_place_and_original_restored": "ok",
+        "scripts.test_check_supervision_mask_bindings.MaskBindingChecks.test_unreviewed_geometry_or_weights": "ok",
+        "scripts.test_check_supervision_mask_bindings.MaskBindingChecks.test_wrong_dataset_identity_on_either_side": "ok"
+      },
+      "passed": 13,
+      "errors": [],
+      "exit": 0,
+      "seconds": 5.069,
+      "skipped": 0
+    },
+    "original": {
+      "tests": {
+        "native.backend.tests.test_initialization.InitializationTests.test_random_points_are_sampled_in_declared_box_before_a_single_similarity": "ok",
+        "native.backend.tests.test_initialization.InitializationTests.test_inspection_refuses_a_recipe_bound_to_another_input_identity": "ok",
+        "native.backend.tests.test_initialization.InitializationTests.test_unsupported_or_unsafe_recipe_options_are_rejected_not_silently_ignored": "ok",
+        "native.backend.tests.test_initialization.InitializationTests.test_camera_coverage_alone_does_not_become_a_guessed_object_box": "ok",
+        "native.backend.tests.test_initialization.InitializationTests.test_stock_near_clip_and_float32_boundary_fail_with_actual_coverage_diagnostics": "ok",
+        "native.backend.tests.test_initialization.InitializationTests.test_shared_resolver_returns_the_actual_points_inspected_for_both_backends": "ok",
+        "native.backend.tests.test_initialization.InitializationTests.test_explicit_point_cloud_is_hash_bound_and_remains_a_declared_geometry_prior": "ERROR",
+        "native.backend.tests.test_initialization.InitializationTests.test_report_echoes_the_exact_original_request_separately_from_normalized_defaults": "ok",
+        "native.backend.tests.test_initialization.InitializationTests.test_axis_intersection_suggests_only_a_hypothesis_and_requires_explicit_extent": "ok",
+        "native.backend.tests.test_initialization.InitializationTests.test_depth_interval_uses_the_selected_training_camera_full_k_not_an_object_guess": "ok",
+        "native.backend.tests.test_initialization.InitializationTests.test_cancelled_inspection_exits_before_reading_any_declared_geometry": "ok",
+        "native.backend.tests.test_initialization.InitializationTests.test_camera_preview_is_bounded_without_subsampling_training_coverage": "ok",
+        "native.backend.tests.test_initialization.InitializationTests.test_bad_suggestion_view_selectors_are_typed_rejections": "ok",
+        "native.backend.tests.test_initialization.InitializationTests.test_orbit_parallel_and_outward_layouts_do_not_share_a_guessed_object_volume": "ok",
+        "native.backend.tests.test_initialization.InitializationTests.test_metric_unit_conversion_rotation_and_large_origin_preserve_the_declared_physical_volume": "ok",
+        "native.backend.tests.test_initialization.InitializationTests.test_heldout_cameras_do_not_change_initial_points_normalization_or_training_coverage": "ok",
+        "native.backend.tests.test_initialization.InitializationTests.test_declared_geometry_prior_uses_the_same_explicit_binary64_sim3_as_random_points": "ERROR",
+        "native.backend.tests.test_initialization.InitializationTests.test_finite_but_unrepresentable_sampling_intervals_are_typed_rejections": "ok",
+        "native.backend.tests.test_initialization.InitializationTests.test_initialization_input_transform_is_validated_and_cannot_be_silently_ignored": "ok",
+        "native.worker.test_canonical_training.CanonicalProjectionTests.test_off_center_full_k_reaches_rasterizer_pixel_centers": "ok",
+        "native.worker.test_canonical_training.CanonicalProjectionTests.test_scaling_intrinsics_preserves_noncentral_principal_point": "ok",
+        "native.worker.test_canonical_training.CanonicalProjectionTests.test_large_origin_is_localized_in_double_precision_and_round_trips": "ok",
+        "native.worker.test_canonical_training.CanonicalProjectionTests.test_explicit_training_transform_is_not_recomputed_or_applied_twice": "ok",
+        "native.worker.test_canonical_training.CanonicalProjectionTests.test_zero_coverage_without_declared_bounds_is_rejected": "ok",
+        "native.worker.test_canonical_training.CanonicalPreparationTests.test_preparation_publishes_legal_long_output_without_longer_initialization_temp_path": "ok",
+        "native.worker.test_canonical_training.CanonicalPreparationTests.test_explicit_holdouts_are_never_folded_into_training_and_default_keeps_pixels": "ok",
+        "native.worker.test_canonical_training.CanonicalPreparationTests.test_user_resolution_is_recorded_with_scaled_full_k": "ok",
+        "native.worker.test_canonical_training.CanonicalPreparationTests.test_prepared_manifest_reloads_without_relocalizing_and_checks_current_image_bytes": "ok",
+        "native.worker.test_canonical_training.CanonicalPreparationTests.test_rgba_composition_uses_unsigned_bytes_for_pillow_12_compatibility": "ok",
+        "native.worker.test_canonical_training.CanonicalPreparationTests.test_test_camera_pose_cannot_change_training_normalization_or_initial_points": "ok",
+        "native.worker.test_canonical_training.CanonicalPreparationTests.test_explicit_unlocalized_near_geometry_is_rejected_not_silently_culled": "ok",
+        "native.worker.test_canonical_training.CanonicalPreparationTests.test_opencv_integer_principal_point_projects_exactly_after_canonical_conversion": "ok",
+        "native.worker.test_canonical_training.CanonicalPreparationTests.test_explicit_solve_strategy_ignores_old_nearby_locked_manifest": "ok",
+        "native.worker.test_canonical_training.CanonicalCheckpointTests.test_complete_checkpoint_carries_and_rejects_changed_camera_scale_contract": "ok",
+        "native.worker.test_initialization.InitializationWorkerTests.test_real_inspection_finishes_while_parent_stdin_is_open_and_preserves_source": "ok",
+        "native.worker.test_initialization.InitializationWorkerTests.test_new_version_persists_actual_random_points_without_claiming_an_external_prior": "ok",
+        "native.worker.test_initialization.InitializationWorkerTests.test_report_conflict_leaves_version_name_available_for_retry": "ok",
+        "native.worker.test_initialization.InitializationWorkerTests.test_real_create_version_returns_an_admittable_identity_and_an_immutable_actual_report": "ok",
+        "native.worker.test_initialization.InitializationWorkerTests.test_published_report_bytes_are_bound_in_the_replayable_version": "ok",
+        "native.worker.test_initialization.InitializationWorkerTests.test_full_resume_identity_changes_when_only_the_initializer_implementation_changes": "ok",
+        "native.worker.test_initialization.InitializationWorkerTests.test_actual_training_preparation_uses_the_same_float32_near_boundary_as_inspection": "ok",
+        "native.worker.test_initialization.InitializationWorkerTests.test_real_pipe_cancel_returns_130_without_publishing_or_changing_source": "ok",
+        "native.worker.test_initialization.InitializationWorkerTests.test_machine_json_is_utf8_even_when_parent_requests_cp932": "ok"
+      },
+      "passed": 41,
+      "errors": [
+        "native.backend.tests.test_initialization.InitializationTests.test_explicit_point_cloud_is_hash_bound_and_remains_a_declared_geometry_prior",
+        "native.backend.tests.test_initialization.InitializationTests.test_declared_geometry_prior_uses_the_same_explicit_binary64_sim3_as_random_points"
+      ],
+      "exit": 1,
+      "seconds": 1.96,
+      "skipped": 0
+    },
+    "retry": {
+      "tests": {
+        "native.backend.tests.test_initialization.InitializationTests.test_explicit_point_cloud_is_hash_bound_and_remains_a_declared_geometry_prior": "ok",
+        "native.backend.tests.test_initialization.InitializationTests.test_declared_geometry_prior_uses_the_same_explicit_binary64_sim3_as_random_points": "ok"
+      },
+      "passed": 2,
+      "errors": [],
+      "exit": 0,
+      "seconds": 0.04,
+      "skipped": 0
+    },
+    "regressions": {
+      "tests": {
+        "native.worker.test_quality_supervision.QualitySupervisionTests.test_manifest_binds_mask_regions_to_exact_train_view_and_exposes_readonly_weights": "ok",
+        "native.worker.test_quality_supervision.QualitySupervisionTests.test_different_intrinsics_resolution_or_distortion_requires_real_reprojection": "ok",
+        "native.worker.test_quality_supervision.QualitySupervisionTests.test_training_manifest_rejects_heldout_duplicate_missing_and_unbound_views": "ok",
+        "native.worker.test_quality_supervision.QualitySupervisionTests.test_mask_rejects_ambiguous_labels_unclassified_pixels_or_all_invalid_weights": "ok",
+        "native.worker.test_quality_supervision.QualitySupervisionTests.test_png_l8_regions_and_opencv_integer_k_preserve_explicit_label_semantics": "ok",
+        "native.worker.test_quality_supervision.QualitySupervisionTests.test_hash_changes_missing_assets_path_escape_duplicates_and_midload_cancel_fail_explicitly": "ok",
+        "native.worker.test_quality_supervision.QualitySupervisionTests.test_registered_mask_inverse_rays_respect_offcenter_k_and_unknown_instead_of_resize": "ok",
+        "native.worker.test_quality_supervision.QualitySupervisionTests.test_registered_mask_skew_and_pixel_convention_keep_outside_rays_invalid": "ok",
+        "native.worker.test_training_batch.TrainingBatchWorkerTests.test_preview_does_not_launch_or_persist_training_and_create_plan_requires_pins": "ok"
+      },
+      "passed": 9,
+      "errors": [],
+      "exit": 0,
+      "seconds": 0.38,
+      "skipped": 0
+    },
+    "cross": {
+      "tests": {
+        "__main__.CrossRelease.test_all_reasons_and_splits_in_three_languages": "ok",
+        "__main__.CrossRelease.test_bounds_missing_uncertain_unrepresentable_and_nonfinite": "ok",
+        "__main__.CrossRelease.test_float32_edges_and_distinct_union": "ok",
+        "__main__.CrossRelease.test_multilingual_help_with_cp932_parent": "ok",
+        "__main__.CrossRelease.test_opt_in_cancel_only": "ok",
+        "__main__.CrossRelease.test_pass_witness_cancel_identity_and_image_change": "ok",
+        "__main__.CrossRelease.test_reference_disagreement_is_an_error": "ok",
+        "__main__.CrossRelease.test_unknown_reference_fails_closed_in_three_languages": "ok"
+      },
+      "passed": 8,
+      "errors": [],
+      "exit": 0,
+      "seconds": 6.628,
+      "skipped": 0
+    },
+    "handoff": {
+      "tests": {
+        "__main__.DiagnosticHandoff.test_independent_results_on_shared_images": "ok"
+      },
+      "passed": 1,
+      "errors": [],
+      "exit": 0,
+      "seconds": 2.461,
+      "skipped": 0
+    }
+  },
+  "handoff": [
+    {
+      "case": "control",
+      "fast_exit": 0,
+      "files": 8,
+      "full_exit": 0,
+      "geometry": "geometry_pass_only",
+      "mask_exit": 3,
+      "mask_status": "hold"
+    },
+    {
+      "case": "mask_swap",
+      "fast_exit": 0,
+      "files": 9,
+      "full_exit": 0,
+      "geometry": "geometry_pass_only",
+      "mask_exit": 2,
+      "mask_status": "rejected"
+    },
+    {
+      "case": "missing_bounds",
+      "fast_exit": 2,
+      "files": 11,
+      "full_exit": 2,
+      "geometry": "needs_input",
+      "mask_exit": 3,
+      "mask_status": "hold"
+    },
+    {
+      "case": "stale_identity",
+      "fast_exit": 3,
+      "files": 8,
+      "full_exit": 3,
+      "geometry": "not_checked",
+      "mask_exit": 3,
+      "mask_status": "hold"
+    },
+    {
+      "case": "outside",
+      "fast_exit": 2,
+      "files": 11,
+      "full_exit": 2,
+      "geometry": "rejected",
+      "mask_exit": 3,
+      "mask_status": "hold",
+      "preparation_error": "camera_no_visible_initialization",
+      "view_id": "B"
+    }
+  ],
+  "identity": {
+    "baseline": {
+      "camera_contract_sha256": "33b286b5f20f3f8acaa1aaa8252dac129ab8d762d4253fe16d6f0140b6d3f5e9",
+      "checkpoint_identities": {
+        "2dgs": "46722d9b19ddd388dfda5792b1574e63f62122edec1d31fc86c8dfdbe4cf3600",
+        "3dgs": "4d4b69dcf992c4a6e462630edcba6c1495a0b09d21d7320dd42e89eeb75f2fd1"
+      },
+      "files_unchanged": 7,
+      "pins": {
+        "gaussian-splatting/train.py": "71a1b04d0072733283662721e71fdc4234f0b45083644018bc3994958969ea3d",
+        "native/backend/atomic_file.py": "cc64d8ab0dc3667190cec904d30c045a3055210175ab396a14a9aa05b5c9d2cb",
+        "native/backend/camera_admission.py": "4e07ff4d9307bb1df3d117d9caf0167dc0fc5cd03b515d27a9fe3c1be2292494",
+        "native/backend/camera_dataset.py": "14e09a96fceebaea88c76d5a00c05bd9ed8cc17786b5d857ac34f18180775fba",
+        "native/backend/compute.py": "6cd5c975ed7b7b195803ce3796927c003c9146affcef8d16324d0da0cb242e47",
+        "native/backend/initialization.py": "cee516a52f77e1cfb736b70e03404b04c7aea7572554780de8c05b7681b0fa8f",
+        "native/backend/scale_constraints.py": "9c02e237b4efeaeeec7cbdb3a9b0482d646ab2bd0cde053d576686256c23d3b1",
+        "native/backend/training_batch_plan.py": "053e64ef95677a2e64b73a2a81785b1498b540a822bfba9692c06a7f7a77636c",
+        "native/worker/canonical_training.py": "7cf35c7eb65c48ce889b5070ffdae7b4866b9f46c8a589e48e7d295403ff9ae9",
+        "native/worker/gsw_worker.py": "55d790b155c2fccdf0a4a4860cd34eaf1a534d1fb6473b9427b3194d8d733f16",
+        "native/worker/training_batch.py": "ced40ee593ab9760f7ab08f34a529235d41698031b98cbf78eb97cee02541a15",
+        "native/worker/training_checkpoint.py": "626935b8615645e245aaef15034af94b2a080132668cf993c872991578b0cf9b",
+        "native/worker/training_configuration.py": "6a7d95636ac35ff229889f397d02492fb2ce22cfd58ccba0b1893e488e422f11",
+        "native/worker/training_failure.py": "1ea902be33f520401fea799f0302889bd12821e0870796c2bc3fa689c4e114c7",
+        "native/worker/training_resource_policy.py": "45a48c6fcc3b5bb68068b56f8a6edafc378d0b32573b53c2d7c9332be751c97e",
+        "native/worker/training_runtime.py": "220c99708889a4c5b3851af68ebd370921c1133c0e4d532acacc641e0f16fcd5",
+        "native/worker/training_seed.py": "88b9e3fad307d869b58c024bbe584357d053a66afd01f906ccd578a2b9b19b0d",
+        "native/worker/two_dgs_train.py": "df93001739af3d57f4d0e890891bb903394870de6ccff0ce41631bbcbc99f839"
+      },
+      "plan_sha256": "4f3a25309ab6ed3b4de81af91ea56b246565fc95577c396be0f25e4caf236a8f",
+      "replayed_on": "candidate"
+    },
+    "candidate": {
+      "camera_contract_sha256": "33b286b5f20f3f8acaa1aaa8252dac129ab8d762d4253fe16d6f0140b6d3f5e9",
+      "checkpoint_identities": {
+        "2dgs": "46722d9b19ddd388dfda5792b1574e63f62122edec1d31fc86c8dfdbe4cf3600",
+        "3dgs": "4d4b69dcf992c4a6e462630edcba6c1495a0b09d21d7320dd42e89eeb75f2fd1"
+      },
+      "files_unchanged": 7,
+      "pins": {
+        "gaussian-splatting/train.py": "71a1b04d0072733283662721e71fdc4234f0b45083644018bc3994958969ea3d",
+        "native/backend/atomic_file.py": "cc64d8ab0dc3667190cec904d30c045a3055210175ab396a14a9aa05b5c9d2cb",
+        "native/backend/camera_admission.py": "4e07ff4d9307bb1df3d117d9caf0167dc0fc5cd03b515d27a9fe3c1be2292494",
+        "native/backend/camera_dataset.py": "14e09a96fceebaea88c76d5a00c05bd9ed8cc17786b5d857ac34f18180775fba",
+        "native/backend/compute.py": "6cd5c975ed7b7b195803ce3796927c003c9146affcef8d16324d0da0cb242e47",
+        "native/backend/initialization.py": "cee516a52f77e1cfb736b70e03404b04c7aea7572554780de8c05b7681b0fa8f",
+        "native/backend/scale_constraints.py": "9c02e237b4efeaeeec7cbdb3a9b0482d646ab2bd0cde053d576686256c23d3b1",
+        "native/backend/training_batch_plan.py": "053e64ef95677a2e64b73a2a81785b1498b540a822bfba9692c06a7f7a77636c",
+        "native/worker/canonical_training.py": "7cf35c7eb65c48ce889b5070ffdae7b4866b9f46c8a589e48e7d295403ff9ae9",
+        "native/worker/gsw_worker.py": "55d790b155c2fccdf0a4a4860cd34eaf1a534d1fb6473b9427b3194d8d733f16",
+        "native/worker/training_batch.py": "ced40ee593ab9760f7ab08f34a529235d41698031b98cbf78eb97cee02541a15",
+        "native/worker/training_checkpoint.py": "626935b8615645e245aaef15034af94b2a080132668cf993c872991578b0cf9b",
+        "native/worker/training_configuration.py": "6a7d95636ac35ff229889f397d02492fb2ce22cfd58ccba0b1893e488e422f11",
+        "native/worker/training_failure.py": "1ea902be33f520401fea799f0302889bd12821e0870796c2bc3fa689c4e114c7",
+        "native/worker/training_resource_policy.py": "45a48c6fcc3b5bb68068b56f8a6edafc378d0b32573b53c2d7c9332be751c97e",
+        "native/worker/training_runtime.py": "220c99708889a4c5b3851af68ebd370921c1133c0e4d532acacc641e0f16fcd5",
+        "native/worker/training_seed.py": "88b9e3fad307d869b58c024bbe584357d053a66afd01f906ccd578a2b9b19b0d",
+        "native/worker/two_dgs_train.py": "df93001739af3d57f4d0e890891bb903394870de6ccff0ce41631bbcbc99f839"
+      },
+      "plan_sha256": "4f3a25309ab6ed3b4de81af91ea56b246565fc95577c396be0f25e4caf236a8f",
+      "replayed_on": "baseline"
+    }
+  },
+  "scripts_sha256": {
+    "scripts/test_training_diagnostic_handoff.py": "0ef9bf676f59a11ff6fe526e843bb1b325eeda48f389acddc3bc269a1ba07e83",
+    "scripts/check_training_initialization.py": "acbf401cdb8bd1ad3a79b0dcf5dee91001a63bd0e997ca8799baeea25ca0ee0b",
+    "scripts/test_check_training_initialization.py": "b612e86c9700e860fca7b89a2c0b0f7b4e6470ebc91e60c5d53ec53db965ebee",
+    "scripts/test_initialization_view_report.py": "e4d6db28b7228b7260286ffbef1cf9dc0051e45ac3b39fb8aef23ffad6cac8bf",
+    "scripts/initialization_projection.py": "9c32f75c4f30e9a093bd8d30cad3b062f50acdb67ab75b38a8e576bfb9e84273",
+    "scripts/test_initialization_projection.py": "5b2cda22a1347de9897c9a9820acb6c3a600111abf0d42a2606b62d5da4f6e5f",
+    "scripts/check_supervision_mask_bindings.py": "4269937f925aa137adc69fe4d80a07a2bfb84d0c3607fd82719f61a0673fa37f",
+    "scripts/test_check_supervision_mask_bindings.py": "416f96b20f37def961ce1904caf475481152e074d65558327bb38c5a2171b39e"
+  }
+}

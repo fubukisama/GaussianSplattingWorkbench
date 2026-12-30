@@ -21,7 +21,7 @@
 
 namespace gsw {
 ModelExportDialog::ModelExportDialog(const ModelExportOptions &source, bool mesh, bool gaussian,
-    const QStringList &protectedPaths, QWidget *parent)
+    const QStringList &protectedPaths, QWidget *parent, const QString &savedTextLayer)
     : QDialog(parent), mSource(source), mGaussian(gaussian), mProtectedPaths(protectedPaths) {
   mSource.recordedRepresentation=gaussian?QStringLiteral("gaussian"):mesh?QStringLiteral("mesh"):QStringLiteral("point_cloud");
   setObjectName(QStringLiteral("modelExportDialog"));
@@ -171,6 +171,39 @@ ModelExportDialog::ModelExportDialog(const ModelExportOptions &source, bool mesh
   mDescription = new QLabel(this); mDescription->setWordWrap(true);
   mDescription->setObjectName(QStringLiteral("modelExportDescription"));
   bodyLayout->addWidget(mDescription);
+  if (!savedTextLayer.isEmpty() && !mesh && !gaussian && source.coordinates.unitDeclared &&
+      source.coordinates.unit != SceneLengthUnit::Unknown && !source.coordinates.hasUnitConflict()) {
+    mSavedTextLayer = new QWidget(mSinglePane);
+    auto *panel = new QVBoxLayout(mSavedTextLayer);
+    panel->setContentsMargins(0, 0, 0, 0);
+    auto *hint = AppLanguage::text(new QLabel, AppLanguage::source("要保留原始属性和有效标志，请复制下方标识，关闭此窗口后在源码根目录单独运行命令。将 KEY 换为标识，指定相应工程和新 CSV 文件名。命令使用源坐标和已保存的删点记录。此处的“导出”仍只写坐标和显示色。"));
+    hint->setWordWrap(true);
+    panel->addWidget(hint);
+    auto *example = new QLabel(QString::fromLatin1(
+        "python scripts/export_text_point_attributes.py \"FILE.gsw\" --saved-layer KEY --output \"NEW.csv\""));
+    example->setTextFormat(Qt::PlainText);
+    example->setWordWrap(true);
+    example->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
+    panel->addWidget(example);
+    auto *row = new QHBoxLayout;
+    auto *reference = new QLineEdit(savedTextLayer);
+    reference->setObjectName(QStringLiteral("savedTextLayerReference"));
+    reference->setReadOnly(true);
+    reference->setCursorPosition(0);
+    AppLanguage::bind(reference, "accessibleName", AppLanguage::source("已保存的工程版本和图层 ID"));
+    row->addWidget(reference, 1);
+    auto *copy = AppLanguage::text(new QPushButton, AppLanguage::source("复制图层标识"));
+    // Keep Return on the copy action, away from the ordinary export button.
+    reference->setFocusProxy(copy);
+    copy->setAutoDefault(true);
+    connect(copy, &QPushButton::clicked, reference, [reference] {
+      reference->selectAll();
+      reference->copy();
+    });
+    row->addWidget(copy);
+    panel->addLayout(row);
+    bodyLayout->addWidget(mSavedTextLayer);
+  }
   mCollectionPane=new QWidget(body);outer->addWidget(mCollectionPane);
   auto *collection=new QVBoxLayout(mCollectionPane);collection->setContentsMargins(0,0,0,0);
   mCollectionDescription=new QLabel;mCollectionDescription->setObjectName(QStringLiteral("modelCollectionDescription"));
@@ -259,11 +292,17 @@ QString ModelExportDialog::collectionDirectory() const {
   return value.trimmed().isEmpty()?QString():QDir::cleanPath(QDir::fromNativeSeparators(value));
 }
 
+static QString stationExchangeWarning() {
+  return QCoreApplication::translate("Workbench",
+      "E57 点缺少颜色时写入占位色。此格式不保留站号、位姿、原始强度或有效标记。要保留这些信息，请用 PLY。");
+}
+
 void ModelExportDialog::refreshCollection() {
   const bool group=exportScope()!=QStringLiteral("current");mSinglePane->setVisible(!group);mCollectionPane->setVisible(group);
   if(!group)return;
   mCollectionDescription->setText(collectionFormat()==ModelExportFormat::Glb
       ? QCoreApplication::translate("Workbench","每个模型单独保存为米制 GLB，保留场景位置、旋转、缩放和裁剪。3DGS 保留椭球，2DGS 保留盘面（需支持 GSW_gaussian_surfels）；普通网格与点云按原类型导出。尺度未知或外观无法保留时，整个批次不发布。")
+          + QLatin1Char('\n') + stationExchangeWarning()
       : QCoreApplication::translate("Workbench","每个模型导出为独立 PLY，保留完整源数据、裁剪、高斯属性和贴图，已应用场景变换。裁剪或编辑无法保真时将停止整个导出。"));
   const auto &sources=exportScope()==QStringLiteral("selected")?mSelectedSources:mVisibleSources;
   mCollectionCount->setText(QCoreApplication::translate("Workbench","待导出：%1 个模型").arg(sources.size()));
@@ -332,10 +371,14 @@ void ModelExportDialog::refreshDescription() {
   case ModelExportFormat::Ply:
     description = QCoreApplication::translate("Workbench", "保留 PLY 顶点属性、网格拓扑与 UV；贴图复制到配套资源目录。原始文件不会被修改。"); break;
   case ModelExportFormat::Obj:
-    description = QCoreApplication::translate("Workbench", "导出完整三角网格、颜色、法线与 UV，并生成 MTL 和贴图资源目录；不保存自定义顶点属性。"); break;
+    description = QCoreApplication::translate("Workbench", "OBJ 导出三角面和已有的法线、UV。请连同 MTL 和贴图目录一起交付。部分软件会忽略顶点 RGB 扩展。无单位、CRS 或自定义属性，导入时请核对单位。工作台重开请用 PLY。"); break;
   case ModelExportFormat::Stl:
     description = QCoreApplication::translate("Workbench", "STL 仅保存三角形几何，不包含颜色、贴图或单位信息。"); break;
   case ModelExportFormat::Glb:
+    if (mSource.recordedRepresentation == QStringLiteral("mesh")) {
+      description = QCoreApplication::translate("Workbench", "网格 GLB 使用 Y 向上和米制，绝对尺度未知时拒绝导出。保存法线、已有的顶点色、UV 和贴图。顶点色与贴图同时存在时相乘。无自定义属性或标准 CRS。单文件须小于 4 GiB。工作台重开请用 PLY。");
+      break;
+    }
     description = mGaussian
       ? QCoreApplication::translate("Workbench", "3DGS 使用标准高斯椭球；2DGS 保留真实盘面，可在工作台重新打开，其他查看器需支持 GSW_gaussian_surfels。保留尺度、朝向、不透明度和 0–3 阶球谐；不会退化为中心点。不支持的模型请用 PLY。")
       : QCoreApplication::translate("Workbench", "GLB 保存完整网格或点云，嵌入颜色、法线、UV 与贴图；按可追溯尺度转换为 Y 向上和米制。绝对尺度未知时拒绝导出，不假定 1 单位 = 1 m。单文件须小于 4 GiB。"); break;
@@ -343,6 +386,19 @@ void ModelExportDialog::refreshDescription() {
   case ModelExportFormat::Csv:
     description = QCoreApplication::translate("Workbench", "导出 X、Y、Z 与 RGB（0–255），不包含网格面、贴图或其他顶点属性。"); break;
   }
+  if (mSource.surveySource.value("schema") == "gsw.e57_station/1") {
+    if (lidar) {
+      description += QLatin1Char('\n') + QCoreApplication::translate("Workbench",
+          "LAS/LAZ 不记录 E57 站号和原始位姿。无强度通道时写入 0。请核对单位。要保留扫描站记录，请用 PLY。");
+    } else if (format == ModelExportFormat::Xyz || format == ModelExportFormat::Csv || format == ModelExportFormat::Glb) {
+      description += QLatin1Char('\n') + stationExchangeWarning();
+    } else if (format == ModelExportFormat::Ply) {
+      description += QLatin1Char('\n') + QCoreApplication::translate("Workbench",
+          "保留 E57 站号、原始位姿及已有的原始颜色、强度和有效标记。要保留图层显隐和强度显示设置，请保存工程。");
+    }
+  }
+  if (mSource.recordedRepresentation == QStringLiteral("mesh") && format == ModelExportFormat::Ply)
+    description += QLatin1Char('\n') + QCoreApplication::translate("Workbench", "UV 网格未声明贴图时会查找同名图片，请核对来源。已声明的贴图缺失时请先找回原图。移动 PLY 时请一并移动资源目录。");
   if (!recordedPly && !spz && !lidar) {
     description += QLatin1Char('\n') + QCoreApplication::translate("Workbench",
         "原始坐标保留源单位；场景坐标应用模型变换，并在源单位与场景参考单位均已声明时换算到场景参考单位。单位未知时保留数值，不猜测物理比例。GLB 随后按格式约定转换为米制。");
@@ -372,6 +428,13 @@ void ModelExportDialog::refreshDescription() {
   } else if (mGaussian && (format == ModelExportFormat::Xyz || format == ModelExportFormat::Csv)) {
     description += QLatin1Char('\n') + QCoreApplication::translate("Workbench",
         "注意：此格式仅导出高斯中心点及基础颜色，不包含高斯尺度、旋转、不透明度或球谐外观。");
+  }
+  const bool textFormat = format == ModelExportFormat::Xyz || format == ModelExportFormat::Csv;
+  if (mSavedTextLayer) {
+    mSavedTextLayer->setVisible(textFormat);
+  } else if (textFormat && mSource.surveySource.value("schema") == "gsw.text_points/1") {
+    description += QLatin1Char('\n') + QCoreApplication::translate("Workbench",
+        "原始属性 CSV 的图层标识仅适用于已保存的单文件工程。请核对当前图层、原始属性、单位和未保存的更改。");
   }
   mDescription->setText(description);
 }

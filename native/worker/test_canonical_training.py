@@ -147,6 +147,36 @@ class CanonicalPreparationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "hash|identity"):
                 training.load_prepared_training_dataset(report["manifestPath"], report["imageRoot"])
 
+    def test_explicit_resolution_is_checked_before_either_scene_is_created(self):
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            manifest = self.fixture(root / "source")
+            for scale in (1, 2):
+                dest = root / str(scale)
+                report = training.prepare_training_dataset(manifest, dest, {"resolution": scale})
+                path = Path(report["manifestPath"])
+                original = path.read_bytes()
+                # A target width equal to the original still has a different policy.
+                for other in ((2, 4, 8, 1924) if scale == 1 else (1, 4)):
+                    with self.assertRaisesRegex(ValueError, "camera preparation changed"):
+                        training.prepare_training_dataset(manifest, dest, {"resolution": other})
+                    for backend in ("3dgs", "2dgs"):
+                        args = SimpleNamespace(source_path=report["imageRoot"], camera_manifest=str(path),
+                                               resolution=other)
+                        with self.subTest(scale=scale, other=other, backend=backend), \
+                                mock.patch.dict(os.environ, {"GSW_CAMERA_IMAGE_ROOT": report["imageRoot"]}), \
+                                mock.patch.object(training, "CanonicalScene") as scene:
+                            with self.assertRaisesRegex(ValueError, "camera preparation changed"):
+                                training.create_canonical_scene(args, None, backend)
+                            scene.assert_not_called()
+                            for compatible in (-1, scale):
+                                args.resolution = compatible
+                                training.create_canonical_scene(args, None, backend)
+                                self.assertEqual(scene.call_args[0][2]["views"][0]["training_size"],
+                                                 [1924 // scale, 24 // scale])
+                    self.assertEqual(path.read_bytes(), original)
+
     def test_rgba_composition_uses_unsigned_bytes_for_pillow_12_compatibility(self):
         from PIL import Image
         image = Image.fromarray(np.asarray([[[250, 120, 40, 255], [255, 255, 255, 0]]], dtype=np.uint8))

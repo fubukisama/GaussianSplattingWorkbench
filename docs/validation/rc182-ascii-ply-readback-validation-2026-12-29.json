@@ -1,0 +1,600 @@
+{
+  "parent": "a833f24221f7d590b514e20fb91fa21a1b941fbf",
+  "parentTree": "df15d853f2db117ded90bf4342b85425875fe33b",
+  "native": "d2cf0fdbe39ee713d46662365ea3ac7c4975814e",
+  "blob": {
+    "scripts/check_ascii_ply_records.py": "dc5cea6af22bdcaa76c0b9d042fda77d19be3044",
+    "docs/validation/rc182-ascii-ply-readback-validation-2026-12-29.cpp": "97a19cd09864e291cafad076106ed3a49eedf748",
+    "docs/validation/rc182-ascii-ply-readback-validation-2026-12-29.py": "f32ac198773f198db150ff627fc40e3d8d9336a7",
+    "docs/validation/rc177-binary-row-filter-throughput-2026-12-29.cpp": "f8a650397613ff691e2924c8ab0188533eb499f5",
+    "native/src/WorkspaceDocument.cpp": "64476728f99d7f1e9b969c7390871bf61dd89a91",
+    "native/src/PlyPointCloudLoader.cpp": "02aeb067e2ee546c16d9328d180948d3e8817569",
+    "native/src/PlyPayload.h": "9e3c371bf37b06798ab95a3ddf1f1efe51d77776",
+    "native/src/ModelExport.cpp": "67bdfda7964a3c69a198ead962b5d3c84e5324ae",
+    "native/backend/geometry_evaluation.py": "5f49e9ad99ad9e13da16318e6ea8cc7ca910f97a"
+  },
+  "sha256": {
+    "scripts/check_ascii_ply_records.py": "fcd7ba5cd7105d09de5dbf7b5da5ba6903bd30a250e400a7116060d2e3d1f9b0",
+    "docs/validation/rc182-ascii-ply-readback-validation-2026-12-29.cpp": "fdd6385ce87dca4ced5d4f21cd8f903d446731587f478f48496dee8d1fc901e1",
+    "docs/validation/rc182-ascii-ply-readback-validation-2026-12-29.py": "cf0d39ba51ec1eb80a0544197ab7eb57b74194f00f5da86214123ed5435340cb",
+    "docs/validation/rc177-binary-row-filter-throughput-2026-12-29.cpp": "cc5392474d4b43c92457e70fa205c5d1981ca4702eb3df0c1db92fcc2826fb85",
+    "native/src/WorkspaceDocument.cpp": "1681cf57da244ad4dec833764baeb2dff4914e364034f6711429b9cec971934a",
+    "native/src/PlyPointCloudLoader.cpp": "ff190b26d70f43a0fae993aaa6acde764294f120b14d21a6224fe01acb7befaa",
+    "native/src/PlyPayload.h": "d9dd0b6e71ff487f4427993a18a5f6d5dcc7e1723466328e14201ddbc1610065",
+    "native/src/ModelExport.cpp": "90b73adba184c02bc0300024eebbc5a5ef49de533513af8973995ed1636bc160",
+    "native/backend/geometry_evaluation.py": "5e14a36c7b9ab0d4a3144bf3aa92e5c604184be6086c1c1f6ff1bf8dc3d957bd",
+    "filter": "9cc46eb1cf43dae2473565ae184225640a9d566bc3b5051021ff71ff323721bd",
+    "readback": "b3b937210e1af179507c2d18d17adabc85a48c4f27ab82548b42e070dca7afae",
+    "plyfile.py": "e62226d143a19cddbacf8f75df275f0238edd4df2ff82a70f3a316bd7fd44d11",
+    "compile_commands.json": "e81e7f6b74bedff9917794c1d7eac949ca507b8b602f14be772b3675c94d8556"
+  },
+  "python": "3.12.16",
+  "plyfile": "1.0.3",
+  "numpy": "2.3.5",
+  "scope": "Linux CPU, generated five-row fixtures, original plus both filtered copies. No application rebuild. No native or policy change.",
+  "method": "Reused RC180 clean native objects and RC177 filter probe. Substituted only the gsw_native_tests entry with the QCoreApplication probe. Compared before and after native results and SHA-256 per item, then evaluated the independent public PlyData.read diagnostic in isolated Python. Added seven CLI-only controls.",
+  "counts": {
+    "sources": 7,
+    "byteExactFilteredCopies": 14,
+    "identicalBaselineAndAfterNativeReadbacks": 21,
+    "importPrecheckAccepted": 15,
+    "loaderAndVisitorAccepted": 12,
+    "loaderAndVisitorRefused": 9,
+    "diagnosticCalls": 28,
+    "plyfile_parsed": 7,
+    "plyfile_issue": 11,
+    "not_checked": 10
+  },
+  "rc181ExactControls": [
+    "spaces_eof",
+    "list",
+    "opaque_scalar",
+    "opaque_list"
+  ],
+  "results": {
+    "bad_full": {
+      "export": {
+        "diagnostic": {
+          "exit": 2,
+          "line": 13,
+          "property": "y",
+          "reason": "invalid_value",
+          "status": "plyfile_issue",
+          "vertex": 4
+        },
+        "native": {
+          "accepted": 3,
+          "count": 4,
+          "format": "ascii",
+          "header": true,
+          "headerError": "",
+          "importCheck": true,
+          "importError": "",
+          "loadError": "ASCII PLY record contains an invalid number.",
+          "loaded": false,
+          "preview": 0,
+          "visited": false,
+          "visitorError": "ASCII PLY record contains an invalid number."
+        },
+        "sha256": "e193eedd3c45fcdba9279305025d678df0a935b3bbba760a143cd51cf433cca9"
+      },
+      "filter": {
+        "diagnostic": {
+          "exit": 2,
+          "line": 13,
+          "property": "y",
+          "reason": "invalid_value",
+          "status": "plyfile_issue",
+          "vertex": 4
+        },
+        "native": {
+          "accepted": 3,
+          "count": 4,
+          "format": "ascii",
+          "header": true,
+          "headerError": "",
+          "importCheck": true,
+          "importError": "",
+          "loadError": "ASCII PLY record contains an invalid number.",
+          "loaded": false,
+          "preview": 0,
+          "visited": false,
+          "visitorError": "ASCII PLY record contains an invalid number."
+        },
+        "sha256": "e193eedd3c45fcdba9279305025d678df0a935b3bbba760a143cd51cf433cca9"
+      },
+      "original": {
+        "diagnostic": {
+          "exit": 2,
+          "line": 16,
+          "property": "y",
+          "reason": "invalid_value",
+          "status": "plyfile_issue",
+          "vertex": 5
+        },
+        "native": {
+          "accepted": 4,
+          "count": 5,
+          "format": "ascii",
+          "header": true,
+          "headerError": "",
+          "importCheck": true,
+          "importError": "",
+          "loadError": "ASCII PLY record contains an invalid number.",
+          "loaded": false,
+          "preview": 0,
+          "visited": false,
+          "visitorError": "ASCII PLY record contains an invalid number."
+        },
+        "sha256": "b071605da474634f7cc30684452e9bad57cc85deb0de613e179e74c76b9ac737"
+      }
+    },
+    "binary_big_endian": {
+      "export": {
+        "diagnostic": {
+          "exit": 3,
+          "reason": "ascii_only",
+          "status": "not_checked"
+        },
+        "native": {
+          "accepted": 4,
+          "count": 4,
+          "format": "binary_big_endian",
+          "header": true,
+          "headerError": "",
+          "importCheck": true,
+          "importError": "",
+          "loadError": "",
+          "loaded": true,
+          "preview": 4,
+          "visited": true,
+          "visitorError": ""
+        },
+        "sha256": "ecc2702c528496667efeeaf7fd6d88550a35f55dee3ff6c68c39d98ce4abde88"
+      },
+      "filter": {
+        "diagnostic": {
+          "exit": 3,
+          "reason": "ascii_only",
+          "status": "not_checked"
+        },
+        "native": {
+          "accepted": 4,
+          "count": 4,
+          "format": "binary_big_endian",
+          "header": true,
+          "headerError": "",
+          "importCheck": true,
+          "importError": "",
+          "loadError": "",
+          "loaded": true,
+          "preview": 4,
+          "visited": true,
+          "visitorError": ""
+        },
+        "sha256": "ecc2702c528496667efeeaf7fd6d88550a35f55dee3ff6c68c39d98ce4abde88"
+      },
+      "original": {
+        "diagnostic": {
+          "exit": 3,
+          "reason": "ascii_only",
+          "status": "not_checked"
+        },
+        "native": {
+          "accepted": 5,
+          "count": 5,
+          "format": "binary_big_endian",
+          "header": true,
+          "headerError": "",
+          "importCheck": true,
+          "importError": "",
+          "loadError": "",
+          "loaded": true,
+          "preview": 5,
+          "visited": true,
+          "visitorError": ""
+        },
+        "sha256": "54809fc95348ae3dcc67742e6654a686ae7b396076b813b5c4899e703f0bd0fe"
+      }
+    },
+    "binary_little_endian": {
+      "export": {
+        "diagnostic": {
+          "exit": 3,
+          "reason": "ascii_only",
+          "status": "not_checked"
+        },
+        "native": {
+          "accepted": 4,
+          "count": 4,
+          "format": "binary_little_endian",
+          "header": true,
+          "headerError": "",
+          "importCheck": true,
+          "importError": "",
+          "loadError": "",
+          "loaded": true,
+          "preview": 4,
+          "visited": true,
+          "visitorError": ""
+        },
+        "sha256": "effc561b356ee38653dee51aaa9d760bab8707150a7688ee2447b52442cd4118"
+      },
+      "filter": {
+        "diagnostic": {
+          "exit": 3,
+          "reason": "ascii_only",
+          "status": "not_checked"
+        },
+        "native": {
+          "accepted": 4,
+          "count": 4,
+          "format": "binary_little_endian",
+          "header": true,
+          "headerError": "",
+          "importCheck": true,
+          "importError": "",
+          "loadError": "",
+          "loaded": true,
+          "preview": 4,
+          "visited": true,
+          "visitorError": ""
+        },
+        "sha256": "effc561b356ee38653dee51aaa9d760bab8707150a7688ee2447b52442cd4118"
+      },
+      "original": {
+        "diagnostic": {
+          "exit": 3,
+          "reason": "ascii_only",
+          "status": "not_checked"
+        },
+        "native": {
+          "accepted": 5,
+          "count": 5,
+          "format": "binary_little_endian",
+          "header": true,
+          "headerError": "",
+          "importCheck": true,
+          "importError": "",
+          "loadError": "",
+          "loaded": true,
+          "preview": 5,
+          "visited": true,
+          "visitorError": ""
+        },
+        "sha256": "6e88b07432738d22d2055a9f05ca51a0db2fc04d3c9acd78cb8da648f423f711"
+      }
+    },
+    "crlf": {
+      "exit": 2,
+      "line": 17,
+      "property": "y",
+      "reason": "invalid_value",
+      "status": "plyfile_issue",
+      "vertex": 5
+    },
+    "declared_limit": {
+      "exit": 3,
+      "reason": "vertex_limit",
+      "status": "not_checked"
+    },
+    "empty_list": {
+      "exit": 0,
+      "status": "plyfile_parsed",
+      "vertices": 5
+    },
+    "extra": {
+      "exit": 3,
+      "reason": "extra_nonblank_rows",
+      "status": "not_checked"
+    },
+    "header": {
+      "exit": 3,
+      "reason": "header_or_format",
+      "status": "not_checked"
+    },
+    "list": {
+      "export": {
+        "diagnostic": {
+          "exit": 0,
+          "status": "plyfile_parsed",
+          "vertices": 4
+        },
+        "native": {
+          "accepted": 4,
+          "count": 4,
+          "format": "ascii",
+          "header": true,
+          "headerError": "",
+          "importCheck": true,
+          "importError": "",
+          "loadError": "",
+          "loaded": true,
+          "preview": 4,
+          "visited": true,
+          "visitorError": ""
+        },
+        "sha256": "3b96a3e08ccbf85debbc8bf553529670adf945bb9c40d739db01a60ae24bef36"
+      },
+      "filter": {
+        "diagnostic": {
+          "exit": 0,
+          "status": "plyfile_parsed",
+          "vertices": 4
+        },
+        "native": {
+          "accepted": 4,
+          "count": 4,
+          "format": "ascii",
+          "header": true,
+          "headerError": "",
+          "importCheck": true,
+          "importError": "",
+          "loadError": "",
+          "loaded": true,
+          "preview": 4,
+          "visited": true,
+          "visitorError": ""
+        },
+        "sha256": "3b96a3e08ccbf85debbc8bf553529670adf945bb9c40d739db01a60ae24bef36"
+      },
+      "original": {
+        "diagnostic": {
+          "exit": 0,
+          "status": "plyfile_parsed",
+          "vertices": 5
+        },
+        "native": {
+          "accepted": 5,
+          "count": 5,
+          "format": "ascii",
+          "header": true,
+          "headerError": "",
+          "importCheck": true,
+          "importError": "",
+          "loadError": "",
+          "loaded": true,
+          "preview": 5,
+          "visited": true,
+          "visitorError": ""
+        },
+        "sha256": "04d25f189dec3d0d9c30163ffe7fe7400f3ef54f7a6eab8806fa567834a089bf"
+      }
+    },
+    "missing_row": {
+      "exit": 2,
+      "line": null,
+      "property": null,
+      "reason": "missing_row",
+      "status": "plyfile_issue",
+      "vertex": 5
+    },
+    "multi": {
+      "exit": 3,
+      "reason": "single_vertex_element_only",
+      "status": "not_checked"
+    },
+    "opaque_list": {
+      "export": {
+        "diagnostic": {
+          "exit": 2,
+          "line": 12,
+          "property": "samples",
+          "reason": "short_row",
+          "status": "plyfile_issue",
+          "vertex": 4
+        },
+        "native": {
+          "accepted": 3,
+          "count": 4,
+          "format": "ascii",
+          "header": true,
+          "headerError": "",
+          "importCheck": false,
+          "importError": "PLY 文件不完整或无法读取。请检查源文件后重试。",
+          "loadError": "ASCII PLY list property is truncated.",
+          "loaded": false,
+          "preview": 0,
+          "visited": false,
+          "visitorError": "ASCII PLY list property is truncated."
+        },
+        "sha256": "c957f9a307f24630ccd4cf0ff250b71ee1989bc2a74025672ccf6291095285da"
+      },
+      "filter": {
+        "diagnostic": {
+          "exit": 2,
+          "line": 12,
+          "property": "samples",
+          "reason": "short_row",
+          "status": "plyfile_issue",
+          "vertex": 4
+        },
+        "native": {
+          "accepted": 3,
+          "count": 4,
+          "format": "ascii",
+          "header": true,
+          "headerError": "",
+          "importCheck": false,
+          "importError": "PLY 文件不完整或无法读取。请检查源文件后重试。",
+          "loadError": "ASCII PLY list property is truncated.",
+          "loaded": false,
+          "preview": 0,
+          "visited": false,
+          "visitorError": "ASCII PLY list property is truncated."
+        },
+        "sha256": "c957f9a307f24630ccd4cf0ff250b71ee1989bc2a74025672ccf6291095285da"
+      },
+      "original": {
+        "diagnostic": {
+          "exit": 2,
+          "line": 13,
+          "property": "samples",
+          "reason": "short_row",
+          "status": "plyfile_issue",
+          "vertex": 5
+        },
+        "native": {
+          "accepted": 4,
+          "count": 5,
+          "format": "ascii",
+          "header": true,
+          "headerError": "",
+          "importCheck": false,
+          "importError": "PLY 文件不完整或无法读取。请检查源文件后重试。",
+          "loadError": "ASCII PLY list property is truncated.",
+          "loaded": false,
+          "preview": 0,
+          "visited": false,
+          "visitorError": "ASCII PLY list property is truncated."
+        },
+        "sha256": "39922dd077dd15245e7dc168a04e0646ea509e0aeec2ca487ec8cbaf8a55ed89"
+      }
+    },
+    "opaque_scalar": {
+      "export": {
+        "diagnostic": {
+          "exit": 2,
+          "line": 13,
+          "property": "y",
+          "reason": "invalid_value",
+          "status": "plyfile_issue",
+          "vertex": 4
+        },
+        "native": {
+          "accepted": 3,
+          "count": 4,
+          "format": "ascii",
+          "header": true,
+          "headerError": "",
+          "importCheck": false,
+          "importError": "PLY 文件不完整或无法读取。请检查源文件后重试。",
+          "loadError": "ASCII PLY record contains an invalid number.",
+          "loaded": false,
+          "preview": 0,
+          "visited": false,
+          "visitorError": "ASCII PLY record contains an invalid number."
+        },
+        "sha256": "50b3dfe6af116139753cbc1e897a50bf02b4129a787674032b8745181bfcf9bf"
+      },
+      "filter": {
+        "diagnostic": {
+          "exit": 2,
+          "line": 13,
+          "property": "y",
+          "reason": "invalid_value",
+          "status": "plyfile_issue",
+          "vertex": 4
+        },
+        "native": {
+          "accepted": 3,
+          "count": 4,
+          "format": "ascii",
+          "header": true,
+          "headerError": "",
+          "importCheck": false,
+          "importError": "PLY 文件不完整或无法读取。请检查源文件后重试。",
+          "loadError": "ASCII PLY record contains an invalid number.",
+          "loaded": false,
+          "preview": 0,
+          "visited": false,
+          "visitorError": "ASCII PLY record contains an invalid number."
+        },
+        "sha256": "50b3dfe6af116139753cbc1e897a50bf02b4129a787674032b8745181bfcf9bf"
+      },
+      "original": {
+        "diagnostic": {
+          "exit": 2,
+          "line": 16,
+          "property": "y",
+          "reason": "invalid_value",
+          "status": "plyfile_issue",
+          "vertex": 5
+        },
+        "native": {
+          "accepted": 4,
+          "count": 5,
+          "format": "ascii",
+          "header": true,
+          "headerError": "",
+          "importCheck": false,
+          "importError": "PLY 文件不完整或无法读取。请检查源文件后重试。",
+          "loadError": "ASCII PLY record contains an invalid number.",
+          "loaded": false,
+          "preview": 0,
+          "visited": false,
+          "visitorError": "ASCII PLY record contains an invalid number."
+        },
+        "sha256": "a171338317da59e32f97ea0e4f331726a7da62b629c1281be0850e57a4db0410"
+      }
+    },
+    "spaces_eof": {
+      "export": {
+        "diagnostic": {
+          "exit": 0,
+          "status": "plyfile_parsed",
+          "vertices": 4
+        },
+        "native": {
+          "accepted": 4,
+          "count": 4,
+          "format": "ascii",
+          "header": true,
+          "headerError": "",
+          "importCheck": true,
+          "importError": "",
+          "loadError": "",
+          "loaded": true,
+          "preview": 4,
+          "visited": true,
+          "visitorError": ""
+        },
+        "sha256": "7822ea73461b2f91c76983614f310dd3c0d38e6b8e0ef64049162bb9eeab1e42"
+      },
+      "filter": {
+        "diagnostic": {
+          "exit": 0,
+          "status": "plyfile_parsed",
+          "vertices": 4
+        },
+        "native": {
+          "accepted": 4,
+          "count": 4,
+          "format": "ascii",
+          "header": true,
+          "headerError": "",
+          "importCheck": true,
+          "importError": "",
+          "loadError": "",
+          "loaded": true,
+          "preview": 4,
+          "visited": true,
+          "visitorError": ""
+        },
+        "sha256": "7822ea73461b2f91c76983614f310dd3c0d38e6b8e0ef64049162bb9eeab1e42"
+      },
+      "original": {
+        "diagnostic": {
+          "exit": 0,
+          "status": "plyfile_parsed",
+          "vertices": 5
+        },
+        "native": {
+          "accepted": 5,
+          "count": 5,
+          "format": "ascii",
+          "header": true,
+          "headerError": "",
+          "importCheck": true,
+          "importError": "",
+          "loadError": "",
+          "loaded": true,
+          "preview": 5,
+          "visited": true,
+          "visitorError": ""
+        },
+        "sha256": "9b40c4cda1a007acbd2dfaef06b2b8b0e38b26a36f77fdd174bb39bb4026e6c2"
+      }
+    }
+  }
+}

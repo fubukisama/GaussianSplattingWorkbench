@@ -1,0 +1,910 @@
+{
+  "purpose": "RC173 focused GCC -Wmisleading-indentation review and LAS control-flow equivalence",
+  "parent": "c11b2568cd70425edb7bd96591887a3119b4c6f9",
+  "parentTree": "7ba85138a8b3cc380ba1b5f57b6c3d3dd6e7831b",
+  "reference": "docs/validation/rc172-final-clean-cpu-candidate-2026-12-29.json",
+  "referenceNative": "0bdde2af962be5ec8481ae67e4c9afb2ea51ed58",
+  "trainingSourcePins": {
+    "native/backend/atomic_file.py": "23a4cabc1f0e9ea65e26b9772ea5e1e4d3505414",
+    "native/backend/training_batch_plan.py": "3450b7db6cb34dafebf79fd2e04a0d714295a047",
+    "native/backend/camera_dataset.py": "68f2fe43a198a1cce66b9d4ffb6ef3ce4256594b",
+    "native/worker/canonical_training.py": "795ecd2d8cd14b4503eca293d032e2738cded004",
+    "native/backend/compute.py": "87620c8cbe8baf42ccf6c5593556a7dc75762d01",
+    "native/worker/gsw_worker.py": "4595169b20968174b5d8e8164a9bb6897e67a041",
+    "native/worker/training_runtime.py": "9199b9d24ec433907397ca96345874570799c7b7",
+    "native/worker/training_checkpoint.py": "6092a695ebd610e5d4dd9515322e2e889ea860e5",
+    "native/worker/training_configuration.py": "5e185f1d8682db80d89a6db0702b46b25c0d98e5",
+    "native/worker/training_resource_policy.py": "18b6adb29c8fec70a9ea64be8fc047ddcd87b492",
+    "native/worker/training_failure.py": "7a44e1d703673f4568276d2356d31fa467652338",
+    "native/worker/two_dgs_train.py": "7c998529f2f96483f2a1f8bdccefeb51ef9a8f9f",
+    "gaussian-splatting/train.py": "4e2e80d07048cec05e069832b7d4436c09f29324",
+    "native/worker/training_seed.py": "dec16e0fb320176b977729222eedc38924e1d225",
+    "native/worker/training_batch.py": "86cccec7582d02ce974527d94e75ef0c5399bd0f",
+    "native/backend/camera_admission.py": "e77dde2e0d80e0d82e5fd19e187b8cc12e09a704",
+    "native/backend/scale_constraints.py": "8392a13c58d9ab2ba1a50dac5922d09fb663345f",
+    "native/backend/initialization.py": "55df92b7ca41f6fb970ccbef87a7eb465485e2a0"
+  },
+  "evaluatorBlob": "5f49e9ad99ad9e13da16318e6ea8cc7ca910f97a",
+  "native": "6771e119fc5f3de233898f3eeb094e506450cff9",
+  "blob": {
+    "native/src/LasModelExport.cpp": "1e8ecc4294e13ed550a3baee18b15a3953b7833b",
+    "native/src/WorkspaceDocument.cpp": "64476728f99d7f1e9b969c7390871bf61dd89a91",
+    "docs/validation/rc173-control-flow-warning-audit-2026-12-29.cpp": "b3d07a8463f01c628dc78eeada4eef4d1744eea0",
+    "docs/validation/rc173-control-flow-warning-audit-2026-12-29.py": "83688f0a818356b9fbcd632fa8ff818af7f27780"
+  },
+  "baseline": {
+    "logs/build.log": "e08beea5b1dcb4e0bf691d51eb88d4ffb029230dd5845d76f9a55ad9b9a5db09",
+    "linux/compile_commands.json": "17ccdc921ece0e7be6a3c2c68cf063d2fe401c95c252baf698b00489806299ec",
+    "linux/build.ninja": "ecf28958d6b3cc1772d5de8fb087c7a7fdf4bee4857642b4b04dc89cfe04b79a",
+    "linux/Gaussian Scene Workbench": "5b9747569ec2bb375a8e63fa0d2899a433dd90a14d2e4549fa6cb2a1f7b838cd",
+    "linux/gsw_native_tests": "dfa481d5e14208aa3a6aafe0956290061a0fa2fe4311b23685c6651a79a7c40c"
+  },
+  "sites": [
+    {
+      "file": "CoordinateSceneSmokeTest.cpp",
+      "clause": "for",
+      "at": [
+        1095,
+        5
+      ],
+      "following": [
+        1095,
+        85
+      ],
+      "in": [
+        "CoordinateSceneSmokeTest.cpp"
+      ],
+      "group": "smoke",
+      "scope": "Update maximum per pair, then return it once after the loop.",
+      "braced": false
+    },
+    {
+      "file": "E57StationSmokeTest.cpp",
+      "clause": "if",
+      "at": [
+        63,
+        5
+      ],
+      "following": [
+        63,
+        57
+      ],
+      "in": [
+        "E57StationSmokeTest.cpp"
+      ],
+      "group": "smoke",
+      "scope": "Failed seek returns false. Read the row only after a successful seek.",
+      "braced": false
+    },
+    {
+      "file": "E57StationSmokeTest.cpp",
+      "clause": "if",
+      "at": [
+        92,
+        5
+      ],
+      "following": [
+        92,
+        38
+      ],
+      "in": [
+        "E57StationSmokeTest.cpp"
+      ],
+      "group": "smoke",
+      "scope": "Skip non-red pixels. Count and inspect the gray counterpart of a red pixel.",
+      "braced": false
+    },
+    {
+      "file": "E57StationSmokeTest.cpp",
+      "clause": "if",
+      "at": [
+        126,
+        7
+      ],
+      "following": [
+        126,
+        26
+      ],
+      "in": [
+        "E57StationSmokeTest.cpp"
+      ],
+      "group": "smoke",
+      "scope": "Ignore a second dialog selection. Mark and examine the first one.",
+      "braced": false
+    },
+    {
+      "file": "ExistingTrainingDialog.cpp",
+      "clause": "if",
+      "at": [
+        63,
+        3
+      ],
+      "following": [
+        63,
+        111
+      ],
+      "in": [
+        "ExistingTrainingDialog.cpp"
+      ],
+      "group": "batch",
+      "scope": "After the object case, serialize an array or return an empty string for other types.",
+      "braced": false
+    },
+    {
+      "file": "ExistingTrainingDialog.cpp",
+      "clause": "if",
+      "at": [
+        204,
+        3
+      ],
+      "following": [
+        204,
+        24
+      ],
+      "in": [
+        "ExistingTrainingDialog.cpp"
+      ],
+      "group": "batch",
+      "scope": "Return without a helper. Otherwise select the stdout or stderr destination.",
+      "braced": false
+    },
+    {
+      "file": "ExistingTrainingDialog.cpp",
+      "clause": "if",
+      "at": [
+        210,
+        3
+      ],
+      "following": [
+        210,
+        24
+      ],
+      "in": [
+        "ExistingTrainingDialog.cpp"
+      ],
+      "group": "batch",
+      "scope": "Return without a helper. Drain stdout, recheck, then stderr and recheck.",
+      "braced": false
+    },
+    {
+      "file": "ExistingTrainingDialog.cpp",
+      "clause": "if",
+      "at": [
+        256,
+        69
+      ],
+      "following": [
+        257,
+        121
+      ],
+      "in": [
+        "ExistingTrainingDialog.cpp"
+      ],
+      "group": "batch",
+      "scope": "Refuse invalid control state, including pause during coordinate export. Only then start the helper.",
+      "braced": false
+    },
+    {
+      "file": "GaussianGlb.cpp",
+      "clause": "if",
+      "at": [
+        387,
+        5
+      ],
+      "following": [
+        387,
+        63
+      ],
+      "in": [
+        "GaussianGlb.cpp"
+      ],
+      "group": "data",
+      "scope": "Fail a short write. Advance the batch index only after a complete write.",
+      "braced": false
+    },
+    {
+      "file": "GaussianGlb.cpp",
+      "clause": "if",
+      "at": [
+        392,
+        3
+      ],
+      "following": [
+        392,
+        46
+      ],
+      "in": [
+        "GaussianGlb.cpp"
+      ],
+      "group": "data",
+      "scope": "Fail a rejected commit. Mark success only after commit succeeds.",
+      "braced": false
+    },
+    {
+      "file": "InitializationPreview.cpp",
+      "clause": "else",
+      "at": [
+        121,
+        3
+      ],
+      "following": [
+        121,
+        79
+      ],
+      "in": [
+        "InitializationPreview.cpp"
+      ],
+      "group": "ui",
+      "scope": "Right drag controls panning. Accept the event after the conditional chain.",
+      "braced": false
+    },
+    {
+      "file": "LasModelExport.cpp",
+      "clause": "if",
+      "at": [
+        92,
+        7
+      ],
+      "following": [
+        92,
+        34
+      ],
+      "in": [
+        "LasModelExport.cpp"
+      ],
+      "group": "data",
+      "scope": "An invalid scalar changes the diagnostic. Return the geometry visitor status in either case.",
+      "braced": true
+    },
+    {
+      "file": "LasPointSmokeTest.cpp",
+      "clause": "if",
+      "at": [
+        38,
+        5
+      ],
+      "following": [
+        38,
+        22
+      ],
+      "in": [
+        "LasPointSmokeTest.cpp"
+      ],
+      "group": "smoke",
+      "scope": "Ignore reentry. Install the scoped guard and inspect the modal widget on entry.",
+      "braced": false
+    },
+    {
+      "file": "LasPointSmokeTest.cpp",
+      "clause": "if",
+      "at": [
+        86,
+        87
+      ],
+      "following": [
+        87,
+        62
+      ],
+      "in": [
+        "LasPointSmokeTest.cpp"
+      ],
+      "group": "smoke",
+      "scope": "Only the trace write requires an open file. Check failure and return the test result regardless.",
+      "braced": false
+    },
+    {
+      "file": "MainWindow.cpp",
+      "clause": "if",
+      "at": [
+        4837,
+        3
+      ],
+      "following": [
+        4837,
+        44
+      ],
+      "in": [
+        "MainWindow.cpp"
+      ],
+      "group": "batch",
+      "scope": "Return on connection failure. Execute the batch dialog after successful connection.",
+      "braced": false
+    },
+    {
+      "file": "MultiModelExportSmokeTest.cpp",
+      "clause": "if",
+      "at": [
+        143,
+        7
+      ],
+      "following": [
+        143,
+        26
+      ],
+      "in": [
+        "MultiModelExportSmokeTest.cpp"
+      ],
+      "group": "smoke",
+      "scope": "Ignore reentry. Install the handling guard on entry.",
+      "braced": false
+    },
+    {
+      "file": "MultiModelExportSmokeTest.cpp",
+      "clause": "if",
+      "at": [
+        240,
+        5
+      ],
+      "following": [
+        240,
+        30
+      ],
+      "in": [
+        "MultiModelExportSmokeTest.cpp"
+      ],
+      "group": "smoke",
+      "scope": "Check hidden and shown layer IDs independently.",
+      "braced": false
+    },
+    {
+      "file": "MultiModelExportSmokeTest.cpp",
+      "clause": "if",
+      "at": [
+        251,
+        5
+      ],
+      "following": [
+        251,
+        30
+      ],
+      "in": [
+        "MultiModelExportSmokeTest.cpp"
+      ],
+      "group": "smoke",
+      "scope": "Check volume and disc layer IDs independently.",
+      "braced": false
+    },
+    {
+      "file": "NativeUpdateUi.cpp",
+      "clause": "while",
+      "at": [
+        294,
+        7
+      ],
+      "following": [
+        294,
+        58
+      ],
+      "in": [
+        "NativeUpdateUi.cpp"
+      ],
+      "group": "ui",
+      "scope": "Trim the list while oversized. Persist once even when no trimming was needed.",
+      "braced": false
+    },
+    {
+      "file": "PointColorQa.h",
+      "clause": "if",
+      "at": [
+        9,
+        3
+      ],
+      "following": [
+        9,
+        57
+      ],
+      "in": [
+        "LasPointSmokeTest.cpp",
+        "TextPointSmokeTest.cpp"
+      ],
+      "group": "smoke",
+      "scope": "Reject a null or mismatched image. Initialize counters for a valid pair.",
+      "braced": false
+    },
+    {
+      "file": "ReconstructionReviewSmokeTest.cpp",
+      "clause": "for",
+      "at": [
+        379,
+        50
+      ],
+      "following": [
+        381,
+        3
+      ],
+      "in": [
+        "ReconstructionReviewSmokeTest.cpp"
+      ],
+      "group": "smoke",
+      "scope": "Create each directory pair in the loop. Write the main PLY once afterward.",
+      "braced": false
+    },
+    {
+      "file": "ReconstructionReviewSmokeTest.cpp",
+      "clause": "if",
+      "at": [
+        1725,
+        3
+      ],
+      "following": [
+        1725,
+        144
+      ],
+      "in": [
+        "ReconstructionReviewSmokeTest.cpp"
+      ],
+      "group": "smoke",
+      "scope": "Return on the failed open check. Stop the timer on the continuing path.",
+      "braced": false
+    },
+    {
+      "file": "ReconstructionReviewSmokeTest.cpp",
+      "clause": "if",
+      "at": [
+        1847,
+        3
+      ],
+      "following": [
+        1847,
+        61
+      ],
+      "in": [
+        "ReconstructionReviewSmokeTest.cpp"
+      ],
+      "group": "smoke",
+      "scope": "Require the three widgets before selecting the first row.",
+      "braced": false
+    },
+    {
+      "file": "SourceCropSmoke.cpp",
+      "clause": "if",
+      "at": [
+        57,
+        5
+      ],
+      "following": [
+        57,
+        76
+      ],
+      "in": [
+        "SourceCropSmoke.cpp"
+      ],
+      "group": "smoke",
+      "scope": "Skip handled or unrelated dialogs. Mark only the matching dialog.",
+      "braced": false
+    },
+    {
+      "file": "SourceCropSmoke.cpp",
+      "clause": "if",
+      "at": [
+        137,
+        3
+      ],
+      "following": [
+        137,
+        109
+      ],
+      "in": [
+        "SourceCropSmoke.cpp"
+      ],
+      "group": "smoke",
+      "scope": "Return on open, append or flush failure. Explicitly close on success.",
+      "braced": false
+    },
+    {
+      "file": "TextPointSmokeTest.cpp",
+      "clause": "if",
+      "at": [
+        64,
+        5
+      ],
+      "following": [
+        64,
+        24
+      ],
+      "in": [
+        "TextPointSmokeTest.cpp"
+      ],
+      "group": "smoke",
+      "scope": "Ignore reentry. Set the handling guard and inspect the active widget on entry.",
+      "braced": false
+    },
+    {
+      "file": "TextPointSmokeTest.cpp",
+      "clause": "for",
+      "at": [
+        167,
+        3
+      ],
+      "following": [
+        167,
+        55
+      ],
+      "in": [
+        "TextPointSmokeTest.cpp"
+      ],
+      "group": "smoke",
+      "scope": "Append 30 good rows, then a single malformed row.",
+      "braced": false
+    },
+    {
+      "file": "TextPointSmokeTest.cpp",
+      "clause": "if",
+      "at": [
+        168,
+        3
+      ],
+      "following": [
+        168,
+        39
+      ],
+      "in": [
+        "TextPointSmokeTest.cpp"
+      ],
+      "group": "smoke",
+      "scope": "Return if fixture creation failed. Otherwise exercise refusal.",
+      "braced": false
+    },
+    {
+      "file": "TrainingBatchDialog.cpp",
+      "clause": "for",
+      "at": [
+        221,
+        3
+      ],
+      "following": [
+        221,
+        102
+      ],
+      "in": [
+        "TrainingBatchDialog.cpp"
+      ],
+      "group": "batch",
+      "scope": "Add each dataset button. Append stretch and attach the row once.",
+      "braced": false
+    },
+    {
+      "file": "TrainingBatchDialog.cpp",
+      "clause": "for",
+      "at": [
+        268,
+        3
+      ],
+      "following": [
+        268,
+        97
+      ],
+      "in": [
+        "TrainingBatchDialog.cpp"
+      ],
+      "group": "batch",
+      "scope": "Add each run button. Attach the row once.",
+      "braced": false
+    },
+    {
+      "file": "TrainingBatchDialog.cpp",
+      "clause": "for",
+      "at": [
+        281,
+        5
+      ],
+      "following": [
+        281,
+        58
+      ],
+      "in": [
+        "TrainingBatchDialog.cpp"
+      ],
+      "group": "batch",
+      "scope": "Remove each selected row. Invalidate once after the loop.",
+      "braced": false
+    },
+    {
+      "file": "TrainingBatchDialog.cpp",
+      "clause": "if",
+      "at": [
+        346,
+        3
+      ],
+      "following": [
+        346,
+        21
+      ],
+      "in": [
+        "TrainingBatchDialog.cpp"
+      ],
+      "group": "batch",
+      "scope": "Do nothing while busy. Otherwise construct and validate the request.",
+      "braced": false
+    },
+    {
+      "file": "TrainingBatchDialog.cpp",
+      "clause": "if",
+      "at": [
+        357,
+        3
+      ],
+      "following": [
+        357,
+        22
+      ],
+      "in": [
+        "TrainingBatchDialog.cpp"
+      ],
+      "group": "batch",
+      "scope": "Ignore idle completion. Otherwise stop the timer, drain both channels and clear busy.",
+      "braced": false
+    },
+    {
+      "file": "TrainingBatchDialog.cpp",
+      "clause": "if",
+      "at": [
+        373,
+        3
+      ],
+      "following": [
+        373,
+        27
+      ],
+      "in": [
+        "TrainingBatchDialog.cpp"
+      ],
+      "group": "batch",
+      "scope": "Refuse a busy load. Resolve workspace and plan paths only on the continuing path.",
+      "braced": false
+    },
+    {
+      "file": "TrainingBatchDialog.cpp",
+      "clause": "if",
+      "at": [
+        426,
+        3
+      ],
+      "following": [
+        426,
+        66
+      ],
+      "in": [
+        "TrainingBatchDialog.cpp"
+      ],
+      "group": "batch",
+      "scope": "Append message text only when present. Refresh the label in both cases.",
+      "braced": false
+    },
+    {
+      "file": "WorkspaceDocument.cpp",
+      "clause": "if",
+      "at": [
+        1831,
+        5
+      ],
+      "following": [
+        1831,
+        122
+      ],
+      "in": [
+        "WorkspaceDocument.cpp"
+      ],
+      "group": "data",
+      "scope": "On invalid metadata or a count mismatch, return false even without an error sink. Supply a fallback message only to an empty sink.",
+      "braced": true
+    }
+  ],
+  "before": {
+    "GaussianSceneWorkbench": {
+      "LasModelExport.cpp": {
+        "object": "73fa5b5e30985ea9b6bf178edae2d64f5a2f49403e4bc0f40e0017096c72d212",
+        "clean": "73fa5b5e30985ea9b6bf178edae2d64f5a2f49403e4bc0f40e0017096c72d212",
+        "warnings": {
+          "-Wmisleading-indentation": 1
+        },
+        "log": "35f0d30a82fe04f7175d64e546abd9b61275115c42e196e88869c22b1181bb15"
+      },
+      "WorkspaceDocument.cpp": {
+        "object": "bff4b7fc91f884430bb27d5331c632968c9d2d8a34946f5204add17f9a812521",
+        "clean": "bff4b7fc91f884430bb27d5331c632968c9d2d8a34946f5204add17f9a812521",
+        "warnings": {
+          "-Wmissing-field-initializers": 42,
+          "-Wmisleading-indentation": 1
+        },
+        "log": "e3bd943324c00c5adba97e4acadcfbec122c1363db6e4e869964caf97a6a6b55"
+      }
+    },
+    "gsw_native_tests": {
+      "LasModelExport.cpp": {
+        "object": "73fa5b5e30985ea9b6bf178edae2d64f5a2f49403e4bc0f40e0017096c72d212",
+        "clean": "73fa5b5e30985ea9b6bf178edae2d64f5a2f49403e4bc0f40e0017096c72d212",
+        "warnings": {},
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "WorkspaceDocument.cpp": {
+        "object": "cf107e62ccd01c615ad3b08659a325b65e755916e70809d3a96b7b876aa4a9e7",
+        "clean": "cf107e62ccd01c615ad3b08659a325b65e755916e70809d3a96b7b876aa4a9e7",
+        "warnings": {},
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "probe": "ba898070d6d727d0122fefbaece78654c38f6f54889b4a110cbb4f9e732caefa"
+  },
+  "after": {
+    "GaussianSceneWorkbench": {
+      "LasModelExport.cpp": {
+        "object": "73fa5b5e30985ea9b6bf178edae2d64f5a2f49403e4bc0f40e0017096c72d212",
+        "clean": "73fa5b5e30985ea9b6bf178edae2d64f5a2f49403e4bc0f40e0017096c72d212",
+        "warnings": {},
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "WorkspaceDocument.cpp": {
+        "object": "bff4b7fc91f884430bb27d5331c632968c9d2d8a34946f5204add17f9a812521",
+        "clean": "bff4b7fc91f884430bb27d5331c632968c9d2d8a34946f5204add17f9a812521",
+        "warnings": {
+          "-Wmissing-field-initializers": 42
+        },
+        "log": "cd06ff6c9d19abbf2b1164e8f3a61e18953808fe4df1f8506226c1d2138727da"
+      }
+    },
+    "app": "5b9747569ec2bb375a8e63fa0d2899a433dd90a14d2e4549fa6cb2a1f7b838cd",
+    "gsw_native_tests": {
+      "LasModelExport.cpp": {
+        "object": "73fa5b5e30985ea9b6bf178edae2d64f5a2f49403e4bc0f40e0017096c72d212",
+        "clean": "73fa5b5e30985ea9b6bf178edae2d64f5a2f49403e4bc0f40e0017096c72d212",
+        "warnings": {},
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "WorkspaceDocument.cpp": {
+        "object": "cf107e62ccd01c615ad3b08659a325b65e755916e70809d3a96b7b876aa4a9e7",
+        "clean": "cf107e62ccd01c615ad3b08659a325b65e755916e70809d3a96b7b876aa4a9e7",
+        "warnings": {},
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "qt_test": "dfa481d5e14208aa3a6aafe0956290061a0fa2fe4311b23685c6651a79a7c40c",
+    "probe": "ba898070d6d727d0122fefbaece78654c38f6f54889b4a110cbb4f9e732caefa"
+  },
+  "worker": [
+    {
+      "format": "las",
+      "exits": [
+        2,
+        0
+      ],
+      "original": "7f802d852e1e6de1fc5c1490f98c61055607141e896466d0650a675cc5bf04d2",
+      "work": "2741b68430b9de513fded71ede2ae221424c5122f0af368b33d46bbb90705525"
+    },
+    {
+      "format": "laz",
+      "exits": [
+        2,
+        0
+      ],
+      "original": "c29462cc836d38418e26230d24363a1ca099d5f613238efe56f762aaaa2f2439",
+      "work": "2741b68430b9de513fded71ede2ae221424c5122f0af368b33d46bbb90705525"
+    }
+  ],
+  "probe": {
+    "las": {
+      "target": "cfad6af44762eb5bbedbf281906174e649c9aee658df7133c019e922f110c0c6",
+      "workingPly": "48de42e65cc58b6fbd872e5953b1c29db3412151ce34738a09bc06b8a3cdb407"
+    },
+    "laz": {
+      "target": "70c229b55e1ea661652852f981eab1b0bd60f6c9be1a8c5e9351375f440afae9",
+      "workingPly": "48de42e65cc58b6fbd872e5953b1c29db3412151ce34738a09bc06b8a3cdb407"
+    }
+  },
+  "sources": {
+    "native/src/LasModelExport.cpp": "9f2b8380fe1d2eae804489bc1eef92663bd368ffd95dad35668bd04ce27e3a78",
+    "native/src/WorkspaceDocument.cpp": "1681cf57da244ad4dec833764baeb2dff4914e364034f6711429b9cec971934a",
+    "docs/validation/rc173-control-flow-warning-audit-2026-12-29.cpp": "4fdfe24a8f704111b38f092ac8e72c139412764fbe65e7723ae68677505c9e58",
+    "docs/validation/rc173-control-flow-warning-audit-2026-12-29.py": "667a7e6fe6d42dd7dcf0588b9eb361356ba1c6e83a04a66470e4c2743e72b7e6"
+  },
+  "outputs": {
+    "qt.out": "b1b7e9fa5c025ae95977f6e10c99340cba641dbcfc588c5f25ebf20f7c56f430",
+    "worker.json": "d6051a4bb21ec211cacc73a6486e6cbce864f6917674d7767b8c75c3c3ab076a",
+    "after.out": "3c85b6fcb2b87592a4d42a49eabb7d9e059f1606111977dda71278abb3fadceb",
+    "first.out": "3c85b6fcb2b87592a4d42a49eabb7d9e059f1606111977dda71278abb3fadceb"
+  },
+  "baselineWarningGroups": {
+    "-Wdeprecated-declarations": 3,
+    "-Wmissing-field-initializers": 193,
+    "-Wmisleading-indentation": 37,
+    "-Wunused-but-set-variable": 1,
+    "-Wrange-loop-construct": 2,
+    "-Wsign-compare": 1,
+    "-Wunused-parameter": 2,
+    "-Wunused-variable": 1,
+    "-Wunused-function": 5,
+    "-Wunused-result": 2
+  },
+  "review": {
+    "basis": "Original RC172 clean GCC log. Paths relative to native/src at the parent commit. at and following are [line, GCC display column] for the clause and the following statement outside its body. in lists emitting translation units. All were on the application target. Static review for every location, dynamic checks only for the two braced LAS sites.",
+    "groups": {
+      "data": {
+        "sites": 4,
+        "diagnostics": 4
+      },
+      "batch": {
+        "sites": 12,
+        "diagnostics": 12
+      },
+      "ui": {
+        "sites": 2,
+        "diagnostics": 2
+      },
+      "smoke": {
+        "sites": 18,
+        "diagnostics": 19
+      }
+    },
+    "totalWarnings": 247,
+    "misleading": 37,
+    "unique": 36,
+    "byClause": {
+      "if": 29,
+      "for": 6,
+      "while": 1,
+      "else": 1
+    },
+    "changed": 2,
+    "untouchedDiagnostics": 35,
+    "untouchedLocations": 34,
+    "untouchedStatus": "RC172 only. No extrapolated full rebuild count."
+  },
+  "buildScope": {
+    "os": "Linux x86-64 CPU",
+    "gcc": "14.2.0",
+    "Qt": "6.8.2",
+    "ninja": "1.12.1",
+    "laszip": "3.5.1 bundled",
+    "laspy": "2.6.1",
+    "laspyWheel": "44c4d3c38fcef81cdb9201a0b98e5e4f09831c98d2ec1335b9ee59da16a37349",
+    "lazrsWheel": "051503a48d2db393230adc5442b484edcc1c8d089d8cc82dbb079faf6b2477c8",
+    "applicationWarnings": [
+      "-Wall",
+      "-Wextra",
+      "-Wpedantic"
+    ],
+    "method": "Same private source paths before and after. Recompiled the two .cpp files for both CMake targets with their original compile definitions, SDK, options and include dirs. Reused other RC172 objects and libraries in original Ninja link order, with private output and link dependency files. Linked the probe in place of the test main each time. No clean rebuild or extra warning filters.",
+    "objectByteMatches": 4,
+    "appByteMatch": true,
+    "qtTestByteMatch": true,
+    "probeByteMatch": true,
+    "probeOutputByteMatch": true
+  },
+  "tests": {
+    "probe": {
+      "beforeExit": 0,
+      "afterExit": 0,
+      "formats": [
+        "LAS",
+        "LAZ"
+      ],
+      "checks": [
+        "valid PLY export",
+        "missing intensity refusal and unchanged previous file",
+        "cancel at first progress >=25 and unchanged previous file",
+        "same-path retry with identical bytes",
+        "native import and companion bytes",
+        "wrong count with null, empty or populated error sink, no scene change or notification",
+        "correct count retry replaces active layer once",
+        "sources and work file unchanged"
+      ]
+    },
+    "qt": {
+      "exit": 0,
+      "name": "WorkspaceDocumentTests::mixedE57StationRoundTrip",
+      "testFunctions": 1,
+      "includingInitAndCleanup": 3,
+      "skipped": 0,
+      "durationMs": 45
+    },
+    "worker": {
+      "exit": 0,
+      "entry": "--internal-las-transaction",
+      "meaning": "Per format the cancel file exists before worker entry. Expect exit 2, ok false and no points.ply or source.lasblob. Retry in a new transaction with the same source, exit 0, count 3, intensity range [0,65535], original, working and companion hashes checked. No GUI orchestration."
+    }
+  },
+  "limits": [
+    "No new runtime bug reproduced. Equality applies to this Linux build only.",
+    "No broad CTest rerun, field data, user installation, live services, training, visible GUI, GPU or Windows validation."
+  ]
+}

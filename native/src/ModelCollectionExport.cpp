@@ -180,11 +180,6 @@ ModelExportResult exportModelCollection(const ModelCollectionRequest &r) {
     entries.append(QJsonObject{{"id",layer.id},{"name",source.fileName()},{"file",file},
         {"visible",layer.visible},{"representation",o.recordedRepresentation}});
   }
-  for(qsizetype i=0;i<layers.size();++i) {
-    const QFileInfo now(layers[i].model.sourcePath);
-    if(!now.isFile()||sourceRevisions[i]!=std::make_pair(now.size(),now.lastModified()))
-      return memberFailure(now.fileName(),QCoreApplication::translate("Workbench","The source model changed during export. Please try again after processing finishes."));
-  }
   QJsonObject manifest{{"schema","gsw.model_collection/1"},{"scope",r.scope},{"referenceId",r.referenceId},
       {"coordinateSpace","scene"},{"unit",calibrated&&r.reference.unitDeclared?sceneLengthUnitSymbol(r.reference.unit):QStringLiteral("u")},
       {"objects",entries}};
@@ -197,6 +192,13 @@ ModelExportResult exportModelCollection(const ModelCollectionRequest &r) {
   if(!f.open(QIODevice::WriteOnly)||f.write(bytes)!=bytes.size()||!f.commit())
     return fail(QCoreApplication::translate("Workbench","无法写入模型集合清单。"));
   if(r.progress&&r.progress(99))return aborted();
+  // Manifest I/O and the last progress callback can outlive the source
+  // revision used to build a member. Check after both, just before publication.
+  for(qsizetype i=0;i<layers.size();++i) {
+    const QFileInfo now(layers[i].model.sourcePath);
+    if(!now.isFile()||sourceRevisions[i]!=std::make_pair(now.size(),now.lastModified()))
+      return memberFailure(now.fileName(),QCoreApplication::translate("Workbench","The source model changed during export. Please try again after processing finishes."));
+  }
   const QFileInfo fresh(target.absoluteFilePath());
   if(fresh.exists()||fresh.isSymLink()||fresh.isJunction()||!parent.rename(QFileInfo(stage.path()).fileName(),target.fileName()))
     return fail(QCoreApplication::translate("Workbench","无法发布模型集合；目标目录必须是新目录。"));

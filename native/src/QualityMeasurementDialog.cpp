@@ -1,5 +1,6 @@
 #include "QualityMeasurementDialog.h"
 #include "AppLanguage.h"
+#include "QualityImageSummary.h"
 
 #include <QCloseEvent>
 #include <QComboBox>
@@ -53,6 +54,15 @@ QString ownedDirectory(const QString &root, const QStringList &parts) {
     result = canonical;
   }
   return result;
+}
+// The worker output is parsed once. Reopen the file at each trust boundary
+// and require exactly those bytes, including whitespace and object key order.
+bool matchesReportBytes(const QString &path, const QByteArray &output) {
+  QFile file(path);
+  if (output.isEmpty() || output.size() > MaximumBytes || file.size() != output.size() ||
+      !file.open(QIODevice::ReadOnly)) return false;
+  const QByteArray bytes = file.read(MaximumBytes + 1);
+  return file.error() == QFile::NoError && file.atEnd() && bytes == output;
 }
 QString metricValue(const QJsonValue &value) {
   if (value.isDouble()) return QLocale().toString(value.toDouble(), 'g', 10);
@@ -458,8 +468,15 @@ void QualityMeasurementDialog::startMeasurement() {
   QByteArray contents;
   QString baseDirectory;
   if (m->mode->currentIndex() == 0) {
-    refreshPairs(); // Refuse a directory changed since its displayed pairing was prepared.
+    // Compare all reviewed pairs, including rows beyond the 512-row preview.
+    const auto reviewed = m->shownPairs;
+    refreshPairs();
+    if (!m->pairs.isEmpty() && m->pairs != reviewed) {
+      m->pairs = {};
+      m->pairFailure = AppLanguage::source("配对列表已变化。请点击“刷新配对”，核对列表后重新开始实测。");
+    }
     if (m->pairs.isEmpty()) return fail(m->pairFailure, m->pairDetail);
+    m->total = int(m->pairs.size());
     contents = QJsonDocument(QJsonObject{{QStringLiteral("version"), 1}, {QStringLiteral("views"), m->pairs}}).toJson(QJsonDocument::Compact);
     baseDirectory = m->workspaceRoot; // Generated pairs use explicit absolute paths.
   } else {
@@ -549,25 +566,17 @@ void QualityMeasurementDialog::finishProcess(const int exitCode, const bool norm
     const auto report = parsed.object();
     const auto evidence = report.value(QStringLiteral("evidence")).toObject();
     const auto split = report.value(QStringLiteral("split")).toString();
-    QFile file(m->scratch->filePath(QStringLiteral("report.json")));
-    QJsonObject saved;
-    QByteArray savedBytes;
-    if (file.size() <= MaximumBytes && file.open(QIODevice::ReadOnly)) {
-      savedBytes = file.read(MaximumBytes + 1);
-      saved = QJsonDocument::fromJson(savedBytes).object();
-      file.close();
-    }
     if (normalExit && exitCode == 0 && parsed.isObject() && report.value(QStringLiteral("version")) == 1 &&
         (split == QStringLiteral("unverified") || split == QStringLiteral("training_fit")) &&
         report.value(QStringLiteral("metrics")).isObject() && !report.value(QStringLiteral("identity")).toObject().isEmpty() &&
         evidence.value(QStringLiteral("producer")) == QStringLiteral("gsw-image-quality-v1") &&
         evidence.value(QStringLiteral("held_out_verified")).isBool() && !evidence.value(QStringLiteral("held_out_verified")).toBool() &&
         evidence.value(QStringLiteral("views")).isArray() && !evidence.value(QStringLiteral("views")).toArray().isEmpty() &&
-        saved == report && savedBytes == m->output) {
+        matchesReportBytes(m->scratch->filePath(QStringLiteral("report.json")), m->output)) {
       m->report = report;
     } else {
-      m->failure = AppLanguage::source("图像实测未返回有效结果。请确认 NumPy/Pillow 可用，图像为同尺寸的 8 位 RGB PNG/JPEG；遮罩为同尺寸 8 位灰度，至少保留一个完整的 11×11 有效窗口。技术详情（原始日志）：%1");
-      m->detail = QString::fromUtf8(m->errors.left(8192)).trimmed();
+      m->failure = AppLanguage::source("请检查 NumPy/Pillow 和同尺寸的 8 位 RGB PNG/JPEG。8 位灰度遮罩须同尺寸且至少保留一个完整的 11×11 窗口。高级清单如有配对记录，请核对视图、相机、裁剪和文件摘要。技术详情（原始日志）：%1");
+      m->detail = QString::fromUtf8(m->errors.right(8192)).trimmed();
       if (m->detail.isEmpty()) m->detail = error.errorString();
     }
   }
@@ -590,11 +599,7 @@ void QualityMeasurementDialog::selectReport(const bool useAsBaseline) {
     if (parent.isEmpty() || !info.isFile() || info.isSymLink() || info.size() > MaximumBytes ||
         info.canonicalPath().compare(parent, Qt::CaseInsensitive) != 0 ||
         !info.canonicalFilePath().startsWith(parent + QLatin1Char('/'), Qt::CaseInsensitive)) return false;
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly)) return false;
-    const QByteArray bytes = file.read(MaximumBytes + 1);
-    return !bytes.isEmpty() && bytes.size() <= MaximumBytes && file.atEnd() &&
-        bytes == m->output && QJsonDocument::fromJson(bytes).object() == m->report;
+    return matchesReportBytes(path, m->output);
   };
   if (!m->publishedPath.isEmpty() && !trusted(m->publishedPath, directory))
     m->publishedPath.clear(); // Preserve the user's external edit; explicitly adopt a new immutable file instead.
@@ -662,9 +667,10 @@ void QualityMeasurementDialog::refreshPresentation() {
   else {
     const auto metrics = m->report.value(QStringLiteral("metrics")).toObject();
     const auto evidence = m->report.value(QStringLiteral("evidence")).toObject();
-    m->summary->setText(text(AppLanguage::source("实测图像 %1 幅 · PSNR %2 dB · SSIM %3。独立验证：未提供；不代表几何精度或最终模型质量。"))
-        .arg(QLocale().toString(evidence.value(QStringLiteral("views")).toArray().size()),
-             metricValue(metrics.value(QStringLiteral("psnr"))), metricValue(metrics.value(QStringLiteral("ssim")))));
+    m->summary->setText(qualityImageSummary(m->report.value(QStringLiteral("split")).toString(),
+        evidence.value(QStringLiteral("aggregate")).toObject(), evidence.value(QStringLiteral("camera_crop")).toString())
+        + QLatin1Char('\n') + text(AppLanguage::source("PSNR %1 dB · SSIM %2。独立验证：未提供。图像指标不能证明几何精度或最终模型质量。"))
+            .arg(metricValue(metrics.value(QStringLiteral("psnr"))), metricValue(metrics.value(QStringLiteral("ssim")))));
     if (m->publishedPath.isEmpty()) m->summary->setText(m->summary->text() + QLatin1Char('\n') +
         text(AppLanguage::source("报告尚未采用；只有点击用作基准或候选，才持久保存到当前工作区并填入对照，不自动关联实验。")));
   }

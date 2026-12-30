@@ -32,16 +32,24 @@ def _ffmpeg_video_backend(ffmpeg, backend_root):
         completed = subprocess.run(
             [str(ffmpeg), "-version"],
             cwd=str(Path(backend_root).resolve()),
+            stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            universal_newlines=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=15,
             check=False,
         )
     except Exception as exc:
         return False, "FFmpeg probe failed: {}".format(exc)
     if completed.returncode == 0:
-        return True, (completed.stdout or completed.stderr or "").strip()
+        # ffprobe and ffplay also exit successfully for -version.
+        for stream in (completed.stdout, completed.stderr):
+            for line in (stream or "").splitlines():
+                parts = line.split()
+                if len(parts) >= 3 and parts[:2] == ["ffmpeg", "version"]:
+                    return True, line.strip()
+        return False, "ffmpeg_version_invalid: {}".format(ffmpeg)
     detail = (completed.stderr or completed.stdout or "").strip()
     return False, detail or "FFmpeg probe exited {}".format(completed.returncode)
 
@@ -58,22 +66,28 @@ def _conda_video_backend(server, backend_root):
         "gaussian_splatting",
         "python",
         "-c",
-        "import cv2; print(cv2.__version__)",
+        "import cv2; print('gsw.cv2_probe/1', cv2.__version__)",
     ]
     try:
         completed = subprocess.run(
             command,
             cwd=str(Path(backend_root).resolve()),
+            stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            universal_newlines=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=30,
             check=False,
         )
     except Exception as exc:
         return False, "Conda video probe failed: {}".format(exc)
     if completed.returncode == 0:
-        return True, (completed.stdout or "").strip()
+        last = (completed.stdout or "").rstrip().rpartition("\n")[-1]
+        marker, _, version = last.partition(" ")
+        if marker == "gsw.cv2_probe/1" and version.strip():
+            return True, version.strip()
+        return False, "conda_video_probe_invalid: {}".format(conda)
     detail = (completed.stderr or completed.stdout or "").strip()
     return False, detail or "Conda video probe exited {}".format(completed.returncode)
 
@@ -132,6 +146,7 @@ def probe_import_environment(backend_root, require_video=False):
         report["ready"] = True
         return report
     errors.append("Conda video_extract fallback is unavailable: {}".format(conda_detail))
+    report["errorCode"] = "video_backend_unavailable"
     report["error"] = "; ".join(errors)
     return report
 
@@ -142,7 +157,7 @@ def main(argv=None):
     parser.add_argument("--require-video", action="store_true")
     arguments = parser.parse_args(argv)
     report = probe_import_environment(arguments.backend_root, arguments.require_video)
-    print(json.dumps(report, ensure_ascii=False, sort_keys=True))
+    print(json.dumps(report, ensure_ascii=True, sort_keys=True))
     return 0 if report["ready"] else 1
 
 

@@ -94,6 +94,32 @@ class InitializationWorkerTests(unittest.TestCase):
         self.assertEqual(reloaded["initialization_derivation"]["input_manifest"]["data_identity"], self.dataset["data_identity"])
         self.assertEqual(before, {path.name: path.read_bytes() for path in self.source.iterdir() if path.is_file()})
 
+    def test_report_conflict_leaves_version_name_available_for_retry(self):
+        source = {p.name: p.read_bytes() for p in self.source.iterdir() if p.is_file()}
+        for backend in ("3dgs", "2dgs"):
+            with self.subTest(backend=backend):
+                request = dict(self.request, backend=backend)
+                camera_dataset.write_camera_dataset(request, self.request_path)
+                request_bytes = self.request_path.read_bytes()
+                output = self.root / ("初期化 " + backend)
+                report = self.root / (backend + ".json")
+                before = set(self.root.iterdir())
+                process = self.worker("create-version", output, report=output)
+                stdout, stderr = process.communicate(timeout=30)
+                self.assertEqual(process.returncode, 2, stdout + stderr)
+                self.assertEqual(set(self.root.iterdir()), before)
+                self.assertEqual(json.loads(stderr.strip().splitlines()[-1])["code"], "initialization_unsafe_output")
+
+                process = self.worker("create-version", output, report=report)
+                stdout, stderr = process.communicate(timeout=30)
+                self.assertEqual(process.returncode, 0, stdout + stderr)
+                loaded = camera_dataset.load_camera_dataset(output)
+                receipt = json.loads(report.read_text(encoding="utf-8"))
+                self.assertEqual(receipt["created_data_identity"], loaded["data_identity"])
+                self.assertEqual(receipt["request"], request)
+                self.assertEqual(self.request_path.read_bytes(), request_bytes)
+                self.assertEqual(source, {p.name: p.read_bytes() for p in self.source.iterdir() if p.is_file()})
+
     def test_real_create_version_returns_an_admittable_identity_and_an_immutable_actual_report(self):
         output = self.root / "published"
         process = self.worker("create-version", output)

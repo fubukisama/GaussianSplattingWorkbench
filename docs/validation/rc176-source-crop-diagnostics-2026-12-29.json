@@ -1,0 +1,490 @@
+{
+  "base": "6766bfb63428c2122e2dbcc2eb88f385fe474f62",
+  "baseTree": "6d9a7b48cf579151144f66f31a4d84b1a047e181",
+  "baseNative": "6771e119fc5f3de233898f3eeb094e506450cff9",
+  "environment": "Linux CPU, synthetic PLY, targeted relink using RC172 CMake rules with RC173 application objects for the two later recompiled translation units; no clean rebuild.",
+  "buildFields": "object and clean are SHA-256 of the new and earlier objects. log hashes are for compilation of those objects. app and probe_* are ELF SHA-256.",
+  "native": "07769464a2bc44c8e66e6af93b37207280d724ac",
+  "blob": {
+    "native/src/SourceCropPartition.cpp": "77163f1d606a124c867d66c307a1f677946c86bf",
+    "native/src/SourceCropPly.cpp": "bc5400aeee6faa1ba2f140313b4f1ce108dd6252",
+    "native/i18n/catalog.json": "2b1c7b80ba6690dca8053774058bba0dbd00f807",
+    "native/tests/crop/diagnostics.py": "53c41c6ebe793b610353630b2a8752152524ae5a",
+    "native/tests/crop/ply_axes.py": "ab5b55137ae97a9219380fc386d3a7d01618e3d4",
+    "native/tests/crop/PlyCropCancelProbe.cpp": "29a6b1a7bd3400d780c7a731369764bd01b0181f",
+    "native/src/SourceCropProcess.cpp": "4b36281454a3f0f1d1a080dceca8fac60c6d2fb1",
+    "native/src/SourceCloudCrop.cpp": "d205100fdc3fd13980b1b791c403b2ab72d44907",
+    "native/src/SourceCropWindow.cpp": "aedaf695968e9fe8b7b6638a99fb0ad1f996dd0e",
+    "native/backend/geometry_evaluation.py": "5f49e9ad99ad9e13da16318e6ea8cc7ca910f97a",
+    "scripts/test_native_i18n.py": "5951ecdd0bc98f15313ef19d42d4d29215061d8e",
+    "scripts/native_i18n.py": "f1b3787d4998d111b87d1fc5977767c084708a55"
+  },
+  "sha256": {
+    "native/src/SourceCropPartition.cpp": "348a9e19bcad6a10eaca4062d16a77df70a8fcfda3cea6d4307ab99eac7315f5",
+    "native/src/SourceCropPly.cpp": "d52f3b3ca6b8ef75cdabf2680af4bd0c3517cc849e7119ea8d6ecd7c4f2caa5b",
+    "native/i18n/catalog.json": "0ef77d117bc6c39dbf4edb9064f6391ae9720dae1e9424699506abd927d62f89",
+    "native/tests/crop/diagnostics.py": "f6c68bc256dad9bcab5460ba65489561a9f329603c6da4a83dea3ca2ab292cf7",
+    "native/tests/crop/ply_axes.py": "1c489e4c7f917ab6eee46ceeb7897deba0eca34677cf45b5fb1843222e57d6d9",
+    "native/tests/crop/PlyCropCancelProbe.cpp": "16bddc9f9bea9d71250f7f250180d9f500be4130282780d5f5e8180d8d197862",
+    "native/src/SourceCropProcess.cpp": "52606af4ffac962346aab31f47cc0915bff6e53e94c1c894361a7ec8bdd1986e",
+    "native/src/SourceCloudCrop.cpp": "1a045ada0b605c376d651c247c1a7fc7f6500c9854228e71ddb128f1d33fcf90",
+    "native/src/SourceCropWindow.cpp": "8acfc70ddb41bc39dcbeb15fee26aaeba34dbbff35f810b4d8926a76990ddad8",
+    "native/backend/geometry_evaluation.py": "5e14a36c7b9ab0d4a3144bf3aa92e5c604184be6086c1c1f6ff1bf8dc3d957bd",
+    "scripts/test_native_i18n.py": "33aebabadb1d5616eff3115bd3b23266ef5249ebbe51eaf23ed8fa1236a5c616",
+    "scripts/native_i18n.py": "04a7ea0e029dddc4905cb7f91fb9201772826f4d58c5d17446d2fa50765899e1"
+  },
+  "compiler": "c++ (Debian 14.2.0-19) 14.2.0",
+  "qt": "6.8.2",
+  "beforeApp": "5b9747569ec2bb375a8e63fa0d2899a433dd90a14d2e4549fa6cb2a1f7b838cd",
+  "build": {
+    "SourceCropPartition.cpp": {
+      "object": "9342b1eff5382cdaaa6d229c8fe07bed99efd939677a9529b74307b9a127010f",
+      "clean": "319179c25a7329fe3e1da307e7164cc512afa98acbb2927c625064bba3b78e92",
+      "warnings": {},
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "SourceCropPly.cpp": {
+      "object": "cb8971b65d0342a93a1d9dffc6be58d0ff1a01c064448b32ad0b7c00c6588798",
+      "clean": "1637b867c658a118e259018e7c7f747bac6451a2b207eb0e6c62b41bcfcbab02",
+      "warnings": {},
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "qrc_workbench_languages.cpp": {
+      "object": "c7b9b3c0a1e4d0d8c1666cf3578a234fdf20a96725465f010c6c9c859649ceb7",
+      "clean": "2d85f9b242b9da70f65a519d995ba2e5d8e179bfe94a22e23623138724271796",
+      "warnings": {},
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "app": "14d39a366b5f2c8b6e776feaa5a593e41d1deefe704d8b2419cb23c0b291ebd0",
+    "probe_before": "3cd2d82b242bf66285f7d318bfabc43dbd6f2cb70084f9883459b6ac06e0d0d7",
+    "probe_after": "7859e3584d57e08b15ce53c4ed7c2b738ebb09fd5f7dc2cfe014e42ad97afa55"
+  },
+  "axes": {
+    "cases": 20,
+    "accepted": 8,
+    "sha256": "e6d86728db5a6974b5f34ec7b461eae7dd004f0a990660d7f5d6ab3e1f4c9cab"
+  },
+  "nativeProbe": [
+    "stop=59 last=59 cancelled=1 ok=0",
+    "stop=78 last=78 cancelled=1 ok=0",
+    "stop=-1 last=78 cancelled=0 ok=0",
+    "stop=0 last=100 cancelled=0 ok=1"
+  ],
+  "cases": {
+    "en_US": {
+      "before": {
+        "ascii": "",
+        "ascii_minus_inf": "The source points or deletion mask no longer match. No crop was committed.",
+        "ascii_nan": "The source points or deletion mask no longer match. No crop was committed.",
+        "bad_token": "This operation requires a scalar point cloud. Mesh, Gaussian and unsupported source data are not discarded.",
+        "mask_count": "The source points or deletion mask no longer match. No crop was committed.",
+        "mask_length": "The source points or deletion mask no longer match. No crop was committed.",
+        "mask_missing": "The source points or deletion mask no longer match. No crop was committed.",
+        "mask_retry": "",
+        "masked_nan": "The source points or deletion mask no longer match. No crop was committed.",
+        "nan": "The source points or deletion mask no longer match. No crop was committed.",
+        "occupied": "Invalid bounds or tile counts. Bounds must be ordered on each axis; at most 4096 tiles are supported.",
+        "outside_inf": "The source points or deletion mask no longer match. No crop was committed.",
+        "pre_cancel": "",
+        "retry": "",
+        "short_ascii": "This operation requires a scalar point cloud. Mesh, Gaussian and unsupported source data are not discarded.",
+        "short_binary": "The source points or deletion mask no longer match. No crop was committed.",
+        "stale": "The source points or deletion mask no longer match. No crop was committed."
+      },
+      "files": {
+        "ascii": {
+          "crop.json": "fb84d4a33f95df575169176c35dd40bfb2fcea24351331d442ef5a9da6d76a1b",
+          "tile_0_0_0.ply": "f0e0f1355ba807ff44a987c93b9b3266c8fd8b2a604a6bd6bcd46f3cb1675fb0",
+          "tile_1_0_0.ply": "7fdd4e7fdf78420c9293733e6e9b67b4fb900d5441979309a591017a4de67e9f"
+        },
+        "mask_retry": {
+          "crop.json": "c1e3dd9352d0a8e942240142c0993d7b31f219b769db449fb71e110bf43bb563",
+          "tile_0_0_0.ply": "f5c4fac3ee178409c3d8c759d707dd7a0cf031ec1be66e288bf5c0d4bc461ab4",
+          "tile_1_0_0.ply": "1567ec9474967d9e056286e79070bc2bc9dfc20af90b3d4d55422d2fc5f6c9fa"
+        },
+        "retry": {
+          "crop.json": "a0d46f2c39bc210e7ab2dd0acdb6e49cfd44bea515f8c9655240ac5e5bae8793",
+          "tile_0_0_0.ply": "f5c4fac3ee178409c3d8c759d707dd7a0cf031ec1be66e288bf5c0d4bc461ab4",
+          "tile_1_0_0.ply": "06231148c75b5330d83ddf66d0935bca8595a84b409fb7f3df37c4781b9a553e"
+        }
+      },
+      "tests": {
+        "ascii": {
+          "error": "",
+          "exit": 0,
+          "source": "5ecbfedaadb971be88bfc30ffc6bc4d47a62b61b920a401158f23023737b8870"
+        },
+        "ascii_minus_inf": {
+          "error": "Source point 5 has a non-finite XYZ coordinate (NaN or infinity). No crop was committed. Back up the original, filter a copy to keep only points with finite coordinates, then retry.",
+          "exit": 2,
+          "source": "1dab95c1c8ea84d717eae9ad7872d54c8c0467f67b0f0e88b2795454b45931a3"
+        },
+        "ascii_nan": {
+          "error": "Source point 2 has a non-finite XYZ coordinate (NaN or infinity). No crop was committed. Back up the original, filter a copy to keep only points with finite coordinates, then retry.",
+          "exit": 2,
+          "source": "6659198c58f776f105c64aff9c4bb21c8030ad180e704f4e00aebe18a4cfdbac"
+        },
+        "bad_token": {
+          "error": "This operation requires a scalar point cloud. Mesh, Gaussian and unsupported source data are not discarded.",
+          "exit": 2,
+          "source": "80b6e30e2f60ccc16db4e118c6811d2901e7cddc302c930eeca64a876e065cc4"
+        },
+        "mask_count": {
+          "error": "The deletion mask covers 4 points, but the source declares 5. Check that the deletion record belongs to this source.",
+          "exit": 2,
+          "source": "469f84ab9b07ef2ba2e33b9100842172f55501ed8ef59b3d8ceffe384349183f"
+        },
+        "mask_length": {
+          "error": "The deletion mask has the wrong byte length for 5 source points. Check that the deletion record is complete.",
+          "exit": 2,
+          "source": "469f84ab9b07ef2ba2e33b9100842172f55501ed8ef59b3d8ceffe384349183f"
+        },
+        "mask_missing": {
+          "error": "Could not read the deletion mask in full. Check that the deletion record exists and is readable, then retry.",
+          "exit": 2,
+          "source": "469f84ab9b07ef2ba2e33b9100842172f55501ed8ef59b3d8ceffe384349183f"
+        },
+        "mask_retry": {
+          "error": "",
+          "exit": 0,
+          "source": "469f84ab9b07ef2ba2e33b9100842172f55501ed8ef59b3d8ceffe384349183f"
+        },
+        "masked_nan": {
+          "error": "Source point 2 has a non-finite XYZ coordinate (NaN or infinity). No crop was committed. Back up the original, filter a copy to keep only points with finite coordinates, then retry.",
+          "exit": 2,
+          "source": "72ba89e53cebbfe514f86b86d8e7d2e11bf71f0cd144d95a5a6a0b143c74f104"
+        },
+        "nan": {
+          "error": "Source point 2 has a non-finite XYZ coordinate (NaN or infinity). No crop was committed. Back up the original, filter a copy to keep only points with finite coordinates, then retry.",
+          "exit": 2,
+          "source": "72ba89e53cebbfe514f86b86d8e7d2e11bf71f0cd144d95a5a6a0b143c74f104"
+        },
+        "occupied": {
+          "error": "Invalid bounds or tile counts. Bounds must be ordered on each axis; at most 4096 tiles are supported.",
+          "exit": 2,
+          "source": "469f84ab9b07ef2ba2e33b9100842172f55501ed8ef59b3d8ceffe384349183f"
+        },
+        "outside_inf": {
+          "error": "Source point 4 has a non-finite XYZ coordinate (NaN or infinity). No crop was committed. Back up the original, filter a copy to keep only points with finite coordinates, then retry.",
+          "exit": 2,
+          "source": "91e802df5ed2149fbfbd5d4679f0d82d919f9aa71c1c7b2d8a57e8c28d98e322"
+        },
+        "pre_cancel": {
+          "error": "",
+          "exit": 2,
+          "source": "469f84ab9b07ef2ba2e33b9100842172f55501ed8ef59b3d8ceffe384349183f"
+        },
+        "retry": {
+          "error": "",
+          "exit": 0,
+          "source": "469f84ab9b07ef2ba2e33b9100842172f55501ed8ef59b3d8ceffe384349183f"
+        },
+        "short_ascii": {
+          "error": "Could not read all 5 points declared in the PLY header. Check that the source file is complete and readable, then retry.",
+          "exit": 2,
+          "source": "b3c47eeebd28b201d8c228f4d0ce6e727143338ea2f6f28bda0a0d90fa766b71"
+        },
+        "short_binary": {
+          "error": "The binary PLY payload length does not match the 5 points and field layout declared in the header. Check that the source file is complete.",
+          "exit": 2,
+          "source": "e33ff935f59888279b42b16d5de0399cee14caaf436b986cc236cf22bc38e3e4"
+        },
+        "stale": {
+          "error": "The source points or deletion mask no longer match. No crop was committed.",
+          "exit": 2,
+          "source": "469f84ab9b07ef2ba2e33b9100842172f55501ed8ef59b3d8ceffe384349183f"
+        }
+      }
+    },
+    "ja_JP": {
+      "before": {
+        "ascii": "",
+        "ascii_minus_inf": "元の点群と削除記録が一致しないため、切り抜き結果は確定されませんでした。",
+        "ascii_nan": "元の点群と削除記録が一致しないため、切り抜き結果は確定されませんでした。",
+        "bad_token": "この操作はスカラー属性の点群専用です。メッシュ、ガウシアン、未対応の元データを破棄することはありません。",
+        "mask_count": "元の点群と削除記録が一致しないため、切り抜き結果は確定されませんでした。",
+        "mask_length": "元の点群と削除記録が一致しないため、切り抜き結果は確定されませんでした。",
+        "mask_missing": "元の点群と削除記録が一致しないため、切り抜き結果は確定されませんでした。",
+        "mask_retry": "",
+        "masked_nan": "元の点群と削除記録が一致しないため、切り抜き結果は確定されませんでした。",
+        "nan": "元の点群と削除記録が一致しないため、切り抜き結果は確定されませんでした。",
+        "occupied": "範囲または分割数が無効です。各軸の最小値と最大値、総タイル数（最大 4096）を確認してください。",
+        "outside_inf": "元の点群と削除記録が一致しないため、切り抜き結果は確定されませんでした。",
+        "pre_cancel": "",
+        "retry": "",
+        "short_ascii": "この操作はスカラー属性の点群専用です。メッシュ、ガウシアン、未対応の元データを破棄することはありません。",
+        "short_binary": "元の点群と削除記録が一致しないため、切り抜き結果は確定されませんでした。",
+        "stale": "元の点群と削除記録が一致しないため、切り抜き結果は確定されませんでした。"
+      },
+      "files": {
+        "ascii": {
+          "crop.json": "fb84d4a33f95df575169176c35dd40bfb2fcea24351331d442ef5a9da6d76a1b",
+          "tile_0_0_0.ply": "f0e0f1355ba807ff44a987c93b9b3266c8fd8b2a604a6bd6bcd46f3cb1675fb0",
+          "tile_1_0_0.ply": "7fdd4e7fdf78420c9293733e6e9b67b4fb900d5441979309a591017a4de67e9f"
+        },
+        "mask_retry": {
+          "crop.json": "c1e3dd9352d0a8e942240142c0993d7b31f219b769db449fb71e110bf43bb563",
+          "tile_0_0_0.ply": "f5c4fac3ee178409c3d8c759d707dd7a0cf031ec1be66e288bf5c0d4bc461ab4",
+          "tile_1_0_0.ply": "1567ec9474967d9e056286e79070bc2bc9dfc20af90b3d4d55422d2fc5f6c9fa"
+        },
+        "retry": {
+          "crop.json": "a0d46f2c39bc210e7ab2dd0acdb6e49cfd44bea515f8c9655240ac5e5bae8793",
+          "tile_0_0_0.ply": "f5c4fac3ee178409c3d8c759d707dd7a0cf031ec1be66e288bf5c0d4bc461ab4",
+          "tile_1_0_0.ply": "06231148c75b5330d83ddf66d0935bca8595a84b409fb7f3df37c4781b9a553e"
+        }
+      },
+      "tests": {
+        "ascii": {
+          "error": "",
+          "exit": 0,
+          "source": "5ecbfedaadb971be88bfc30ffc6bc4d47a62b61b920a401158f23023737b8870"
+        },
+        "ascii_minus_inf": {
+          "error": "元の点群の 5 番目の点に有限でない XYZ 座標（NaN または無限大）があるため、切り抜き結果は保存されませんでした。原本をバックアップし、コピーに座標がすべて有限の点だけを残して再試行してください。",
+          "exit": 2,
+          "source": "1dab95c1c8ea84d717eae9ad7872d54c8c0467f67b0f0e88b2795454b45931a3"
+        },
+        "ascii_nan": {
+          "error": "元の点群の 2 番目の点に有限でない XYZ 座標（NaN または無限大）があるため、切り抜き結果は保存されませんでした。原本をバックアップし、コピーに座標がすべて有限の点だけを残して再試行してください。",
+          "exit": 2,
+          "source": "6659198c58f776f105c64aff9c4bb21c8030ad180e704f4e00aebe18a4cfdbac"
+        },
+        "bad_token": {
+          "error": "この操作はスカラー属性の点群専用です。メッシュ、ガウシアン、未対応の元データを破棄することはありません。",
+          "exit": 2,
+          "source": "80b6e30e2f60ccc16db4e118c6811d2901e7cddc302c930eeca64a876e065cc4"
+        },
+        "mask_count": {
+          "error": "削除マスクの点数は 4、元の点群の宣言点数は 5 です。元ファイルと削除記録の組み合わせを確認してください。",
+          "exit": 2,
+          "source": "469f84ab9b07ef2ba2e33b9100842172f55501ed8ef59b3d8ceffe384349183f"
+        },
+        "mask_length": {
+          "error": "削除マスクのバイト数が元の点群の 5 点と一致しません。削除記録に欠落がないか確認してください。",
+          "exit": 2,
+          "source": "469f84ab9b07ef2ba2e33b9100842172f55501ed8ef59b3d8ceffe384349183f"
+        },
+        "mask_missing": {
+          "error": "削除マスクを最後まで読み取れません。削除記録が存在し、読み取れることを確認して再試行してください。",
+          "exit": 2,
+          "source": "469f84ab9b07ef2ba2e33b9100842172f55501ed8ef59b3d8ceffe384349183f"
+        },
+        "mask_retry": {
+          "error": "",
+          "exit": 0,
+          "source": "469f84ab9b07ef2ba2e33b9100842172f55501ed8ef59b3d8ceffe384349183f"
+        },
+        "masked_nan": {
+          "error": "元の点群の 2 番目の点に有限でない XYZ 座標（NaN または無限大）があるため、切り抜き結果は保存されませんでした。原本をバックアップし、コピーに座標がすべて有限の点だけを残して再試行してください。",
+          "exit": 2,
+          "source": "72ba89e53cebbfe514f86b86d8e7d2e11bf71f0cd144d95a5a6a0b143c74f104"
+        },
+        "nan": {
+          "error": "元の点群の 2 番目の点に有限でない XYZ 座標（NaN または無限大）があるため、切り抜き結果は保存されませんでした。原本をバックアップし、コピーに座標がすべて有限の点だけを残して再試行してください。",
+          "exit": 2,
+          "source": "72ba89e53cebbfe514f86b86d8e7d2e11bf71f0cd144d95a5a6a0b143c74f104"
+        },
+        "occupied": {
+          "error": "範囲または分割数が無効です。各軸の最小値と最大値、総タイル数（最大 4096）を確認してください。",
+          "exit": 2,
+          "source": "469f84ab9b07ef2ba2e33b9100842172f55501ed8ef59b3d8ceffe384349183f"
+        },
+        "outside_inf": {
+          "error": "元の点群の 4 番目の点に有限でない XYZ 座標（NaN または無限大）があるため、切り抜き結果は保存されませんでした。原本をバックアップし、コピーに座標がすべて有限の点だけを残して再試行してください。",
+          "exit": 2,
+          "source": "91e802df5ed2149fbfbd5d4679f0d82d919f9aa71c1c7b2d8a57e8c28d98e322"
+        },
+        "pre_cancel": {
+          "error": "",
+          "exit": 2,
+          "source": "469f84ab9b07ef2ba2e33b9100842172f55501ed8ef59b3d8ceffe384349183f"
+        },
+        "retry": {
+          "error": "",
+          "exit": 0,
+          "source": "469f84ab9b07ef2ba2e33b9100842172f55501ed8ef59b3d8ceffe384349183f"
+        },
+        "short_ascii": {
+          "error": "PLY ヘッダーで宣言された 5 点を最後まで読み取れません。元ファイルに欠落がなく、読み取れることを確認して再試行してください。",
+          "exit": 2,
+          "source": "b3c47eeebd28b201d8c228f4d0ce6e727143338ea2f6f28bda0a0d90fa766b71"
+        },
+        "short_binary": {
+          "error": "バイナリ PLY のデータ長がヘッダーで宣言された 5 点とフィールド構成に一致しません。元ファイルに欠落がないか確認してください。",
+          "exit": 2,
+          "source": "e33ff935f59888279b42b16d5de0399cee14caaf436b986cc236cf22bc38e3e4"
+        },
+        "stale": {
+          "error": "元の点群と削除記録が一致しないため、切り抜き結果は確定されませんでした。",
+          "exit": 2,
+          "source": "469f84ab9b07ef2ba2e33b9100842172f55501ed8ef59b3d8ceffe384349183f"
+        }
+      }
+    },
+    "zh_CN": {
+      "before": {
+        "ascii": "",
+        "ascii_minus_inf": "原始点云或删除记录不一致，未提交裁剪结果。",
+        "ascii_nan": "原始点云或删除记录不一致，未提交裁剪结果。",
+        "bad_token": "此操作仅支持普通标量点云；不会丢弃网格、高斯或未支持的源数据。",
+        "mask_count": "原始点云或删除记录不一致，未提交裁剪结果。",
+        "mask_length": "原始点云或删除记录不一致，未提交裁剪结果。",
+        "mask_missing": "原始点云或删除记录不一致，未提交裁剪结果。",
+        "mask_retry": "",
+        "masked_nan": "原始点云或删除记录不一致，未提交裁剪结果。",
+        "nan": "原始点云或删除记录不一致，未提交裁剪结果。",
+        "occupied": "裁剪范围或分块数无效。每个轴的范围须有序，总分块数不能超过 4096。",
+        "outside_inf": "原始点云或删除记录不一致，未提交裁剪结果。",
+        "pre_cancel": "",
+        "retry": "",
+        "short_ascii": "此操作仅支持普通标量点云；不会丢弃网格、高斯或未支持的源数据。",
+        "short_binary": "原始点云或删除记录不一致，未提交裁剪结果。",
+        "stale": "原始点云或删除记录不一致，未提交裁剪结果。"
+      },
+      "files": {
+        "ascii": {
+          "crop.json": "fb84d4a33f95df575169176c35dd40bfb2fcea24351331d442ef5a9da6d76a1b",
+          "tile_0_0_0.ply": "f0e0f1355ba807ff44a987c93b9b3266c8fd8b2a604a6bd6bcd46f3cb1675fb0",
+          "tile_1_0_0.ply": "7fdd4e7fdf78420c9293733e6e9b67b4fb900d5441979309a591017a4de67e9f"
+        },
+        "mask_retry": {
+          "crop.json": "c1e3dd9352d0a8e942240142c0993d7b31f219b769db449fb71e110bf43bb563",
+          "tile_0_0_0.ply": "f5c4fac3ee178409c3d8c759d707dd7a0cf031ec1be66e288bf5c0d4bc461ab4",
+          "tile_1_0_0.ply": "1567ec9474967d9e056286e79070bc2bc9dfc20af90b3d4d55422d2fc5f6c9fa"
+        },
+        "retry": {
+          "crop.json": "a0d46f2c39bc210e7ab2dd0acdb6e49cfd44bea515f8c9655240ac5e5bae8793",
+          "tile_0_0_0.ply": "f5c4fac3ee178409c3d8c759d707dd7a0cf031ec1be66e288bf5c0d4bc461ab4",
+          "tile_1_0_0.ply": "06231148c75b5330d83ddf66d0935bca8595a84b409fb7f3df37c4781b9a553e"
+        }
+      },
+      "tests": {
+        "ascii": {
+          "error": "",
+          "exit": 0,
+          "source": "5ecbfedaadb971be88bfc30ffc6bc4d47a62b61b920a401158f23023737b8870"
+        },
+        "ascii_minus_inf": {
+          "error": "第 5 个源点的 XYZ 坐标含非有限值（NaN 或无穷大），未生成裁剪结果。请备份原件，在副本中仅保留坐标均为有限值的点后重试。",
+          "exit": 2,
+          "source": "1dab95c1c8ea84d717eae9ad7872d54c8c0467f67b0f0e88b2795454b45931a3"
+        },
+        "ascii_nan": {
+          "error": "第 2 个源点的 XYZ 坐标含非有限值（NaN 或无穷大），未生成裁剪结果。请备份原件，在副本中仅保留坐标均为有限值的点后重试。",
+          "exit": 2,
+          "source": "6659198c58f776f105c64aff9c4bb21c8030ad180e704f4e00aebe18a4cfdbac"
+        },
+        "bad_token": {
+          "error": "此操作仅支持普通标量点云；不会丢弃网格、高斯或未支持的源数据。",
+          "exit": 2,
+          "source": "80b6e30e2f60ccc16db4e118c6811d2901e7cddc302c930eeca64a876e065cc4"
+        },
+        "mask_count": {
+          "error": "删除掩码记录了 4 个点，源点云声明了 5 个点。请核对源文件与删除记录是否配套。",
+          "exit": 2,
+          "source": "469f84ab9b07ef2ba2e33b9100842172f55501ed8ef59b3d8ceffe384349183f"
+        },
+        "mask_length": {
+          "error": "删除掩码的字节数与 5 个源点不符。请检查删除记录是否完整。",
+          "exit": 2,
+          "source": "469f84ab9b07ef2ba2e33b9100842172f55501ed8ef59b3d8ceffe384349183f"
+        },
+        "mask_missing": {
+          "error": "无法完整读取删除掩码。请检查删除记录是否存在且可读后重试。",
+          "exit": 2,
+          "source": "469f84ab9b07ef2ba2e33b9100842172f55501ed8ef59b3d8ceffe384349183f"
+        },
+        "mask_retry": {
+          "error": "",
+          "exit": 0,
+          "source": "469f84ab9b07ef2ba2e33b9100842172f55501ed8ef59b3d8ceffe384349183f"
+        },
+        "masked_nan": {
+          "error": "第 2 个源点的 XYZ 坐标含非有限值（NaN 或无穷大），未生成裁剪结果。请备份原件，在副本中仅保留坐标均为有限值的点后重试。",
+          "exit": 2,
+          "source": "72ba89e53cebbfe514f86b86d8e7d2e11bf71f0cd144d95a5a6a0b143c74f104"
+        },
+        "nan": {
+          "error": "第 2 个源点的 XYZ 坐标含非有限值（NaN 或无穷大），未生成裁剪结果。请备份原件，在副本中仅保留坐标均为有限值的点后重试。",
+          "exit": 2,
+          "source": "72ba89e53cebbfe514f86b86d8e7d2e11bf71f0cd144d95a5a6a0b143c74f104"
+        },
+        "occupied": {
+          "error": "裁剪范围或分块数无效。每个轴的范围须有序，总分块数不能超过 4096。",
+          "exit": 2,
+          "source": "469f84ab9b07ef2ba2e33b9100842172f55501ed8ef59b3d8ceffe384349183f"
+        },
+        "outside_inf": {
+          "error": "第 4 个源点的 XYZ 坐标含非有限值（NaN 或无穷大），未生成裁剪结果。请备份原件，在副本中仅保留坐标均为有限值的点后重试。",
+          "exit": 2,
+          "source": "91e802df5ed2149fbfbd5d4679f0d82d919f9aa71c1c7b2d8a57e8c28d98e322"
+        },
+        "pre_cancel": {
+          "error": "",
+          "exit": 2,
+          "source": "469f84ab9b07ef2ba2e33b9100842172f55501ed8ef59b3d8ceffe384349183f"
+        },
+        "retry": {
+          "error": "",
+          "exit": 0,
+          "source": "469f84ab9b07ef2ba2e33b9100842172f55501ed8ef59b3d8ceffe384349183f"
+        },
+        "short_ascii": {
+          "error": "未能读完 PLY 文件头声明的 5 个点。请检查源文件是否完整且可读后重试。",
+          "exit": 2,
+          "source": "b3c47eeebd28b201d8c228f4d0ce6e727143338ea2f6f28bda0a0d90fa766b71"
+        },
+        "short_binary": {
+          "error": "二进制 PLY 数据长度与文件头声明的 5 个点及字段布局不符。请检查源文件是否完整。",
+          "exit": 2,
+          "source": "e33ff935f59888279b42b16d5de0399cee14caaf436b986cc236cf22bc38e3e4"
+        },
+        "stale": {
+          "error": "原始点云或删除记录不一致，未提交裁剪结果。",
+          "exit": 2,
+          "source": "469f84ab9b07ef2ba2e33b9100842172f55501ed8ef59b3d8ceffe384349183f"
+        }
+      }
+    }
+  },
+  "minimal": {
+    "sha256": "8d91f3cf66dfbf207e20164f31d00d8a181ffd00ad4c957242bc55fa5e9eabf1",
+    "exit": 2,
+    "published": false,
+    "unchanged": true,
+    "rc175": {
+      "zh_CN": "原始点云或删除记录不一致，未提交裁剪结果。",
+      "ja_JP": "元の点群と削除記録が一致しないため、切り抜き結果は確定されませんでした。",
+      "en_US": "The source points or deletion mask no longer match. No crop was committed."
+    },
+    "rc176": {
+      "zh_CN": "第 2 个源点的 XYZ 坐标含非有限值（NaN 或无穷大），未生成裁剪结果。请备份原件，在副本中仅保留坐标均为有限值的点后重试。",
+      "ja_JP": "元の点群の 2 番目の点に有限でない XYZ 座標（NaN または無限大）があるため、切り抜き結果は保存されませんでした。原本をバックアップし、コピーに座標がすべて有限の点だけを残して再試行してください。",
+      "en_US": "Source point 2 has a non-finite XYZ coordinate (NaN or infinity). No crop was committed. Back up the original, filter a copy to keep only points with finite coordinates, then retry."
+    }
+  },
+  "perAppAndLocale": {
+    "public": 10,
+    "privateWorker": 7,
+    "success": 3,
+    "refusedIncludingCancel": 14,
+    "changedMessages": 10,
+    "matchingFiles": 9
+  },
+  "legacyChecks": {
+    "ply_axes": "Identical JSON with 20 expected decisions, 8 successes, 12 refusals on each ELF",
+    "i18n": "18/18; 2993 live messages, 3131 complete entries per locale",
+    "probe": "Before and after returned 0. Same four native callback observations.",
+    "firstHarnessFailure": "The original test assumed an empty private tile directory on a stale digest. Both builds stage two files before the final digest check. The regression now verifies identical staged bytes, no manifest and no publication. No production change for this case."
+  },
+  "unverified": [
+    "Windows",
+    "visible GUI",
+    "GPU",
+    "real scans",
+    "LAS/LAZ",
+    "mid-read I/O faults",
+    "clean build",
+    "full suite"
+  ]
+}

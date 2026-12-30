@@ -101,7 +101,16 @@ def validate_payload(root, allow_fixture=False):
     actual = {path.relative_to(source).as_posix() for path in source.rglob("*") if path.is_file()}
     if not recorded or len(recorded) != manifest.get("sourceFileCount") or actual != recorded:
         raise ValueError("Incomplete corresponding-source manifest")
-    build = json.loads((root / "build_manifest.json").read_text(encoding="utf-8-sig"))
+    # CMake stages the same native/build_manifest.json under source/native;
+    # the packaging step copies it again at the root. Never let one copy
+    # relabel a build or drop an installerFixture marker independently.
+    metadata = (root / "build_manifest.json").read_bytes()
+    if ("native/build_manifest.json" not in recorded or
+            metadata != (source / "native/build_manifest.json").read_bytes()):
+        raise ValueError("Packaged build manifest differs from corresponding source")
+    build = json.loads(metadata.decode("utf-8-sig"))
+    if not isinstance(build, dict):
+        raise ValueError("Invalid native build manifest")
     if build.get("product") != "Gaussian Scene Workbench" or build.get("legacyWebRuntimeIncluded") is not False:
         raise ValueError("Not a native GSW package")
     if type(build.get("installerFixture", False)) is not bool:

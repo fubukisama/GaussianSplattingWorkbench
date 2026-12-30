@@ -10,6 +10,7 @@
 #include <QSettings>
 #include <QSignalSpy>
 #include <QTemporaryDir>
+#include <QWheelEvent>
 #include <QtTest>
 
 namespace {
@@ -24,6 +25,67 @@ class NativeViewportLocaleTests final : public QObject {
 private slots:
   void initTestCase() {
     QVERIFY(gsw::AppLanguage::initialize(QStringLiteral("zh_CN")));
+  }
+
+  void hiddenActiveCameraTracksVisibleLayersBeforeUpload() {
+    QTemporaryDir root;
+    QVERIFY(root.isValid());
+    gsw::NativeViewport viewport;
+    viewport.resize(960, 720);
+    // No GL device is needed during the pending upload. Each layer has the
+    // viewport's initial [-4,4] bounds. The four visible centres form a
+    // cross, so a corner of their combined AABB would overestimate the radius.
+    QList<gsw::SceneObject> objects;
+    for (const auto &offset : {QVector3D(90, 0, 0), QVector3D(-10, 0, 0),
+                              QVector3D(10, 0, 0), QVector3D(0, -20, 0),
+                              QVector3D(0, 20, 0)}) {
+      gsw::SceneObject object;
+      object.id = QString::number(objects.size());
+      object.path = root.filePath(object.id + ".ply");
+      object.translation = offset;
+      object.visible = !objects.isEmpty();
+      object.vertexCount = 2;
+      QVERIFY(write(object.path, "ply\nformat ascii 1.0\nelement vertex 2\n"
+                    "property float x\nproperty float y\nproperty float z\n"
+                    "end_header\n-4 -4 -4\n4 4 4\n"));
+      objects.append(object);
+    }
+    const auto active = objects.first().id;
+    const auto reset = [&] {
+      viewport.setSceneObjects(objects, active);
+      viewport.resetCamera();
+    };
+    reset();
+    QCOMPARE(viewport.viewTarget(), QVector3D());
+    QCOMPARE(viewport.viewDistance(), QVector3D(4, 24, 4).length() * 2.8F);
+    const float initial = viewport.viewDistance();
+    const QPointF center(480, 360);
+    QWheelEvent wheel(center, center, {}, {0, 120}, Qt::NoButton, Qt::NoModifier,
+                      Qt::NoScrollPhase, false);
+    QCoreApplication::sendEvent(&viewport, &wheel);
+    QCOMPARE(viewport.viewDistance(), initial * 0.84F);
+
+    objects.last().visible = false;
+    reset();
+    QCOMPARE(viewport.viewTarget(), QVector3D(0, -10, 0));
+    QCOMPARE(viewport.viewDistance(), QVector3D(14, 14, 4).length() * 2.8F);
+    objects[1].translation.setX(-30);
+    reset();
+    QCOMPARE(viewport.viewTarget(), QVector3D(-10, -10, 0));
+    QCOMPARE(viewport.viewDistance(), QVector3D(24, 14, 4).length() * 2.8F);
+
+    for (auto &object : objects) object.visible = false;
+    reset();
+    QCOMPARE(viewport.viewTarget(), QVector3D());
+    QCOMPARE(viewport.viewDistance(), 0.1F);
+    QCOMPARE(viewport.activeSceneId(), active);
+    QVERIFY(!viewport.sceneObjectVisible(active));
+    objects.first().visible = true;
+    reset();
+    QCOMPARE(viewport.viewTarget(), objects.first().translation);
+    QCOMPARE(viewport.viewDistance(), QVector3D(4, 4, 4).length() * 2.8F);
+    QVERIFY(!viewport.hasUnsavedSceneEdits());
+    QVERIFY(!viewport.context());
   }
 
   void languageIsPresentationNotSceneMutation() {

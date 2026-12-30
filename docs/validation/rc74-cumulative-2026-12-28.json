@@ -1,0 +1,234 @@
+{
+  "source_parents": [
+    "a152d5694d41158ebc40a57c733e99a17559c215",
+    "e572b64d771b528d64066c403a382e76a6e00b8a"
+  ],
+  "merge_base": "cca89717b54bf2693ab81a1df336cbc373be7c25",
+  "source_blobs": {
+    "rc73": "51f18bdc800701e1978767f1400d9173580a4a8f",
+    "rc74": "37183506f76b49588bc3aa730de59e807df182ba",
+    "rc74_test": "d0242fdbdca558f2836704cdeccb18994a553154"
+  },
+  "system": "Linux x86_64 synthetic CPU",
+  "versions": {
+    "gcc": "14.2.0",
+    "qt": "6.8.2",
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "plyfile": "1.0.3",
+    "pillow": "13.0.0",
+    "scipy": "1.17.0"
+  },
+  "compile": [
+    "-std=c++20",
+    "-O2",
+    "-fPIC",
+    "-ffunction-sections",
+    "-fdata-sections"
+  ],
+  "recompiled": [
+    "RC73 TextPointImport.cpp",
+    "RC74 TextPointImport.cpp",
+    "RC73 TextPointImportTests.cpp",
+    "RC74 TextPointImportTests.cpp",
+    "PtxImport.cpp",
+    "PtxImportTests.cpp",
+    "legacy scan probe",
+    "portable scan probe",
+    "CSV and Full Mip package probe"
+  ],
+  "sha256": {
+    "mixed-final": "546cc6bf3ac89f078f56592fb72b97600a36a5f71cd6b238b311b44c56b11195",
+    "portable-after": "26341a390deeb9a18da07bbe318a789ad718eacce1600a6c5fe25c2f35a6dd53",
+    "portable-before": "ac6853229587282f56d4a75d4d0179b6bade91fccabded2df0f391112a071ab8",
+    "scan-after": "5512d9be8d2c3e8fd78c935600b08ab5a2b8a3466a1c52929a72585ac1479386",
+    "scan-before": "d13be529927885519728a37689d1ace4071bfff3dc4e140053503f2a97923438",
+    "test-before": "a1e6bf4f9da5ac536e9829362e2f218aa6458dfa82fb0d2bfb0c6bbda11aaccf",
+    "test-new": "3c0662f55cd3adfb88361c45fd792b6b0d243c1b8bed381f96b5cbbea184322d",
+    "test-old": "0240d5046b489b18bb0c9607c670088765c85227815d972d1d1109f05c6a0f3b",
+    "test-ptx": "66f4a1498ea4b48507f9cf17861375ca6211fbcc339c305de1feee4c6756b5a7",
+    "before.o": "eb5543cfe8c94fb5c5f1ae76a9e367721552946ad4aacd3ce74288821be0e3a1",
+    "after.o": "9254c2c4f3426a1744333d4d2ce01112af790acfe0b50bffb7cb5b4bc9230bdd",
+    "scan.json": "29fe933568ca414455b3471e1ce6da71da8b84316b56e876006901e082962e76",
+    "round.json": "1c194c9cb34c9f85b454b247911c0d38dcf7d163f0922b6cb51abfd49a7491e5",
+    "portable74.cpp": "7a9eaacac9b60434aebf262feaa0aefa695505780a1fb2fbc8d151ffe7fcc86d",
+    "portable74.py": "0682d57e9d570a05bfe09faf65c99d808238edf902f8c444db9ad36e3eec232f"
+  },
+  "native_tests": {
+    "original_text_with_rc73_exit": 0,
+    "new_text_with_rc73_exit": 2,
+    "expected_failure": "invalid first record stays visible and prevents partial import",
+    "new_text_with_rc74_exit": 0,
+    "ptx_exit": 0,
+    "ptx_invalid_cases": 44,
+    "ptx_cancellations": 5,
+    "probe_initial_link": "CSV and Full Mip package probe needed MeshCache, PointCloudCache and resource budget objects; relinked without source changes"
+  },
+  "legacy": {
+    "csv_sha256": "997b71c7a1ea93720a59e46ea07a23f2e297a4fa2e1b5aac914989934425045c",
+    "ptx_sha256": "2b46e0b51fa25439afe959b681140edc7ad08864328eda8468ee9195f04dd99a",
+    "legacy_manifests_reopened": 2,
+    "equal_working_plys": 2,
+    "exports": [
+      {
+        "points": 3,
+        "other_fields_byte_equal": 10,
+        "source_archive_equal": true,
+        "input_unit": "mm",
+        "checked_output_unit": "m"
+      },
+      {
+        "points": 2,
+        "other_fields_byte_equal": 14,
+        "source_archive_equal": true,
+        "input_unit": "m",
+        "checked_output_unit": "m"
+      }
+    ],
+    "inputs_unchanged": true
+  },
+  "portable": {
+    "first_row_columns": [
+      "extension",
+      "source_sha256",
+      "before_count",
+      "after_count",
+      "retry_count"
+    ],
+    "first_rows": [
+      [
+        "xyz",
+        "a1379d087995a060c708c0eb599cb58926b480a8ef7bc794a7b28458a7f7b2f9",
+        2,
+        0,
+        2
+      ],
+      [
+        "csv",
+        "a3bbd7adb7d9440833a38c68168b1ac07271788a348edecca5a01b8fc43b86b1",
+        2,
+        0,
+        2
+      ],
+      [
+        "csv",
+        "00f93c68dc33858e1d01fe76c7666b0e123436fc74bf99e7887a1d26aa3ca626",
+        2,
+        0,
+        2
+      ],
+      [
+        "xyz",
+        "b67360c7eac385ca02f5ec1e79a55d73c0df2866c29844bee72d374771b52931",
+        2,
+        0,
+        2
+      ],
+      [
+        "xyz",
+        "b0ea6b91973a9e2b8fd08f8f8443a981d702995acfadd924d3813436c6fadb2b",
+        2,
+        0,
+        2
+      ]
+    ],
+    "moved_archives_reopened": 2,
+    "equal_working_plys": 4,
+    "exports": [
+      {
+        "name": "cloud.csv",
+        "points": 3,
+        "units_per_metre": 1000,
+        "other_fields_byte_equal": 10,
+        "source_sha256": "997b71c7a1ea93720a59e46ea07a23f2e297a4fa2e1b5aac914989934425045c"
+      },
+      {
+        "name": "station.ptx",
+        "points": 2,
+        "units_per_metre": 1,
+        "other_fields_byte_equal": 14,
+        "source_sha256": "2b46e0b51fa25439afe959b681140edc7ad08864328eda8468ee9195f04dd99a"
+      },
+      {
+        "name": "points.xyz",
+        "points": 2,
+        "units_per_metre": 2,
+        "other_fields_byte_equal": 7,
+        "source_sha256": "1c9d14c53d3dc661825ee784986a5d669ecc8fa6e583497a31580d17664def18"
+      },
+      {
+        "name": "axes.csv",
+        "points": 3,
+        "units_per_metre": 100,
+        "other_fields_byte_equal": 3,
+        "source_sha256": "c6feaf7e449385253c14c1ecfa704e2d2ad56ad70828df52832ff3bd5e9e097f"
+      }
+    ]
+  },
+  "linked_cases": {
+    "moved_csv_and_full_mip_preserved_on_cancel": true,
+    "model_and_geometry_selected": [
+      "native.backend.tests.test_model_scale_version.ModelScaleVersionTests.test_model_output_cannot_claim_camera_path_needed_by_portable_projects",
+      "native.backend.tests.test_model_scale_version.ModelScaleVersionTests.test_bound_model_does_not_reserve_the_legacy_camera_fallback",
+      "native.backend.tests.test_model_scale_version.ModelScaleVersionTests.test_model_reports_and_version_cannot_claim_reserved_quality_path",
+      "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_binary_triangle_lists_keep_order_across_batches_and_reject_invalid_tail",
+      "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_cancel_staged_report_before_publication_and_retry",
+      "native.backend.tests.test_geometry_evaluation.MeshSearchTests.test_random_mesh_parity_with_odd_leaf_sizes_and_large_origin",
+      "native.backend.tests.test_geometry_evaluation.MeshSearchTests.test_search_budget_and_cancellation_stop_without_partial_distances"
+    ],
+    "tests_passed": 7,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0
+  },
+  "batch": {
+    "origins": [
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      70,
+      72,
+      73
+    ],
+    "strict_original": 10,
+    "strict_moved": 10,
+    "source_fingerprints_each": 18,
+    "plan_sha256": "b477f6d302e1f556bd03fb2248a0c9c15fff9edd31923a153eca07999671143b",
+    "runs_each": 4,
+    "attempts": 0,
+    "rejections": [
+      "batch_source_fingerprint_changed",
+      "batch_dataset_invalid",
+      "batch_dataset_invalid"
+    ]
+  },
+  "ordinary_delivery": {
+    "unchanged_donor_files": 578,
+    "reused": 6,
+    "rejected_then_backed_up_and_retried": 8,
+    "fresh": 14,
+    "second_reuse": 14,
+    "moved_reexports": 2
+  },
+  "full_mip": {
+    "selected": 7,
+    "wrong_iteration_rejected": 7,
+    "missing_or_mismatched_rejected": 26,
+    "unchanged_files": 522,
+    "model_only_rebinding": "unsupported"
+  },
+  "not_verified": [
+    "E57",
+    "field data",
+    "Windows",
+    "GUI",
+    "GPU",
+    "training",
+    "full CMake and CTest",
+    "installation"
+  ]
+}

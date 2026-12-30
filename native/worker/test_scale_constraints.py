@@ -99,12 +99,38 @@ class ScaleVersionTests(unittest.TestCase):
         return {path.relative_to(self.source).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
                 for path in self.source.rglob("*") if path.is_file()}
 
+    def test_unicode_version_receipt_uses_utf8_with_inherited_cp932(self):
+        before = self.source_hashes()
+        script = self.repository / "native/worker/scale_constraints.py"
+        env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="cp932")
+        for name in ("測量 データ", "测量 点云"):
+            with self.subTest(name=name):
+                destination = self.root / name
+                report = self.root / (name + ".json")
+                args = [sys.executable, "-B", str(script), "--operation", "create-version",
+                        "--dataset", str(self.source), "--request", str(self.request_path),
+                        "--expected-identity", self.dataset["data_identity"],
+                        "--report", str(report), "--output-directory", str(destination)]
+                result = subprocess.run(args, cwd=self.root, input=b"", capture_output=True, timeout=30, env=env)
+                self.assertEqual(self.source_hashes(), before)
+                manifest = destination / "camera_dataset.json"
+                self.assertTrue(manifest.is_file() and report.is_file())
+                self.assertEqual(result.returncode, 0, result.stdout)
+                response = json.loads(result.stdout.decode("utf-8").splitlines()[-1])
+                self.assertTrue(response["success"])
+                self.assertEqual(response["reportPath"], str(report))
+                self.assertEqual(response["datasetPath"], str(destination))
+                self.assertEqual(response["reportSha256"], hashlib.sha256(report.read_bytes()).hexdigest())
+                self.assertEqual(response["manifestSha256"], hashlib.sha256(manifest.read_bytes()).hexdigest())
+
     def test_create_version_preserves_source_holdouts_and_replays_internal_evidence(self):
         before = self.source_hashes()
         destination = self.root / "scaled-version"
         code, result, log = self.run_worker("create-version", destination)
         self.assertEqual(code, 0, log)
         self.assertTrue(result["success"])
+        self.assertEqual(result["reportSha256"], hashlib.sha256(Path(result["reportPath"]).read_bytes()).hexdigest())
+        self.assertEqual(result["manifestSha256"], hashlib.sha256((destination / "camera_dataset.json").read_bytes()).hexdigest())
         scaled = load_camera_dataset(destination)
         self.assertEqual(scaled["scale"]["verification_origin"], "gsw_replay_verified")
         self.assertEqual(scaled["scale"]["status"], "independently_checked")
@@ -140,6 +166,20 @@ class ScaleVersionTests(unittest.TestCase):
         with self.assertRaises(CameraDatasetError) as raised:
             load_camera_dataset(destination)
         self.assertEqual(raised.exception.code, "camera_scale_derivation_replay_failed")
+
+    def test_conflicting_report_path_and_stale_estimate_fail_before_publication(self):
+        from native.worker.scale_constraints import create_scaled_dataset_version, estimate_scale_constraints
+        destination = self.root / "new-version"
+        code, result, log = self.run_worker("create-version", destination, report=destination)
+        self.assertEqual(code, 2, log)
+        self.assertFalse(destination.exists())
+        previous = estimate_scale_constraints(self.source, self.request)
+        self.request["fit_tolerance_m"] = 0.01
+        with self.assertRaises(CameraDatasetError) as raised:
+            create_scaled_dataset_version(self.source, self.request, destination,
+                                           expected_solution_sha256=previous["solution_sha256"])
+        self.assertEqual(raised.exception.code, "scale_constraints_solution_mismatch")
+        self.assertFalse(destination.exists())
 
     def test_failed_independent_check_can_be_reported_but_cannot_publish_a_version(self):
         request = copy.deepcopy(self.request)

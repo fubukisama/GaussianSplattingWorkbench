@@ -1,0 +1,401 @@
+{
+  "evidence_date_utc": "2026-12-28",
+  "source_commit": "a6a75210f92b138842f68e52e3862947af82ed94",
+  "source_tree": "d668f6e9e3eb26749a4c9808a02a6d26c01ce9dd",
+  "application_source": "a9ab2d8bf7726872ce9366b58a961103914b5fcb",
+  "application_source_tree": "d4e166295888d83907c1a7c66a12f6be066b2970",
+  "native_tree": "a9182867429d0c96402eb1be4a063a16bec19dd2",
+  "matched_native_git_blobs": 1047,
+  "matched_input_git_blobs_including_native": 1071,
+  "environment": {
+    "platform": "Linux x86-64",
+    "qt": "6.8.2",
+    "cmake": "3.31.6",
+    "ninja": "1.12.1",
+    "gcc": "14.2.0",
+    "python": "3.12.16",
+    "sdk_files_verified": 41,
+    "packages_installed": 0,
+    "downloads": 0,
+    "lasqa_git_blobs": {
+      ".github/qa/las-points/check_exchange.py": "5d3474e4666530f980967e4da9586cb64d4a5210",
+      ".github/qa/las-points/make_fixtures.py": "9d23a7fd5c1102969aee4d0bc03e742c55959587"
+    },
+    "lasqa_record_rows": {
+      "laspy": 45,
+      "lazrs": 5
+    }
+  },
+  "freeze": {
+    "file": "docs/validation/rc110-expanded-cpu-regression-2026-12-28-selection.json",
+    "command_matches_before_testing": 25,
+    "prior_ctest": 20,
+    "extra_ctest": 5,
+    "registered_but_not_selected": 165,
+    "ctest_attempts": 1,
+    "python_attempts_per_module": 1,
+    "retries": 0
+  },
+  "selection_sha256": "6c2ba52008a45996ab43f141c7b48b98f3e31c640ba7bd12b1ddf857b3edb4b1",
+  "test_names_sha256": "e79da51b35d57cba7a8b519fd2ca52e540a9d3e89bbb4ffb7ade2dabaf9514ab",
+  "versions": {
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "Pillow": "13.0.0",
+    "plyfile": "1.0.3",
+    "laspy": "2.6.1",
+    "lazrs": "0.7.0"
+  },
+  "build": {
+    "exit": 0,
+    "duration_s": 84,
+    "new_targets": 16,
+    "reused_targets": 7,
+    "warnings": 2,
+    "warning_categories": [
+      "-Wdeprecated-declarations",
+      "-Wunused-result"
+    ],
+    "executable_sha256": "ce6cfc56c5837018e53050c4f9841b836c800544c028cc3de9ecd5184a6d45c7",
+    "rebuilt_desktop": false
+  },
+  "ctest": {
+    "exit": 0,
+    "elapsed_seconds": 27.56,
+    "registered": 190,
+    "selected": 25,
+    "not_selected": 165,
+    "rc96_passed": 20,
+    "additional_passed": 5,
+    "results": {
+      "native_translation_catalog": {
+        "seconds": 1.42045,
+        "result": "passed",
+        "ctest_number": 1
+      },
+      "native_translation_validator_tests": {
+        "seconds": 2.45262,
+        "result": "passed",
+        "ctest_number": 3,
+        "unit_cases": 18
+      },
+      "native_geometry_product": {
+        "seconds": 0.0156371,
+        "result": "passed",
+        "ctest_number": 12
+      },
+      "native_model_scale_coordinates": {
+        "seconds": 0.296119,
+        "result": "passed",
+        "ctest_number": 28
+      },
+      "e57_station_fields": {
+        "seconds": 0.26377,
+        "result": "passed",
+        "ctest_number": 99
+      },
+      "las_point_exchange": {
+        "seconds": 1.1353,
+        "result": "passed",
+        "ctest_number": 100,
+        "independent_readbacks": 25
+      },
+      "ptx_cyclone_scans": {
+        "seconds": 0.0657509,
+        "result": "passed",
+        "ctest_number": 103
+      },
+      "text_point_fields": {
+        "seconds": 0.17569,
+        "result": "passed",
+        "ctest_number": 104
+      },
+      "workspace_document": {
+        "seconds": 3.44117,
+        "result": "passed",
+        "ctest_number": 148,
+        "qt": {
+          "passed": 91,
+          "failed": 0,
+          "skipped": 2,
+          "blacklisted": 0
+        }
+      },
+      "generation_history": {
+        "seconds": 1.52995,
+        "result": "passed",
+        "ctest_number": 150,
+        "qt": {
+          "passed": 39,
+          "failed": 0,
+          "skipped": 0,
+          "blacklisted": 0
+        }
+      },
+      "model_export": {
+        "seconds": 6.1824,
+        "result": "passed",
+        "ctest_number": 152,
+        "qt": {
+          "passed": 60,
+          "failed": 0,
+          "skipped": 3,
+          "blacklisted": 0
+        }
+      },
+      "native_quality_mip_ply": {
+        "seconds": 0.0348469,
+        "result": "passed",
+        "ctest_number": 153,
+        "qt": {
+          "passed": 6,
+          "failed": 0,
+          "skipped": 1,
+          "blacklisted": 0
+        }
+      },
+      "native_camera_trajectory_contract": {
+        "seconds": 0.0773613,
+        "result": "passed",
+        "ctest_number": 155,
+        "qt": {
+          "passed": 35,
+          "failed": 0,
+          "skipped": 1,
+          "blacklisted": 0
+        }
+      },
+      "native_scene_display_mapping": {
+        "seconds": 0.0209294,
+        "result": "passed",
+        "ctest_number": 156
+      },
+      "scale_constraint_coordinate_report": {
+        "seconds": 0.0307483,
+        "result": "passed",
+        "ctest_number": 158,
+        "qt": {
+          "passed": 5,
+          "failed": 0,
+          "skipped": 0,
+          "blacklisted": 0
+        }
+      },
+      "resource_budget_ledger": {
+        "seconds": 0.0120665,
+        "result": "passed",
+        "ctest_number": 159,
+        "qt": {
+          "passed": 14,
+          "failed": 0,
+          "skipped": 0,
+          "blacklisted": 0
+        }
+      },
+      "dataset_import_plan": {
+        "seconds": 0.0772902,
+        "result": "passed",
+        "ctest_number": 164,
+        "qt": {
+          "passed": 30,
+          "failed": 0,
+          "skipped": 0,
+          "blacklisted": 0
+        }
+      },
+      "training_telemetry": {
+        "seconds": 0.0148398,
+        "result": "passed",
+        "ctest_number": 167,
+        "qt": {
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0,
+          "blacklisted": 0
+        }
+      },
+      "training_input_summary": {
+        "seconds": 0.233991,
+        "result": "passed",
+        "ctest_number": 168,
+        "qt": {
+          "passed": 19,
+          "failed": 0,
+          "skipped": 0,
+          "blacklisted": 0
+        }
+      },
+      "workspace_scene_format": {
+        "seconds": 0.384677,
+        "result": "passed",
+        "ctest_number": 170,
+        "qt": {
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0,
+          "blacklisted": 0
+        }
+      },
+      "smoke_test_settings": {
+        "seconds": 0.409378,
+        "result": "passed",
+        "ctest_number": 172,
+        "qt": {
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0,
+          "blacklisted": 0
+        }
+      },
+      "model_interaction": {
+        "seconds": 0.773853,
+        "result": "passed",
+        "ctest_number": 176,
+        "qt": {
+          "passed": 42,
+          "failed": 0,
+          "skipped": 0,
+          "blacklisted": 0
+        }
+      },
+      "gaussian_depth_sorter": {
+        "seconds": 5.25425,
+        "result": "passed",
+        "ctest_number": 180,
+        "qt": {
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0,
+          "blacklisted": 0
+        }
+      },
+      "upload_drain_budget": {
+        "seconds": 0.017579,
+        "result": "passed",
+        "ctest_number": 181,
+        "qt": {
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0,
+          "blacklisted": 0
+        }
+      },
+      "native_portable_project": {
+        "seconds": 3.10478,
+        "result": "passed",
+        "ctest_number": 190,
+        "qt": {
+          "passed": 29,
+          "failed": 0,
+          "skipped": 0,
+          "blacklisted": 0
+        }
+      }
+    },
+    "qt_totals_including_setup_and_cleanup": {
+      "passed": 417,
+      "failed": 0,
+      "skipped": 7,
+      "blacklisted": 0
+    },
+    "qt_skipped": [
+      "WorkspaceDocumentTests::loadsConfiguredRealMeshFixture()",
+      "WorkspaceDocumentTests::loadsConfiguredRealCoordinateFixture()",
+      "ModelExportTests::realGaussianPlyBakeWhenRequested()",
+      "ModelExportTests::spzRealModelWhenRequested()",
+      "ModelExportTests::realGpuTrainingModelMeasurementAndCoordinateExports()",
+      "QualityMipPlyTests::actualTrainingArtifactLoadsAndReexportsWithoutSourceMutation()",
+      "CameraTrajectoryTests::loadsConfiguredNativeBundleSample()"
+    ]
+  },
+  "standalone": {
+    "native.backend.tests.test_training_batch_plan": {
+      "exit": 0,
+      "selected": 13,
+      "seconds": 0.647,
+      "outcomes": {
+        "native.backend.tests.test_training_batch_plan.TrainingBatchPlanTests.test_backend_specific_parameters_are_explicit_not_silently_ignored": "ok",
+        "native.backend.tests.test_training_batch_plan.TrainingBatchPlanTests.test_batch_resource_limit_refuses_every_run_instead_of_silently_sampling": "ok",
+        "native.backend.tests.test_training_batch_plan.TrainingBatchPlanTests.test_cancellation_and_source_fingerprints_are_public_and_durable": "ok",
+        "native.backend.tests.test_training_batch_plan.TrainingBatchPlanTests.test_corresponding_source_newlines_are_portable_but_source_edits_are_not": "ok",
+        "native.backend.tests.test_training_batch_plan.TrainingBatchPlanTests.test_duplicate_dataset_or_parameter_values_cannot_alias_a_run_directory": "ok",
+        "native.backend.tests.test_training_batch_plan.TrainingBatchPlanTests.test_independent_guard_off_runtime_keeps_execution_and_training_inputs_for_both_backends": "ok",
+        "native.backend.tests.test_training_batch_plan.TrainingBatchPlanTests.test_performance_policy_is_effective_and_part_of_run_identity": "ok",
+        "native.backend.tests.test_training_batch_plan.TrainingBatchPlanTests.test_relocation_preserves_plan_identity_but_changed_test_pixels_are_refused": "ok",
+        "native.backend.tests.test_training_batch_plan.TrainingBatchPlanTests.test_repeated_same_seed_trials_have_distinct_outputs_without_changing_seed": "ok",
+        "native.backend.tests.test_training_batch_plan.TrainingBatchPlanTests.test_resolution_axis_is_an_explicit_ratio_never_an_accidental_pixel_width": "ok",
+        "native.backend.tests.test_training_batch_plan.TrainingBatchPlanTests.test_runtime_plan_records_requested_dependency_effective_value_without_rewriting_child": "ok",
+        "native.backend.tests.test_training_batch_plan.TrainingBatchPlanTests.test_two_backends_and_two_seeds_expand_without_mutating_calibration_or_holdouts": "ok",
+        "native.backend.tests.test_training_batch_plan.TrainingBatchPlanTests.test_unknown_policies_and_malformed_base_are_typed_rejections": "ok"
+      }
+    },
+    "native.backend.tests.test_geometry_evaluation": {
+      "exit": 0,
+      "selected": 39,
+      "seconds": 42.665,
+      "outcomes": {
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_binary_triangle_lists_keep_order_across_batches_and_reject_invalid_tail": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_cancel_staged_report_before_publication_and_retry": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_cli_finishes_with_open_control_pipe_and_cancel_preserves_existing_data": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_cli_mixed_xyz_units_roles_and_replay_match_lowercase": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_cli_rejects_ambiguous_list_and_missing_axes_before_publication": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_cli_rotated_source_triangle_collinearity": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_depth_geometry_manifest_binds_actual_points_and_declared_frame": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_distant_plane_origin_preserves_edge_near_zero": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_empty_reconstruction_reports_all_reference_samples_missing_not_zero_error": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_equivalent_units_and_large_origin_preserve_known_frame_measurements": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_explicit_dimension_keeps_original_scale_bias_visible": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_explicit_roi_retains_missing_reference_region": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_fractional_mesh_indices_unknown_sampling_and_self_reference_are_refused": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_free_scale_fit_is_diagnostic_and_never_replaces_original_scale_result": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_known_plane_offset_reports_both_directions_and_missing_surface": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_missing_half_plane_is_not_hidden_by_zero_one_way_error": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_native_mixed_case_gaussian_centres_are_refused_in_either_role": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_nested_transform_geometry_roi_and_dimension_controls_are_not_ignored": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_oblique_patch_threshold_survives_shared_rigid_transform": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_patch_transform_requires_finite_geometry_before_publication": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_point_pairs_use_the_same_closed_threshold_in_all_units": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_raw_gaussian_centres_are_not_silently_treated_as_surface_geometry": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_report_quantiles_keep_missing_counts_order_and_extremes": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_report_quantiles_use_one_batch_without_reordering_archived_distances": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_report_replay_requires_explicit_matching_roles_after_move": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_report_replay_retains_mesh_search_and_sampling": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_rmse_stays_finite_for_extreme_finite_distances": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_sampling_roles_distinguish_mesh_random_patch_and_fixed_grid": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_sampling_roles_keep_repeated_rows_and_distinct_denominators": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_sampling_roles_record_actual_seeds_before_roi": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_scaled_rotated_plane_centre_matches_identical_ply_point": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_similar_survey_fields_and_list_properties_do_not_make_a_splat": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_skinny_triangle_interior_is_surface_not_nearest_edge": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_translated_patch_still_clamps_edge_and_corner": "ok",
+        "native.backend.tests.test_geometry_evaluation.GeometryEvaluationTests.test_unknown_controls_or_unknown_metric_units_are_not_silently_accepted": "ok",
+        "native.backend.tests.test_geometry_evaluation.MeshSearchTests.test_cli_boundary_roi_and_degenerate_input": "ok",
+        "native.backend.tests.test_geometry_evaluation.MeshSearchTests.test_exact_interior_edges_vertices_ties_skinny_and_empty": "ok",
+        "native.backend.tests.test_geometry_evaluation.MeshSearchTests.test_random_mesh_parity_with_odd_leaf_sizes_and_large_origin": "ok",
+        "native.backend.tests.test_geometry_evaluation.MeshSearchTests.test_search_budget_and_cancellation_stop_without_partial_distances": "ok"
+      }
+    }
+  },
+  "commands": {
+    "build": "cmake --build build --parallel 5 --target gsw_geometry_product_tests gsw_model_scale_coordinate_tests gsw_las_codec_probe gsw_model_export_tests gsw_quality_mip_ply_tests gsw_scene_display_mapping_tests gsw_scale_constraint_report_tests gsw_resource_budget_tests gsw_dataset_import_plan_tests gsw_training_telemetry_tests gsw_training_input_summary_tests gsw_workspace_scene_format_tests gsw_smoke_settings_tests gsw_model_interaction_tests gsw_gaussian_depth_sorter_tests gsw_upload_drain_budget_tests -- -k 3",
+    "ctest": "ctest --test-dir build --tests-from-file \"$Q/names.txt\" --output-on-failure --no-tests=error --timeout 150 -V -j 1 --output-junit \"$Q/logs/selected.xml\"",
+    "python": [
+      "python3 -B -m unittest -v native.backend.tests.test_training_batch_plan",
+      "python3 -B -m unittest -v native.backend.tests.test_geometry_evaluation"
+    ]
+  },
+  "ctest_summary": {
+    "passed": 25,
+    "failed": 0,
+    "skipped": 0,
+    "qt_summaries": 16,
+    "rc96_qt_matching_counts_including_skips": 13,
+    "qt_skip_list_same_as_rc96": true,
+    "qt_summaries_source": "Full CTest verbose stdout, per-test case counts cross-checked with PASS and SKIP records. JUnit retains truncated stdout. XML used for top-level outcomes and duration."
+  },
+  "limits": [
+    "No test of the full application GUI, OpenGL, real Ctrl+E or Windows",
+    "No GPU, actual training, real models, field scans, installation or release",
+    "Only selected tests. No complete CTest or full application rebuild. No throughput claim."
+  ]
+}

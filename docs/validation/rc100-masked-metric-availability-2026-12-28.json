@@ -1,0 +1,331 @@
+{
+  "schema": "gsw.rc100_synthetic_checks/1",
+  "base_commit": "fb49803ccaa398c8973b14f4b6255e36bac439d2",
+  "base_tree": "85b6fe8735cfa64cbcd00b0ab40c82f2b5c157b6",
+  "environment": {
+    "platform": "Linux x86_64 CPU",
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "pillow": "13.0.0"
+  },
+  "source_sha256": {
+    "scripts/check_colmap_validity_masks.py": "2994bd9df63e812579071bd4789f3fa98d032c3fb717ad8f6390a90ab8a6af2f",
+    "scripts/check_masked_image_evidence.py": "7294a003f670ae7eb4d125fbf6311395f411dd8dc55dc3e8b31b815ef66ac077",
+    "native/worker/image_quality_measurement.py": "a70a291a42f27a723a4ba04ffa705754cd6aba4e0b6acebc8d50dd039d08c624",
+    "scripts/check_masked_metric_availability.py": "1f3c1ba34f361f9cd4fc092d0cf3ac00422d0eef998d48b020f56045c314d1f1",
+    "scripts/test_check_masked_metric_availability.py": "2dddb3ecfd0d3ecc8fbdbf069d81709fe2284ff44e4dff594e7ec2145942772a"
+  },
+  "tests": [
+    {
+      "command": "python -B -m unittest -v scripts.test_check_masked_metric_availability",
+      "passed": 8,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "names": [
+        "test_full_support_and_partial_mask_with_windows_use_original_results",
+        "test_missing_view_retains_original_cohort_and_common_denominators",
+        "test_narrow_strip_keeps_channels_and_excludes_invalid_black",
+        "test_one_by_one_grid_has_no_whole_or_masked_ssim",
+        "test_one_valid_black_pixel_and_zero_error_are_evaluable",
+        "test_other_same_size_identity_or_missing_prediction_never_recovers",
+        "test_sparse_strip_across_tiles_does_not_add_partial_windows",
+        "test_wrong_pin_and_zero_valid_pixels_remain_rejected"
+      ]
+    },
+    {
+      "command": "python -B -m unittest -v native.worker.test_image_quality_measurement",
+      "passed": 28,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "names": [
+        "test_cli_base_directory_duplicate_keys_and_owned_cancel_have_distinct_results",
+        "test_cli_cancel_is_observed_without_input_eof_or_published_report",
+        "test_cli_completes_and_publishes_report_without_input_eof",
+        "test_cli_measures_real_files_progress_and_never_overwrites_inputs",
+        "test_cli_rejects_stale_totals_and_scores_before_publishing_comparison",
+        "test_aba_path_swap_cannot_measure_b_while_attesting_restored_a_bytes",
+        "test_aggregation_pools_valid_pixels_and_weights_complete_ssim_windows",
+        "test_black_white_pair_has_measured_zero_db_psnr_and_known_constant_ssim",
+        "test_cancellation_and_progress_do_not_mutate_inputs_or_sampler_state",
+        "test_candidate_pixels_do_not_change_comparison_identity_but_gt_and_mask_do",
+        "test_cpu_tiles_cover_every_pixel_and_valid_window_across_both_tile_edges",
+        "test_gaussian_impulse_has_independently_derived_psnr_and_population_ssim",
+        "test_hardlink_reference_alias_is_a_duplicate_but_distinct_equal_files_are_not",
+        "test_image_summary_checks_rows_without_reopening_or_copying_paths",
+        "test_input_change_during_real_decoding_is_not_attested_as_the_original_content",
+        "test_invalid_pairing_or_unproven_heldout_is_rejected_without_guessing",
+        "test_mask_excludes_pixels_and_incomplete_ssim_windows_without_zero_filling",
+        "test_matched_frame_pins_camera_and_crop_but_allows_a_new_render",
+        "test_missing_inputs_duplicate_reference_and_oversized_dimensions_are_explicit_errors",
+        "test_paired_declarations_reject_same_size_wrong_views_cameras_crops_and_assets",
+        "test_png_snapshot_requires_complete_chunks_and_valid_checksums",
+        "test_produced_settings_stay_within_the_comparison_json_contract",
+        "test_protocol_identity_records_the_actual_cpu_decoder_and_numeric_runtime",
+        "test_same_file_pair_remains_valid_without_claiming_independent_quality",
+        "test_size_alpha_orientation_and_empty_mask_are_hard_errors",
+        "test_sparse_mask_keeps_cross_tile_window_and_isolated_psnr_pixel",
+        "test_textured_patch_matches_independent_scalar_weighted_population_reference",
+        "test_true_rgb16_png_and_images_below_ssim_size_are_not_silently_converted"
+      ]
+    }
+  ],
+  "rc99_compatibility": {
+    "rc95": {
+      "bytes": 1970,
+      "sha256": "d75311aaa2ed0b2107c6e93dceb394363f59c7ac9bb052c231b64cbe4c44a019",
+      "identical": true
+    },
+    "rc97_plan": {
+      "bytes": 1939,
+      "sha256": "65dc145b9da047a38a7810f08d2826dea8da2ce468b31d53e4e992ab015fbd80",
+      "identical": true
+    },
+    "rc97_measurement": {
+      "bytes": 5464,
+      "sha256": "2b21aca765a90177ca03fe75f576e1dc25f962997815fc3bb2fb0c2d8f31ecdc",
+      "identical": true
+    },
+    "ordinary_unmasked_bytes": 2114,
+    "ordinary_unmasked_equal": true,
+    "complete_pairs_identical": 4,
+    "input_files_unchanged": 17
+  },
+  "cases": {
+    "one": {
+      "rc97_output_sha256": "4a3c65819d2e375a983bd021e1bb5e0cd68f7869a0e69869d34b1eb090d0913f",
+      "rc100_output_sha256": "f3253bbb27bf703e86ee619fd4fd54642e8427689864449331446242556d5371",
+      "pinned_version": "87a4cc839bb6df3757faf8ace253e5843a1d36d3522ee7a1ee7850f98022438b",
+      "plan_sha256": "290e7f4093f059ce01288389aa6609694ea20d89b6530870cfe7be929cc28f95",
+      "predictions_sha256": "0ab52eb2ad38855661bb8ca4477c94be7a0e86ce584ddf8b7830cb432e6effee",
+      "view": "3",
+      "mask_sha256": "e164bbb0ff8d64bb3ed51be8cb4d4429663a0a6d38302d68efccfe9a1a256294",
+      "image_sha256": "e6c8071ff4a21e86d2ffd33845c97d17231aa2135f6b43eda6cdc8d682e3dc7c",
+      "prediction_sha256": "9f89229b302e121c237a2c34d33af2da0ef7d39c76db1fff048cc6a57d1025cf",
+      "old_masked": null,
+      "old_reason": "no_complete_ssim_window",
+      "new_masked": {
+        "metrics": {
+          "mse": 0.3333333333333333,
+          "psnr": 4.771212547196625,
+          "ssim": null
+        },
+        "ssim_reason": "no_complete_ssim_window",
+        "ssim_windows": 0,
+        "valid_channels": 3,
+        "valid_pixels": 1
+      },
+      "common": {
+        "masked": {
+          "mse": {
+            "complete": true,
+            "evaluable": 2,
+            "planned": 2,
+            "planned_channels": 543,
+            "valid_channels": 543
+          },
+          "psnr": {
+            "complete": true,
+            "evaluable": 2,
+            "planned": 2,
+            "planned_channels": 543,
+            "valid_channels": 543
+          },
+          "ssim": {
+            "complete": false,
+            "evaluable": 1,
+            "planned": 2,
+            "ssim_windows": 10
+          }
+        },
+        "whole": {
+          "mse": {
+            "complete": true,
+            "evaluable": 2,
+            "planned": 2,
+            "planned_channels": 1152,
+            "valid_channels": 1152
+          },
+          "psnr": {
+            "complete": true,
+            "evaluable": 2,
+            "planned": 2,
+            "planned_channels": 1152,
+            "valid_channels": 1152
+          },
+          "ssim": {
+            "complete": true,
+            "evaluable": 2,
+            "planned": 2,
+            "ssim_windows": 24
+          }
+        }
+      },
+      "hold": "hold",
+      "rc97_unchanged": true,
+      "repeat_equal": true
+    },
+    "strip": {
+      "rc97_output_sha256": "52558f9ae1b38ea549be90c40838c84e848b5ca890c6c7415dadffa52d462f97",
+      "rc100_output_sha256": "a6ff03093d63152df59f14f7ea65aafe7b241ef6c370e92499bb87eebc800c8b",
+      "pinned_version": "0a39091b3d17bad59c25c91160034d6f83ab71cc88d94958a6439847a1506f52",
+      "plan_sha256": "498e8d2ee653bfa17a8be8ea9845f2362d57f17b4e7b337b0298480173d46fde",
+      "predictions_sha256": "2798a74ecdc0542125fc5907eca844ea9c4c1882e2b402dbed97e34cbc3a1289",
+      "view": "3",
+      "mask_sha256": "6c081e4e7aa7591272c4e5ee6619931487dab8cb74fcebaf1bf30c9380aba572",
+      "image_sha256": "e6c8071ff4a21e86d2ffd33845c97d17231aa2135f6b43eda6cdc8d682e3dc7c",
+      "prediction_sha256": "9f89229b302e121c237a2c34d33af2da0ef7d39c76db1fff048cc6a57d1025cf",
+      "old_masked": null,
+      "old_reason": "no_complete_ssim_window",
+      "new_masked": {
+        "metrics": {
+          "mse": 0.027777777777777776,
+          "psnr": 15.563025007672874,
+          "ssim": null
+        },
+        "ssim_reason": "no_complete_ssim_window",
+        "ssim_windows": 0,
+        "valid_channels": 36,
+        "valid_pixels": 12
+      },
+      "common": {
+        "masked": {
+          "mse": {
+            "complete": true,
+            "evaluable": 2,
+            "planned": 2,
+            "planned_channels": 576,
+            "valid_channels": 576
+          },
+          "psnr": {
+            "complete": true,
+            "evaluable": 2,
+            "planned": 2,
+            "planned_channels": 576,
+            "valid_channels": 576
+          },
+          "ssim": {
+            "complete": false,
+            "evaluable": 1,
+            "planned": 2,
+            "ssim_windows": 10
+          }
+        },
+        "whole": {
+          "mse": {
+            "complete": true,
+            "evaluable": 2,
+            "planned": 2,
+            "planned_channels": 1152,
+            "valid_channels": 1152
+          },
+          "psnr": {
+            "complete": true,
+            "evaluable": 2,
+            "planned": 2,
+            "planned_channels": 1152,
+            "valid_channels": 1152
+          },
+          "ssim": {
+            "complete": true,
+            "evaluable": 2,
+            "planned": 2,
+            "ssim_windows": 24
+          }
+        }
+      },
+      "hold": "hold",
+      "rc97_unchanged": true,
+      "repeat_equal": true
+    },
+    "full": {
+      "rc97_output_sha256": "cce9ee52a226624ee34e81400175518ff0065ade710558fd5d17690dfcaff772",
+      "rc100_output_sha256": "faea991282b376b3c1a90f2f4ac50a5fcc734c3e22088518ff570e1db2ce5569",
+      "pinned_version": "1706675ebdfea5553b0574d1e0e03113aa8803dc8dbff13fe4a55f3643fd0aba",
+      "plan_sha256": "8a13ed381c9b96cd26d68e20cc0af96313fa8b9bb0e2d7f127f9ea13a9a99bd1",
+      "predictions_sha256": "72209f6ab3df58ab81c1986d5ca8820b7f45fbfe72d7c7af08302c0a85253b39",
+      "view": "3",
+      "mask_sha256": "fa0ed59726877f722546df45dd074ae30ff87d90963da9feddcd4cb49141f99d",
+      "image_sha256": "e6c8071ff4a21e86d2ffd33845c97d17231aa2135f6b43eda6cdc8d682e3dc7c",
+      "prediction_sha256": "9f89229b302e121c237a2c34d33af2da0ef7d39c76db1fff048cc6a57d1025cf",
+      "old_masked": {
+        "metrics": {
+          "mse": 0.001736111111111111,
+          "psnr": 27.604224834232124,
+          "ssim": 0.9997867157575605
+        },
+        "ssim_windows": 12,
+        "valid_channels": 576,
+        "valid_pixels": 192
+      },
+      "old_reason": null,
+      "new_masked": {
+        "metrics": {
+          "mse": 0.001736111111111111,
+          "psnr": 27.604224834232124,
+          "ssim": 0.9997867157575605
+        },
+        "ssim_windows": 12,
+        "valid_channels": 576,
+        "valid_pixels": 192
+      },
+      "common": {
+        "masked": {
+          "mse": {
+            "complete": true,
+            "evaluable": 2,
+            "planned": 2,
+            "planned_channels": 1116,
+            "valid_channels": 1116
+          },
+          "psnr": {
+            "complete": true,
+            "evaluable": 2,
+            "planned": 2,
+            "planned_channels": 1116,
+            "valid_channels": 1116
+          },
+          "ssim": {
+            "complete": true,
+            "evaluable": 2,
+            "planned": 2,
+            "ssim_windows": 22
+          }
+        },
+        "whole": {
+          "mse": {
+            "complete": true,
+            "evaluable": 2,
+            "planned": 2,
+            "planned_channels": 1152,
+            "valid_channels": 1152
+          },
+          "psnr": {
+            "complete": true,
+            "evaluable": 2,
+            "planned": 2,
+            "planned_channels": 1152,
+            "valid_channels": 1152
+          },
+          "ssim": {
+            "complete": true,
+            "evaluable": 2,
+            "planned": 2,
+            "ssim_windows": 24
+          }
+        }
+      },
+      "hold": "hold",
+      "rc97_unchanged": true,
+      "repeat_equal": true
+    }
+  },
+  "diagnostic_fixture": "Two methods, two test views. A changes pixel (1,0) from RGB8 black to (255,0,0) on view 3. Masks keep one pixel, column x=1 or all 16x12. View 2 always has 180 valid pixels.",
+  "held_out_verified": false,
+  "training_admitted": false,
+  "fair_scoring_admitted": false,
+  "ranking": null,
+  "lpips": null,
+  "limits": "This diagnostic uses synthetic images and the existing pinned RC97 plan. No real rendering, training, GPU, Windows, GUI or installation."
+}

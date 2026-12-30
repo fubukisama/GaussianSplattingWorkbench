@@ -48,6 +48,7 @@ TrainingEnvironmentProbeResult TrainingEnvironmentProbe::run(
   QProcess process;
   process.setWorkingDirectory(backendRoot);
   process.setProcessEnvironment(environment);
+  process.setStandardInputFile(QProcess::nullDevice());
   process.setProgram(python);
   process.setArguments(arguments);
   process.start();
@@ -83,9 +84,38 @@ TrainingEnvironmentProbeResult TrainingEnvironmentProbe::run(
   }
 
   const QJsonObject report = document.object();
-  result.ready = report.value(QStringLiteral("ready")).toBool(false) &&
-                 process.exitStatus() == QProcess::NormalExit &&
-                 process.exitCode() == 0;
+  const bool succeeded = process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0;
+  if (succeeded) {
+    QString invalid;
+    if (report.value(QStringLiteral("version")).toInt() != 1)
+      invalid = QStringLiteral("version=1");
+    else if (!report.value(QStringLiteral("ready")).isBool())
+      invalid = QStringLiteral("ready");
+    else if (report.value(QStringLiteral("python")).toString().trimmed().isEmpty())
+      invalid = QStringLiteral("python");
+    else if (report.value(QStringLiteral("backend")).toString() != backend)
+      invalid = QStringLiteral("backend=") + backend;
+    else if (report.value(QStringLiteral("ready")).toBool()) {
+      if (report.value(QStringLiteral("policyBlocked")).toBool() ||
+          report.value(QStringLiteral("sourceBlocked")).toBool())
+        invalid = QStringLiteral("ready");
+      else if (report.value(QStringLiteral("imageCount")).toInt() <= 0)
+        invalid = QStringLiteral("imageCount");
+      else {
+        for (const auto &key : {QStringLiteral("torch"), QStringLiteral("cuda"), QStringLiteral("cudaDevice")}) {
+          if (report.value(key).toString().trimmed().isEmpty()) {
+            invalid = key;
+            break;
+          }
+        }
+      }
+    }
+    if (!invalid.isEmpty()) {
+      result.errorMessage = QCoreApplication::translate("Workbench", "预检报告与请求不匹配（%1）。请检查所选 Python 和后端脚本版本。").arg(invalid);
+      return result;
+    }
+  }
+  result.ready = succeeded && report.value(QStringLiteral("ready")).toBool(false);
   result.policyBlocked = report.value(QStringLiteral("policyBlocked")).toBool(false);
   result.hasReconstruction = report.value(QStringLiteral("hasReconstruction")).toBool(false);
   result.colmapRequired = report.value(QStringLiteral("colmapRequired")).toBool(false);
@@ -102,7 +132,12 @@ TrainingEnvironmentProbeResult TrainingEnvironmentProbe::run(
   }
   if (!result.ready) {
     QString detail = report.value(QStringLiteral("error")).toString().trimmed();
-    if (report.value(QStringLiteral("errorCode")).toString() == QStringLiteral("camera_pinhole_runtime_unavailable")) {
+    const QString code = report.value(QStringLiteral("errorCode")).toString();
+    if (code == QStringLiteral("runtime_probe_invalid")) {
+      detail = QCoreApplication::translate("Workbench", "未取得有效的 PyTorch、CUDA 和设备信息。请检查所选训练环境。\n%1").arg(detail);
+    } else if (code == QStringLiteral("runtime_probe_timeout") || code == QStringLiteral("colmap_probe_timeout")) {
+      detail = QCoreApplication::translate("Workbench", "外部程序自检超时。请检查运行环境后重试。\n%1").arg(detail);
+    } else if (code == QStringLiteral("camera_pinhole_runtime_unavailable")) {
       detail = QCoreApplication::translate("Workbench", "锁定相机需要经过验证的 3DGS 针孔投影运行库。请补齐匹配的独立运行库；不会改用旧内核或重求解相机。\n\n%1").arg(detail);
     }
     if (report.value(QStringLiteral("sourceBlocked")).toBool()) {

@@ -68,6 +68,16 @@ class CameraTrainingJobTests(unittest.TestCase):
                 def terminate(self): pass
                 def kill(self): pass
 
+            completed_probes = []
+
+            def successful_external_runtime(command, **unused):
+                output = 'external-runtime contract fixture'
+                if command[1:2] == ['-c']:
+                    self.assertTrue(command[2].endswith("\nprint('\\ngsw.python_probe/1')"))
+                    completed_probes.append(command[0])
+                    output += '\ngsw.python_probe/1\n'
+                return subprocess.CompletedProcess(command, 0, output, '')
+
             real_io_open, real_open = io.open, builtins.open
             real_copy2 = shutil.copy2
             real_windows_copy = getattr(getattr(shutil, '_winapi', None), 'CopyFile2', None)
@@ -89,8 +99,7 @@ class CameraTrainingJobTests(unittest.TestCase):
                  mock.patch.object(compute, 'OUTPUT_DIR', root / 'output'), \
                  mock.patch.object(compute, 'TRAIN_JOBS_DIR', root / 'jobs'), \
                  mock.patch.dict(os.environ, {'COLMAP_EXE': sys.executable}), \
-                 mock.patch.object(subprocess, 'run', side_effect=lambda command, **unused:
-                                   subprocess.CompletedProcess(command, 0, 'external-runtime contract fixture', '')), \
+                 mock.patch.object(subprocess, 'run', side_effect=successful_external_runtime), \
                  mock.patch.object(subprocess, 'Popen', side_effect=ExternalFixtureProcess), \
                  mock.patch.object(shutil, 'copy2', side_effect=fail_copy2), \
                  mock.patch.object(io, 'open', side_effect=lambda file, mode='r', *args, **kwargs:
@@ -100,6 +109,7 @@ class CameraTrainingJobTests(unittest.TestCase):
                 compute.run_training_job(job, True, 'quick', True)
             self.assertEqual(job['status'], 'failed')
             self.assertIn('controlled portable copy failure', job['error'])
+            self.assertTrue(completed_probes)
             self.assertEqual((output / 'previous.ply').read_bytes(), b'previous user model')
             self.assertEqual((output / '.gsw/checkpoints/state.bin').read_bytes(),
                              b'complete previous optimizer checkpoint')
@@ -169,6 +179,24 @@ class CameraTrainingJobTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'camera_locked_colmap_conflict'):
             compute.start_training('camera-source', 'camera-output', run_convert=True,
                                    pose_policy='locked', camera_dataset_path='camera_dataset.json')
+
+    def test_runtime_probe_requires_completion_even_with_zero_exit(self):
+        env = dict(os.environ, PYTHONUTF8='1')
+        for code in ("raise SystemExit(0)", "print('startup'); raise SystemExit(0)"):
+            with self.subTest(code=code):
+                ok, detail = compute.python_probe(sys.executable, env, code)
+                self.assertFalse(ok)
+                self.assertIn("python_probe_incomplete", detail)
+        self.assertEqual(compute.python_probe(sys.executable, env, "pass"), (True, ""))
+        self.assertEqual(compute.python_probe(sys.executable, env, "print('依赖 テスト')"),
+                         (True, "依赖 テスト"))
+
+    def test_runtime_probe_timeout_does_not_echo_the_command(self):
+        ok, detail = compute.python_probe(sys.executable, dict(os.environ),
+                                          "import time; time.sleep(5)", timeout=0.2)
+        self.assertFalse(ok)
+        self.assertIn("timed out", detail)
+        self.assertNotIn("time.sleep", detail)
 
     def test_runtime_probe_does_not_inherit_open_desktop_control_pipe(self):
         # The real UI worker has an input pipe held open for pause/cancel.

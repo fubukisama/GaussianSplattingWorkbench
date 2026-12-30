@@ -1,0 +1,123 @@
+{
+  "metric_export_after_crop": {
+    "points": 2,
+    "other_fields_byte_equal": 10,
+    "source_archive_equal": true,
+    "input_unit": "mm",
+    "checked_output_unit": "m"
+  },
+  "valid_counts": "full 3 rows, then crop 2 rows",
+  "cases": {
+    "validity": {
+      "rc74": [
+        3,
+        2
+      ],
+      "candidate": [
+        0,
+        0
+      ]
+    },
+    "station_validity": {
+      "rc74": [
+        3,
+        2
+      ],
+      "candidate": [
+        0,
+        0
+      ]
+    },
+    "display": {
+      "rc74": [
+        3,
+        2
+      ],
+      "candidate": [
+        0,
+        0
+      ]
+    },
+    "station_display": {
+      "rc74": [
+        3,
+        2
+      ],
+      "candidate": [
+        0,
+        0
+      ]
+    },
+    "raw_display": {
+      "rc74": [
+        0,
+        0
+      ],
+      "candidate": [
+        2,
+        1
+      ]
+    },
+    "display_raw": {
+      "rc74": [
+        0,
+        0
+      ],
+      "candidate": [
+        2,
+        1
+      ]
+    },
+    "raw_mask": {
+      "rc74": [
+        0,
+        0
+      ],
+      "candidate": [
+        0,
+        0
+      ]
+    },
+    "manual": {
+      "rc74": [
+        2,
+        1
+      ],
+      "candidate": [
+        2,
+        1
+      ]
+    },
+    "normal": {
+      "rc74": [
+        2,
+        1
+      ],
+      "candidate": [
+        2,
+        1
+      ]
+    },
+    "rgb": {
+      "rc74": [
+        0,
+        0
+      ],
+      "candidate": [
+        0,
+        0
+      ]
+    }
+  },
+  "unchanged_working_ply": [
+    "raw_mask",
+    "manual",
+    "normal",
+    "rgb"
+  ],
+  "legacy_reopens": 20,
+  "checked_crops": 20,
+  "duplicate_column_rejections": 20,
+  "cancelled_without_work_files": 20,
+  "retry_success": 20
+}

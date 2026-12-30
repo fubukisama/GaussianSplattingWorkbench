@@ -15,6 +15,7 @@
 #include <array>
 #include <bit>
 #include <cmath>
+#include <initializer_list>
 #include <limits>
 
 namespace gsw {
@@ -71,7 +72,8 @@ QString sourceChanged() {
 }
 } // namespace
 
-ModelExportResult exportGaussianGlb(const ModelExportOptions &o,double metres) {
+ModelExportResult exportGaussianGlb(const ModelExportOptions &o, double metres,
+                                    const std::function<bool()> &beginCommit) {
   ModelExportResult r;
   const QFileInfo before(o.sourcePath);
   const auto size=before.size(); const auto time=before.lastModified();
@@ -168,6 +170,7 @@ ModelExportResult exportGaussianGlb(const ModelExportOptions &o,double metres) {
   auto json=QJsonDocument(root).toJson(QJsonDocument::Compact);
   if(json.size()>reserve || !dest.seek(20) || dest.write(json)!=json.size()) {r.error=ioError(dest);return r;}
   if(o.progress && o.progress(99)){r.cancelled=true;return r;}
+  if (beginCommit && !beginCommit()) { r.cancelled = true; return r; }
   if(!unchanged(o.sourcePath,size,time)){r.error=sourceChanged();return r;}
   if(!dest.commit()){r.error=ioError(dest);return r;}r.success=true;return r;
 }
@@ -175,6 +178,19 @@ namespace {
 struct Page { qint64 start; int stride, width; QByteArray data; };
 struct ReadField { int page, offset, dims; };
 
+// The working copy cannot represent additional storage or appearance contracts.
+// Keep application metadata opaque, without interpreting it as scene data.
+bool knownKeys(const QJsonObject &o, std::initializer_list<const char *> keys) {
+  for (auto it=o.constBegin(); it!=o.constEnd(); ++it) {
+    if (it.key()==QLatin1String("extras")) continue;
+    if (std::none_of(keys.begin(),keys.end(),[&](const char *key){return it.key()==QLatin1String(key);}))
+      return false;
+  }
+  return true;
+}
+bool profileExtensions(const QJsonArray &names, bool surfel) {
+  return names.size()==(surfel?2:1) && names.contains(K) && (!surfel || names.contains(S));
+}
 bool onlyMember(const QJsonArray &a,int index) {
   return a.size()==1 && a[0].toInteger(-1)==index;
 }
@@ -204,57 +220,111 @@ ModelExportResult importGaussianGlbToPly(const QString &source,const QString &de
   if(bh.size()!=8||get32(bh.data()+4)!=Bin)return fail(unsupported());
   const qint64 binSize=get32(bh.data());
   if(binSize!=size-binOffset||binSize%4 || root["asset"].toObject()["version"].toString()!="2.0")return fail(unsupported());
-  for(auto key:{"animations","skins","extensions"})if(root.contains(key))return fail(unsupported());
+  const auto asset=root["asset"].toObject();
+  if(!knownKeys(root,{"asset","scene","scenes","nodes","meshes","buffers","bufferViews","accessors",
+                      "extensionsUsed","extensionsRequired","materials"}) ||
+     !knownKeys(asset,{"version","minVersion","generator","copyright"}) ||
+     (asset.contains("minVersion") && asset["minVersion"].toString()!="2.0")) return fail(unsupported());
   const auto buffers=root["buffers"].toArray(),nodes=root["nodes"].toArray(),meshes=root["meshes"].toArray(),
       scenes=root["scenes"].toArray(),views=root["bufferViews"].toArray(),access=root["accessors"].toArray();
   if(buffers.size()!=1||nodes.size()!=1||meshes.size()!=1||scenes.size()!=1||!onlyMember(scenes[0].toObject()["nodes"].toArray(),0)
-     ||root.value("scene").toInteger(0)!=0 || buffers[0].toObject().contains("uri"))return fail(unsupported());
+     || (root.contains("scene") && root["scene"].toInteger(-1)!=0)
+     || !knownKeys(scenes[0].toObject(),{"name","nodes"})
+     || !knownKeys(buffers[0].toObject(),{"name","byteLength"}))return fail(unsupported());
   const qint64 logical=buffers[0].toObject()["byteLength"].toInteger(-1);
   if(logical<=0||logical>binSize||binSize-logical>3)return fail(unsupported());
+  const auto padding=binSize-logical;
+  if(padding && (!f.seek(binOffset+logical) || f.read(padding)!=QByteArray(padding,'\0')))
+    return fail(unsupported());
   const auto node=nodes[0].toObject(); const auto mesh=meshes[0].toObject();
-  for(auto key:{"matrix","scale","rotation","children","skin","extensions","weights"})if(node.contains(key))return fail(unsupported());
-  if(node["mesh"].toInteger(-1)!=0||mesh.contains("weights"))return fail(unsupported());
+  if(!knownKeys(node,{"name","mesh","translation"}) || node["mesh"].toInteger(-1)!=0 ||
+     !knownKeys(mesh,{"name","primitives"}))return fail(unsupported());
   const QJsonArray t=node.value("translation").isUndefined()?QJsonArray{0,0,0}:node["translation"].toArray();
   if(!finite3(t))return fail(unsupported());
   const auto primitives=mesh["primitives"].toArray(); if(primitives.size()!=1)return fail(unsupported());
   const auto prim=primitives[0].toObject(); const auto ext=prim["extensions"].toObject();
-  if(prim["mode"].toInteger(-1)!=0||prim.contains("indices")||prim.contains("targets")||ext.size()!=1||!ext.contains(K))
-    return fail(unsupported());
+  if(!knownKeys(prim,{"mode","attributes","extensions","material"}) ||
+     prim["mode"].toInteger(-1)!=0 || ext.size()!=1 || !ext.contains(K))return fail(unsupported());
+  // A fallback material is ignored by the ellipse kernel. It must still reference a material.
+  if(prim.contains("material")) {
+    const auto index=prim["material"].toInteger(-1);
+    const auto materials=root["materials"].toArray();
+    if(index<0 || index>=materials.size() || !materials[index].isObject())return fail(unsupported());
+  }
   const auto kernel=ext[K].toObject();
   const bool surfel=kernel["kernel"].toString()=="surfel"; const int dims=surfel?2:3;
-  if((!surfel && kernel["kernel"].toString()!="ellipse") || kernel["colorSpace"].toString()!="srgb_rec709_display"
-     || kernel.value("projection").toString("perspective")!=(surfel?"rayPlane":"perspective")
-     || kernel.value("sortingMethod").toString("cameraDistance")!="cameraDistance")return fail(unsupported());
-  const auto nested=kernel.value("extensions").toObject();const auto required=root["extensionsRequired"].toArray();
-  const auto used=root["extensionsUsed"].toArray();
-  if(!used.contains(K) || (surfel ? (nested.size()!=1 || nested[S].toObject()["version"].toInteger(-1)!=1 ||
-         !used.contains(S)||!required.contains(S)||!required.contains(K)) : !nested.isEmpty()))return fail(unsupported());
-  for(const auto &v:required)if(v.toString()!=K&&(!surfel||v.toString()!=S))return fail(unsupported());
+  if(!knownKeys(kernel,{"kernel","colorSpace","projection","sortingMethod","extensions"}) ||
+     (!surfel && kernel["kernel"].toString()!="ellipse") || kernel["colorSpace"].toString()!="srgb_rec709_display"
+     || ((surfel || kernel.contains("projection")) && kernel["projection"].toString()!=(surfel?"rayPlane":"perspective"))
+     || (kernel.contains("sortingMethod") && kernel["sortingMethod"].toString()!="cameraDistance"))return fail(unsupported());
+  const auto nested=kernel.value("extensions").toObject();
+  // The writer always requires K. Retain RC2's support for an optional ellipse
+  // extension when the standard 3D asset omits extensionsRequired altogether.
+  if(!profileExtensions(root["extensionsUsed"].toArray(),surfel) ||
+     ((surfel || root.contains("extensionsRequired")) &&
+       !profileExtensions(root["extensionsRequired"].toArray(),surfel)))return fail(unsupported());
+  if(surfel) {
+    const auto disc=nested[S].toObject();
+    if(nested.size()!=1 || !knownKeys(disc,{"version"}) || disc["version"].toInteger(-1)!=1)
+      return fail(unsupported());
+  } else if(kernel.contains("extensions"))return fail(unsupported());
   const auto attrs=prim["attributes"].toObject();
   int degree=0;for(int l=1;l<=3;++l)if(attrs.contains(shKey(l,0)))degree=l;
-  const auto expected=layout(dims,degree);
+  auto expected=layout(dims,degree);
+  // COLOR_0 may supplement a splat for a point fallback. It is never a source
+  // of SH, but must not bypass index, count, format or range validation.
+  if(attrs.contains("COLOR_0")) {
+    const auto color=attrs["COLOR_0"].toInteger(-1);
+    if(color<0 || color>=access.size())return fail(unsupported());
+    const auto type=access[color].toObject()["type"].toString();
+    expected.append({QStringLiteral("COLOR_0"),type=="VEC4"?4:3});
+  }
   // A partial band, unknown Gaussian attribute or mixed 2D/3D schema must not
   // become a plausible-looking truncated model.
   for(auto it=attrs.begin();it!=attrs.end();++it) {
-    if(it.key()==QLatin1String("COLOR_0"))continue;
     if(std::none_of(expected.cbegin(),expected.cend(),[&](const Field& a){return a.name==it.key();}))return fail(unsupported());
   }
   qint64 count=-1;QVector<Page> pages;QVector<ReadField> fields;
+  QVector<qint64> unstridedViews;
+  std::array<float,3> declaredMin{},declaredMax{},observedMin{},observedMax{};
   for(const auto &field:expected){
     const auto index=attrs.value(field.name).toInteger(-1);
     if(index<0||index>=access.size())return fail(unsupported());
     const auto a=access[index].toObject();const auto vi=a["bufferView"].toInteger(-1);
-    if(vi<0||vi>=views.size()||a["componentType"].toInteger(-1)!=5126||a["type"].toString()!=typeFor(field.dim)
-       ||a.contains("sparse")||a.value("normalized").toBool()||a.contains("extensions"))return fail(unsupported());
+    const bool color=field.name==QLatin1String("COLOR_0");
+    const auto component=a["componentType"].toInteger(-1);
+    const int unit=component==5126?4:color && component==5123?2:color && component==5121?1:0;
+    const int width=unit*field.dim;
+    if(vi<0||vi>=views.size()||!unit||a["type"].toString()!=typeFor(field.dim)
+       || !knownKeys(a,{"name","bufferView","componentType","count","type","normalized","min","max","byteOffset"})
+       || (a.contains("normalized") && !a["normalized"].isBool())
+       || a.value("normalized").toBool()!=(unit!=4))return fail(unsupported());
+    if(field.name==QLatin1String("POSITION")) {
+      const auto lo=a["min"].toArray(), hi=a["max"].toArray();
+      if(!finite3(lo) || !finite3(hi))return fail(unsupported());
+      for(int c=0;c<3;++c) {
+        declaredMin[c]=float(lo[c].toDouble());
+        declaredMax[c]=float(hi[c].toDouble());
+        if(!std::isfinite(declaredMin[c]) || !std::isfinite(declaredMax[c]) ||
+           declaredMin[c]>declaredMax[c])return fail(unsupported());
+      }
+    }
     if(count<0)count=a["count"].toInteger(-1);
     if(count<=0||count>MaxGlb/4||count!=a["count"].toInteger(-1))return fail(unsupported());
     const auto w=views[vi].toObject();
     const auto integer=[](const QJsonObject &object,const char *key,qint64 fallback){return object.contains(key)?object[key].toInteger(-1):fallback;};
     const auto base=integer(w,"byteOffset",0),len=integer(w,"byteLength",-1),off=integer(a,"byteOffset",0),
-        stride=integer(w,"byteStride",4*field.dim);
-    if(w["buffer"].toInteger(-1)!=0||w.contains("extensions")||base<0||base>logical||len<=0||len>logical-base||
-       off<0||off>len||base%4||off%4||stride<field.dim*4||stride>252||stride%4||
-       (count-1)*stride+field.dim*4>len-off)return fail(unsupported());
+        stride=integer(w,"byteStride",width);
+    if(!knownKeys(w,{"name","buffer","byteOffset","byteLength","byteStride","target"}) ||
+       w["buffer"].toInteger(-1)!=0 || integer(w,"target",34962)!=34962 ||
+       base<0||base>logical||len<=0||len>logical-base||off<0||off>len||base%unit||off%4||
+       stride<width||stride>252||stride>len||stride%4||
+       (count-1)*stride+width>len-off)return fail(unsupported());
+    if(!w.contains("byteStride")) {
+      if(unstridedViews.contains(vi))return fail(unsupported());
+      unstridedViews.append(vi);
+    }
+    if(color)continue;
     const int relative=off+field.dim*4<=stride?int(off):0;
     const qint64 first=base+off-relative;
     int group=0;while(group<pages.size()&&(pages[group].start!=first||pages[group].stride!=stride))++group;
@@ -289,7 +359,15 @@ ModelExportResult importGaussianGlbToPly(const QString &source,const QString &de
         const auto &a=fields[field];const auto &p=pages[a.page];
         return std::bit_cast<float>(get32(p.data.constData()+p.stride*j+a.offset+component*4));
       };
-      const std::array<double,3> pos{t[0].toDouble()+value(0,0),-t[2].toDouble()-value(0,2),t[1].toDouble()+value(0,1)};
+      // Bounds describe the float32 local accessor, before the node's double
+      // translation and the Y-up to Z-up conversion. No second pass or point array.
+      const std::array<double,3> local{value(0,0),value(0,1),value(0,2)};
+      for(int c=0;c<3;++c) {
+        const float x=float(local[c]);
+        observedMin[c]=(first || j)?std::min(observedMin[c],x):x;
+        observedMax[c]=(first || j)?std::max(observedMax[c],x):x;
+      }
+      const std::array<double,3> pos{t[0].toDouble()+local[0],-t[2].toDouble()-local[2],t[1].toDouble()+local[1]};
       for(double x:pos){if(!std::isfinite(x))return fail(invalidData());f64(data,x);}
       for(int c=0;c<3;++c){const auto dc=value(4,c);if(!std::isfinite(dc))return fail(invalidData());f32(data,float(dc));}
       const auto op=value(3,0);
@@ -308,6 +386,7 @@ ModelExportResult importGaussianGlbToPly(const QString &source,const QString &de
     }
     if(dst.write(data)!=data.size())return fail(ioError(dst));first+=n;
   }
+  if(observedMin!=declaredMin || observedMax!=declaredMax)return fail(invalidData());
   if(cancel && cancel(99)){result.cancelled=true;return result;}
   if(!unchanged(source,size,time))return fail(sourceChanged());
   if(!dst.commit())return fail(ioError(dst));result.success=true;return result;
