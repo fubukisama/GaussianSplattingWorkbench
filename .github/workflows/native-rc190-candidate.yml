@@ -1,12 +1,18 @@
 name: Native RC190 integration candidate
 
 # No push / PR triggers, release, installation on a user's machine or privileged credentials.
-# Check only an owner-selected immutable merge: current main first, frozen RC190 second.
+# Default: current main + frozen RC190. Coordinate mode permits only the
+# coordinate smoke test on the already verified merge with its QA-only followup.
 on:
   workflow_dispatch:
     inputs:
+      scope:
+        description: Full integration merge or single coordinate-test followup
+        type: choice
+        options: [integration, coordinate]
+        default: integration
       source:
-        description: SHA of the unpromoted integration commit
+        description: SHA of the unpromoted candidate
         required: true
         type: string
       tree:
@@ -19,6 +25,8 @@ permissions:
 
 env:
   SOURCE_ID: ${{ inputs.source }}
+  CHECK_SCOPE: ${{ inputs.scope }}
+  INTEGRATED: b2ca3d2cb4ad5bbda9fead2f119c36210512d279
   SOURCE_TREE: ${{ inputs.tree }}
   RC190: b2d719f2ed52e855105356610bae43f9232d100c
   PYTHONUTF8: "1"
@@ -40,26 +48,39 @@ jobs:
           [[ "$SOURCE_ID" =~ ^[0-9a-f]{40}$ && "$SOURCE_TREE" =~ ^[0-9a-f]{40}$ ]]
           gh api "repos/$GITHUB_REPOSITORY/git/commits/$SOURCE_ID" |
             jq -e '.sha == env.SOURCE_ID and .tree.sha == env.SOURCE_TREE and
-                   [.parents[].sha] == [env.GITHUB_SHA, env.RC190]'
+                   [.parents[].sha] == (if env.CHECK_SCOPE == "coordinate" then
+                     [env.GITHUB_SHA] else [env.GITHUB_SHA, env.RC190] end)'
       - &source
         uses: actions/checkout@v7
         with:
           ref: ${{ inputs.source }}
-          fetch-depth: 2
+          fetch-depth: 4
           persist-credentials: false
       - &identity
         name: Verify exact RC190 merge and untouched acceptance tooling
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          $coordinate = $env:CHECK_SCOPE -ceq 'coordinate'
+          $parents = if ($coordinate) { $env:GITHUB_SHA } else { "$env:GITHUB_SHA $env:RC190" }
           $identity = @(git show -s '--format=%H%n%T%n%P' HEAD)
           if ($LASTEXITCODE -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or $identity.Count -ne 3 -or
               $identity[0] -cne $env:SOURCE_ID -or $identity[1] -cne $env:SOURCE_TREE -or
-              $identity[2] -cne "$env:GITHUB_SHA $env:RC190") { throw 'Candidate identity mismatch' }
+              $identity[2] -cne $parents) { throw 'Candidate identity mismatch' }
           git diff --exit-code --quiet HEAD^1 HEAD -- .github AGENTS.md scripts/native_full_ctest.py scripts/native_full_ctest_costs.txt scripts/native_viewport_shards.py
           if ($LASTEXITCODE) { throw 'Acceptance policy changed' }
           $changes = @(git diff --raw --no-renames HEAD^1 HEAD)
           if ($LASTEXITCODE -or !$changes.Count) { throw 'No candidate delta' }
+          if ($coordinate) {
+            if ((git rev-parse 'HEAD^1^1') -cne $env:INTEGRATED -or
+                (git rev-parse 'HEAD^1^1^2') -cne $env:RC190 -or
+                $changes.Count -ne 1 -or
+                $changes[0] -cnotmatch '^:100644 100644 [0-9a-f]+ [0-9a-f]+ M\tnative/src/CoordinateSceneSmokeTest\.cpp$') {
+              throw 'Only a coordinate test change on the pinned integration is permitted'
+            }
+            git diff --exit-code --quiet $env:INTEGRATED HEAD^1 -- . ':(exclude).github/workflows/native-rc190-candidate.yml'
+            if ($LASTEXITCODE) { throw 'Expected a QA-only parent' }
+          }
           foreach ($line in $changes) {
             if ($line -cnotmatch '^:(000000|100644|100755) (000000|100644|100755) ') { throw 'Unexpected file mode' }
           }
@@ -459,6 +480,30 @@ jobs:
               }
             }
           }
+      - name: Verify full-frame coordinates and real marker spill in all three languages
+        if: inputs.scope == 'coordinate'
+        shell: pwsh
+        env:
+          QT_FORCE_STDERR_LOGGING: "1"
+          QA_PYTHON: ${{ steps.python.outputs.python-path }}
+        run: |
+          $out=Join-Path $env:GSW_ORBIT 'evidence/coordinates'
+          New-Item -ItemType Directory -Path $out -ErrorAction Stop | Out-Null
+          $env:GSW_COORDINATE_SCENE_SCREENSHOT_DIR=$out
+          $langs=@('zh_CN','en_US','ja_JP')
+          $cases=@($langs | ForEach-Object { "native_scene_coordinates_$_" })
+          ctest --test-dir "$env:GSW_ORBIT/build" -C Release -V --no-tests=error -R '^native_scene_coordinates_(zh_CN|en_US|ja_JP)$' `
+            --output-junit "$out/coordinates.xml" --output-log "$out/coordinates.log"
+          if ($LASTEXITCODE) { throw 'Coordinate window regression' }
+          & $env:QA_PYTHON -B -c "import sys; from pathlib import Path; from scripts.native_viewport_shards import check_junit; check_junit(Path(sys.argv[1]), sys.argv[2:])" "$out/coordinates.xml" @cases
+          if ($LASTEXITCODE) { throw 'Missing coordinate tests' }
+          $log=Get-Content "$out/coordinates.log" -Raw
+          foreach ($lang in $langs) {
+            if (!$log.Contains("COORDINATE_MARKERS_PASS $lang")) { throw "Missing overflow control for $lang" }
+            foreach ($image in 'unknown-background','unknown-geometry','unknown-spill','points-geometry','3dgs-geometry','2dgs-geometry') {
+              if (!(Test-Path -LiteralPath "$out/$lang-$image.png" -PathType Leaf)) { throw "Missing $lang-$image.png" }
+            }
+          }
       - name: Check SPZ, import, measurements, edit history and actual batch exports
         shell: pwsh
         env:
@@ -588,7 +633,9 @@ jobs:
           set -euo pipefail
           python -m pip install numpy==2.2.6 Pillow==11.3.0 plyfile==1.1.3 trimesh scipy
           [[ "$(git -C .rc151-reference rev-parse HEAD)" == ccf43353825a725d81d51be7ef65f432ebe86922 ]]
-          [[ "$(git rev-parse HEAD^2)" == "$RC190" ]]
+          integration=HEAD
+          if [[ "$CHECK_SCOPE" == coordinate ]]; then integration=HEAD^1^1; fi
+          [[ "$(git rev-parse "$integration^2")" == "$RC190" ]]
           mkdir -p "$RUNNER_TEMP/rc190-checks/old"
           git archive "$RC190" native/backend native/worker | tar -xf - -C "$RUNNER_TEMP/rc190-checks/old"
           python -I -B .github/qa/rc190/coverage_compare.py "$RUNNER_TEMP/rc190-checks/old" > "$RUNNER_TEMP/rc190-checks/reference.jsonl"
