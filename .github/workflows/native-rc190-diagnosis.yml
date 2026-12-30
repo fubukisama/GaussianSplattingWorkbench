@@ -1,0 +1,62 @@
+name: RC190 Windows failure evidence
+# Diagnosis only. The immutable second candidate is never eligible for promotion.
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    if: github.repository_id == '1286130219' && github.actor_id == github.repository_owner_id && github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 35cbd66c33ab2fab14360ff4719c0c83d600628c
+          persist-credentials: false
+      - uses: jurplel/install-qt-action@v4
+        with: {version: '6.8.3', host: windows, target: desktop, arch: win64_msvc2022_64, cache: true}
+      - name: Compare the two original tests on one pinned source with and without C++ unwinding
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$false
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or (git rev-parse 'HEAD^{tree}') -cne 'f3870aeb10890a5062626aacf7f0533e4047e557') {throw 'Unexpected diagnostic input'}
+          $d=Join-Path $env:RUNNER_TEMP "orbit-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          New-Item -ItemType Directory -Path "$d/tmp","$d/owned","evidence"|Out-Null
+          $env:TEMP=$env:TMP="$d/tmp"
+          $env:GSW_UNTITLED_ROOT=$env:GS_EDITOR_WORKSPACE_ROOT="$d/owned"
+          $env:GSW_BACKEND_ROOT=$env:GITHUB_WORKSPACE
+          # These ranges (one-based) are valid ONLY at the above tree. Configure the two
+          # targets without the unrelated E57 and viewport dependencies in the diagnostic.
+          $cm=Get-Content native/CMakeLists.txt
+          $lines=@($cm[0..32]) + @('find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Test)','qt_standard_project_setup()','enable_testing()') +
+            $cm[40..48] + $cm[126..134] + $cm[1578..1584] + $cm[2476..2484]
+          $lines -replace 'COMMAND gsw_project_package_tests\)', 'COMMAND gsw_project_package_tests -o qt-report.txt,txt)' | Set-Content native/CMakeLists.txt
+          $target='native/tests/PtxImportTests.cpp'
+          $code=Get-Content $target -Raw
+          $probe='std::fprintf(stderr,"PTX stop=%d cancelled=%d stage=%d layers=%lld error=%s retained=%s\n",stop,int(r.cancelled),int(bool(r.stage)),static_cast<long long>(r.layers.size()),qPrintable(r.error),qPrintable(staged().join(",")));'
+          $code.Replace('check(r.cancelled &&', $probe + ' check(r.cancelled &&')|Set-Content $target
+          foreach ($variant in @('original','unwind')) {
+            $build="$d/$variant"
+            $flags=if ($variant -eq 'original') {'/MP2'} else {'/MP2 /EHsc'}
+            cmake -S native -B $build -G 'Visual Studio 17 2022' -A x64 "-DCMAKE_CXX_FLAGS=$flags"
+            if ($LASTEXITCODE) {throw 'Configure'}
+            cmake --build $build --config Release --parallel --target gsw_project_package_tests gsw_ptx_tests
+            if ($LASTEXITCODE) {throw 'Compile'}
+            ctest --test-dir $build -C Release -V --no-tests=error --output-log "$PWD/evidence/$variant.log" --output-junit "$PWD/evidence/$variant.xml"
+            $status=$LASTEXITCODE
+            if (Test-Path "$build/qt-report.txt") {
+              Copy-Item "$build/qt-report.txt" "evidence/$variant-qt.txt"
+              Get-Content "$build/qt-report.txt"
+            }
+            "diagnostic only: $variant exit=$status"
+            if ($status -notin @(0,8)) {throw 'Unexpected CTest execution error'}
+          }
+          if ($status) {throw 'Diagnostic: remaining failures with unwind; see Qt detail'}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: rc190-diagnostic-only
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: error
