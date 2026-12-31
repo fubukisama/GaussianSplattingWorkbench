@@ -8,11 +8,32 @@ guarantee about unmeasured views, final convergence, or every aspect of a model.
 from copy import deepcopy
 from decimal import Decimal, localcontext
 import math
+import os
+
+from native.backend.atomic_file import atomic_sibling
 
 _METRICS = {"psnr": ("image", "higher"), "ssim": ("image", "higher"),
             "lpips": ("image", "lower"), "depth_rmse": ("geometry", "lower"),
             "normal_mae": ("geometry", "lower"), "mesh_distance": ("geometry", "lower")}
 _IDENTITY = ("dataset_id", "viewset_id", "resolution_id", "mask_id", "metric_protocol_id")
+
+
+def publish_quality_json(path, contents, cancelled=None):
+    """Commit complete UTF-8 JSON only to a new name, never replace a competing writer."""
+    with atomic_sibling(path, mode="wb") as (temporary, stream):
+        if stream.write(contents) != len(contents):
+            raise OSError("Incomplete quality report write")
+        stream.flush()
+        os.fsync(stream.fileno())
+        stream.close()
+        if cancelled is not None and cancelled():
+            raise InterruptedError("image_quality_measurement_cancelled")
+        # Windows rename refuses an existing destination. POSIX rename can
+        # overwrite, so publish by exclusive link and let the owner unlink the stage.
+        if os.name == "nt":
+            os.rename(temporary, path)
+        else:
+            os.link(temporary, path)
 
 
 def _finite(value, location):

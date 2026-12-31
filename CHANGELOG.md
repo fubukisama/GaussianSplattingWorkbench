@@ -20,6 +20,10 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2027-01-01
+
+- Compared with [402ae1a](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/402ae1ae29097b78622b964b01db04931e9c30b1), the image measurement, manifest preparation and quality comparison commands publish new JSON files only after writing and syncing them. Failed writes no longer block retries with the same name. A competing file is preserved. POSIX output requires hard-link support. Scoring and thresholds are unchanged. Verification, release and installation are tracked separately.
+
 ## 2026-12-31
 
 - Compared with [287062c](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/287062c2b3cec5b205dfaaea9b1e1882954032f2), an external backup now stops without replacing an existing shared file if it cannot be read or its checksum differs. The workbench also refuses to write through redirected folders inside the backup store. Normal deduplication and restore are unchanged.

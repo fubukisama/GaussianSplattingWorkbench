@@ -176,6 +176,15 @@ explicit error, never automatic downsampling. The native helper has a10minute
 timeout. CLI progress is JSONL on stderr; exit0=success,2=invalid/error,
 3=cancelled. Existing output files are refused.
 
+With `--output`, the measurement, manifest preparation and comparison commands
+finish writing and syncing a temporary file in the destination directory before
+publishing the JSON. A write or sync failure leaves the requested name free for
+a retry. Cancellation observed before publication also discards the staged
+measurement or manifest. A competing file is never replaced. Windows uses a
+no-replace rename. On POSIX, choose a filesystem that supports hard links;
+publication fails if a new link cannot be created. A later stdout error does
+not remove an already published file.
+
 ### Review the measured set
 
 Starting a folder measurement rechecks the full list of view IDs and paths,
@@ -320,6 +329,11 @@ also retains successful fixtures. It does not resume an original experiment.
 
 ## 中文
 
+使用 `--output` 时，画质实测、清单准备和质量对比命令先在目标目录完成临时文件的写入与同步，再生成最终 JSON。
+写入或同步失败时可用原文件名重试。实测或准备清单时，如果在发布前检测到取消，也会放弃本次输出。
+不会覆盖其他程序抢先创建的同名文件。Windows 使用不覆盖的重命名，POSIX 需要目标文件系统支持硬链接。
+文件生成后，标准输出失败不会删除已生成的文件。
+
 使用标准相机数据时，3DGS 和 2DGS 的 `resolutionPolicy: preserve` 都要求保留原始分辨率。
 任务或调用参数中另外指定缩放倍数或目标宽度时，会在生成或复用数据集之前报错。
 在 Windows 上跨盘或跨共享目录生成画质清单会记录绝对路径，不复制图像。对外分享前请检查路径。
@@ -369,6 +383,11 @@ PSNR 来自全部有效通道的池化 MSE；SSIM 使用11×11、sigma1.5的归�
 日志现在自动保留，原工程、照片和优化器检查点不受影响。
 
 ## 日本語
+
+`--output` を指定した画質測定、マニフェスト作成、品質比較では、出力先で一時ファイルの書き込みと同期を終えてから JSON を確定します。
+書き込みや同期の失敗後は同じ名前で再試行できます。測定とマニフェスト作成では確定前にキャンセルを検出すると出力を破棄します。
+他の処理が先に作成したファイルは上書きしません。Windows では上書きしない名前変更を使い、POSIX ではハードリンクに対応する出力先が必要です。
+確定後に標準出力が失敗してもファイルは削除しません。
 
 標準カメラデータを使う場合、3DGS と 2DGS の `resolutionPolicy: preserve` は元の解像度を維持します。
 ジョブまたは呼び出し側で倍率や目標幅も指定すると、データセットの作成・再利用前にエラーになります。

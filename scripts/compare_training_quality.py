@@ -13,7 +13,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from native.worker.training_quality import compare_quality
+from native.worker.training_quality import compare_quality, publish_quality_json
 
 
 def _unique_object(pairs):
@@ -48,8 +48,7 @@ def main(argv=None):
         result = compare_quality(_read(args.baseline), _read(args.candidate), _read(args.contract))
         output = json.dumps(result, indent=2, sort_keys=True, ensure_ascii=True, allow_nan=False) + "\n"
         if args.output:
-            with Path(args.output).open("x", encoding="utf-8", newline="\n") as handle:
-                handle.write(output)
+            publish_quality_json(Path(args.output), output.encode("utf-8"))
         else:
             sys.stdout.write(output)
         return {"pass": 0, "regressed": 1, "unverified": 3, "not_comparable": 4}[result["status"]]

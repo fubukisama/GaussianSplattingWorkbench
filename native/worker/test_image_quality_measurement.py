@@ -195,6 +195,83 @@ class ImageQualityMeasurementTests(unittest.TestCase):
         self.assertEqual(source.read_bytes(), data)
         return result
 
+    def test_quality_outputs_stay_retryable_after_late_write_errors(self):
+        """Only complete reports become visible. A competing writer owns its file."""
+        import errno
+        import io
+        import json
+        import os
+        import signal
+        from unittest.mock import patch
+        from native.worker.image_quality_measurement import measure_image_quality
+        from scripts import compare_training_quality, measure_image_quality as measure_cli
+
+        manifest = {"version": 1, "views": [self._paired_view()]}
+        def save(name, data):
+            path = self.root / name
+            path.write_text(json.dumps(data), encoding="utf-8")
+            return str(path)
+
+        pairs = save("pairs.json", manifest)
+        report = save("reference.json", measure_image_quality(manifest, self.root))
+        contract = save("contract.json", {"version": 1, "required_domains": ["image"],
+                                         "metrics": {"psnr": {"max_regression": 1}}})
+        original = {p: p.read_bytes() for p in self.root.iterdir()}
+        sync = os.fsync
+
+        for kind, main, args, expected in (
+            ("measurement", measure_cli.main, ["--manifest", pairs], 0),
+            ("preparation", measure_cli.main, ["--prepare-manifest", "--manifest", pairs], 0),
+            ("comparison", compare_training_quality.main,
+             ["--baseline", report, "--candidate", report, "--contract", contract], 3),
+        ):
+            with self.subTest(kind=kind):
+                output = self.root / (kind + ".json")
+                def run():
+                    stdout = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
+                    with patch("sys.stdin", io.StringIO()), patch("sys.stdout", stdout), \
+                            patch("sys.stderr", io.StringIO()):
+                        code = main([*args, "--output", str(output)])
+                        stdout.flush()
+                        return code, stdout.buffer.getvalue()
+
+                with patch("os.fsync", side_effect=OSError(errno.ENOSPC, "no space for report")):
+                    code, received = run()
+                self.assertFalse(output.exists(), kind + " occupied the final name despite a failed sync")
+                self.assertEqual((code, received), (2, b""))
+                self.assertEqual(set(self.root.iterdir()), set(original))
+
+                if main is measure_cli.main:
+                    def cancel(fd):
+                        sync(fd)
+                        signal.getsignal(signal.SIGINT)(signal.SIGINT, None)
+                    with patch("os.fsync", side_effect=cancel):
+                        self.assertEqual(run(), (3, b""))
+                    self.assertEqual(set(self.root.iterdir()), set(original))
+
+                def compete(fd):
+                    sync(fd)
+                    with output.open("xb") as f:
+                        f.write(b"other writer")
+                with patch("os.fsync", side_effect=compete):
+                    self.assertEqual(run(), (2, b""))
+                self.assertEqual(output.read_bytes(), b"other writer")
+                output.unlink()
+
+                code, received = run()
+                self.assertEqual(code, expected)
+                data = output.read_bytes()
+                if kind == "comparison":
+                    self.assertEqual(json.loads(data)["status"], "unverified")
+                    self.assertEqual(received, b"")
+                else:
+                    self.assertEqual(received, data)
+                    self.assertIn("views" if kind == "preparation" else "metrics", json.loads(data))
+                self.assertEqual(run(), (2, b""))
+                self.assertEqual(output.read_bytes(), data)
+                output.unlink()
+                self.assertEqual({p: p.read_bytes() for p in self.root.iterdir()}, original)
+
     def test_prepare_explicit_manifest_round_trip_and_preserve_files(self):
         from copy import deepcopy
         import json

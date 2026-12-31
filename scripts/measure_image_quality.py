@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from native.worker.image_quality_measurement import (
     MAX_REPORT_BYTES, _hash, _validate_manifest, measure_image_quality,
 )
+from native.worker.training_quality import publish_quality_json
 
 
 def _object(pairs):
@@ -176,14 +177,12 @@ def main(argv=None):
             raise ValueError("Prepared manifest exceeds 16 MiB")
         if input_cancellation.is_set():
             raise InterruptedError("image_quality_measurement_cancelled")
-        with destination.open("x", encoding="utf-8", newline="\n") as handle:
-            handle.write(contents)
-            handle.flush()
-            os.fsync(handle.fileno())
+        payload = contents.encode("utf-8")
+        publish_quality_json(destination, payload, input_cancellation.is_set)
         # stdout is an integrity-checked machine channel, not console text:
         # Windows TextIOWrapper would otherwise rewrite LF to CRLF, making
         # the actual pipe bytes differ from the newly written report file.
-        sys.stdout.buffer.write(contents.encode("utf-8"))
+        sys.stdout.buffer.write(payload)
         sys.stdout.buffer.flush()
         return 0
     except (InterruptedError, KeyboardInterrupt):
