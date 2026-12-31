@@ -100,7 +100,7 @@ jobs:
           python -B -m unittest -v $case 2>&1 | Tee-Object -FilePath "$out/publication.log"
           $code = $LASTEXITCODE
           $log = Get-Content "$out/publication.log" -Raw
-          if ($log -notmatch 'Ran 1 test in' -or $log -match 'skipped|ERROR:') { throw 'Missing or invalid control' }
+          if ($log -notmatch 'Ran 1 test in' -or $log -match '(?m)skipped|^ERROR:') { throw 'Missing or invalid control' }
           if ($env:CASE -ceq 'witness') {
             if ($code -ne 1 -or !$log.Contains('FAILED (failures=3)')) { throw 'Expected three occupied destinations' }
             foreach ($kind in 'measurement','preparation','comparison') {
