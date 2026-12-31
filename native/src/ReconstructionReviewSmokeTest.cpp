@@ -1832,6 +1832,66 @@ bool reviewDialogs(const QString &fixtureRoot, const QString &python, const QStr
   const QString originalLanguage=AppLanguage::current();const auto originalTheme=AppTheme::currentTheme();
   const int originalScale=QCoreApplication::instance()->property("gswUiScalePercent").toInt();
   const auto stableId=table->model()->index(0,0).data(Qt::UserRole).toJsonObject().value(QStringLiteral("id"));
+  auto *search = dialog.findChild<QLineEdit *>(QStringLiteral("reviewSearch"));
+  auto *outer = dialog.findChild<QScrollArea *>();
+  if (!check(search && outer, "review has a photo search field and a scroll viewport")) return false;
+  dialog.activateWindow();
+  const auto reviewKey = [&](Qt::Key key) {
+    auto *window = dialog.windowHandle();
+    const bool find = key == Qt::Key_F;
+    const bool empty = search->text().isEmpty();
+    const auto modifiers = find ? Qt::ControlModifier : Qt::NoModifier;
+    if (find) qt_handleKeyEvent(window, QEvent::KeyPress, Qt::Key_Control, Qt::NoModifier, {}, false, 1);
+    for (const auto type : {QEvent::KeyPress, QEvent::KeyRelease})
+      qt_handleKeyEvent(window, type, key, modifiers, find ? QStringLiteral("f") : QString(), false, 1);
+    if (find) qt_handleKeyEvent(window, QEvent::KeyRelease, Qt::Key_Control, modifiers, {}, false, 1);
+    // Drain a queued key once if needed, without sleeping or polling on a missing shortcut.
+    if (find && (!search->hasFocus() || (!empty && !search->hasSelectedText())))
+      QApplication::processEvents();
+    if (!find && (empty ? dialog.isVisible() : !search->text().isEmpty()))
+      QApplication::processEvents();
+  };
+  const auto findPhoto = [&](const QString &language) {
+    const auto group = groups->currentData();
+    const auto view = navigationState(*viewport);
+    const auto preserved = [&] {
+      const auto row = table->currentIndex().siblingAtColumn(0);
+      return dialog.isVisible() && !dialog.busy() && dialog.report() == report &&
+             groups->currentData() == group && filter->currentData() == QStringLiteral("registered") &&
+             row.data(Qt::UserRole).toJsonObject().value("id") == stableId &&
+             table->selectionModel()->isSelected(row) && locate->isEnabled() && navigationState(*viewport) == view;
+    };
+    // Only the relative path distinguishes the two registered frame0.png originals.
+    const auto query = testPhotoName(0);
+    search->setText(query);
+    table->setFocus(Qt::OtherFocusReason);
+    outer->verticalScrollBar()->setValue(outer->verticalScrollBar()->maximum());
+    if (!check(dialog.windowHandle() && dialog.isActiveWindow() && table->hasFocus() &&
+               table->model()->rowCount() == 1 && preserved(),
+               "focused review table has one exact relative-path match")) return false;
+    reviewKey(Qt::Key_F);
+    if (!check(search->hasFocus() && search->selectedText() == query && preserved(),
+               "Ctrl+F focuses reviewSearch and selects the complete photo query")) return false;
+    const QRect field(search->mapTo(outer->viewport(), QPoint()), search->size());
+    if (!check(outer->viewport()->rect().contains(field), "Ctrl+F reveals the search field in the narrow review")) return false;
+    search->deselect();
+    reviewKey(Qt::Key_F);
+    if (!check(search->selectedText() == query, "Ctrl+F reselects a query already in focus")) return false;
+    reviewKey(Qt::Key_Escape);
+    if (!check(search->hasFocus() && search->text().isEmpty() && table->model()->rowCount() == 2 && preserved(),
+               "Escape clears only photo search and preserves the selected camera and filters")) return false;
+    filter->setFocus(Qt::OtherFocusReason);
+    if (!check(filter->hasFocus(), "review status filter takes keyboard focus")) return false;
+    reviewKey(Qt::Key_F);
+    const auto label = QCoreApplication::translate("Workbench", "按完整相对文件名搜索");
+    if (!check(search->hasFocus() && search->text().isEmpty() && search->isClearButtonEnabled() &&
+               AppLanguage::current() == language && search->placeholderText() == label &&
+               search->accessibleName() == label && preserved(),
+               "Ctrl+F from the filter focuses the empty localized photo search")) return false;
+    std::fprintf(stderr, "REVIEW_FIND PASS locale=%s rows=1->2 focus=1 selected=1 view=1\n", qPrintable(language));
+    std::fflush(stderr);
+    return true;
+  };
   if(!output.isEmpty())QDir().mkpath(output);
   for(const auto theme:{UiTheme::Light,UiTheme::Dark}){AppTheme::applyTheme(*qobject_cast<QApplication*>(QCoreApplication::instance()),theme,false);
     for(const auto &language:AppLanguage::supported()){AppLanguage::apply(language,false);QApplication::processEvents();
@@ -1839,11 +1899,17 @@ bool reviewDialogs(const QString &fixtureRoot, const QString &python, const QStr
       for(int width:{1080,560}){AppTheme::apply(*qobject_cast<QApplication*>(QCoreApplication::instance()),width==560?150:originalScale,false);dialog.resize(width,740);QApplication::processEvents();if(!check(dialog.width()==width&&locate->isVisible()&&restore->isVisible()&&groups->isVisible(),"normal and narrow 150-percent native windows keep controls available"))return false;
         if(!output.isEmpty()&&!dialog.grab().save(QDir(output).filePath(QStringLiteral("reconstruction-review-%1-%2-%3.png").arg(language,theme==UiTheme::Light?QStringLiteral("light"):QStringLiteral("dark")).arg(width))))return false;
       }
+      if (theme == UiTheme::Dark && !findPhoto(language)) return false;
     }
   }
   AppLanguage::apply(originalLanguage,false);AppTheme::apply(*qobject_cast<QApplication*>(QCoreApplication::instance()),originalScale,false);AppTheme::applyTheme(*qobject_cast<QApplication*>(QCoreApplication::instance()),originalTheme,false);
   groups->setCurrentIndex(groups->findData(QStringLiteral("distorted/sparse/1")));
   if(!check(wait([&]{return !dialog.busy()&&dialog.report().value(QStringLiteral("registeredCount")).toInt()==5;})&&dialog.report().value(QStringLiteral("trainingCount")).toInt()==2&&dialog.report().value(QStringLiteral("actualTrainingGroup"))==QStringLiteral("sparse/0"),"inspecting another component does not change the training component or subset"))return false;
+  search->setFocus(Qt::OtherFocusReason);
+  if (!check(search->hasFocus() && search->text().isEmpty(), "empty photo search has focus")) return false;
+  reviewKey(Qt::Key_Escape);
+  if (!check(!dialog.isVisible() && dialog.result() == QDialog::Rejected,
+             "Escape on empty photo search still rejects the review dialog")) return false;
   dialog.close();if(!check(snapshot(temp.path())==before,"all original images, models and dataset files remain byte-identical"))return false;
   // An old report must not drive a different context; repeated inspection and
   // hide cancel old QProcess/image callbacks, even when delivered late.

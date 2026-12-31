@@ -19,7 +19,10 @@
 #include <QFileInfo>
 #include <QFormLayout>
 #include <QHBoxLayout>
+#include <QKeyEvent>
+#include <QKeySequence>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -27,6 +30,7 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QTextCursor>
+#include <QTextDocument>
 #include <QToolBar>
 #include <QToolButton>
 #include <QUrl>
@@ -99,12 +103,17 @@ TaskDetailsDialog::TaskDetailsDialog(const QSharedPointer<TaskRecord> &record, Q
                                  AppLanguage::source("复制任务摘要"));
   mExportLog = AppLanguage::text(new QAction(workbenchIcon(WorkbenchIconId::Save, palette()), {}, this),
                                 AppLanguage::source("导出保留日志..."));
+  mFindLog = AppLanguage::text(new QAction(this), AppLanguage::source("查找日志"));
+  mFindLog->setObjectName(QStringLiteral("taskDetailsFindAction"));
+  mFindLog->setShortcut(QKeySequence::Find);
+  mFindLog->setShortcutContext(Qt::WindowShortcut);
   mOpenOutput->setObjectName(QStringLiteral("taskDetailsOpenOutputAction"));
   mCopySummary->setObjectName(QStringLiteral("taskDetailsCopySummaryAction"));
   mExportLog->setObjectName(QStringLiteral("taskDetailsExportLogAction"));
   taskActions->addAction(mOpenOutput);
   taskActions->addAction(mCopySummary);
   taskActions->addAction(mExportLog);
+  taskActions->addAction(mFindLog);
   if (auto *more = taskActions->findChild<QToolButton *>(QStringLiteral("qt_toolbar_ext_button"))) {
     AppLanguage::bind(more, "accessibleName", AppLanguage::source("更多操作"));
     AppLanguage::bind(more, "toolTip", AppLanguage::source("更多操作"));
@@ -130,6 +139,37 @@ TaskDetailsDialog::TaskDetailsDialog(const QSharedPointer<TaskRecord> &record, Q
   mFollow->setChecked(true);
   mLogActions->addWidget(mFollow);
   layout->addLayout(mLogActions);
+  mFindBar = new QWidget(this);
+  mFindBar->setObjectName(QStringLiteral("taskLogFindBar"));
+  mFindBar->setProperty("gswLayoutContainer", true);
+  auto *findRow = new QHBoxLayout(mFindBar);
+  findRow->setContentsMargins(0, 0, 0, 0);
+  findRow->setSpacing(4);
+  mFindInput = new QLineEdit(mFindBar);
+  mFindInput->setObjectName(QStringLiteral("taskLogFindInput"));
+  mFindInput->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+  AppLanguage::bind(mFindInput, "placeholderText", AppLanguage::source("查找日志"));
+  AppLanguage::bind(mFindInput, "accessibleName", AppLanguage::source("查找日志"));
+  findRow->addWidget(mFindInput, 1);
+  mFindMiss = AppLanguage::text(new QLabel(mFindBar), AppLanguage::source("无匹配项"));
+  mFindMiss->setObjectName(QStringLiteral("taskLogFindNoMatch"));
+  mFindMiss->hide();
+  findRow->addWidget(mFindMiss);
+  const auto findButton = [&](const char *name, Qt::ArrowType arrow, const char *hint) {
+    auto *button = new QToolButton(mFindBar);
+    button->setObjectName(QString::fromLatin1(name));
+    button->setArrowType(arrow);
+    button->setFocusPolicy(Qt::TabFocus);
+    AppLanguage::bind(button, "toolTip", hint);
+    AppLanguage::bind(button, "accessibleName", hint);
+    findRow->addWidget(button);
+    return button;
+  };
+  auto *previous = findButton("taskLogFindPrevious", Qt::UpArrow, AppLanguage::source("上一处（Shift+Enter / Shift+F3）"));
+  auto *next = findButton("taskLogFindNext", Qt::DownArrow, AppLanguage::source("下一处（Enter / F3）"));
+  mFindClose = findButton("taskLogFindClose", Qt::NoArrow, AppLanguage::source("关闭查找（Esc）"));
+  mFindBar->hide();
+  layout->addWidget(mFindBar);
   mLogs = new QPlainTextEdit(this);
   mLogs->setObjectName(QStringLiteral("taskDetailsLogs"));
   mLogs->setReadOnly(true);
@@ -152,6 +192,16 @@ TaskDetailsDialog::TaskDetailsDialog(const QSharedPointer<TaskRecord> &record, Q
   connect(mOpenOutput, &QAction::triggered, this, &TaskDetailsDialog::openOutputDirectory);
   connect(mCopySummary, &QAction::triggered, this, &TaskDetailsDialog::copySummary);
   connect(mExportLog, &QAction::triggered, this, &TaskDetailsDialog::exportRetainedLog);
+  connect(mFindLog, &QAction::triggered, this, &TaskDetailsDialog::showFind);
+  connect(previous, &QToolButton::clicked, this, [this] { findInLog(true); });
+  connect(next, &QToolButton::clicked, this, [this] { findInLog(false); });
+  connect(mFindClose, &QToolButton::clicked, this, &TaskDetailsDialog::closeFind);
+  connect(mFindInput, &QLineEdit::textChanged, mFindMiss, &QLabel::hide);
+  connect(mLogs, &QPlainTextEdit::textChanged, mFindMiss, &QLabel::hide);
+  mLogs->installEventFilter(this);
+  mFindInput->installEventFilter(this);
+  mFindBar->installEventFilter(this);
+  installEventFilter(this);
   connect(mFollow, &QCheckBox::toggled, this, [this](const bool follow) {
     if (follow) TaskRecord::appendToLogView(mLogs, {}, true);
   });
@@ -161,6 +211,72 @@ TaskDetailsDialog::TaskDetailsDialog(const QSharedPointer<TaskRecord> &record, Q
   refreshSummary();
   WindowUi::prepare(this);
   refreshLayout();
+}
+
+void TaskDetailsDialog::showFind() {
+  mFindBar->show();
+  mFindInput->setFocus(Qt::ShortcutFocusReason);
+  mFindInput->selectAll();
+}
+
+void TaskDetailsDialog::closeFind() {
+  mFindBar->hide();
+  mLogs->setFocus(Qt::ShortcutFocusReason);
+  mLogs->ensureCursorVisible();
+}
+
+bool TaskDetailsDialog::eventFilter(QObject *watched, QEvent *event) {
+  // WindowUi handles fullscreen Escape before widget filters. Intercept it
+  // only while this bar is shown, and never for another window or child dialog.
+  if ((watched == mFindBar && (event->type() == QEvent::Show || event->type() == QEvent::Hide)) ||
+      (watched == this && event->type() == QEvent::WindowStateChange)) {
+    if (event->type() != QEvent::Hide && isFullScreen() && mFindBar->isVisible())
+      qApp->installEventFilter(this);
+    else
+      qApp->removeEventFilter(this);
+  }
+  if (event->type() != QEvent::ShortcutOverride && event->type() != QEvent::KeyPress) return false;
+  const auto *target = qobject_cast<QWidget *>(watched);
+  if (!target || target->window() != this || !isVisible()) return false;
+  auto *key = static_cast<QKeyEvent *>(event);
+  auto modifiers = key->modifiers();
+  modifiers.setFlag(Qt::KeypadModifier, false);
+  const bool openFind = key->key() == Qt::Key_F && modifiers == Qt::ControlModifier;
+  const bool dismiss = key->key() == Qt::Key_Escape && modifiers == Qt::NoModifier;
+  const bool enter = (target == mFindInput || target == mLogs) &&
+      (key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter);
+  const bool step = (enter || key->key() == Qt::Key_F3) &&
+      (modifiers == Qt::NoModifier || modifiers == Qt::ShiftModifier);
+  if (!openFind && (!mFindBar->isVisible() || (!dismiss && !step))) return false;
+  key->accept();
+  if (event->type() == QEvent::KeyPress && !key->isAutoRepeat()) {
+    if (openFind) showFind();
+    else if (dismiss) closeFind();
+    else findInLog(modifiers == Qt::ShiftModifier);
+  }
+  return true;
+}
+
+void TaskDetailsDialog::findInLog(const bool backwards) {
+  const QString query = mFindInput->text();
+  // A miss stays valid until either the query or the retained document changes.
+  if (query.isEmpty() || !mFindMiss->isHidden()) return;
+  const auto *document = mLogs->document();
+  const auto cursor = mLogs->textCursor();
+  const int end = document->characterCount() - 1;
+  const int edge = backwards ? end : 0;
+  int from = backwards ? cursor.selectionStart() : cursor.selectionEnd();
+  if (from == (backwards ? 0 : end)) from = edge;
+  QTextDocument::FindFlags flags;
+  if (backwards) flags |= QTextDocument::FindBackward;
+  auto match = document->find(query, from, flags);
+  if (match.isNull() && from != edge) match = document->find(query, edge, flags);
+  if (match.isNull()) {
+    mFindMiss->show();
+    return;
+  }
+  mLogs->setTextCursor(match);
+  mLogs->ensureCursorVisible();
 }
 
 void TaskDetailsDialog::resizeEvent(QResizeEvent *event) {
@@ -178,10 +294,12 @@ void TaskDetailsDialog::changeEvent(QEvent *event) {
 }
 
 void TaskDetailsDialog::refreshIcons() {
-  if (!mOpenOutput || !mCopySummary || !mExportLog) return;
+  if (!mOpenOutput || !mCopySummary || !mExportLog || !mFindClose) return;
   mOpenOutput->setIcon(workbenchIcon(WorkbenchIconId::Folder, palette()));
   mCopySummary->setIcon(workbenchIcon(WorkbenchIconId::Copy, palette()));
   mExportLog->setIcon(workbenchIcon(WorkbenchIconId::Save, palette()));
+  mFindLog->setIcon(workbenchIcon(WorkbenchIconId::Zoom, palette()));
+  mFindClose->setIcon(workbenchIcon(WorkbenchIconId::Close, palette()));
   if (auto *actions = findChild<QToolBar *>(QStringLiteral("taskDetailsActions"))) {
     const int scale = qApp->property("gswUiScalePercent").toInt();
     const int size = qMax(AppTheme::scaled(18, scale), actions->fontMetrics().height());
@@ -237,6 +355,8 @@ void TaskDetailsDialog::refreshSummary() {
 
 void TaskDetailsDialog::appendRetainedLog(const QString &appendedText,
                                          const qsizetype removedCharacters) {
+  // Preserve the active hit through live appends without changing the follow preference.
+  const bool follow = mFollow->isChecked() && (!mFindBar->isVisible() || !mLogs->textCursor().hasSelection());
   const bool cutCrLf = removedCharacters > 0 && removedCharacters < mRenderedRawLog.size() &&
       mRenderedRawLog.at(removedCharacters - 1) == QLatin1Char('\r') &&
       mRenderedRawLog.at(removedCharacters) == QLatin1Char('\n');
@@ -247,7 +367,7 @@ void TaskDetailsDialog::appendRetainedLog(const QString &appendedText,
       (removedCharacters < mRenderedRawLog.size() && mRenderedRawLog.endsWith(QLatin1Char('\r')) &&
        appendedText.startsWith(QLatin1Char('\n')));
   if (!splitCrLf) {
-    TaskRecord::appendToLogView(mLogs, displayedLog(appendedText), mFollow->isChecked(), displayedRemoval);
+    TaskRecord::appendToLogView(mLogs, displayedLog(appendedText), follow, displayedRemoval);
   } else {
     // A CRLF pair can span process chunks or the retention cut. Keep the view
     // consistent with the raw retained text without rewriting the record.
@@ -256,7 +376,7 @@ void TaskDetailsDialog::appendRetainedLog(const QString &appendedText,
     const int vertical = mLogs->verticalScrollBar()->value();
     const int horizontal = mLogs->horizontalScrollBar()->value();
     mLogs->setPlainText(displayedLog(mRecord->logText()));
-    if (mFollow->isChecked()) {
+    if (follow) {
       TaskRecord::appendToLogView(mLogs, {}, true);
     } else {
       QTextCursor cursor(mLogs->document());

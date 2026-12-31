@@ -2,17 +2,29 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QTemporaryDir>
 #ifdef Q_OS_WIN
 #include <QProcess>
+#include <QScopeGuard>
 #include <qt_windows.h>
+#include <future>
+#elif defined(Q_OS_UNIX)
+#include <unistd.h>
 #endif
 #include <QTest>
 
 #include <algorithm>
 #include <cmath>
+
+namespace {
+QByteArray fileBytes(const QString &path) {
+  QFile file(path);
+  return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+}
+} // namespace
 
 class RecoveryStoreTests final : public QObject {
   Q_OBJECT
@@ -21,6 +33,11 @@ private slots:
   void recoversAndDiscardsAnUntitledWorkspace();
   void removesRecoveryMetadataWhenWorkspaceBecomesManaged();
   void retainsAndRestoresProjectSnapshots();
+#ifdef Q_OS_WIN
+  void snapshotRestorePreservesLateWriter();
+#elif defined(Q_OS_UNIX)
+  void snapshotRestoreRefusesDanglingName();
+#endif
   void rejectsUnsafeRecoveryDeletion();
   void rejectsRedirectedSnapshotHistory();
   void preservesViewportGridValuesWithoutLosingRecoveryModelState();
@@ -180,6 +197,94 @@ void RecoveryStoreTests::retainsAndRestoresProjectSnapshots() {
   QVERIFY(QFileInfo::exists(restored));
   QVERIFY(QFileInfo::exists(snapshots.last().snapshotPath));
 }
+
+#ifdef Q_OS_WIN
+void RecoveryStoreTests::snapshotRestorePreservesLateWriter() {
+  QTemporaryDir temp;
+  QVERIFY(temp.isValid());
+  const QDir root(temp.path());
+  QVERIFY(root.mkdir("data") && root.mkdir("output"));
+  const QDir output(root.filePath("output"));
+  const auto target = output.filePath("survey-restored.gsw.json");
+  const auto contender = root.filePath("other.gsw.json");
+  const QByteArray other = R"({"schemaVersion":1,"revision":"other"})";
+  QFile prepared(contender);
+  QVERIFY(prepared.open(QIODevice::WriteOnly | QIODevice::NewOnly));
+  QCOMPARE(prepared.write(other), other.size());
+  prepared.close();
+  QCOMPARE(fileBytes(contender), other);
+
+  // Give the real writer substantial JSON to serialize after it starts writing.
+  // The event and exclusive move below, not elapsed time, establish the order.
+  const QJsonObject state{{"schemaVersion", 1}, {"revision", "snapshot"},
+      {"notes", QStringLiteral("survey / frame 0248\tmeasured\n").repeated(256 * 1024)}};
+  const auto original = QJsonDocument(state).toJson(QJsonDocument::Compact);
+  gsw::RecoveryStore store(root.filePath("catalog"));
+  QString error;
+  const auto snapshot = store.createProjectSnapshot(original, root.filePath("survey.gsw.json"),
+                                                    root.filePath("data"), 2, &error);
+  QVERIFY2(snapshot, qPrintable(error));
+  const auto history = fileBytes(snapshot->snapshotPath);
+  QVERIFY(!history.isEmpty());
+
+  // No other process uses this empty directory. Arm the filesystem notification
+  // before starting restore, then claim the final name without replacement.
+  const auto all = QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot;
+  QVERIFY(output.isEmpty(all));
+  const auto watched = QDir::toNativeSeparators(output.path()).toStdWString();
+  const auto from = QDir::toNativeSeparators(contender).toStdWString();
+  const auto to = QDir::toNativeSeparators(target).toStdWString();
+  const auto signal = FindFirstChangeNotificationW(watched.c_str(), FALSE, FILE_NOTIFY_CHANGE_FILE_NAME);
+  QVERIFY(signal != INVALID_HANDLE_VALUE);
+  const auto closeSignal = qScopeGuard([&] { FindCloseChangeNotification(signal); });
+  auto restoring = std::async(std::launch::async, [&] {
+    return store.restoreProjectSnapshot(*snapshot, target, &error);
+  });
+  const bool notified = WaitForSingleObject(signal, 10000) == WAIT_OBJECT_0;
+  const bool claimed = notified && MoveFileW(from.c_str(), to.c_str());
+  const bool restored = restoring.get();
+  QVERIFY2(notified, "no output event observed; fixture inconclusive");
+  QVERIFY2(claimed, "other writer did not acquire the free name; fixture inconclusive");
+  const auto result = fileBytes(target);
+  qInfo("SNAPSHOT_PUBLICATION claimed=1 restored=%d other=%d snapshot=%d",
+        int(restored), int(result == other), int(result == original));
+  QVERIFY2(result == other, "snapshot restore replaced a later writer's project");
+  QVERIFY(!restored);
+  QCOMPARE(error, QStringLiteral("恢复目标已存在，未覆盖文件：%1").arg(QDir::toNativeSeparators(target)));
+  QCOMPARE(fileBytes(snapshot->snapshotPath), history);
+  QCOMPARE(QDir(output.path()).entryList(all), QStringList{QFileInfo(target).fileName()});
+  const auto retry = output.filePath("retry.gsw.json");
+  QVERIFY2(store.restoreProjectSnapshot(*snapshot, retry, &error), qPrintable(error));
+  QCOMPARE(fileBytes(retry), original);
+  QCOMPARE(fileBytes(target), other);
+}
+#elif defined(Q_OS_UNIX)
+void RecoveryStoreTests::snapshotRestoreRefusesDanglingName() {
+  QTemporaryDir temp;
+  QVERIFY(temp.isValid());
+  const QDir root(temp.path());
+  QVERIFY(root.mkdir("data") && root.mkdir("output"));
+  gsw::RecoveryStore store(root.filePath("catalog"));
+  QString error;
+  const QByteArray original = R"({"revision":1})";
+  const auto snapshot = store.createProjectSnapshot(original, root.filePath("survey.gsw.json"),
+                                                    root.filePath("data"), 2, &error);
+  QVERIFY2(snapshot, qPrintable(error));
+  const auto history = fileBytes(snapshot->snapshotPath);
+  const auto target = root.filePath("output/survey-restored.gsw.json");
+  const auto missing = root.filePath("missing.gsw.json");
+  QVERIFY(::symlink(QFile::encodeName(missing).constData(), QFile::encodeName(target).constData()) == 0);
+  QVERIFY(QFileInfo(target).isSymbolicLink() && !QFileInfo::exists(target));
+  const bool restored = store.restoreProjectSnapshot(*snapshot, target, &error);
+  QVERIFY2(!QFileInfo::exists(missing) && QFileInfo(target).isSymbolicLink(),
+           "snapshot restore wrote through or replaced a dangling destination");
+  QVERIFY(!restored && !error.isEmpty());
+  QCOMPARE(fileBytes(snapshot->snapshotPath), history);
+  const auto retry = root.filePath("output/retry.gsw.json");
+  QVERIFY2(store.restoreProjectSnapshot(*snapshot, retry, &error), qPrintable(error));
+  QCOMPARE(fileBytes(retry), original);
+}
+#endif
 
 void RecoveryStoreTests::rejectsRedirectedSnapshotHistory() {
   for (bool redirectParent : {false, true}) {

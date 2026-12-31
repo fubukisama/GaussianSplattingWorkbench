@@ -211,6 +211,61 @@ class QualityComparisonTests(unittest.TestCase):
             self.assertEqual({path.name: hashlib.sha256(path.read_bytes()).hexdigest()
                               for path in folder.iterdir()}, original)
 
+    def test_quality_report_stream_errors_leave_inputs_and_retry_name_intact(self):
+        import contextlib
+        import errno
+        import io
+        import json
+        import os
+        from pathlib import Path
+        import tempfile
+        from unittest.mock import Mock, patch
+        from scripts.compare_training_quality import main
+
+        reports = {"baseline": measured({"psnr": 30.}), "candidate": measured({"psnr": 30.}),
+                   "contract": {"version": 1, "required_domains": ["image"],
+                                "metrics": {"psnr": {"max_regression": 0}}}}
+        real_open = os.fdopen
+        with tempfile.TemporaryDirectory(prefix="gsw-write-fault-") as directory:
+            folder = Path(directory)
+            original = {}
+            args = []
+            for role, report in reports.items():
+                path = folder / (role + ".json")
+                original[path] = json.dumps(report).encode()
+                path.write_bytes(original[path])
+                args.extend(("--" + role, str(path)))
+            output = folder / "out.json"
+            args.extend(("--output", str(output)))
+
+            for fault in ("short", "write", "flush"):
+                with self.subTest(fault=fault):
+                    def failing_stream(fd, mode, *extra, **kwargs):
+                        stream = real_open(fd, mode, *extra, **kwargs)
+                        if mode != "wb":
+                            return stream
+                        writer = Mock(wraps=stream)
+                        if fault == "short":
+                            # Put real incomplete bytes in the file, just like a
+                            # short write, instead of only faking the result.
+                            writer.write.side_effect = lambda data: stream.write(data[:-1])
+                        else:
+                            getattr(writer, fault).side_effect = OSError(errno.ENOSPC, "writer full")
+                        return writer
+
+                    with patch("os.fdopen", side_effect=failing_stream), \
+                            contextlib.redirect_stdout(io.StringIO()) as stdout, \
+                            contextlib.redirect_stderr(io.StringIO()) as stderr:
+                        self.assertEqual(main(args), 2)
+                    self.assertEqual(stdout.getvalue(), "")
+                    self.assertIn("Quality comparison failed:", stderr.getvalue())
+                    self.assertEqual({p: p.read_bytes() for p in folder.iterdir()}, original)
+
+                    self.assertEqual(main(args), 0)
+                    self.assertEqual(json.loads(output.read_bytes())["status"], "pass")
+                    output.unlink()
+                    self.assertEqual({p: p.read_bytes() for p in folder.iterdir()}, original)
+
     def test_exact_decimal_threshold_boundary_is_not_a_hidden_binary_float_penalty(self):
         from native.worker.training_quality import compare_quality
         contract = {"version": 1, "required_domains": ["image"],

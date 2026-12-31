@@ -19,14 +19,18 @@
 #include <QFileInfo>
 #include <QFont>
 #include <QItemSelectionModel>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QLayout>
+#include <QLineEdit>
+#include <QList>
 #include <QMessageBox>
 #include <QMimeData>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScopeGuard>
 #include <QScrollBar>
+#include <QSet>
 #include <QSettings>
 #include <QTabWidget>
 #include <QTableWidget>
@@ -45,6 +49,14 @@
 
 namespace gsw {
 namespace {
+void logKey(QWidget *target, Qt::Key key, Qt::KeyboardModifiers modifiers = Qt::NoModifier,
+            const QString &text = {}) {
+  for (const auto type : {QEvent::ShortcutOverride, QEvent::KeyPress, QEvent::KeyRelease}) {
+    QKeyEvent event(type, key, modifiers, text);
+    QApplication::sendEvent(target, &event);
+  }
+}
+
 void logClipboardFailureDiagnostics() {
 #ifdef Q_OS_WIN
   // Observe only OS ownership metadata. Do not open the clipboard, read its
@@ -293,6 +305,25 @@ bool runTaskActionsSmokeTest(MainWindow &window) {
     const QString retained = logs->toPlainText();
     check(!retained.isEmpty() && retained.contains(failedName), "failed launch has its own retained diagnostic log");
     for (const auto &marker : rawMarkers) check(!retained.contains(marker), "later tasks do not contaminate failed task logs");
+    logs->setFocus();
+    logKey(logs, Qt::Key_F, Qt::ControlModifier);
+    auto *find = qobject_cast<QLineEdit *>(dialog->focusWidget());
+    if (check(find && find->isVisible() && find->window() == dialog &&
+              QApplication::activeModalWidget() == dialog && logs->isReadOnly(),
+              "Ctrl+F focuses inline Find in the same read-only task details dialog")) {
+      const auto initial = logs->textCursor();
+      logKey(find, Qt::Key_Return);
+      check(dialog->isVisible() && find->text().isEmpty() && logs->textCursor().position() == initial.position() &&
+            logs->textCursor().anchor() == initial.anchor(), "empty Find does not close details or change the log cursor");
+      const auto needle = QString::fromUtf8("日本語 中文");
+      find->setText(needle);
+      logKey(find, Qt::Key_Return);
+      check(logs->textCursor().selectedText() == needle && dialog->focusWidget() == find,
+            "Enter selects literal Unicode text without accepting the details dialog");
+      logKey(find, Qt::Key_Escape);
+      check(dialog->isVisible() && !find->isVisible() && dialog->focusWidget() == logs &&
+            logs->toPlainText() == retained, "first Escape closes only Find and returns to the unchanged log");
+    }
     for (const auto &language : AppLanguage::supported()) {
       AppLanguage::apply(language, false);
       check(dialog->windowTitle() == QCoreApplication::translate("Workbench", "任务详情") &&
@@ -346,6 +377,44 @@ bool runTaskActionsSmokeTest(MainWindow &window) {
               QRect(folderWidget->mapTo(dialog, QPoint()), folderWidget->size())), "compact details actions do not overlap");
     check(closeButton->isVisible() && dialog->rect().contains(
         QRect(closeButton->mapTo(dialog, QPoint()), closeButton->size())), "compact details close button remains usable");
+    auto *findAction = dialog->findChild<QAction *>(QStringLiteral("taskDetailsFindAction"));
+    auto *miss = dialog->findChild<QLabel *>(QStringLiteral("taskLogFindNoMatch"));
+    auto *previous = dialog->findChild<QToolButton *>(QStringLiteral("taskLogFindPrevious"));
+    auto *next = dialog->findChild<QToolButton *>(QStringLiteral("taskLogFindNext"));
+    auto *dismiss = dialog->findChild<QToolButton *>(QStringLiteral("taskLogFindClose"));
+    if (find && check(findAction && miss && previous && next && dismiss, "Find has local navigation and dismissal")) {
+      findAction->trigger();
+      const auto absent = QStringLiteral("absent-[74724]-token");
+      find->setText(absent);
+      next->click();
+      QSet<QString> hints;
+      for (const auto &language : AppLanguage::supported()) {
+        check(AppLanguage::apply(language, false), "apply each locale with Find open");
+        qApp->setFont(large);
+        QApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+        const auto expected = QString::fromUtf8(language == QStringLiteral("zh_CN") ? "无匹配项"
+            : language == QStringLiteral("ja_JP") ? "一致なし" : "No match");
+        check(miss->isVisible() && miss->text() == expected && find->text() == absent &&
+              find->placeholderText() == findAction->text() && logs->toPlainText() == retained &&
+              QApplication::activeModalWidget() == dialog, "Find miss translates inline without changing query or log");
+        hints.insert(previous->toolTip() + next->toolTip() + dismiss->toolTip());
+        QRect last;
+        bool fits = dialog->width() <= 360 && find->width() >= 48 && logs->height() >= logs->fontMetrics().height();
+        for (auto *control : QList<QWidget *>{find, miss, previous, next, dismiss}) {
+          const QRect bounds(control->mapTo(dialog, QPoint()), control->size());
+          fits = fits && control->isVisible() && bounds.isValid() && dialog->rect().contains(bounds) &&
+              !bounds.intersects(last);
+          last = bounds;
+        }
+        check(fits, "at 360 px and 150 percent font the translated Find row fits above a readable log");
+      }
+      check(hints.size() == 3, "Find controls refresh their shortcut hints in three languages");
+      find->setText(failedName);
+      previous->click();
+      check(!miss->isVisible() && logs->textCursor().selectedText() == failedName, "Previous finds the full failed task name");
+      dismiss->click();
+      check(!find->isVisible() && dialog->isVisible(), "the Find close button leaves details open");
+    }
     qApp->setFont(originalFont); AppLanguage::apply(originalLanguage, false);
     closeButton->click();
   });
@@ -372,6 +441,80 @@ bool runTaskActionsSmokeTest(MainWindow &window) {
   exportLogs->trigger();
   check(read(savePath) == sessionLog && savedDialogs >= 2, "current-log action writes the retained session text exactly");
   savePath.clear();
+
+  // Use owned streaming task records so the real document, not a second search
+  // implementation, determines selection offsets after CRLF normalization.
+  for (const auto &kind : {QStringLiteral("3dgs"), QStringLiteral("2dgs")}) {
+    auto task = QSharedPointer<TaskRecord>::create(kind, root.path());
+    const auto term = QString::fromUtf8("[hit].* 日本語");
+    const auto raw = term + QStringLiteral("\r\n") + QStringLiteral("line\r\n").repeated(120) +
+        term.toUpper() + QStringLiteral("\r\n") + term + QStringLiteral("\r");
+    task->appendLog(raw);
+    TaskDetailsDialog dialog(task, &window);
+    dialog.show();
+    auto *logs = dialog.findChild<QPlainTextEdit *>(QStringLiteral("taskDetailsLogs"));
+    auto *tail = dialog.findChild<QCheckBox *>(QStringLiteral("taskDetailsFollow"));
+    if (!check(logs && tail && logs->isReadOnly() && tail->isChecked(),
+               "owned streaming log starts read-only and following")) continue;
+    logs->setFocus();
+    logKey(logs, Qt::Key_F, Qt::ControlModifier);
+    auto *query = qobject_cast<QLineEdit *>(dialog.focusWidget());
+    if (!check(query && query->isVisible() && query->window() == &dialog,
+               "training log opens a local search field for each Gaussian backend")) continue;
+    query->setText(term);
+    const auto selected = [&](int block, const QString &value) {
+      return logs->textCursor().blockNumber() == block && logs->textCursor().selectedText() == value;
+    };
+    logKey(query, Qt::Key_Return);
+    check(selected(0, term), "Enter wraps from the tail and finds metacharacters literally");
+    logKey(query, Qt::Key_F3);
+    check(selected(121, term.toUpper()), "F3 finds the next match without changing its case");
+    logKey(query, Qt::Key_Return, Qt::ShiftModifier);
+    check(selected(0, term), "Shift+Enter searches backwards");
+    logKey(query, Qt::Key_F3, Qt::ShiftModifier);
+    check(selected(122, term), "Shift+F3 wraps backwards to the last match");
+    logKey(query, Qt::Key_Enter, Qt::KeypadModifier);
+    check(selected(0, term), "keypad Enter wraps forward to the first match");
+    task->appendLog(QStringLiteral("\nlive\r\n"));
+    check(selected(0, term) && tail->isChecked() && query->text() == term,
+          "incoming split CRLF keeps the active hit and follow preference");
+    logKey(query, Qt::Key_Escape);
+    check(dialog.isVisible() && !query->isVisible() && dialog.focusWidget() == logs,
+          "Escape returns to the active retained log");
+    task->appendLog(QStringLiteral("tail\n"));
+    check(logs->textCursor().atEnd() && task->logText() == raw + QStringLiteral("\nlive\r\ntail\n"),
+          "next output follows the tail again and retained bytes are unchanged by Find");
+    logKey(logs, Qt::Key_F, Qt::ControlModifier);
+    logKey(query, Qt::Key_Q, Qt::NoModifier, QStringLiteral("q"));
+    logKey(query, Qt::Key_Return);
+    auto *miss = dialog.findChild<QLabel *>(QStringLiteral("taskLogFindNoMatch"));
+    check(query->text() == QStringLiteral("q") && miss && miss->isVisible(),
+          "typing replaces the retained query and an absent token reports a miss");
+    task->appendLog(QStringLiteral("q"));
+    logKey(query, Qt::Key_F3);
+    check(miss && !miss->isVisible() && logs->textCursor().selectedText() == QStringLiteral("q"),
+          "an append invalidates a miss and the next explicit search sees the new line");
+    tail->setChecked(false);
+    const auto retainedTail = (QString(255, QLatin1Char('x')) + QLatin1Char('\n'))
+                                  .repeated(TaskRecord::MaximumLogCharacters / 256);
+    task->appendLog(retainedTail);
+    logKey(query, Qt::Key_F3);
+    check(task->logTruncated() && task->logText() == retainedTail && !tail->isChecked() &&
+          logs->toPlainText() == retainedTail && miss && miss->isVisible(),
+          "Find searches only the latest 512 Ki characters and preserves disabled follow");
+    if (kind == QStringLiteral("2dgs")) {
+      dialog.showFullScreen();
+      logKey(query, Qt::Key_Escape);
+      check(dialog.isFullScreen() && !query->isVisible(), "Escape dismisses Find before exiting fullscreen");
+      logKey(logs, Qt::Key_Escape);
+      check(dialog.isVisible() && !dialog.isFullScreen(), "fullscreen Escape is restored when Find closes");
+    } else {
+      logKey(query, Qt::Key_Escape);
+    }
+    logKey(&dialog, Qt::Key_Escape);
+    check(!dialog.isVisible(), "Escape retains normal details dismissal after Find");
+    if (passed) qInfo().noquote() << "TASK_LOG_FIND" << kind << "PASS";
+  }
 
   // CRLF may span a retention cut or a worker chunk. Observe only the actual
   // detail view: its normalized display must not gain an extra blank line.

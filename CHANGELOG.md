@@ -22,6 +22,9 @@ separate claims.
 
 ## 2027-01-01
 
+- Compared with [31a1486](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/31a14864eefe130e3f84bd84b595571384d4eec6), restoring an external backup now verifies the files and repairs links in a private staging area before making the project available. Occupied destinations and conflicting file mappings are refused. An existing empty destination folder stays in place. Restoring a history snapshot also respects names taken while saving.
+- Press Ctrl+F in Reconstruction Review to focus the photo search; Esc clears a nonempty query first. In Task Details, Ctrl+F searches the retained log. Enter or F3 advances, Shift reverses direction and Esc closes Find. Neither search edits the original files. Verification, release and installation are tracked separately.
+
 - Compared with [ece4b96](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/ece4b96b6ae0e3ee38acb75130b2daa45a23c24d), batch PLY and GLB exports identify the affected model and stop before publishing if a camera scale record appears, disappears or changes. This applies to both 3DGS and 2DGS.
 - The training monitor shows “-” for missing registered-camera, input-image and valid sparse-point counts. Reported zeros remain 0, including when reopening a job. Training parameters and thresholds are unchanged. Verification, release and installation are tracked separately.
 

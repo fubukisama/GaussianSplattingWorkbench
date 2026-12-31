@@ -4,6 +4,7 @@
 #include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTemporaryDir>
@@ -13,6 +14,8 @@
 #include <QScopeGuard>
 #include <qt_windows.h>
 #endif
+#include <barrier>
+#include <future>
 
 namespace {
 bool put(const QString &path, const QByteArray &data) {
@@ -42,13 +45,176 @@ class ExternalBackupStoreTests final : public QObject {
 private slots:
   void deduplicatesAndRestoresProjectBackups();
   void restoresExternallyLinkedDatasetAndSceneIntoManagedData();
+  void lateRestoreFailureKeepsDestination_data();
+  void lateRestoreFailureKeepsDestination();
+  void restorePreservesExistingEdits();
+  void restoreRejectsCollidingLinkedFiles();
+  void competingRestoresKeepOneWholeProject_data();
+  void competingRestoresKeepOneWholeProject();
   void preservesMisplacedRevisionOnReuse();
   void refusesRedirectedBackupStorage_data();
   void refusesRedirectedBackupStorage();
 #ifdef Q_OS_WIN
   void preservesTemporarilyUnreadableObject();
+  void restoresIntoTheOriginalOpenFolder();
 #endif
 };
+
+void ExternalBackupStoreTests::lateRestoreFailureKeepsDestination_data() {
+  QTest::addColumn<bool>("emptyDirectory");
+  QTest::addColumn<bool>("badProject");
+  QTest::newRow("checksum-new") << false << false;
+  QTest::newRow("checksum-empty") << true << false;
+  QTest::newRow("link-repair-new") << false << true;
+  QTest::newRow("link-repair-empty") << true << true;
+}
+
+void ExternalBackupStoreTests::lateRestoreFailureKeepsDestination() {
+  QFETCH(bool, emptyDirectory);
+  QFETCH(bool, badProject);
+  QTemporaryDir temp;
+  QVERIFY(temp.isValid());
+  QDir root(temp.path());
+  QVERIFY(root.mkpath("source/project.files/images"));
+  const auto project = root.filePath("source/project.gsw.json");
+  const auto data = root.filePath("source/project.files");
+  const QByteArray valid = R"({"schemaVersion":1,"datasetPath":"images"})";
+  const auto source = badProject ? QByteArray("{") : valid;
+  const auto early = QDir(data).filePath("images/a.jpg");
+  const auto late = QDir(data).filePath("images/b.jpg");
+  QVERIFY(put(project, source) && put(early, "first") && put(late, "second"));
+  gsw::ExternalBackupStore store(root.filePath("backup"));
+  QString error;
+  const auto snapshot = store.backupProject(project, data, &error);
+  QVERIFY2(snapshot, qPrintable(error));
+  const auto manifest = contents(snapshot->manifestPath);
+  const auto files = QJsonDocument::fromJson(manifest).object()["files"].toArray();
+  QCOMPARE(files.size(), 3);
+  QCOMPARE(files.at(0).toObject()["restorePath"].toString(), QStringLiteral("project.files/images/a.jpg"));
+  QCOMPARE(files.at(1).toObject()["restorePath"].toString(), QStringLiteral("project.files/images/b.jpg"));
+  const auto object = objectWithBytes(store, "second");
+  QVERIFY(!object.isEmpty());
+  if (!badProject) QVERIFY(put(object, "SECOND")); // same length, different content
+
+  const auto dest = root.filePath(emptyDirectory ? "restored" : "new-parent/restored");
+  if (emptyDirectory) QVERIFY(root.mkdir("restored"));
+  const auto all = QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot;
+  const auto before = root.entryList(all);
+  QVERIFY(!store.restore(*snapshot, dest, &error));
+  QVERIFY2(error.startsWith(badProject ? "Restored project JSON is invalid:" : "Backup object checksum mismatch:"),
+           qPrintable(error));
+  QVERIFY2(emptyDirectory ? QFileInfo(dest).isDir() && QDir(dest).isEmpty(all) : !QFileInfo::exists(dest),
+           "late restore failure left a partial project at the destination");
+  QCOMPARE(QDir(temp.path()).entryList(all), before);
+  QCOMPARE(contents(snapshot->manifestPath), manifest);
+  QCOMPARE(contents(project), source);
+  QCOMPARE(contents(early), QByteArray("first"));
+  QCOMPARE(contents(late), QByteArray("second"));
+  QCOMPARE(contents(object), badProject ? QByteArray("second") : QByteArray("SECOND"));
+  if (badProject) return;
+
+  QVERIFY(put(object, "second"));
+  QVERIFY2(store.restore(*snapshot, dest, &error), qPrintable(error));
+  QCOMPARE(contents(QDir(dest).filePath("project.files/images/a.jpg")), QByteArray("first"));
+  QCOMPARE(contents(QDir(dest).filePath("project.files/images/b.jpg")), QByteArray("second"));
+  const auto json = QJsonDocument::fromJson(contents(QDir(dest).filePath("project.gsw.json"))).object();
+  QCOMPARE(json["rootPath"].toString(), QStringLiteral("project.files"));
+  QCOMPARE(json["datasetPath"].toString(), QStringLiteral("images"));
+}
+
+void ExternalBackupStoreTests::restorePreservesExistingEdits() {
+  QTemporaryDir temp;
+  QVERIFY(temp.isValid());
+  QDir root(temp.path());
+  QVERIFY(root.mkpath("source/project.files"));
+  const auto project = root.filePath("source/project.gsw.json");
+  const auto data = root.filePath("source/project.files");
+  QVERIFY(put(project, R"({"schemaVersion":1})") && put(QDir(data).filePath("model.ply"), "original"));
+  gsw::ExternalBackupStore store(root.filePath("backup"));
+  QString error;
+  const auto snapshot = store.backupProject(project, data, &error);
+  QVERIFY2(snapshot, qPrintable(error));
+  const auto dest = root.filePath("restored");
+  QVERIFY2(store.restore(*snapshot, dest, &error), qPrintable(error));
+  const auto model = QDir(dest).filePath("project.files/model.ply");
+  const auto edited = QDir(dest).filePath("project.gsw.json");
+  const QByteArray revision = R"({"schemaVersion":1,"revision":2})";
+  QVERIFY(put(model, "edited") && put(edited, revision));
+  const bool restored = store.restore(*snapshot, dest, &error);
+  QVERIFY2(contents(model) == "edited" && contents(edited) == revision,
+           "a repeated restore overwrote an existing project");
+  QVERIFY(!restored && !error.isEmpty());
+  QCOMPARE(store.snapshots().size(), 1);
+}
+
+void ExternalBackupStoreTests::restoreRejectsCollidingLinkedFiles() {
+  QTemporaryDir temp;
+  QVERIFY(temp.isValid());
+  QDir root(temp.path());
+  QVERIFY(root.mkpath("source/project.files/external/dataset") && root.mkdir("linked"));
+  const auto project = root.filePath("source/project.gsw.json");
+  const auto data = root.filePath("source/project.files");
+  const auto dataset = root.filePath("linked");
+  const auto local = QDir(data).filePath("external/dataset/frame.jpg");
+  const auto external = QDir(dataset).filePath("frame.jpg");
+  QVERIFY(put(project, QJsonDocument(QJsonObject{{"schemaVersion", 1}, {"datasetPath", dataset}}).toJson()));
+  QVERIFY(put(local, "managed") && put(external, "linked"));
+  gsw::ExternalBackupStore store(root.filePath("backup"));
+  QString error;
+  const auto snapshot = store.backupProject(project, data, &error, dataset);
+  QVERIFY2(snapshot, qPrintable(error));
+  QCOMPARE(snapshot->fileCount, 3);
+  const auto dest = root.filePath("restored");
+  const bool restored = store.restore(*snapshot, dest, &error);
+  QVERIFY2(!restored && !QFileInfo::exists(dest),
+           "restore silently merged two different files at the same path");
+  QVERIFY(!error.isEmpty());
+  QCOMPARE(contents(local), QByteArray("managed"));
+  QCOMPARE(contents(external), QByteArray("linked"));
+}
+
+void ExternalBackupStoreTests::competingRestoresKeepOneWholeProject_data() {
+  QTest::addColumn<bool>("emptyDirectory");
+  QTest::newRow("nested-new") << false;
+  QTest::newRow("empty") << true;
+}
+
+void ExternalBackupStoreTests::competingRestoresKeepOneWholeProject() {
+  QFETCH(bool, emptyDirectory);
+  QTemporaryDir temp;
+  QVERIFY(temp.isValid());
+  QDir root(temp.path());
+  QVERIFY(root.mkpath("source/project.files") && root.mkdir("out"));
+  const auto project = root.filePath("source/project.gsw.json");
+  const auto data = root.filePath("source/project.files");
+  const auto photo = QDir(data).filePath("frame.jpg");
+  gsw::ExternalBackupStore store(root.filePath("backup"));
+  QString error;
+  QVERIFY(put(project, R"({"schemaVersion":1,"revision":1})") && put(photo, "first"));
+  const auto first = store.backupProject(project, data, &error);
+  QVERIFY2(first, qPrintable(error));
+  QVERIFY(put(project, R"({"schemaVersion":1,"revision":2})") && put(photo, "second"));
+  const auto second = store.backupProject(project, data, &error);
+  QVERIFY2(second, qPrintable(error));
+
+  const auto dest = root.filePath("out/nested/restored");
+  if (emptyDirectory) QVERIFY(root.mkpath("out/nested/restored"));
+  std::barrier start(2);
+  auto other = std::async(std::launch::async, [&] {
+    start.arrive_and_wait();
+    return store.restore(*first, dest);
+  });
+  start.arrive_and_wait();
+  const bool secondWon = store.restore(*second, dest);
+  const bool firstWon = other.get();
+  QVERIFY2(firstWon != secondWon, "only one restore may publish to a shared destination");
+  const auto json = QJsonDocument::fromJson(contents(QDir(dest).filePath("project.gsw.json"))).object();
+  QCOMPARE(json["revision"].toInt(), firstWon ? 1 : 2);
+  QCOMPARE(contents(QDir(dest).filePath("project.files/frame.jpg")),
+           firstWon ? QByteArray("first") : QByteArray("second"));
+  QCOMPARE(contents(photo), QByteArray("second"));
+  QCOMPARE(store.snapshots().size(), 2);
+}
 
 void ExternalBackupStoreTests::preservesMisplacedRevisionOnReuse() {
   QTemporaryDir temp;
@@ -103,6 +269,48 @@ void ExternalBackupStoreTests::preservesMisplacedRevisionOnReuse() {
 }
 
 #ifdef Q_OS_WIN
+void ExternalBackupStoreTests::restoresIntoTheOriginalOpenFolder() {
+  QTemporaryDir temp;
+  QVERIFY(temp.isValid());
+  QDir root(temp.path());
+  QVERIFY(root.mkpath("source/project.files") && root.mkdir("destination"));
+  const auto project = root.filePath("source/project.gsw.json");
+  const auto data = root.filePath("source/project.files");
+  QVERIFY(put(project, R"({"schemaVersion":1,"revision":7})"));
+  QVERIFY(put(QDir(data).filePath("image.bin"), "photo"));
+  gsw::ExternalBackupStore store(root.filePath("backup"));
+  QString error;
+  const auto snapshot = store.backupProject(project, data, &error);
+  QVERIFY2(snapshot, qPrintable(error));
+
+  // A pre-existing directory belongs to the user even when empty. Keep it
+  // open for the entire operation and verify the actual directory identity.
+  QDir target(root.filePath("destination"));
+  const auto path = QDir::toNativeSeparators(target.path()).toStdWString();
+  const auto openFolder = [&] {
+    return CreateFileW(path.c_str(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                       nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+  };
+  const HANDLE original = openFolder();
+  QVERIFY(original != INVALID_HANDLE_VALUE);
+  const auto releaseOriginal = qScopeGuard([&] { CloseHandle(original); });
+  BY_HANDLE_FILE_INFORMATION before{}, after{};
+  QVERIFY(GetFileInformationByHandle(original, &before));
+  QVERIFY(before.nFileIndexHigh || before.nFileIndexLow);
+  QVERIFY2(store.restore(*snapshot, target.path(), &error), qPrintable(error));
+  const HANDLE current = openFolder();
+  QVERIFY(current != INVALID_HANDLE_VALUE);
+  const auto releaseCurrent = qScopeGuard([&] { CloseHandle(current); });
+  QVERIFY(GetFileInformationByHandle(current, &after));
+  QCOMPARE(after.dwVolumeSerialNumber, before.dwVolumeSerialNumber);
+  QCOMPARE(after.nFileIndexHigh, before.nFileIndexHigh);
+  QCOMPARE(after.nFileIndexLow, before.nFileIndexLow);
+  QCOMPARE(contents(target.filePath("project.files/image.bin")), QByteArray("photo"));
+  const auto restored = QJsonDocument::fromJson(contents(target.filePath("project.gsw.json")));
+  QCOMPARE(restored.object()["revision"].toInt(), 7);
+  QCOMPARE(target.entryList(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot).size(), 2);
+}
+
 void ExternalBackupStoreTests::preservesTemporarilyUnreadableObject() {
   QTemporaryDir temp;
   QVERIFY(temp.isValid());

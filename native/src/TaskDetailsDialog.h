@@ -8,9 +8,11 @@ class QAction;
 class QBoxLayout;
 class QEvent;
 class QLabel;
+class QLineEdit;
 class QPlainTextEdit;
 class QResizeEvent;
 class QScrollArea;
+class QToolButton;
 
 namespace gsw {
 class TaskRecord;
@@ -21,6 +23,7 @@ public:
   explicit TaskDetailsDialog(const QSharedPointer<TaskRecord> &record, QWidget *parent = nullptr);
 
 protected:
+  bool eventFilter(QObject *watched, QEvent *event) override;
   void resizeEvent(QResizeEvent *event) override;
   void changeEvent(QEvent *event) override;
 
@@ -28,6 +31,9 @@ private:
   void refreshLayout();
   void refreshIcons();
   void refreshSummary();
+  void showFind();
+  void closeFind();
+  void findInLog(bool backwards);
   void appendRetainedLog(const QString &appendedText, qsizetype removedCharacters);
   void openOutputDirectory();
   void copySummary();
@@ -43,10 +49,15 @@ private:
   QLabel *mTruncation = nullptr;
   QLabel *mStatus = nullptr;
   QPlainTextEdit *mLogs = nullptr;
+  QWidget *mFindBar = nullptr;
+  QLineEdit *mFindInput = nullptr;
+  QLabel *mFindMiss = nullptr;
+  QToolButton *mFindClose = nullptr;
   QCheckBox *mFollow = nullptr;
   QAction *mOpenOutput = nullptr;
   QAction *mCopySummary = nullptr;
   QAction *mExportLog = nullptr;
+  QAction *mFindLog = nullptr;
   QScrollArea *mSummaryScroll = nullptr;
   QBoxLayout *mLogActions = nullptr;
   QString mRenderedRawLog;

@@ -19,6 +19,7 @@ signals:
   void inspectionFinished();
 protected:
   void hideEvent(QHideEvent *) override;
+  void keyPressEvent(QKeyEvent *) override;
   void resizeEvent(QResizeEvent *) override;
 private:
   class State; std::unique_ptr<State> m;

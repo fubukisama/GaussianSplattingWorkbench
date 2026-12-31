@@ -18,11 +18,17 @@
 #include <QJsonObject>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QTemporaryFile>
 #include <QLockFile>
 #include <QUuid>
 
 #include <algorithm>
 #include <cmath>
+#ifdef Q_OS_WIN
+#include <io.h>
+#elif defined(Q_OS_UNIX)
+#include <unistd.h>
+#endif
 
 namespace gsw {
 namespace {
@@ -813,19 +819,23 @@ bool RecoveryStore::restoreProjectSnapshot(
   const QString dataRoot = root.isEmpty() ? directory.absolutePath() : directory.absoluteFilePath(root);
   if (!snapshotPly::verify(project, dataRoot, errorMessage)) return false;
   project.remove(snapshotPly::key);
-  if (QFileInfo::exists(target)) {
+  const auto occupied = [&] {
+    const QFileInfo entry(target);
+    if (!entry.exists() && !entry.isSymbolicLink() && !entry.isJunction()) return false;
     assignError(errorMessage, QCoreApplication::translate("Workbench", "恢复目标已存在，未覆盖文件：%1")
                                   .arg(QDir::toNativeSeparators(target)));
-    return false;
-  }
+    return true;
+  };
+  if (occupied()) return false;
   if (!QDir().mkpath(QFileInfo(target).absolutePath())) {
     assignError(errorMessage,
                 QCoreApplication::translate("Workbench", "Unable to create snapshot restore directory."));
     return false;
   }
-  QSaveFile output(target);
-  output.setDirectWriteFallback(false);
-  if (!output.open(QIODevice::WriteOnly)) {
+  // Restore creates a new project. QSaveFile::commit would replace a file
+  // created after the early check; publish a private sibling without overwrite.
+  QTemporaryFile output(directory.filePath(QStringLiteral(".gsw-restore-XXXXXX")));
+  if (!output.open()) {
     assignError(errorMessage,
                 QCoreApplication::translate("Workbench", "Unable to create restored project: %1")
                     .arg(output.errorString()));
@@ -833,19 +843,26 @@ bool RecoveryStore::restoreProjectSnapshot(
   }
   const QByteArray serialized =
       QJsonDocument(project).toJson(QJsonDocument::Compact);
-  if (output.write(serialized) != serialized.size()) {
-    output.cancelWriting();
+  if (output.write(serialized) != serialized.size() || !output.flush()) {
     assignError(errorMessage,
                 QCoreApplication::translate("Workbench", "Unable to write restored project: %1")
                     .arg(output.errorString()));
     return false;
   }
-  if (!output.commit()) {
+  // Preserve QSaveFile's best-effort disk sync before publication.
+#ifdef Q_OS_WIN
+  if (const int fd = output.handle(); fd >= 0) (void)::_commit(fd);
+#elif defined(Q_OS_UNIX)
+  if (const int fd = output.handle(); fd >= 0) (void)::fsync(fd);
+#endif
+  if (!output.rename(target)) {
+    if (occupied()) return false;
     assignError(errorMessage,
                 QCoreApplication::translate("Workbench", "Unable to commit restored project: %1")
                     .arg(output.errorString()));
     return false;
   }
+  output.setAutoRemove(false);
   return true;
 }
 

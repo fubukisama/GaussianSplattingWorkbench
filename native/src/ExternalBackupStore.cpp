@@ -13,6 +13,8 @@
 #include <QJsonObject>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QScopeGuard>
+#include <QTemporaryDir>
 #include <QTemporaryFile>
 #include <QUuid>
 
@@ -478,17 +480,59 @@ bool ExternalBackupStore::restore(
   }
   const QJsonArray files =
       manifest.value(QStringLiteral("files")).toArray();
-  const QString destination = normalizedAbsolutePath(destinationRoot);
-  if (!QDir().mkpath(destination)) {
+  const auto directoryError = [&] {
     assignError(errorMessage,
                 QCoreApplication::translate("Workbench", "Unable to create backup restore directory."));
     return false;
+  };
+  const auto occupied = [&] {
+    assignError(errorMessage, QCoreApplication::translate("Workbench", "恢复目标已存在，未覆盖文件：%1")
+                                  .arg(QDir::toNativeSeparators(destinationRoot)));
+    return false;
+  };
+  const auto emptyDirectory = [](const QFileInfo &info) {
+    return info.isDir() && !info.isSymLink() && !info.isJunction() && info.isReadable() &&
+           QDir(info.filePath()).isEmpty(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot);
+  };
+  const QFileInfo requested(normalizedAbsolutePath(destinationRoot));
+  if (destinationRoot.trimmed().isEmpty() || requested.isRoot()) return directoryError();
+  const bool wasEmpty = requested.exists();
+  if ((wasEmpty && !emptyDirectory(requested)) || requested.isSymLink() || requested.isJunction())
+    return occupied();
+  const auto created = requested.birthTime();
+
+  // Stage next to the first missing component so failure leaves no part of
+  // a nested destination behind. Only the private sibling is auto-removed.
+  QFileInfo slot = requested;
+  QString suffix;
+  while (!slot.dir().exists()) {
+    const QFileInfo parent(slot.absolutePath());
+    if (wasEmpty || parent.exists() || parent.isSymLink() || parent.isJunction() ||
+        parent.filePath() == slot.filePath()) return directoryError();
+    suffix.prepend(QLatin1Char('/') + slot.fileName());
+    slot = parent;
   }
+  QTemporaryDir staged(slot.dir().filePath(QStringLiteral(".gsw-restore-XXXXXX")));
+  if (!staged.isValid()) return directoryError();
+  const QString destination = staged.path() + suffix;
+  const auto projectPath = manifest.value(QStringLiteral("projectRestorePath")).toString();
+  const auto dataDirectoryName = manifest.value(QStringLiteral("dataDirectoryName")).toString();
+  const auto component = [](const QString &name) {
+    return !name.isEmpty() && name != QStringLiteral(".") && name != QStringLiteral("..") &&
+           !name.contains(QLatin1Char('/')) && !name.contains(QLatin1Char('\\')) &&
+           !QDir::isAbsolutePath(name) && QFileInfo(name).fileName() == name;
+  };
+  if (!component(projectPath) || (!dataDirectoryName.isEmpty() && !component(dataDirectoryName))) {
+    assignError(errorMessage, QCoreApplication::translate("Workbench", "Backup manifest contains an invalid file."));
+    return false;
+  }
+  bool projectCopied = false;
   const QString projectBackupRoot =
       QFileInfo(QFileInfo(snapshot.manifestPath).absolutePath())
           .absolutePath();
   const QString objectsRoot =
       QDir(projectBackupRoot).filePath(QStringLiteral("objects"));
+  static const QRegularExpression digestPattern(QStringLiteral("^[0-9a-f]{64}$"));
   for (const QJsonValue &value : files) {
     const QJsonObject file = value.toObject();
     const QString relative =
@@ -499,20 +543,14 @@ bool ExternalBackupStore::restore(
     const QString target = QDir(destination).filePath(relative);
     const QString object =
         QDir(objectsRoot).filePath(sha256 + QStringLiteral(".object"));
-    if (relative.isEmpty() || sha256.size() != 64 || size < 0 ||
-        !pathInside(destination, target) ||
-        QFileInfo(object).size() != size) {
+    const QFileInfo objectInfo(object);
+    if ((relative != projectPath &&
+         (dataDirectoryName.isEmpty() || !relative.startsWith(dataDirectoryName + QLatin1Char('/')))) ||
+        relative.isEmpty() || QDir::isAbsolutePath(relative) || QDir::cleanPath(relative) != relative ||
+        !pathInside(destination, target) || sha256.size() != 64 || !digestPattern.match(sha256).hasMatch() ||
+        size < 0 || !objectInfo.isFile() || objectInfo.size() != size) {
       assignError(errorMessage,
                   QCoreApplication::translate("Workbench", "Backup manifest contains an invalid file."));
-      return false;
-    }
-    QString hashError;
-    if (hashFile(object, &hashError) != sha256) {
-      assignError(errorMessage,
-                  hashError.isEmpty()
-                      ? QCoreApplication::translate("Workbench", "Backup object checksum mismatch: %1")
-                            .arg(object)
-                      : hashError);
       return false;
     }
     if (!QDir().mkpath(QFileInfo(target).absolutePath())) {
@@ -521,47 +559,66 @@ bool ExternalBackupStore::restore(
                       .arg(QFileInfo(target).absolutePath()));
       return false;
     }
+    // Two distinct sources (e.g. a managed photo and a linked photo) may
+    // map to the same restore path. Never replace a previously staged file.
     QFile input(object);
-    QSaveFile output(target);
-    output.setDirectWriteFallback(false);
-    if (!input.open(QIODevice::ReadOnly) ||
-        !output.open(QIODevice::WriteOnly)) {
+    QFile output(target);
+    if (!input.open(QIODevice::ReadOnly)) {
+      assignError(errorMessage, QCoreApplication::translate("Workbench", "Unable to read backup source: %1")
+                                    .arg(input.errorString()));
+      return false;
+    }
+    if (!output.open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
       assignError(errorMessage,
                   QCoreApplication::translate("Workbench", "Unable to restore backup file: %1")
                       .arg(relative));
       return false;
     }
+    // Validate the same stream that will be published, not a prior open.
+    QCryptographicHash digest(QCryptographicHash::Sha256);
+    qint64 copied = 0;
     while (!input.atEnd()) {
       const QByteArray chunk = input.read(4LL * 1024LL * 1024LL);
-      if ((chunk.isEmpty() && input.error() != QFileDevice::NoError) ||
-          output.write(chunk) != chunk.size()) {
-        output.cancelWriting();
+      if (input.error() != QFileDevice::NoError || chunk.isEmpty() || chunk.size() > size - copied) {
+        assignError(errorMessage, QCoreApplication::translate("Workbench", "Unable to restore backup file: %1")
+                                      .arg(relative));
+        return false;
+      }
+      if (output.write(chunk) != chunk.size()) {
         assignError(errorMessage,
                     QCoreApplication::translate("Workbench", "Unable to write restored file: %1")
                         .arg(relative));
         return false;
       }
+      digest.addData(chunk);
+      copied += chunk.size();
     }
-    if (!output.commit()) {
+    if (copied != size || digest.result().toHex() != sha256.toLatin1()) {
+      assignError(errorMessage, QCoreApplication::translate("Workbench", "Backup object checksum mismatch: %1")
+                                    .arg(object));
+      return false;
+    }
+    const bool flushed = output.flush();
+    output.close();
+    if (!flushed || output.error() != QFileDevice::NoError) {
       assignError(errorMessage,
                   QCoreApplication::translate("Workbench", "Unable to publish restored file: %1")
                       .arg(relative));
       return false;
     }
+    if (relative == projectPath) projectCopied = true;
+  }
+  if (!projectCopied) {
+    assignError(errorMessage, QCoreApplication::translate("Workbench", "Backup manifest contains an invalid file."));
+    return false;
   }
   const QString datasetPathOverride =
       manifest.value(QStringLiteral("datasetPathOverride")).toString();
   const QString scenePathOverride =
       manifest.value(QStringLiteral("scenePathOverride")).toString();
-  const QString dataDirectoryName =
-      manifest.value(QStringLiteral("dataDirectoryName")).toString();
   if (!dataDirectoryName.isEmpty() || !datasetPathOverride.isEmpty() ||
       !scenePathOverride.isEmpty()) {
-    const QString restoredProject =
-        QDir(destination)
-            .filePath(
-                manifest.value(QStringLiteral("projectRestorePath"))
-                    .toString());
+    const QString restoredProject = QDir(destination).filePath(projectPath);
     QFile projectFile(restoredProject);
     if (!projectFile.open(QIODevice::ReadOnly)) {
       assignError(errorMessage,
@@ -615,6 +672,44 @@ bool ExternalBackupStore::restore(
                       .arg(repairedProject.errorString()));
       return false;
     }
+  }
+
+  // A missing root is one same-volume rename, including any missing parents.
+  const QFileInfo current(slot.filePath());
+  if (!wasEmpty) {
+    if (current.exists() || current.isSymLink() || current.isJunction()) return occupied();
+    if (!slot.dir().rename(QFileInfo(staged.path()).fileName(), slot.fileName()))
+      return directoryError();
+    staged.setAutoRemove(false);
+    return true;
+  }
+
+  // Preserve an existing empty directory itself (including its ACL and any
+  // open handles). Reserve only a new, empty marker. Two simultaneous restores
+  // must not interleave publication even if their project names differ.
+  if (!emptyDirectory(current) || current.birthTime() != created) return occupied();
+  QDir target(current.filePath());
+  const auto marker = QStringLiteral(".gsw-restore-claim");
+  if (!target.mkdir(marker)) return occupied();
+  const auto release = qScopeGuard([&] { target.rmdir(marker); });
+  const auto entries = target.entryList(QDir::AllEntries | QDir::Hidden | QDir::System |
+                                        QDir::NoDotAndDotDot);
+  if (entries.size() != 1 || entries.front() != marker) return occupied();
+
+  // The manifest contains only the top-level project and its optional data
+  // tree. Expose the project last; never merge the tree with another writer.
+  QDir prepared(staged.path());
+  const bool hasData = !dataDirectoryName.isEmpty() && prepared.exists(dataDirectoryName);
+  const auto data = target.filePath(dataDirectoryName);
+  if (hasData && !prepared.rename(dataDirectoryName, data)) return directoryError();
+  if (!prepared.rename(projectPath, target.filePath(projectPath))) {
+    if (hasData) {
+      // The tree was briefly visible. If it can be moved aside, keep it for
+      // manual inspection rather than recursively deleting possible edits.
+      if (target.rename(dataDirectoryName, prepared.filePath(dataDirectoryName)))
+        staged.setAutoRemove(false);
+    }
+    return directoryError();
   }
   return true;
 }

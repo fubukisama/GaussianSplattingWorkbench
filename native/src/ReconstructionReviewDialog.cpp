@@ -18,6 +18,7 @@
 #include <QHideEvent>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPlainTextEdit>
@@ -27,6 +28,7 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QScopedValueRollback>
+#include <QShortcut>
 #include <QSignalBlocker>
 #include <QSortFilterProxyModel>
 #include <QSplitter>
@@ -226,7 +228,19 @@ ReconstructionReviewDialog::ReconstructionReviewDialog(const QString &dataset,co
   m->filter->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
   m->filter->setMinimumContentsLength(12);
   m->searchRow->addWidget(m->filter, 2);
-  m->search=new QLineEdit(body);m->search->setObjectName(QStringLiteral("reviewSearch"));AppLanguage::bind(m->search,"placeholderText",AppLanguage::source("按完整相对文件名搜索"));m->searchRow->addWidget(m->search, 3);
+  m->search = new QLineEdit(body);
+  m->search->setObjectName(QStringLiteral("reviewSearch"));
+  m->search->setClearButtonEnabled(true);
+  AppLanguage::bind(m->search, "placeholderText", AppLanguage::source("按完整相对文件名搜索"));
+  AppLanguage::bind(m->search, "accessibleName", AppLanguage::source("按完整相对文件名搜索"));
+  m->searchRow->addWidget(m->search, 3);
+  auto *findPhoto = new QShortcut(QKeySequence::Find, this);
+  findPhoto->setContext(Qt::WidgetWithChildrenShortcut);
+  connect(findPhoto, &QShortcut::activated, this, [this, scroll] {
+    m->search->setFocus(Qt::ShortcutFocusReason);
+    m->search->selectAll();
+    scroll->ensureWidgetVisible(m->search);
+  });
   m->quality=AppLanguage::text(new QCheckBox(body),AppLanguage::source("质量指标"));
   m->quality->setObjectName(QStringLiteral("reviewQuality"));
   m->searchRow->addWidget(m->quality);
@@ -337,6 +351,15 @@ void ReconstructionReviewDialog::cancel() {
     process->kill();
 }
 void ReconstructionReviewDialog::hideEvent(QHideEvent *e){cancel();m->viewport->restoreSourceCameraView();QDialog::hideEvent(e);}
+void ReconstructionReviewDialog::keyPressEvent(QKeyEvent *event) {
+  if (event->key() == Qt::Key_Escape && event->modifiers() == Qt::NoModifier &&
+      !m->search->text().isEmpty()) {
+    m->search->clear();
+    event->accept();
+    return;
+  }
+  QDialog::keyPressEvent(event);
+}
 void ReconstructionReviewDialog::resizeEvent(QResizeEvent *e) {
   const bool narrow = width() < 760;
   m->split->setOrientation(narrow ? Qt::Vertical : Qt::Horizontal);

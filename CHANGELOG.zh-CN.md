@@ -19,6 +19,9 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2027-01-01
 
+- 相对 [31a1486](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/31a14864eefe130e3f84bd84b595571384d4eec6)，外部备份恢复会先在临时目录校验文件、修复链接，再交付工程。目标已占用或多个文件映射到同一路径时拒绝恢复，已有空文件夹保留原位。恢复历史快照也不会覆盖写入期间被抢先创建的同名文件。
+- 在重建质检窗口按 Ctrl+F 聚焦照片搜索，Esc 优先清空非空的搜索词。任务详情支持 Ctrl+F 查找当前保留的日志，Enter 或 F3 查找下一处，按住 Shift 反向查找，Esc 关闭查找栏。查找不改动原件。验收、发布与安装状态分别记录。
+
 - 相对 [ece4b96](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/ece4b96b6ae0e3ee38acb75130b2daa45a23c24d)，批量导出 PLY 或 GLB 时，若在发布前检测到相机尺度记录新增、丢失或内容变化，将提示受影响的模型并停止整批输出。适用于 3DGS 和 2DGS。
 - 训练监视器在注册相机数、输入图像数或有效稀疏点数未知时显示「-」，明确报告的零值仍显示为 0。重新打开已有任务时同样适用。训练参数和门槛不变。验收、发布与安装状态分别记录。
 
