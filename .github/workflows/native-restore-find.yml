@@ -1,0 +1,333 @@
+name: Native restore and scoped find controls
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        required: true
+        options: [witness, candidate]
+      source:
+        type: string
+        required: true
+      tree:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  SOURCE_ID: ${{ inputs.source }}
+  SOURCE_TREE: ${{ inputs.tree }}
+  CASE: ${{ inputs.mode }}
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+  CUDA_VISIBLE_DEVICES: "-1"
+
+jobs:
+  admit:
+    if: github.repository_id == '1286130219' && github.ref == 'refs/heads/main' && github.actor_id == github.repository_owner_id
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify immutable direct child before checkout
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RUNNER_ENVIRONMENT" == github-hosted && "$GITHUB_SHA" == "$GITHUB_WORKFLOW_SHA" ]]
+          [[ "$SOURCE_ID" =~ ^[0-9a-f]{40}$ && "$SOURCE_TREE" =~ ^[0-9a-f]{40}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/git/commits/$SOURCE_ID" |
+            jq -e '.sha == env.SOURCE_ID and .tree.sha == env.SOURCE_TREE and [.parents[].sha] == [env.GITHUB_SHA]'
+      - &source
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.source }}
+          fetch-depth: 2
+          persist-credentials: false
+      - &identity
+        name: Check source, tree, test identity and changed paths
+        shell: pwsh
+        run: |
+          $id = @(git show -s '--format=%H%n%T%n%P' HEAD)
+          if ($LASTEXITCODE -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or $id.Count -ne 3 -or
+              $id[0] -cne $env:SOURCE_ID -or $id[1] -cne $env:SOURCE_TREE -or $id[2] -cne $env:GITHUB_SHA) { throw 'Wrong source' }
+          $tests = @{
+            'native/worker/test_training_quality.py' = '17030d515e046f99de546bf2c527880db69ab881'
+            'native/src/ReconstructionReviewSmokeTest.cpp' = '7f3dd9c4a045e910e73e3dfa680cc9577ad97f60'
+            'native/src/TaskActionsSmokeTest.cpp' = 'eb7fd839af59c57c40633aabea1a83538b321f0d'
+            'native/tests/ExternalBackupStoreTests.cpp' = '455aa11f98fb647b0a01caf25d920cc917e8c72a'
+            'native/tests/RecoveryStoreTests.cpp' = 'f999a34a00609d5956aa7f1d11413ecccf5a82a3'
+          }
+          $baseline = @{
+            'native/i18n/catalog.json' = 'fed1c174fcd3bd4348426cba0e1423d741eb2562'
+            'native/src/ExternalBackupStore.cpp' = '7133bf0de4cf83404c92402692e606dfe90d6e70'
+            'native/src/ReconstructionReviewDialog.cpp' = 'd3a53de9f767452fe59d0d727cf2627cc8a5d391'
+            'native/src/ReconstructionReviewDialog.h' = '1b1a508d5aa902176f64f49e916d39a4498fa692'
+            'native/src/RecoveryStore.cpp' = 'd1257e1df73f8c07ee8521ae48c909b9050ca761'
+            'native/src/TaskDetailsDialog.cpp' = '1d45d39d03480b009a7a8aed4da4291a181899c6'
+            'native/src/TaskDetailsDialog.h' = '97f288f174c68ac152fb168ca3665dac3412a646'
+          }
+          foreach ($path in $baseline.Keys) {
+            $old = git ls-tree HEAD^1 -- $path
+            if ($LASTEXITCODE -or $old -cne "100644 blob $($baseline[$path])`t$path") { throw "Control drifted: $path" }
+          }
+          $allowed = @($tests.Keys)
+          if ($env:CASE -ceq 'candidate') {
+            $allowed += @($baseline.Keys) + @('CHANGELOG.md','CHANGELOG.zh-CN.md','CHANGELOG.ja.md')
+          } elseif ($env:CASE -cne 'witness') { throw 'Invalid mode' }
+          $delta = @(git diff --no-renames --name-only HEAD^1 HEAD)
+          if ($LASTEXITCODE -or $delta.Count -ne $allowed.Count -or (Compare-Object $allowed $delta -CaseSensitive)) { throw 'Unapproved file set' }
+          foreach ($path in $delta) {
+            $row = git ls-tree HEAD -- $path
+            if ($LASTEXITCODE -or $row -cnotmatch '^100644 blob [0-9a-f]{40}\s' -or
+                ($tests.ContainsKey($path) -and $row -cne "100644 blob $($tests[$path])`t$path")) { throw "Unapproved input: $path" }
+          }
+          "SOURCE=$env:SOURCE_ID TREE=$env:SOURCE_TREE CASE=$env:CASE"
+
+  preserve:
+    needs: admit
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      QT_FORCE_STDERR_LOGGING: "1"
+    steps:
+      - *source
+      - *identity
+      - uses: jurplel/install-qt-action@v4
+        with: {version: '6.8.3', host: windows, target: desktop, arch: win64_msvc2022_64, cache: true}
+      - uses: actions/setup-python@v6
+        id: python
+        with: {python-version: '3.12'}
+      - name: Build identical restore and dialog control fixtures
+        shell: pwsh
+        env:
+          QA_PYTHON: ${{ steps.python.outputs.python-path }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$false
+          $root=Join-Path $env:RUNNER_TEMP 'preservation'
+          $out=Join-Path $root 'proof'
+          New-Item -ItemType Directory -Path "$root/tmp",$out | Out-Null
+          $env:TEMP=$env:TMP="$root/tmp"
+          & $env:QA_PYTHON -B -m pip install --disable-pip-version-check -r scripts/requirements-native-checks.txt
+          if ($LASTEXITCODE) { throw 'Native test dependencies' }
+          @{source=$env:SOURCE_ID;tree=$env:SOURCE_TREE;mode=$env:CASE;run=$env:GITHUB_RUN_ID} | ConvertTo-Json | Set-Content "$out/source.json"
+          $deps=Join-Path $root 'deps'
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows-static-md zstd:x64-windows-static-md libe57format:x64-windows-static-md `
+            "--x-install-root=$deps/installed" "--x-buildtrees-root=$deps/buildtrees" "--x-packages-root=$deps/packages" "--downloads-root=$deps/downloads"
+          if ($LASTEXITCODE){throw 'Codec dependencies'}
+          & $env:QA_PYTHON -B -m unittest -v native.worker.test_training_quality 2>&1 | Tee-Object -FilePath "$out/report-io.log"
+          $ioStatus=$LASTEXITCODE
+          $ioLog=Get-Content "$out/report-io.log" -Raw
+          if ($ioStatus -or $ioLog -notmatch 'Ran 23 tests in' -or
+              $ioLog -notmatch '(?m)^test_quality_report_stream_errors_leave_inputs_and_retry_name_intact .* \.\.\. ok\s*$' -or
+              $ioLog -notmatch '(?m)^OK\s*$' -or $ioLog -match 'skipped') { throw 'Stream failure suite incomplete' }
+          $date=(Get-Content native/build_manifest.json -Raw|ConvertFrom-Json).releaseDate
+          $build=Join-Path $root 'build'
+          cmake -S native -B "$build" -G 'Visual Studio 17 2022' -A x64 -DBUILD_TESTING=ON -DGSW_TEST_OPENGL_BACKEND=software `
+            "-DGSW_RELEASE_DATE=$date" '-DCMAKE_CXX_FLAGS_INIT=/MP2' "-DPython3_EXECUTABLE=$env:QA_PYTHON" `
+            "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            "-DVCPKG_INSTALLED_DIR=$deps/installed" -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
+          if ($LASTEXITCODE){throw 'CMake failed'}
+          # Replacing CMAKE_CXX_FLAGS dropped /EHsc and leaked the cancelled stage.
+          $flags=Get-Content -LiteralPath "$build/CMakeCache.txt" | Where-Object { $_ -cmatch '^CMAKE_CXX_FLAGS:STRING=' }
+          if ($flags -notmatch '(?:=|\s)/EHsc(?:\s|$)') { throw 'MSVC must unwind cancelled writes' }
+          $targets=@('gsw_external_backup_store_tests','gsw_recovery_store_tests',
+                     'GaussianSceneWorkbench','gsw_process_output_fixture')
+          if ($env:CASE -ceq 'candidate') { $targets+=@('gsw_project_package_tests','gsw_model_export_tests') }
+          cmake --build "$build" --config Release --parallel --target @targets
+          if ($LASTEXITCODE) { throw 'MSVC build' }
+
+          $cases=@(
+            @{exe='external_backup_store';name='ExternalBackupStoreTests';test='lateRestoreFailureKeepsDestination';rows=@('checksum-new','checksum-empty','link-repair-new','link-repair-empty');why='late restore failure left a partial project at the destination'},
+            @{exe='external_backup_store';name='ExternalBackupStoreTests';test='restorePreservesExistingEdits';rows=@('');why='a repeated restore overwrote an existing project'},
+            @{exe='external_backup_store';name='ExternalBackupStoreTests';test='restoreRejectsCollidingLinkedFiles';rows=@('');why='restore silently merged two different files at the same path'},
+            @{exe='recovery_store';name='RecoveryStoreTests';test='snapshotRestorePreservesLateWriter';rows=@('');why="snapshot restore replaced a later writer's project"}
+          )
+          $unproven=@()
+          foreach ($case in $cases) {
+            $slot=$case.test
+            & "$build/Release/gsw_$($case.exe)_tests.exe" $slot -o "$out/$slot.txt,txt"
+            $code=$LASTEXITCODE
+            Write-Host "$slot exit=$code"
+            Set-Content "$out/$slot.status" $code
+            $trace=Get-Content "$out/$slot.txt" -Raw
+            Write-Host $trace
+            $original=$env:CASE -ceq 'witness'
+            $n=$case.rows.Count
+            $failed=if ($original) { $n } else { 0 }
+            if ($code -ne $failed -or !$trace.Contains("Totals: $(2+$n-$failed) passed, $failed failed, 0 skipped")) { $unproven+=$slot }
+            foreach ($row in $case.rows) {
+              $label=[regex]::Escape("$($case.name)::$slot($row)")
+              $rule=if ($original) {
+                '(?m)^FAIL!\s*:\s+'+$label+'[^\r\n]*'+[regex]::Escape($case.why)
+              } else {
+                '(?m)^PASS\s*:\s+'+$label+'\s*$'
+              }
+              if ($trace -cnotmatch $rule) { $unproven+="$slot($row)" }
+            }
+          }
+          $claim=if ($original) { 'restored=1 other=0 snapshot=1' } else { 'restored=0 other=1 snapshot=0' }
+          $proof=Get-Content "$out/snapshotRestorePreservesLateWriter.txt" -Raw
+          if (!$proof.Contains("SNAPSHOT_PUBLICATION claimed=1 $claim")) { $unproven+='blocked snapshot observation' }
+          if ($unproven.Count) { throw "Restore checks: $unproven" }
+          exit 0
+      - name: Real controls for task logs and photo selection
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$false
+          $root=Join-Path $env:RUNNER_TEMP 'preservation'
+          $env:TEMP=$env:TMP="$root/tmp"
+          $out=Join-Path $root 'proof'
+          $build=Join-Path $root 'build'
+          if ($env:GSW_REVIEW_LAYOUT_EVIDENCE -or $env:GSW_DIAGNOSTICS_EVIDENCE) { throw 'Wrong test mode' }
+          ./scripts/setup_native_ci_display.ps1
+          ./scripts/setup_native_ci_graphics.ps1 -OutputDirectory "$root/mesa"
+          $old=$env:CASE -ceq 'witness'
+          $expected=if ($old) {8} else {0}
+          $missing=@()
+          foreach ($lang in 'zh_CN','en_US','ja_JP'){
+            $case="native_task_actions_$lang"
+            ctest --test-dir "$build" -C Release -V --no-tests=error --output-junit "$out/$lang.xml" --output-log "$out/$lang.log" -R "^$case$"
+            $rc=$LASTEXITCODE
+            $log=Get-Content "$out/$lang.log" -Raw
+            if ($rc -ne $expected -or $log -match '\*\*\*(Timeout|Exception)') { $missing+=$lang }
+            if ($old) {
+              if (!$log.Contains('Task actions FAIL: Ctrl+F focuses inline Find in the same read-only task details dialog') -or
+                  [regex]::Matches($log,'Task actions FAIL: training log opens a local search field for each Gaussian backend').Count -ne 2 -or
+                  [regex]::Matches($log,'Task actions FAIL:').Count -ne 3) { $missing+=$case }
+            } elseif (!$log.Contains('TASK_LOG_FIND 3dgs PASS') -or !$log.Contains('TASK_LOG_FIND 2dgs PASS') -or
+                    !$log.Contains('Task actions: PASS 9 pipeline contexts, three live locales') -or $log.Contains('Task actions FAIL:')) { $missing+=$case }
+          }
+          $pattern=if ($old) { '^native_reconstruction_review$' } else { '^(native_reconstruction_review|native_reconstruction_review_contracts)$' }
+          ctest --test-dir "$build" -C Release -V --no-tests=error -R $pattern --output-junit "$out/photo.xml" --output-log "$out/photo.log"
+          $rc=$LASTEXITCODE
+          $log=Get-Content "$out/photo.log" -Raw
+          if ($rc -ne $expected -or $log -match '\*\*\*(Timeout|Exception)') { $missing+='photo status' }
+          if ($old) {
+            if (!$log.Contains('Reconstruction review PASS: focused review table has one exact relative-path match') -or
+                !$log.Contains('Reconstruction review FAIL: Ctrl+F focuses reviewSearch and selects the complete photo query') -or
+                $log -cnotmatch 'REVIEW_STAGE end=review-dialogs elapsed_ms=[0-9]+ pass=0') { $missing+='photo control' }
+          } else {
+            if (!$log.Contains('Reconstruction review PASS: Escape on empty photo search still rejects the review dialog')) { $missing+='empty' }
+            foreach ($lang in 'zh_CN','en_US','ja_JP'){
+              if (!$log.Contains("REVIEW_FIND PASS locale=$lang rows=1->2 focus=1 selected=1 view=1")) { $missing+="photo $lang" }
+            }
+            foreach ($step in 'camera-cards','dense-overview','review-dialogs','3dgs-whole','2dgs-whole','gallery','3dgs-original','2dgs-original','3dgs-depth','2dgs-depth','3dgs-no-overlap','2dgs-no-overlap'){
+              if ($log -cnotmatch "REVIEW_STAGE end=$step elapsed_ms=[0-9]+ pass=1") { $missing+=$step }
+            }
+          }
+          if (Test-Path "$build/reconstruction-review-evidence") {
+            Copy-Item -LiteralPath "$build/reconstruction-review-evidence" -Recurse -Destination "$out/screens"
+          }
+          if ($missing.Count) { throw "Ctrl+F evidence: $missing" }
+          exit 0
+      - name: Reopen backups, export through the three real windows, verify files
+        if: inputs.mode == 'candidate'
+        shell: pwsh
+        env:
+          GSW_CAMERA_SCALE_EXPORT_PYTHON: ${{ steps.python.outputs.python-path }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$false
+          $root=Join-Path $env:RUNNER_TEMP 'preservation'
+          $env:TEMP=$env:TMP="$root/tmp"
+          $out=Join-Path $root 'proof'
+          $build=Join-Path $root 'build'
+          & $env:GSW_CAMERA_SCALE_EXPORT_PYTHON -B scripts/native_i18n.py
+          if ($LASTEXITCODE) { throw 'Translations' }
+          & $env:GSW_CAMERA_SCALE_EXPORT_PYTHON -B .github/scripts/check_public_docs.py
+          if ($LASTEXITCODE) { throw 'Documentation' }
+          $env:GSW_CAMERA_SCALE_EXPORT_ROOT=$PWD.Path
+          $env:GSW_BATCH_GLB_EVIDENCE=Join-Path $out 'batch-glb'
+          ctest --test-dir "$build" -C Release -V --no-tests=error --output-log "$out/suites.log" --output-junit "$out/suites.xml" -R '^(external_backup_store|recovery_store|native_portable_project|model_export|native_multi_model_export_(zh_CN|en_US|ja_JP))$'
+          if ($LASTEXITCODE) { throw 'Preservation suite' }
+          & $env:GSW_CAMERA_SCALE_EXPORT_PYTHON -B -c "from scripts.native_viewport_shards import check_junit; from pathlib import Path; import sys; check_junit(Path(sys.argv[1]), ['external_backup_store','recovery_store','native_portable_project','model_export','native_multi_model_export_zh_CN','native_multi_model_export_en_US','native_multi_model_export_ja_JP'])" "$out/suites.xml"
+          if ($LASTEXITCODE) { throw 'Missing or skipped Windows checks' }
+          $log=Get-Content "$out/suites.log" -Raw
+          foreach ($entry in 'restoresIntoTheOriginalOpenFolder()','competingRestoresKeepOneWholeProject(empty)','competingRestoresKeepOneWholeProject(nested-new)'){
+            if ($log -cnotmatch ('PASS\s+: ExternalBackupStoreTests::'+[regex]::Escape($entry))) { throw "Restore proof absent: $entry" }
+          }
+          foreach($lang in 'zh_CN','en_US','ja_JP'){
+            if(!$log.Contains("BATCH_EXPORT PASS: $lang selected visible coordinates texture 3DGS 2DGS sources")){throw "Missing actual export in $lang"}
+          }
+          foreach($case in 'collectionRechecksSourcesAfterLastProgress','collectionUsesSharedSourcePrecisionAndUnits','collectionDoesNotPublishPartialOrReplaceExisting','collectionPreservesAllDeclaredTextureBindings','recordedPointSceneEditUsesPivotOnceAndRetainsFrameHistory'){
+            if($log -notmatch ('PASS\s+: ModelExportTests::'+$case+'\(\)')){throw "Missing real export check: $case"}
+          }
+          foreach($case in 'deduplicatesAndRestoresProjectBackups','restoresExternallyLinkedDatasetAndSceneIntoManagedData'){
+            if($log -notmatch ('PASS\s+: ExternalBackupStoreTests::'+$case+'\(\)')){throw "Missing backup check: $case"}
+          }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: restore-and-find
+          path: ${{ runner.temp }}/preservation/proof/
+          if-no-files-found: error
+          retention-days: 7
+
+  torch:
+    needs: admit
+    if: inputs.mode == 'candidate'
+    name: Windows checkpoint / ${{ matrix.backend }} ABI
+    runs-on: windows-2022
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {backend: 3DGS, python: '3.8.10', abi: cp38-cp38}
+          - {backend: 2DGS, python: '3.10.11', abi: cp310-cp310}
+    env:
+      CUDA_VISIBLE_DEVICES: '-1'
+      PYTHONNOUSERSITE: '1'
+    steps:
+      - *source
+      - *identity
+      - name: Prepare isolated CPU fixture
+        shell: pwsh
+        run: |
+          $s=Join-Path $env:RUNNER_TEMP 'checkpoint'
+          New-Item -ItemType Directory -Path $s,checkpoint-path-evidence | Out-Null
+          "CHECKPOINT_FIXTURES=$s" >> $env:GITHUB_ENV
+          "GSW_QUALITY_LIFECYCLE_TEST_ROOT=$s" >> $env:GITHUB_ENV
+          @{source=$env:SOURCE_ID;tree=$env:SOURCE_TREE;run=$env:GITHUB_RUN_ID} |
+            ConvertTo-Json | Set-Content checkpoint-path-evidence/source.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          architecture: x64
+      - name: Install the matching official Windows CPU Torch wheel
+        shell: pwsh
+        env:
+          ABI: ${{ matrix.abi }}
+        run: |
+          $scratch = $env:CHECKPOINT_FIXTURES
+          $env:TEMP = $scratch
+          $env:TMP = $scratch
+          python -m venv "$scratch/env"
+          if ($LASTEXITCODE) { throw 'Fixture environment creation failed' }
+          $py = Join-Path $scratch 'env/Scripts/python.exe'
+          $wheel = "https://download.pytorch.org/whl/cpu/torch-2.0.1%2Bcpu-${env:ABI}-win_amd64.whl"
+          & $py -B -m pip install --disable-pip-version-check --no-cache-dir --only-binary=:all: $wheel numpy==1.24.4 Pillow==10.4.0
+          if ($LASTEXITCODE) { throw 'Fixture dependencies failed' }
+          "CHECKPOINT_PYTHON=$py" >> $env:GITHUB_ENV
+      - name: Verify both trainers, saved state, evaluation and continuation
+        shell: pwsh
+        run: |
+          $env:TEMP = $env:CHECKPOINT_FIXTURES
+          $env:TMP = $env:CHECKPOINT_FIXTURES
+          $py = $env:CHECKPOINT_PYTHON
+          & $py -B -c "import torch,sys; print(sys.version, torch.__version__); assert torch.__version__ == '2.0.1+cpu' and torch.version.cuda is None"
+          if ($LASTEXITCODE) { throw 'Unexpected Torch fixture runtime' }
+          & $py -I -B .github/qa/rc190/trainers.py 2>&1 | Tee-Object -FilePath checkpoint-path-evidence/result.log
+          if ($LASTEXITCODE) { throw 'Missing, skipped or failed trainer cases' }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: rc190-torch-${{ matrix.abi }}
+          path: checkpoint-path-evidence/
+          if-no-files-found: error
+          retention-days: 7
