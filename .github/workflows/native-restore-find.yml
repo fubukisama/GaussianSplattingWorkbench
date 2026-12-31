@@ -184,6 +184,15 @@ jobs:
           $out=Join-Path $root 'proof'
           $build=Join-Path $root 'build'
           if ($env:GSW_REVIEW_LAYOUT_EVIDENCE -or $env:GSW_DIAGNOSTICS_EVIDENCE) { throw 'Wrong test mode' }
+          # The out-of-tree build cannot discover Python helpers through parent directories.
+          $env:GSW_BACKEND_ROOT=$env:GITHUB_WORKSPACE
+          $revision=git -C "$env:GSW_BACKEND_ROOT" rev-parse HEAD
+          if ($LASTEXITCODE -or $revision -cne $env:SOURCE_ID) { throw 'Incorrect backend checkout' }
+          foreach ($path in 'native/worker/gsw_worker.py','native/worker/import_preflight.py','native/worker/reconstruction_review.py',
+                     'native/backend/compute.py','native/backend/video_extract.py','scripts/check_3dgs_env.ps1','gaussian-splatting/train.py') {
+            if (!(Test-Path -LiteralPath (Join-Path $env:GSW_BACKEND_ROOT $path) -PathType Leaf)) { throw "Missing backend: $path" }
+          }
+          $revision | Set-Content "$out/backend-revision.txt"
           ./scripts/setup_native_ci_display.ps1
           ./scripts/setup_native_ci_graphics.ps1 -OutputDirectory "$root/mesa"
           $old=$env:CASE -ceq 'witness'
