@@ -22,6 +22,9 @@ separate claims.
 
 ## 2027-01-01
 
+- Compared with [ece4b96](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/ece4b96b6ae0e3ee38acb75130b2daa45a23c24d), batch PLY and GLB exports identify the affected model and stop before publishing if a camera scale record appears, disappears or changes. This applies to both 3DGS and 2DGS.
+- The training monitor shows “-” for missing registered-camera, input-image and valid sparse-point counts. Reported zeros remain 0, including when reopening a job. Training parameters and thresholds are unchanged. Verification, release and installation are tracked separately.
+
 - Compared with [402ae1a](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/402ae1ae29097b78622b964b01db04931e9c30b1), the image measurement, manifest preparation and quality comparison commands publish new JSON files only after writing and syncing them. Failed writes no longer block retries with the same name. A competing file is preserved. POSIX output requires hard-link support. Scoring and thresholds are unchanged. Verification, release and installation are tracked separately.
 
 ## 2026-12-31

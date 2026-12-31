@@ -1,6 +1,7 @@
 #include "ModelCollectionExport.h"
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -55,6 +56,27 @@ struct SourceRevision {
   qint64 size;
   QDateTime modified;
   std::optional<FileIdentity> identity;
+  QByteArray cameraRecordSha256; // Empty only for the unrecorded export path.
+
+  bool cameraRecordMatches(const QString &sourcePath) const {
+    const QFileInfo record(cameraScaleMetadataPath(sourcePath));
+    if (record.isSymLink() || record.isJunction()) return false;
+    if (cameraRecordSha256.isEmpty()) return !record.exists();
+    QFile file(record.filePath());
+    if (!record.isFile() || !file.open(QIODevice::ReadOnly)) return false;
+    // Match readCameraScaleSidecar's limit; never rescan the model or chase a growing file.
+    qint64 remaining = file.size();
+    if (remaining <= 0 || remaining > 64LL * 1024 * 1024) return false;
+    QCryptographicHash digest(QCryptographicHash::Sha256);
+    while (remaining > 0) {
+      const auto chunk = file.read(std::min<qint64>(remaining, 256 * 1024));
+      if (chunk.isEmpty()) return false;
+      digest.addData(chunk);
+      remaining -= chunk.size();
+    }
+    return file.read(1).isEmpty() && file.error() == QFileDevice::NoError &&
+           digest.result().toHex() == cameraRecordSha256;
+  }
 
   bool matches(const QFileInfo &now) const {
     // Losing a known ID is not a match. On filesystems without IDs at
@@ -128,7 +150,7 @@ ModelExportResult exportModelCollection(const ModelCollectionRequest &r) {
     if((layer.loadedSize>=0&&source.size()!=layer.loadedSize) ||
        (layer.loadedModifiedMs>=0&&source.lastModified().toMSecsSinceEpoch()!=layer.loadedModifiedMs))
       return memberFailure(source.fileName(),QCoreApplication::translate("Workbench","The source model changed during export. Please try again after processing finishes."));
-    sourceRevisions.append({source.size(),source.lastModified(),fileIdentity(source.filePath())});
+    sourceRevisions.append({source.size(),source.lastModified(),fileIdentity(source.filePath()),{}});
     const auto mapping=sceneDisplayMapping(o.coordinates,r.reference);
     if(!mapping.valid || (!mapping.verifiedAlignment&&
         !o.coordinates.coordinateReferenceSystem.isEmpty()&&!r.reference.coordinateReferenceSystem.isEmpty()&&
@@ -202,6 +224,10 @@ ModelExportResult exportModelCollection(const ModelCollectionRequest &r) {
     if(result.cancelled)return aborted();
     if(!result.success)return memberFailure(source.fileName(),result.error);
     if(recorded){
+      // Bind to the record actually consumed by recovery, including the private PLY for GLB.
+      const auto digest = result.coordinateRecovery.value(QStringLiteral("input_metadata_sha256")).toString().toLatin1();
+      if (digest.size() != 64) return memberFailure(source.fileName(), frameError());
+      sourceRevisions[i].cameraRecordSha256 = digest;
       const auto meta=parsePlyCoordinateMetadata({},o.destinationPath,false);
       auto output=SceneCoordinateTracker(meta).info();output.valid=true;
       const auto verified=sceneDisplayMapping(output,r.reference);
@@ -240,6 +266,13 @@ ModelExportResult exportModelCollection(const ModelCollectionRequest &r) {
   if(!f.open(QIODevice::WriteOnly)||f.write(bytes)!=bytes.size()||!f.commit())
     return fail(QCoreApplication::translate("Workbench","无法写入模型集合清单。"));
   if(r.progress&&r.progress(99))return aborted();
+  // Recheck every companion (including absence) before the final, cheap model ID checks.
+  for (qsizetype i = 0; i < layers.size(); ++i) {
+    const auto &path = layers[i].model.sourcePath;
+    if (!sourceRevisions[i].cameraRecordMatches(path))
+      return memberFailure(QFileInfo(path).fileName(), QCoreApplication::translate("Workbench",
+          "The source model changed during export. Please try again after processing finishes."));
+  }
   // Manifest I/O and the last progress callback can outlive the source
   // revision used to build a member. Check after both, just before publication.
   for(qsizetype i=0;i<layers.size();++i) {

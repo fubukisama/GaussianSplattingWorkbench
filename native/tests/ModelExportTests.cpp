@@ -118,6 +118,8 @@ private slots:
   void collectionRechecksSourcesAfterLastProgress();
   void collectionRejectsSameMetadataReplacement_data();
   void collectionRejectsSameMetadataReplacement();
+  void collectionRechecksCameraScaleRecord_data();
+  void collectionRechecksCameraScaleRecord();
   void keepsExistingFilesOnCancellationAndFailure();
   void transformsBinaryEndianPly();
   void usesFullSourceAcrossDiskPages();
@@ -1930,6 +1932,129 @@ void ModelExportTests::collectionRejectsSameMetadataReplacement() {
   QVERIFY2(retry.success, qPrintable(retry.error));
   QVERIFY(QFileInfo(collectionOutput(r.directory, 0)).isFile());
   QVERIFY(QFileInfo(collectionOutput(r.directory, 1)).isFile());
+}
+
+void ModelExportTests::collectionRechecksCameraScaleRecord_data() {
+  QTest::addColumn<bool>("glb");
+  QTest::addColumn<bool>("disc");
+  QTest::addColumn<QByteArray>("change");
+  for (const QByteArray &change : {QByteArray("add"), QByteArray("rewrite"), QByteArray("remove")}) {
+    QTest::newRow(("ply-3dgs-" + change).constData()) << false << false << change;
+    QTest::newRow(("ply-2dgs-" + change).constData()) << false << true << change;
+    QTest::newRow(("glb-3dgs-" + change).constData()) << true << false << change;
+    QTest::newRow(("glb-2dgs-" + change).constData()) << true << true << change;
+  }
+}
+
+void ModelExportTests::collectionRechecksCameraScaleRecord() {
+  QFETCH(bool, glb);
+  QFETCH(bool, disc);
+  QFETCH(QByteArray, change);
+  ModelCollectionRequest r;
+  r.recoveryPythonPath = qEnvironmentVariable("GSW_CAMERA_SCALE_EXPORT_PYTHON");
+  r.recoveryRepositoryRoot = qEnvironmentVariable("GSW_CAMERA_SCALE_EXPORT_ROOT");
+  const bool recorded = change != "add";
+  if (recorded && r.recoveryPythonPath.isEmpty() && r.recoveryRepositoryRoot.isEmpty())
+    QSKIP("Real native export helper runtime not selected");
+
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  const auto source = dir.filePath("subject.ply"), other = dir.filePath("other.ply");
+  const auto sidecar = cameraScaleMetadataPath(source);
+  auto bytes = gaussianPly(1);
+  if (disc) {
+    bytes.replace("property double scale_2\n", "");
+    bytes.replace(" -2 -3 -4 ", " -2 -3 ");
+  }
+  const auto otherBytes = gaussianPly(1, 4.25);
+  QVERIFY(save(source, bytes) && save(other, otherBytes));
+  const auto record = [&](int scale) {
+    const QJsonArray identity{QJsonArray{1,0,0}, QJsonArray{0,1,0}, QJsonArray{0,0,1}};
+    QJsonObject sim{{"s",1}, {"R",identity}, {"t",QJsonArray{0,0,0}}, {"applied",true}};
+    QJsonObject transforms{{"source_to_canonical",sim}};
+    sim["s"] = scale;
+    transforms["canonical_to_training"] = sim;
+    const QJsonObject camera{{"view_id","sample"}, {"split","train"}, {"width",640}, {"height",480},
+        {"K",QJsonArray{QJsonArray{700,0,320},QJsonArray{0,700,240},QJsonArray{0,0,1}}},
+        {"c2w_opencv",QJsonArray{QJsonArray{1,0,0,3},QJsonArray{0,1,0,4},QJsonArray{0,0,1,5},QJsonArray{0,0,0,1}}}};
+    return QJsonDocument(QJsonObject{
+        {"schema","gsw.training_camera_contract/1"}, {"input_data_identity",QString(64,'b')},
+        {"ply_sha256",QString::fromLatin1(QCryptographicHash::hash(bytes,QCryptographicHash::Sha256).toHex())},
+        {"scale",QJsonObject{{"status","source_declared"},{"source_unit","m"},{"canonical_unit","m"},
+                             {"meters_per_unit",1},{"evidence",QJsonArray{QJsonObject{{"kind","user_declaration"}}}}}},
+        {"transforms",transforms}, {"views",QJsonArray{camera}}}).toJson();
+  };
+  const auto original = record(1), changed = record(2);
+  QVERIFY(original != changed);
+  QCOMPARE(original.size(), changed.size());
+  const auto stamp = QDateTime::fromMSecsSinceEpoch(1700000000000LL);
+  const auto writeRecord = [&](const QByteArray &data) {
+    if (!save(sidecar, data)) return false;
+    QFile file(sidecar);
+    return file.open(QIODevice::ReadWrite) && file.setFileTime(stamp, QFileDevice::FileModificationTime);
+  };
+  auto subject = collectionLayer("subject", source, SceneLengthUnit::Metres);
+  if (recorded) {
+    QVERIFY(writeRecord(original));
+    QCOMPARE(QFileInfo(sidecar).lastModified(), stamp);
+    const auto loaded = PlyPointCloudLoader::load(source);
+    QVERIFY2(loaded.isValid(), qPrintable(loaded.error));
+    subject.model.coordinates = loaded.coordinates;
+  }
+  // A trailing plain member keeps the recovery helper's own 100% callback
+  // below 99% of the batch. Only the final collection callback changes data.
+  r.layers = {subject, collectionLayer("other", other, SceneLengthUnit::Metres)};
+  for (auto &layer : r.layers) layer.model.recordedRepresentation = "gaussian";
+  r.scope = "selected";
+  r.format = glb ? ModelExportFormat::Glb : ModelExportFormat::Ply;
+  r.referenceId = r.layers.last().id;
+  r.reference = r.layers.last().model.coordinates;
+  const auto publishedCorrectly = [&]() {
+    const auto model = collectionOutput(r.directory, 0);
+    if (!QFileInfo(collectionOutput(r.directory, 1)).isFile() || !model.endsWith(glb ? ".glb" : ".ply"))
+      return false;
+    if (QFileInfo::exists(cameraScaleMetadataPath(model)) != (recorded && !glb)) return false;
+    const auto ply = glb ? r.directory + "-reopened.ply" : model;
+    if (glb && !importGaussianGlbToPly(model, ply).success) return false;
+    const auto reopened = PlyPointCloudLoader::load(ply);
+    return reopened.isValid() && reopened.sourceVertexCount == 3 &&
+           reopened.hasGaussianAttributes && reopened.hasSurfelAttributes == disc;
+  };
+  r.directory = dir.filePath("unchanged");
+  const auto normal = exportModelCollection(r);
+  QVERIFY2(normal.success, qPrintable(normal.error));
+  QVERIFY(publishedCorrectly());
+
+  r.directory = dir.filePath("batch");
+  bool mutated = false;
+  r.progress = [&](int percent) {
+    if (percent == 99 && !mutated)
+      mutated = change == "remove" ? QFile::remove(sidecar) : writeRecord(changed);
+    return false;
+  };
+  const auto result = exportModelCollection(r);
+  QVERIFY2(mutated, qPrintable(result.error));
+  QCOMPARE(read(source), bytes);
+  QCOMPARE(read(other), otherBytes);
+  if (change == "remove") {
+    QVERIFY(!QFileInfo::exists(sidecar));
+  } else {
+    QCOMPARE(read(sidecar), changed);
+    QCOMPARE(QFileInfo(sidecar).lastModified(), stamp);
+    QVERIFY(cameraScaleRecoveryCapability(source).preserve);
+  }
+  QVERIFY2(!QFileInfo::exists(r.directory),
+           "Published a stale collection after the camera-scale record changed at 99%");
+  QVERIFY(!result.success && !result.cancelled);
+  QVERIFY2(result.error.contains("subject.ply") &&
+           result.error.contains("The source model changed during export."), qPrintable(result.error));
+  QVERIFY(QDir(dir.path()).entryList({".gsw-collection-*"}, QDir::Dirs | QDir::Hidden).isEmpty());
+
+  QVERIFY(recorded ? writeRecord(original) : QFile::remove(sidecar));
+  r.progress = {};
+  const auto retry = exportModelCollection(r);
+  QVERIFY2(retry.success, qPrintable(retry.error));
+  QVERIFY(publishedCorrectly());
 }
 
 void ModelExportTests::gaussianGlbDoesNotReplaceFilesOrDropUnsupportedAppearance() {

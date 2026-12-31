@@ -21,6 +21,7 @@
 #include <QSaveFile>
 #include <QLabel>
 #include <QLineEdit>
+#include <QLocale>
 #include <QMessageBox>
 #include <QProcess>
 #include <QPushButton>
@@ -127,6 +128,77 @@ int main(int argc, char **argv) {
       recommended.imageStaging&&recommended.cameraPrefetch&&recommended.capacityStorage&&recommended.surfelAuxiliary&&recommended.lossMode==QStringLiteral("auto")&&recommended.trainingEngine==QStringLiteral("stock"),
       "advertised execution preset does not mutate guard or monitoring");
   std::printf("RUNTIME_OPTIONS %s\n",QJsonDocument(recommended.runtimeOptions).toJson(QJsonDocument::Compact).constData());
+  for (const auto &engine : {QStringLiteral("3dgs"), QStringLiteral("2dgs")}) {
+    // No COLMAP model: the worker knows the input count but has no registration
+    // or valid-point measurement. Reopen that record through the real inspector.
+    QTemporaryDir store(temporary.filePath(QStringLiteral("monitor-XXXXXX")));
+    if (!store.isValid()) return 2;
+    const QString id(32, QLatin1Char('e'));
+    const QJsonObject quality{{"inputImages", 9}, {"reasons", QJsonArray{"no_model"}}};
+    const QJsonObject job{{"id", id}, {"backend", engine}, {"status", "failed"}, {"stage", "failed"},
+        {"reconstruction_quality_phase", "rejected"}, {"reconstruction_quality", quality},
+        {"generation_issue", "reconstruction_quality"}};
+    const auto bytes = QJsonDocument(job).toJson();
+    QFile file(store.filePath(id + QStringLiteral(".json")));
+    if (!file.open(QIODevice::WriteOnly | QIODevice::NewOnly) || file.write(bytes) != bytes.size()) return 2;
+    file.close();
+    gsw::ExistingTrainingDialog observer(python, repository, QProcessEnvironment::systemEnvironment(), store.path());
+    observer.refreshJobs();
+    if (!waitFor([&] { return !observer.isBusy(); })) return 2;
+    observer.connectSelectedJob();
+    if (!waitFor([&] { return !observer.isBusy(); })) return 2;
+    const auto report = observer.currentReport();
+    const auto event = report.value("statusEvent").toObject();
+    const auto *label = observer.findChild<QLabel *>(QStringLiteral("reconstructionQualityLabel"));
+    const bool inspected = observer.isConnected() && report.value("job").toObject() == job &&
+        event.value("reconstructionQuality") == QStringLiteral("rejected") &&
+        event.value("reconstructionInputs").toInt() == 9 && !event.contains("reconstructionViews") &&
+        !event.contains("reconstructionPoints") && label && !label->isHidden();
+    check(inspected, "the read-only inspector reports nine inputs without inventing COLMAP counts");
+    if (!inspected) continue;
+    gsw::TrainingMonitorWidget live;
+    live.beginTraining(QStringLiteral("owned-reconstruction"), engine, 100);
+    const auto *current = live.findChild<QLabel *>(QStringLiteral("reconstructionQualityLabel"));
+    gsw::WorkerStatus retry;
+    retry.state = QStringLiteral("running");
+    retry.stage = QStringLiteral("colmap");
+    retry.reconstructionQuality = QStringLiteral("repairing");
+    retry.reconstructionViews = 0;
+    retry.reconstructionInputs = 9;
+    retry.reconstructionPoints = 0;
+    live.updateStatus(retry);
+    QSet<QString> captions;
+    for (const auto &locale : gsw::AppLanguage::supported()) {
+      check(gsw::AppLanguage::apply(locale, false), "switch the reopened reconstruction monitor language");
+      const auto line = QCoreApplication::translate("Workbench", "重建检查：相机 %1/%2 · 有效稀疏点 %3 · %4。高斯数量和训练 PSNR 不代表新视角质量。");
+      const auto expected = line.arg(QStringLiteral("-"), QLocale().toString(9), QStringLiteral("-"),
+                                     QCoreApplication::translate("Workbench", "质量检查未通过 · 已阻止训练"));
+      if (label->text() != expected)
+        qWarning().noquote() << "MONITOR_RECONSTRUCTION_COUNTS" << engine << locale
+                             << "actual:" << label->text() << "expected:" << expected;
+      check(label->text() == expected, engine == QStringLiteral("3dgs")
+          ? "3DGS monitor distinguishes missing reconstruction counts from measured zero"
+          : "2DGS monitor distinguishes missing reconstruction counts from measured zero");
+      captions.insert(label->text());
+      check(current && !current->isHidden() &&
+          current->text() == line.arg(QLocale().toString(0), QLocale().toString(9), QLocale().toString(0),
+                                      QCoreApplication::translate("Workbench", "有限重试中")),
+          "live reconstruction preserves explicitly reported zero cameras and zero valid sparse points");
+    }
+    retry.reconstructionViews = 4;
+    retry.reconstructionInputs.reset();
+    retry.reconstructionPoints = 1234;
+    live.updateStatus(retry);
+    check(current && current->text() == QCoreApplication::translate("Workbench", "重建检查：相机 %1/%2 · 有效稀疏点 %3 · %4。高斯数量和训练 PSNR 不代表新视角质量。")
+        .arg(QLocale().toString(4), QStringLiteral("-"), QLocale().toString(1234),
+             QCoreApplication::translate("Workbench", "有限重试中")),
+        "only the missing input count is unknown on the next reconstruction observation");
+    check(captions.size() == 3 && observer.currentReport() == report,
+        "all three reconstruction captions translate without altering the recorded evidence");
+    observer.disconnectJob();
+    check(file.open(QIODevice::ReadOnly) && file.readAll() == bytes,
+        "reopening missing reconstruction counts preserves the original job bytes");
+  }
   {
     gsw::TrainingMonitorWidget observed;
     observed.beginTraining(QStringLiteral("owned runtime observations"),QStringLiteral("3dgs"),50);

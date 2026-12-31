@@ -19,6 +19,9 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2027-01-01
 
+- 相对 [ece4b96](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/ece4b96b6ae0e3ee38acb75130b2daa45a23c24d)，批量导出 PLY 或 GLB 时，若在发布前检测到相机尺度记录新增、丢失或内容变化，将提示受影响的模型并停止整批输出。适用于 3DGS 和 2DGS。
+- 训练监视器在注册相机数、输入图像数或有效稀疏点数未知时显示「-」，明确报告的零值仍显示为 0。重新打开已有任务时同样适用。训练参数和门槛不变。验收、发布与安装状态分别记录。
+
 - 相对 [402ae1a](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/402ae1ae29097b78622b964b01db04931e9c30b1)，画质实测、清单准备和质量对比命令会在写入与同步完成后再生成 JSON。写入失败后可用原文件名重试，不覆盖其他程序抢先创建的文件。POSIX 输出目录需支持硬链接。评分和门槛不变。验收、发布与安装状态分别记录。
 
 ## 2026-12-31

@@ -652,10 +652,13 @@ void TrainingMonitorWidget::refreshMetrics() {
         : quality.reconstructionQuality == QStringLiteral("partial")
         ? QCoreApplication::translate("Workbench", "部分相机注册 · 覆盖不足")
         : QCoreApplication::translate("Workbench", "最低质量检查通过");
+    // A missing COLMAP model can leave only the input count known.
+    const auto count = [&locale](const std::optional<int> &value) {
+      return value.has_value() ? locale.toString(*value) : QStringLiteral("-");
+    };
     message = QCoreApplication::translate("Workbench", "重建检查：相机 %1/%2 · 有效稀疏点 %3 · %4。高斯数量和训练 PSNR 不代表新视角质量。")
-        .arg(locale.toString(quality.reconstructionViews.value_or(0)),
-             locale.toString(quality.reconstructionInputs.value_or(0)),
-             locale.toString(quality.reconstructionPoints.value_or(0)), phase);
+        .arg(count(quality.reconstructionViews), count(quality.reconstructionInputs),
+             count(quality.reconstructionPoints), phase);
   }
   mReconstructionQuality->setText(message);
   mDensityWarning->setVisible(mDensityGuardDeferred > 0);
