@@ -141,6 +141,8 @@ jobs:
           $out=Join-Path $root 'proof'
           New-Item -ItemType Directory -Path "$root/tmp",$out | Out-Null
           $env:TEMP=$env:TMP="$root/tmp"
+          & $env:QA_PYTHON -B -m pip install --disable-pip-version-check -r scripts/requirements-native-checks.txt
+          if ($LASTEXITCODE) { throw 'Native test dependencies' }
           @{source=$env:SOURCE_ID;tree=$env:SOURCE_TREE;mode=$env:CASE;run=$env:GITHUB_RUN_ID} | ConvertTo-Json | Set-Content "$out/source.json"
           $deps=Join-Path $root 'deps'
           & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows-static-md zstd:x64-windows-static-md libe57format:x64-windows-static-md `
