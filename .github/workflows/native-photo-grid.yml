@@ -1,0 +1,197 @@
+name: Registered photo grid equivalence
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        required: true
+        options: [witness, candidate]
+      source:
+        type: string
+        required: true
+      tree:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  SOURCE_ID: ${{ inputs.source }}
+  SOURCE_TREE: ${{ inputs.tree }}
+  CASE: ${{ inputs.mode }}
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+  CUDA_VISIBLE_DEVICES: "-1"
+
+jobs:
+  admit:
+    if: github.repository_id == '1286130219' && github.ref == 'refs/heads/main' && github.actor_id == github.repository_owner_id
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify immutable direct child before checkout
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RUNNER_ENVIRONMENT" == github-hosted && "$GITHUB_SHA" == "$GITHUB_WORKFLOW_SHA" ]]
+          [[ "$SOURCE_ID" =~ ^[0-9a-f]{40}$ && "$SOURCE_TREE" =~ ^[0-9a-f]{40}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/git/commits/$SOURCE_ID" |
+            jq -e '.sha == env.SOURCE_ID and .tree.sha == env.SOURCE_TREE and [.parents[].sha] == [env.GITHUB_SHA]'
+      - &source
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.source }}
+          fetch-depth: 2
+          persist-credentials: false
+      - &identity
+        name: Check source, tree, test identity and changed paths
+        shell: pwsh
+        run: |
+          $id = @(git show -s '--format=%H%n%T%n%P' HEAD)
+          if ($LASTEXITCODE -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or $id.Count -ne 3 -or
+              $id[0] -cne $env:SOURCE_ID -or $id[1] -cne $env:SOURCE_TREE -or $id[2] -cne $env:GITHUB_SHA) { throw 'Wrong source' }
+          $tests = @{'.github/qa/dynamic-photo/grid.py' = '6489f91251b8c3ed5533c320e2897f1d31691ce9'}
+          $locked = @{
+            '.github/qa/dynamic-photo/cover.py' = '0782ba3ace329e65a6755981d9311cd58b13f2ea'
+            '.github/qa/dynamic-photo/observe.py' = 'd82354ecf412c92d83fab9ea804c7f8ee255fb78'
+            'native/src/PhotoOrbitSmokeTest.h' = 'e04fef32ab0bdd268ed9d9c2fe43359bc367a3c3'
+            'native/src/PhotoOrbitWitness.h' = '52a386a68f1e500907875f843cea2a216d8beba2'
+          }
+          foreach ($f in $locked.Keys) {
+            if ((git rev-parse "HEAD:$f") -cne $locked[$f]) { throw "Different photo observer: $f" }
+          }
+          if ((git rev-parse 'HEAD^1:native/src/NativeViewport.cpp') -cne '58bd2abdb9153c1ee16e8d73098376c77663f128') {
+            throw 'Unexpected base compositor'
+          }
+          $allowed = @($tests.Keys)
+          if ($env:CASE -ceq 'candidate') {
+            $allowed += @('native/src/NativeViewport.cpp','CHANGELOG.md','CHANGELOG.zh-CN.md','CHANGELOG.ja.md')
+          } elseif ($env:CASE -cne 'witness') { throw 'Invalid mode' }
+          $delta = @(git diff --no-renames --name-only HEAD^1 HEAD)
+          if ($LASTEXITCODE -or $delta.Count -ne $allowed.Count -or (Compare-Object $allowed $delta -CaseSensitive)) { throw 'Unapproved file set' }
+          foreach ($path in $delta) {
+            $row = git ls-tree HEAD -- $path
+            if ($LASTEXITCODE -or $row -cnotmatch '^100644 blob [0-9a-f]{40}\s' -or
+                ($tests.ContainsKey($path) -and $row -cne "100644 blob $($tests[$path])`t$path")) { throw "Unapproved input: $path" }
+          }
+          "SOURCE=$env:SOURCE_ID TREE=$env:SOURCE_TREE CASE=$env:CASE"
+
+  photo:
+    needs: admit
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      QT_FORCE_STDERR_LOGGING: "1"
+    steps:
+      - *source
+      - *identity
+      - uses: jurplel/install-qt-action@v4
+        with: {version: '6.8.3', host: windows, target: desktop, arch: win64_msvc2022_64, cache: true}
+      - uses: actions/setup-python@v6
+        id: python
+        with: {python-version: '3.12'}
+      - name: Compile the exact native viewer with the original OpenGL observer
+        shell: pwsh
+        env:
+          QA_PYTHON: ${{ steps.python.outputs.python-path }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$false
+          $root=Join-Path $env:RUNNER_TEMP 'grid-photo'
+          $out=Join-Path $root 'proof'
+          New-Item -ItemType Directory -Path "$root/tmp","$root/owned","$out/frames" | Out-Null
+          $env:GSW_BACKEND_ROOT=$env:GITHUB_WORKSPACE
+          $env:GS_EDITOR_WORKSPACE_ROOT="$root/owned"
+          $env:GSW_UNTITLED_ROOT="$root/owned"
+          $env:GSW_RECONSTRUCTION_REVIEW_ROOT="$root/review"
+          $env:TEMP=$env:TMP="$root/tmp"
+          & $env:QA_PYTHON -B -m pip install --disable-pip-version-check -r scripts/requirements-native-checks.txt
+          if ($LASTEXITCODE) { throw 'Native test dependencies' }
+          @{source=$env:SOURCE_ID;tree=$env:SOURCE_TREE;mode=$env:CASE;run=$env:GITHUB_RUN_ID} | ConvertTo-Json | Set-Content "$out/source.json"
+          $deps=Join-Path $root 'deps'
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows-static-md zstd:x64-windows-static-md libe57format:x64-windows-static-md `
+            "--x-install-root=$deps/installed" "--x-buildtrees-root=$deps/buildtrees" "--x-packages-root=$deps/packages" "--downloads-root=$deps/downloads"
+          if ($LASTEXITCODE){throw 'Codec dependencies'}
+          $date=(Get-Content native/build_manifest.json -Raw|ConvertFrom-Json).releaseDate
+          $build=Join-Path $root 'build'
+          cmake -S native -B "$build" -G 'Visual Studio 17 2022' -A x64 -DBUILD_TESTING=ON -DGSW_TEST_OPENGL_BACKEND=software `
+            "-DGSW_RELEASE_DATE=$date" '-DCMAKE_CXX_FLAGS_INIT=/MP2' "-DPython3_EXECUTABLE=$env:QA_PYTHON" `
+            "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            "-DVCPKG_INSTALLED_DIR=$deps/installed" -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
+          if ($LASTEXITCODE){throw 'CMake failed'}
+          # Replacing CMAKE_CXX_FLAGS dropped /EHsc and leaked the cancelled stage.
+          $flags=Get-Content -LiteralPath "$build/CMakeCache.txt" | Where-Object { $_ -cmatch '^CMAKE_CXX_FLAGS:STRING=' }
+          if ($flags -notmatch '(?:=|\s)/EHsc(?:\s|$)') { throw 'MSVC must unwind cancelled writes' }
+          & $env:QA_PYTHON -I -B scripts/native_i18n.py
+          if ($LASTEXITCODE){throw 'Translation catalog'}
+          cmake --build "$build" --config Release --parallel --target GaussianSceneWorkbench gsw_process_output_fixture
+          if ($LASTEXITCODE){throw 'MSVC build'}
+      - name: Check exact submitted vertices, recovered frames and both original observers
+        timeout-minutes: 8
+        shell: pwsh
+        env:
+          QA_PYTHON: ${{ steps.python.outputs.python-path }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$false
+          $root=Join-Path $env:RUNNER_TEMP 'grid-photo'
+          $out=Join-Path $root 'proof'
+          $build=Join-Path $root 'build'
+          $env:TEMP=$env:TMP="$root/tmp"
+          $env:GSW_BACKEND_ROOT=$env:GITHUB_WORKSPACE
+          $env:GS_EDITOR_WORKSPACE_ROOT="$root/owned"
+          $env:GSW_UNTITLED_ROOT="$root/owned"
+          $env:GSW_RECONSTRUCTION_REVIEW_ROOT="$root/review"
+          ./scripts/setup_native_ci_display.ps1
+          ./scripts/setup_native_ci_graphics.ps1 -OutputDirectory "$root/mesa"
+          $env:GAUSSIAN_SPLATTING_CONDA_PREFIX=Split-Path $env:QA_PYTHON
+          $env:GSW_SMOKE_OUTPUT_DIR="$out/frames"
+          $env:QT_OPENGL='software'
+          $env:QT_QPA_PLATFORM='windows'
+          $env:QT_PLUGIN_PATH=Join-Path (Split-Path (Split-Path (Get-Command qmake.exe).Source)) 'plugins'
+          $env:QT_QPA_PLATFORM_PLUGIN_PATH=''
+          $exe="$build/Release/Gaussian Scene Workbench.exe"
+          $qa='.github/qa/dynamic-photo'
+          New-Item -ItemType Directory -Path "$out/indexed" | Out-Null
+          $env:GSW_PHOTO_GRID_QA='1'
+          & $env:QA_PYTHON -I -B "$qa/cover.py" $exe "$out/indexed" cover
+          if ($LASTEXITCODE) {throw 'Registered coverage and original detail/strict/back controls'}
+          if ($env:CASE -ceq 'witness') {
+            & $env:QA_PYTHON -I -B "$qa/grid.py" --indexed-only "$out/indexed" 2>&1 | Tee-Object -FilePath "$out/witness.log"
+            if ($LASTEXITCODE -ne 1 -or (Get-Content -Raw "$out/witness.log") -notmatch 'ValueError: PHOTO_GRID_NO_DRAW_EVIDENCE\s*$') {
+              throw 'Expected a valid original cover with no indexed diagnostics'
+            }
+          } else {
+            $env:GSW_PHOTO_GRID_QA='2'
+            New-Item -ItemType Directory -Path "$out/fallback" | Out-Null
+            & $env:QA_PYTHON -I -B "$qa/cover.py" $exe "$out/fallback" cover
+            if ($LASTEXITCODE) { throw 'Fallback coverage, detail or strict controls' }
+            & $env:QA_PYTHON -I -B "$qa/grid.py" "$out/indexed" "$out/fallback" | Tee-Object -FilePath "$out/grid.json"
+            if ($LASTEXITCODE) { throw 'Grid, framebuffer or pixel differences' }
+          }
+          Remove-Item Env:GSW_PHOTO_GRID_QA
+          & $env:QA_PYTHON -I -B "$qa/observe.py" $exe $out candidate
+          if ($LASTEXITCODE) { throw 'Held-button orbit or original-source registration controls' }
+          ctest --test-dir "$build" -C Release --no-tests=error -V -R '^(native_reconstruction_review|native_reconstruction_review_contracts|native_processing_completion)$' --output-junit "$out/controls.xml" --output-log "$out/controls.log"
+          if ($LASTEXITCODE) { throw 'Reconstruction, timing or controls regression' }
+          & $env:QA_PYTHON -B -c "from scripts.native_viewport_shards import check_junit; from pathlib import Path; import sys; check_junit(Path(sys.argv[1]), ['native_reconstruction_review','native_reconstruction_review_contracts','native_processing_completion'])" "$out/controls.xml"
+          if ($LASTEXITCODE) { throw 'Every original camera case must run' }
+          $log=Get-Content -LiteralPath "$out/controls.log" -Raw
+          $stages=@('camera-cards','dense-overview','review-dialogs','3dgs-whole','2dgs-whole','gallery',
+                    '3dgs-original','2dgs-original','3dgs-depth','2dgs-depth','3dgs-no-overlap','2dgs-no-overlap')
+          foreach ($stage in $stages) {
+            if ($log -cnotmatch "REVIEW_STAGE end=$stage elapsed_ms=[0-9]+ pass=1") {
+              throw "Missing completed review stage: $stage"
+            }
+          }
+          exit 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: registered-photo-grid
+          path: ${{ runner.temp }}/grid-photo/proof/
+          if-no-files-found: error
+          retention-days: 7
