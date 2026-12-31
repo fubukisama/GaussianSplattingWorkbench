@@ -1,0 +1,193 @@
+name: Native quality output preservation
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        required: true
+        options: [witness, candidate]
+      source:
+        type: string
+        required: true
+      tree:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  SOURCE_ID: ${{ inputs.source }}
+  SOURCE_TREE: ${{ inputs.tree }}
+  CASE: ${{ inputs.mode }}
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+  CUDA_VISIBLE_DEVICES: "-1"
+
+jobs:
+  admit:
+    if: github.repository_id == '1286130219' && github.ref == 'refs/heads/main' && github.actor_id == github.repository_owner_id
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify immutable direct child before checkout
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RUNNER_ENVIRONMENT" == github-hosted && "$GITHUB_SHA" == "$GITHUB_WORKFLOW_SHA" ]]
+          [[ "$SOURCE_ID" =~ ^[0-9a-f]{40}$ && "$SOURCE_TREE" =~ ^[0-9a-f]{40}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/git/commits/$SOURCE_ID" |
+            jq -e '.sha == env.SOURCE_ID and .tree.sha == env.SOURCE_TREE and [.parents[].sha] == [env.GITHUB_SHA]'
+      - &source
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.source }}
+          fetch-depth: 2
+          persist-credentials: false
+      - &identity
+        name: Check source, tree, test identity and changed paths
+        shell: pwsh
+        run: |
+          $id = @(git show -s '--format=%H%n%T%n%P' HEAD)
+          if ($LASTEXITCODE -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or $id.Count -ne 3 -or
+              $id[0] -cne $env:SOURCE_ID -or $id[1] -cne $env:SOURCE_TREE -or $id[2] -cne $env:GITHUB_SHA) { throw 'Wrong source' }
+          $tests = @{
+            'native/worker/test_image_quality_measurement.py' = '8ba5c87349e69947c2754f7c604a65c14770d19b'
+          }
+          $allowed = @($tests.Keys)
+          if ($env:CASE -ceq 'candidate') {
+            $allowed += @('scripts/measure_image_quality.py','scripts/compare_training_quality.py',
+                          'native/worker/training_quality.py','docs/TRAINING_QUALITY.md',
+                          'CHANGELOG.md','CHANGELOG.zh-CN.md','CHANGELOG.ja.md')
+          } elseif ($env:CASE -cne 'witness') { throw 'Invalid mode' }
+          $delta = @(git diff --no-renames --name-only HEAD^1 HEAD)
+          if ($LASTEXITCODE -or $delta.Count -ne $allowed.Count -or (Compare-Object $allowed $delta -CaseSensitive)) { throw 'Unapproved file set' }
+          foreach ($path in $delta) {
+            $row = git ls-tree HEAD -- $path
+            if ($LASTEXITCODE -or $row -cnotmatch '^100644 blob [0-9a-f]{40}\s' -or
+                ($tests.ContainsKey($path) -and $row -cne "100644 blob $($tests[$path])`t$path")) { throw "Unapproved input: $path" }
+          }
+          "SOURCE=$env:SOURCE_ID TREE=$env:SOURCE_TREE CASE=$env:CASE"
+
+  reports:
+    needs: admit
+    runs-on: ${{ matrix.host }}
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [windows-2022, ubuntu-latest]
+    timeout-minutes: 12
+    steps:
+      - *source
+      - *identity
+      - uses: actions/setup-python@v6
+        with: {python-version: '3.12'}
+      - name: Observe final names, late cancellation, collisions and safe retries
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $out = Join-Path $env:RUNNER_TEMP 'report-evidence'
+          New-Item -ItemType Directory -Path $out | Out-Null
+          @{source=$env:SOURCE_ID;tree=$env:SOURCE_TREE;mode=$env:CASE;run=$env:GITHUB_RUN_ID;os=$env:RUNNER_OS} |
+            ConvertTo-Json | Set-Content "$out/source.json"
+          if ($IsWindows) { $env:GSW_QUALITY_OTHER_VOLUME = $out }
+          python -B -m pip install --disable-pip-version-check -r scripts/requirements-native-checks.txt
+          if ($LASTEXITCODE) { throw 'Dependencies' }
+          $case = 'native.worker.test_image_quality_measurement.ImageQualityMeasurementTests.test_quality_outputs_stay_retryable_after_late_write_errors'
+          python -B -m unittest -v $case 2>&1 | Tee-Object -FilePath "$out/publication.log"
+          $code = $LASTEXITCODE
+          $log = Get-Content "$out/publication.log" -Raw
+          if ($log -notmatch 'Ran 1 test in' -or $log -match 'skipped|ERROR:') { throw 'Missing or invalid control' }
+          if ($env:CASE -ceq 'witness') {
+            if ($code -ne 1 -or !$log.Contains('FAILED (failures=3)')) { throw 'Expected three occupied destinations' }
+            foreach ($kind in 'measurement','preparation','comparison') {
+              if (!$log.Contains("AssertionError: True is not false : $kind occupied the final name despite a failed sync")) {
+                throw "Incorrect negative control for $kind"
+              }
+            }
+          } else {
+            if ($code -or $log -notmatch '(?m)^OK\s*$') { throw 'Output recovery' }
+            python -B -m unittest -v native.worker.test_image_quality_measurement native.worker.test_training_quality 2>&1 | Tee-Object -FilePath "$out/suites.log"
+            $status = $LASTEXITCODE
+            $suite = Get-Content "$out/suites.log" -Raw
+            if ($status -or $suite -notmatch 'Ran 54 tests in' -or $suite -notmatch '(?m)^OK\s*$' -or $suite -match 'skipped') {
+              throw 'Incomplete CPU quality checks'
+            }
+            python -B .github/scripts/check_public_docs.py
+            if ($LASTEXITCODE) { throw 'Documentation' }
+          }
+          exit 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: quality-publication-${{ runner.os }}
+          path: ${{ runner.temp }}/report-evidence/
+          if-no-files-found: error
+          retention-days: 7
+
+  torch:
+    needs: admit
+    if: inputs.mode == 'candidate'
+    name: Windows checkpoint / ${{ matrix.backend }} ABI
+    runs-on: windows-2022
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {backend: 3DGS, python: '3.8.10', abi: cp38-cp38}
+          - {backend: 2DGS, python: '3.10.11', abi: cp310-cp310}
+    env:
+      CUDA_VISIBLE_DEVICES: '-1'
+      PYTHONNOUSERSITE: '1'
+    steps:
+      - *source
+      - *identity
+      - name: Prepare isolated CPU fixture
+        shell: pwsh
+        run: |
+          $s=Join-Path $env:RUNNER_TEMP 'checkpoint'
+          New-Item -ItemType Directory -Path $s,checkpoint-path-evidence | Out-Null
+          "CHECKPOINT_FIXTURES=$s" >> $env:GITHUB_ENV
+          "GSW_QUALITY_LIFECYCLE_TEST_ROOT=$s" >> $env:GITHUB_ENV
+          @{source=$env:SOURCE_ID;tree=$env:SOURCE_TREE;run=$env:GITHUB_RUN_ID} |
+            ConvertTo-Json | Set-Content checkpoint-path-evidence/source.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          architecture: x64
+      - name: Install the matching official Windows CPU Torch wheel
+        shell: pwsh
+        env:
+          ABI: ${{ matrix.abi }}
+        run: |
+          $scratch = $env:CHECKPOINT_FIXTURES
+          $env:TEMP = $scratch
+          $env:TMP = $scratch
+          python -m venv "$scratch/env"
+          if ($LASTEXITCODE) { throw 'Fixture environment creation failed' }
+          $py = Join-Path $scratch 'env/Scripts/python.exe'
+          $wheel = "https://download.pytorch.org/whl/cpu/torch-2.0.1%2Bcpu-${env:ABI}-win_amd64.whl"
+          & $py -B -m pip install --disable-pip-version-check --no-cache-dir --only-binary=:all: $wheel numpy==1.24.4 Pillow==10.4.0
+          if ($LASTEXITCODE) { throw 'Fixture dependencies failed' }
+          "CHECKPOINT_PYTHON=$py" >> $env:GITHUB_ENV
+      - name: Verify both trainers, saved state, evaluation and continuation
+        shell: pwsh
+        run: |
+          $env:TEMP = $env:CHECKPOINT_FIXTURES
+          $env:TMP = $env:CHECKPOINT_FIXTURES
+          $py = $env:CHECKPOINT_PYTHON
+          & $py -B -c "import torch,sys; print(sys.version, torch.__version__); assert torch.__version__ == '2.0.1+cpu' and torch.version.cuda is None"
+          if ($LASTEXITCODE) { throw 'Unexpected Torch fixture runtime' }
+          & $py -I -B .github/qa/rc190/trainers.py 2>&1 | Tee-Object -FilePath checkpoint-path-evidence/result.log
+          if ($LASTEXITCODE) { throw 'Missing, skipped or failed trainer cases' }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: rc190-torch-${{ matrix.abi }}
+          path: checkpoint-path-evidence/
+          if-no-files-found: error
+          retention-days: 7
