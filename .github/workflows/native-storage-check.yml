@@ -1,0 +1,249 @@
+name: Native storage and camera checks
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        required: true
+        options: [witness, candidate]
+      source:
+        type: string
+        required: true
+      tree:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  SOURCE_ID: ${{ inputs.source }}
+  SOURCE_TREE: ${{ inputs.tree }}
+  CASE: ${{ inputs.mode }}
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+  CUDA_VISIBLE_DEVICES: "-1"
+
+jobs:
+  admit:
+    if: github.repository_id == '1286130219' && github.ref == 'refs/heads/main' && github.actor_id == github.repository_owner_id
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify immutable direct child before checkout
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RUNNER_ENVIRONMENT" == github-hosted && "$GITHUB_SHA" == "$GITHUB_WORKFLOW_SHA" ]]
+          [[ "$SOURCE_ID" =~ ^[0-9a-f]{40}$ && "$SOURCE_TREE" =~ ^[0-9a-f]{40}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/git/commits/$SOURCE_ID" |
+            jq -e '.sha == env.SOURCE_ID and .tree.sha == env.SOURCE_TREE and [.parents[].sha] == [env.GITHUB_SHA]'
+      - &source
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.source }}
+          fetch-depth: 2
+          persist-credentials: false
+      - &identity
+        name: Check source, tree, test identity and changed paths
+        shell: pwsh
+        run: |
+          $id = @(git show -s '--format=%H%n%T%n%P' HEAD)
+          if ($LASTEXITCODE -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or $id.Count -ne 3 -or
+              $id[0] -cne $env:SOURCE_ID -or $id[1] -cne $env:SOURCE_TREE -or $id[2] -cne $env:GITHUB_SHA) { throw 'Wrong source' }
+          $tests = @{
+            'native/tests/RecoveryStoreTests.cpp' = '88060400cf8bdbe2787e97f0c762c45f0f19d08d'
+            'native/worker/test_canonical_training.py' = 'c4028d5b0fcbd15212a6a1f27e2cf26a62ba71e9'
+            'native/worker/test_image_quality_measurement.py' = '9a4173c0739e05f86869f019b9e2551907245801'
+          }
+          $allowed = @($tests.Keys)
+          if ($env:CASE -ceq 'candidate') {
+            $allowed += @('native/src/RecoveryStore.cpp','native/worker/canonical_training.py','scripts/measure_image_quality.py',
+                          'docs/TRAINING_QUALITY.md','CHANGELOG.md','CHANGELOG.zh-CN.md','CHANGELOG.ja.md')
+          } elseif ($env:CASE -cne 'witness') { throw 'Invalid mode' }
+          $delta = @(git diff --no-renames --name-only HEAD^1 HEAD)
+          if ($LASTEXITCODE -or $delta.Count -ne $allowed.Count -or (Compare-Object $allowed $delta -CaseSensitive)) { throw 'Unapproved file set' }
+          foreach ($path in $delta) {
+            $row = git ls-tree HEAD -- $path
+            if ($LASTEXITCODE -or $row -cnotmatch '^100644 blob [0-9a-f]{40}\s' -or
+                ($tests.ContainsKey($path) -and $row -cne "100644 blob $($tests[$path])`t$path")) { throw "Unapproved input: $path" }
+          }
+          "SOURCE=$env:SOURCE_ID TREE=$env:SOURCE_TREE CASE=$env:CASE"
+
+  quality:
+    needs: admit
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - *source
+      - *identity
+      - uses: actions/setup-python@v6
+        with: {python-version: '3.12'}
+      - name: Verify real paired files across volumes and camera resolution contracts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          python -B -m pip install --disable-pip-version-check -r scripts/requirements-native-checks.txt
+          if ($LASTEXITCODE) { throw 'Dependencies' }
+          $out = Join-Path $env:RUNNER_TEMP 'storage-evidence'
+          New-Item -ItemType Directory -Path $out | Out-Null
+          $env:GSW_QUALITY_OTHER_VOLUME = $out
+          @{source=$env:SOURCE_ID;tree=$env:SOURCE_TREE;mode=$env:CASE;run=$env:GITHUB_RUN_ID} | ConvertTo-Json | Set-Content "$out/source.json"
+          $pair = 'native.worker.test_image_quality_measurement.ImageQualityMeasurementTests.test_prepare_manifest_across_windows_volumes'
+          $camera = 'native.worker.test_canonical_training.CanonicalPreparationTests.test_preserve_rejects_explicit_downsampling_before_creation_and_reuse'
+          python -B -m unittest -v $pair $camera 2>&1 | Tee-Object -FilePath "$out/windows.log"
+          $code = $LASTEXITCODE
+          $log = Get-Content "$out/windows.log" -Raw
+          if ($env:CASE -ceq 'witness') {
+            if ($code -ne 1 -or $log -notmatch 'path is on mount' -or
+                $log -notmatch 'ValueError not raised' -or !$log.Contains('FAILED (failures=2)')) {throw 'Expected both original failures'}
+          } else {
+            if ($code -ne 0 -or $log -notmatch 'Ran 2 tests' -or $log -match 'skipped') { throw 'Both regressions must run' }
+            python -B -m unittest -v native.worker.test_canonical_training native.worker.test_image_quality_measurement native.worker.test_training_preflight 2>&1 | Tee-Object -FilePath "$out/suites.log"
+            if ($LASTEXITCODE) { throw 'Camera / evaluator regression' }
+            python -B .github/scripts/check_public_docs.py
+            if ($LASTEXITCODE) { throw 'Documentation' }
+          }
+          exit 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: storage-quality
+          path: ${{ runner.temp }}/storage-evidence/
+          if-no-files-found: error
+          retention-days: 7
+
+  snapshots:
+    needs: admit
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      QT_FORCE_STDERR_LOGGING: "1"
+    steps:
+      - *source
+      - *identity
+      - uses: jurplel/install-qt-action@v4
+        with: {version: '6.8.3', host: windows, target: desktop, arch: win64_msvc2022_64, cache: true}
+      - uses: actions/setup-python@v6
+        id: python
+        with: {python-version: '3.12'}
+      - name: Exercise the native snapshot catalog on a disposable Windows junction
+        shell: pwsh
+        env:
+          QA_PYTHON: ${{ steps.python.outputs.python-path }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$false
+          $root=Join-Path $env:RUNNER_TEMP 'snapshot'
+          $out=Join-Path $root 'proof'
+          New-Item -ItemType Directory -Path "$root/tmp",$out | Out-Null
+          $env:TEMP=$env:TMP="$root/tmp"
+          @{source=$env:SOURCE_ID;tree=$env:SOURCE_TREE;mode=$env:CASE;run=$env:GITHUB_RUN_ID} | ConvertTo-Json | Set-Content "$out/source.json"
+          $deps=Join-Path $root 'deps'
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows-static-md zstd:x64-windows-static-md libe57format:x64-windows-static-md `
+            "--x-install-root=$deps/installed" "--x-buildtrees-root=$deps/buildtrees" "--x-packages-root=$deps/packages" "--downloads-root=$deps/downloads"
+          if ($LASTEXITCODE){throw 'Codec dependencies'}
+          $date=(Get-Content native/build_manifest.json -Raw|ConvertFrom-Json).releaseDate
+          $build=Join-Path $root 'build'
+          cmake -S native -B "$build" -G 'Visual Studio 17 2022' -A x64 -DBUILD_TESTING=ON -DGSW_TEST_OPENGL_BACKEND=software `
+            "-DGSW_RELEASE_DATE=$date" '-DCMAKE_CXX_FLAGS_INIT=/MP2' "-DPython3_EXECUTABLE=$env:QA_PYTHON" `
+            "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            "-DVCPKG_INSTALLED_DIR=$deps/installed" -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
+          if ($LASTEXITCODE){throw 'CMake failed'}
+          # Replacing CMAKE_CXX_FLAGS dropped /EHsc and leaked the cancelled stage.
+          $flags=Get-Content -LiteralPath "$build/CMakeCache.txt" | Where-Object { $_ -cmatch '^CMAKE_CXX_FLAGS:STRING=' }
+          if ($flags -notmatch '(?:=|\s)/EHsc(?:\s|$)') { throw 'MSVC must unwind cancelled writes' }
+          $targets=@('gsw_recovery_store_tests')
+          if ($env:CASE -ceq 'candidate') { $targets+='gsw_project_package_tests' }
+          cmake --build "$build" --config Release --parallel --target @targets
+          if ($LASTEXITCODE) { throw 'MSVC build' }
+          & "$build/Release/gsw_recovery_store_tests.exe" rejectsRedirectedSnapshotHistory -o "$out/history.txt,txt"
+          $status=$LASTEXITCODE
+          $trace=Get-Content "$out/history.txt" -Raw
+          Write-Host $trace
+          if ($env:CASE -ceq 'witness') {
+            if ($status -eq 0 -or !$trace.Contains('must not publish a snapshot through a redirected history directory')) {
+              throw 'Original snapshot redirection issue not isolated'
+            }
+          } else {
+            if ($status -or $trace -notmatch 'PASS\s+: RecoveryStoreTests::rejectsRedirectedSnapshotHistory' -or $trace -notmatch '0 failed, 0 skipped') {throw 'Snapshot regression'}
+            ctest --test-dir "$build" -C Release --no-tests=error -V -R '^(recovery_store|native_portable_project)$' --output-junit "$out/suites.xml" --output-log "$out/suites.log"
+            if ($LASTEXITCODE) { throw 'Snapshot and portable project checks' }
+            & $env:QA_PYTHON -B -c "from scripts.native_viewport_shards import check_junit; from pathlib import Path; import sys; check_junit(Path(sys.argv[1]), ['recovery_store','native_portable_project'])" "$out/suites.xml"
+            if ($LASTEXITCODE) { throw 'Missing or skipped Windows checks' }
+          }
+          exit 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: storage-snapshots
+          path: ${{ runner.temp }}/snapshot/proof/
+          if-no-files-found: error
+          retention-days: 7
+
+  torch:
+    needs: admit
+    if: inputs.mode == 'candidate'
+    name: Windows checkpoint / ${{ matrix.backend }} ABI
+    runs-on: windows-2022
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {backend: 3DGS, python: '3.8.10', abi: cp38-cp38}
+          - {backend: 2DGS, python: '3.10.11', abi: cp310-cp310}
+    env:
+      CUDA_VISIBLE_DEVICES: '-1'
+      PYTHONNOUSERSITE: '1'
+    steps:
+      - *source
+      - *identity
+      - name: Prepare isolated CPU fixture
+        shell: pwsh
+        run: |
+          $s=Join-Path $env:RUNNER_TEMP 'checkpoint'
+          New-Item -ItemType Directory -Path $s,checkpoint-path-evidence | Out-Null
+          "CHECKPOINT_FIXTURES=$s" >> $env:GITHUB_ENV
+          "GSW_QUALITY_LIFECYCLE_TEST_ROOT=$s" >> $env:GITHUB_ENV
+          @{source=$env:SOURCE_ID;tree=$env:SOURCE_TREE;run=$env:GITHUB_RUN_ID} |
+            ConvertTo-Json | Set-Content checkpoint-path-evidence/source.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          architecture: x64
+      - name: Install the matching official Windows CPU Torch wheel
+        shell: pwsh
+        env:
+          ABI: ${{ matrix.abi }}
+        run: |
+          $scratch = $env:CHECKPOINT_FIXTURES
+          $env:TEMP = $scratch
+          $env:TMP = $scratch
+          python -m venv "$scratch/env"
+          if ($LASTEXITCODE) { throw 'Fixture environment creation failed' }
+          $py = Join-Path $scratch 'env/Scripts/python.exe'
+          $wheel = "https://download.pytorch.org/whl/cpu/torch-2.0.1%2Bcpu-${env:ABI}-win_amd64.whl"
+          & $py -B -m pip install --disable-pip-version-check --no-cache-dir --only-binary=:all: $wheel numpy==1.24.4 Pillow==10.4.0
+          if ($LASTEXITCODE) { throw 'Fixture dependencies failed' }
+          "CHECKPOINT_PYTHON=$py" >> $env:GITHUB_ENV
+      - name: Verify both trainers, saved state, evaluation and continuation
+        shell: pwsh
+        run: |
+          $env:TEMP = $env:CHECKPOINT_FIXTURES
+          $env:TMP = $env:CHECKPOINT_FIXTURES
+          $py = $env:CHECKPOINT_PYTHON
+          & $py -B -c "import torch,sys; print(sys.version, torch.__version__); assert torch.__version__ == '2.0.1+cpu' and torch.version.cuda is None"
+          if ($LASTEXITCODE) { throw 'Unexpected Torch fixture runtime' }
+          & $py -I -B .github/qa/rc190/trainers.py 2>&1 | Tee-Object -FilePath checkpoint-path-evidence/result.log
+          if ($LASTEXITCODE) { throw 'Missing, skipped or failed trainer cases' }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: rc190-torch-${{ matrix.abi }}
+          path: checkpoint-path-evidence/
+          if-no-files-found: error
+          retention-days: 7
