@@ -1,4 +1,5 @@
 #include "QualityMeasurementDialog.h"
+#include "AdaptiveTableColumns.h"
 #include "AppLanguage.h"
 #include "QualityImageSummary.h"
 
@@ -231,7 +232,10 @@ QualityMeasurementDialog::QualityMeasurementDialog(const QString &python, const 
   m->pairsTable->setObjectName(QStringLiteral("qualityImagePairs"));
   m->pairsTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
   m->pairsTable->verticalHeader()->hide();
-  m->pairsTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+  // Keep the folder prefix and filename visible; put() retains the original tooltip.
+  m->pairsTable->setWordWrap(false);
+  m->pairsTable->setTextElideMode(Qt::ElideMiddle);
+  installAdaptiveColumns(m->pairsTable, 1, {}, {{0, 176}, {1, 192}, {2, 192}, {3, 152}});
   m->pairsTable->setMinimumHeight(120);
   layout->addWidget(m->pairsTable);
   m->summary = new QLabel(body);
@@ -248,7 +252,11 @@ QualityMeasurementDialog::QualityMeasurementDialog(const QString &python, const 
   m->views->setObjectName(QStringLiteral("qualityMeasuredViews"));
   m->views->setEditTriggers(QAbstractItemView::NoEditTriggers);
   m->views->verticalHeader()->hide();
-  m->views->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+  // Size from representative ten-significant-digit metrics, not the current rows.
+  installAdaptiveColumns(m->views, 0,
+      {{1, QStringLiteral("12,800 × 10,240 px")}, {2, QStringLiteral("123.4567890")},
+       {3, QStringLiteral("-0.1234567890")}, {4, QStringLiteral("131,072,000")}},
+      {{0, 176}, {1, 152}, {2, 124}, {3, 136}, {4, 124}});
   m->views->setMinimumHeight(180);
   layout->addWidget(m->views, 1);
   m->saved = new QLabel(body);

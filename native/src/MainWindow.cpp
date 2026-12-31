@@ -2,6 +2,7 @@
 #include "SnapshotPlyIdentity.h"
 #include "ModelImportDialog.h"
 #include "MultiItemList.h"
+#include "AdaptiveTableColumns.h"
 #include "ManagedName.h"
 #include "AppLanguage.h"
 #include "NativeUpdateUi.h"
@@ -2395,7 +2396,6 @@ void MainWindow::showRecoveryCenter(const bool startupPrompt) {
   table->setSelectionMode(QAbstractItemView::ExtendedSelection);
   table->setEditTriggers(QAbstractItemView::NoEditTriggers);
   table->verticalHeader()->setVisible(false);
-  table->horizontalHeader()->setStretchLastSection(true);
   for (qsizetype row = 0; row < candidates.size(); ++row) {
     const RecoveryWorkspace &candidate = candidates.at(row);
     table->setItem(
@@ -2416,6 +2416,10 @@ void MainWindow::showRecoveryCenter(const bool startupPrompt) {
   }
   for (int row = 0; row < table->rowCount(); ++row) table->item(row, 0)->setData(Qt::UserRole, row);
   table->setObjectName(QStringLiteral("recoveryRecords"));
+  installAdaptiveColumns(table, 3,
+      {{0, QStringLiteral("2088-08-28 18:58:58")},
+       {2, QCoreApplication::translate("Workbench", "保存迁移待恢复")}},
+      {{1, 120}, {2, 144}, {3, 160}});
   table->selectRow(0);
   layout->addWidget(table, 1);
 
@@ -2621,7 +2625,6 @@ void MainWindow::showSnapshotHistory() {
   table->setSelectionMode(QAbstractItemView::ExtendedSelection);
   table->setEditTriggers(QAbstractItemView::NoEditTriggers);
   table->verticalHeader()->setVisible(false);
-  table->horizontalHeader()->setStretchLastSection(true);
   for (qsizetype row = 0; row < snapshots.size(); ++row) {
     const ProjectSnapshot &snapshot = snapshots.at(row);
     table->setItem(
@@ -2634,6 +2637,7 @@ void MainWindow::showSnapshotHistory() {
             QDir::toNativeSeparators(snapshot.sourceProjectFilePath)));
   }
   for (int row = 0; row < table->rowCount(); ++row) table->item(row, 0)->setData(Qt::UserRole, row);
+  installAdaptiveColumns(table, 1, {{0, QStringLiteral("2088-08-28 18:58:58.888")}}, {{1, 160}});
   auto *identity = new QLabel(&dialog);
   identity->setObjectName(QStringLiteral("snapshotPlyNotice"));
   identity->setWordWrap(true);
@@ -2846,7 +2850,6 @@ void MainWindow::showExternalBackups() {
   table->setSelectionMode(QAbstractItemView::ExtendedSelection);
   table->setEditTriggers(QAbstractItemView::NoEditTriggers);
   table->verticalHeader()->setVisible(false);
-  table->horizontalHeader()->setStretchLastSection(true);
   for (qsizetype row = 0; row < backups.size(); ++row) {
     const ExternalBackupSnapshot &backup = backups.at(row);
     table->setItem(
@@ -2862,6 +2865,10 @@ void MainWindow::showExternalBackups() {
                    new QTableWidgetItem(formatFileSize(backup.totalBytes)));
   }
   for (int row = 0; row < table->rowCount(); ++row) table->item(row, 0)->setData(Qt::UserRole, row);
+  installAdaptiveColumns(table, 1,
+      {{0, QStringLiteral("2088-08-28 18:58:58")}, {2, QStringLiteral("888888")},
+       {3, QStringLiteral("8888.88 GB")}},
+      {{1, 160}});
   table->selectRow(0);
   layout->addWidget(table, 1);
   auto *buttons = new QDialogButtonBox(&dialog);

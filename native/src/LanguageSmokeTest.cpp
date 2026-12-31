@@ -27,6 +27,7 @@
 #include <QDir>
 #include <QComboBox>
 #include <QCryptographicHash>
+#include <QDateTime>
 #include <QDockWidget>
 #include <QDialogButtonBox>
 #include <QElapsedTimer>
@@ -35,7 +36,9 @@
 #include <QFileInfo>
 #include <QFileDialog>
 #include <cstdio>
+#include <QFontMetrics>
 #include <QFormLayout>
+#include <QHeaderView>
 #include <QImage>
 #include <QItemSelectionModel>
 #include "WindowUiSmokeTest.h"
@@ -54,7 +57,9 @@
 #include <QScrollBar>
 #include <QSettings>
 #include <QScopeGuard>
+#include <QSignalBlocker>
 #include <QSpinBox>
+#include <QStyle>
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QTextDocument>
@@ -747,6 +752,56 @@ bool runListInteractionSmokeTest(MainWindow &window) {
   for (int i = 0; i < 3; ++i)
     check(window.mRecoveryStore->beginWorkspace(QString("Recovery %1").arg(i)).has_value(), "create recovery fixture");
   const QString locale = AppLanguage::current();
+  const QString columnEvidence = qEnvironmentVariable("GSW_HISTORY_COLUMNS_EVIDENCE");
+  const auto inspectColumns = [&](QTableWidget *table, const QString &language, QTimer &driver) {
+    // Let the real style and translated headers settle without re-entering the
+    // dialog driver. Never resize a section or scroll a timestamp into view.
+    const QSignalBlocker hold(driver);
+    QApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+    QApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+    const auto *header = table->horizontalHeader();
+    QFont bold = header->font();
+    bold.setBold(true);
+    const QFontMetrics titles(bold);
+    bool headersFit = header->isVisible() && header->count() == table->columnCount();
+    for (int col = 0; col < header->count(); ++col) {
+      const auto title = table->model()->headerData(col, Qt::Horizontal).toString();
+      const int required = qMax(header->sectionSizeHint(col), titles.horizontalAdvance(title) + 8);
+      if (title.isEmpty() || header->sectionSize(col) < required || header->height() < titles.height()) {
+        qCritical() << "HISTORY_HEADER_OVERFLOW" << table->objectName() << language << col
+                    << title << header->sectionSize(col) << required;
+        headersFit = false;
+      }
+    }
+    const QString format = table->objectName() == QStringLiteral("snapshotRecords")
+        ? QStringLiteral("yyyy-MM-dd HH:mm:ss.zzz") : QStringLiteral("yyyy-MM-dd HH:mm:ss");
+    const auto metrics = table->fontMetrics();
+    const int padding = 2 * (table->style()->pixelMetric(QStyle::PM_FocusFrameHMargin, nullptr, table) + 1);
+    bool complete = table->rowCount() >= 2;
+    bool fits = table->isVisible();
+    int required = 0;
+    for (int row = 0; row < qMin(2, table->rowCount()); ++row) {
+      const auto index = table->model()->index(row, 0);
+      const auto text = index.data().toString();
+      const auto cell = table->visualRect(index);
+      complete &= text.size() == format.size() && QDateTime::fromString(text, format).isValid();
+      const int width = qMax(table->sizeHintForIndex(index).width(), metrics.horizontalAdvance(text) + padding);
+      required = qMax(required, width);
+      fits &= cell.width() >= width && cell.height() >= metrics.height() && table->viewport()->rect().contains(cell);
+    }
+    qInfo().noquote() << "HISTORY_COLUMNS" << table->objectName() << language
+        << "cell" << table->visualRect(table->model()->index(0, 0)).width() << "required" << required
+        << "complete" << complete << "fits" << fits << "headers" << headersFit;
+    check(AppLanguage::current() == language, "record table switched to requested locale");
+    check(complete, "record timestamps retain their full precision");
+    check(fits, "record timestamps fit on one visible line");
+    check(headersFit, "record table headers fit after translation");
+    if (!columnEvidence.isEmpty()) {
+      const auto path = QDir(columnEvidence).filePath(locale + "-" + language + "-" + table->objectName() + ".png");
+      check(QDir::isAbsolutePath(path) && !QFileInfo::exists(path) && table->grab().save(path),
+            "capture record column evidence in a fresh directory");
+    }
+  };
   QTimer drive;
   QElapsedTimer elapsed;
   elapsed.start();
@@ -776,6 +831,7 @@ bool runListInteractionSmokeTest(MainWindow &window) {
       const auto selected = selectedListRows(table);
       for (const auto &language : AppLanguage::supported()) {
         check(AppLanguage::apply(language, false), "list live language switch");
+        inspectColumns(table, language, drive);
         check(selectedListRows(table) == selected, "list selection survives translation");
         check(table->findChild<QAction *>("listSelectAll")->text() ==
               QCoreApplication::translate("Workbench", "全选"), "list action translates live");
@@ -818,6 +874,7 @@ bool runListInteractionSmokeTest(MainWindow &window) {
       check(selection.size() >= 2, "snapshot/backup multiple records");
       for (const auto &language : AppLanguage::supported()) {
         AppLanguage::apply(language, false);
+        inspectColumns(table, language, inspect);
         check(selectedListRows(table) == selection, "snapshot/backup selection survives live translation");
         check(table->findChild<QAction *>("listRemoveSelected")->text() ==
               QCoreApplication::translate("Workbench", "删除所选记录"), "snapshot/backup removal translated");

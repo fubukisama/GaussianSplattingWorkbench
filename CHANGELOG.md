@@ -22,6 +22,9 @@ separate claims.
 
 ## 2026-12-31
 
+- Compared with [e056c0e](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/e056c0e6bbd87a38248518b0f2823bacf8b45cf9), recovery, snapshot and external backup lists reserve space for full timestamps. Snapshots include milliseconds, making same-day records easier to distinguish.
+- Quality Comparison and Image Quality Measurement size columns for translated labels, fonts and numeric content. Narrow tables scroll horizontally. Width adjustments survive language and scale changes while the dialog is open. File pairing, measurements, tolerances and verdicts are unchanged. Verification, release and installation are tracked separately.
+
 - Compared with [afe370e](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/afe370ef7e2f2a941ca84b2640123e8a95d62196), Save and Save As verify the original LAS/LAZ survey and its working cloud together. A mismatch stops the save and leaves the destination intact. Restore the matching copies before trying again.
 - In the 3DGS and 2DGS training dialog, the method and quality selectors reserve space for their full names. Apply Quality Preset wraps below it when needed. Selecting a preset still leaves manual settings unchanged until you apply it.
 - Training diagnostics preserve the renderer mismatch when a resume is blocked, including after reopening the job. Cancelling or pausing at a checkpoint no longer appears as a GPU memory failure. Structured errors include the trainer exit code; raw logs remain available. Acceptance, release and installation are tracked separately.

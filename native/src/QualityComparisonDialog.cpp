@@ -1,4 +1,5 @@
 #include "QualityComparisonDialog.h"
+#include "AdaptiveTableColumns.h"
 #include "GeometryEvaluationDialog.h"
 #include "QualityMeasurementDialog.h"
 #include "AppLanguage.h"
@@ -71,7 +72,6 @@ void configureTable(QTableWidget *table) {
   table->setWordWrap(true);
   table->setMinimumHeight(140);
   table->verticalHeader()->hide();
-  table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
   table->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
 }
 void put(QTableWidget *table, int row, int column, const QString &value) {
@@ -151,6 +151,9 @@ QualityComparisonDialog::QualityComparisonDialog(const QString &python, const QS
       "勾选后才启用门限；PSNR/SSIM 下降与 LPIPS/几何误差上升计为退化。数字使用句点，支持科学计数法。"));
   configureTable(mLimits);
   mLimits->setMinimumHeight(230);
+  // Six fixed metric rows contain live checkbox/editor pairs. Keep their
+  // height in sync with the font even when no new comparison is performed.
+  mLimits->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
   const auto edited = [this] {
     if (mBusy) return;
     mReport = {};
@@ -184,6 +187,7 @@ QualityComparisonDialog::QualityComparisonDialog(const QString &python, const QS
   connect(mCandidate, &QLineEdit::textChanged, this, edited);
   connect(mImageRequired, &QCheckBox::toggled, this, edited);
   connect(mGeometryRequired, &QCheckBox::toggled, this, edited);
+  installAdaptiveColumns(mLimits, 0, {}, {{1, 148}, {2, 148}, {3, 148}});
   inputLayout->addWidget(mLimits);
   layout->addWidget(mInputs);
   mSummary = new QLabel(body);
@@ -199,10 +203,13 @@ QualityComparisonDialog::QualityComparisonDialog(const QString &python, const QS
   mResults = new QTableWidget(0, 7, body);
   mResults->setObjectName(QStringLiteral("qualityMetricResults"));
   configureTable(mResults);
+  const QString number = QStringLiteral("-1.23456789012e+03");
+  installAdaptiveColumns(mResults, 6, {{1, number}, {2, number}, {3, number}});
   layout->addWidget(mResults);
   mChanges = new QTableWidget(0, 3, body);
   mChanges->setObjectName(QStringLiteral("qualitySettingsChanges"));
   configureTable(mChanges);
+  installAdaptiveColumns(mChanges, 0, {}, {{1, 120}, {2, 120}});
   layout->addWidget(mChanges);
   scroll->setWidget(body);
   root->addWidget(scroll, 1);

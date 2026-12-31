@@ -15,6 +15,8 @@
 #include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
+#include <QFontMetrics>
+#include <QHeaderView>
 #include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -26,6 +28,9 @@
 #include <QPixmap>
 #include <QProgressBar>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QScrollBar>
+#include <QStringList>
 #include <QTableWidget>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -60,6 +65,57 @@ bool writeJson(const QString &path, const QJsonObject &object) {
   QFile file(path);
   return file.open(QIODevice::WriteOnly | QIODevice::NewOnly) &&
       file.write(QJsonDocument(object).toJson()) > 0;
+}
+
+// Measure the exposed table, including its outer scroll page, without resizing
+// any section to obtain a pass. Selection can make header labels bold.
+bool readableColumns(QScrollArea &page, QTableWidget &table, const QStringList &titles, bool narrow) {
+  auto *header = table.horizontalHeader();
+  auto *bar = table.horizontalScrollBar();
+  if (!header->isVisible() || table.rowCount() != 1 || header->count() != titles.size()) return false;
+  const int pageX = page.horizontalScrollBar()->value();
+  const int pageY = page.verticalScrollBar()->value();
+  const int savedX = bar->value();
+  const int savedY = table.verticalScrollBar()->value();
+  // Reveal the whole table, not just the current cell's input-method rectangle.
+  page.verticalScrollBar()->setValue(table.mapTo(page.widget(), table.rect().center()).y()
+                                      - page.viewport()->height() / 2);
+  bar->setValue(bar->minimum());
+  QApplication::processEvents();
+  QFont label = header->font();
+  label.setBold(true);
+  const QFontMetrics ink(label);
+  const QRect pageRect = page.viewport()->rect();
+  const QRect barRect(bar->mapTo(page.viewport(), QPoint()), bar->size());
+  const bool scrollable = bar->isVisible() && bar->maximum() > bar->minimum() &&
+      barRect.isValid() && pageRect.contains(barRect);
+  bool ok = !narrow || scrollable;
+  for (int column = 0; column < header->count(); ++column) {
+    const auto index = table.model()->index(0, column);
+    table.scrollTo(index, QAbstractItemView::EnsureVisible);
+    QApplication::processEvents();
+    const QString title = table.model()->headerData(column, Qt::Horizontal).toString();
+    const QRect section(header->sectionViewportPosition(column), 0,
+                        header->sectionSize(column), header->viewport()->height());
+    const QRect onPage(header->viewport()->mapTo(page.viewport(), section.topLeft()), section.size());
+    const QRect cell = table.visualRect(index).intersected(table.viewport()->rect());
+    const QRect cellOnPage(table.viewport()->mapTo(page.viewport(), cell.topLeft()), cell.size());
+    const int required = qMax(header->sectionSizeHint(column), ink.horizontalAdvance(title) + 8);
+    const bool fits = title == titles.at(column) && section.width() >= required &&
+        section.height() >= ink.height() && header->viewport()->rect().contains(section) &&
+        pageRect.contains(onPage) && pageRect.contains(cellOnPage) && cell.width() >= section.width() - 1 &&
+        cell.height() >= table.fontMetrics().height();
+    std::fprintf(stderr, "QUALITY_COLUMNS %s %s narrow=%d col=%d x=%d w=%d need=%d viewport=%d scroll=%d/%d fit=%d\n",
+        qPrintable(table.objectName()), qPrintable(AppLanguage::current()), narrow, column, section.x(),
+        section.width(), required, table.viewport()->width(), bar->value(), bar->maximum(), fits);
+    ok = fits && ok;
+  }
+  ok = ok && (!narrow || bar->value() > bar->minimum());
+  bar->setValue(savedX);
+  table.verticalScrollBar()->setValue(savedY);
+  page.horizontalScrollBar()->setValue(pageX);
+  page.verticalScrollBar()->setValue(pageY);
+  return ok;
 }
 } // namespace
 
@@ -287,13 +343,82 @@ bool runQualityMeasurementSmokeTest() {
       "the selected image pair survives real helper progress and measurement completion");
   const auto folderReport = folders.measurementReport();
   auto *referenceField = folders.findChild<QLineEdit *>(QStringLiteral("qualityReferenceFolder"));
+  auto *folderViews = folders.findChild<QTableWidget *>(QStringLiteral("qualityMeasuredViews"));
+  auto *page = folders.findChild<QScrollArea *>();
+  if (!check(page && folderViews && folderViews->rowCount() == 1 &&
+      waitFor([&] { return folders.windowHandle() && folders.windowHandle()->isExposed(); }),
+      "the real completed folder dialog exposes both measurement tables")) return false;
+  folderViews->setCurrentCell(0, 2, QItemSelectionModel::ClearAndSelect);
+  const QSize originalSize = folders.size();
+  const auto retained = [&] {
+    for (int column = 1; column < folderViews->columnCount(); ++column) {
+      const auto *item = folderViews->item(0, column);
+      if (!item || item->text().isEmpty() ||
+          folderViews->columnWidth(column) < folderViews->fontMetrics().horizontalAdvance(item->text()) + 6)
+        return false;
+    }
+    return !folders.isRunning() && folders.measurementReport() == folderReport &&
+        pairs->selectionModel()->isRowSelected(0, QModelIndex()) &&
+        folderViews->currentIndex() == folderViews->model()->index(0, 2) &&
+        folderViews->selectionModel()->isSelected(folderViews->currentIndex()) &&
+        folderViews->model()->index(0, 0).data().toString() == QStringLiteral("view.png") &&
+        pairs->model()->index(0, 1).data(Qt::ToolTipRole).toString() ==
+            QDir::toNativeSeparators(QDir(referenceFolder).filePath(QStringLiteral("view.png"))) &&
+        pairs->model()->index(0, 2).data(Qt::ToolTipRole).toString() ==
+            QDir::toNativeSeparators(QDir(renderFolder).filePath(QStringLiteral("view.png")));
+  };
   for (const QString &language : AppLanguage::supported()) {
-    AppLanguage::apply(language, false);
+    check(AppLanguage::apply(language, false), "the selected measurement language is applied live");
     check(referenceField && referenceField->text() == referenceFolder && pairs->rowCount() == 1 &&
         folders.measurementReport() == folderReport && pairs->selectionModel()->isSelected(pairs->model()->index(0, 0)),
         "live language changes preserve folder choices, the exact pairing list and measured values");
     capture(folders, language + QStringLiteral("-folders"));
+    const QStringList labels = QString::fromUtf8(language == QStringLiteral("zh_CN")
+        ? "视图标识（原始标识）|参考图|渲染图|遮罩|图像尺寸|有效像素"
+        : language == QStringLiteral("ja_JP")
+            ? "ビュー ID（元の識別子）|参照画像|描画画像|マスク|画像寸法|有効画素"
+            : "View ID (Original Identifier)|Reference Image|Rendered Image|Mask|Image Dimensions|Valid Pixels")
+        .split(QLatin1Char('|'));
+    const QStringList viewTitles{labels.at(0), labels.at(4), QStringLiteral("PSNR (dB)"),
+                                 QStringLiteral("SSIM"), labels.at(5)};
+    for (const bool narrow : {false, true}) {
+      folders.resize(narrow ? 600 : 1000, 600);
+      tests::settleUiForm();
+      check(readableColumns(*page, *pairs, labels.mid(0, 4), narrow),
+          "all four translated pairing headers fit and the mask column is reachable in a narrow table");
+      check(readableColumns(*page, *folderViews, viewTitles, narrow),
+          "all five translated result headers fit and valid pixels are reachable in a narrow table");
+      check(retained(), "column navigation preserves full paths, selection, readable metrics and the report");
+    }
+    folders.resize(originalSize);
+    tests::settleUiForm();
   }
+  // Change non-flexible sections via the same public header API as a resize.
+  // A language refresh may recreate the items, but must not discard the user's widths.
+  const int renderWidth = pairs->columnWidth(2) + 48;
+  const int psnrWidth = folderViews->columnWidth(2) + 48;
+  check(pairs->horizontalHeader()->sectionResizeMode(2) == QHeaderView::Interactive &&
+      folderViews->horizontalHeader()->sectionResizeMode(2) == QHeaderView::Interactive,
+      "rendered image and PSNR columns allow manual adjustment");
+  pairs->horizontalHeader()->resizeSection(2, renderWidth);
+  folderViews->horizontalHeader()->resizeSection(2, psnrWidth);
+  const auto widthsRetained = [&] {
+    return pairs->columnWidth(2) == renderWidth && folderViews->columnWidth(2) == psnrWidth && retained();
+  };
+  folders.resize(600, 600);
+  tests::settleUiForm();
+  check(widthsRetained(), "narrowing the dialog keeps the chosen rendered-image and PSNR widths");
+  const auto previousLanguage = AppLanguage::current();
+  for (auto *grid : {pairs, folderViews}) grid->horizontalScrollBar()->setValue(1);
+  check(AppLanguage::apply(QStringLiteral("en_US"), false), "change language after manual sizing");
+  tests::settleUiForm();
+  check(widthsRetained() && pairs->horizontalScrollBar()->value() == 1 &&
+      folderViews->horizontalScrollBar()->value() == 1,
+      "language change preserves both horizontal positions, manual widths and the measured result");
+  check(AppLanguage::apply(previousLanguage, false), "restore the measurement language");
+  folders.resize(originalSize);
+  tests::settleUiForm();
+  check(widthsRetained(), "restoring the dialog keeps manual widths without changing the reviewed pairs");
   const QString maskFolder = QDir(fixture.path()).filePath(QStringLiteral("masks"));
   QDir().mkpath(maskFolder);
   folders.setPairedFolders(referenceFolder, renderFolder, maskFolder);
