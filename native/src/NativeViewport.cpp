@@ -66,6 +66,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdio>
 #include <limits>
 #include <new>
 #include <utility>
@@ -563,6 +564,23 @@ struct NativeViewport::PhotoCompositor {
   bool linked = false;
   bool prepareResolve();
   bool resolveAttempted = false;
+
+  static constexpr int gridSide = 40;
+  static constexpr int gridCount = 6 * gridSide * gridSide;
+  enum class GridPass { Mask, Matches, Direct };
+  QOpenGLBuffer gridIndices{QOpenGLBuffer::IndexBuffer};
+  QOpenGLVertexArrayObject gridVertices;
+  bool gridAttempted = false;
+  bool gridReady = false;
+  void prepareGrid(QOpenGLExtraFunctions &gl);
+  void drawGrid(QOpenGLExtraFunctions &gl, GridPass pass, bool surfel);
+
+  // Only the existing orbit smoke executable can request the readback or fault.
+  const int gridProbe = qEnvironmentVariableIsSet("GSW_PHOTO_GRID_QA") &&
+      QCoreApplication::arguments().contains(QStringLiteral("--smoke-test-photo-orbit"))
+      ? qEnvironmentVariableIntValue("GSW_PHOTO_GRID_QA") : 0;
+  bool lostGridVao = false;
+  unsigned reportedGridPasses = 0;
 };
 
 struct NativeViewport::PhotoOverlayGpu {
@@ -11269,6 +11287,99 @@ static bool fillPhotoAlphaHoles(QImage &rgba) {
   return true;
 }
 
+// Keep the original gl_VertexID shader. Use the first original ID for each
+// shared corner. The integer sums in [0,40], UVs and triangle order stay exact.
+void NativeViewport::PhotoCompositor::prepareGrid(QOpenGLExtraFunctions &gl) {
+  gridAttempted = true;
+  const auto *context = QOpenGLContext::currentContext();
+  if (!context || context->isOpenGLES() || gl.glIsEnabled(GL_PRIMITIVE_RESTART) ||
+      !gridVertices.create() || !gridIndices.create()) return;
+  QOpenGLVertexArrayObject::Binder bind(&gridVertices);
+  GLint bound = 0;
+  gl.glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &bound);
+  if (!bound || GLuint(bound) != gridVertices.objectId() || !gridIndices.bind()) return;
+  gl.glGetIntegerv(GL_ELEMENT_ARRAY_BUFFER_BINDING, &bound);
+  if (!bound || GLuint(bound) != gridIndices.bufferId()) return;
+
+  static_assert(gridCount - 1 <= std::numeric_limits<GLushort>::max());
+  const auto firstId = [](int x, int y) -> GLushort {
+    const int cell = std::max(0, y - 1) * gridSide + std::max(0, x - 1);
+    const int corner = y ? (x ? 2 : 5) : (x ? 1 : 0);
+    return GLushort(6 * cell + corner);
+  };
+  std::array<GLushort, gridCount> ids;
+  auto out = ids.begin();
+  for (int y = 0; y < gridSide; ++y) {
+    for (int x = 0; x < gridSide; ++x) {
+      const auto a = firstId(x, y), b = firstId(x + 1, y);
+      const auto c = firstId(x + 1, y + 1), d = firstId(x, y + 1);
+      for (const auto id : {a, b, c, a, c, d}) *out++ = id;
+    }
+  }
+  // Keep the element buffer attached only to the dedicated VAO. Full-screen
+  // triangles and the original fallback still use the empty VAO.
+  const int bytes = int(ids.size() * sizeof(GLushort));
+  gridIndices.setUsagePattern(QOpenGLBuffer::StaticDraw);
+  gridIndices.allocate(ids.data(), bytes);
+  gridReady = gridIndices.size() == bytes;
+}
+
+void NativeViewport::PhotoCompositor::drawGrid(QOpenGLExtraFunctions &gl, GridPass pass, bool surfel) {
+  const unsigned bit = 1U << unsigned(pass);
+  const bool probe = (gridProbe == 1 || gridProbe == 2) && !(reportedGridPasses & bit);
+  GLint draw = 0, read = 0;
+  if (probe) {
+    gl.glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &draw);
+    gl.glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &read);
+  }
+  if (!gridAttempted) {
+    prepareGrid(gl);
+    if (gridProbe == 2 && gridReady) {
+      const GLuint name = gridVertices.objectId();
+      gridVertices.destroy();
+      lostGridVao = !gl.glIsVertexArray(name);
+    }
+  }
+  const bool indexed = gridReady && gridVertices.isCreated() && gridIndices.isCreated();
+  const auto submit = [&] {
+    if (indexed) gl.glDrawElements(GL_TRIANGLES, gridCount, GL_UNSIGNED_SHORT, nullptr);
+    else gl.glDrawArrays(GL_TRIANGLES, 0, gridCount);
+  };
+  auto *vao = indexed ? &gridVertices : &vertices;
+  if (!probe) {
+    QOpenGLVertexArrayObject::Binder bind(vao);
+    submit();
+    return;
+  }
+
+  // Orbit-smoke only: check one real submission per pass, not a CPU copy.
+  reportedGridPasses |= bit;
+  QByteArray token("-");
+  GLenum error = GL_NO_ERROR;
+  {
+    QOpenGLVertexArrayObject::Binder bind(vao);
+    submit();
+    error = gl.glGetError();
+    if (indexed) {
+      GLint bound = 0;
+      gl.glGetIntegerv(GL_ELEMENT_ARRAY_BUFFER_BINDING, &bound);
+      QByteArray bytes(int(gridCount * sizeof(GLushort)), '\0');
+      if (GLuint(bound) == gridIndices.bufferId() && gridIndices.read(0, bytes.data(), int(bytes.size())))
+        token = bytes.toHex();
+    }
+  }
+  GLint afterDraw = 0, afterRead = 0, afterVao = 0;
+  gl.glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &afterDraw);
+  gl.glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &afterRead);
+  gl.glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &afterVao);
+  if (error == GL_NO_ERROR) error = gl.glGetError();
+  const char *stage = pass == GridPass::Mask ? "mask" : pass == GridPass::Matches ? "matches" : "direct";
+  const char *path = indexed ? "indexed" : lostGridVao ? "lost-vao" : "fallback";
+  std::fprintf(stderr, "PHOTO_GRID_QA %s %s %s %u %d %s\n", surfel ? "2dgs" : "3dgs", stage, path,
+               unsigned(error), int(!afterVao && afterDraw == draw && afterRead == read), token.constData());
+  std::fflush(stderr);
+}
+
 // Project once, then repair only the disoccluded pixels. This program never
 // samples the scene colour, reprojects a neighbour or feeds its own output back.
 bool NativeViewport::PhotoCompositor::prepareResolve() {
@@ -12031,7 +12142,7 @@ bool NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
     viewportLens = QVector4D(lens(2,2),lens(2,3),lens(3,2),lens(3,3));
     program.setUniformValue("viewportLens", viewportLens);
   }
-  const int grid = frame.hasDepth && frame.contextDepth > 0.F ? 40 : 0;
+  const int grid = frame.hasDepth && frame.contextDepth > 0.F ? PhotoCompositor::gridSide : 0;
   auto &matches = gpu.matches;
   const bool resolveCover = priority && frame.opaqueCover && grid > 0 && !frame.sameOpticalCenter &&
                             mPhotoCompositor->prepareResolve();
@@ -12172,8 +12283,7 @@ bool NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
       constexpr GLfloat empty[4]{};
       glClearBufferfv(GL_COLOR,0,empty);
       program.setUniformValue("collectMatches",true);
-      QOpenGLVertexArrayObject::Binder bind(&mPhotoCompositor->vertices);
-      glDrawArrays(GL_TRIANGLES,0,6 * grid * grid);
+      mPhotoCompositor->drawGrid(*this, PhotoCompositor::GridPass::Matches, mScene->mHasSurfelAttributes);
       program.setUniformValue("collectMatches",false);
       glEnable(GL_BLEND);
       resolving = true;
@@ -12201,9 +12311,12 @@ bool NativeViewport::drawCalibratedPhoto(const PhotoProjectionFrame &frame, cons
     gpu.queryingCoverage = std::move(coverage);
     gpu.remainingCoveragePolls = 8;
   }
-  {
+  if (grid && !resolving) {
+    const auto passKind = exteriorPass ? PhotoCompositor::GridPass::Mask : PhotoCompositor::GridPass::Direct;
+    mPhotoCompositor->drawGrid(*this, passKind, mScene->mHasSurfelAttributes);
+  } else {
     QOpenGLVertexArrayObject::Binder bind(&mPhotoCompositor->vertices);
-    glDrawArrays(GL_TRIANGLES, 0, grid && !resolving ? 6 * grid * grid : 3);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
   }
   if (measure) glEndQuery(GL_ANY_SAMPLES_PASSED);
   if (!exteriorPass && gpu.queryingCoverage && !gpu.coveragePollScheduled && gpu.remainingCoveragePolls > 0) {

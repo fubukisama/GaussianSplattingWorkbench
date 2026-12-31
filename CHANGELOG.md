@@ -22,6 +22,8 @@ separate claims.
 
 ## 2026-12-31
 
+- Compared with [56fe579](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/56fe5793ddde5b5a6429e19e1a40cd8ce3ff91da), registered camera photos over 3DGS and 2DGS can reuse shared grid vertices. If the dedicated buffers are unavailable, rendering falls back to the original path. Grid density, depth matching and projection modes are unchanged. Actual speed depends on the driver. Verification, release and installation are tracked separately.
+
 - Compared with [68e75dc](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/68e75dc275fc4a781cc832ace2639855ec35ac26), the 3DGS and 2DGS monitors distinguish an unavailable growth peak estimate (`-`) from a measured zero. The offline checker flags growth recorded as admitted below the effective device-free memory minimum, even with cache credit. Training policy is unchanged.
 - Batch, PTX and E57 preflight commands use UTF-8 for redirected summaries, help and argument errors to avoid garbled text and interruptions on legacy code pages. Terminal encoding and JSON fields are unchanged. Acceptance, release and installation are tracked separately.
 
