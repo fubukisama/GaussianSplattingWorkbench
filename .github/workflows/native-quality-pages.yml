@@ -1,0 +1,355 @@
+name: Quality report pagination on existing comparison and measurement tables
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        required: true
+        options: [witness, candidate]
+      source:
+        type: string
+        required: true
+      tree:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  SOURCE_ID: ${{ inputs.source }}
+  SOURCE_TREE: ${{ inputs.tree }}
+  CASE: ${{ inputs.mode }}
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+  CUDA_VISIBLE_DEVICES: "-1"
+
+jobs:
+  admit:
+    if: github.repository_id == '1286130219' && github.ref == 'refs/heads/main' && github.actor_id == github.repository_owner_id
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify immutable direct child before checkout
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RUNNER_ENVIRONMENT" == github-hosted && "$GITHUB_SHA" == "$GITHUB_WORKFLOW_SHA" ]]
+          [[ "$SOURCE_ID" =~ ^[0-9a-f]{40}$ && "$SOURCE_TREE" =~ ^[0-9a-f]{40}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/git/commits/$SOURCE_ID" |
+            jq -e '.sha == env.SOURCE_ID and .tree.sha == env.SOURCE_TREE and [.parents[].sha] == [env.GITHUB_SHA]'
+      - &source
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.source }}
+          fetch-depth: 2
+          persist-credentials: false
+      - &identity
+        name: Check source, tree, test identity and changed paths
+        shell: pwsh
+        run: |
+          $id = @(git show -s '--format=%H%n%T%n%P' HEAD)
+          if ($LASTEXITCODE -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or $id.Count -ne 3 -or
+              $id[0] -cne $env:SOURCE_ID -or $id[1] -cne $env:SOURCE_TREE -or $id[2] -cne $env:GITHUB_SHA) { throw 'Wrong source' }
+          $tests = @{
+            'native/src/QualityComparisonSmokeTest.cpp' = 'ab8df557ba1fd3000d7b2649dc22290c3da156cb'
+            'native/src/QualityMeasurementSmokeTest.cpp' = '0639db984f161a06238b6cebe4a9d95217df06d6'
+          }
+          $allowed = @($tests.Keys)
+          if ($env:CASE -ceq 'candidate') {
+            $allowed += @(
+              'docs/LOCALIZATION.md',
+              'docs/TRAINING_QUALITY.md',
+              'native/i18n/catalog.json',
+              'native/src/QualityComparisonDialog.cpp',
+              'native/src/QualityComparisonDialog.h',
+              'native/src/QualityMeasurementDialog.cpp',
+              'native/src/QualityTablePages.h',
+              'CHANGELOG.md',
+              'CHANGELOG.zh-CN.md',
+              'CHANGELOG.ja.md'
+            )
+          } elseif ($env:CASE -cne 'witness') { throw 'Invalid mode' }
+          $delta = @(git diff --no-renames --name-only HEAD^1 HEAD)
+          if ($LASTEXITCODE -or $delta.Count -ne $allowed.Count -or (Compare-Object $allowed $delta -CaseSensitive)) { throw 'Unapproved file set' }
+          foreach ($path in $delta) {
+            $row = git ls-tree HEAD -- $path
+            if ($LASTEXITCODE -or $row -cnotmatch '^100644 blob [0-9a-f]{40}\s' -or
+                ($tests.ContainsKey($path) -and $row -cne "100644 blob $($tests[$path])`t$path")) { throw "Unapproved input: $path" }
+          }
+          "SOURCE=$env:SOURCE_ID TREE=$env:SOURCE_TREE CASE=$env:CASE"
+
+  columns:
+    needs: admit
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      QT_FORCE_STDERR_LOGGING: "1"
+    steps:
+      - *source
+      - *identity
+      - uses: jurplel/install-qt-action@v4
+        with: {version: '6.8.3', host: windows, target: desktop, arch: win64_msvc2022_64, cache: true}
+      - uses: actions/setup-python@v6
+        id: python
+        with: {python-version: '3.12'}
+      - name: Compile the exact native windows and evidence helpers
+        shell: pwsh
+        env:
+          QA_PYTHON: ${{ steps.python.outputs.python-path }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$false
+          $root=Join-Path $env:RUNNER_TEMP 'table-qa'
+          $out=Join-Path $root 'proof'
+          New-Item -ItemType Directory -Path "$root/tmp","$root/owned","$out/frames" | Out-Null
+          $env:GSW_BACKEND_ROOT=$env:GITHUB_WORKSPACE
+          $env:GS_EDITOR_WORKSPACE_ROOT="$root/owned"
+          $env:GSW_UNTITLED_ROOT="$root/owned"
+          $env:GSW_RECONSTRUCTION_REVIEW_ROOT="$root/review"
+          $env:TEMP=$env:TMP="$root/tmp"
+          & $env:QA_PYTHON -B -m pip install --disable-pip-version-check -r scripts/requirements-native-checks.txt
+          if ($LASTEXITCODE) { throw 'Native test dependencies' }
+          @{source=$env:SOURCE_ID;tree=$env:SOURCE_TREE;mode=$env:CASE;run=$env:GITHUB_RUN_ID} | ConvertTo-Json | Set-Content "$out/source.json"
+          $deps=Join-Path $root 'deps'
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows-static-md zstd:x64-windows-static-md libe57format:x64-windows-static-md `
+            "--x-install-root=$deps/installed" "--x-buildtrees-root=$deps/buildtrees" "--x-packages-root=$deps/packages" "--downloads-root=$deps/downloads"
+          if ($LASTEXITCODE){throw 'Codec dependencies'}
+          $date=(Get-Content native/build_manifest.json -Raw|ConvertFrom-Json).releaseDate
+          $build=Join-Path $root 'build'
+          cmake -S native -B "$build" -G 'Visual Studio 17 2022' -A x64 -DBUILD_TESTING=ON -DGSW_TEST_OPENGL_BACKEND=software `
+            "-DGSW_RELEASE_DATE=$date" '-DCMAKE_CXX_FLAGS_INIT=/MP2' "-DPython3_EXECUTABLE=$env:QA_PYTHON" `
+            "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            "-DVCPKG_INSTALLED_DIR=$deps/installed" -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
+          if ($LASTEXITCODE){throw 'CMake failed'}
+          # Replacing CMAKE_CXX_FLAGS dropped /EHsc and leaked the cancelled stage.
+          $flags=Get-Content -LiteralPath "$build/CMakeCache.txt" | Where-Object { $_ -cmatch '^CMAKE_CXX_FLAGS:STRING=' }
+          if ($flags -notmatch '(?:=|\s)/EHsc(?:\s|$)') { throw 'MSVC must unwind cancelled writes' }
+          & $env:QA_PYTHON -I -B scripts/native_i18n.py
+          if ($LASTEXITCODE){throw 'Translation catalog'}
+          cmake --build "$build" --config Release --parallel --target GaussianSceneWorkbench gsw_process_output_fixture
+          if ($LASTEXITCODE){throw 'MSVC build'}
+      - name: Inspect timestamps, quality tables and real column adjustments
+        timeout-minutes: 24
+        shell: pwsh
+        env:
+          QA_PYTHON: ${{ steps.python.outputs.python-path }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$false
+          $root=Join-Path $env:RUNNER_TEMP 'table-qa'
+          $out=Join-Path $root 'proof'
+          $build=Join-Path $root 'build'
+          $env:TEMP=$env:TMP="$root/tmp"
+          $env:GSW_BACKEND_ROOT=$env:GITHUB_WORKSPACE
+          $env:GS_EDITOR_WORKSPACE_ROOT="$root/owned"
+          $env:GSW_UNTITLED_ROOT="$root/owned"
+          $env:GSW_RECONSTRUCTION_REVIEW_ROOT="$root/review"
+          ./scripts/setup_native_ci_display.ps1
+          ./scripts/setup_native_ci_graphics.ps1 -OutputDirectory "$root/mesa"
+          $env:GAUSSIAN_SPLATTING_CONDA_PREFIX=Split-Path $env:QA_PYTHON
+          $env:GSW_SMOKE_OUTPUT_DIR="$out/frames"
+          $env:QT_SCALE_FACTOR='1'
+          $env:QT_LOGGING_TO_CONSOLE='1'
+          $env:QT_OPENGL='software'
+          $env:QT_QPA_PLATFORM='windows'
+          $env:QT_PLUGIN_PATH=Join-Path (Split-Path (Split-Path (Get-Command qmake.exe).Source)) 'plugins'
+          $env:QT_QPA_PLATFORM_PLUGIN_PATH=''
+          $nativeFailures = @()
+          foreach ($locale in @('zh_CN','en_US','ja_JP')) {
+            $env:GSW_LANGUAGE_SCREENSHOT_DIR="$out/locale-$locale"
+            New-Item -ItemType Directory -Path $env:GSW_LANGUAGE_SCREENSHOT_DIR | Out-Null
+            $env:GSW_HISTORY_COLUMNS_EVIDENCE = "$out/history-$locale"
+            New-Item -ItemType Directory -Path $env:GSW_HISTORY_COLUMNS_EVIDENCE | Out-Null
+            ctest --test-dir "$build" -C Release --no-tests=error -V -R "^native_language_$locale$" --output-log "$out/$locale.log" --output-junit "$out/$locale.xml"
+            $status=$LASTEXITCODE
+            $log=Get-Content -Raw -LiteralPath "$out/$locale.log"
+            $count=0
+            $bad=0
+            $short=0
+            foreach ($switched in @('zh_CN','en_US','ja_JP')) {
+              foreach ($table in @('recoveryRecords','snapshotRecords','backupRecords')) {
+                $sample="$locale-$switched-$table"
+                $row=[regex]::Matches($log,"HISTORY_COLUMNS $table $switched cell ([0-9]+) required ([0-9]+) complete true fits (true|false) headers (true|false)")
+                if ($row.Count -ne 1 -or !(Test-Path -LiteralPath "$out/history-$locale/$sample.png" -PathType Leaf)) {
+                  $nativeFailures+="Missing real $sample"; continue
+                }
+                $g=$row[0].Groups
+                $count++
+                if ([int]$g[1].Value -lt [int]$g[2].Value -and $g[3].Value -ceq 'false') { $short++ }
+                if ($g[3].Value -cne 'true' -or $g[4].Value -cne 'true') { $bad++ }
+              }
+            }
+            if ($status -or $bad -or $count -ne 9 -or $log -notmatch 'List interaction smoke:\s+PASS') {
+              $nativeFailures+="Invalid updated table $locale"
+            }
+            & $env:QA_PYTHON -B -c "from scripts.native_viewport_shards import check_junit; from pathlib import Path; import sys; check_junit(Path(sys.argv[1]), [sys.argv[2]])" "$out/$locale.xml" "native_language_$locale"
+            if ($LASTEXITCODE) { $nativeFailures+="Missing or skipped locale $locale" }
+          }
+          Remove-Item Env:GSW_HISTORY_COLUMNS_EVIDENCE
+          Remove-Item Env:GSW_LANGUAGE_SCREENSHOT_DIR
+          # Keep the existing modal surfaces adapter on real hosted Windows.
+          $env:GSW_UI_SOURCE_COMMIT=$env:SOURCE_ID
+          foreach ($test in @("comparison","measurement")) {
+            $case="native_quality_"+$test+"_ui"
+            $env:GSW_UI_SURFACE_EVIDENCE="$out/$test-captures"
+            $env:GSW_SMOKE_OUTPUT_DIR="$out/$test-dialogs"
+            New-Item -ItemType Directory -Path $env:GSW_UI_SURFACE_EVIDENCE,$env:GSW_SMOKE_OUTPUT_DIR | Out-Null
+            ctest --test-dir "$build" -C Release --no-tests=error -V -R "^$case$" --output-log "$out/$test.log" --output-junit "$out/$test.xml"
+            $status=$LASTEXITCODE
+            $log=Get-Content -Raw -LiteralPath "$out/$test.log"
+            $rows=@(Get-Content -LiteralPath "$out/$test.log" | Where-Object { $_ -cmatch 'QUALITY_COLUMNS ' })
+            $want=if ($test -ceq "comparison") {7} else {54}
+            if ($rows.Count -ne $want -or $log -match '\*\*\*Timeout|\*\*\*Exception|UI_SURFACE_EVIDENCE: refused') {
+              $nativeFailures+="Missing live observations for $test"
+            }
+            $reports=@(Get-ChildItem -Path $env:GSW_UI_SURFACE_EVIDENCE -File -Recurse -Filter 'ui-surfaces.json')
+            if ($reports.Count -ne 1) {
+              $nativeFailures+="Missing owned-window report for $test"
+            } else {
+              $report=Get-Content -Raw -LiteralPath $reports[0].FullName | ConvertFrom-Json
+              if ($report.sourceCommit -cne $env:SOURCE_ID -or $report.platform -cne 'windows') {
+                $nativeFailures+="Incorrect $test source"
+              }
+              foreach ($lang in @('zh_CN','en_US','ja_JP')) {
+                foreach ($theme in @('light','dark')) {
+                  foreach ($size in @('narrow','standard')) {
+                    $id="quality-$test-completed-$size"
+                    $proof=@($report.surfaces | Where-Object { $_.status -ceq "captured" -and
+                      $_.syntheticState -ceq $id -and $_.locale -ceq $lang -and $_.theme -ceq $theme -and
+                      $_.dimensionsMatchWidgetDpr -and $_.captureMethod -ceq 'QScreen::grabWindow(owned existing native client id)' })
+                    if (!$proof.Count) { $nativeFailures+="Missing $id $lang $theme" }
+                  }
+                }
+              }
+            }
+            $old=$env:CASE -ceq 'witness'
+            $expect=if ($old) {'FAIL'} else {'PASS'}
+            if ($log -match 'QUALITY_HEADER_CLIP|fit=0') { $nativeFailures+="Column regression in $test" }
+            if ($test -ceq 'comparison') {
+              $controlCount=1
+              $control=@('the remaining settings differences can be reached from the first page')
+              $must=@('513 changes reached the real comparer with a bounded 512-row first page',
+                      'drag the metric column divider on the real header','a fresh comparison preserves the manually enlarged column')
+            } else {
+              $controlCount=2
+              $control=@('pairing table reaches image 513 beyond the first 512','measurement results reach image 513 beyond the first 512')
+              $must=@('exactly 512 pairs fit on one page without navigation','one real CPU measurement receives all 513 pairs',
+                      'the real report contains 513 measured rows and the full total','the report has a distinct measured PSNR beyond row 512')
+            }
+            foreach($line in $must) {
+              if(!$log.Contains("Quality $test PASS: $line")){ $nativeFailures+="Missing $test evidence: $line" }
+            }
+            foreach($line in $control) {
+              if(!$log.Contains("Quality $test ${expect}: $line")){ $nativeFailures+="Wrong page verdict: $line" }
+            }
+            $failureCount=[regex]::Matches($log,"Quality $test FAIL:").Count
+            if($old){
+              if ($status -ne 8 -or $failureCount -ne $controlCount) { $nativeFailures+="Invalid $test old behavior" }
+            } else {
+              if ($status -or $failureCount -ne 0 -or !$log.Contains("Quality $test UI smoke: PASS")) { $nativeFailures+="Invalid $test result" }
+              foreach ($lang in 'zh_CN','en_US','ja_JP') {
+                if ($test -ceq 'comparison') {
+                  if (!$log.Contains("QUALITY_SETTINGS_PAGE PASS locale=$lang rows=512+1 last=512->513") -or
+                      !$log.Contains("Quality comparison PASS: exactly 512 settings use the first page without extra controls")) {
+                    $nativeFailures+="Missing settings navigation $lang"
+                  }
+                } else {
+                  if (!$log.Contains("QUALITY_PAGES $lang pairs=513 results=513 tail=zz-tail.png") -or
+                      !$log.Contains("Quality measurement PASS: refreshing a shorter dataset resets both pages and drops stale selection and results")) {
+                    $nativeFailures+="Missing measurement navigation $lang"
+                  }
+                  foreach ($scope in 'pairs','results') {
+                    if (!(Test-Path "$out/measurement-dialogs/quality-measurement/$lang-$scope-page-2.png" -PathType Leaf)) {
+                      $nativeFailures+="Missing screenshot $scope $lang"
+                    }
+                  }
+                }
+              }
+              & $env:QA_PYTHON -B -c "from scripts.native_viewport_shards import check_junit; from pathlib import Path; import sys; check_junit(Path(sys.argv[1]),[sys.argv[2]])" "$out/$test.xml" $case
+              if ($LASTEXITCODE) { $nativeFailures+="Missing or skipped $case" }
+            }
+          }
+          if ($nativeFailures.Count) {throw ($nativeFailures -join ' / ')}
+          if ($env:CASE -ceq 'candidate') {
+            & $env:QA_PYTHON -B -m unittest -v native.worker.test_image_quality_measurement native.worker.test_training_quality 2>&1 | Tee-Object -FilePath "$out/numeric.log"
+            $code=$LASTEXITCODE
+            $numeric=Get-Content "$out/numeric.log" -Raw
+            if ($code -or $numeric -notmatch 'Ran 55 tests in' -or $numeric -notmatch '(?m)^OK\s*$' -or $numeric -match 'skipped') { throw 'CPU quality regression' }
+            & $env:QA_PYTHON -B .github/scripts/check_public_docs.py
+            if ($LASTEXITCODE) {throw 'Documentation'}
+          }
+          exit 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: quality-pages
+          path: ${{ runner.temp }}/table-qa/proof/
+          if-no-files-found: error
+          retention-days: 7
+
+  torch:
+    needs: admit
+    if: inputs.mode == 'candidate'
+    name: Windows checkpoint / ${{ matrix.backend }} ABI
+    runs-on: windows-2022
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {backend: 3DGS, python: '3.8.10', abi: cp38-cp38}
+          - {backend: 2DGS, python: '3.10.11', abi: cp310-cp310}
+    env:
+      CUDA_VISIBLE_DEVICES: '-1'
+      PYTHONNOUSERSITE: '1'
+    steps:
+      - *source
+      - *identity
+      - name: Prepare isolated CPU fixture
+        shell: pwsh
+        run: |
+          $s=Join-Path $env:RUNNER_TEMP 'checkpoint'
+          New-Item -ItemType Directory -Path $s,checkpoint-path-evidence | Out-Null
+          "CHECKPOINT_FIXTURES=$s" >> $env:GITHUB_ENV
+          "GSW_QUALITY_LIFECYCLE_TEST_ROOT=$s" >> $env:GITHUB_ENV
+          @{source=$env:SOURCE_ID;tree=$env:SOURCE_TREE;run=$env:GITHUB_RUN_ID} |
+            ConvertTo-Json | Set-Content checkpoint-path-evidence/source.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          architecture: x64
+      - name: Install the matching official Windows CPU Torch wheel
+        shell: pwsh
+        env:
+          ABI: ${{ matrix.abi }}
+        run: |
+          $scratch = $env:CHECKPOINT_FIXTURES
+          $env:TEMP = $scratch
+          $env:TMP = $scratch
+          python -m venv "$scratch/env"
+          if ($LASTEXITCODE) { throw 'Fixture environment creation failed' }
+          $py = Join-Path $scratch 'env/Scripts/python.exe'
+          $wheel = "https://download.pytorch.org/whl/cpu/torch-2.0.1%2Bcpu-${env:ABI}-win_amd64.whl"
+          & $py -B -m pip install --disable-pip-version-check --no-cache-dir --only-binary=:all: $wheel numpy==1.24.4 Pillow==10.4.0
+          if ($LASTEXITCODE) { throw 'Fixture dependencies failed' }
+          "CHECKPOINT_PYTHON=$py" >> $env:GITHUB_ENV
+      - name: Verify both trainers, saved state, evaluation and continuation
+        shell: pwsh
+        run: |
+          $env:TEMP = $env:CHECKPOINT_FIXTURES
+          $env:TMP = $env:CHECKPOINT_FIXTURES
+          $py = $env:CHECKPOINT_PYTHON
+          & $py -B -c "import torch,sys; print(sys.version, torch.__version__); assert torch.__version__ == '2.0.1+cpu' and torch.version.cuda is None"
+          if ($LASTEXITCODE) { throw 'Unexpected Torch fixture runtime' }
+          & $py -I -B .github/qa/rc190/trainers.py 2>&1 | Tee-Object -FilePath checkpoint-path-evidence/result.log
+          if ($LASTEXITCODE) { throw 'Missing, skipped or failed trainer cases' }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: rc190-torch-${{ matrix.abi }}
+          path: checkpoint-path-evidence/
+          if-no-files-found: error
+          retention-days: 7
