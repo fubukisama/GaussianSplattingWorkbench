@@ -567,9 +567,12 @@ bool RecoveryStore::discardWorkspace(const RecoveryWorkspace &workspace,
 bool RecoveryStore::discardProjectSnapshot(const ProjectSnapshot &snapshot,
     const QString &projectDataRoot, QString *errorMessage) const {
   const QString historyRoot = QDir(projectDataRoot).filePath(QString::fromLatin1(kProjectHistoryPath));
-  const auto stored = readProjectSnapshot(snapshot.snapshotPath, nullptr, errorMessage);
-  if (!safeCatalogChild(projectDataRoot, snapshot.snapshotPath) ||
-      !safeCatalogChild(historyRoot, snapshot.snapshotPath) || !stored ||
+  const bool insideHistory = safeCatalogChild(projectDataRoot, snapshot.snapshotPath) &&
+                             safeCatalogChild(historyRoot, snapshot.snapshotPath);
+  const auto stored = insideHistory
+                          ? readProjectSnapshot(snapshot.snapshotPath, nullptr, errorMessage)
+                          : std::nullopt;
+  if (!stored ||
       stored->snapshotId != snapshot.snapshotId ||
       stored->sourceProjectFilePath != snapshot.sourceProjectFilePath) {
     assignError(errorMessage, QCoreApplication::translate("Workbench", "快照位置或标识不匹配，已拒绝删除。"));
@@ -674,7 +677,8 @@ std::optional<ProjectSnapshot> RecoveryStore::createProjectSnapshot(
   const QString historyRoot =
       QDir(projectDataRoot)
           .filePath(QString::fromLatin1(kProjectHistoryPath));
-  if (!QDir().mkpath(historyRoot)) {
+  if (!QDir().mkpath(historyRoot) ||
+      !safeCatalogChild(projectDataRoot, historyRoot)) {
     assignError(errorMessage,
                 QCoreApplication::translate("Workbench", "Unable to create project history directory: "
                                "%1")
@@ -729,7 +733,9 @@ std::optional<ProjectSnapshot> RecoveryStore::createProjectSnapshot(
             });
   for (qsizetype index = maximumSnapshots; index < existing.size();
        ++index) {
-    QFile::remove(existing.at(index).snapshotPath);
+    // Pruning is best effort, but requires the same path and identity
+    // checks as deletion from the history dialog.
+    discardProjectSnapshot(existing.at(index), projectDataRoot, nullptr);
   }
   return created;
 }
@@ -744,6 +750,19 @@ RecoveryStore::projectSnapshots(const QString &projectDataRoot,
   const QDir history(
       QDir(projectDataRoot)
           .filePath(QString::fromLatin1(kProjectHistoryPath)));
+  // Check both components even before history exists: mkpath must not
+  // create a history directory through a redirected .gsw parent.
+  const QFileInfo parent(QDir(projectDataRoot).filePath(QStringLiteral(".gsw")));
+  const QFileInfo directory(history.path());
+  for (const QFileInfo &node : {parent, directory}) {
+    if (node.isSymLink() || node.isJunction() ||
+        (node.exists() && !safeCatalogChild(projectDataRoot, node.filePath()))) {
+      assignError(errorMessage,
+                  QCoreApplication::translate("Workbench", "Project data contains an unsupported symbolic link: %1")
+                      .arg(QDir::toNativeSeparators(node.filePath())));
+      return snapshots;
+    }
+  }
   if (!history.exists()) {
     return snapshots;
   }

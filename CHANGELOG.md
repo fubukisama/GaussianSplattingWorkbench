@@ -20,6 +20,10 @@ in the same change, with affected capabilities, limitations and verification or
 delivery status. Implementation, verification, publication and installation remain
 separate claims.
 
+## 2026-12-31
+
+- Compared with [dc29cff](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/dc29cff5a723dd0c61e1175e9b0a08f33502203f), quality manifests can be prepared on another Windows volume using absolute image paths. Both 3DGS and 2DGS reject downsampling requests that conflict with keeping original resolution. Project history refuses redirected directories and rechecks snapshot identity before pruning. Resume source-locked training with its matching original version. Validation, release and installation are separate.
+
 ## 2026-12-30
 
 - Windows model scaling now releases the staged PLY on cancellation or invalid geometry so the original error survives. The offline projection diagnostic checks the integrated initialization and prepared-camera sources. Existing plan and checkpoint identities are unchanged. Windows acceptance and installation are separate.

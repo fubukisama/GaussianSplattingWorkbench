@@ -154,10 +154,15 @@ def prepare_training_dataset(source, out_root=None, config=None, cancelled=None,
         raise ValueError("canonical camera dataset manifest is unavailable")
     root = manifest.parent
     config = config or {}
-    if "resolution" in config:
-        resolution = config["resolution"]
     if config.get("resolutionPolicy") == "preserve":
+        # Do not hide an explicit downsample by overwriting it before a cache
+        # lookup. Both the direct caller and the job config must agree.
+        if any(_resolution_policy(value) != "preserve"
+               for value in (resolution, config.get("resolution"))):
+            raise ValueError("Preserve resolution policy cannot silently downsample images")
         resolution = 1
+    elif "resolution" in config:
+        resolution = config["resolution"]
     dataset = camera_dataset.load_camera_dataset(manifest, cancelled=cancelled)
     canonical_dataset = copy.deepcopy(dataset)
     if out_root is not None:

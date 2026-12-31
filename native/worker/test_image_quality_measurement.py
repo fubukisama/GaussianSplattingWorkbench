@@ -230,6 +230,36 @@ class ImageQualityMeasurementTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "render hash"):
             measure_image_quality(prepared, self.root)
 
+    def test_prepare_manifest_across_windows_volumes(self):
+        import json
+        import os
+        from native.worker.image_quality_measurement import measure_image_quality
+
+        # Only the Windows CI lane supplies a second isolated volume.
+        alternate = os.environ.get("GSW_QUALITY_OTHER_VOLUME")
+        if alternate:
+            self.assertTrue(Path(alternate).is_absolute())
+            self.assertNotEqual(Path(alternate).resolve().drive.casefold(), self.root.resolve().drive.casefold())
+        with tempfile.TemporaryDirectory(dir=alternate or self.root, prefix="gsw-pairs-") as folder:
+            row = self._paired_view()
+            draft = {"version": 1, "views": [row]}
+            expected = measure_image_quality(draft, self.root)
+            del row["pairing"]["render"]["sha256"]
+            out = Path(folder) / "pairs.json"
+            result = self._run_manifest(draft, out)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, out.read_bytes())
+            prepared = json.loads(result.stdout)
+            for role in ("reference", "render", "mask"):
+                actual = Path(prepared["views"][0][role])
+                self.assertEqual(actual.is_absolute(), bool(alternate))
+                self.assertTrue((out.parent / actual).samefile(self.root / row[role]))
+            self.assertEqual(measure_image_quality(prepared, out.parent), expected)
+            self.image("gt.png", (2, 2, 2))
+            refused = Path(folder) / "stale.json"
+            self.assertEqual(self._run_manifest(draft, refused).returncode, 2)
+            self.assertFalse(refused.exists())
+
     def test_prepare_refuses_false_or_incomplete_evidence_and_keeps_legacy_mode(self):
         from copy import deepcopy
         view = self._paired_view()

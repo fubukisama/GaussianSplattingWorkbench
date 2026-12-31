@@ -8,6 +8,10 @@ explicit backend choices are controls. They are not a percentage of guaranteed
 model quality. A faster experiment may deliberately choose a different setting;
 its effective settings and measured differences must remain visible.
 
+For 3DGS and 2DGS canonical cameras, `resolutionPolicy: preserve` accepts
+the original size only. A manual scale or target width in the job or in a
+direct call is rejected before creating or reusing a prepared dataset.
+
 Native trainers save `quality-profile.json` alongside their own output. It
 records dataset/optimization/pipeline settings, the performance policy, loaded
 image dimensions and the observed renderer/loss. It is an execution record, not
@@ -275,6 +279,10 @@ python scripts/measure_image_quality.py --manifest pair-control/pairs.json --out
 Preparation reads each missing digest from the entire named file, then
 runs the full CPU evaluator before writing a new manifest. It never refreshes
 a supplied hash. Relative paths are rebased if the output directory changes.
+On Windows, a different drive or UNC share cannot use a relative path to the
+source. In that case the prepared manifest records the absolute source paths
+for the reference, render and mask. It does not copy the images. Check those
+paths before sharing the file or moving it to another computer.
 The second command rechecks the files and writes the report. Expect 224 valid
 pixels, 24 SSIM windows, PSNR about 42.1102 dB and `held_out_verified: false`.
 You can also open `pairs.json` with **Advanced: JSON Pair Manifest**.
@@ -311,6 +319,10 @@ logs and `acceptance-status.json` under `.planning/checkpoint-test-evidence`.
 also retains successful fixtures. It does not resume an original experiment.
 
 ## 中文
+
+使用标准相机数据时，3DGS 和 2DGS 的 `resolutionPolicy: preserve` 都要求保留原始分辨率。
+任务或调用参数中另外指定缩放倍数或目标宽度时，会在生成或复用数据集之前报错。
+在 Windows 上跨盘或跨共享目录生成画质清单会记录绝对路径，不复制图像。对外分享前请检查路径。
 
 两个训练后端按通道样本的均方误差计算 PSNR，进度使用当前训练图，分组评估先汇总
 整组误差再转为 dB。训练子集最多取五个不同的索引，空组不报分。新旧 dB 口径可能不同。
@@ -357,6 +369,10 @@ PSNR 来自全部有效通道的池化 MSE；SSIM 使用11×11、sigma1.5的归�
 日志现在自动保留，原工程、照片和优化器检查点不受影响。
 
 ## 日本語
+
+標準カメラデータを使う場合、3DGS と 2DGS の `resolutionPolicy: preserve` は元の解像度を維持します。
+ジョブまたは呼び出し側で倍率や目標幅も指定すると、データセットの作成・再利用前にエラーになります。
+Windows で別ドライブや別の共有先に画質評価リストを作ると、画像は複製せず絶対パスを記録します。共有前にパスを確認してください。
 
 両方式ともチャネル全体の平均二乗誤差から PSNR を計算します。進捗は現在の学習画像を
 用い、分割別の評価では全サンプルの誤差を集計してから dB に変換します。学習側は最大

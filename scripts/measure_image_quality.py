@@ -113,6 +113,12 @@ def _prepare_manifest(draft, base, output_dir, cancelled):
     base = Path(base).resolve()
     if not base.is_dir():
         raise ValueError("Measurement base directory is unavailable")
+    # Relative paths cannot cross Windows drives or UNC shares. Rebase the
+    # directory once; keep the user-supplied suffix (including symlink/..).
+    prefix = None
+    if base != output_dir:
+        prefix = (base if base.drive.casefold() != output_dir.drive.casefold()
+                  else Path(os.path.relpath(base, output_dir)))
     for view in result["views"]:
         pairing = view.get("pairing")
         if not isinstance(pairing, dict) or not all(isinstance(pairing.get(role), dict)
@@ -129,9 +135,8 @@ def _prepare_manifest(draft, base, output_dir, cancelled):
                 if not source.is_file():
                     raise ValueError(f"View {view['id']!a} requires a regular {role} file")
                 record[key] = _hash(source, cancelled)
-            if not path.is_absolute() and base != output_dir:
-                # Keep the user's path (including symlink/.. semantics) relative to the new file.
-                view[role] = str(Path(os.path.relpath(base, output_dir)) / path)
+            if prefix is not None and not path.is_absolute():
+                view[role] = str(prefix / path)
     return result
 
 

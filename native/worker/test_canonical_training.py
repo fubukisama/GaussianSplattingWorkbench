@@ -147,6 +147,26 @@ class CanonicalPreparationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "hash|identity"):
                 training.load_prepared_training_dataset(report["manifestPath"], report["imageRoot"])
 
+    def test_preserve_rejects_explicit_downsampling_before_creation_and_reuse(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            manifest = self.fixture(root / "source")
+            dest = root / "prepared"
+            conflict = {"resolutionPolicy": "preserve", "resolution": 2}
+            with self.assertRaisesRegex(ValueError, "Preserve resolution policy"):
+                training.prepare_training_dataset(manifest, dest, conflict)
+            self.assertFalse(dest.exists())
+            report = training.prepare_training_dataset(manifest, dest, {"resolutionPolicy": "preserve"})
+            saved = Path(report["manifestPath"]).read_bytes()
+            for scale in (2, 4, 8, 1924):
+                with self.subTest(scale=scale), self.assertRaisesRegex(ValueError, "Preserve resolution policy"):
+                    training.prepare_training_dataset(manifest, dest, {"resolutionPolicy": "preserve"}, resolution=scale)
+            for compatible in (-1, None, 1):
+                reused = training.prepare_training_dataset(manifest, dest, {"resolutionPolicy": "preserve"},
+                                                           resolution=compatible)
+                self.assertEqual(reused["contract"], report["contract"])
+            self.assertEqual(Path(report["manifestPath"]).read_bytes(), saved)
+
     def test_explicit_resolution_is_checked_before_either_scene_is_created(self):
         from types import SimpleNamespace
         with tempfile.TemporaryDirectory() as temporary:

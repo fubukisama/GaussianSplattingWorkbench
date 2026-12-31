@@ -5,6 +5,10 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QTemporaryDir>
+#ifdef Q_OS_WIN
+#include <QProcess>
+#include <qt_windows.h>
+#endif
 #include <QTest>
 
 #include <algorithm>
@@ -18,6 +22,7 @@ private slots:
   void removesRecoveryMetadataWhenWorkspaceBecomesManaged();
   void retainsAndRestoresProjectSnapshots();
   void rejectsUnsafeRecoveryDeletion();
+  void rejectsRedirectedSnapshotHistory();
   void preservesViewportGridValuesWithoutLosingRecoveryModelState();
   void legacyRecoveryOmitsViewportGridUntilExplicitlyProvided();
 };
@@ -174,6 +179,38 @@ void RecoveryStoreTests::retainsAndRestoresProjectSnapshots() {
   QVERIFY(QFileInfo::exists(projectFile));
   QVERIFY(QFileInfo::exists(restored));
   QVERIFY(QFileInfo::exists(snapshots.last().snapshotPath));
+}
+
+void RecoveryStoreTests::rejectsRedirectedSnapshotHistory() {
+  for (bool redirectParent : {false, true}) {
+    QTemporaryDir temp;
+    QVERIFY(temp.isValid());
+    QDir root(temp.path());
+    QVERIFY(root.mkpath("project/.gsw") && root.mkpath("other/history"));
+    const QString project = root.filePath("project");
+    const QString link = root.filePath(redirectParent ? "project/.gsw" : "project/.gsw/history");
+    const QString target = root.filePath(redirectParent ? "other" : "other/history");
+    if (redirectParent) QVERIFY(root.rmdir("project/.gsw"));
+#ifdef Q_OS_WIN
+    QProcess junction;
+    junction.setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments *args) {
+      args->flags |= CREATE_NO_WINDOW;
+    });
+    junction.start(qEnvironmentVariable("ComSpec", "cmd.exe"),
+                   {"/d", "/c", "mklink", "/J", QDir::toNativeSeparators(link),
+                    QDir::toNativeSeparators(target)});
+    QVERIFY(junction.waitForFinished(5000) && junction.exitCode() == 0 && QFileInfo(link).isJunction());
+#else
+    QVERIFY(QFile::link(target, link));
+#endif
+    gsw::RecoveryStore store(root.filePath("catalog"));
+    QString error;
+    const auto made = store.createProjectSnapshot(QByteArrayLiteral("{\"revision\":1}"),
+        root.filePath("sample.gsw"), project, 1, &error);
+    QVERIFY2(!made, "must not publish a snapshot through a redirected history directory");
+    QVERIFY(!error.isEmpty());
+    QVERIFY(QDir(root.filePath("other/history")).isEmpty());
+  }
 }
 
 void RecoveryStoreTests::rejectsUnsafeRecoveryDeletion() {
