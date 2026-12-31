@@ -445,10 +445,16 @@ struct Plan {
         expectHash(entries[dest], pointEdits::boundSourceSha256(root, editKey, count).toLatin1());
         expectHash(entries[relative], editKey.toLatin1());
       }
-      if(obj.value("lasCloud").toObject().value("schema").toString()=="gsw.las_points/1"){
+      const auto las = obj.value("lasCloud").toObject();
+      if(las.value("schema").toString()=="gsw.las_points/1"){
         const auto src=resolve(stored);const QFileInfo ply(src);
         if(ply.fileName()!="points.ply"||!ply.dir().dirName().startsWith("las-points-")||!inside(root,src))resource(src);
-        file(ply.dir().filePath("source.lasblob"),dest.left(dest.lastIndexOf('/')+1)+"source.lasblob");
+        const auto snapshot = dest.left(dest.lastIndexOf('/')+1) + "source.lasblob";
+        file(ply.dir().filePath("source.lasblob"), snapshot);
+        // Lossless export needs the original measurement and its matching PLY.
+        // Bind both to the bytes actually archived, including staged Save As copies.
+        expectHash(entries[dest], las.value("workingSha256").toString().toLatin1());
+        expectHash(entries[snapshot], las.value("sourceSha256").toString().toLatin1());
       }
       objects.append(obj);
     }

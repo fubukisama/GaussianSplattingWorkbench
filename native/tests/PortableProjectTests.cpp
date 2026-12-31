@@ -597,6 +597,98 @@ private slots:
     QVERIFY2(owner.save({},&error),qPrintable(error));
   }
 
+  void changedLasPairKeepsLastSave_data() {
+    QTest::addColumn<bool>("saveAs");
+    QTest::addColumn<bool>("survey");
+    QTest::newRow("survey-save") << false << true;
+    QTest::newRow("working-save") << false << false;
+    QTest::newRow("survey-save-as") << true << true;
+    QTest::newRow("working-save-as") << true << false;
+  }
+
+  void changedLasPairKeepsLastSave() {
+    QFETCH(bool, saveAs);
+    QFETCH(bool, survey);
+    QTemporaryDir t;
+    QVERIFY(t.isValid());
+    QDir d(t.path());
+    QVERIFY(d.mkpath("work") && d.mkpath("cache") && d.mkpath("moved"));
+    qputenv("GSW_UNTITLED_ROOT", d.filePath("cache").toUtf8());
+
+    // One LAS 1.2 format-0 return at the origin, intensity 7, and its working PLY.
+    QByteArray raw(94, '\0');
+    raw.replace(0, 4, "LASF");
+    raw[24] = 1;
+    raw[25] = 2;
+    {
+      QDataStream out(&raw, QIODevice::Append);
+      out.setByteOrder(QDataStream::LittleEndian);
+      out << quint16(227) << quint32(227) << quint32(0) << quint8(0) << quint16(20)
+          << quint32(1) << quint32(1) << quint32(0) << quint32(0) << quint32(0) << quint32(0)
+          << 0.01 << 0.01 << 0.01;
+      for (int i = 0; i < 9; ++i) out << 0.0; // offsets and bounds
+      out << qint32(0) << qint32(0) << qint32(0) << quint16(7) << quint8(9)
+          << quint8(0) << qint8(0) << quint8(0) << quint16(0);
+      QCOMPARE(out.status(), QDataStream::Ok);
+    }
+    QCOMPARE(raw.size(), 227 + 20);
+    QByteArray model = "ply\nformat binary_little_endian 1.0\nelement vertex 1\n"
+        "property double x\nproperty double y\nproperty double z\nproperty ushort intensity\n"
+        "property uchar gsw_point_intensity_code\nproperty uchar classification\n"
+        "property uchar return_number\nproperty uchar number_of_returns\nproperty ushort point_source_id\nend_header\n";
+    model += QByteArray(24, '\0') + QByteArray::fromHex("0700800001010000");
+    const QJsonObject metadata{{"schema", "gsw.las_points/1"}, {"name", "survey.las"},
+        {"pointCount", 1}, {"hasIntensity", true}, {"sourceSha256", hash(raw)}, {"workingSha256", hash(model)}};
+    const auto path = d.filePath("work/las-points-test/points.ply");
+    const auto blob = [](const QString &p) { return QFileInfo(p).dir().filePath("source.lasblob"); };
+    QVERIFY(put(path, model) && put(blob(path), raw));
+    const auto first = d.filePath("original.gsw"), moved = d.filePath("moved/survey.gsw");
+    const auto target = saveAs ? d.filePath("other.gsw") : moved;
+    WorkspaceDocument owner, doc;
+    QString error;
+    QVERIFY(owner.createUntitled(d.filePath("work"), "survey", &error));
+    QVERIFY2(owner.adoptLasPointCloud(path, metadata, true, true, &error), qPrintable(error));
+    QVERIFY2(owner.save(first, &error), qPrintable(error));
+    const auto original = bytes(first);
+    QVERIFY(QFile::copy(first, moved));
+    if (saveAs) QVERIFY(QFile::copy(first, target));
+    QVERIFY2(doc.load(moved, &error), qPrintable(error));
+    QCOMPARE(doc.sceneObjects().size(), 1);
+    QCOMPARE(doc.sceneObjects().constFirst().lasCloud, metadata);
+    QVERIFY(doc.setSceneTranslation({1, 2, 3}, &error));
+    const auto root = doc.rootPath(), checkpoint = doc.workingManifestPath();
+    const auto prior = bytes(checkpoint);
+    QVERIFY(!prior.isEmpty());
+    const auto file = survey ? blob(doc.scenePath()) : doc.scenePath();
+    const auto good = survey ? raw : model;
+    QCOMPARE(bytes(file), good);
+    auto other = good;
+    other[other.size() - 8] = 8; // only the low intensity byte in either record
+    QVERIFY(put(file, other));
+    const auto save = [&] { return doc.save(saveAs ? target : QString(), &error); };
+    const bool published = save();
+    QVERIFY2(bytes(target) == original, "Replaced a good project with a mismatched LAS/LAZ measurement pair");
+    QVERIFY(!published);
+    QVERIFY(error.contains(QFileInfo(file).fileName()));
+    QCOMPARE(bytes(moved), original);
+    QCOMPARE(bytes(checkpoint), prior);
+    QCOMPARE(doc.rootPath(), root);
+    QCOMPARE(doc.projectFilePath(), moved);
+    QVERIFY(doc.isModified());
+    QCOMPARE(doc.sceneTranslation(), QVector3D(1, 2, 3));
+    QCOMPARE(bytes(file), other);
+
+    QVERIFY(put(file, good));
+    QVERIFY2(save(), qPrintable(error));
+    WorkspaceDocument reopened;
+    QVERIFY2(reopened.load(target, &error), qPrintable(error));
+    QCOMPARE(reopened.sceneTranslation(), QVector3D(1, 2, 3));
+    QCOMPARE(bytes(reopened.scenePath()), model);
+    QCOMPARE(bytes(blob(reopened.scenePath())), raw);
+    QCOMPARE(bytes(first), original);
+    if (saveAs) QCOMPARE(bytes(moved), original);
+  }
+
   void linkedFullMipKeepsSidecarAndChecksWidths() {
     QTemporaryDir t;QVERIFY(t.isValid());QDir d(t.path());
     QVERIFY(d.mkpath("cache"));QVERIFY(d.mkpath("work"));

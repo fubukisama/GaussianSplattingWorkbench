@@ -1,4 +1,6 @@
 #include "AppLanguage.h"
+#include "AppTheme.h"
+#include "GridControlEvidence.h"
 #include "TrainingDialog.h"
 #include "TrainingRequestStore.h"
 #include "CameraDatasetInfo.h"
@@ -6,22 +8,136 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QCheckBox>
+#include <QDebug>
 #include <QDir>
+#include <QEventLoop>
 #include <QFile>
 #include <QImage>
 #include <QJsonDocument>
 #include <QLabel>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QSettings>
 #include <QSet>
 #include <QSpinBox>
 #include <QTemporaryDir>
+#include <QTimer>
 #include <cstdio>
+
+namespace {
+// Run separately from the offscreen request tests. Use the real native style's
+// text area, not the outer combo width (which includes the arrow and padding).
+bool presetLayout(gsw::TrainingDialog &dialog, const QDir &out) {
+  auto *quality = dialog.findChild<QComboBox *>("trainingQualityCombo");
+  auto *apply = dialog.findChild<QPushButton *>("trainingApplyQualityPreset");
+  auto *backend = dialog.findChild<QComboBox *>("trainingBackendCombo");
+  auto *iterations = dialog.findChild<QSpinBox *>("trainingIterationsSpinBox");
+  auto *resolution = dialog.findChild<QComboBox *>("trainingResolutionCombo");
+  auto *scroll = dialog.findChild<QScrollArea *>("dialogBodyScroll");
+  if (!quality || !apply || !backend || !iterations || !resolution || !scroll) return false;
+  const auto settle = [] {
+    QEventLoop loop;
+    QTimer::singleShot(120, &loop, &QEventLoop::quit);
+    loop.exec();
+  };
+  dialog.resize(640, 460);
+  dialog.show();
+  dialog.raise();
+  dialog.activateWindow();
+  if (dialog.windowHandle()) dialog.windowHandle()->requestActivate();
+  settle();
+  bool passed = true;
+  int captures = 0;
+  QSet<QString> names, actions;
+  for (const QString &method : {QStringLiteral("3dgs"), QStringLiteral("2dgs")}) {
+    backend->setCurrentIndex(backend->findData(method));
+    quality->setCurrentIndex(quality->findData(QStringLiteral("quick")));
+    apply->click();
+    iterations->setValue(17421);
+    resolution->setCurrentIndex(resolution->findData(4));
+    const auto manual = dialog.configurationDocument();
+    quality->setCurrentIndex(quality->findData(QStringLiteral("original_quality")));
+    for (auto theme : {gsw::UiTheme::Light, gsw::UiTheme::Dark}) {
+      gsw::AppTheme::applyTheme(*qApp, theme, false);
+      for (int scale : {100, 150}) {
+        for (const QString &locale : gsw::AppLanguage::supported()) {
+          if (!gsw::AppLanguage::apply(locale, false)) return false;
+          gsw::AppTheme::apply(*qApp, scale, false);
+          names.insert(quality->currentText());
+          actions.insert(apply->text());
+          int step = 0;
+          for (int width : {640, 1000, 640}) {
+            dialog.resize(width, 460);
+            if (!dialog.screen()) return false;
+            dialog.move(dialog.screen()->availableGeometry().center() - dialog.rect().center());
+            settle();
+            scroll->verticalScrollBar()->setValue(0);
+            scroll->ensureWidgetVisible(apply, 0, 10);
+            settle();
+            const auto bounds = [scroll](const QWidget *w) {
+              return QRect(w->mapTo(scroll->viewport(), QPoint()), w->size());
+            };
+            const auto field = bounds(quality), button = bounds(apply);
+            QStyleOptionComboBox option;
+            option.initFrom(quality);
+            option.currentText = quality->currentText();
+            const QRect edit = quality->style()->subControlRect(
+                QStyle::CC_ComboBox, &option, QStyle::SC_ComboBoxEditField, quality);
+            QStyleOptionButton action;
+            action.initFrom(apply);
+            action.text = apply->text();
+            const auto buttonText = apply->style()->subElementRect(QStyle::SE_PushButtonContents, &action, apply);
+            const int textWidth = quality->fontMetrics().horizontalAdvance(option.currentText);
+            const auto state = dialog.configuration();
+            const bool unchanged = state.backend == method && state.quality == QStringLiteral("quick") &&
+                state.iterations == 17421 && state.resolution == 4 && dialog.configurationDocument() == manual &&
+                quality->currentData() == QStringLiteral("original_quality");
+            const bool inlineRow = field.right() < button.left() && field.top() <= button.center().y() &&
+                field.bottom() >= button.center().y();
+            const bool usable = dialog.size() == QSize(width, 460) &&
+                gsw::AppTheme::currentTheme() == theme && gsw::AppLanguage::current() == locale &&
+                qApp->property("gswUiScalePercent").toInt() == scale &&
+                (inlineRow || button.top() > field.bottom()) &&
+                (width != 1000 || scale != 100 || inlineRow) &&
+                option.currentText == QCoreApplication::translate("Workbench", "最高精度（原始分辨率）") &&
+                apply->text() == QCoreApplication::translate("Workbench", "应用质量预设") &&
+                edit.width() >= textWidth + 2 && quality->font().pointSizeF() == qApp->font().pointSizeF() &&
+                buttonText.width() >= apply->fontMetrics().horizontalAdvance(action.text) &&
+                button.width() >= apply->sizeHint().width() && button.height() >= apply->sizeHint().height() &&
+                scroll->horizontalScrollBar()->maximum() == 0 && !field.intersects(button) &&
+                scroll->viewport()->rect().contains(field) && scroll->viewport()->rect().contains(button) &&
+                scroll->viewport()->childAt(field.center()) == quality &&
+                scroll->viewport()->childAt(button.center()) == apply && apply->isEnabled() && quality->isEnabled();
+            const QString id = QStringLiteral("%1-%2-%3-%4-%5-%6")
+                .arg(method, locale, theme == gsw::UiTheme::Light ? QStringLiteral("light") : QStringLiteral("dark"))
+                .arg(scale).arg(width).arg(++step);
+            const bool captured = gsw::grid_qa::screenshot(dialog, out, id + QStringLiteral(".png"));
+            qInfo().noquote() << "PRESET_LAYOUT" << id << "edit/text" << edit.width() << textWidth
+                              << "combo" << field << "button" << button << "usable" << usable
+                              << "unchanged" << unchanged << "captured" << captured;
+            passed = passed && captured && usable && unchanged;
+            captures += captured;
+          }
+        }
+      }
+    }
+    apply->setFocus(Qt::TabFocusReason);
+    if (!apply->hasFocus() || !gsw::grid_qa::key(Qt::Key_Space)) return false;
+    const auto applied = dialog.configuration();
+    if (applied.backend != method || applied.quality != QStringLiteral("original_quality") ||
+        applied.iterations != 30000 || applied.resolution != 1) return false;
+  }
+  return passed && captures == 72 && names.size() == 3 && actions.size() == 3;
+}
+} // namespace
 
 int main(int argc, char **argv) {
   std::setvbuf(stdout, nullptr, _IONBF, 0);
   std::fprintf(stderr, "Preset UI bootstrap: QApplication\n");
-  qputenv("QT_QPA_PLATFORM", "offscreen");
+  const bool visual = argc >= 2 && QByteArray(argv[1]) == "--smoke-test-preset-layout";
+  if (visual && (argc != 3 || qEnvironmentVariable("GITHUB_ACTIONS") != QStringLiteral("true"))) return 2;
+  qputenv("QT_QPA_PLATFORM", visual ? "windows" : "offscreen");
   QApplication application(argc, argv);
   std::fprintf(stderr, "Preset UI bootstrap: QApplication ready\n");
   application.setOrganizationName(QStringLiteral("GSW-owned-preset-ui"));
@@ -39,6 +155,12 @@ int main(int argc, char **argv) {
   gsw::AppLanguage::apply(initialLocale, false);
   gsw::TrainingDialog dialog(fixture.path(), QStringLiteral("owned preset fixture"),
                              fixture.path(), false, true);
+  if (visual) {
+    const QDir out(application.arguments().value(2));
+    if (QApplication::platformName() != QStringLiteral("windows") || !out.isAbsolute() ||
+        !out.exists() || !out.isEmpty()) return 2;
+    return presetLayout(dialog, out) ? 0 : 1;
+  }
   auto *iterations = dialog.findChild<QSpinBox *>(QStringLiteral("trainingIterationsSpinBox"));
   auto *quality = dialog.findChild<QComboBox *>(QStringLiteral("trainingQualityCombo"));
   auto *apply = dialog.findChild<QPushButton *>(QStringLiteral("trainingApplyQualityPreset"));

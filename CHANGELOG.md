@@ -22,6 +22,10 @@ separate claims.
 
 ## 2026-12-31
 
+- Compared with [afe370e](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/afe370ef7e2f2a941ca84b2640123e8a95d62196), Save and Save As verify the original LAS/LAZ survey and its working cloud together. A mismatch stops the save and leaves the destination intact. Restore the matching copies before trying again.
+- In the 3DGS and 2DGS training dialog, the method and quality selectors reserve space for their full names. Apply Quality Preset wraps below it when needed. Selecting a preset still leaves manual settings unchanged until you apply it.
+- Training diagnostics preserve the renderer mismatch when a resume is blocked, including after reopening the job. Cancelling or pausing at a checkpoint no longer appears as a GPU memory failure. Structured errors include the trainer exit code; raw logs remain available. Acceptance, release and installation are tracked separately.
+
 - Compared with [56fe579](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/56fe5793ddde5b5a6429e19e1a40cd8ce3ff91da), registered camera photos over 3DGS and 2DGS can reuse shared grid vertices. If the dedicated buffers are unavailable, rendering falls back to the original path. Grid density, depth matching and projection modes are unchanged. Actual speed depends on the driver. Verification, release and installation are tracked separately.
 
 - Compared with [68e75dc](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/68e75dc275fc4a781cc832ace2639855ec35ac26), the 3DGS and 2DGS monitors distinguish an unavailable growth peak estimate (`-`) from a measured zero. The offline checker flags growth recorded as admitted below the effective device-free memory minimum, even with cache credit. Training policy is unchanged.

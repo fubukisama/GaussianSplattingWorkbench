@@ -19,6 +19,10 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-31
 
+- 相对 [afe370e](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/afe370ef7e2f2a941ca84b2640123e8a95d62196)，保存或另存单文件工程时会同时核对 LAS/LAZ 原始测量副本和工作点云。任一文件不匹配会停止保存，保留原有目标文件。请恢复匹配的副本后重试。
+- 3DGS 和 2DGS 的训练设置会为训练方法和质量预设的完整名称留出宽度，空间不足时将“应用质量预设”移至下一行。仅选择预设不会改动手调参数。
+- 渲染后端不兼容导致无法续训时，训练监视器和重新打开的任务会保留具体原因。取消或检查点暂停不再误报为显存不足。结构化失败摘要保留训练子进程退出码，原始日志仍可查阅。验收、发布与安装状态分别记录。
+
 - 相对 [56fe579](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/56fe5793ddde5b5a6429e19e1a40cd8ce3ff91da)，3DGS 和 2DGS 显示配准照片时可复用相邻三角形的公共顶点。专用缓冲不可用时回退原绘制路径。网格密度、深度匹配和投影模式不变。实际速度取决于显卡驱动。验收、发布与安装状态分别记录。
 
 - 相对 [68e75dc](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/68e75dc275fc4a781cc832ace2639855ec35ac26)，3DGS、2DGS 训练监视器用“-”区分无法估算的增密峰值与实测零值。离线核查会标记实际空闲显存低于生效下限却记录为允许增密的矛盾，不用缓存抵扣弥补这一差额。训练策略不变。

@@ -3425,7 +3425,6 @@ def add_job_log(job, message):
             input_payload = training_event_payload(line, TRAINING_INPUT_PREFIX)
             performance_payload = normalize_performance(training_event_payload(line, TRAINING_PERFORMANCE_PREFIX))
             growth_payload = normalize_growth(training_event_payload(line, TRAINING_GROWTH_PREFIX))
-            acceleration_payload = training_event_payload(line, "[gsw-training-acceleration]")
             runtime_payload = training_event_payload(line, "[gsw-training-runtime-configuration]")
             if runtime_payload is not None:
                 try:
@@ -3453,15 +3452,6 @@ def add_job_log(job, message):
                         del history[:-256]
                 except (TypeError, ValueError):
                     pass
-            failure = training_event_payload(line, "[gsw-training-error]")
-            if (failure is not None and failure.get("version") == 1
-                    and failure.get("backend") == job.get("backend", "3dgs")
-                    and failure.get("kind") in ("cuda_oom", "cuda_oom_reported", "training_exception")):
-                job["trainingFailure"] = failure
-                job["generation_issue"] = ("training_exception" if failure["kind"] == "training_exception"
-                                           else "training_" + failure["kind"])
-            if acceleration_payload is not None and acceleration_payload.get("resumeBlocked") is True:
-                job["generation_issue"] = "training_renderer_resume"
             if growth_payload is not None and growth_payload["iteration"] >= int(
                     (job.get("trainingGrowth") or {}).get("iteration", 0)):
                 job["trainingGrowth"] = growth_payload
@@ -3872,6 +3862,70 @@ class NativeTrainingPaused(Exception):
         self.manifest = manifest
 
 
+def _trainer_diagnostic(line, backend):
+    """Only accept complete trainer records, not quoted markers in a traceback."""
+    if len(line) > 128 * 1024:
+        return None
+    # Both trainers use tqdm on merged stderr, possibly without a final newline.
+    if line.startswith("Training progress:"):
+        line = re.sub(r"^Training progress:\s*\d{1,3}%\|[^\r\n]*?\]\s*", "", line, count=1)
+    if not line.startswith(("[gsw-training-error] ", "[gsw-training-acceleration] ")):
+        return None
+    marker, _, encoded = line.partition(" ")
+    try:
+        event = json.loads(encoded)
+        if not isinstance(event, dict):
+            return None
+        if marker == "[gsw-training-acceleration]":
+            if (event.get("resumeBlocked") is True and event.get("backend", backend) == backend
+                    and event.get("requested") in ("stock", "fastergs")
+                    and event.get("effective") in ("stock", "fastergs")):
+                return {"resumeBlocked": True}
+            return None
+        # Match training_failure_record v1; never promote arbitrary fields from stdout.
+        if (type(event.get("version")) is not int or event["version"] != 1
+                or event.get("backend") != backend
+                or event.get("kind") not in ("cuda_oom", "cuda_oom_reported", "training_exception")
+                or not isinstance(event.get("exception_type"), str) or not 0 < len(event["exception_type"]) <= 512
+                or not isinstance(event.get("message"), str) or len(event["message"]) > 8192
+                or type(event.get("message_truncated")) is not bool):
+            return None
+        record = {key: event[key] for key in (
+            "version", "backend", "kind", "exception_type", "message", "message_truncated")}
+        iteration = event.get("last_completed_iteration")
+        if type(iteration) is int and 0 <= iteration <= 2 ** 53 - 1:
+            record["last_completed_iteration"] = iteration
+        if type(event.get("checkpoint_preserved")) is bool:
+            record["checkpoint_preserved"] = event["checkpoint_preserved"]
+        # An escaped lone surrogate must not break UTF-8 job persistence.
+        record["message"].encode("utf-8")
+        record["exception_type"].encode("utf-8")
+        return record
+    except (ValueError, RecursionError):
+        return None
+
+
+class _TrainerCommandFailed(RuntimeError):
+    """Carry the current process's evidence until the job owner commits its final state."""
+
+    def __init__(self, backend, returncode, failure, renderer_blocked):
+        self.failure = failure
+        if renderer_blocked and (failure is None or (
+                failure["kind"] == "training_exception" and
+                failure["message"] == "resume_renderer_environment_changed")):
+            self.issue = "training_renderer_resume"
+            reason = "resume_renderer_environment_changed"
+        else:
+            reason = failure["kind"]
+            self.issue = reason if reason == "training_exception" else "training_" + reason
+            if reason == "training_exception" and failure["exception_type"] in (
+                    "builtins.FileNotFoundError", "builtins.PermissionError", "builtins.ModuleNotFoundError",
+                    "builtins.ImportError", "builtins.MemoryError"):
+                reason += " " + failure["exception_type"].split(".")[-1]
+        # Do not copy the invocation or arbitrary exception text into the summary.
+        super().__init__(f"Command failed with exit code {returncode}: {backend} {reason}")
+
+
 def run_logged(job, args, cwd, backend=None):
     if job.get("cancel_requested"):
         raise RuntimeError("Training cancelled by user")
@@ -3882,8 +3936,9 @@ def run_logged(job, args, cwd, backend=None):
         process_env = gs2mesh_env()
     else:
         process_env = training_env(backend or job.get("backend", "3dgs"))
-    native_control = job.get("native_control") if len(args) > 1 and str(args[1]) == "train.py" and backend in TRAINING_BACKENDS else None
     camera_training = len(args) > 1 and str(args[1]) == "train.py" and backend in TRAINING_BACKENDS
+    native_control = job.get("native_control") if camera_training else None
+    track_failures = camera_training and not mesh_like_job_kind(job) and job.get("backend", backend) == backend
     if camera_training:
         if job.get("legacySeed"):
             from native.worker.training_reconstruction_summary import legacy_seed_hashes
@@ -3934,6 +3989,10 @@ def run_logged(job, args, cwd, backend=None):
     lock = MESH_LOCK if mesh_like_job_kind(job) else TRAIN_LOCK
     with lock:
         job["process"] = process
+    # Never derive a failure from job history or publish one before cancellation
+    # and the verified pause protocol have had a chance to handle the exit.
+    failure = None
+    renderer_blocked = False
     output_tail = []
     try:
         try:
@@ -3943,6 +4002,15 @@ def run_logged(job, args, cwd, backend=None):
                     add_job_log(job, "Cancel requested. Terminating current command...")
                     break
                 add_job_log(job, line)
+                # report_training_failure emits once, before re-raising. The
+                # traceback can itself contain copied events spanning several lines.
+                if track_failures and failure is None:
+                    diagnostic = _trainer_diagnostic(line, backend)
+                    if diagnostic is not None:
+                        if diagnostic.get("resumeBlocked"):
+                            renderer_blocked = bool(native_control and native_control.get("resume"))
+                        else:
+                            failure = diagnostic
                 output_tail.append(line.rstrip())
                 if len(output_tail) > 200:
                     output_tail = output_tail[-200:]
@@ -3972,6 +4040,8 @@ def run_logged(job, args, cwd, backend=None):
             raise RuntimeError("Pause exited without a checkpoint from this training session")
         raise NativeTrainingPaused(manifest)
     if rc != 0:
+        if failure is not None or renderer_blocked:
+            raise _TrainerCommandFailed(backend, rc, failure, renderer_blocked)
         raise RuntimeError(command_failure_message(args, rc, output_tail))
     return rc
 
@@ -5683,13 +5753,19 @@ def run_training_job(job, run_convert, quality, overwrite):
         except Exception:
             partial_result = None
         with TRAIN_LOCK:
+            job["error"] = str(exc)
             if job.get("cancel_requested"):
                 job["status"] = "cancelled"
                 job["stage"] = "cancelled"
+                if isinstance(exc, _TrainerCommandFailed):
+                    job["error"] = "Training cancelled by user"
             else:
                 job["status"] = "failed"
                 job["stage"] = "failed"
-            job["error"] = str(exc)
+                if isinstance(exc, _TrainerCommandFailed):
+                    job["generation_issue"] = exc.issue
+                    if exc.failure is not None:
+                        job["trainingFailure"] = exc.failure
             job["returncode"] = 1
             job["updated_at"] = time.time()
             if partial_result is not None:

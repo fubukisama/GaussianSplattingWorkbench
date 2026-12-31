@@ -15,6 +15,7 @@
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QDoubleSpinBox>
+#include <QEvent>
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -41,6 +42,50 @@
 namespace gsw {
 namespace {
 constexpr qint64 maximumQualityPlanBytes = 256 * 1024;
+
+// Let the form wrap the label before it shortens a preset. The button can
+// occupy its own line, so the two controls must not impose a combined minimum.
+class PresetRow final : public QWidget {
+public:
+  PresetRow(QComboBox *quality, QPushButton *apply, QWidget *parent)
+      : QWidget(parent), mQuality(quality), mApply(apply), mRow(new QHBoxLayout(this)) {
+    setProperty("gswLayoutContainer", true);
+    // Use the current layout's natural height (one or two lines). A
+    // horizontal stretch must not absorb spare scroll-body height on wrap.
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    mRow->setContentsMargins(0, 0, 0, 0);
+    mRow->setSpacing(6);
+    mRow->setSizeConstraint(QLayout::SetNoConstraint);
+    mRow->addWidget(mQuality, 1);
+    mRow->addWidget(mApply);
+  }
+
+  QSize minimumSizeHint() const override {
+    return {std::max(mQuality->sizeHint().width(), mApply->sizeHint().width()),
+            mRow->minimumSize().height()};
+  }
+
+protected:
+  bool event(QEvent *event) override {
+    // LayoutRequest also covers translated captions and font/style changes
+    // when the available field width itself has not changed.
+    if (event->type() == QEvent::Resize || event->type() == QEvent::LayoutRequest) {
+      const int needed = mQuality->sizeHint().width() + mRow->spacing() + mApply->sizeHint().width();
+      const auto direction = width() < needed ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight;
+      if (mRow->direction() != direction) {
+        mRow->setDirection(direction);
+        mRow->setStretch(0, direction == QBoxLayout::TopToBottom ? 0 : 1);
+        updateGeometry();
+      }
+    }
+    return QWidget::event(event);
+  }
+
+private:
+  QComboBox *mQuality;
+  QPushButton *mApply;
+  QBoxLayout *mRow;
+};
 
 bool qualityKeys(const QJsonObject &object, const QStringList &allowed) {
   for (auto it = object.begin(); it != object.end(); ++it)
@@ -226,17 +271,11 @@ TrainingDialog::TrainingDialog(const QString &datasetPath, const QString &projec
   AppLanguage::bindComboItem(mQuality, mQuality->count() - 1, AppLanguage::source("最高质量"));
   mQuality->addItem(QCoreApplication::translate("Workbench", "最高精度（原始分辨率）"), QStringLiteral("original_quality"));
   AppLanguage::bindComboItem(mQuality, mQuality->count() - 1, AppLanguage::source("最高精度（原始分辨率）"));
-  auto *presetRow = new QWidget(this);
-  presetRow->setProperty("gswLayoutContainer", true);
-  auto *presetLayout = new QHBoxLayout(presetRow);
-  presetLayout->setContentsMargins(0, 0, 0, 0);
-  presetLayout->setSpacing(6);
-  presetLayout->addWidget(mQuality, 1);
   mApplyPresetButton = AppLanguage::text(new QPushButton(this), AppLanguage::source("应用质量预设"));
   mApplyPresetButton->setObjectName(QStringLiteral("trainingApplyQualityPreset"));
   AppLanguage::bind(mApplyPresetButton, "toolTip", AppLanguage::source(
       "仅选择预设不会改变训练参数。明确应用会重设迭代和预设增密／优化默认项；保留锁定相机及保留输入尺寸策略，不改变种子、显存保护或执行选项。"));
-  presetLayout->addWidget(mApplyPresetButton);
+  auto *presetRow = new PresetRow(mQuality, mApplyPresetButton, this);
   form->addRow(QCoreApplication::translate("Workbench", "质量预设"), presetRow);
   AppLanguage::text(qobject_cast<QLabel *>(form->labelForField(presetRow)), AppLanguage::source("质量预设"));
   mPresetSummary = new QLabel(this);
@@ -621,8 +660,14 @@ TrainingDialog::TrainingDialog(const QString &datasetPath, const QString &projec
   bodyLayout->addStretch(1);
 
   for (auto *combo : body->findChildren<QComboBox *>()) {
-    combo->setMinimumContentsLength(8);
-    combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    if (combo == mQuality || combo == mBackend) {
+      // Both lists are short and bounded. Let WrapLongRows move a field
+      // below its label instead of clipping the method or pending preset.
+      combo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    } else {
+      combo->setMinimumContentsLength(8);
+      combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    }
     combo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
   }
   for (auto *label : body->findChildren<QLabel *>()) {
