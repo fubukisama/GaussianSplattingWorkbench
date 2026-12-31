@@ -102,9 +102,13 @@ jobs:
           python -B -m unittest -v $cases 2>&1 | Tee-Object -FilePath "$out/exit.log"
           $code=$LASTEXITCODE
           $log=Get-Content "$out/exit.log" -Raw
-          if ($log -notmatch 'Ran 6 tests' -or $log -match '\.\.\. skipped|ERROR: |FAILED \(errors=|ModuleNotFoundError:|ImportError:') { throw 'Required trainer observations missing' }
+          # Match an actual unittest ERROR header. An expected negative
+          # assertion ends in "AssertionError: " and is not an ERROR case.
+          if ($log -notmatch 'Ran 6 tests' -or $log -cmatch '(?m)\.\.\. skipped|^ERROR: |^FAILED \(errors=|^ModuleNotFoundError:|^ImportError:') {
+            throw 'Required trainer observations missing'
+          }
           if ($env:CASE -ceq 'witness') {
-            if ($code -ne 1 -or $log -notmatch 'FAILED \(failures=\d+\)' -or
+            if ($code -ne 1 -or $log -notmatch 'FAILED \(failures=18\)' -or
                 $log -notmatch 'training_exception.+!=.+training_renderer_resume' -or
                 $log -notmatch 'cuda_oom.+!=.+vram_pressure') { throw 'Expected lost renderer and incorrect pause status' }
             foreach ($case in @('renderer_refusal','current_trainer_failure','unexplained_exit','success_and_colmap','cancelled_trainer','verified_resource_pause')) {
