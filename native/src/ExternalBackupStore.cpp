@@ -81,7 +81,7 @@ QString hashFile(const QString &path, QString *errorMessage) {
   constexpr qint64 chunkSize = 4LL * 1024LL * 1024LL;
   while (!file.atEnd()) {
     const QByteArray chunk = file.read(chunkSize);
-    if (chunk.isEmpty() && file.error() != QFileDevice::NoError) {
+    if (file.error() != QFileDevice::NoError) {
       assignError(errorMessage,
                   QCoreApplication::translate("Workbench", "Unable to hash backup source: %1")
                       .arg(file.errorString()));
@@ -103,25 +103,21 @@ QString storeObject(const QString &sourcePath, const QString &objectsRoot,
   }
   QTemporaryFile temporary(
       QDir(objectsRoot).filePath(QStringLiteral(".partial-XXXXXX")));
-  temporary.setAutoRemove(false);
   if (!temporary.open()) {
     assignError(errorMessage,
                 QCoreApplication::translate("Workbench", "Unable to create backup object: %1")
                     .arg(temporary.errorString()));
     return {};
   }
-  const QString temporaryPath = temporary.fileName();
   QCryptographicHash hash(QCryptographicHash::Sha256);
   constexpr qint64 chunkSize = 4LL * 1024LL * 1024LL;
   while (!input.atEnd()) {
     const QByteArray chunk = input.read(chunkSize);
-    if ((chunk.isEmpty() && input.error() != QFileDevice::NoError) ||
+    if (input.error() != QFileDevice::NoError ||
         temporary.write(chunk) != chunk.size()) {
       const QString detail =
           input.error() != QFileDevice::NoError ? input.errorString()
                                                 : temporary.errorString();
-      temporary.close();
-      QFile::remove(temporaryPath);
       assignError(errorMessage,
                   QCoreApplication::translate("Workbench", "Unable to write backup object: %1")
                       .arg(detail));
@@ -131,8 +127,6 @@ QString storeObject(const QString &sourcePath, const QString &objectsRoot,
   }
   input.close();
   if (!temporary.flush()) {
-    temporary.close();
-    QFile::remove(temporaryPath);
     assignError(errorMessage,
                 QCoreApplication::translate("Workbench", "Unable to flush backup object: %1")
                     .arg(temporary.errorString()));
@@ -143,7 +137,6 @@ QString storeObject(const QString &sourcePath, const QString &objectsRoot,
   const QString sha256 = QString::fromLatin1(hash.result().toHex());
   QString verificationError;
   if (hashFile(sourcePath, &verificationError) != sha256) {
-    QFile::remove(temporaryPath);
     assignError(errorMessage,
                 verificationError.isEmpty()
                     ? QCoreApplication::translate("Workbench", "Backup source changed while it was being copied.")
@@ -152,20 +145,26 @@ QString storeObject(const QString &sourcePath, const QString &objectsRoot,
   }
   const QString objectPath =
       QDir(objectsRoot).filePath(sha256 + QStringLiteral(".object"));
-  if (QFileInfo::exists(objectPath)) {
-    if (hashFile(objectPath, &verificationError) == sha256) {
-      QFile::remove(temporaryPath);
-      return sha256;
-    }
-    QFile::remove(objectPath);
+  // Objects can be shared by older snapshots. Only our temporary file is
+  // disposable; a read failure or a different digest never grants ownership.
+  const QFileInfo existing(objectPath);
+  const bool redirected = existing.isSymLink() || existing.isJunction();
+  if (!redirected && existing.isFile()) {
+    if (hashFile(objectPath, &verificationError) == sha256) return sha256;
+    assignError(errorMessage,
+                verificationError.isEmpty()
+                    ? QCoreApplication::translate("Workbench", "Backup object checksum mismatch: %1")
+                          .arg(objectPath)
+                    : QDir::toNativeSeparators(objectPath) + QLatin1Char('\n') + verificationError);
+    return {};
   }
-  if (!temporary.rename(objectPath)) {
-    QFile::remove(temporaryPath);
+  if (redirected || existing.exists() || !temporary.rename(objectPath)) {
     assignError(errorMessage,
                 QCoreApplication::translate("Workbench", "Unable to publish backup object: %1")
                     .arg(objectPath));
     return {};
   }
+  temporary.setAutoRemove(false);
   return sha256;
 }
 
@@ -257,11 +256,18 @@ ExternalBackupStore::backupProject(const QString &projectFilePath,
       QDir(projectBackupRoot).filePath(QStringLiteral("objects"));
   const QString snapshotsRoot =
       QDir(projectBackupRoot).filePath(QStringLiteral("snapshots"));
-  if (!QDir().mkpath(objectsRoot) || !QDir().mkpath(snapshotsRoot)) {
-    assignError(errorMessage,
-                QCoreApplication::translate("Workbench", "Unable to create external backup store: %1")
-                    .arg(projectBackupRoot));
-    return std::nullopt;
+  // Validate each child of the configured location before creating anything
+  // below it. A single recursive mkpath could already write through a junction.
+  const QString location = QFileInfo(mBackupRoot).absolutePath();
+  for (const QString &directory : {mBackupRoot, projectBackupRoot, objectsRoot, snapshotsRoot}) {
+    const QFileInfo node(directory);
+    if (node.isSymLink() || node.isJunction() || !QDir().mkpath(directory) ||
+        !safeCatalogChild(location, directory)) {
+      assignError(errorMessage,
+                  QCoreApplication::translate("Workbench", "Unable to create external backup store: %1")
+                      .arg(directory));
+      return std::nullopt;
+    }
   }
 
   struct SourceFile {

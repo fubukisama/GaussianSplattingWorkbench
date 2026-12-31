@@ -6,8 +6,10 @@
 #include <load-spz.h>
 #include <QDataStream>
 #include <QCryptographicHash>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -114,6 +116,8 @@ private slots:
   void gaussianGlbChecksLocalBoundsBeforeCommit();
   void gaussianGlbChecksSharedStrideAndTypes();
   void collectionRechecksSourcesAfterLastProgress();
+  void collectionRejectsSameMetadataReplacement_data();
+  void collectionRejectsSameMetadataReplacement();
   void keepsExistingFilesOnCancellationAndFailure();
   void transformsBinaryEndianPly();
   void usesFullSourceAcrossDiskPages();
@@ -1855,6 +1859,77 @@ void ModelExportTests::collectionRechecksSourcesAfterLastProgress() {
   QVERIFY(QDir(dir.path()).entryList({".gsw-collection-*"}, QDir::Dirs | QDir::Hidden).isEmpty());
   r.progress = {};
   QVERIFY(exportModelCollection(r).success);
+}
+
+void ModelExportTests::collectionRejectsSameMetadataReplacement_data() {
+  QTest::addColumn<bool>("glb");
+  QTest::addColumn<bool>("replaceDisc");
+  QTest::newRow("ply-3dgs") << false << false;
+  QTest::newRow("ply-2dgs") << false << true;
+  QTest::newRow("glb-3dgs") << true << false;
+  QTest::newRow("glb-2dgs") << true << true;
+}
+
+void ModelExportTests::collectionRejectsSameMetadataReplacement() {
+  QFETCH(bool, glb);
+  QFETCH(bool, replaceDisc);
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  const auto volume = dir.filePath("volume.ply"), disc = dir.filePath("disc.ply");
+  const auto source = replaceDisc ? disc : volume;
+  const auto next = dir.filePath("next.ply"), previous = dir.filePath("previous.ply");
+  const auto volumeBytes = gaussianPly(1);
+  auto discBytes = volumeBytes;
+  discBytes.replace("property double scale_2\n", "");
+  discBytes.replace(" -2 -3 -4 ", " -2 -3 ");
+  const auto original = replaceDisc ? discBytes : volumeBytes;
+  auto replacement = original;
+  replacement.replace("1.12345 ", "9.12345 ");
+  QVERIFY(original != replacement);
+  QCOMPARE(original.size(), replacement.size());
+  QVERIFY(save(volume, volumeBytes) && save(disc, discBytes) && save(next, replacement));
+  const auto stamp = QDateTime::fromMSecsSinceEpoch(1700000000000LL);
+  for (const auto &path : {source, next}) {
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::ReadWrite));
+    QVERIFY(file.setFileTime(stamp, QFileDevice::FileModificationTime));
+  }
+  QCOMPARE(QFileInfo(source).lastModified(), stamp);
+
+  ModelCollectionRequest r;
+  r.format = glb ? ModelExportFormat::Glb : ModelExportFormat::Ply;
+  r.scope = "selected";
+  r.directory = dir.filePath("collection");
+  r.layers = {collectionLayer("volume", volume, SceneLengthUnit::Metres),
+              collectionLayer("disc", disc, SceneLengthUnit::Metres)};
+  for (auto &layer : r.layers) layer.model.recordedRepresentation = "gaussian";
+  r.referenceId = r.layers[0].id;
+  r.reference = r.layers[0].model.coordinates;
+  bool swapped = false;
+  r.progress = [&](int percent) {
+    // Both files coexist: no in-place rewrite or reuse of a deleted file's ID.
+    if (percent == 99 && !swapped)
+      swapped = QFile::rename(source, previous) && QFile::rename(next, source);
+    return false;
+  };
+  const auto result = exportModelCollection(r);
+  QVERIFY2(swapped, qPrintable(result.error));
+  QCOMPARE(QFileInfo(source).lastModified(), stamp);
+  QCOMPARE(read(previous), original);
+  QCOMPARE(read(source), replacement);
+  QCOMPARE(read(replaceDisc ? volume : disc), replaceDisc ? volumeBytes : discBytes);
+  QVERIFY2(!QFileInfo::exists(r.directory),
+           "Published a stale collection after a same-size, same-mtime source replacement at 99%");
+  QVERIFY(!result.success && !result.cancelled);
+  QVERIFY2(result.error.contains(QFileInfo(source).fileName()) &&
+           result.error.contains("The source model changed during export."), qPrintable(result.error));
+  QVERIFY(QDir(dir.path()).entryList({".gsw-collection-*"}, QDir::Dirs | QDir::Hidden).isEmpty());
+
+  r.progress = {};
+  const auto retry = exportModelCollection(r);
+  QVERIFY2(retry.success, qPrintable(retry.error));
+  QVERIFY(QFileInfo(collectionOutput(r.directory, 0)).isFile());
+  QVERIFY(QFileInfo(collectionOutput(r.directory, 1)).isFile());
 }
 
 void ModelExportTests::gaussianGlbDoesNotReplaceFilesOrDropUnsupportedAppearance() {

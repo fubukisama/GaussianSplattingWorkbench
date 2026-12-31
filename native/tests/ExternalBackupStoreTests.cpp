@@ -3,10 +3,38 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTemporaryDir>
 #include <QTest>
+#ifdef Q_OS_WIN
+#include <QProcess>
+#include <QScopeGuard>
+#include <qt_windows.h>
+#endif
+
+namespace {
+bool put(const QString &path, const QByteArray &data) {
+  QFile file(path);
+  return file.open(QIODevice::WriteOnly) && file.write(data) == data.size() && file.flush();
+}
+
+QByteArray contents(const QString &path) {
+  QFile file(path);
+  return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+}
+
+QString objectWithBytes(const gsw::ExternalBackupStore &store, const QByteArray &data) {
+  QDirIterator it(store.rootPath(), {QStringLiteral("*.object")}, QDir::Files,
+                  QDirIterator::Subdirectories);
+  while (it.hasNext()) {
+    const auto path = it.next();
+    if (contents(path) == data) return path;
+  }
+  return {};
+}
+} // namespace
 
 class ExternalBackupStoreTests final : public QObject {
   Q_OBJECT
@@ -14,7 +42,180 @@ class ExternalBackupStoreTests final : public QObject {
 private slots:
   void deduplicatesAndRestoresProjectBackups();
   void restoresExternallyLinkedDatasetAndSceneIntoManagedData();
+  void preservesMisplacedRevisionOnReuse();
+  void refusesRedirectedBackupStorage_data();
+  void refusesRedirectedBackupStorage();
+#ifdef Q_OS_WIN
+  void preservesTemporarilyUnreadableObject();
+#endif
 };
+
+void ExternalBackupStoreTests::preservesMisplacedRevisionOnReuse() {
+  QTemporaryDir temp;
+  QVERIFY(temp.isValid());
+  QDir root(temp.path());
+  QVERIFY(root.mkpath("source/project.files"));
+  const auto project = root.filePath("source/project.gsw.json");
+  const auto data = root.filePath("source/project.files");
+  const QByteArray a = R"({"schemaVersion":1,"revision":1})";
+  const QByteArray b = R"({"schemaVersion":1,"revision":2})";
+  gsw::ExternalBackupStore store(root.filePath("backup"));
+  QString error;
+  QVERIFY(put(project, a));
+  const auto first = store.backupProject(project, data, &error);
+  QVERIFY2(first, qPrintable(error));
+  QVERIFY(put(project, b));
+  const auto second = store.backupProject(project, data, &error);
+  QVERIFY2(second, qPrintable(error));
+  const auto firstObject = objectWithBytes(store, a);
+  const auto secondObject = objectWithBytes(store, b);
+  QVERIFY(!firstObject.isEmpty() && !secondObject.isEmpty());
+  const auto firstManifest = contents(first->manifestPath);
+  const auto secondManifest = contents(second->manifestPath);
+
+  // An interrupted move left A's only remaining copy under B's object name.
+  // Backing up the unchanged B must not destroy A, even if sizes match.
+  const auto held = root.filePath("held");
+  QVERIFY(QFile::rename(secondObject, held));
+  QVERIFY(QFile::rename(firstObject, secondObject));
+  const auto attempt = store.backupProject(project, data, &error);
+  QVERIFY2(contents(secondObject) == a, "backup replaced the only copy of a different revision");
+  QVERIFY(!attempt);
+  QCOMPARE(error, QStringLiteral("Backup object checksum mismatch: %1").arg(secondObject));
+  QCOMPARE(contents(project), b);
+  QCOMPARE(contents(held), b);
+  QCOMPARE(contents(first->manifestPath), firstManifest);
+  QCOMPARE(contents(second->manifestPath), secondManifest);
+  QCOMPARE(store.snapshots().size(), 2);
+  QVERIFY(QFileInfo(secondObject).dir().entryList({".partial-*"}, QDir::Files | QDir::Hidden).isEmpty());
+
+  // Correct only the placement, not the data. Both original snapshots must work.
+  QVERIFY(QFile::rename(secondObject, firstObject));
+  QVERIFY(QFile::rename(held, secondObject));
+  for (const auto &snapshot : {*first, *second}) {
+    const auto dest = root.filePath(snapshot.snapshotId);
+    QVERIFY2(store.restore(snapshot, dest, &error), qPrintable(error));
+    const auto json = QJsonDocument::fromJson(contents(QDir(dest).filePath("project.gsw.json")));
+    QCOMPARE(json.object()["revision"].toInt(), snapshot.snapshotId == first->snapshotId ? 1 : 2);
+  }
+  QVERIFY2(store.backupProject(project, data, &error), qPrintable(error));
+  QCOMPARE(store.snapshots().size(), 3);
+}
+
+#ifdef Q_OS_WIN
+void ExternalBackupStoreTests::preservesTemporarilyUnreadableObject() {
+  QTemporaryDir temp;
+  QVERIFY(temp.isValid());
+  QDir root(temp.path());
+  QVERIFY(root.mkpath("source/project.files"));
+  const auto project = root.filePath("source/project.gsw.json");
+  const auto data = root.filePath("source/project.files");
+  const QByteArray original = R"({"schemaVersion":1,"revision":3})";
+  QVERIFY(put(project, original));
+  gsw::ExternalBackupStore store(root.filePath("backup"));
+  QString error;
+  const auto first = store.backupProject(project, data, &error);
+  QVERIFY2(first, qPrintable(error));
+  const auto object = objectWithBytes(store, original);
+  QVERIFY(!object.isEmpty());
+  const auto manifest = contents(first->manifestPath);
+  const auto path = QDir::toNativeSeparators(object).toStdWString();
+  BY_HANDLE_FILE_INFORMATION before{};
+  QString readError;
+  std::optional<gsw::ExternalBackupSnapshot> attempt;
+  {
+    // Deny another read, but do not let the OS protect the object from deletion.
+    const auto handle = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_DELETE,
+                                    nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    QVERIFY(handle != INVALID_HANDLE_VALUE);
+    const auto release = qScopeGuard([&] { CloseHandle(handle); });
+    QVERIFY(GetFileInformationByHandle(handle, &before));
+    QFile reader(object);
+    QVERIFY(!reader.open(QIODevice::ReadOnly));
+    readError = reader.errorString();
+    attempt = store.backupProject(project, data, &error);
+  }
+  QVERIFY2(contents(object) == original, "a read failure must not delete a valid shared object");
+  // Republishing the same bytes also loses the original shared object. Compare
+  // file IDs: the incoming sibling already existed while the old handle was open.
+  {
+    const auto handle = CreateFileW(path.c_str(), GENERIC_READ,
+                                    FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                                    nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    QVERIFY(handle != INVALID_HANDLE_VALUE);
+    const auto release = qScopeGuard([&] { CloseHandle(handle); });
+    BY_HANDLE_FILE_INFORMATION after{};
+    QVERIFY(GetFileInformationByHandle(handle, &after));
+    QVERIFY((before.nFileIndexHigh || before.nFileIndexLow) &&
+            (after.nFileIndexHigh || after.nFileIndexLow));
+    qInfo("BACKUP_ID before=%lu:%lu:%lu after=%lu:%lu:%lu bytes=equal",
+          before.dwVolumeSerialNumber, before.nFileIndexHigh, before.nFileIndexLow,
+          after.dwVolumeSerialNumber, after.nFileIndexHigh, after.nFileIndexLow);
+    QVERIFY2(before.dwVolumeSerialNumber == after.dwVolumeSerialNumber &&
+                 before.nFileIndexHigh == after.nFileIndexHigh &&
+                 before.nFileIndexLow == after.nFileIndexLow,
+             "a read failure must not delete a valid shared object");
+  }
+  QVERIFY(!attempt);
+  QCOMPARE(error, QDir::toNativeSeparators(object) + QLatin1Char('\n') +
+                      QStringLiteral("Unable to read backup source: %1").arg(readError));
+  QCOMPARE(contents(project), original);
+  QCOMPARE(contents(first->manifestPath), manifest);
+  QCOMPARE(store.snapshots().size(), 1);
+  QVERIFY(QFileInfo(object).dir().entryList({".partial-*"}, QDir::Files | QDir::Hidden).isEmpty());
+  const auto dest = root.filePath("restored");
+  QVERIFY2(store.restore(*first, dest, &error), qPrintable(error));
+  const auto json = QJsonDocument::fromJson(contents(QDir(dest).filePath("project.gsw.json")));
+  QCOMPARE(json.object()["revision"].toInt(), 3);
+  QVERIFY2(store.backupProject(project, data, &error), qPrintable(error));
+}
+#endif
+
+void ExternalBackupStoreTests::refusesRedirectedBackupStorage_data() {
+  QTest::addColumn<QString>("folder");
+  QTest::newRow("catalog") << QStringLiteral("catalog");
+  QTest::newRow("project") << QStringLiteral("project");
+  QTest::newRow("objects") << QStringLiteral("objects");
+  QTest::newRow("snapshots") << QStringLiteral("snapshots");
+}
+
+void ExternalBackupStoreTests::refusesRedirectedBackupStorage() {
+  QFETCH(QString, folder);
+  QTemporaryDir temp;
+  QVERIFY(temp.isValid());
+  QDir root(temp.path());
+  QVERIFY(root.mkpath("source/project.files") && root.mkdir("other"));
+  const auto project = root.filePath("source/project.gsw.json");
+  const auto data = root.filePath("source/project.files");
+  QVERIFY(put(project, R"({"schemaVersion":1,"revision":1})"));
+  gsw::ExternalBackupStore store(root.filePath("backup"));
+  QString error;
+  const auto first = store.backupProject(project, data, &error);
+  QVERIFY2(first, qPrintable(error));
+  const auto catalog = store.rootPath();
+  const auto group = QDir(catalog).filePath(first->projectKey);
+  const auto link = folder == "catalog" ? catalog : folder == "project" ? group : QDir(group).filePath(folder);
+  const auto target = root.filePath("other");
+  QVERIFY(QDir().rename(link, root.filePath("held")));
+#ifdef Q_OS_WIN
+  QProcess junction;
+  junction.setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments *args) {
+    args->flags |= CREATE_NO_WINDOW;
+  });
+  junction.start(qEnvironmentVariable("ComSpec", "cmd.exe"),
+                 {"/d", "/c", "mklink", "/J", QDir::toNativeSeparators(link),
+                  QDir::toNativeSeparators(target)});
+  QVERIFY(junction.waitForFinished(5000) && junction.exitCode() == 0 && QFileInfo(link).isJunction());
+#else
+  QVERIFY(QFile::link(target, link));
+#endif
+  const QByteArray next = R"({"schemaVersion":1,"revision":2})";
+  QVERIFY(put(project, next));
+  const auto attempt = store.backupProject(project, data, &error);
+  QVERIFY2(QDir(target).isEmpty(), "backup wrote through a redirected storage directory");
+  QVERIFY(!attempt && !error.isEmpty());
+  QCOMPARE(contents(project), next);
+}
 
 void ExternalBackupStoreTests::deduplicatesAndRestoresProjectBackups() {
   QTemporaryDir temporary;

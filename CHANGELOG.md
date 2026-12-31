@@ -22,6 +22,9 @@ separate claims.
 
 ## 2026-12-31
 
+- Compared with [287062c](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/287062c2b3cec5b205dfaaea9b1e1882954032f2), an external backup now stops without replacing an existing shared file if it cannot be read or its checksum differs. The workbench also refuses to write through redirected folders inside the backup store. Normal deduplication and restore are unchanged.
+- Before publishing a batch PLY or GLB export, the workbench compares source file identities when available. If it detects a replacement, even with the same size and modification time, it names the model and stops the entire export. This covers both 3DGS and 2DGS. Verification, release and installation are tracked separately.
+
 - Compared with [e056c0e](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/e056c0e6bbd87a38248518b0f2823bacf8b45cf9), recovery, snapshot and external backup lists reserve space for full timestamps. Snapshots include milliseconds, making same-day records easier to distinguish.
 - Quality Comparison and Image Quality Measurement size columns for translated labels, fonts and numeric content. Narrow tables scroll horizontally. Width adjustments survive language and scale changes while the dialog is open. File pairing, measurements, tolerances and verdicts are unchanged. Verification, release and installation are tracked separately.
 

@@ -3,6 +3,7 @@
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -13,9 +14,56 @@
 #include <algorithm>
 #include <cmath>
 #include <optional>
+#include <utility>
+
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <io.h>
+#elif defined(Q_OS_UNIX)
+#include <sys/stat.h>
+#endif
 
 namespace gsw {
 namespace {
+// Another file can take the same path with identical size and modification time.
+// Probe the target, not the link, without reading data or retaining handles.
+using FileIdentity = std::pair<quint64, quint64>;
+std::optional<FileIdentity> fileIdentity(const QString &path) {
+#ifdef Q_OS_WIN
+  QFile file(path);
+  if (!file.open(QIODevice::ReadOnly)) return {};
+  const int descriptor = file.handle();
+  if (descriptor < 0) return {};
+  const auto handle = reinterpret_cast<HANDLE>(_get_osfhandle(descriptor));
+  BY_HANDLE_FILE_INFORMATION info{};
+  if (handle == INVALID_HANDLE_VALUE || !GetFileInformationByHandle(handle, &info)) return {};
+  return FileIdentity{info.dwVolumeSerialNumber, (quint64(info.nFileIndexHigh) << 32) | info.nFileIndexLow};
+#elif defined(Q_OS_UNIX)
+  struct stat info{};
+  if (::stat(QFile::encodeName(path).constData(), &info) != 0) return {};
+  return FileIdentity{quint64(info.st_dev), quint64(info.st_ino)};
+#else
+  Q_UNUSED(path);
+  return {};
+#endif
+}
+
+struct SourceRevision {
+  qint64 size;
+  QDateTime modified;
+  std::optional<FileIdentity> identity;
+
+  bool matches(const QFileInfo &now) const {
+    // Losing a known ID is not a match. On filesystems without IDs at
+    // either end, retain the existing size and timestamp checks.
+    return now.isFile() && now.size() == size && now.lastModified() == modified &&
+           fileIdentity(now.filePath()) == identity;
+  }
+};
+
 QString layerFileName(const QString &name, qsizetype index,ModelExportFormat format) {
   auto chars=QFileInfo(name).completeBaseName().toUcs4();
   if(chars.size()>64)chars.resize(64);
@@ -63,7 +111,7 @@ ModelExportResult exportModelCollection(const ModelCollectionRequest &r) {
   if(r.progress&&r.progress(0))return aborted();
 
   QSet<QString> ids;
-  QList<std::pair<qint64,QDateTime>> sourceRevisions;
+  QList<SourceRevision> sourceRevisions;
   const auto metres=sceneMetresPerCoordinate(r.reference);
   const auto metricError=[](){return QCoreApplication::translate("Workbench",
       "批量 GLB 需要场景参考和每个模型都具有可追溯的尺度。请先标定尺度，或改用 PLY。");};
@@ -80,7 +128,7 @@ ModelExportResult exportModelCollection(const ModelCollectionRequest &r) {
     if((layer.loadedSize>=0&&source.size()!=layer.loadedSize) ||
        (layer.loadedModifiedMs>=0&&source.lastModified().toMSecsSinceEpoch()!=layer.loadedModifiedMs))
       return memberFailure(source.fileName(),QCoreApplication::translate("Workbench","The source model changed during export. Please try again after processing finishes."));
-    sourceRevisions.append({source.size(),source.lastModified()});
+    sourceRevisions.append({source.size(),source.lastModified(),fileIdentity(source.filePath())});
     const auto mapping=sceneDisplayMapping(o.coordinates,r.reference);
     if(!mapping.valid || (!mapping.verifiedAlignment&&
         !o.coordinates.coordinateReferenceSystem.isEmpty()&&!r.reference.coordinateReferenceSystem.isEmpty()&&
@@ -196,7 +244,7 @@ ModelExportResult exportModelCollection(const ModelCollectionRequest &r) {
   // revision used to build a member. Check after both, just before publication.
   for(qsizetype i=0;i<layers.size();++i) {
     const QFileInfo now(layers[i].model.sourcePath);
-    if(!now.isFile()||sourceRevisions[i]!=std::make_pair(now.size(),now.lastModified()))
+    if(!sourceRevisions[i].matches(now))
       return memberFailure(now.fileName(),QCoreApplication::translate("Workbench","The source model changed during export. Please try again after processing finishes."));
   }
   const QFileInfo fresh(target.absoluteFilePath());
