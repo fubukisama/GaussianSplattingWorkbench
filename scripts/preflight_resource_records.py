@@ -179,8 +179,17 @@ def review(doc):
         sample["torch_peak_at_iteration"] = None  # Only the reading iteration is recorded.
         for k in profile["MEMORY_FIELDS"]:
             sample.setdefault(k, None)
-    if not stress and latest["growth"] and constrained is not None:
-        require(constrained == (latest["growth"]["state"] == "deferred"), "quality_flag_conflict")
+    if not stress and latest["growth"]:
+        growth = latest["growth"]
+        if constrained is not None:
+            require(constrained == (growth["state"] == "deferred"), "quality_flag_conflict")
+        # A cache credit increases headroom but cannot replace the driver's
+        # actual-free floor. Only use this growth event's final observation
+        # and the trainer's complete effective settings, never a stress plan.
+        reported = out["reported_guard"]
+        free = growth["observed_device_free_bytes"]
+        if growth["state"] == "admitted" and free is not None and reported and reported["enabled"]:
+            require(free >= reported["minimum_spare_mib"] * 1024**2, "admission_below_minimum_spare")
     status = "observed" if sample else "unknown"
     if stress and sample and (code != 0 or elapsed is None or out["source_unchanged"] is not True
                               or out["timeout_pause_requested"] is True):

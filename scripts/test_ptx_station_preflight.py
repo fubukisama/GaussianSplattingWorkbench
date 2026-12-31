@@ -29,7 +29,7 @@ class Stations(unittest.TestCase):
             path = Path(folder) / "合成.PTX"
             path.write_bytes(data)
             proc = subprocess.run([sys.executable, "-B", str(ROOT / "scripts/ptx_station_preflight.py"),
-                                   str(path), *options], text=True, capture_output=True)
+                                   str(path), *options], encoding="utf-8", capture_output=True)
             self.assertEqual(proc.returncode, code, proc.stdout + proc.stderr)
             self.assertEqual(proc.stderr, "")
             self.assertEqual(list(path.parent.iterdir()), [path])

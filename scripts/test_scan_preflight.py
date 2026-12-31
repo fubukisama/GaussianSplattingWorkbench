@@ -4,6 +4,7 @@ from contextlib import redirect_stdout
 import hashlib
 import json
 from io import StringIO
+import os
 from pathlib import Path
 import struct
 import subprocess
@@ -168,6 +169,41 @@ class Batch(unittest.TestCase):
         for path in (bad, good):
             self.assertNotIn(path.name, proc.stdout)
             self.assertEqual(path.read_bytes(), BOTH)
+
+    def test_redirected_scan_text_is_utf8(self):
+        ptx = self.put("private.ptx", BOTH)
+        e57 = self.put("private.e57", sample())
+        before = self.snapshot()
+        # Use real CLI processes: -I would ignore the inherited stream encoding.
+        cases = (
+            ("scan_preflight", (ptx, e57), 0, "仅核对首站头"),
+            ("scan_preflight", ("--summary", "ja_JP", e57), 0, "点データは未復号"),
+            ("scan_preflight", ("--summary", "en_US", ptx), 0, "2×1 · 2 cells expected"),
+            ("ptx_station_preflight", (ptx, "--summary", "zh_CN", "--full"), 0, "有效 1 · 缺测 1"),
+            ("e57_station_preflight", (e57, "--summary", "ja_JP"), 0, "スキャン数 2、宣言レコード数 3234"),
+            ("scan_preflight", ("--help",), 0, "只读预检"),
+            ("ptx_station_preflight", ("--help",), 0, "默认只读首站头"),
+            ("e57_station_preflight", ("--help",), 0, "只读核对 E57"),
+            ("scan_preflight", ("--ptx-full", e57), 2, "未指定 PTX。"),
+            ("ptx_station_preflight", (ptx, "--confirm-cyclone-metres"), 2, "--full が必要です"),
+        )
+        for name, args, code, expected in cases:
+            with self.subTest(tool=name, expected=expected):
+                command = [sys.executable, "-SB", str(HERE / (name + ".py")), *args]
+                pipe = subprocess.run(command, capture_output=True, timeout=20,
+                                      env=dict(os.environ, PYTHONIOENCODING="cp1252", PYTHONPATH=""))
+                self.assertEqual(pipe.returncode, code, pipe.stderr)
+                self.assertEqual(pipe.stdout if code else pipe.stderr, b"")
+                text = (pipe.stderr if code else pipe.stdout).decode("utf-8")
+                self.assertIn(expected, text)
+                self.assertNotIn("private", text)
+                with tempfile.TemporaryFile(dir=self.root) as target:
+                    saved = subprocess.run(command, stdout=target, stderr=subprocess.PIPE, timeout=20,
+                                           env=dict(os.environ, PYTHONIOENCODING="cp932", PYTHONPATH=""))
+                    target.seek(0)
+                    self.assertEqual((saved.returncode, target.read(), saved.stderr),
+                                     (code, pipe.stdout, pipe.stderr))
+        self.assertEqual(self.snapshot(), before)
 
     def test_keyboard_interrupt_stops_dispatch(self):
         first = self.put("a.ptx", BOTH)

@@ -284,6 +284,66 @@ bool runTrainingPerformanceSmokeTest() {
   }
 
   for (const QString &backend : {QStringLiteral("3dgs"), QStringLiteral("2dgs")}) {
+    {
+      caseName = backend + QStringLiteral("/growth-readings");
+      monitor->beginTraining(QStringLiteral("growth-readings-fixture"), backend, 100);
+      check(warning->isHidden() && monitor->telemetry().growth().isEmpty(),
+          "a new monitor task starts without an inherited growth reading");
+      const auto checkWarning = [&](const QJsonObject &event, const char *reasonKey,
+                                    const QString &freeText, const QString &peakText, const QString &availableText) {
+        WorkerStatus update;
+        update.state = QStringLiteral("running");
+        update.stage = QStringLiteral("train");
+        update.iteration = event.value("iteration").toInt();
+        update.trainingGrowth = event;
+        monitor->updateStatus(update);
+        const auto firstLanguage = AppLanguage::current();
+        const auto verify = [&](const QString &language) {
+          caseName = backend + QStringLiteral("/") + language + QStringLiteral("/") + event.value("reason").toString();
+          check(monitor->telemetry().growth() == event && monitor->telemetry().iteration() == update.iteration,
+              "the monitor accepted the exact deferred event and iteration");
+          const auto expected = QCoreApplication::translate("Workbench", "暂缓增密（迭代 %1 · %2）：空闲 %3 MiB · 本次预计新增峰值 %4 MiB · 可用于增密 %5 MiB。持续受限可能减少细节；保留完整检查点后调整资源续训。")
+              .arg(QLocale().toString(*update.iteration), QCoreApplication::translate("Workbench", reasonKey),
+                   freeText, peakText, availableText);
+          check(warning->isVisible() && warning->text() == expected &&
+              warning->text().contains(qualityWarningToken(language)),
+              "growth warning distinguishes unavailable readings from measured zero without rewriting telemetry");
+        };
+        verify(firstLanguage); // Check the initial label before a language change could repair stale text.
+        for (const QString &language : AppLanguage::supported()) {
+          if (language == firstLanguage) continue;
+          check(AppLanguage::apply(language, false), "retranslate the live growth warning");
+          verify(language);
+        }
+      };
+      // GrowthDecision has zero placeholders before probing and estimation succeed.
+      QJsonObject unavailable{{"version", 1}, {"backend", backend}, {"iteration", 1},
+          {"state", "deferred"}, {"reason", "probe_unavailable"}, {"allowed", false},
+          {"guard_enabled", true}, {"observation_valid", false}, {"candidate_counts_known", false},
+          {"point_count", 0}, {"transient_point_count", 0}, {"final_point_count", 0},
+          {"parameter_bytes", 0}, {"optimizer_state_bytes", 0}, {"additional_peak_bytes", 0},
+          {"free_bytes", 0}, {"total_bytes", 0}, {"spare_bytes", 0}, {"available_bytes", 0},
+          {"cache_credit_bytes", 0}, {"clone_count", 0}, {"split_count", 0}};
+      const QString missing = QStringLiteral("-");
+      checkWarning(unavailable, AppLanguage::source("显存观测不可用"), missing, missing, missing);
+      unavailable["iteration"] = 2;
+      unavailable["reason"] = "invalid_observation";
+      checkWarning(unavailable, AppLanguage::source("显存观测无效"), missing, missing, missing);
+      unavailable["iteration"] = 3;
+      unavailable["reason"] = "estimate_unavailable";
+      unavailable["observation_valid"] = true;
+      unavailable["free_bytes"] = 768.0 * Mebibyte;
+      unavailable["total_bytes"] = 4096.0 * Mebibyte;
+      unavailable["spare_bytes"] = 512.0 * Mebibyte;
+      unavailable["available_bytes"] = 256.0 * Mebibyte;
+      checkWarning(unavailable, AppLanguage::source("增密开销无法估算"),
+                   QLocale().toString(768), missing, QLocale().toString(256));
+      auto pressure = growthObservation(backend, 4, false);
+      pressure["free_bytes"] = 0;
+      checkWarning(pressure, AppLanguage::source("显存压力"),
+                   QLocale().toString(0), QLocale().toString(32), QLocale().toString(0));
+    }
+
     for (const QString &language : AppLanguage::supported()) {
       caseName = backend + QStringLiteral("/") + language;
       check(AppLanguage::apply(language, false), "apply the requested language without persisting it");

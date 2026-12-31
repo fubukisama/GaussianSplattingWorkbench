@@ -12,6 +12,8 @@ python3 -B scripts/scan_preflight.py wall.ply grid.las stations.ptx stations.e57
 python3 -B scripts/scan_preflight.py --ptx-full --summary en_US stations.ptx grid.las
 ```
 
+将批量扫描、PTX 或 E57 预检的输出重定向到管道或文件时，摘要、帮助和参数错误使用 UTF-8。请让读取程序按 UTF-8 解码。交互终端仍沿用原来的编码。
+
 ## 中文、日文和空格路径
 
 在 Linux 的 UTF-8 终端中为每个路径分别加引号。先写选项，再用 `--` 标记路径列表的开始。这样以短横线开头的文件名也能正常传入。

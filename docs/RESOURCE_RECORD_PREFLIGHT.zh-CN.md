@@ -28,5 +28,6 @@ python3 -IB scripts/test_preflight_resource_records.py -v
 - [全步计时](../native/worker/training_step_profile.py#L60)以毫秒计。主机 perf_counter 区间含提交与等待，CUDA 事件记录流区间，两者可能重叠，不可相加。脚本不将一次全步样本外推成总时长。
 - Torch 峰值为性能采样器重置以来截至读取时的最大已分配字节。last_step.iteration 只标识读取时点，真正发生峰值的迭代未知。设备空闲量、Torch 保留量和进程采样量分别解释。不可相加或跨时点相减。
 - [增长准入](../native/worker/training_resource_policy.py#L334)按字节核对 available = max(0, free + cache_credit − spare)。额外峰值是预计增量。保护关闭、探测失败或无法估计时，不用占位零冒充测量。planned_guard 为压力测试计划，reported_guard 为训练记录中的生效设置，minimum_spare_mib 的 1 MiB 等于 1,048,576 字节。
+- 实际空闲下限独立于增长预算。3DGS 和 2DGS 的 `training-performance.json` 如果记录了完整生效且开启的保护配置、有效增长观测和 `admitted`，则该次 `free_bytes` 必须至少为 `minimum_spare_mib` 指定的字节数，恰好相等可通过此项。低于下限的准入记录报 `admission_below_minimum_spare`（退出 2）。缓存抵扣不能补足这一下限；不使用回收前的读数、另一次全步采样、请求值或压力测试计划替代。该错误只说明记录相互矛盾，不推断训练实际被拒绝或暂停。
 - 三方法研究可一次明确提供三份文件逐项审阅。每次另行登记方法、设备及驱动、数据身份与规模、质量参数、冷暖启动、训练阶段、重复次数和计时范围。不同格式、未配对、暂停或未执行的记录不直接比较。未支持的方法保留 unknown。本工具不做性能提升或质量等价判定。
 - RC26 基线 `a31f9bbcc05b48abb639d8768d6861ca0ab2be2f`。Linux 上只做合成记录校验。Windows 采样解析使用模拟字段，未执行真实训练或设备测试。

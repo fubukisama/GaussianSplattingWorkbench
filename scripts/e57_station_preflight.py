@@ -321,4 +321,9 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    # Redirected summaries, help and diagnostics are UTF-8. Leave terminals
+    # and imported main() alone, as in compare_geometry_reports.py.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure") and not stream.isatty():
+            stream.reconfigure(encoding="utf-8", errors=stream.errors)
     sys.exit(main())

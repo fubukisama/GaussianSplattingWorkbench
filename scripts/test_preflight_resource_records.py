@@ -32,6 +32,20 @@ def training(backend="3dgs"):
                 lastSample=sample, lastGrowth=growth, qualityMayBeConstrained=True)
 
 
+def cached_growth(backend):
+    # 4096 MiB * 25% = 1024 MiB reserved, but the actual-free floor is
+    # only 640 MiB. Cache credit makes the 12 MiB estimate fit exactly.
+    doc = training(backend)
+    guard = dict(runtime["effective"]["resourceGuard"], usage_fraction=.75, minimum_spare_mib=640)
+    settings = dict(runtime["effective"], resourceGuard=guard)
+    doc["runtimeConfiguration"].update(effective=settings, requested=settings)
+    doc.update(requestedRuntimeOptions=settings, qualityMayBeConstrained=False)
+    doc["lastGrowth"].update(state="admitted", reason="admitted", allowed=True,
+                             free_bytes=640*MIB, spare_bytes=1024*MIB,
+                             cache_credit_bytes=396*MIB, available_bytes=12*MIB)
+    return doc
+
+
 def stress():
     sample = training("2dgs")["lastSample"]
     return dict(version=2, backend="2dgs", case="automatic", baseline_runtime=False,
@@ -81,6 +95,56 @@ class Records(unittest.TestCase):
             self.assertEqual(g["available_for_growth_bytes"], 8*MIB)
             self.assertEqual(r["reported_guard"]["minimum_spare_mib"], 512)
             self.assertIsNone(r["harness_duration_seconds"])
+
+    def test_cache_credit_cannot_satisfy_actual_free_minimum(self):
+        docs = [cached_growth(backend) for backend in ("3dgs", "2dgs")]
+        for doc in docs:
+            # Both budgets still balance, but the actual reading is one byte short.
+            doc["lastGrowth"].update(free_bytes=640*MIB - 1, cache_credit_bytes=396*MIB + 1)
+        reports = self.cli(docs, expected=2)["reports"]
+        self.assertEqual([(r["status"], r["reason"]) for r in reports],
+                         [("invalid", "admission_below_minimum_spare")] * 2)
+
+    def test_exact_minimum_and_exact_budget_after_reclaim_are_valid(self):
+        docs = [cached_growth(backend) for backend in ("3dgs", "2dgs")]
+        for doc in docs:
+            # Neither the pre-reclaim reading nor the separate step sample
+            # (600 MiB at iteration 30) replaces the final growth reading.
+            doc["lastGrowth"].update(cache_reclaim_attempted=True,
+                                     cache_reclaim_status="reclaimed_remeasured",
+                                     device_free_before_reclaim_bytes=500*MIB)
+        for report in self.cli(docs)["reports"]:
+            self.assertEqual(report["status"], "observed")
+            self.assertEqual(report["reported_guard"]["minimum_spare_mib"], 640)
+            growth = report["last_growth"]
+            self.assertEqual((growth["state"], growth["observed_device_free_bytes"]),
+                             ("admitted", 640*MIB))
+            self.assertEqual(growth["estimated_additional_peak_bytes"], 12*MIB)
+            self.assertEqual(growth["available_for_growth_bytes"], 12*MIB)
+
+    def test_low_free_deferral_is_valid_and_plans_are_not_observed_guards(self):
+        deferred = cached_growth("3dgs")
+        deferred["lastGrowth"].update(free_bytes=500*MIB, cache_credit_bytes=536*MIB,
+                                      state="deferred", reason="vram_pressure", allowed=False)
+        deferred["qualityMayBeConstrained"] = True
+        unconfirmed = cached_growth("2dgs")
+        unconfirmed["lastGrowth"].update(free_bytes=500*MIB, cache_credit_bytes=536*MIB)
+        unconfirmed["runtimeConfiguration"] = None  # Only a requested minimum remains.
+        partial = cached_growth("3dgs")
+        partial["lastGrowth"].update(free_bytes=500*MIB, cache_credit_bytes=536*MIB)
+        partial["runtimeConfiguration"]["effective"] = {
+            "version": 2, "resourceGuard": {"enabled": True, "minimum_spare_mib": 640}}
+        planned = stress()
+        planned["events"].append(dict(type="growth", payload=unconfirmed["lastGrowth"]))
+        a, b, c, d = self.cli([deferred, unconfirmed, planned, partial])["reports"]
+        self.assertEqual(a["last_growth"]["state"], "deferred")
+        self.assertIsNone(b["reported_guard"])
+        self.assertEqual(c["planned_guard"]["minimum_spare_mib"], 512)
+        self.assertNotIn("reported_guard", c)
+        self.assertIsNone(d["reported_guard"])
+        for report in (b, c, d):
+            self.assertEqual(report["last_growth"]["state"], "admitted")
+            self.assertEqual(report["last_growth"]["observed_device_free_bytes"], 500*MIB)
 
     def test_three_reports_are_not_ranked(self):
         docs = [training(), stress(), {"schema":"gsw.reconstruction_diagnostics_export/1","rows":[]}]

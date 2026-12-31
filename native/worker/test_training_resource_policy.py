@@ -296,6 +296,25 @@ class GrowthAdmissionTests(unittest.TestCase):
         self.assertFalse(invalid_cache.allowed)
         self.assertEqual(invalid_cache.reason, "invalid_observation")
 
+    def test_growth_floor_uses_final_free_bytes_not_cache_adjusted_headroom(self):
+        from native.worker.training_resource_policy import MemoryObservation
+        # In both cases the estimate fits the same 12 MiB of available space.
+        # Only the second reading meets the independent actual-free minimum.
+        for backend in ("3dgs", "2dgs"):
+            for free, credit, expected in ((640*MIB - 1, 396*MIB + 1, False),
+                                           (640*MIB, 396*MIB, True)):
+                with self.subTest(backend=backend, free_bytes=free):
+                    observation = MemoryObservation(free, 4*GIB, reusable_cache_bytes=2*credit)
+                    admission = GrowthAdmission(lambda: observation, usage_fraction=.75,
+                                                minimum_spare_bytes=640*MIB)
+                    result = admission.evaluate(model_fixture(backend), backend, clone_count=2, split_count=3)
+                    self.assertTrue(result.observation_valid)
+                    self.assertEqual(result.spare_bytes, 1024*MIB)
+                    self.assertEqual(result.available_bytes, 12*MIB)
+                    self.assertLess(result.additional_peak_bytes, result.available_bytes)
+                    self.assertEqual(result.allowed, expected)
+                    self.assertEqual(result.reason, "admitted" if expected else "vram_pressure")
+
     def test_unknown_or_invalid_memory_is_fail_closed_not_a_training_error(self):
         def unavailable():
             raise OSError("Memory observation unavailable")

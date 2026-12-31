@@ -19,6 +19,9 @@ CI 附件和本地预览版交付不会自动成为公开 Release。
 
 ## 2026-12-31
 
+- 相对 [68e75dc](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/68e75dc275fc4a781cc832ace2639855ec35ac26)，3DGS、2DGS 训练监视器用“-”区分无法估算的增密峰值与实测零值。离线核查会标记实际空闲显存低于生效下限却记录为允许增密的矛盾，不用缓存抵扣弥补这一差额。训练策略不变。
+- 批量扫描、PTX 和 E57 预检向管道或文件输出的摘要、帮助和参数错误统一用 UTF-8，避免旧代码页下的中日文乱码和命令中断。终端编码与 JSON 字段不变。验收、发布及安装状态分别记录。
+
 - 相对 [dc29cff](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/dc29cff5a723dd0c61e1175e9b0a08f33502203f)，Windows 跨盘生成画质评估清单时会写入图像绝对路径，不复制图像。3DGS 和 2DGS 在保留原分辨率时拒绝冲突的降采样请求。工程历史拒绝重定向目录，自动清理旧快照前会重新核对身份。锁定训练来源的旧任务请用匹配的原版续训。验收、发布与安装状态单独记录。
 
 ## 2026-12-30

@@ -779,8 +779,9 @@ void TrainingMonitorWidget::refreshMetrics() {
         .arg(locale.toString(growth.value(QStringLiteral("iteration")).toInteger()),
              growthReasonLabel(reason),
              observed ? observerMebibytes(growth, QStringLiteral("free_bytes"), locale) : QStringLiteral("-"),
-             reason == QStringLiteral("estimate_unavailable") ? QStringLiteral("-")
-                 : observerMebibytes(growth, QStringLiteral("additional_peak_bytes"), locale),
+             observed && reason == QStringLiteral("vram_pressure")
+                 ? observerMebibytes(growth, QStringLiteral("additional_peak_bytes"), locale)
+                 : QStringLiteral("-"),
              observed ? observerMebibytes(growth, QStringLiteral("available_bytes"), locale) : QStringLiteral("-")));
   }
   mCurves->setSamples(mTelemetry.samples());

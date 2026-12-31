@@ -22,6 +22,9 @@ separate claims.
 
 ## 2026-12-31
 
+- Compared with [68e75dc](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/68e75dc275fc4a781cc832ace2639855ec35ac26), the 3DGS and 2DGS monitors distinguish an unavailable growth peak estimate (`-`) from a measured zero. The offline checker flags growth recorded as admitted below the effective device-free memory minimum, even with cache credit. Training policy is unchanged.
+- Batch, PTX and E57 preflight commands use UTF-8 for redirected summaries, help and argument errors to avoid garbled text and interruptions on legacy code pages. Terminal encoding and JSON fields are unchanged. Acceptance, release and installation are tracked separately.
+
 - Compared with [dc29cff](https://github.com/fubukisama/GaussianSplattingWorkbench/commit/dc29cff5a723dd0c61e1175e9b0a08f33502203f), quality manifests can be prepared on another Windows volume using absolute image paths. Both 3DGS and 2DGS reject downsampling requests that conflict with keeping original resolution. Project history refuses redirected directories and rechecks snapshot identity before pruning. Resume source-locked training with its matching original version. Validation, release and installation are separate.
 
 ## 2026-12-30
