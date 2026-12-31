@@ -54,7 +54,7 @@ jobs:
           if ($LASTEXITCODE -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or $id.Count -ne 3 -or
               $id[0] -cne $env:SOURCE_ID -or $id[1] -cne $env:SOURCE_TREE -or $id[2] -cne $env:GITHUB_SHA) { throw 'Wrong source' }
           $tests = @{
-            'native/tests/ExternalBackupStoreTests.cpp' = '1972737cb58d3fb78df7532245a8ff2a6a279ad5'
+            'native/tests/ExternalBackupStoreTests.cpp' = 'cad21ae5f8f641054e949f3907aade903870646b'
             'native/tests/ModelExportTests.cpp' = '5338793f1bd8eea5115425d97e75b1704b6f9e1e'
           }
           $baseline = @{
@@ -148,6 +148,12 @@ jobs:
             $n=$case.rows.Count
             $failed=if ($original) { $n } else { 0 }
             if ($code -ne $failed -or !$trace.Contains("Totals: $(2+$n-$failed) passed, $failed failed, 0 skipped")) { $unproven+=$slot }
+            if ($slot -ceq 'preservesTemporarilyUnreadableObject') {
+              $ids=[regex]::Matches($trace, 'BACKUP_ID before=(\d+:\d+:\d+) after=(\d+:\d+:\d+) bytes=equal')
+              if ($ids.Count -ne 1 -or ($ids[0].Groups[1].Value -ceq $ids[0].Groups[2].Value) -eq $original) {
+                $unproven+='shared-file-identity'
+              }
+            }
             foreach ($row in $case.rows) {
               $label=[regex]::Escape("$($case.name)::$slot($row)")
               $rule=if ($original) {
